@@ -30,9 +30,13 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -220,6 +224,31 @@ class TurnUndoTest {
         assertTrue("the user's" in storedContents())
         assertFalse("before the turn" in storedContents())
         assertFalse("the turn's" in storedContents())
+    }
+
+    @Test
+    fun aConversationEndingWhileItsTurnIsCheckedLeavesNoCheckpoints() = runTest {
+        var check: CompletableDeferred<Unit>? = CompletableDeferred()
+        val executor = executor(rescan = { check?.await() })
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val revision = executor.changeLog.revision
+        val beginning = launch { executor.turns.begin("conversation", revision) }
+        runCurrent()
+        beginning.cancelAndJoin()
+        executor.turns.forget("conversation")
+        notes.writeText("between the turns")
+        check = null
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        check = CompletableDeferred()
+        val checking = launch { executor.turns.newMistakes("conversation", revision) }
+        runCurrent()
+        checking.cancelAndJoin()
+        executor.turns.forget("conversation")
+        notes.writeText("the user's")
+        repeat(2) { executor.context.checkpoints.take() }
+        assertTrue("the user's" in storedContents())
+        assertEquals(emptySet(), storedContents().intersect(setOf("before the turn", "between the turns", "the turn's")))
     }
 
     @Test

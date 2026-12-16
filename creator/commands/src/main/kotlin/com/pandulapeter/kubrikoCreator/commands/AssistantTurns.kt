@@ -113,7 +113,9 @@ public class AssistantTurns internal constructor(
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
         val look = lookChecked()
-        val mistakes = turn.newFileMistakes(look.mistakes).map { it.toString() } + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
+        val mistakes = look.checkpoint.releasedOnFailure {
+            turn.newFileMistakes(look.mistakes).map { it.toString() } + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
+        }
         turn.lastLook?.let(context.checkpoints::release)
         // Mistakes found are sent back, and the agent's own edits that follow raise neither number `end` compares.
         turn.lastLook = look.checkpoint.takeIf { mistakes.isEmpty() }
@@ -335,7 +337,9 @@ public class AssistantTurns internal constructor(
     private suspend fun lookBeforeTurn(): Look = changes.withLock {
         val checkpoint = takeCheckpoint() ?: return@withLock Look(null, null, changeLog.revision)
         val last = lastChecked
-        val mistakes = if (last != null && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }) last.second else checkMistakes()
+        val mistakes = checkpoint.releasedOnFailure {
+            if (last != null && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }) last.second else checkMistakes()
+        }
         if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint.forComparing() to it }
         Look(checkpoint, mistakes, changeLog.revision)
     }
@@ -370,10 +374,22 @@ public class AssistantTurns internal constructor(
     private suspend fun takeCheckpoint(): FileCheckpoint? {
         context.blockTypes?.awaitWrites()
         return try {
-            withContext(context.ioDispatcher) { context.checkpoints.take() }
+            // A cancelled caller gets the checkpoint too, since one nobody gets is never released.
+            withContext(NonCancellable) { withContext(context.ioDispatcher) { context.checkpoints.take() } }
         } catch (_: IOException) {
             null
         }
+    }
+
+    /**
+     * Runs [use], which goes on with this checkpoint, releasing it if [use] throws or is cancelled, as it is when the
+     * conversation ends meanwhile.
+     */
+    private inline fun <T> FileCheckpoint?.releasedOnFailure(use: () -> T): T = try {
+        use()
+    } catch (throwable: Throwable) {
+        this?.let(context.checkpoints::release)
+        throw throwable
     }
 
     public companion object {

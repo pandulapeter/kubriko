@@ -208,7 +208,7 @@ public class RunApprovals internal constructor(
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            withContext(context.ioDispatcher) { context.checkpoints.take() }.also(context.checkpoints::release).forComparing()
+            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.forComparing()
         } catch (_: IOException) {
             null
         }
