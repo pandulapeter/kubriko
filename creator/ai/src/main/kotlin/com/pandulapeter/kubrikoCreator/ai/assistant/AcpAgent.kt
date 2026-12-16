@@ -56,6 +56,7 @@ import kotlinx.serialization.json.buildJsonObject
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -70,6 +71,8 @@ import kotlin.time.TimeSource
  * @param scope Where the agent's connection runs; cancelling it ends the agent.
  * @param errorLog Where every process's standard error is kept for the user.
  * @param conversationCloseWait How long closing a conversation waits for the agent to answer `session/close`.
+ * @param initializeTimeout How long a process that started has to answer `initialize` before it is stopped, which is long
+ *   because `npx` and `uvx` download an agent before it can.
  */
 public class AcpAgent(
     private val command: AgentCommand,
@@ -80,6 +83,7 @@ public class AcpAgent(
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val errorLog: AgentErrorLog? = null,
     private val conversationCloseWait: Duration = CLOSE_WAIT,
+    private val initializeTimeout: Duration = INITIALIZE_TIMEOUT,
 ) : AutoCloseable {
     private val _state = MutableStateFlow<AgentState>(AgentState.Stopped)
     internal val state = _state.asStateFlow()
@@ -111,6 +115,12 @@ public class AcpAgent(
 
     @Volatile
     private var connection: Connection? = null
+
+    /**
+     * The process that hasn't answered `initialize` yet, for [close] to stop.
+     */
+    @Volatile
+    private var starting: AgentChannel? = null
     private val conversations = mutableListOf<AgentConversation>()
     private var crashesInARow = 0
 
@@ -129,6 +139,15 @@ public class AcpAgent(
         val startedAt: TimeMark,
         val outputEnded: Deferred<Unit>,
     )
+
+    private sealed interface InitializeOutcome {
+
+        class Answered(val info: AgentInfo) : InitializeOutcome
+
+        data object Failed : InitializeOutcome
+
+        data object TimedOut : InitializeOutcome
+    }
 
     /**
      * Starts the agent unless it runs already.
@@ -239,7 +258,7 @@ public class AcpAgent(
         if (isClosed) {
             this.connection = null
             shutDown(connection.scope, connection.channel)
-            throw AgentClosedException()
+            throw closedWhileStarting()
         }
         scope.launch {
             val exitCode = withContext(ioDispatcher) { connection.channel.awaitExit() }
@@ -257,9 +276,32 @@ public class AcpAgent(
         val channel = try {
             withContext(ioDispatcher) { launcher.launch(command) }
         } catch (exception: IOException) {
+            if (isClosed) throw closedWhileStarting()
             _state.value = AgentState.Failed(null, emptyList())
             throw AgentStartException(null, emptyList(), exception)
         }
+        // Stored before checking, as the connection is, for a close() running meanwhile.
+        starting = channel
+        try {
+            if (isClosed) {
+                withContext(ioDispatcher + NonCancellable) { channel.stop() }
+                throw closedWhileStarting()
+            }
+            return initialize(channel)
+        } finally {
+            starting = null
+        }
+    }
+
+    /**
+     * What a start that [close] ended throws, leaving the state as [close] set it however the two interleaved.
+     */
+    private fun closedWhileStarting(): AgentClosedException {
+        _state.value = AgentState.Stopped
+        return AgentClosedException()
+    }
+
+    private suspend fun initialize(channel: AgentChannel): Connection {
         val connectionScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
         val errorReader = connectionScope.launch(ioDispatcher) {
             channel.errors.bufferedReader().forEachLine { line ->
@@ -295,30 +337,36 @@ public class AcpAgent(
         protocol.start()
         val exit = connectionScope.async(ioDispatcher) { channel.awaitExit() }
         val initializing = connectionScope.async { client.initialize(clientInfo) }
-        val info = try {
-            select<AgentInfo?> {
-                initializing.onAwait { it }
-                exit.onAwait { null }
-            }
+        val outcome = try {
+            withTimeoutOrNull(initializeTimeout) {
+                select<InitializeOutcome> {
+                    initializing.onAwait { InitializeOutcome.Answered(it) }
+                    exit.onAwait { InitializeOutcome.Failed }
+                }
+            } ?: InitializeOutcome.TimedOut
         } catch (exception: CancellationException) {
             // The SDK fails a request with a CancellationException of its own when the process closes its streams.
             if (currentCoroutineContext().isActive) {
-                null
+                InitializeOutcome.Failed
             } else {
                 withContext(NonCancellable) { shutDown(connectionScope, channel) }
                 throw exception
             }
         } catch (exception: Exception) {
-            null
+            InitializeOutcome.Failed
         }
-        if (info == null) {
-            val exitCode = withTimeoutOrNull(EXIT_WAIT) { exit.await() }
-            withTimeoutOrNull(EXIT_WAIT) { errorReader.join() }
+        if (outcome !is InitializeOutcome.Answered) {
+            val isTimedOut = outcome == InitializeOutcome.TimedOut
+            val cause = initializing.failure()
+            val exitCode = if (isTimedOut || isClosed) null else withTimeoutOrNull(EXIT_WAIT) { exit.await() }
+            if (exitCode != null) withTimeoutOrNull(EXIT_WAIT) { errorReader.join() }
             shutDown(connectionScope, channel)
+            if (isClosed) throw closedWhileStarting()
             val errorOutput = _errorOutput.value
             _state.value = AgentState.Failed(exitCode, errorOutput)
-            throw AgentStartException(exitCode, errorOutput, initializing.failure())
+            throw AgentStartException(exitCode, errorOutput, cause, isTimedOut)
         }
+        val info = outcome.info
         exit.cancel()
         _signInMethods.value = SignInMethod.of(info.authMethods, command)
         _capabilities.value = info.capabilities
@@ -390,10 +438,11 @@ public class AcpAgent(
     }
 
     /**
-     * Ends the agent's process. Its conversations can't be continued.
+     * Ends the agent's process, one still starting too. Its conversations can't be continued.
      */
     override fun close() {
         isClosed = true
+        starting?.stop()
         connection?.let {
             it.scope.cancel()
             it.channel.stop()
@@ -408,6 +457,7 @@ public class AcpAgent(
         private val STABLE_UPTIME = 30.seconds
         private val EXIT_WAIT = 2.seconds
         private val CLOSE_WAIT = 2.seconds
+        private val INITIALIZE_TIMEOUT = 3.minutes
 
         /**
          * What Kubriko Creator, at [version], tells agents about itself: protocol version 1, and terminal sign-in.

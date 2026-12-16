@@ -73,7 +73,7 @@ class AcpAgentTest {
 
     private fun launcher(fakeAgent: () -> FakeAgent = { FakeAgent() }) = FakeAgentLauncher(fakeAgent).also { launchers += it }
 
-    private fun agent(launcher: FakeAgentLauncher, conversationCloseWait: Duration = 2.seconds) = AcpAgent(
+    private fun agent(launcher: FakeAgentLauncher, conversationCloseWait: Duration = 2.seconds, initializeTimeout: Duration = TIMEOUT) = AcpAgent(
         command = AgentCommand("fake-agent", listOf("--acp")),
         launcher = launcher,
         clientInfo = AcpAgent.clientInfo("1.2.3"),
@@ -81,6 +81,7 @@ class AcpAgentTest {
         ioDispatcher = io,
         timeSource = timeSource,
         conversationCloseWait = conversationCloseWait,
+        initializeTimeout = initializeTimeout,
     ).also { agents += it }
 
     private suspend fun <T> StateFlow<T>.await(predicate: (T) -> Boolean) = withTimeout(TIMEOUT) { first(predicate) }
@@ -316,6 +317,29 @@ class AcpAgentTest {
     }
 
     @Test
+    fun anAgentThatNeverAnswersInitializeFailsAfterTheTimeout() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
+        val launcher = launcher { FakeAgent(answersInitialize = false) }
+        val agent = agent(launcher, initializeTimeout = 200.milliseconds)
+        val exception = assertFailsWith<AgentStartException> { agent.start() }
+        assertNull(exception.exitCode)
+        assertEquals(FailureReason.AGENT_NOT_ANSWERING, exception.failureReason)
+        assertTrue(launcher.channels.single().isStopped)
+        assertNull(assertIs<AgentState.Failed>(agent.state.value).exitCode)
+    }
+
+    @Test
+    fun closingWhileStartingStopsTheProcess() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
+        val launcher = launcher { FakeAgent(answersInitialize = false) }
+        val agent = agent(launcher, initializeTimeout = 1.hours)
+        val starting = async { runCatching { agent.start() } }
+        awaitTrue { launcher.agents.singleOrNull()?.clientInfos?.isNotEmpty() == true }
+        agent.close()
+        assertIs<AgentClosedException>(starting.await().exceptionOrNull())
+        assertTrue(launcher.channels.single().isStopped)
+        assertEquals(AgentState.Stopped, agent.state.value)
+    }
+
+    @Test
     fun aClosedConversationCantBeContinued() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
         val conversation = agent(launcher()).newConversation(workingDirectory)
         conversation.close()
@@ -338,7 +362,7 @@ class AcpAgentTest {
             ioDispatcher = Dispatchers.IO,
             timeSource = timeSource,
         ).also { agents += it }
-        assertFailsWith<IllegalStateException> { agent.start() }
+        assertFailsWith<AgentClosedException> { agent.start() }
         assertTrue(launcher.channels.single().isStopped)
         assertEquals(AgentState.Stopped, agent.state.value)
     }

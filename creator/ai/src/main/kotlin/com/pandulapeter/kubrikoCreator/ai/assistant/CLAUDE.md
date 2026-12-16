@@ -49,8 +49,9 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   device was needed. Its script, readable only by the user, deletes itself before anything else, since it holds the
   agent's variables; the sign-in it replaces keeps running until the terminal opened.
 - **Processes:** one that ends unasked is started again with its conversations; one that exits soon after starting
-  several times in a row is `Failed` until used again. Ending them all restarts an agent that can't close conversations,
-  so their IDs can be loaded later.
+  several times in a row is `Failed` until used again. One that doesn't answer `initialize` for minutes is stopped
+  and `Failed`: the wait is that long since `npx` and `uvx` download agents before they can answer. Ending them all
+  restarts an agent that can't close conversations, so their IDs can be loaded later.
 - A deleted conversation is removed from the saved ones only once it ended, since a turn ending meanwhile would save it
   again.
 - **Searching** covers every agent's conversations, since a project's belong to it, through the text kept at each turn's

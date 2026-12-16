@@ -12,11 +12,19 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 /**
  * The agent couldn't be started, or ended before it answered.
  *
- * @param exitCode The process's exit code, or null if it never started.
+ * @param exitCode The process's exit code, or null if it never started or was stopped for not answering.
  * @param errorOutput The last lines it wrote to its standard error.
+ * @param isTimedOut Whether it was stopped because it never answered.
  */
 internal class AgentStartException(
     val exitCode: Int?,
     val errorOutput: List<String>,
     cause: Throwable? = null,
-) : IllegalStateException("The agent couldn't be started" + (exitCode?.let { " (exit code $it)" } ?: "") + ".", cause)
+    isTimedOut: Boolean = false,
+) : IllegalStateException("The agent couldn't be started" + (exitCode?.let { " (exit code $it)" } ?: "") + ".", cause) {
+
+    /**
+     * What the conversation that needed the agent says about it.
+     */
+    val failureReason = if (isTimedOut) FailureReason.AGENT_NOT_ANSWERING else FailureReason.AGENT_NOT_STARTED
+}

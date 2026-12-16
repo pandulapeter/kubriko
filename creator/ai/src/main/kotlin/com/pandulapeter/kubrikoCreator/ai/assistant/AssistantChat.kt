@@ -229,7 +229,7 @@ public class AssistantChat(
                 _transcript.update { it.withFailure(FailureReason.CONVERSATION_LOST) }
                 _state.value = ChatState.Failed(FailureReason.CONVERSATION_LOST)
             } catch (exception: AgentStartException) {
-                _transcript.update { it.withFailure(FailureReason.AGENT_NOT_STARTED, exception.errorOutput.lastOrNull()) }
+                _transcript.update { it.withFailure(exception.failureReason, exception.errorOutput.lastOrNull()) }
             } catch (exception: Exception) {
                 _transcript.update {
                     if (exception.isAuthRequired()) it.withFailure(FailureReason.AUTH_REQUIRED) else it.withFailure(FailureReason.PROMPT_FAILED, exception.message)
@@ -446,7 +446,7 @@ public class AssistantChat(
                 _state.value = ChatState.Failed(FailureReason.UV_MISSING)
                 return@launch
             } catch (exception: AgentStartException) {
-                _state.value = ChatState.Failed(FailureReason.AGENT_NOT_STARTED, exception.errorOutput)
+                _state.value = ChatState.Failed(exception.failureReason, exception.errorOutput)
                 return@launch
             } catch (exception: Exception) {
                 _state.value = ChatState.Failed(FailureReason.AGENT_NOT_STARTED, listOfNotNull(exception.message))

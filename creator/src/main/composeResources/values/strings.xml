@@ -1717,6 +1717,7 @@
     <string name="assistant_failure_node_missing">%1$s needs Node.js, which your shell can't find. Install it, then try again.</string>
     <string name="assistant_failure_uv_missing">%1$s needs uv, which your shell can't find. Install it, then try again.</string>
     <string name="assistant_failure_agent_not_started">%1$s couldn't be started.</string>
+    <string name="assistant_failure_agent_not_answering">%1$s didn't answer when it started. Try again, or choose another agent.</string>
     <string name="assistant_failure_agent_stopped">%1$s stopped while answering. Send your message again to go on.</string>
     <string name="assistant_failure_conversation_lost">%1$s restarted and couldn't continue this conversation. Start a new one.</string>
     <string name="assistant_failure_auth_required">%1$s isn't signed in. Sign in below, and your message is sent again.</string>

@@ -27,7 +27,7 @@ internal sealed interface AgentState {
     /**
      * The agent couldn't be started, or kept crashing. It is started again only when asked.
      *
-     * @param exitCode The process's exit code, or null if it never started or is still running (it didn't answer).
+     * @param exitCode The process's exit code, or null if it never started or was stopped for not answering.
      * @param errorOutput The last lines it wrote to its standard error.
      */
     data class Failed(

@@ -29,6 +29,11 @@ public enum class FailureReason {
     AGENT_NOT_STARTED,
 
     /**
+     * The agent's process runs but never answered when it started, so it was stopped.
+     */
+    AGENT_NOT_ANSWERING,
+
+    /**
      * The agent's process ended while it answered, so the turn ended unfinished.
      */
     AGENT_STOPPED,

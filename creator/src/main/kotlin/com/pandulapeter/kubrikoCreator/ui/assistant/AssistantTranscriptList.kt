@@ -61,6 +61,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.assistant_failure_agent_not_answering
 import kubriko.creator.generated.resources.assistant_failure_agent_not_started
 import kubriko.creator.generated.resources.assistant_failure_agent_stopped
 import kubriko.creator.generated.resources.assistant_failure_auth_required
@@ -387,6 +388,7 @@ internal fun FailureReason.description(): String = stringResource(
         FailureReason.NODE_MISSING -> Res.string.assistant_failure_node_missing
         FailureReason.UV_MISSING -> Res.string.assistant_failure_uv_missing
         FailureReason.AGENT_NOT_STARTED -> Res.string.assistant_failure_agent_not_started
+        FailureReason.AGENT_NOT_ANSWERING -> Res.string.assistant_failure_agent_not_answering
         FailureReason.AGENT_STOPPED -> Res.string.assistant_failure_agent_stopped
         FailureReason.CONVERSATION_LOST -> Res.string.assistant_failure_conversation_lost
         FailureReason.AUTH_REQUIRED -> Res.string.assistant_failure_auth_required

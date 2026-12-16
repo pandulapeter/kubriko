@@ -13,61 +13,6 @@ Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `co
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. A16
 stands alone and goes last.
 
-## A7: An agent that never answers `initialize` fails after a while, and closing the agent stops it while it starts
-
-**Challenged:** amended — a process stopped by `close()` ends `connect` through its `info == null` path, which throws
-`AgentStartException` and sets `Failed` before `connected()` ever checks `isClosed`, so that path checks it itself; a
-`close()` between the launch and storing the channel is caught as `connected()` catches one for `connection`; the timeout
-wraps the `select` alone, inside the `try`, with an outcome that tells it from an exit; a prompt's restart maps the
-timeout too.
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `ai/…/ai/assistant/AcpAgent.kt`, `ai/…/ai/assistant/AgentStartException.kt`, `ai/…/ai/assistant/FailureReason.kt`,
-`ai/…/ai/assistant/AssistantChat.kt`, `src/main/kotlin/…/ui/assistant/AssistantTranscriptList.kt`, `src/main/composeResources/values/strings.xml`,
-`ai/src/test/…/ai/assistant/AcpAgentTest.kt`, `ai/src/testFixtures/…/ai/assistant/FakeAgent.kt`
-
-### Problem
-
-`AcpAgent.connect` waits for `initialize` or the process's exit with no time limit:
-
-```kotlin
-select<AgentInfo?> {
-    initializing.onAwait { it }
-    exit.onAwait { null }
-}
-```
-
-and `connection` is set only after `connect` returns, so `close()` (quitting, or `AssistantHost.replace` with a new agent)
-finds no connection and leaves the starting process running; `connected()` then holds the lifecycle lock until it ends,
-so every conversation of that agent waits too. Closing the chat does cancel the caller, which shuts the process down, but
-nothing else does, and the chat shows Starting for as long as the agent hangs.
-
-### Fix
-
-1. Keep the starting channel in `@Volatile private var starting: AgentChannel?`, set right after `launcher.launch` and
-   cleared when `connect` returns or fails; `close()` stops it too (`channel.stop()`, as for `connection`). Stored
-   before checking, as `connected()` does for `connection`: right after setting it, `connect` stops it and throws
-   `AgentClosedException` if `isClosed`, so a `close()` that ran between the launch and the store isn't missed. The
-   stopped process ends the `select` through `exit`, which today leads to `info == null`, `AgentState.Failed`, and an
-   `AgentStartException`, before `connected()`'s own `isClosed` check is reached; so that path checks `isClosed` first
-   and, when set, shuts down and throws `AgentClosedException`, leaving the state `Stopped` as `close()` set it.
-2. Add `initializeTimeout: Duration = INITIALIZE_TIMEOUT` to the constructor (3 minutes, since `npx` agents download
-   themselves before answering). Inside the existing `try`, the `select` alone runs in `withTimeoutOrNull` and returns a
-   private outcome (answered with the info, exited, or null for timed out), so the timeout's own cancellation never
-   reaches the `catch (CancellationException)` that shuts the connection scope down (after which `exit.await()` would
-   throw). On timeout, shut down as for `info == null` (the `EXIT_WAIT` for `exit` then finds it still running, and
-   `shutDown` stops it) and throw `AgentStartException(exitCode = null, errorOutput, isTimedOut = true)`.
-3. `AssistantChat.connect` maps `isTimedOut` to a new `FailureReason.AGENT_NOT_ANSWERING`, shown with
-   `assistant_failure_agent_not_answering` ("The agent didn't answer when it started. Try again, or choose another agent.")
-   beside `AGENT_NOT_STARTED`'s mapping in `AssistantTranscriptList`, and the prompt's `catch (AgentStartException)`
-   (a restart after a crash) records the same reason in the transcript. Retry already restarts a failed chat.
-
-### Tests
-
-`AcpAgentTest.anAgentThatNeverAnswersInitializeFailsAfterTheTimeout` (a `FakeAgent` option that never answers
-`initialize`, a short timeout; the channel is stopped and the state is `Failed`) and
-`closingWhileStartingStopsTheProcess` (the launcher's channel is stopped, the call throws `AgentClosedException`, and
-the state stays `Stopped`); an `AssistantChatTest` case for the failure reason.
-
 ## A10: An outside MCP client working in another folder is told which project Creator has open, instead of changing it
 
 **Challenged:** sound

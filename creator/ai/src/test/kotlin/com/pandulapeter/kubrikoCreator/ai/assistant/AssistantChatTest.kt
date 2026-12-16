@@ -36,6 +36,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,6 +46,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class AssistantChatTest {
@@ -69,7 +72,7 @@ class AssistantChatTest {
     private val keptTurns = CopyOnWriteArrayList<Pair<String, Int>>()
     private val endedTurns = CopyOnWriteArrayList<Triple<String, String?, String?>>()
 
-    private suspend fun newChat(changeLog: ChangeLog? = null, planAwaitingApproval: List<String> = emptyList()) = withContext(mainThread) {
+    private suspend fun newChat(changeLog: ChangeLog? = null, planAwaitingApproval: List<String> = emptyList(), agent: AcpAgent = this.agent) = withContext(mainThread) {
         AssistantChat(
             parentScope = scope,
             start = { permissions, _ -> agent.newConversation(File("/projects/breakout"), permissions = permissions) },
@@ -369,6 +372,41 @@ class AssistantChatTest {
         assertEquals(FailureReason.AGENT_NOT_STARTED, failed.reason)
         withContext(mainThread) { chat.retry() }
         chat.state.first { it == ChatState.Ready }
+    }
+
+    @Test
+    fun anAgentThatNeverAnswersIsToldApartFromOneThatDidntStart() = blockingTest {
+        withSlowAgent(answers = listOf(false), initializeTimeout = 200.milliseconds) { agent ->
+            val chat = newChat(agent = agent)
+            val failed = chat.state.first { it is ChatState.Failed } as ChatState.Failed
+            assertEquals(FailureReason.AGENT_NOT_ANSWERING, failed.reason)
+        }
+    }
+
+    @Test
+    fun aMessageAnAgentStartedAgainNeverAnswersSaysSo() = blockingTest {
+        withSlowAgent(answers = listOf(true, false, false), initializeTimeout = 2.seconds) { agent ->
+            val chat = newChat(agent = agent)
+            chat.state.first { it == ChatState.Ready }
+            chat.sendAndWait("crash")
+            chat.sendAndWait("hello")
+            assertEquals(FailureReason.AGENT_NOT_ANSWERING, (chat.transcript.value.items.last() as TranscriptItem.Failure).reason)
+        }
+    }
+
+    /**
+     * Runs [block] with an agent whose starts answer `initialize` as [answers] say, one each, and always after those.
+     */
+    private suspend fun withSlowAgent(answers: List<Boolean>, initializeTimeout: Duration, block: suspend (AcpAgent) -> Unit) {
+        val remaining = ConcurrentLinkedQueue(answers)
+        val launcher = FakeAgentLauncher({ FakeAgent(answersInitialize = remaining.poll() ?: true) })
+        val agent = AcpAgent(AgentCommand("fake-agent"), launcher, AcpAgent.clientInfo("1.0.0"), scope, Dispatchers.IO, initializeTimeout = initializeTimeout)
+        try {
+            block(agent)
+        } finally {
+            agent.close()
+            launcher.close()
+        }
     }
 
     @Test

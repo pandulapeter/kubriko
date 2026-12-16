@@ -172,6 +172,20 @@ class AssistantPanelPartsTest {
     }
 
     @Test
+    fun anAgentThatDoesntAnswerIsToldApartFromOneThatDoesntStart() = uiTest {
+        val clicks = mutableListOf<String>()
+        showing {
+            CompositionLocalProvider(LocalAgent provides antigravity) {
+                AssistantFailure(ChatState.Failed(FailureReason.AGENT_NOT_ANSWERING), onTryAgain = { clicks += "retry" }, onOpenLog = { clicks += "log" })
+            }
+        }
+        onNodeWithText("Google Antigravity didn't answer when it started. Try again, or choose another agent.").assertExists()
+        onNodeWithText("Try again").performClick()
+        assertEquals(listOf("retry"), clicks)
+        saveSnapshot("failure-not-answering")
+    }
+
+    @Test
     fun theAgentMenuMarksAnUntestedAgentAndOffersTheOthers() = uiTest {
         val chosen = mutableListOf<AgentChoice>()
         showing {
