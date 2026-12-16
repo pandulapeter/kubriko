@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.manager
 
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.KubrikoImpl
@@ -23,20 +24,17 @@ internal class MetadataManagerImpl(
 ) : MetadataManager(isLoggingEnabled, instanceNameForLogging) {
 
     private lateinit var stateManager: StateManager
-    private val _fps = MutableStateFlow(0f)
-    override val fps = _fps.asStateFlow()
-    private val _totalRuntimeInMilliseconds = MutableStateFlow(0L)
-    override val totalRuntimeInMilliseconds = _totalRuntimeInMilliseconds.asStateFlow()
+    private val _fps = mutableFloatStateOf(0f)
+    override val fps get() = _fps.floatValue
+    private val _totalRuntimeInMilliseconds = mutableLongStateOf(0L)
+    override val totalRuntimeInMilliseconds get() = _totalRuntimeInMilliseconds.longValue
+
     /**
-     * The per-tick Canvas invalidation signal (see [Layers]): a
-     * primitive Compose snapshot state written directly here, so consumers read it without the
-     * boxed-Long StateFlow emission + collectAsState dispatch a flow-based read would cost every tick.
-     * totalRuntimeInMilliseconds stays a StateFlow purely as public API.
+     * The per-tick Canvas invalidation signal (see [Layers]).
      */
-    private val _gameTime = mutableLongStateOf(0L)
-    internal val gameTime: State<Long> get() = _gameTime
-    private val _activeRuntimeInMilliseconds = MutableStateFlow(0L)
-    override val activeRuntimeInMilliseconds = _activeRuntimeInMilliseconds.asStateFlow()
+    internal val gameTime: State<Long> get() = _totalRuntimeInMilliseconds
+    private val _activeRuntimeInMilliseconds = mutableLongStateOf(0L)
+    override val activeRuntimeInMilliseconds get() = _activeRuntimeInMilliseconds.longValue
     private val _maximumDisplayRefreshRate = MutableStateFlow<Float?>(null)
     override val maximumDisplayRefreshRate = _maximumDisplayRefreshRate.asStateFlow()
     override val platform by lazy { getPlatform() }
@@ -53,18 +51,13 @@ internal class MetadataManagerImpl(
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         if (stateManager.isRunning.value) {
-            _activeRuntimeInMilliseconds.value += deltaTimeInMilliseconds
+            _activeRuntimeInMilliseconds.longValue += deltaTimeInMilliseconds
         }
-        _totalRuntimeInMilliseconds.value += deltaTimeInMilliseconds
-        _gameTime.longValue = _totalRuntimeInMilliseconds.value
+        _totalRuntimeInMilliseconds.longValue += deltaTimeInMilliseconds
         fpsFrameCount++
         fpsAccumulatedTimeMs += deltaTimeInMilliseconds
         if (fpsAccumulatedTimeMs >= FPS_SAMPLE_INTERVAL_MS) {
-            val fps = fpsFrameCount * 1000f / fpsAccumulatedTimeMs
-            // Setting an equal value changes nothing, but would box it first.
-            if (fps != _fps.value) {
-                _fps.value = fps
-            }
+            _fps.floatValue = fpsFrameCount * 1000f / fpsAccumulatedTimeMs
             fpsFrameCount = 0
             fpsAccumulatedTimeMs = 0L
         }

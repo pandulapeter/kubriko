@@ -29,23 +29,20 @@ import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.measureInterpretedAllocatedBytes
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
-import kotlin.test.assertTrue
+import kotlin.test.assertEquals
 
 /**
  * Holds a tick to what its bytecode allocates ([measureInterpretedAllocatedBytes]), so that no allocation of the tick
- * hides behind the JIT. All a tick may allocate is a boxed `Long` for each of `MetadataManager`'s two runtime counters,
- * whose public `StateFlow`s need one per value.
+ * hides behind the JIT.
  */
 class InterpretedTickAllocationTest {
 
     @Test
-    fun aTickThatCullsAllocatesOnlyTheRuntimeCounters() {
-        val tickBytes = measureInterpretedAllocatedBytes(CullingTick::class)
-        val counterBytes = measureInterpretedAllocatedBytes(RuntimeCounters::class)
-        assertTrue(tickBytes <= counterBytes, "A tick allocates $tickBytes bytes, publishing the runtime counters $counterBytes.")
-    }
+    fun aTickThatCullsAllocatesNothing() = assertEquals(0.0, measureInterpretedAllocatedBytes(CullingTick::class))
+
+    @Test
+    fun aTickThatChangesTheFrameRateAllocatesNothing() = assertEquals(0.0, measureInterpretedAllocatedBytes(UnevenTick::class))
 
     /**
      * Visible and Dynamic actors, near and far, on frames long enough that every tick culls both sets.
@@ -69,16 +66,15 @@ class InterpretedTickAllocationTest {
     }
 
     /**
-     * What publishing two `Long` counters costs per tick.
+     * Frames of uneven lengths, so that the measured frame rate changes with every sample of it.
      */
-    object RuntimeCounters : InterpretedAllocation {
+    object UnevenTick : InterpretedAllocation {
         override fun measure(): Double {
-            val firstCounter = MutableStateFlow(0L)
-            val secondCounter = MutableStateFlow(0L)
-            return measureAllocatedBytesPerRun(warmUpRuns = RUNS, measuredRuns = RUNS) {
-                firstCounter.value += FRAME_IN_MILLISECONDS
-                secondCounter.value += FRAME_IN_MILLISECONDS
-            }
+            val tickSource = TickSource.manual()
+            Kubriko.newInstance(tickSource = tickSource)
+            tickSource.start()
+            var frame = 0
+            return measureAllocatedBytesPerRun(warmUpRuns = RUNS, measuredRuns = RUNS) { tickSource.tick(10 + frame++ % 23) }
         }
     }
 

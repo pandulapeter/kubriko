@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.demoPerformance.implementation.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -26,7 +27,7 @@ import com.pandulapeter.kubriko.types.SceneOffset
 internal fun MiniMap(
     miniMapSize: Dp,
     dotRadius: Dp,
-    gameTime: Long,
+    frame: State<Long>,
     visibleActorColor: Color,
     invisibleActorColor: Color,
     inactiveActorColor: Color,
@@ -52,7 +53,7 @@ internal fun MiniMap(
                     val allVisibleActors = getAllVisibleActors()
                     val visibleActorsWithinViewport = getAllVisibleActorsWithinViewport()
                     val activeDynamicActors = getAllActiveDynamicActors()
-                    @Suppress("UNUSED_EXPRESSION") gameTime // This line invalidates the Canvas, causing a refresh on every frame
+                    frame.value // Read only so that a new one draws the map again.
                     allVisibleActors
                         .forEach { actor ->
                             drawCircle(

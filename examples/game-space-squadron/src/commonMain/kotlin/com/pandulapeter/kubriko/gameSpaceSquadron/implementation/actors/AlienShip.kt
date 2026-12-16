@@ -110,7 +110,7 @@ internal class AlienShip(
                 shouldLoop = true,
             )
             if (body.axisAlignedBoundingBox.isWithinViewportBounds(viewportManager) && shouldAlienAttemptShot(deltaTimeInMilliseconds) && stateManager.isRunning.value) {
-                val currentTimestamp = metadataManager.activeRuntimeInMilliseconds.value
+                val currentTimestamp = metadataManager.activeRuntimeInMilliseconds
                 val timeSinceLastShot = currentTimestamp - lastShotTimestamp
                 if (timeSinceLastShot > 200 && !gameplayManager.isGameOver.value) {
                     actorManager.allActors.value.filterIsInstance<Ship>().firstOrNull()?.let { ship ->

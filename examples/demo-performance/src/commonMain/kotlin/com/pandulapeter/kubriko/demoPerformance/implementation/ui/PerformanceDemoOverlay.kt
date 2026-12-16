@@ -26,8 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
@@ -41,8 +40,6 @@ import com.pandulapeter.kubriko.uiComponents.InfoPanel
 import com.pandulapeter.kubriko.uiComponents.LoadingOverlay
 import com.pandulapeter.kubriko.uiComponents.Panel
 import com.pandulapeter.kubriko.uiComponents.SmallSwitch
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filter
 import kubriko.examples.demo_performance.generated.resources.Res
 import kubriko.examples.demo_performance.generated.resources.batched_rendering
 import kubriko.examples.demo_performance.generated.resources.description
@@ -53,7 +50,7 @@ internal fun PerformanceDemoOverlay(
     windowInsets: WindowInsets,
     shouldShowLoadingIndicator: Boolean,
     areActorsLoaded: Boolean,
-    totalRuntimeInMilliseconds: StateFlow<Long>,
+    miniMapFrame: State<Long>,
     getViewportTopLeft: () -> SceneOffset,
     getViewportBottomRight: () -> SceneOffset,
     getAllVisibleActors: () -> List<Visible>,
@@ -87,7 +84,7 @@ internal fun PerformanceDemoOverlay(
                     MiniMap(
                         miniMapSize = 120.dp,
                         dotRadius = 1.5.dp,
-                        gameTime = remember(totalRuntimeInMilliseconds) { totalRuntimeInMilliseconds.filter { it % 2 == 0L } }.collectAsState(0L).value,
+                        frame = miniMapFrame,
                         visibleActorColor = MaterialTheme.colorScheme.primary,
                         invisibleActorColor = lerp(LocalContentColor.current, MaterialTheme.colorScheme.surface, 0.6f),
                         inactiveActorColor = lerp(LocalContentColor.current, MaterialTheme.colorScheme.surface, 0.9f),

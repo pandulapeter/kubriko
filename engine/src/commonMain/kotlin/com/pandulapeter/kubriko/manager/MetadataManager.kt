@@ -14,6 +14,13 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Provides metadata and statistics about the game's execution environment.
  * This includes frame rate (FPS), runtime tracking, and platform information.
+ *
+ * [fps], [totalRuntimeInMilliseconds], and [activeRuntimeInMilliseconds] change as the game ticks, so they are plain
+ * values that allocate nothing to update or read, from any thread. They are backed by Compose snapshot state: a Composable
+ * or a draw block that reads one follows it, and `snapshotFlow { metadataManager.fps }` observes one from a coroutine,
+ * emitting while a Compose UI runs in the process (a headless instance reads the value instead). Where following every
+ * tick would be wasteful, derive a value that changes less often, such as the seconds played, in a `derivedStateOf` or in
+ * the `snapshotFlow` itself.
  */
 sealed class MetadataManager(
     isLoggingEnabled: Boolean,
@@ -24,19 +31,19 @@ sealed class MetadataManager(
     classNameForLogging = "MetadataManager",
 ) {
     /**
-     * The current frame rate (frames per second).
+     * The current frame rate (frames per second), measured about ten times a second.
      */
-    abstract val fps: StateFlow<Float>
+    abstract val fps: Float
 
     /**
      * The total elapsed time since the game started, in milliseconds.
      */
-    abstract val totalRuntimeInMilliseconds: StateFlow<Long>
+    abstract val totalRuntimeInMilliseconds: Long
 
     /**
      * The total elapsed time while the game was not paused, in milliseconds.
      */
-    abstract val activeRuntimeInMilliseconds: StateFlow<Long>
+    abstract val activeRuntimeInMilliseconds: Long
 
     /**
      * The highest refresh rate the display showing the game can present at, in Hz, or `null` while

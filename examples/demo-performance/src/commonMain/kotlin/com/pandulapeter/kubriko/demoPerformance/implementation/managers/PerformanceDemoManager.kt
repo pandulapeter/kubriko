@@ -12,6 +12,8 @@ package com.pandulapeter.kubriko.demoPerformance.implementation.managers
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.demoPerformance.implementation.actors.inRenderingMode
@@ -65,7 +67,7 @@ internal class PerformanceDemoManager(
         windowInsets = windowInsets,
         shouldShowLoadingIndicator = shouldShowLoadingIndicator.collectAsState().value,
         areActorsLoaded = actorManager.allActors.collectAsState().value.isNotEmpty(),
-        totalRuntimeInMilliseconds = metadataManager.totalRuntimeInMilliseconds,
+        miniMapFrame = remember { derivedStateOf { metadataManager.totalRuntimeInMilliseconds / MINI_MAP_FRAME_DURATION_IN_MILLISECONDS } },
         getViewportTopLeft = { viewportManager.topLeft.value },
         getViewportBottomRight = { viewportManager.bottomRight.value },
         getAllVisibleActors = { actorManager.allActors.value.filterIsInstance<Visible>() },
@@ -103,5 +105,6 @@ internal class PerformanceDemoManager(
 
     companion object {
         const val SCENE_NAME = "scene_performance_demo.json"
+        private const val MINI_MAP_FRAME_DURATION_IN_MILLISECONDS = 33L
     }
 }

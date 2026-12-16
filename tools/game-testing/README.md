@@ -46,8 +46,8 @@ What a test can do:
   `releasePointer` at a `SceneOffset`, optionally with a `PointerButton` such as `Secondary` for a right-click (with a
   `PointerInputManager`), and `gamepad()`, `press(button)`, and `release(button)`
   (with a `GamepadInputManager`).
-- **Allocation:** `measureAllocatedBytesPerFrame()` returns what a frame of the game allocates beyond the engine's own share,
-  so a test can hold the game's hot paths to zero; `measureAllocatedBytesPerRun { }` measures any other code.
+- **Allocation:** `measureAllocatedBytesPerFrame()` returns what a frame of the game allocates (the engine's own tick allocates
+  nothing), so a test can hold the game's hot paths to zero; `measureAllocatedBytesPerRun { }` measures any other code.
 
 The viewport is 1920 by 1080 pixels unless `viewportSize` says otherwise, so the camera's edges are where they would be on such a
 screen. Nothing is drawn and no audio plays, while sprites load as they do in the game. A test that runs longer than

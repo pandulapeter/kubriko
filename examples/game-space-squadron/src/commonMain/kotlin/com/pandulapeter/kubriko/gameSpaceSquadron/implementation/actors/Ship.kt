@@ -154,7 +154,7 @@ internal class Ship : Visible, Dynamic, Group, KeyboardInputAware, PointerInputA
 
     private fun shoot() {
         if (stateManager.isRunning.value) {
-            val currentTimestamp = metadataManager.activeRuntimeInMilliseconds.value
+            val currentTimestamp = metadataManager.activeRuntimeInMilliseconds
             val timeSinceLastShot = currentTimestamp - lastShotTimestamp
             if (timeSinceLastShot > 250) {
                 lastShotTimestamp = currentTimestamp

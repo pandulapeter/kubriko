@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.debugMenu.implementation
 
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -56,21 +57,21 @@ internal class DebugMenuManager(
         }
         gameViewportManager.targetFrameRate.onEach(kubriko.get<ViewportManager>()::setTargetFrameRate).launchIn(scope)
         combine(
-            gameMetadataManager.fps,
+            snapshotFlow { gameMetadataManager.fps },
             combine(gameActorManager.allActors, gameActorManager.visibleActorsWithinViewport) { all, visible -> all to visible },
-            gameMetadataManager.activeRuntimeInMilliseconds,
+            snapshotFlow { gameMetadataManager.activeRuntimeInMilliseconds / 1000 },
             gameViewportManager.size,
             combine(
                 InternalDebugMenu.shouldDrawBodyOverlays,
                 InternalDebugMenu.shouldDrawCollisionMaskOverlays
             ) { body, collisionMask -> body to collisionMask },
-        ) { fps, (allActors, visibleActorsWithinViewport), runtimeInMilliseconds, viewportSize, (bodyOverlay, collisionMaskOverlay) ->
+        ) { fps, (allActors, visibleActorsWithinViewport), playTimeInSeconds, viewportSize, (bodyOverlay, collisionMaskOverlay) ->
             DebugMenuMetadata(
                 kubrikoInstanceName = gameKubriko.instanceName,
                 fps = fps,
                 totalActorCount = allActors.count(),
                 visibleActorWithinViewportCount = visibleActorsWithinViewport.count(),
-                playTimeInSeconds = runtimeInMilliseconds / 1000,
+                playTimeInSeconds = playTimeInSeconds,
                 viewportSize = viewportSize,
                 isBodyOverlayEnabled = bodyOverlay,
                 isCollisionMaskOverlayEnabled = collisionMaskOverlay,

@@ -233,37 +233,20 @@ class GameTest internal constructor(
     fun release(button: GamepadButton, gamepadIndex: Int = 0) = gamepad(gamepadIndex).release(button)
 
     /**
-     * Returns the number of bytes a frame of the game allocated beyond what a frame of the engine alone does, measured
-     * over [measuredFrames] frames after [warmUpFrames] that give the JIT time to compile the game's code, as
-     * [measureAllocatedBytesPerRun] measures it (so the JVM's own one-off allocations don't count), so a test can hold
-     * the game's hot paths to allocating nothing. The engine's own share (the runtime counters its
-     * `MetadataManager` publishes, which box a `Long` every frame) is measured on an instance with nothing but the
-     * default Managers right before, and taken off. Only the frame itself is measured: Actors the game adds or removes
+     * Returns the number of bytes a frame of the game allocated, measured over [measuredFrames] frames after
+     * [warmUpFrames] that give the JIT time to compile the game's code, as [measureAllocatedBytesPerRun] measures it (so
+     * the JVM's own one-off allocations don't count), so a test can hold the game's hot paths to allocating nothing: the
+     * engine's own tick allocates nothing. Only the frame itself is measured: Actors the game adds or removes
      * are applied on another thread, so measure a game that is settled. Fails the test if the JVM can't measure
      * allocation.
      */
     fun measureAllocatedBytesPerFrame(warmUpFrames: Int = 2_000, measuredFrames: Int = 2_000): Double {
-        val engineBytes = measureEngineAllocatedBytesPerFrame(warmUpFrames, measuredFrames)
-        val gameBytes = measureAllocatedBytesPerRun(warmUpRuns = warmUpFrames, measuredRuns = measuredFrames) {
+        val allocatedBytes = measureAllocatedBytesPerRun(warmUpRuns = warmUpFrames, measuredRuns = measuredFrames) {
             tickSource.tick(frameDurationInMilliseconds)
         }
         gameTimeInMilliseconds += (warmUpFrames + measuredFrames).toLong() * frameDurationInMilliseconds
         actorQueue.awaitProcessed()
-        return (gameBytes - engineBytes).coerceAtLeast(0.0)
-    }
-
-    private fun measureEngineAllocatedBytesPerFrame(warmUpFrames: Int, measuredFrames: Int): Double {
-        val engineTickSource = TickSource.manual()
-        val engine = Kubriko.newInstance(tickSource = engineTickSource)
-        return try {
-            engine.get<ViewportManager>().setHeadlessSize(kubriko.get<ViewportManager>().size.value)
-            engineTickSource.start()
-            measureAllocatedBytesPerRun(warmUpRuns = warmUpFrames, measuredRuns = measuredFrames) {
-                engineTickSource.tick(frameDurationInMilliseconds)
-            }
-        } finally {
-            engine.dispose()
-        }
+        return allocatedBytes
     }
 
     private val actorManager get() = kubriko.get<ActorManager>()

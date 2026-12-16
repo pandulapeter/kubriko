@@ -152,7 +152,7 @@ ViewportManager.newInstance(
 - Coordinate conversion (scene ↔ screen) is handled internally; use `topLeft`/`bottomRight` for world-space bounds.
 
 **`MetadataManager`**
-- `fps`, `totalRuntimeInMilliseconds`, `activeRuntimeInMilliseconds` — observable perf counters.
+- `fps`, `totalRuntimeInMilliseconds`, `activeRuntimeInMilliseconds` — perf counters, plain primitive values that allocate nothing (never `StateFlow`s, which box every value). Backed by Compose snapshot state: a Composable or a draw block reading one follows it, and `snapshotFlow { metadataManager.fps }` observes one from a coroutine while a Compose UI runs.
 - `maximumDisplayRefreshRate: StateFlow<Float?>` — the panel's own ceiling in Hz (not the rate it currently runs at, so an engine refresh-rate hint doesn't move it), `null` on the web, capped at 60 on an iPhone whose `Info.plist` lacks `CADisableMinimumFrameDurationOnPhone`. Targets that divide it evenly are the ones a variable-refresh panel can settle on and present with even pacing, so it is what a frame rate menu should be built from.
 - `platform: Platform` — sealed hierarchy: `Android`, `Desktop.MacOS/Linux/Windows`, `IOS`, `Web`.
 

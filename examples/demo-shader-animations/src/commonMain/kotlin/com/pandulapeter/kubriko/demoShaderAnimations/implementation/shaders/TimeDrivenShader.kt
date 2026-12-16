@@ -34,7 +34,7 @@ internal abstract class TimeDrivenShader<S : Shader.State>(
     }
 
     override fun update(deltaTimeInMilliseconds: Int) {
-        time = shaderTimeInSeconds(metadataManager.activeRuntimeInMilliseconds.value)
+        time = shaderTimeInSeconds(metadataManager.activeRuntimeInMilliseconds)
         shaderState = shaderState.withTime(time)
     }
 

@@ -96,7 +96,7 @@ internal class ActorCuller(
         lastVisibleActors = actors
         val viewportSize = viewportManager.size.value
         lastViewportSizeForVisible = viewportSize
-        lastVisibleRefreshTime = metadataManager.totalRuntimeInMilliseconds.value
+        lastVisibleRefreshTime = metadataManager.totalRuntimeInMilliseconds
 
         val halfScaledWidth = viewportSize.width / (scaleFactor.horizontal * 2f)
         val halfScaledHeight = viewportSize.height / (scaleFactor.vertical * 2f)
@@ -194,7 +194,7 @@ internal class ActorCuller(
         lastDynamicActors = actors
         val viewportSize = viewportManager.size.value
         lastViewportSizeForDynamic = viewportSize
-        lastDynamicRefreshTime = metadataManager.activeRuntimeInMilliseconds.value
+        lastDynamicRefreshTime = metadataManager.activeRuntimeInMilliseconds
 
         val edgeBuffer = farAwayActorSleepMargin?.raw
             ?: (minOf(viewportSize.width / scaleFactor.horizontal, viewportSize.height / scaleFactor.vertical) / 2f)
@@ -279,7 +279,7 @@ internal class ActorCuller(
         }
 
         // Rebuild visible actor draw cache when actors, viewport dimensions, or the throttle interval elapses
-        val totalTime = metadataManager.totalRuntimeInMilliseconds.value
+        val totalTime = metadataManager.totalRuntimeInMilliseconds
         val visibleActorsList = visibleActors.value
         if (!viewportSize.isEmpty()) {
             if (visibleActorsList !== lastVisibleActors ||
@@ -292,7 +292,7 @@ internal class ActorCuller(
 
         // Rebuild active dynamic actor list when actors, viewport dimensions, or the throttle interval elapses
         if (shouldPutFarAwayActorsToSleep && !didCullDynamicActorsBeforeUpdate) {
-            val activeTime = metadataManager.activeRuntimeInMilliseconds.value
+            val activeTime = metadataManager.activeRuntimeInMilliseconds
             val dynamicActorsList = dynamicActors.value
             if (!viewportSize.isEmpty()) {
                 if (dynamicActorsList !== lastDynamicActors ||

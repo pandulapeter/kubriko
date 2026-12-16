@@ -19,11 +19,8 @@ README; the rules here are what keeps it deterministic.
   could see. Anything new that reaches the game asynchronously needs the same wait, or a test reads stale state.
 - **Input goes through the plugins' public hooks** (`pressKey`, `pressPointer`, `connectVirtualGamepad`) and the viewport
   through `setHeadlessSize`, never through anything internal, so the kit works with any engine of its version.
-- **`measureAllocatedBytesPerFrame` takes off the engine's own share**, measured on a bare instance first: the
-  `MetadataManager` boxes a `Long` into each of its two runtime `StateFlow`s every frame, which no game can avoid. That
-  share is exact only because the engine's tick allocates nothing else, compiled or not (the engine's
-  `InterpretedTickAllocationTest`): an allocation the JIT removes in one instance and not in the other is what made
-  the measurement flaky.
+- **`measureAllocatedBytesPerFrame` takes nothing off for the engine**, whose tick allocates nothing, compiled or not
+  (the engine's `InterpretedTickAllocationTest`), so every byte it returns is the game's.
 - **A measurement is the median of nine stretches' averages** (`measureAllocatedBytesPerRun`), not the average of all
   runs: the JVM allocates a few hundred bytes of Strings on the measured thread now and then while linking code it has
   just compiled, which the median leaves out, while an allocation of every run or every few runs is in every stretch.
