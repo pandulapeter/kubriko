@@ -9,7 +9,9 @@
 # Runs ./gradlew with the given arguments, and runs it again when it failed on a download or its daemon died, for every
 # workflow. Maven Central answers the runners' shared addresses with 429 Too Many Requests now and then, and Gradle
 # retries only 5xx answers, then disables the repository for the rest of the build. The runs again take Central's files
-# from Google's mirror of it (maven_central_mirror.init.gradle), as the refusals can outlast every wait. A daemon the JVM
+# from Google's mirror of it (maven_central_mirror.init.gradle), as the refusals can outlast every wait. The mirror is put
+# into the Gradle user home until the script ends, rather than passed as an argument, so that the Gradle builds a test
+# starts (Kubriko Creator's projects) use it too. A daemon the JVM
 # crashed under (seen in Campfire's iOS release link, which ran on the same commit on a laptop) is run again at once, after
 # the crash report's summary is printed, so a crash that repeats can be read in the log. A failure whose output names
 # neither (a compilation, a test) is not retried. Stdout and stderr come out merged.
@@ -22,7 +24,8 @@ ATTEMPTS=3
 NETWORK_ERROR="Could not (GET|HEAD) '|Received status code (408|429|5[0-9][0-9])|Read timed out|Connect timed out|Connection reset"
 DAEMON_CRASH="Gradle build daemon disappeared unexpectedly"
 LOG="$(mktemp)"
-trap 'rm -f "$LOG"' EXIT
+MIRROR="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/kubriko_maven_central_mirror.init.gradle"
+trap 'rm -f "$LOG" "$MIRROR"' EXIT
 
 attempt=1
 while true; do
@@ -54,9 +57,6 @@ while true; do
     echo "::warning::Gradle failed on a download (attempt $attempt of $ATTEMPTS); trying again in ${delay}s."
     sleep "$delay"
     attempt=$((attempt + 1))
-    if [ -z "$MIRRORED" ]; then
-        MIRRORED=1
-        # Absolute, since Gradle reads a relative init script from the project directory a -p names.
-        set -- --init-script "$(cd "$(dirname "$0")" && pwd)/maven_central_mirror.init.gradle" "$@"
-    fi
+    mkdir -p "$(dirname "$MIRROR")"
+    cp "$(dirname "$0")/maven_central_mirror.init.gradle" "$MIRROR"
 done

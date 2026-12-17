@@ -15,6 +15,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.plugins.BasePluginExtension
 import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
@@ -40,6 +41,14 @@ fun Test.useOwnCreatorSettingsDirectory() {
     val directory = File(temporaryDir, "creator-settings")
     systemProperty(CREATOR_SETTINGS_DIRECTORY_PROPERTY, directory.absolutePath)
     doFirst { directory.deleteRecursively() }
+}
+
+/**
+ * Prints the messages and causes of this task's failed tests, not only their classes: `gradlew_retrying.sh` finds a refused
+ * download of a Gradle build a test started by its message.
+ */
+fun Test.logFailuresInFull() {
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
 }
 
 /**
@@ -70,6 +79,7 @@ class CreatorModulePlugin : Plugin<Project> {
         tasks.withType<Test>().configureEach {
             systemProperty(CREATOR_DIRECTORY_PROPERTY, rootProject.file("creator").absolutePath)
             useOwnCreatorSettingsDirectory()
+            logFailuresInFull()
         }
     }
 }
