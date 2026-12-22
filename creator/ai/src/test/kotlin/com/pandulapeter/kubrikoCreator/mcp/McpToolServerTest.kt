@@ -188,6 +188,17 @@ class McpToolServerTest {
     }
 
     @Test
+    fun aToolCallNeverBringsBackAProjectFolderThatIsGone() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val root = executor.context.project.rootDirectory
+        connected(start(executor)) {
+            assertTrue(root.deleteRecursively())
+            callTool("read_console", emptyMap())
+        }
+        assertTrue(!root.exists())
+    }
+
+    @Test
     fun toolCallsChangeTheOpenProjectAndCanBeUndone() = runTest {
         val context = commandContext()
         val executor = CommandExecutor(context, testScope())

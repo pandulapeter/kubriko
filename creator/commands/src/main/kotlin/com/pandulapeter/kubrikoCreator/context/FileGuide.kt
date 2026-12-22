@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -50,9 +51,10 @@ public object FileGuide {
     /**
      * Writes the pages that aren't in the project at [rootDirectory] as they are now. Blocks.
      *
-     * @throws java.io.IOException If one can't be written.
+     * @throws java.io.IOException If one can't be written, or the project's folder is gone.
      */
     public fun write(rootDirectory: File) {
+        ProjectRoot.requirePresent(rootDirectory)
         val folder = File(rootDirectory, FOLDER)
         // The folder keeps itself out of the project's version control.
         (pages + (".gitignore" to "*\n")).forEach { (name, text) ->
