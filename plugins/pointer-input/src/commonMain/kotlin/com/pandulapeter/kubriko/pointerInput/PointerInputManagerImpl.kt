@@ -214,7 +214,8 @@ internal class PointerInputManagerImpl(
 
             wasPressed && isPressed -> {
                 onPressedButtonsChanged(id, change.position, change.pressedButtons(eventButtons))
-                onPressedPointerMoved(id, change.position)
+                // A callback may have released the pointer meanwhile.
+                if (_pressedPointerPositions.value.containsKey(id)) onPressedPointerMoved(id, change.position)
             }
 
             eventType == PointerEventType.Move -> onHoveringPointerMoved(id, change.position)

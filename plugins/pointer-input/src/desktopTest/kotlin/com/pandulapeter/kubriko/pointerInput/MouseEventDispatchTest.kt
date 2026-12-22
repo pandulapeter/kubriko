@@ -30,11 +30,13 @@ import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.KubrikoViewport
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.types.SceneSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The mouse of an offscreen scene, whose events reach the manager through its own handlers, as a device's do; the other
@@ -93,17 +95,32 @@ class MouseEventDispatchTest {
         assertEquals(listOf("entered") + HOVERED_POSITIONS.take(3).map { "moved to $it" }, events)
     }
 
+    @Test
+    fun aPointerReleasedByAHandlerOfItsSecondButtonStaysReleased() {
+        val events = recordMouseInput(isActiveAboveViewport = true, buttonThatReleasesThePointer = PointerButton.Secondary) {
+            moveTo(HOVERED_POSITIONS[0])
+            press(MouseButton.Primary)
+            press(MouseButton.Secondary)
+            advanceEventTime(200)
+        }
+
+        assertTrue("still held" !in events, "Events: $events")
+        assertTrue(events.last().startsWith("released"), "Events: $events")
+    }
+
     private fun recordMouseInput(
         isActiveAboveViewport: Boolean,
+        buttonThatReleasesThePointer: PointerButton? = null,
         input: MouseInjectionScope.() -> Unit,
-    ) = recordScriptedMouseInput(isActiveAboveViewport) { onRoot().performMouseInput(input) }
+    ) = recordScriptedMouseInput(isActiveAboveViewport, buttonThatReleasesThePointer) { onRoot().performMouseInput(input) }
 
     private fun recordScriptedMouseInput(
         isActiveAboveViewport: Boolean,
+        buttonThatReleasesThePointer: PointerButton? = null,
         otherContent: @Composable () -> Unit = {},
         script: ComposeUiTest.() -> Unit,
     ): List<String> {
-        val actor = RecordingActor()
+        val actor = RecordingActor(buttonThatReleasesThePointer)
         runDesktopComposeUiTest(width = 400, height = 300) {
             val pointerInputManager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
             val kubriko = Kubriko.newInstance(pointerInputManager)
@@ -123,6 +140,7 @@ class MouseEventDispatchTest {
                 actor.events.clear()
                 script()
                 waitForIdle()
+                if (pointerInputManager.pressedPointerPositions.value.isNotEmpty()) actor.events.add("still held")
             } finally {
                 kubriko.dispose()
             }
@@ -133,14 +151,20 @@ class MouseEventDispatchTest {
     /**
      * Visible, so that the viewport has a layer: its handlers' container is as large as its layers.
      */
-    private class RecordingActor : PointerInputAware, Visible {
+    private class RecordingActor(private val buttonThatReleasesThePointer: PointerButton?) : PointerInputAware, Visible {
+        private lateinit var pointerInputManager: PointerInputManager
         val events = mutableListOf<String>()
         override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
+
+        override fun onAdded(kubriko: Kubriko) {
+            pointerInputManager = kubriko.get()
+        }
 
         override fun DrawScope.draw() = Unit
 
         override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
             events.add("pressed $button, holding $pressedButtons")
+            if (button == buttonThatReleasesThePointer) pointerInputManager.releasePointer(pointerId)
         }
 
         override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
