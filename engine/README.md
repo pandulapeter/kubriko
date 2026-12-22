@@ -63,7 +63,7 @@ class Bubble(position: SceneOffset) : Actor, Batched, Dynamic {
 `RectangleLook`, `EllipseLook`, and `SpriteLook` cover shapes and sprites; a `CustomLook` emits its own geometry into a `TriangleBatch`. Plain and batched
 actors mix freely and draw in the order their `drawingOrder` says. `demo-performance` switches between the two, and `demo-isometric-graphics` builds a whole
 scene into batches by hand. The engine also offers `RenderWarmUp`, which times a game's drawing until it stops getting faster so a loading screen can wait for
-it, `BackgroundPass`, for computing a heavy field off the frame thread, and `WorkSlicer`, for cutting a long job into slices that let the browser draw in between.
+it, and then tells what a frame costs the CPU, `BackgroundPass`, for computing a heavy field off the frame thread, and `WorkSlicer`, for cutting a long job into slices that let the browser draw in between.
 
 Check out the [documentation](https://github.com/pandulapeter/kubriko/blob/main/documentation/README.md) for more details about these components.
 

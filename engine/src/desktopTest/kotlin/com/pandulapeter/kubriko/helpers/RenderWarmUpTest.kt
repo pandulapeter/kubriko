@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -77,6 +78,46 @@ class RenderWarmUpTest {
         }
 
         assertEquals(51, frames)
+    }
+
+    @Test
+    fun `the settled cost is unknown while measuring and known by the time the wait ends`() {
+        repeat(RenderWarmUp.WINDOW_FRAMES * 2) { frame(workInMilliseconds = 8) }
+
+        assertTrue(warmUp.isMeasuring)
+        assertNull(warmUp.settledFrameWorkInMilliseconds)
+
+        while (warmUp.isMeasuring) frame(workInMilliseconds = 8)
+
+        assertEquals(8f, warmUp.settledFrameWorkInMilliseconds)
+    }
+
+    @Test
+    fun `an imperceptible cost is reported as it was when the wait ended`() {
+        repeat(RenderWarmUp.WINDOW_FRAMES) { frame(workInMilliseconds = if (it == 0) 6 else 0) }
+
+        assertTrue(warmUp.isWarm.value)
+        assertEquals(6f / RenderWarmUp.WINDOW_FRAMES, warmUp.settledFrameWorkInMilliseconds)
+
+        frame(workInMilliseconds = 10)
+
+        assertEquals(6f / RenderWarmUp.WINDOW_FRAMES, warmUp.settledFrameWorkInMilliseconds)
+    }
+
+    @Test
+    fun `the deadline settles on the cheapest full window`() {
+        repeat(RenderWarmUp.WINDOW_FRAMES) { frame(workInMilliseconds = 10, frameInMilliseconds = 100) }
+        while (warmUp.isMeasuring) frame(workInMilliseconds = 20, frameInMilliseconds = 100)
+
+        assertEquals(10f, warmUp.settledFrameWorkInMilliseconds)
+    }
+
+    @Test
+    fun `a deadline before a full window leaves the settled cost unknown`() {
+        while (warmUp.isMeasuring) frame(workInMilliseconds = 10, frameInMilliseconds = 1_000)
+
+        assertTrue(warmUp.isWarm.value)
+        assertNull(warmUp.settledFrameWorkInMilliseconds)
     }
 
     @Test

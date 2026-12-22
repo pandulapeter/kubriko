@@ -57,6 +57,16 @@ class RenderWarmUp internal constructor(
     /** Whether the timed drawing has reached its steady-state cost. Turns true once and stays true. */
     val isWarm: StateFlow<Boolean> = _isWarm.asStateFlow()
 
+    /**
+     * What a frame's timed work costs on this device once settled, for a game that picks its quality by it: null until
+     * [isWarm], then the rolling average the wait ended on, for good. It is already set when [isWarm] turns true.
+     *
+     * Where the wait ended because the cost was imperceptible, it may still have been falling, so this is an upper bound.
+     * It stays null if the maximum duration ran out before enough frames were timed to say anything.
+     */
+    var settledFrameWorkInMilliseconds: Float? = null
+        private set
+
     /** Whether the timed drawing should still report its cost. False once [isWarm]. */
     val isMeasuring get() = !_isWarm.value
 
@@ -99,17 +109,19 @@ class RenderWarmUp internal constructor(
         if (frameCount == 0) firstFrameNanoseconds = clock.nowInNanoseconds()
         frameWorkNanoseconds[frameCount % WINDOW_FRAMES] = workNanoseconds
         frameCount++
+        if (frameCount >= WINDOW_FRAMES) {
+            var total = 0L
+            for (i in frameWorkNanoseconds.indices) total += frameWorkNanoseconds[i]
+            val average = total / WINDOW_FRAMES
+            if (average < bestAverage) bestAverage = average
+        }
         if (clock.nowInNanoseconds() - firstFrameNanoseconds >= maximumDuration.inWholeNanoseconds) {
-            _isWarm.value = true
+            endMeasuring()
             return
         }
         if (frameCount < WINDOW_FRAMES) return
-        var total = 0L
-        for (i in frameWorkNanoseconds.indices) total += frameWorkNanoseconds[i]
-        val average = total / WINDOW_FRAMES
-        if (average < bestAverage) bestAverage = average
         if (bestAverage <= imperceptibleFrameWork.inWholeNanoseconds) {
-            _isWarm.value = true
+            endMeasuring()
             return
         }
         // Compared across a whole checkpoint rather than between neighbouring frames: the cost falls in many small
@@ -123,7 +135,12 @@ class RenderWarmUp internal constructor(
         val hasImproved = bestAverage < checkpointAverage - checkpointAverage / MEANINGFUL_IMPROVEMENT_DIVISOR
         checkpointAverage = bestAverage
         checkpointFrame = frameCount
-        if (!hasImproved) _isWarm.value = true
+        if (!hasImproved) endMeasuring()
+    }
+
+    private fun endMeasuring() {
+        if (bestAverage != Long.MAX_VALUE) settledFrameWorkInMilliseconds = bestAverage / NANOSECONDS_PER_MILLISECOND
+        _isWarm.value = true
     }
 
     companion object {
@@ -135,6 +152,8 @@ class RenderWarmUp internal constructor(
 
         internal const val WINDOW_FRAMES = 12
         internal const val CHECKPOINT_FRAMES = 45
+
+        private const val NANOSECONDS_PER_MILLISECOND = 1_000_000f
 
         /** Below this share of the last checkpoint's cost the drawing only drifts with the scene. */
         private const val MEANINGFUL_IMPROVEMENT_DIVISOR = 8
