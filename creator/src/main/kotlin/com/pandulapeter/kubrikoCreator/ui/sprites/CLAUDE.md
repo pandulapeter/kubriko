@@ -28,4 +28,5 @@ would be written over.
   changes, under an identity of its own rather than its path; gone from the disk and the scan, it closes without
   asking, since its changes could be saved nowhere, and the console says they were dropped. A file that isn't there
   leaves the frames read before shown until then, so a rename never flashes a notice, and a project whose whole folder
-  is gone keeps its draft.
+  is gone keeps its draft. One just made opens before its file is there (`makeSprite`), showing progress until a scan
+  found it.

@@ -120,6 +120,20 @@ internal class SpriteEditorState : EditorHistory {
         private set
 
     private var shownSprite: String? = null
+    private val awaitedSprites = mutableStateListOf<String>()
+
+    /**
+     * Whether the sprite at [path] is being made ([makeSprite]), so that its missing file isn't one that can't be read.
+     */
+    fun isAwaited(path: String): Boolean = path in awaitedSprites
+
+    fun onSpriteAwaited(path: String) {
+        awaitedSprites += path
+    }
+
+    fun onSpriteSettled(path: String) {
+        awaitedSprites -= path
+    }
 
     /**
      * Whether the sprite just shown is still to be zoomed to fit the canvas, once its size and the canvas's are known.

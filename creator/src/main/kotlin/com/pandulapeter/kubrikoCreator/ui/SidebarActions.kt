@@ -44,6 +44,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
+import com.pandulapeter.kubrikoCreator.ui.sprites.makeSprite
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceCreation
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
@@ -181,12 +183,12 @@ internal fun rememberDocumentActions(
  * that outlives the sidebar.
  */
 @Composable
-internal fun rememberResourceActions(commands: CommandExecutor, selection: SelectionController? = null): ResourceActions {
+internal fun rememberResourceActions(commands: CommandExecutor, selection: SelectionController? = null, spriteEditor: SpriteEditorState = remember { SpriteEditorState() }): ResourceActions {
     val scope = rememberCoroutineScope()
     val fileChoosing = LocalFileChoosing.current
     val chooseTitles = ResourceKind.entries.associateWith { stringResource(it.addLabel) }
     val framesTitle = stringResource(Res.string.sprite_from_frames_choose)
-    return remember(commands, selection, scope, fileChoosing, chooseTitles, framesTitle) {
+    return remember(commands, selection, spriteEditor, scope, fileChoosing, chooseTitles, framesTitle) {
         val add = { sources: List<ResourceSource> ->
             val paths = commands.context.newResourcePathsOf(sources.map { it.name })
             sources.zip(paths).forEach { (source, path) -> if (path != null) commands.dispatch(Invocation(AddResource, AddResource.Input(source.file.path, path))) }
@@ -197,12 +199,12 @@ internal fun rememberResourceActions(commands: CommandExecutor, selection: Selec
             onPaste = { scope.launch { withContext(Dispatchers.IO) { pastedResources() }.takeIf { it.isNotEmpty() }?.let(add) } },
             onCreateSprite = { name, width, height ->
                 val path = ResourceKind.pathOf(ResourceKind.SPRITE, name, "png")
-                commands.dispatchIfValid(Invocation(CreateSprite, CreateSprite.Input(path, width, height))).also { if (it == null) selection?.openSprite(path) }
+                commands.makeSprite(Invocation(CreateSprite, CreateSprite.Input(path, width, height)), path, selection, spriteEditor, scope)
             },
             onImportFrames = {
                 val files = fileChoosing.frameFiles(framesTitle)
                 commands.context.newResourcePathsOf(listOfNotNull(files.firstOrNull()?.let { frameSpriteNameOf(files) + ".png" })).firstOrNull()?.let { path ->
-                    if (commands.dispatchIfValid(Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(files.map { it.path }, path))) == null) selection?.openSprite(path)
+                    commands.makeSprite(Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(files.map { it.path }, path)), path, selection, spriteEditor, scope)
                 }
             },
         )

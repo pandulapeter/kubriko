@@ -66,15 +66,15 @@ internal fun imageBitmapOf(width: Int, height: Int, bytes: ByteArray): ImageBitm
  * written, or the files scanned again after a change outside), and decoded again only when the file's bytes changed,
  * since one write raises both; the frames read before stay shown meanwhile, and while the file isn't there under its
  * name, until whoever follows it ([rememberOpenSpriteFile]) says where it went. Its caller shows one sprite (keyed by
- * it), so frames never outlive theirs.
+ * it), so frames never outlive theirs. While it [isAwaited], a missing file is still being read rather than unreadable.
  */
 @Composable
-internal fun rememberSpriteFrames(file: File?, sheet: SpriteSheet?, revision: Any?): SpriteFramesRead {
+internal fun rememberSpriteFrames(file: File?, sheet: SpriteSheet?, revision: Any?, isAwaited: Boolean = false): SpriteFramesRead {
     val reader = remember { SpriteImageReader() }
-    return produceState<SpriteFramesRead>(SpriteFramesRead.Reading, file, sheet, revision) {
+    return produceState<SpriteFramesRead>(SpriteFramesRead.Reading, file, sheet, revision, isAwaited) {
         val (image, isThere) = withContext(Dispatchers.IO) { file?.let(reader::read) to (file?.isFileNamedExactly() == true) }
         value = when {
-            !isThere -> value as? SpriteFramesRead.Read ?: SpriteFramesRead.Unreadable
+            !isThere -> value as? SpriteFramesRead.Read ?: if (isAwaited) SpriteFramesRead.Reading else SpriteFramesRead.Unreadable
             image == null -> SpriteFramesRead.Unreadable
             else -> SpriteFramesRead.Read(SpriteFrames.of(image, sheet?.takeIf { it.problemWithImage(image.width, image.height) == null }))
         }

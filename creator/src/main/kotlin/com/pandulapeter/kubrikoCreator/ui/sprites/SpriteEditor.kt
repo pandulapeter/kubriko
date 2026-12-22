@@ -95,7 +95,7 @@ internal fun SpriteEditor(
     modifier: Modifier = Modifier,
 ) {
     remember(path) { state.showSprite(path) }
-    val read = rememberSpriteFrames(file, sheet, revision)
+    val read = rememberSpriteFrames(file, sheet, revision, isAwaited = state.isAwaited(path))
     LaunchedEffect(read) { (read as? SpriteFramesRead.Read)?.let { state.onRead(it.frames) } }
     val frames = when (read) {
         SpriteFramesRead.Reading -> return Box(modifier) { ProgressScreen(spriteLabel(path)) }

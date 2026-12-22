@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.resources.CreateSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
@@ -42,12 +43,15 @@ import com.pandulapeter.kubrikoCreator.ui.showingWorkspace
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -151,6 +155,32 @@ class OpenSpriteFollowingTest {
         onNodeWithText("Save").performClick()
         awaitWithoutANotice { PixelImage.of(File(drawable, "orb.png").readBytes())?.get(1, 2) == red }
         waitUntil(timeoutMillis = 5_000) { !state.hasChanges }
+    }
+
+    @Test
+    fun aSpriteJustMadeShowsProgressUntilTheScanFoundIt() = showingTheBall { shown ->
+        val state = shown.uiState.spriteEditor
+        val scope = CoroutineScope(Dispatchers.Main)
+        holdScans()
+        runOnIdle {
+            assertNull(shown.controller.commands.makeSprite(Invocation(CreateSprite, CreateSprite.Input(ORB, 6, 5)), ORB, shown.controller.selection, state, scope))
+        }
+        awaitWithoutANotice { File(drawable, "orb.png").isFile }
+        awaitWithoutANotice { shown.selection == WorkspaceSelection.Sprite(ORB) }
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        awaitWithoutANotice { !shown.knows("orb.png") && state.isAwaited(ORB) }
+        releaseScans()
+        awaitWithoutANotice { state.draft?.current?.frames?.single()?.width == 6 && !state.isAwaited(ORB) }
+    }
+
+    @Test
+    fun aSpriteThatCouldntBeMadeIsNoLongerAwaited() = showingTheBall { shown ->
+        val state = shown.uiState.spriteEditor
+        val taken = CreateSprite.Input("drawable/wall.png", 4, 4)
+        runOnIdle { assertNotNull(shown.controller.commands.makeSprite(Invocation(CreateSprite, taken), taken.path, shown.controller.selection, state, CoroutineScope(Dispatchers.Main))) }
+        assertFalse(state.isAwaited(taken.path))
+        assertEquals(WorkspaceSelection.Sprite(BALL), shown.selection)
     }
 
     @Test
