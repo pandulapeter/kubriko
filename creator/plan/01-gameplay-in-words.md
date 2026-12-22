@@ -48,12 +48,44 @@ What exists (states, rules, routines, and the rest) is in the actors and codegen
 Built-in Blocks for what characters do in most games, working without any Kotlin in a game made from the template; a project
 with mechanics of its own (Tesselar) uses its words for the same things instead.
 
-- **Getting around obstacles:** find out first what the collision plugin's masks give a path search and a steering step. If a
-  grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
-  (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
-  route), so the moving Blocks go around walls; until then they go straight and stop at what blocks them, and say so.
-  Whichever way it goes, it says what a moving Block does when no route exists, when its target is inside a solid Actor, and
-  when solid Actors move every frame, each with a behavior test.
+Nothing blocks a generated Actor yet: each moves by its velocity through everything, and an overlap only sets off the
+collision Event. So getting around obstacles is two items, the first of which is useful alone:
+
+- **Solid Actors:** an Actor type setting, off by default, inherited as the others are: a solid Actor and another one never
+  move into each other, while Actors that aren't solid (a shot, a coin) pass through, their collision Events running as now.
+  - The movement line of a solid type goes through a generated step built on the collision plugin's
+    `CollisionMask.slidingMovement`, which stops at what is in the way and slides along it without allocating. What is near
+    comes from one `SpatialHashGrid` of the solid Actors, kept by the generated registry and rebuilt at most once a tick.
+  - Two solid Actors that stop at each other touch without overlapping, so the step itself reports the hit: their collision
+    Event has to run as it does for an overlap, and bouncing has to work.
+  - A Jump to Block, Kotlin, a growing size, or a Scene that places two solid Actors on each other can still make them
+    overlap. They are pushed apart over the next frames (`depenetrationFrom`), and one that never moves isn't the one pushed.
+  - The moving Blocks then go straight and stop at what blocks them, which their descriptions say. Walk to a place that is
+    inside a solid Actor or behind one waits there, as it does today for a speed of 0.
+  - Behavior tests: a wall stops and a corner is slid around, a shot still hits, two solid Actors walk into each other, an
+    overlap at the start resolves, and a step at the longest frame doesn't pass through a wall as thick as the Actor.
+- **Going around them:** a published plugin of its own, `plugin-navigation`, on top of the collision plugin, which has what it
+  takes: `SpatialHashGrid.findCandidates` for the masks near a cell, and `hasCollisionWith` against one reused
+  `CircleCollisionMask` of the walker's radius for whether it fits there. Neither allocates. Nothing of it is specific to
+  Creator, so a hand-written game uses it as well, and Tesselar's own `TerrainPathfinder`, which also knows its
+  terrain, stays Kotlin.
+  - `NavigationManager` holds a grid of cells over a window around both ends of a search, bounded so that a search far away
+    costs no more than one near. A cell's fit is worked out when a search first asks and kept until a solid Actor there
+    changes. Cells are sized by the walker, and its buffers are reused across searches.
+  - At most one search runs a tick, the Actors waiting for one taking turns and going straight meanwhile. The route is pulled
+    taut (`segmentCast` finds a clear line first, so open ground costs no search), and searched again when its end moved by more
+    than a cell, something solid came to stand on it, or the Actor was held up on it.
+  - **No route,** or an end inside a solid Actor: it goes to the reachable cell nearest to the end. Walk to ends there, so a
+    routine never waits forever; Follow stays there and searches again as its place or the solid Actors change.
+  - **Solid Actors that move** aren't in the grid while they do, since it would be out of date on every frame: the step above
+    slides along them, and one that has stood still for half a second joins the grid.
+  - Walk to, Follow, Wander, and Patrol of a solid Actor go around by themselves, with no setting: a Wander's point is chosen
+    where it fits, and Keep away stays straight, sliding along what is behind it. An Actor that isn't solid goes straight, since nothing blocks it.
+  - Lands with its README, KDoc, `CLAUDE.md`, a page in the root README's list, zero-allocation tests of a tick and of a
+    search, and a benchmark of 500 walkers; then the generated code, and the Village's villagers walking around its houses.
+    Projects get it with the Kubriko release that has it, so until then only `-Pcreator.localKubriko=true` projects do.
+  - Behavior tests: around a wall, through a gap just wide enough and not one just too narrow, no route, an end inside a solid
+    Actor, a door that opens and closes, and a moving solid Actor crossing the route.
 
 ## Reading and writing in words
 
@@ -101,5 +133,5 @@ it lands, with a behavior test of what it added, and `02-story.md` adds its conv
 
 ## Order
 
-The navigation plugin's question first, then the state while playing, then the page, typing a line, and the sentence pass,
+Solid Actors first, then going around them, then the state while playing, then the page, typing a line, and the sentence pass,
 and the far-off sleep and Actors made by the game itself before `07-tesselar-gameplay.md` starts.
