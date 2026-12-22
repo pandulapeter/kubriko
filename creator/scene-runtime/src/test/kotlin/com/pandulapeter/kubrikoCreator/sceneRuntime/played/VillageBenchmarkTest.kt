@@ -45,7 +45,7 @@ class VillageBenchmarkTest {
      */
     private fun assertFrameTime(description: String, budgetInMilliseconds: Double, prepare: GameTest.() -> Unit) {
         assumeTrue(System.getenv("KUBRIKO_CREATOR_BENCHMARK") == "true")
-        villageGameTest {
+        villageGameTest(timeoutInMilliseconds = TIMEOUT_IN_MILLISECONDS) {
             prepare()
             advanceFrames(WARM_UP_FRAMES)
             val milliseconds = List(ROUNDS) {
@@ -76,6 +76,12 @@ class VillageBenchmarkTest {
         const val WARM_UP_FRAMES = 3_000
         const val FRAMES = 1_000
         const val ROUNDS = 5
+
+        /**
+         * Long enough for frames many times over their budget to be timed, which is when their time matters.
+         */
+        const val TIMEOUT_IN_MILLISECONDS = 120_000L
+
         const val CROWD_BUDGET_IN_MILLISECONDS = 0.25
         const val CROWDS_BUDGET_IN_MILLISECONDS = 0.75
     }

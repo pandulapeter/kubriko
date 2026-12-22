@@ -19,13 +19,14 @@ import kotlin.random.Random
 
 /**
  * Plays the Village (`:creator:fixture-village`) without a window as its `Game.kt` starts it, from its Scene being there,
- * with the same random numbers each time.
+ * with the same random numbers each time. It may take [timeoutInMilliseconds] of real time.
  */
-internal fun villageGameTest(block: GameTest.() -> Unit) {
+internal fun villageGameTest(timeoutInMilliseconds: Long = 10_000, block: GameTest.() -> Unit) {
     KubrikoWiring.random = Random(1)
     gameTest(
         EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
         *KubrikoWiring.createManagers(firstScene = SCENE).toTypedArray(),
+        timeoutInMilliseconds = timeoutInMilliseconds,
     ) {
         advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().shownScene == SCENE }
         block()
