@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -67,6 +68,20 @@ class BackgroundPassTest {
         assertEquals(6, pass.result)
         assertFalse(pass.isBusy)
         assertFalse(pass.collect())
+    }
+
+    @Test
+    fun `a submitted pass gives the thread back before it starts`() {
+        dispatcher.scheduler.runCurrent()
+        pass.submit(intArrayOf(1))
+        assertEquals(0, pass.runs)
+        var runsSeenByTheNextTask = -1
+        scope.launch { runsSeenByTheNextTask = pass.runs }
+
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(0, runsSeenByTheNextTask)
+        assertEquals(1, pass.runs)
     }
 
     @Test

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.helpers
 
+import com.pandulapeter.kubriko.implementation.yieldToPlatform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,8 +32,11 @@ import kotlinx.coroutines.launch
  * [abandon]ed rather than cancelled: letting it run out on a thread nobody waits for costs less than the bookkeeping
  * that would stop it.
  *
- * [run] should yield between slices of its work. That costs nothing where [Dispatchers.Default] is a real thread
- * pool, and keeps a target without threads (the web) spreading a pass across frames instead of stalling one.
+ * [run] should call [yieldIfDue] often, between small slices of its work: it suspends only once the pass has held its
+ * thread for a few milliseconds. That costs next to nothing where [Dispatchers.Default] is a real thread pool, and keeps
+ * a target without threads (the web) spreading a pass across frames instead of stalling one. A bare `yield()` does not:
+ * the web's dispatcher runs several of them before the browser gets a turn. A pass never starts within the [submit] that
+ * asked for it either, so on the web its result arrives some frames later, as it does elsewhere.
  *
  * [submit], [collect], and [abandon] belong to one thread, the one drawing.
  */
@@ -45,6 +49,7 @@ abstract class BackgroundPass {
     private val requests = Channel<Unit>(capacity = 1)
     private val results = Channel<Boolean>(capacity = 1)
     private var isAbandoned = false
+    private val slicer = WorkSlicer()
 
     /**
      * Starts the worker on [scope] (typically the Kubriko instance's own, so the worker ends with it), running passes
@@ -56,6 +61,9 @@ abstract class BackgroundPass {
         scope.launch(dispatcher) {
             for (request in requests) {
                 val failure = try {
+                    // The request can arrive in the middle of the frame that submitted it, whose thread the web shares.
+                    yieldToPlatform()
+                    slicer.restart()
                     run()
                     null
                 } catch (exception: CancellationException) {
@@ -98,6 +106,9 @@ abstract class BackgroundPass {
         if (isBusy) isAbandoned = true
     }
 
-    /** The work itself, over what the subclass captured. Should yield between slices of it. */
+    /** The work itself, over what the subclass captured. Should call [yieldIfDue] between small slices of it. */
     protected abstract suspend fun run()
+
+    /** Gives the thread back if [run] has held it for longer than [WorkSlicer.DEFAULT_BUDGET], and returns at once if not. */
+    protected suspend fun yieldIfDue() = slicer.yieldIfDue()
 }

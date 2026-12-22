@@ -14,3 +14,9 @@ import com.pandulapeter.kubriko.manager.MetadataManager
 internal expect fun getDefaultFocusDebounce(): Long
 
 internal expect fun getPlatform(): MetadataManager.Platform
+
+/**
+ * Suspends until the platform has had a chance to do other work on this thread: a `yield()` where the dispatcher has
+ * threads of its own, and a new task of the browser's event loop on the web.
+ */
+internal expect suspend fun yieldToPlatform()

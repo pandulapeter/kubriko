@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.implementation
 
 import com.pandulapeter.kubriko.manager.MetadataManager
+import kotlinx.coroutines.yield
 import org.apache.commons.lang3.SystemUtils
 
 internal actual fun getDefaultFocusDebounce() = 0L
@@ -30,3 +31,5 @@ internal actual fun getPlatform(): MetadataManager.Platform = when {
         javaVersion = SystemUtils.JAVA_VERSION,
     )
 }
+
+internal actual suspend fun yieldToPlatform() = yield()

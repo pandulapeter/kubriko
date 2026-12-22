@@ -21,7 +21,7 @@ The sealed-interface core of Kubriko: wires Managers, Actors, the tick loop, and
 - `ActorCuller.kt` — culling and the draw caches
 - `Layers.kt` — the per-layer Canvases
 - `SyncStateFlow.kt` — computes `.value` synchronously, preventing 1-frame lag on combined viewport bounds
-- `Platform.kt` (+ actuals) — `getPlatform()`, `getDefaultFocusDebounce()`. Android debounce = 350 ms; desktop, iOS and web = 0 ms
+- `Platform.kt` (+ actuals) — `getPlatform()`, `getDefaultFocusDebounce()`, `yieldToPlatform()` (a message task on the web, so that the browser really gets a turn). Android debounce = 350 ms; desktop, iOS and web = 0 ms
 - `PlatformEffects.kt` (+ actuals) — `PlatformFocusEffect` (Android, desktop and iOS delegate to the shared `LifecycleFocusEffect` in `LifecycleFocusEffect.kt`), `PlatformFrameRateHint`, `PlatformMaximumDisplayRefreshRateEffect`
 - `WindowState.desktop.kt` — the public `windowState` that `plugin-pointer-input` reads on desktop; keeps the JVM facade `PlatformUtils_desktopKt` through `@file:JvmName`
 - `BrowserDetection.kt` (web) — the public `Window.isRunningOnAndroid/Iphone/Ipad()` checks the Showcase's web shell uses; the iPhone/iPad decision is the pure `classifyAppleDevice` in `AppleDeviceDetection.kt` (common, so it is unit-tested)
