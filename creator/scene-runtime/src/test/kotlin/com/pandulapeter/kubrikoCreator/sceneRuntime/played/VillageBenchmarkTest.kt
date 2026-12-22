@@ -1,0 +1,82 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.sceneRuntime.played
+
+import com.example.village.generated.Guard
+import com.example.village.generated.Player
+import com.example.village.generated.Sheep
+import com.example.village.generated.Villager
+import com.pandulapeter.kubriko.gameTesting.GameTest
+import org.junit.Assume.assumeTrue
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Holds the Village at the size of a busy game, 500 characters with states, rules, and routines, to allocating nothing on
+ * every run, and with `KUBRIKO_CREATOR_BENCHMARK=true` to what a frame of it may take (`benchmark/CLAUDE.md`).
+ */
+class VillageBenchmarkTest {
+
+    @Test
+    fun noFrameOfACrowdAllocates() = villageGameTest {
+        placeCrowd()
+        assertNoFrameAllocates()
+    }
+
+    @Test
+    fun aCrowdKeepsToItsTime() = assertFrameTime("500 characters sensing one Actor", CROWD_BUDGET_IN_MILLISECONDS) { placeCrowd() }
+
+    @Test
+    fun aCrowdSensingACrowdKeepsToItsTime() = assertFrameTime("500 characters, 300 of them sensing 200 Actors", CROWDS_BUDGET_IN_MILLISECONDS) {
+        placeCrowd()
+        placeAll(200) { x, y -> place(Player.metadata, x, y) }
+    }
+
+    /**
+     * Times the frames of the Village with what [prepare] adds, once the JIT compiled them, and fails if the median of a few
+     * rounds, which a busy computer doesn't move much, is over [budgetInMilliseconds].
+     */
+    private fun assertFrameTime(description: String, budgetInMilliseconds: Double, prepare: GameTest.() -> Unit) {
+        assumeTrue(System.getenv("KUBRIKO_CREATOR_BENCHMARK") == "true")
+        villageGameTest {
+            prepare()
+            advanceFrames(WARM_UP_FRAMES)
+            val milliseconds = List(ROUNDS) {
+                val start = System.nanoTime()
+                advanceFrames(FRAMES)
+                (System.nanoTime() - start) / 1e6 / FRAMES
+            }.sorted()[ROUNDS / 2]
+            println("BENCHMARK %-80s a frame %8.3f ms".format(description, milliseconds))
+            assertTrue(milliseconds <= budgetInMilliseconds, "$description: a frame takes $milliseconds ms.")
+        }
+    }
+
+    private fun GameTest.placeCrowd() {
+        placeAll(200) { x, y -> place(Villager.metadata, x, y).workplace = if (x < 0f) "field" else "well" }
+        placeAll(150) { x, y -> place(Guard.metadata, x, y) }
+        placeAll(150) { x, y -> place(Sheep.metadata, x, y) }
+    }
+
+    /**
+     * Calls [place] for [count] places spread evenly over the Scene.
+     */
+    private inline fun placeAll(count: Int, place: (x: Float, y: Float) -> Unit) = repeat(count) { index ->
+        place((index % COLUMNS) * 1_400f / COLUMNS - 700f, (index / COLUMNS) * 800f / (count / COLUMNS) - 400f)
+    }
+
+    private companion object {
+        const val COLUMNS = 25
+        const val WARM_UP_FRAMES = 3_000
+        const val FRAMES = 1_000
+        const val ROUNDS = 5
+        const val CROWD_BUDGET_IN_MILLISECONDS = 0.25
+        const val CROWDS_BUDGET_IN_MILLISECONDS = 0.75
+    }
+}
