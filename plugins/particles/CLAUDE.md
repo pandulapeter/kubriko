@@ -20,7 +20,7 @@ Object-pooled particle system. Emitters spawn short-lived particles backed by re
 
 ## Batching
 
-One `ParticleBatch` exists per distinct `drawingOrder`, created lazily and kept for the lifetime of the manager, so particles still interleave correctly with the rest of the scene. Each batch is double-buffered: the tick thread fills the working buffer (`beginFrame` ages and recycles, `addParticle` appends, `endFrame` publishes it with one volatile write) while the render thread only reads the published list.
+One `ParticleBatch` exists per distinct `drawingOrder`, created lazily and kept for the lifetime of the manager, so particles still interleave correctly with the rest of the scene. Each batch has three buffers: the tick thread fills the one neither published nor being drawn (`beginFrame` ages and recycles, `addParticle` appends, `endFrame` publishes it with one volatile write) while the render thread only reads the published list, claiming it in `drawnList` first, since a background `TickSource` can tick more than once during a draw.
 
 When `ActorManager.removeAll()` (or any removal) takes a batch out of the scene, the manager re-adds it on the next tick — even while paused — and drops (recycles) its live particles at that point, so a scene reset also clears the particles on screen. A pending state keeps the batch from being queued twice while its re-add is in flight.
 

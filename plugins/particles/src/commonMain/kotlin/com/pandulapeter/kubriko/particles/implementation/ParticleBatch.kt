@@ -33,14 +33,18 @@ internal class ParticleBatch(
     override val isAlwaysVisible = true
 
     /**
-     * Double buffer so the render thread never iterates a list the tick thread is mutating: the
-     * working buffer is filled off [renderList], then published with a single volatile swap.
+     * The buffer last published, with a single volatile swap. The next one is filled in whichever of the three is neither
+     * this one nor [drawnList], so the render thread never iterates a list the tick thread is mutating, even when a
+     * background TickSource ticks several times during one draw.
      */
     @Volatile
     private var renderList: List<ParticleEmitter.ParticleState> = emptyList()
-    private val bufferA = ArrayList<ParticleEmitter.ParticleState>()
-    private val bufferB = ArrayList<ParticleEmitter.ParticleState>()
-    private var workingIsA = true
+
+    /** What the render thread is iterating at the moment, if anything. */
+    @Volatile
+    private var drawnList: List<ParticleEmitter.ParticleState>? = null
+    private val buffers = Array(3) { ArrayList<ParticleEmitter.ParticleState>() }
+    private var working = buffers[0]
 
     private var viewportManager: ViewportManager? = null
 
@@ -70,15 +74,22 @@ internal class ParticleBatch(
         for (i in source.indices) {
             source[i].recycle()
         }
-        bufferA.clear()
-        bufferB.clear()
         renderList = emptyList()
+        for (buffer in buffers) {
+            if (buffer !== drawnList) buffer.clear()
+        }
     }
 
     fun beginFrame(deltaTimeInMilliseconds: Int) {
-        val working = if (workingIsA) bufferA else bufferB
-        working.clear()
         val source = renderList
+        val drawn = drawnList
+        for (buffer in buffers) {
+            if (buffer !== source && buffer !== drawn) {
+                working = buffer
+                break
+            }
+        }
+        working.clear()
         for (i in source.indices) {
             val state = source[i]
             if (state.update(deltaTimeInMilliseconds)) {
@@ -90,12 +101,11 @@ internal class ParticleBatch(
     }
 
     fun addParticle(state: ParticleEmitter.ParticleState) {
-        (if (workingIsA) bufferA else bufferB).add(state)
+        working.add(state)
     }
 
     fun endFrame() {
-        renderList = if (workingIsA) bufferA else bufferB
-        workingIsA = !workingIsA
+        renderList = working
     }
 
     private fun ParticleEmitter.ParticleState.recycle() {
@@ -104,7 +114,23 @@ internal class ParticleBatch(
 
     override fun DrawScope.draw() {
         val viewportManager = viewportManager ?: return
-        val particles = renderList
+        try {
+            drawParticles(claimRenderList(), viewportManager)
+        } finally {
+            drawnList = null
+        }
+    }
+
+    /** Checked again once claimed: a tick may have published another list, and be reusing this one, in between. */
+    private fun claimRenderList(): List<ParticleEmitter.ParticleState> {
+        while (true) {
+            val particles = renderList
+            drawnList = particles
+            if (renderList === particles) return particles
+        }
+    }
+
+    private fun DrawScope.drawParticles(particles: List<ParticleEmitter.ParticleState>, viewportManager: ViewportManager) {
         if (particles.isEmpty()) return
         val topLeft = viewportManager.topLeft.value
         val bottomRight = viewportManager.bottomRight.value
