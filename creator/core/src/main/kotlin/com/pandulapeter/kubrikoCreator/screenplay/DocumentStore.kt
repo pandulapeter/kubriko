@@ -115,6 +115,7 @@ public class DocumentStore(
         file.parentFile?.mkdirs()
         file.writeBytesAtomically(bytes)
         ownWrites.record(file)
+        movedFiles.forget(path)
         updatePaths(OwnChange(ownWrites.generation, path, exists = true))
         return true
     }
@@ -130,6 +131,7 @@ public class DocumentStore(
         val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
         ownWrites.record(file)
+        movedFiles.forget(path)
         _revision.update { it + 1 }
     }
 

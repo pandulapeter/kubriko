@@ -149,6 +149,7 @@ public class ScreenplayStore(
         file.parentFile.mkdirs()
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
         ownWrites.record(file)
+        movedFiles.forget(PageNaming.pathOf(name))
         if (previous == null) refresh() else _revision.update { it + 1 }
     }
 
@@ -162,6 +163,7 @@ public class ScreenplayStore(
         file.parentFile.mkdirs()
         file.writeBytesAtomically(bytes)
         ownWrites.record(file)
+        movedFiles.forget(PageNaming.pathOf(name))
         refresh()
     }
 

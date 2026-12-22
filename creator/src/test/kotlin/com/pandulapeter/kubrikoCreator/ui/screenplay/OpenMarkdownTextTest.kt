@@ -126,6 +126,27 @@ class OpenMarkdownTextTest {
     }
 
     @Test
+    fun oneCreatedWhereAnotherWasMovedFromClosesOnceItIsDeleted() = uiTest {
+        screenplay.write("hero", "A knight.")
+        documents.create("docs/combat.md", "Swords.")
+        screenplay.move("hero", "cast/hero")
+        documents.move("docs/combat.md", "docs/old/combat.md")
+        screenplay.write("hero", "A wizard.")
+        documents.create("docs/combat.md", "Spears.")
+        var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.Page("hero"))
+        val gone = ArrayList<WorkspaceSelection>()
+        showing { Text(rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved = { selection = it }) { gone += selection }?.text ?: "Nothing") }
+        waitUntil { onAllNodesWithText("A wizard.").fetchSemanticsNodes().isNotEmpty() }
+        screenplay.delete("hero")
+        waitUntil { gone.isNotEmpty() || selection != WorkspaceSelection.Page("hero") }
+        selection = WorkspaceSelection.Document("docs/combat.md")
+        waitUntil { onAllNodesWithText("Spears.").fetchSemanticsNodes().isNotEmpty() }
+        documents.delete("docs/combat.md")
+        waitUntil { gone.size == 2 || selection != WorkspaceSelection.Document("docs/combat.md") }
+        assertEquals(listOf(WorkspaceSelection.Page("hero"), WorkspaceSelection.Document("docs/combat.md")), gone)
+    }
+
+    @Test
     fun aPageIsSavedByEditPageAndADocumentByEditDocument() {
         assertEquals(EditPage, markdownEditOf(WorkspaceSelection.Page("hero"), "Text")?.command)
         assertEquals(EditDocument.Input("README.md", "Text"), markdownEditOf(WorkspaceSelection.Document("README.md"), "Text")?.input)
