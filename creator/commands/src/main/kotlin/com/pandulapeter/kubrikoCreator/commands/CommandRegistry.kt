@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
@@ -69,6 +70,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.game.ListPlayTargets
 import com.pandulapeter.kubrikoCreator.commands.game.PressKeys
@@ -254,6 +256,7 @@ public class CommandRegistry(
                 RenameTimer,
                 RenameRoutine,
                 DeleteTimer,
+                DeleteRoutine,
                 AddState,
                 RemoveState,
                 MoveState,
@@ -294,6 +297,7 @@ public class CommandRegistry(
                 CreateFolder,
                 RenameFolder,
                 MoveFolder,
+                RelocateFolder,
                 DeleteFolder,
                 MoveToFolder,
                 MoveSpriteToFolder,

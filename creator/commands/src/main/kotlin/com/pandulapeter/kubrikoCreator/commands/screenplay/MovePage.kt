@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
@@ -36,7 +37,7 @@ public object MovePage : WriteCommand<MovePage.Input> {
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.Page(input.page), CommandTarget.Page(input.newPage))
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
-        ?: if (input.newPage == input.page) Rejection(CommandProblem.PAGE_TAKEN, input.newPage) else context.validateNewPageName(input.newPage, renamed = input.page)
+        ?: validateRenamed(input.page, input.newPage) ?: context.validateNewPageName(input.newPage, renamed = input.page)
 
     /**
      * Moves a page back to its name, which the user may have given it outside Kubriko Creator.

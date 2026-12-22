@@ -246,6 +246,14 @@ public class CommandContext(
     }
 
     /**
+     * Reads the files again, for an agent that asks right after editing them, before the watcher has seen its edits.
+     */
+    internal suspend fun catchUpWithFiles() {
+        rescanFiles()
+        reloadTypes()
+    }
+
+    /**
      * A hash of the content of each type, Scene, page, and document in [targets], by its target without Event or Block indices, for telling
      * whether it changed since. A deleted type or Scene hashes as 0, so one that is still deleted matches. A Scene that
      * exists but can't be read right now (the running game holds it open on Windows) gets null, and so does every other

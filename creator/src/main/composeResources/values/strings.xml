@@ -1327,6 +1327,7 @@
     <string name="command_move_actor_order">Reorder Actor</string>
     <string name="command_restore_actor">Restore Actor</string>
     <string name="command_rename_scene">Rename Scene</string>
+    <string name="command_delete_routine">Delete routine</string>
     <string name="command_delete_timer">Delete Timer</string>
     <string name="command_add_resource">Add sprite, font, sound, or music</string>
     <string name="command_rename_resource">Rename sprite, font, sound, or music</string>

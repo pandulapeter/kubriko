@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.withPropertyRemoved
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
@@ -172,7 +173,8 @@ class EveryReferenceTest {
         is RelationSubject.CustomEvent -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(subject.name))
         is RelationSubject.Scene -> Invocation(DeleteScene, DeleteScene.Input(subject.name))
         is RelationSubject.Resource -> Invocation(DeleteResource, DeleteResource.Input(subject.path))
-        is RelationSubject.Routine, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
+        is RelationSubject.Routine -> Invocation(DeleteRoutine, DeleteRoutine.Input(subject.owner, subject.name))
+        is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
     }
 
     private fun ProjectRelations.naming(subject: RelationSubject) = names.filter { subjectOf(it) == subject }

@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
@@ -93,6 +94,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.foldersOf
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
@@ -295,6 +297,7 @@ class EveryWriteCommandTest {
         Invocation(RenameTimer, RenameTimer.Input("Enemy", "spawn", "appear")),
         Invocation(RenameRoutine, RenameRoutine.Input("Enemy", "patrol", "wander")),
         Invocation(DeleteTimer, DeleteTimer.Input("Enemy", "spawn")),
+        Invocation(DeleteRoutine, DeleteRoutine.Input("Enemy", "patrol")),
         Invocation(AddState, AddState.Input("Enemy", "asleep", 1)),
         Invocation(RemoveState, RemoveState.Input("Enemy", "resting")),
         Invocation(MoveState, MoveState.Input("Enemy", "resting", 0)),
@@ -336,6 +339,7 @@ class EveryWriteCommandTest {
         Invocation(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/loud")),
         Invocation(RenameFolder, RenameFolder.Input(FolderGroup.PAGES, "levels", "places")),
         Invocation(MoveFolder, MoveFolder.Input(FolderGroup.SOUNDS, "sounds", "all")),
+        Invocation(RelocateFolder, RelocateFolder.Input(FolderGroup.SOUNDS, "sounds", "all/effects")),
         Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.PAGES, "levels")),
         Invocation(MoveToFolder, MoveToFolder.Input("Enemy", "cast")),
         Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(SPRITE, "ships")),

@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
@@ -71,6 +72,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.game.ListPlayTargets
 import com.pandulapeter.kubrikoCreator.commands.game.PressKeys
@@ -179,6 +181,7 @@ import kubriko.creator.generated.resources.command_delete_folder
 import kubriko.creator.generated.resources.command_delete_manager_type
 import kubriko.creator.generated.resources.command_delete_page
 import kubriko.creator.generated.resources.command_delete_resource
+import kubriko.creator.generated.resources.command_delete_routine
 import kubriko.creator.generated.resources.command_delete_scene
 import kubriko.creator.generated.resources.command_delete_state
 import kubriko.creator.generated.resources.command_delete_timer
@@ -327,6 +330,7 @@ private val commandTitles = mapOf(
     RenameActorType.name to Res.string.command_rename_actor_type,
     RenameTimer.name to Res.string.command_rename_timer,
     RenameRoutine.name to Res.string.command_rename_routine,
+    DeleteRoutine.name to Res.string.command_delete_routine,
     DeleteTimer.name to Res.string.command_delete_timer,
     AddState.name to Res.string.command_add_state,
     RemoveState.name to Res.string.command_remove_state,
@@ -377,6 +381,7 @@ private val commandTitles = mapOf(
     ImportSpriteFrames.name to Res.string.command_import_sprite_frames,
     RenameFolder.name to Res.string.command_rename_folder,
     MoveFolder.name to Res.string.command_move_folder,
+    RelocateFolder.name to Res.string.command_move_folder,
     PressKeys.name to Res.string.command_press_keys,
     ListPlayTargets.name to Res.string.command_list_play_targets,
     StartGame.name to Res.string.command_start_game,

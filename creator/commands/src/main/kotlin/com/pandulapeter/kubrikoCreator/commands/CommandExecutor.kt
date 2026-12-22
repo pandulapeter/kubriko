@@ -184,7 +184,7 @@ public class CommandExecutor(
     /**
      * Applies what [route] leads to, asked for once the change lock is held.
      */
-    private suspend fun execute(origin: AiStepOrigin?, isByAi: Boolean, route: () -> Route): AppliedChange {
+    private suspend fun execute(origin: AiStepOrigin?, isByAi: Boolean, route: suspend () -> Route): AppliedChange {
         context.blockTypes?.awaitLoaded()
         val writer = origin?.conversationId ?: if (isByAi) OwnWrites.OUTSIDE_CLIENT else OwnWrites.USER
         return changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyRoute(route(), origin, isByAi) } } } }
@@ -378,7 +378,12 @@ public class CommandExecutor(
             suspend fun run() = when (command) {
                 is ReadCommand -> if (command.readsProject) changes.withLock { command.read(context, input) } else command.read(context, input)
                 is WriteCommand -> changed { execute(Invocation(command, input), origin, isByAi = true) }
-                is RoutingCommand -> changed { execute(origin, isByAi = true) { command.route(context, input) } }
+                is RoutingCommand -> changed {
+                    execute(origin, isByAi = true) {
+                        context.catchUpWithFiles()
+                        command.route(context, input)
+                    }
+                }
                 is ActionCommand -> if (command.runsProjectCode && !runApprovals.approve(origin)) CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)) else command.run(context, input, origin)
             }
             var outcome = run()

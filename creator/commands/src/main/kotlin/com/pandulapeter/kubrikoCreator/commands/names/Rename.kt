@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.commands.names
 
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Route
 import com.pandulapeter.kubrikoCreator.commands.RoutingCommand
@@ -26,11 +25,13 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -64,22 +65,19 @@ public object Rename : RoutingCommand<Rename.Input> {
     }
 
     private fun propertyRoute(context: CommandContext, type: String, name: String, newName: String): Route {
-        context.validateProperty(type, name)?.let { return Route.Refused(it) }
+        (context.validateProperty(type, name) ?: validateRenamed(name, newName))?.let { return Route.Refused(it) }
         val property = context.requireType(type).properties.first { it.name == name }
         return Route.To(Invocation(EditProperty, EditProperty.Input(type, name, property.withName(newName))))
     }
 
-    /**
-     * Renames the folder at [path] where it is, moves it into another, or does both as one step.
-     */
     private fun folderInvocation(group: FolderGroup, path: String, newPath: String): Invocation<*> {
         val newParent = FolderPaths.parentOf(newPath)
         val newName = FolderPaths.nameOf(newPath)
-        val rename = Invocation(RenameFolder, RenameFolder.Input(group, path, newName))
-        if (FolderPaths.parentOf(path) == newParent) return rename
-        if (FolderPaths.nameOf(path) == newName) return Invocation(MoveFolder, MoveFolder.Input(group, path, newParent))
-        val renamedPath = FolderPaths.child(FolderPaths.parentOf(path), newName)
-        return Invocation(CompositeCommand, CompositeCommand.Input(listOf(rename, Invocation(MoveFolder, MoveFolder.Input(group, renamedPath, newParent)))))
+        return when {
+            FolderPaths.parentOf(path) == newParent -> Invocation(RenameFolder, RenameFolder.Input(group, path, newName))
+            FolderPaths.nameOf(path) == newName -> Invocation(MoveFolder, MoveFolder.Input(group, path, newParent))
+            else -> Invocation(RelocateFolder, RelocateFolder.Input(group, path, newPath))
+        }
     }
 
     @Serializable

@@ -24,7 +24,7 @@ public object Delete : RoutingCommand<Delete.Input> {
         "what they inherit, and a folder goes with everything in it, all as one step. The result lists what else changed, and the hand-written Kotlin left to change."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun route(context: CommandContext, input: Input): Route = input.subject.deleteRoute(context)
+    override fun route(context: CommandContext, input: Input): Route = input.subject.deleteRoute()
 
     @Serializable
     public data class Input(

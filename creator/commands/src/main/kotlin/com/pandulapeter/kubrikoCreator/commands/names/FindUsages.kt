@@ -31,14 +31,15 @@ public object FindUsages : ReadCommand<FindUsages.Input> {
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override suspend fun read(context: CommandContext, input: Input): CommandOutcome {
+        context.catchUpWithFiles()
         val subject = input.subject.whereItIsDeclared(context)
-        val invocation = when (val route = subject.deleteRoute(context)) {
+        val invocation = when (val route = subject.deleteRoute()) {
             is Route.To -> route.invocation
             is Route.Refused -> return CommandOutcome.Rejected(route.rejection)
         }
         // Only whether it is there counts: what may not be deleted has usages too.
         invocation.validate(context)?.takeIf { it.reason is LookupProblem }?.let { return CommandOutcome.Rejected(it) }
-        val named = invocation.deletedSubject ?: RelationSubject.Routine(subject.owner, subject.name)
+        val named = checkNotNull(invocation.deletedSubject)
         val usages = if (named is RelationSubject.Folder) context.usagesOf(named) else context.findUsages(named)
         return CommandOutcome.Success(JsonArray(usages.map { JsonPrimitive(it.reference) }))
     }

@@ -10,25 +10,17 @@
 package com.pandulapeter.kubrikoCreator.commands.names
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.Route
-import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.routineNamesOf
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.timerSharersOf
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -77,13 +69,13 @@ internal class NamedSubject(
     /**
      * The delete of it, which also knows what it is and whether it is there.
      */
-    fun deleteRoute(context: CommandContext): Route = refused()?.let(Route::Refused) ?: when (kind) {
+    fun deleteRoute(): Route = refused()?.let(Route::Refused) ?: when (kind) {
         NamedSubjectKind.ACTOR_TYPE -> Invocation(DeleteActorType, DeleteActorType.Input(name))
         NamedSubjectKind.MANAGER_TYPE -> Invocation(DeleteManagerType, DeleteManagerType.Input(name))
         NamedSubjectKind.PROPERTY -> Invocation(RemoveProperty, RemoveProperty.Input(owner, name))
         NamedSubjectKind.STATE -> Invocation(DeleteState, DeleteState.Input(owner, name))
         NamedSubjectKind.TIMER -> Invocation(DeleteTimer, DeleteTimer.Input(owner, name))
-        NamedSubjectKind.ROUTINE -> return routineDeleteRoute(context)
+        NamedSubjectKind.ROUTINE -> Invocation(DeleteRoutine, DeleteRoutine.Input(owner, name))
         NamedSubjectKind.CUSTOM_BLOCK -> Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(owner, name))
         NamedSubjectKind.CUSTOM_EVENT -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))
         NamedSubjectKind.SCENE -> Invocation(DeleteScene, DeleteScene.Input(name))
@@ -91,24 +83,6 @@ internal class NamedSubject(
         NamedSubjectKind.RESOURCE -> Invocation(DeleteResource, DeleteResource.Input(name))
         NamedSubjectKind.FOLDER -> Invocation(DeleteFolder, DeleteFolder.Input(folderGroup, name))
     }.let(Route::To)
-
-    /**
-     * A routine is the Event with its steps, so it is deleted by removing that from every type of the family that has it.
-     */
-    private fun routineDeleteRoute(context: CommandContext): Route {
-        context.validateType(owner)?.let { return Route.Refused(it) }
-        val removals = context.timerSharersOf(owner).flatMap { type ->
-            context.requireType(type).events.withIndex()
-                .filter { (_, event) -> event.type == EventType.ROUTINE && event.routine == name }
-                .map { (index, _) -> Invocation(RemoveEvent, RemoveEvent.Input(type, index)) }
-                .asReversed()
-        }
-        return when (removals.size) {
-            0 -> Route.Refused(SimilarNames.rejection(LookupProblem.ROUTINE_UNKNOWN, LookupProblem.ROUTINE_UNKNOWN_SIMILAR, name, context.routineNamesOf(owner), owner, name))
-            1 -> Route.To(removals.single())
-            else -> Route.To(Invocation(CompositeCommand, CompositeCommand.Input(removals)))
-        }
-    }
 
     companion object {
         const val KIND_DESCRIPTION = "What it is. A resource is a sprite, font, sound, or music file."

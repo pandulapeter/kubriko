@@ -38,12 +38,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * What is wrong in the project's files that the editor would have refused, which only a file edited outside its commands
- * can hold. The files are read again first, since
- * an agent checks right after editing, before the watcher has seen its edits.
+ * can hold.
  */
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
-    rescanFiles()
-    reloadTypes()
+    catchUpWithFiles()
     return withContext(ioDispatcher) { unreadableFiles() + typesWithWordsFollowed().flatMap(::mistakesIn) + sentencesTaken() + unreadableScenes() }
 }
 

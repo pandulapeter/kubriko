@@ -19,8 +19,10 @@ import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
@@ -28,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.testScope
@@ -93,7 +96,7 @@ class NameToolsTest {
         Case("property", "speed", "pace", "edit_property", "remove_property", "of" to "Enemy"),
         Case("state", "angry", "furious", "rename_state", "delete_state", "of" to "Enemy"),
         Case("timer", "spawn", "appear", "rename_timer", "delete_timer", "of" to "Enemy"),
-        Case("routine", "patrol", "wander", "rename_routine", "remove_event", "of" to "Enemy"),
+        Case("routine", "patrol", "wander", "rename_routine", "delete_routine", "of" to "Enemy"),
         Case("customBlock", "explode", "burst", "rename_custom_block", "delete_custom_block", "of" to "Enemy"),
         Case("customEvent", "Hit", "Strike", "rename_custom_event", "delete_custom_event"),
         Case("scene", "other", "caves/other", "rename_scene", "delete_scene"),
@@ -126,6 +129,51 @@ class NameToolsTest {
         }
         val children = assertIs<CommandOutcome.Success>(executor.tool("find_usages", "actorType", "Enemy")).result
         assertEquals(listOf("Bat"), (children as JsonArray).map { it.jsonPrimitive.content.substringBefore(' ') })
+    }
+
+    @Test
+    fun deletingARoutineSaysWhatElseItChanged() = runTest {
+        val executor = executor()
+        executor.context.blockTypes!!.put(enemy.copy(events = enemy.events + EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Kotlin("${RoutineNaming.generatedNamesOf("patrol").first()}()")))))
+        val result = assertIs<CommandOutcome.Success>(executor.tool("delete", "routine", "patrol", "of" to "Bat")).result.toString()
+        assertContains(result, "Enemy#0")
+        assertContains(result, "Kotlin")
+        val events = executor.context.blockTypes!!["Enemy"]!!.events
+        assertFalse(events.any { it.type == EventType.ROUTINE }, "$events")
+        assertContains(events[0].blocks, RoutineBlock.StartRoutine(""))
+    }
+
+    @Test
+    fun whatWasJustWrittenToTheFilesIsKnown() = runTest {
+        val root = testDirectory()
+        File(root, ".kubriko").mkdirs()
+        File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
+        fun save(type: ActorTypeDefinition) = BlockTypeStore.open(root)!!.save(type, isReplacing = false)
+        save(ActorTypeDefinition("Bat"))
+        val executor = CommandExecutor(commandContext(blockTypes = blockTypesController(repository = BlockTypeStore.open(root)!!), rootDirectory = root), testScope())
+        executor.context.scenes.write("other", "[]")
+        assertEquals("[]", assertIs<CommandOutcome.Success>(executor.tool("find_usages", "scene", "other")).result.toString())
+        save(ActorTypeDefinition("Owl", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.GoToScene("other"))))))
+        assertContains(assertIs<CommandOutcome.Success>(executor.tool("find_usages", "scene", "other")).result.toString(), "Owl")
+        save(ActorTypeDefinition("Hawk"))
+        assertIs<CommandOutcome.Success>(executor.tool("rename", "actorType", "Hawk", "newName" to "Eagle"))
+    }
+
+    @Test
+    fun theSameNameIsRefusedInOneWay() = runTest {
+        cases.filter { it.kind != "folder" }.forEach { case ->
+            val executor = executor()
+            assertEquals(CommandProblem.NAME_UNCHANGED, assertIs<CommandOutcome.Rejected>(executor.tool("rename", case.kind, case.name, "newName" to case.name, *case.more), case.kind).rejection.reason, case.kind)
+        }
+    }
+
+    @Test
+    fun aFolderIsMovedPastOneInItsWay() = runTest {
+        val executor = executor()
+        listOf("levels", "dens", "levels/caves").forEach { executor.context.scenes.createFolder(it) }
+        assertIs<CommandOutcome.Success>(executor.tool("rename", "folder", "caves", "newName" to "levels/dens", "group" to "scenes"))
+        assertContains(executor.context.scenes.names(), "levels/dens/first")
+        assertEquals(CommandProblem.FOLDER_INTO_ITSELF, assertIs<CommandOutcome.Rejected>(executor.tool("rename", "folder", "levels", "newName" to "levels/old", "group" to "scenes")).rejection.reason)
     }
 
     @Test
