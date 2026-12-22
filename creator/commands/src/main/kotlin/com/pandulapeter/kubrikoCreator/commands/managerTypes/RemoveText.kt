@@ -13,11 +13,11 @@ import com.pandulapeter.kubrikoCreator.actors.withTextRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -32,10 +32,8 @@ public object RemoveText : WriteCommand<RemoveText.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateTextIndex(input.managerType, input.index)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireManagerType(input.managerType)
-        context.requireBlockTypes.put(definition.withTextRemoved(input.index))
-        return Applied(inverse = Invocation(AddText, AddText.Input(input.managerType, definition.texts[input.index], input.index)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireManagerType(input.managerType).withTextRemoved(input.index))
     }
 
     @Serializable

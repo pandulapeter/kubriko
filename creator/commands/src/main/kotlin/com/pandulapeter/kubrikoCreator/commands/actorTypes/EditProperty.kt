@@ -25,14 +25,14 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
+import com.pandulapeter.kubrikoCreator.commands.keepingScenes
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
-import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
@@ -41,8 +41,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 
 /**
  * Renames a Property or changes its initial value. Its kind stays, since the Scenes keep values of that kind.
@@ -97,13 +95,23 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         context.inheritedProperty(input)?.let { inherited ->
-            context.requireBlockTypes.put(definition.withProperties(definition.properties + input.newProperty))
-            return Applied(
-                inverse = Invocation(RemoveProperty, RemoveProperty.Input(input.actorType, input.property, keepsUsages = true)),
-                mergePart = mergePartOf(inherited, input.newProperty),
-            )
+            return context.keepingTypes { context.requireBlockTypes.put(definition.withProperties(definition.properties + input.newProperty)) }
+                .copy(mergePart = mergePartOf(inherited, input.newProperty))
         }
         val previous = definition.properties.first { it.name == input.property }
+        val applied = if (input.newProperty.name == input.property) {
+            context.requireBlockTypes.put(definition.withPropertyReplaced(input.property, input.newProperty))
+            Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.property, previous)))
+        } else {
+            keepingScenes { replaced -> context.keepingTypes { replaced += rename(context, definition, input) } }
+        }
+        return applied.copy(mergePart = mergePartOf(previous, input.newProperty))
+    }
+
+    /**
+     * @return What each Scene it changed held before, by the Scene's name.
+     */
+    private suspend fun rename(context: CommandContext, definition: BlockTypeDefinition, input: Input): Map<String, String> {
         val previousTypes = LinkedHashMap<String, BlockTypeDefinition>()
         val changedTypes = LinkedHashMap<String, BlockTypeDefinition>()
         fun change(type: BlockTypeDefinition, edit: (BlockTypeDefinition) -> BlockTypeDefinition) {
@@ -114,50 +122,23 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
             changedTypes[type.name] = edited
         }
         change(definition) { it.withPropertyReplaced(input.property, input.newProperty) }
-        if (input.newProperty.name == input.property) {
-            context.requireBlockTypes.putAll(changedTypes.values)
+        val sceneTypes = if (definition is ManagerTypeDefinition) {
+            context.typesWithProject().forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
+            setOf(definition.name)
         } else {
-            val sceneTypes = if (definition is ManagerTypeDefinition) {
-                context.typesWithProject().forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
-                setOf(definition.name)
-            } else {
-                renameInDescendants(context, input, ::change).also { members ->
-                    val words = context.requireBlockTypes.words.value
-                    val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it })
-                    context.typesWithProject().forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
-                }
+            renameInDescendants(context, input, ::change).also { members ->
+                val words = context.requireBlockTypes.words.value
+                val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it })
+                context.typesWithProject().forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
             }
-            context.requireBlockTypes.putAll(changedTypes.values)
-            val replaced = try {
-                context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }
-            } catch (exception: Exception) {
-                context.requireBlockTypes.putAll(previousTypes.values)
-                throw exception
-            }
-            return Applied(inverse = renameBack(input, previous, leftoversIn(replaced, input.newProperty.name)), mergePart = mergePartOf(previous, input.newProperty))
         }
-        return Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous)), mergePart = mergePartOf(previous, input.newProperty))
-    }
-
-    /**
-     * The states among [replaced] that held a value called [newName] before the rename dropped it, by Actor ID, by the
-     * name of the Scene: the only ones the rename back can't rebuild.
-     */
-    private fun leftoversIn(replaced: Map<String, Map<String, String>>, newName: String) = replaced
-        .mapValues { (_, states) -> states.filterValues { state -> (Json.parseToJsonElement(state) as? JsonObject)?.containsKey(newName) == true } }
-        .filterValues { it.isNotEmpty() }
-
-    /**
-     * Undoes the rename of [input]: renaming back, then, when it dropped [leftovers], putting their states back as they
-     * were, so the restored values win.
-     */
-    private fun renameBack(input: Input, previous: PropertyDefinition, leftovers: Map<String, Map<String, String>>): Invocation<*> {
-        val back = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous))
-        if (leftovers.isEmpty()) return back
-        val restoredStates = leftovers.map { (scene, states) ->
-            Invocation(SetActorsState, SetActorsState.Input(scene, states.map { (id, state) -> SetActorsState.ActorState(id, state) }), isRestoring = true)
+        context.requireBlockTypes.putAll(changedTypes.values)
+        return try {
+            context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }
+        } catch (exception: Exception) {
+            context.requireBlockTypes.putAll(previousTypes.values)
+            throw exception
         }
-        return Invocation(CompositeCommand, CompositeCommand.Input(listOf(back.copy(isRestoring = true)) + restoredStates))
     }
 
     /**

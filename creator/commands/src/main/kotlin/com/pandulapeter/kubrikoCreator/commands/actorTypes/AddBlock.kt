@@ -15,9 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.withBlockInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -39,11 +39,9 @@ public object AddBlock : WriteCommand<AddBlock.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireType(input.actorType)
-        val blockIndex = blockIndexOf(definition, input)
-        context.requireBlockTypes.put(definition.withBlockInserted(input.eventIndex, blockIndex, input.block))
-        return Applied(inverse = Invocation(RemoveBlock, RemoveBlock.Input(input.actorType, input.eventIndex, blockIndex)))
+        context.requireBlockTypes.put(definition.withBlockInserted(input.eventIndex, blockIndexOf(definition, input), input.block))
     }
 
     private fun blockIndexOf(definition: BlockTypeDefinition, input: Input) = definition.events[input.eventIndex].blocks.size.let { input.index?.coerceIn(0, it) ?: it }

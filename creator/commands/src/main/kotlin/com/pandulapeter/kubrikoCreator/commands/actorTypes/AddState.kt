@@ -13,9 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -38,8 +38,7 @@ public object AddState : WriteCommand<AddState.Input> {
         val definition = context.requireActorType(input.actorType)
         val name = input.name ?: StateNaming.freeName(StateNaming.DEFAULT_NAME, context.familyStatesOf(input.actorType))
         val index = input.index?.coerceIn(0, definition.states.size) ?: definition.states.size
-        context.requireBlockTypes.put(definition.copy(states = definition.states.toMutableList().apply { add(index, name) }))
-        return Applied(inverse = Invocation(RemoveState, RemoveState.Input(input.actorType, name)))
+        return context.keepingTypes { context.requireBlockTypes.put(definition.copy(states = definition.states.toMutableList().apply { add(index, name) })) }
     }
 
     @Serializable

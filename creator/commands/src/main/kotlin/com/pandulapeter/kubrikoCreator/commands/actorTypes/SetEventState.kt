@@ -15,9 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.withEventState
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -47,11 +47,8 @@ public object SetEventState : WriteCommand<SetEventState.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val previous = definition.events[input.eventIndex].state
-        context.requireBlockTypes.put(definition.withEventState(input.eventIndex, input.state))
-        return Applied(inverse = Invocation(SetEventState, input.copy(state = previous)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withEventState(input.eventIndex, input.state))
     }
 
     @Serializable

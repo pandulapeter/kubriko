@@ -16,9 +16,9 @@ import com.pandulapeter.kubrikoCreator.actors.withRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -42,11 +42,8 @@ public object SetRuleGroup : WriteCommand<SetRuleGroup.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val previous = definition.events[input.eventIndex].group
-        context.requireBlockTypes.put(definition.withRuleGroup(input.eventIndex, input.group))
-        return Applied(inverse = Invocation(SetRuleGroup, input.copy(group = previous)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withRuleGroup(input.eventIndex, input.group))
     }
 
     @Serializable

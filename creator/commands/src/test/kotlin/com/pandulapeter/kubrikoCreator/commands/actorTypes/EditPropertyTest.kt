@@ -67,12 +67,9 @@ class EditPropertyTest {
     }
 
     @Test
-    fun aRenameWithoutLeftoversIsUndoneByTheRenameBackAlone() = runTest {
+    fun aRenameWithoutLeftoversRoundTrips() = runTest {
         val context = context(SceneActorEntry("Player", """{"score":12.0}""", "a"))
-        assertEquals(
-            Invocation(EditProperty, EditProperty.Input("Player", "points", PropertyDefinition.Number("score", 5f))),
-            rename.apply(context).inverse,
-        )
+        assertEquals(listOf("""{"points":12.0}"""), context.assertRoundTrip(rename) { context.states() })
     }
 
     @Test

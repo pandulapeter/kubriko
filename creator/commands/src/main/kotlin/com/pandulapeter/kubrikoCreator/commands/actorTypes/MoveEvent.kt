@@ -15,9 +15,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateIndex
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -36,9 +36,8 @@ public object MoveEvent : WriteCommand<MoveEvent.Input> {
         ?: Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }
         ?: validateIndex(input.targetIndex, context.requireType(input.actorType).events.lastIndex)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventMoved(input.eventIndex, input.targetIndex))
-        return Applied(inverse = Invocation(MoveEvent, Input(input.actorType, eventIndex = input.targetIndex, targetIndex = input.eventIndex)))
     }
 
     @Serializable

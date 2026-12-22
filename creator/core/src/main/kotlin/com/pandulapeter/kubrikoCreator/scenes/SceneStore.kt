@@ -346,26 +346,26 @@ public class SceneStore(
      * [references] names for each type ID (after the rename) that name [oldTypeId] to [newTypeId] too, in one write of
      * every Scene, all or none.
      *
-     * @return The names of the Scenes that changed.
+     * @return What each Scene it changed held before, by the Scene's name ([writeAllTexts] puts it back).
      */
     @EditorMutation
-    public fun renameTypeId(oldTypeId: String, newTypeId: String, references: Map<String, Set<String>> = emptyMap()): List<String> = changeActors { actor ->
+    public fun renameTypeId(oldTypeId: String, newTypeId: String, references: Map<String, Set<String>> = emptyMap()): Map<String, String> = changeActors { actor ->
         val typeId = if (actor.typeId == oldTypeId) newTypeId else actor.typeId
         val names = references[typeId].orEmpty()
         val state = if (names.isEmpty()) actor.state else SceneDocument.withReferencesReplaced(actor.state, names, oldTypeId, newTypeId) ?: actor.state
         if (typeId == actor.typeId && state == actor.state) actor else actor.copy(typeId = typeId, state = state)
-    }.keys.toList()
+    }
 
     /**
      * Changes the state of every Actor of the [typeIds] types in every Scene with [change], writing them all or none
      * ([writeAll]). States that aren't JSON objects are left alone.
      *
-     * @return The states it replaced, by Actor ID, by the name of the Scene, for the Actors that changed.
+     * @return What each Scene it changed held before, by the Scene's name ([writeAllTexts] puts it back).
      */
     @EditorMutation
-    public fun changeStates(typeIds: Set<String>, change: (JsonObject) -> JsonObject): Map<String, Map<String, String>> = changeActors { actor ->
+    public fun changeStates(typeIds: Set<String>, change: (JsonObject) -> JsonObject): Map<String, String> = changeActors { actor ->
         if (actor.typeId in typeIds) SceneDocument.withStateChanged(actor.state, change)?.let { actor.copy(state = it) } ?: actor else actor
-    }.mapValues { (_, changed) -> changed.associate { (before, _) -> before.id to before.state } }
+    }
 
     /**
      * Writes every Scene in [changes], or, when one can't be written, puts back those written before it and throws,
@@ -401,23 +401,23 @@ public class SceneStore(
     }
 
     /**
-     * Changes the Actors of every Scene with [change], and returns each changed Actor as it was and as it became, by the
-     * name of its Scene.
+     * Changes the Actors of every Scene with [change], and returns what each Scene that changed held before, by its name.
      */
     @EditorMutation
-    private fun changeActors(change: (SceneActorEntry) -> SceneActorEntry): Map<String, List<Pair<SceneActorEntry, SceneActorEntry>>> {
+    private fun changeActors(change: (SceneActorEntry) -> SceneActorEntry): Map<String, String> {
         val changes = LinkedHashMap<String, List<SceneActorEntry>>()
-        val changedActors = LinkedHashMap<String, List<Pair<SceneActorEntry, SceneActorEntry>>>()
+        val previous = LinkedHashMap<String, String>()
         scanNames().forEach { name ->
-            val actors = actors(name) ?: return@forEach
+            val scene = cached(name) ?: return@forEach
+            val actors = scene.actors ?: return@forEach
             val changed = actors.map(change)
             if (changed != actors) {
                 changes[name] = changed
-                changedActors[name] = actors.zip(changed).filter { (before, after) -> before != after }
+                previous[name] = scene.text
             }
         }
         writeAll(changes)
-        return changedActors
+        return previous
     }
 
     private fun file(name: String) = sceneResources().firstOrNull { nameOf(it.file) == name && it.file.isFile }?.file

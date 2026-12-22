@@ -269,7 +269,7 @@ class SceneStoreTest {
     fun renamingATypeIdFollowsTheSavedReferencesToItInTheSameWrite() {
         store.write("one", """[{"typeId":"Ball","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Ball\",\"label\":\"Ball\"}"}]""")
         store.write("two", """[{"typeId":"Spawner","state":"{\"spawned\":\"Wall\"}"}]""")
-        assertEquals(listOf("one"), store.renameTypeId("Ball", "Puck", references = mapOf("Spawner" to setOf("spawned"))))
+        assertEquals(listOf("one"), store.renameTypeId("Ball", "Puck", references = mapOf("Spawner" to setOf("spawned"))).keys.toList())
         assertEquals(
             listOf("""{"spawned":"Puck","label":"Ball"}"""),
             SceneDocument.parse(checkNotNull(store.read("one"))).filter { it.typeId == "Spawner" }.map { it.state },
@@ -282,7 +282,7 @@ class SceneStoreTest {
         store.write("one", """[{"typeId":"Ball","state":"{}"},{"typeId":"Wall","state":"{}"}]""")
         store.write("two", """[{"typeId":"Wall","state":"{}"}]""")
         store.write("broken", "nope")
-        assertEquals(listOf("one"), store.renameTypeId("Ball", "Puck"))
+        assertEquals(listOf("one"), store.renameTypeId("Ball", "Puck").keys.toList())
         // The Scene it changes keeps its Actors' IDs from then on, one Actor per line; the one it doesn't change stays as it was.
         assertEquals("[\n" + """{"typeId":"Puck","state":"{}","id":"i0"},""" + "\n" + """{"typeId":"Wall","state":"{}","id":"i1"}""" + "\n]\n", store.read("one"))
         assertEquals("""[{"typeId":"Wall","state":"{}"}]""", store.read("two"))
@@ -353,7 +353,7 @@ class SceneStoreTest {
         store.refresh()
         val file = File(root, "${SceneStore.DEFAULT_SCENE_DIRECTORY}/hand.json").apply { parentFile.mkdirs() }
         file.writeText(SceneDocument.format(listOf(SceneActorEntry("Ball", "{}", "a"))))
-        assertEquals(listOf("hand"), store.renameTypeId("Ball", "Puck"))
+        assertEquals(listOf("hand"), store.renameTypeId("Ball", "Puck").keys.toList())
         assertEquals(listOf("Puck"), SceneDocument.parse(file.readText()).map { it.typeId })
     }
 

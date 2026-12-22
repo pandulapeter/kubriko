@@ -15,9 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.withEventKey
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -37,11 +37,8 @@ public object SetEventKey : WriteCommand<SetEventKey.Input> {
             else -> null
         }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val previous = definition.events[input.eventIndex].key ?: KeyChoice.SPACE
-        context.requireBlockTypes.put(definition.withEventKey(input.eventIndex, input.key))
-        return Applied(inverse = Invocation(SetEventKey, input.copy(key = previous)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withEventKey(input.eventIndex, input.key))
     }
 
     @Serializable

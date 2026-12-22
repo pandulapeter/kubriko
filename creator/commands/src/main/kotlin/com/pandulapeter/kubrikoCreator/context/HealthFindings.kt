@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
 import com.pandulapeter.kubrikoCreator.commands.scenes.firstSceneSettings
 import kotlinx.coroutines.withContext
 
@@ -21,7 +22,7 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin().values }
-    return HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten) +
+    return HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten, spriteAndFontPaths()) +
         withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWrittenKotlin() + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, blockTypes?.words?.value.orEmpty()) + screenplay
 }
 
@@ -31,5 +32,11 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
     val types = typesWithWordsFollowed()
     val sceneCounts = sceneCounts(types, withMusic = true)
-    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
+    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio, spriteAndFontPaths()) }
 }
+
+/**
+ * The paths from `composeResources` of the sprites and fonts the last scan found, those of the game's other modules too,
+ * or null if they aren't known.
+ */
+private fun CommandContext.spriteAndFontPaths(): Set<String>? = knownResourcePaths()?.let { paths -> paths.toSet() + spriteFiles()?.paths.orEmpty() + fontFiles()?.paths.orEmpty() }

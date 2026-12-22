@@ -51,6 +51,7 @@ internal object HealthChecks {
         customEvents: List<CustomEventDefinition> = emptyList(),
         actorNames: Map<String, Set<String>> = emptyMap(),
         handWrittenKotlin: Collection<String> = emptyList(),
+        spriteAndFontPaths: Collection<String>? = null,
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
@@ -120,7 +121,7 @@ internal object HealthChecks {
             }
             addAll(CustomEventChecks.of(types, customEvents, handWrittenKotlin))
             addAll(InteractionChecks.of(types, family))
-            addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
+            addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio, spriteAndFontPaths))
         }
     }
 

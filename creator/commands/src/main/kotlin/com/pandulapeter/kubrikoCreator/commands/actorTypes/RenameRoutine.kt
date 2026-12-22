@@ -17,12 +17,11 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -49,19 +48,11 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
         }
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        // A type whose Kotlin alone uses the routine's generated members changes too.
-        val originals = context.timerSharersOf(input.actorType).map(context::requireType).filter { definition ->
-            val renamed = definition.withRoutineRenamed(input.oldName, input.newName)
-            (renamed != definition).also { if (it) context.requireBlockTypes.put(renamed) }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.timerSharersOf(input.actorType).map(context::requireType).forEach { definition ->
+            // A type whose Kotlin alone uses the routine's generated members changes too.
+            definition.withRoutineRenamed(input.oldName, input.newName).takeIf { it != definition }?.let(context.requireBlockTypes::put)
         }
-        // Renaming back would fill in a name that was missing, so a name that wasn't one is undone by the types as they were.
-        val inverse = if (RoutineNaming.validate(input.oldName) == null || originals.isEmpty()) {
-            Invocation(RenameRoutine, input.copy(oldName = input.newName, newName = input.oldName))
-        } else {
-            Invocation(ReplaceTypes, ReplaceTypes.Input(originals))
-        }
-        return Applied(inverse = inverse)
     }
 
     /**

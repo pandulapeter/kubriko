@@ -9,16 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.withEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -39,11 +37,8 @@ public object SetEventOtherActorType : WriteCommand<SetEventOtherActorType.Input
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
         ?: if (!context.requireType(input.actorType).events[input.eventIndex].type.takesActorType) Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED) else null
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val previous = definition.events[input.eventIndex].otherActorType
-        context.requireBlockTypes.put(definition.withEventOtherActorType(input.eventIndex, input.otherActorType))
-        return Applied(inverse = Invocation(SetEventOtherActorType, input.copy(otherActorType = previous)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withEventOtherActorType(input.eventIndex, input.otherActorType))
     }
 
     @Serializable

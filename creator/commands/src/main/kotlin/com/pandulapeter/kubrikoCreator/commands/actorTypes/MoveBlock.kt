@@ -17,9 +17,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateIndex
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -63,10 +63,8 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         definition.withBlockMoved(input.eventIndex, input.blockIndex, input.targetIndex)
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(movedIn(context.requireType(input.actorType), input))
-        val inverse = Input(input.actorType, input.targetEvent, input.targetIndex, input.blockIndex, targetEventIndex = input.eventIndex.takeIf { input.isBetweenEvents })
-        return Applied(inverse = Invocation(MoveBlock, inverse))
     }
 
     @Serializable

@@ -14,12 +14,12 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -37,10 +37,8 @@ public object SetComposable : WriteCommand<SetComposable.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireManagerType(input.managerType)
-        context.requireBlockTypes.put(definition.copy(composable = input.composable.ifEmpty { null }))
-        return Applied(inverse = Invocation(SetComposable, input.copy(composable = definition.composable.orEmpty())))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireManagerType(input.managerType).copy(composable = input.composable.ifEmpty { null }))
     }
 
     @Serializable

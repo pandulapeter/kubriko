@@ -13,9 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.withBlockRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -33,11 +33,8 @@ public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val block = definition.events[input.eventIndex].blocks[input.blockIndex]
-        context.requireBlockTypes.put(definition.withBlockRemoved(input.eventIndex, input.blockIndex))
-        return Applied(inverse = Invocation(AddBlock, AddBlock.Input(input.actorType, input.eventIndex, block, index = input.blockIndex)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withBlockRemoved(input.eventIndex, input.blockIndex))
     }
 
     @Serializable

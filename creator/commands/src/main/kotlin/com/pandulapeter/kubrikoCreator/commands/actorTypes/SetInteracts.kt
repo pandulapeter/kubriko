@@ -17,9 +17,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -44,16 +44,9 @@ public object SetInteracts : WriteCommand<SetInteracts.Input> {
                 ?: context.validateInteractorUnused(input.actorType).takeIf { interacts == null }
         }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.put(definition.copy(interacts = changed(definition, input)))
-        val previous = definition.interacts
-        val inverse = if (previous == null) {
-            Input(input.actorType, interacts = false)
-        } else {
-            Input(input.actorType, interacts = true, key = previous.key, button = previous.button, removesButton = previous.button == null)
-        }
-        return Applied(inverse = Invocation(SetInteracts, inverse))
     }
 
     private fun changed(definition: ActorTypeDefinition, input: Input): Interactor? = when (input.interacts ?: (definition.interacts != null)) {

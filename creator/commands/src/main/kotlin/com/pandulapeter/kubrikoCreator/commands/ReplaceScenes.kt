@@ -39,8 +39,11 @@ internal object ReplaceScenes : WriteCommand<ReplaceScenes.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = withContext(context.ioDispatcher) {
-            input.contents.mapValues { (scene, _) -> checkNotNull(context.scenes.read(scene)) }.also { context.scenes.writeAllTexts(input.contents) }
+            // What was undone before it in the same step may have brought a Scene back already.
+            input.contents.mapValues { (scene, _) -> checkNotNull(context.scenes.read(scene)) }.filter { (scene, text) -> text != input.contents[scene] }
+                .also { changed -> context.scenes.writeAllTexts(input.contents.filterKeys { it in changed }) }
         }
+        if (previous.isEmpty()) return Applied(inverse = null, isUnchanged = true)
         return Applied(inverse = Invocation(ReplaceScenes, Input(previous)))
     }
 

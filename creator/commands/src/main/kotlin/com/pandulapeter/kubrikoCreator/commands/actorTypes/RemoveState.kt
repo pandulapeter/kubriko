@@ -13,10 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -38,14 +37,8 @@ public object RemoveState : WriteCommand<RemoveState.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireActorType(input.actorType)
-        val index = definition.states.indexOf(input.state)
-        val carried = definition.carriedActors.firstOrNull { it.state == input.state }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(removed(context, input))
-        val adding = Invocation(AddState, AddState.Input(input.actorType, input.state, index))
-        val carrying = carried?.let { Invocation(SetCarriedActor, SetCarriedActor.Input(input.actorType, it.state, it.name, it.actorType)) }
-        return Applied(inverse = if (carrying == null) adding else Invocation(CompositeCommand, CompositeCommand.Input(listOf(adding, carrying))))
     }
 
     /**

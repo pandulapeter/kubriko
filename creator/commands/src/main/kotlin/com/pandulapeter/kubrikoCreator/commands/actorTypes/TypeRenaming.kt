@@ -27,10 +27,11 @@ import java.io.IOException
  * Properties the Scenes keep naming it, and the files of its custom Blocks written in Kotlin
  * ([kotlinBodyFilesOfRenamedType]), putting the type's name back when the Scenes or the files can't be written.
  *
+ * @param replacedScenes Gets what each Scene it changes held before, by the Scene's name.
  * @return Why nothing was renamed, when a Kotlin body can't move where its new name says.
  */
 @OptIn(EditorMutation::class)
-internal suspend fun CommandContext.renameTypeWithItsSceneEntries(oldName: String, newName: String): Rejection? {
+internal suspend fun CommandContext.renameTypeWithItsSceneEntries(oldName: String, newName: String, replacedScenes: MutableMap<String, String>): Rejection? {
     val files = when (val outcome = kotlinBodyFilesOfRenamedType(requireType(oldName), newName)) {
         is KotlinBodyFiles.Refused -> return outcome.rejection
         is KotlinBodyFiles.Changed -> outcome.contents
@@ -38,7 +39,7 @@ internal suspend fun CommandContext.renameTypeWithItsSceneEntries(oldName: Strin
     requireBlockTypes.rename(oldName, newName)
     try {
         val references = actorTypeReferenceProperties(requireBlockTypes.types.value)
-        withContext(ioDispatcher) { scenes.renameTypeId(oldName, newName, references) }
+        replacedScenes += withContext(ioDispatcher) { scenes.renameTypeId(oldName, newName, references) }
     } catch (exception: Exception) {
         // Exact, since validate refused a taken name: only references this rename made point to the new one.
         requireBlockTypes.rename(newName, oldName)
@@ -49,7 +50,7 @@ internal suspend fun CommandContext.renameTypeWithItsSceneEntries(oldName: Strin
         ReplaceFiles.apply(this, ReplaceFiles.Input(files))
         null
     } catch (exception: IOException) {
-        withContext(ioDispatcher) { scenes.renameTypeId(newName, oldName, actorTypeReferenceProperties(requireBlockTypes.types.value)) }
+        withContext(ioDispatcher) { scenes.writeAllTexts(replacedScenes) }
         requireBlockTypes.rename(newName, oldName)
         Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, files.keys.last(), exception.message ?: exception.toString())
     }

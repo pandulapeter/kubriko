@@ -13,9 +13,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.projectRelations
@@ -41,9 +41,7 @@ public object SetOnlyParent : WriteCommand<SetOnlyParent.Input> {
                 .distinct()
             if (places.isNotEmpty()) return Applied.failed(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, input.actorType, places.joinToString()))
         }
-        val definition = context.requireActorType(input.actorType)
-        context.requireBlockTypes.put(definition.copy(isOnlyParent = input.isOnlyParent))
-        return Applied(inverse = Invocation(SetOnlyParent, input.copy(isOnlyParent = definition.isOnlyParent)))
+        return context.keepingTypes { context.requireBlockTypes.put(context.requireActorType(input.actorType).copy(isOnlyParent = input.isOnlyParent)) }
     }
 
     @Serializable

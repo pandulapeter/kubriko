@@ -16,12 +16,11 @@ import com.pandulapeter.kubrikoCreator.actors.withPropertyInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
-import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
+import com.pandulapeter.kubrikoCreator.commands.keepingScenes
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -40,22 +39,18 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
         ?: context.validatePropertyAgainstParameters(input.actorType, input.property.name)
         ?: context.validatePropertyAgainstCustomEvents(input.actorType, input.property.name)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        context.requireBlockTypes.put(definition.withPropertyInserted(input.index ?: definition.properties.size, input.property))
-        val replaced = try {
-            val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType).toSet()
-            context.changeSceneStates(family) { it.withoutMismatchedValue(input.property.name, PropertyKind.of(input.property)) }
-        } catch (exception: Exception) {
-            context.requireBlockTypes.put(definition)
-            throw exception
+    override suspend fun apply(context: CommandContext, input: Input): Applied = keepingScenes { replaced ->
+        context.keepingTypes {
+            val definition = context.requireType(input.actorType)
+            context.requireBlockTypes.put(definition.withPropertyInserted(input.index ?: definition.properties.size, input.property))
+            try {
+                val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType).toSet()
+                replaced += context.changeSceneStates(family) { it.withoutMismatchedValue(input.property.name, PropertyKind.of(input.property)) }
+            } catch (exception: Exception) {
+                context.requireBlockTypes.put(definition)
+                throw exception
+            }
         }
-        val removal = Invocation(RemoveProperty, RemoveProperty.Input(input.actorType, input.property.name, keepsUsages = true))
-        if (replaced.isEmpty()) return Applied(inverse = removal)
-        val restoredStates = replaced.map { (scene, states) ->
-            Invocation(SetActorsState, SetActorsState.Input(scene, states.map { (id, state) -> SetActorsState.ActorState(id, state) }), isRestoring = true)
-        }
-        return Applied(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOf(removal.copy(isRestoring = true)) + restoredStates)))
     }
 
     @Serializable

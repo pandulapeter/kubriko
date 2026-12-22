@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
@@ -37,10 +38,10 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
         ?: validateRenamed(input.actorType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.actorType)?.let(::Rejection)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = keepingScenes { replaced ->
         val moves = context.typeMoves(input.actorType, newName = input.newName)
-        context.renameTypeWithItsSceneEntries(input.actorType, input.newName)?.let { return Applied.failed(it) }
-        return context.withMentionsFollowed(moves, Applied(inverse = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))))
+        context.renameTypeWithItsSceneEntries(input.actorType, input.newName, replaced)?.let { return@keepingScenes Applied.failed(it) }
+        context.withMentionsFollowed(moves, Applied(inverse = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))))
     }
 
     @Serializable

@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -45,10 +46,7 @@ public object RemoveProperty : DeletingCommand<RemoveProperty.Input> {
         if (!input.keepsUsages) {
             return context.deleteWithUsages(subject(input), Invocation(RemoveProperty, input.copy(keepsUsages = true)))
         }
-        val definition = context.requireType(input.actorType)
-        val index = definition.properties.indexOfFirst { it.name == input.property }
-        context.requireBlockTypes.put(definition.withPropertyRemoved(input.property))
-        return Applied(inverse = Invocation(AddProperty, AddProperty.Input(input.actorType, definition.properties[index], index)))
+        return context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withPropertyRemoved(input.property)) }
     }
 
     /**

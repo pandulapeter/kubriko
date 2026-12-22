@@ -24,12 +24,11 @@ import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.longOrNull
 
 /**
- * Changes the state of every Actor of the [actorTypes] in every Scene, where each one keeps its own Property values.
- *
- * @return The states it replaced, by Actor ID, by the name of the Scene ([com.pandulapeter.kubrikoCreator.scenes.SceneStore.changeStates]).
+ * Changes the state of every Actor of the [actorTypes] in every Scene, where each one keeps its own Property values, and returns what each
+ * Scene it changed held before, by the Scene's name.
  */
 @EditorMutation
-internal suspend fun CommandContext.changeSceneStates(actorTypes: Set<String>, change: (JsonObject) -> JsonObject): Map<String, Map<String, String>> =
+internal suspend fun CommandContext.changeSceneStates(actorTypes: Set<String>, change: (JsonObject) -> JsonObject): Map<String, String> =
     withContext(ioDispatcher) { scenes.changeStates(actorTypes, change) }
 
 /**

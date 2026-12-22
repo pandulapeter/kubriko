@@ -13,10 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.withEventRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -32,10 +31,7 @@ public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.unchoosingGoneRoutines {
-        val definition = context.requireType(input.actorType)
-        context.requireBlockTypes.put(definition.withEventRemoved(input.eventIndex))
-        // The type as it was puts the Event back whole, with everything AddEvent can't set.
-        Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(listOf(definition))))
+        context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withEventRemoved(input.eventIndex)) }
     }
 
     @Serializable

@@ -15,10 +15,10 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -60,11 +60,8 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
         }
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val removed = definition.events[input.eventIndex].blocks.subList(input.index, input.index + input.count).toList()
-        context.requireBlockTypes.put(definition.withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks))
-        return Applied(inverse = Invocation(ReplaceBlocks, Input(input.actorType, input.eventIndex, input.index, input.blocks.size, removed)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks))
     }
 
     @Serializable

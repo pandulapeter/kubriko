@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -49,13 +50,11 @@ public object SetParent : WriteCommand<SetParent.Input> {
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
         // Each is added as the user would add it, so the values Scenes kept for an earlier Property of its name are looked at, once
         // the parent before has no say in it.
         val additions = context.propertiesToAdd(input)
         if (additions.isNotEmpty()) return CompositeCommand.apply(context, CompositeCommand.Input(listOf(Invocation(SetParent, input.copy(parent = null))) + additions + Invocation(SetParent, input)))
-        context.requireBlockTypes.put(definition.withParent(input.parent))
-        return Applied(inverse = Invocation(SetParent, input.copy(parent = definition.parent)))
+        return context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withParent(input.parent)) }
     }
 
     /**

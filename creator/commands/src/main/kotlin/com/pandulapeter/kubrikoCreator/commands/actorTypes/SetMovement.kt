@@ -9,13 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -30,18 +29,9 @@ public object SetMovement : WriteCommand<SetMovement.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.put(definition.copy(staysInsideScene = input.staysInsideScene ?: definition.staysInsideScene))
-        return Applied(
-            inverse = Invocation(
-                command = SetMovement,
-                input = Input(
-                    actorType = input.actorType,
-                    staysInsideScene = input.staysInsideScene?.let { definition.staysInsideScene },
-                ),
-            ),
-        )
     }
 
     @Serializable

@@ -17,11 +17,11 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -47,13 +47,8 @@ public object RenameTimer : WriteCommand<RenameTimer.Input> {
         }
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        context.timerSharersOf(input.actorType).forEach { name ->
-            context.requireType(name).let { definition ->
-                if (input.oldName in definition.timerNames) context.requireBlockTypes.put(definition.withTimerRenamed(input.oldName, input.newName))
-            }
-        }
-        return Applied(inverse = Invocation(RenameTimer, input.copy(oldName = input.newName, newName = input.oldName)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.timerSharersOf(input.actorType).map(context::requireType).filter { input.oldName in it.timerNames }.forEach { context.requireBlockTypes.put(it.withTimerRenamed(input.oldName, input.newName)) }
     }
 
     @Serializable

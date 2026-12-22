@@ -12,9 +12,9 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -35,10 +35,8 @@ public object MoveState : WriteCommand<MoveState.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val from = context.requireActorType(input.actorType).states.indexOf(input.state)
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(moved(context, input))
-        return Applied(inverse = Invocation(MoveState, input.copy(index = from)))
     }
 
     private fun moved(context: CommandContext, input: Input) = context.requireActorType(input.actorType).let { definition ->

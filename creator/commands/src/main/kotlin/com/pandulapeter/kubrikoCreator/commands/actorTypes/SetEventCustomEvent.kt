@@ -14,9 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.withEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -37,11 +37,8 @@ public object SetEventCustomEvent : WriteCommand<SetEventCustomEvent.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
         ?: Rejection(PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED).takeUnless { context.requireType(input.actorType).events[input.eventIndex].type.isCustomEvent }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val previous = definition.events[input.eventIndex].customEvent
-        context.requireBlockTypes.put(definition.withEventCustomEvent(input.eventIndex, input.customEvent))
-        return Applied(inverse = Invocation(SetEventCustomEvent, input.copy(customEvent = previous)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
+        context.requireBlockTypes.put(context.requireType(input.actorType).withEventCustomEvent(input.eventIndex, input.customEvent))
     }
 
     @Serializable

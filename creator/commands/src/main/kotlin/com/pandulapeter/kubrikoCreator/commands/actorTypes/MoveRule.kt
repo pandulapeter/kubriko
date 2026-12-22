@@ -14,10 +14,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -50,12 +49,10 @@ public object MoveRule : WriteCommand<MoveRule.Input> {
         ?: context.validateEvent(input.actorType, input.targetEventIndex)
         ?: input.targetBlockIndex?.let { context.validateBlock(input.actorType, input.targetEventIndex, it) }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val previous = context.requireActorType(input.actorType)
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val move = moved(context, input)
         check(move is RuleList.Move.Moved) { "A rule moved where it can't go." }
         context.requireBlockTypes.put(move.definition)
-        return Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(listOf(previous))))
     }
 
     private fun moved(context: CommandContext, input: Input) = RuleList.moved(
