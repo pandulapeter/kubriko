@@ -28,12 +28,15 @@ assert.ok(functions.every(f => !f.includes('$')));
 const sourceMemory = new WebAssembly.Memory({initial: 32});
 const targetMemory = new WebAssembly.Memory({initial: 32});
 let hide, drawArgs, frees = 0, allocations = 0, failAllocation = false;
-const context = vm.createContext({wasmExports: {memory: sourceMemory}, globalThis: {
+const warnings = [];
+const fakeConsole = {warn: message => warnings.push(message)};
+const context = vm.createContext({console: fakeConsole, wasmExports: {memory: sourceMemory}, globalThis: {
   addEventListener: (name, callback) => { assert.equal(name, 'pagehide'); hide = callback; },
 }});
 const create = vm.runInContext(`(${functions[0]})`, context);
 const draw = vm.runInContext(`(${functions[1]})`, context);
 assert.equal(create({}), null);
+assert.match(warnings.pop(), /Skiko module/);
 const native = {
   memory: targetMemory,
   malloc: () => { allocations++; return failAllocation ? 0 : 64; },
@@ -43,10 +46,13 @@ const native = {
   },
 };
 assert.equal(create({wasmExports: {...native, org_jetbrains_skia_Canvas__1nDrawVertices: () => {}}}), null);
+assert.match(warnings.pop(), /drawVertices/);
 context.globalThis.__kubrikoLegacyVertices = true;
 assert.equal(create({wasmExports: native}), null);
+assert.equal(warnings.length, 0);
 delete context.globalThis.__kubrikoLegacyVertices;
 const bridge = create({wasmExports: native});
+assert.equal(warnings.length, 0);
 for (const [vertices, indices, textured] of [[3,3,false],[37,69,true],[65535,65535,true],[3,3,false]]) {
   const colors = vertices * 8, texture = colors + vertices * 4;
   const indexOffset = texture + (textured ? vertices * 8 : 0);
@@ -77,6 +83,7 @@ new Uint8Array(importedMemory.buffer).set([1, 2, 3, 4, 5, 6], 256);
 assert.equal(vm.runInContext(`(${functions[1]})`, importContext)(importedBridge,256,6,11,22,3,24,-1,3,0,13), true);
 assert.deepEqual([...new Uint8Array(targetMemory.buffer,64,6)], [1, 2, 3, 4, 5, 6]);
 // Without either layout there is no memory to copy from, so setup leaves drawing on the fallback.
-assert.equal(vm.runInContext(`(${functions[0]})`, vm.createContext({globalThis: {}}))({wasmExports: native}), null);
+assert.equal(vm.runInContext(`(${functions[0]})`, vm.createContext({console: fakeConsole, globalThis: {}}))({wasmExports: native}), null);
+assert.match(warnings.pop(), /Kotlin module/);
 
 console.log('PASS: WasmTriangleBridge byte/count/lifetime/fallback checks. Not full GPU equivalence.');

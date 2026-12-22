@@ -85,7 +85,14 @@ internal object WasmPixelBridge {
     """(module, sourceAddress, byteCount, targetAddress) => {
     const native = module && module.wasmExports;
     const source = $KOTLIN_WASM_MEMORY_JS;
-    if (!source || !native || !native.memory) return false;
+    if (!source || !native || !native.memory) {
+        if (!globalThis.__kubrikoPixelFallbackReported) {
+            globalThis.__kubrikoPixelFallbackReported = true;
+            console.warn('Kubriko writes bitmaps through a much slower path, as it could not find the memory of the '
+                + (source ? 'Skiko' : 'Kotlin') + ' module.');
+        }
+        return false;
+    }
     new Uint8Array(native.memory.buffer).set(new Uint8Array(source.buffer, sourceAddress, byteCount), targetAddress);
     return true;
 }""",

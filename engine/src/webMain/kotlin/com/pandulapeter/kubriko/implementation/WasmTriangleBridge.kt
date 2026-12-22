@@ -23,7 +23,7 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
  * local Wasm stores, then copy those bytes in one JavaScript call and pass the native API exact counts.
  *
  * This adapter is deliberately wasm-only and falls back to public drawVertices if the expected exports
- * or the draw signature are unavailable. It depends on Skiko's native draw ABI and on finding the Kotlin
+ * or the draw signature are unavailable, warning in the console since only the frame rate shows it otherwise. It depends on Skiko's native draw ABI and on finding the Kotlin
  * module's own memory ([KOTLIN_WASM_MEMORY_JS]). The arity check cannot detect same-signature
  * semantic changes, so recheck the adapter when either dependency changes.
  *
@@ -92,10 +92,16 @@ internal object WasmTriangleBridge {
     if (globalThis.__kubrikoLegacyVertices === true) return null;
     const native = module && module.wasmExports;
     const source = $KOTLIN_WASM_MEMORY_JS;
-    if (!source || !native || !native.memory
-        || typeof native.malloc !== 'function' || typeof native.free !== 'function'
-        || typeof native.org_jetbrains_skia_Canvas__1nDrawVertices !== 'function'
-        || native.org_jetbrains_skia_Canvas__1nDrawVertices.length !== 10) return null;
+    const drawVertices = native && native.org_jetbrains_skia_Canvas__1nDrawVertices;
+    const missing = !source ? 'the memory of the Kotlin module'
+        : !native || !native.memory ? 'the memory of the Skiko module'
+        : typeof native.malloc !== 'function' || typeof native.free !== 'function' ? 'the allocator of the Skiko module'
+        : typeof drawVertices !== 'function' || drawVertices.length !== 10 ? 'the expected drawVertices export of Skiko'
+        : null;
+    if (missing) {
+        console.warn('Kubriko draws triangle batches through a much slower path, as it could not find ' + missing + '.');
+        return null;
+    }
     const bridge = { native, source, pointer: 0, capacity: 0, sourceHeap: null, targetHeap: null };
     // A cached page can resume after pagehide: its next draw simply reacquires native scratch space.
     globalThis.addEventListener?.('pagehide', () => {

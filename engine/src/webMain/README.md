@@ -54,8 +54,8 @@ function has the wrong arity.
   its ten parameters but changes what they mean, every assertion here still passes and the rendering
   is wrong. Only running the web build and looking at it catches that.
 - **Whether the fast path is taken at runtime.** The bridge deliberately falls back to public Skiko
-  whenever the exports look unfamiliar, so a broken assumption shows up as lost performance rather
-  than as an error. To tell the two paths apart in a browser, set
+  whenever the exports look unfamiliar, so a broken assumption shows up as lost performance and a
+  console warning naming what was missing rather than as an error. To tell the two paths apart in a browser, set
   `globalThis.__kubrikoLegacyVertices = true` before the page initializes to force the fallback, and
   compare frame times against a normal run.
 - **Anything about the GPU.** No rasterization, no driver behavior, no visual comparison.
