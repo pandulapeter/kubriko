@@ -1009,5 +1009,6 @@ public object EveryBlockTypes {
     /**
      * Every type above, as a project has them.
      */
-    val all: List<BlockTypeDefinition> = listOf(everyBlockInEveryEvent, everyManager, hud) + family + EveryKotlinWord.drawnByParent + EveryKotlinWord.hearingInput + EveryKotlinWord.managersWithParent
+    val all: List<BlockTypeDefinition> = listOf(everyBlockInEveryEvent, everyManager, hud) + family + EveryKotlinWord.drawnByParent + EveryKotlinWord.hearingInput + EveryKotlinWord.managersWithParent +
+        EveryChangeOfAnother.types
 }

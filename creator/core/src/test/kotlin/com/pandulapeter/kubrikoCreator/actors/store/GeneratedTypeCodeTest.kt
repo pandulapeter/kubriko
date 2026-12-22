@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -42,6 +41,8 @@ class GeneratedTypeCodeTest {
         fun generatedTexts() = File(root, store.generatedPath).walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
         types.forEach { changed ->
             mapOf("emptied" to withBlocks(changed) { emptyList() }, "logging" to withBlocks(changed) { it + BlockDefinition.Log("changed") }).forEach { (change, mutated) ->
+                // The project it would leave is the unchanged one, already generated, so the next change would find no cache to be wrong.
+                if (mutated == changed) return@forEach
                 val project = types.map { if (it.name == changed.name) mutated else it }
                 store.regenerate(types, customEvents = loaded.customEvents)
                 store.regenerate(project, customEvents = loaded.customEvents)
@@ -86,7 +87,6 @@ class GeneratedTypeCodeTest {
         converted = emptyList(),
         kubrikoVersion = null,
         spriteSheets = emptyMap(),
-        pluginManagers = PluginManagers(),
         customEvents = emptyList(),
         words = emptyList(),
         kotlinParents = emptyList(),

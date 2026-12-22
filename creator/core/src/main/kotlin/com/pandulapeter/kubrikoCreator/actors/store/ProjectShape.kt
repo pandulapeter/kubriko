@@ -18,14 +18,14 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnTypes
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorWatch
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
-import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 
 /**
  * What the code of a type outside every family reads of the rest of the project, so that [GeneratedTypeCode] generates it
  * again only when this or its own definition changed: every type with the Blocks of its Events left out (but its custom
  * Blocks', which calls of them read), and what is worked out from those Blocks for every type at once. Anything a type's
- * code reads of another type's Blocks has to be here, or the cache serves outdated code.
+ * code reads of another type's Blocks has to be here, or the cache serves outdated code. Which types have a collision
+ * mask isn't, since it follows from the Events.
  */
 internal data class ProjectShape(
     val packageName: String,
@@ -33,7 +33,6 @@ internal data class ProjectShape(
     val converted: List<ActorTypeDefinition>,
     val kubrikoVersion: String?,
     val spriteSheets: Map<String, SpriteSheet>,
-    val pluginManagers: PluginManagers,
     val customEvents: List<CustomEventDefinition>,
     val words: List<KotlinWord>,
     val kotlinParents: List<KotlinParent>,
@@ -55,7 +54,6 @@ internal data class ProjectShape(
             converted: List<ActorTypeDefinition>,
             kotlin: ProjectKotlin,
             kubrikoVersion: String?,
-            pluginManagers: PluginManagers,
             families: GeneratedFamilies,
         ) = ProjectShape(
             packageName = packageName,
@@ -63,7 +61,6 @@ internal data class ProjectShape(
             converted = converted,
             kubrikoVersion = kubrikoVersion,
             spriteSheets = families.spriteSheets,
-            pluginManagers = pluginManagers,
             customEvents = families.customEvents,
             words = kotlin.words,
             kotlinParents = kotlin.parents,

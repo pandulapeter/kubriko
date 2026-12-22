@@ -1,0 +1,8 @@
+{
+  "name": "EveryScaling",
+  "isOnlyParent": false,
+  "shape": "rectangle",
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryScaled", "which": "every"}]}]
+}

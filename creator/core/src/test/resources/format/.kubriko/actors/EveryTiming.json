@@ -1,0 +1,13 @@
+{
+  "name": "EveryTiming",
+  "isOnlyParent": false,
+  "shape": "rectangle",
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [
+    {
+      "type": "everyFrame",
+      "blocks": [{"type": "withActors", "actorType": "EveryTimed", "which": "every"}, {"type": "repeat", "times": {"type": "timeInState", "actorType": "EveryTimed"}}]
+    }
+  ]
+}

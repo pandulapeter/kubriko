@@ -1,0 +1,16 @@
+{
+  "name": "EveryCounting",
+  "isOnlyParent": false,
+  "shape": "rectangle",
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [
+    {
+      "type": "everyFrame",
+      "blocks": [
+        {"type": "if", "condition": {"type": "actorCount", "actorType": "EveryCounted", "comparison": "equal", "value": 0.0}},
+        {"type": "log", "message": "Counted"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"name": "EveryTimed", "isOnlyParent": false, "shape": "rectangle", "staysInsideScene": false, "properties": [], "states": ["waiting", "done"], "events": []}

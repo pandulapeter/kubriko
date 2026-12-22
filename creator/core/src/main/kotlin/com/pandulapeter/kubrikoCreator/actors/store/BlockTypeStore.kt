@@ -352,7 +352,7 @@ public class BlockTypeStore private constructor(
             kotlinParents = generation.kotlin.parents,
         )
         generatedDirectory.mkdirs()
-        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, pluginManagers, families))
+        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, families))
         receivable.forEach { definition ->
             val isInFamily = family.parentOf(definition.name) != null || family.hasChildren(definition.name)
             generatedCode.writeUnlessChangedByHand(
