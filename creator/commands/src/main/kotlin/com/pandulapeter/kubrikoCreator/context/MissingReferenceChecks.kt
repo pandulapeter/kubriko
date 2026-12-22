@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.routinesReachedBy
 
 /**
  * Blocks, Events, placeholders, parents, and Scenes' music naming an Actor type, a Scene, a Property, a state, or an audio file
@@ -42,6 +44,7 @@ internal object MissingReferenceChecks {
         val declared = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
         val customBlocks = types.associate { type -> type.name to type.customBlocks.mapNotNullTo(HashSet()) { it.name } }
         val scenes = sceneNames.toHashSet()
+        val routines = routinesReachedBy(types, relations.family)
         val missingRelations = relations.all.filter { relation ->
             when (val subject = relation.subject) {
                 is RelationSubject.Type -> relation.kind != RelationKind.PLACES && relation.kind != RelationKind.NAMES_IN_KOTLIN && subject.name !in typeNames
@@ -49,7 +52,7 @@ internal object MissingReferenceChecks {
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) !relations.canCallWord(relation.place, subject.name) else customBlocks[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomEvent -> !relations.canReceive(relation.place, subject.name)
-                is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.Folder -> false
+                is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, relations.missingNameOf(it.subject)) }
         val missingSceneMusic = audioFiles?.let { files ->
@@ -58,18 +61,19 @@ internal object MissingReferenceChecks {
                     (saved.sounds.filter { it !in files.sounds } + saved.music.filter { it !in files.music }).map { finding(RelationPlace.Scene(scene), it) }
                 }
         }.orEmpty()
-        return (missingRelations + relations.names.sortedWith(compareBy(relations.placeOrder, NamedPlace::place).thenBy { it.use.owner != null }).mapNotNull { named -> missingNameOf(named, relations.family, audioFiles)?.let { finding(named.place, it) } } + missingSceneMusic).distinct()
+        return (missingRelations + relations.names.sortedWith(compareBy(relations.placeOrder, NamedPlace::place).thenBy { it.use.owner != null }).mapNotNull { named -> missingNameOf(named, relations.family, routines, audioFiles)?.let { finding(named.place, it) } } + missingSceneMusic).distinct()
     }
 
     /**
      * What [named] names of the kinds only the names themselves tell: a state the line of its Actor type, there itself, doesn't
-     * have, the other Actor's with its type, and a sound or music file that isn't among [audioFiles]. Null when it is there.
+     * have, the other Actor's with its type, a routine a Block of its type can't reach ([routines], by the type), and a sound or music file that isn't among [audioFiles]. Null when it is there.
      */
-    private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, audioFiles: AudioFiles?): String? = when (named.use.kind) {
+    private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, routines: Map<String, Set<String>>, audioFiles: AudioFiles?): String? = when (named.use.kind) {
         NamedKind.STATE -> {
             val owner = named.use.owner ?: named.typeName
             if (family.definitionOf(owner) == null || named.use.name in family.statesOf(owner)) null else listOfNotNull(named.use.owner, named.use.name).joinToString(".")
         }
+        NamedKind.ROUTINE -> named.use.name.takeIf { named.use.role == NameRole.CONTROLS && it !in routines[named.typeName].orEmpty() }
         NamedKind.SOUND -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.sounds }
         NamedKind.MUSIC -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.music }
         else -> null

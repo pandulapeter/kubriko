@@ -1634,6 +1634,7 @@
     <string name="usage_effect_placeholder_to_text">The placeholder becomes plain text</string>
     <string name="usage_effect_text_removed">The text is removed</string>
     <string name="usage_effect_value_to_fixed">The Property's value becomes its starting value, fixed</string>
+    <string name="usage_effect_routine_unchosen">The Block names no routine, so it does nothing</string>
     <string name="usage_effect_sensed_type_unchosen">The number names no Actor type, so it senses nothing</string>
     <string name="usage_effect_place_type_unchosen">The place names no Actor type, so it is nowhere</string>
     <string name="usage_effect_sight_blocker_dropped">Its Actors no longer block the condition's sight</string>
@@ -2142,6 +2143,7 @@
     <string name="action_duplicate_block">Duplicate</string>
     <string name="state_choose">Choose a state</string>
     <string name="state_every">In every state</string>
+    <string name="routine_of_type">The routine %1$s of %2$s</string>
     <string name="state_of_type">The state %1$s of %2$s</string>
     <string name="action_add_state">Add a state</string>
     <string name="event_state_started">When a state starts</string>
@@ -2161,7 +2163,9 @@
     <string name="condition_was_gone">was gone</string>
     <string name="condition_was_not_gone">was still there</string>
     <string name="condition_state_of_other">%1$s (%2$s)</string>
+    <string name="delete_confirmation_title_routine">Delete the routine %1$s?</string>
     <string name="delete_confirmation_title_state">Delete the state %1$s?</string>
+    <string name="game_map_uses_routine">Uses %1$s</string>
     <string name="game_map_uses_state">Uses %1$s</string>
     <string name="error_state_name_first_character">A state's name starts with a lowercase letter, like fleeing.</string>
     <string name="error_state_name_characters">A state's name uses only letters and numbers, with no spaces or other signs.</string>

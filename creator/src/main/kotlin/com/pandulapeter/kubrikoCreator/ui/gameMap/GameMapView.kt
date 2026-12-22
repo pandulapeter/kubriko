@@ -63,6 +63,7 @@ import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_map
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.routine_of_type
 import kubriko.creator.generated.resources.state_of_type
 import kubriko.creator.generated.resources.timer_of_type
 import org.jetbrains.compose.resources.DrawableResource
@@ -276,6 +277,7 @@ private fun subjectText(subject: RelationSubject) = when (subject) {
     is RelationSubject.Resource -> subject.path
     is RelationSubject.Folder -> subject.path
     is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
+    is RelationSubject.Routine -> stringResource(Res.string.routine_of_type, subject.name, subject.owner)
     is RelationSubject.State -> stringResource(Res.string.state_of_type, subject.name, subject.owner)
     is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) subject.name else stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
     is RelationSubject.CustomEvent -> subject.name

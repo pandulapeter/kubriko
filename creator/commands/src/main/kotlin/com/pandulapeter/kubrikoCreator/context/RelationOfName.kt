@@ -23,7 +23,7 @@ internal fun NameUse.relationKind(eventType: EventType?): RelationKind? = when (
     NameRole.IS_STARTING_VALUE -> RelationKind.STARTS_AS
     NameRole.IS_CARRIED -> RelationKind.CARRIES
     NameRole.CARRIES -> null
-    NameRole.DECLARES -> RelationKind.DECLARES.takeIf { kind == NamedKind.CUSTOM_BLOCK }
+    NameRole.DECLARES -> RelationKind.DECLARES.takeIf { kind == NamedKind.CUSTOM_BLOCK || kind == NamedKind.ROUTINE }
     NameRole.TRIGGERS -> when (kind) {
         NamedKind.TIMER -> RelationKind.USES_TIMER
         NamedKind.STATE -> RelationKind.USES_STATE
@@ -55,7 +55,7 @@ internal fun NameUse.relationKind(eventType: EventType?): RelationKind? = when (
     NameRole.SENDS -> RelationKind.SENDS
     NameRole.SENDS_TO -> RelationKind.SENDS_TO
     NameRole.SWITCHES_TO -> RelationKind.USES_STATE
-    NameRole.CONTROLS -> RelationKind.USES_TIMER.takeIf { kind == NamedKind.TIMER }
+    NameRole.CONTROLS -> if (kind == NamedKind.ROUTINE) RelationKind.USES_ROUTINE else RelationKind.USES_TIMER
     NameRole.GOES_TO -> RelationKind.GOES_TO
     NameRole.PLAYS -> RelationKind.PLAYS
     NameRole.DRAWN_AS -> RelationKind.DRAWN_AS

@@ -23,6 +23,7 @@ import kubriko.creator.generated.resources.delete_confirmation_title_custom_even
 import kubriko.creator.generated.resources.delete_confirmation_title_folder
 import kubriko.creator.generated.resources.delete_confirmation_title_property
 import kubriko.creator.generated.resources.delete_confirmation_title_resource
+import kubriko.creator.generated.resources.delete_confirmation_title_routine
 import kubriko.creator.generated.resources.delete_confirmation_title_scene
 import kubriko.creator.generated.resources.delete_confirmation_title_state
 import kubriko.creator.generated.resources.delete_confirmation_title_timer
@@ -45,6 +46,7 @@ import kubriko.creator.generated.resources.usage_effect_new_actor_value_dropped
 import kubriko.creator.generated.resources.usage_effect_place_type_unchosen
 import kubriko.creator.generated.resources.usage_effect_placeholder_to_text
 import kubriko.creator.generated.resources.usage_effect_prevents_deleting
+import kubriko.creator.generated.resources.usage_effect_routine_unchosen
 import kubriko.creator.generated.resources.usage_effect_saved_reference_cleared
 import kubriko.creator.generated.resources.usage_effect_scene_values_removed
 import kubriko.creator.generated.resources.usage_effect_section_removed
@@ -77,6 +79,7 @@ internal fun RelationSubject.deleteConfirmationTitle() = when (this) {
     is RelationSubject.Image -> stringResource(Res.string.document_delete_title, path)
     is RelationSubject.Resource -> stringResource(Res.string.delete_confirmation_title_resource, path)
     is RelationSubject.Timer -> stringResource(Res.string.delete_confirmation_title_timer, name)
+    is RelationSubject.Routine -> stringResource(Res.string.delete_confirmation_title_routine, name)
     is RelationSubject.State -> stringResource(Res.string.delete_confirmation_title_state, name)
     is RelationSubject.CustomBlock -> stringResource(Res.string.delete_confirmation_title_custom_block, name)
     is RelationSubject.Folder -> stringResource(Res.string.delete_confirmation_title_folder, path)
@@ -138,6 +141,7 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.NEW_ACTOR_VALUE_DROPPED -> Res.string.usage_effect_new_actor_value_dropped
         UsageEffect.VALUE_TO_FIXED -> Res.string.usage_effect_value_to_fixed
         UsageEffect.SENSED_TYPE_UNCHOSEN -> Res.string.usage_effect_sensed_type_unchosen
+        UsageEffect.ROUTINE_UNCHOSEN -> Res.string.usage_effect_routine_unchosen
         UsageEffect.PLACE_TYPE_UNCHOSEN -> Res.string.usage_effect_place_type_unchosen
         UsageEffect.SIGHT_BLOCKER_DROPPED -> Res.string.usage_effect_sight_blocker_dropped
         UsageEffect.KOTLIN_TO_CHANGE -> Res.string.usage_effect_kotlin_to_change

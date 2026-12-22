@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
@@ -55,6 +56,17 @@ class NamesInEveryPlaceTest {
         assertEquals(
             listOf("src/commonMain/kotlin/Trap.kt names in Kotlin custom Event Hurt: left as it is, so the build fails until it is changed."),
             context.usagesOf(RelationSubject.CustomEvent("Hurt")).map { it.toString() },
+        )
+    }
+
+    @Test
+    fun aBlockNamingARoutineItsTypeDoesNotReachIsReported() {
+        val patrol = EventDefinition(EventType.ROUTINE, routine = "patrol")
+        val starts = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(RoutineBlock.StartRoutine("patrol"), RoutineBlock.StopRoutine("nap"), RoutineBlock.StopRoutine()))
+        val types = listOf(ActorTypeDefinition("Animal"), ActorTypeDefinition("Cat", parent = "Animal", events = listOf(patrol, starts)), ActorTypeDefinition("Dog", parent = "Animal", events = listOf(starts)))
+        assertEquals(
+            listOf("Cat#1.1: names nap, which no longer exists.", "Dog#0.0: names patrol, which no longer exists.", "Dog#0.1: names nap, which no longer exists."),
+            MissingReferenceChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).map { it.toString() },
         )
     }
 

@@ -26,10 +26,12 @@ import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
@@ -101,6 +103,7 @@ class RenamingFollowsReferencesTest {
     private val fontKinds = setOf(RelationKind.WRITES_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val audioKinds = setOf(RelationKind.PLAYS, RelationKind.STARTS_AS, RelationKind.SAVES_REFERENCE_TO, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val timerKinds = setOf(RelationKind.USES_TIMER, RelationKind.NAMES_IN_KOTLIN)
+    private val routineKinds = setOf(RelationKind.DECLARES, RelationKind.USES_ROUTINE, RelationKind.NAMES_IN_KOTLIN)
     private val stateKinds = setOf(RelationKind.USES_STATE, RelationKind.NAMES_IN_KOTLIN)
     private val customBlockKinds = setOf(RelationKind.DECLARES, RelationKind.CALLS, RelationKind.READS_RESULT, RelationKind.NAMES_IN_KOTLIN)
 
@@ -113,7 +116,7 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun everyKindOfReferenceIsCoveredByARename() {
-        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
+        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + routineKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
     }
 
     private fun CommandContext.writeFile(path: String, text: String) = File(project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text)
@@ -397,6 +400,22 @@ class RenamingFollowsReferencesTest {
             context.blockTypes!!.actorType("Hunter")!!.events.single().blocks.mapNotNull { (it as? BlockDefinition.If)?.condition },
             "The other Actor's state is renamed, and a state of the same name of another family isn't.",
         )
+    }
+
+    @Test
+    fun renamingARoutineFollowsEveryReferenceToIt() = runTest {
+        val animal = ActorTypeDefinition("Animal", events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol")))
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            parent = "Animal",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(RoutineBlock.StartRoutine("patrol"), RoutineBlock.StopRoutine("patrol"), BlockDefinition.Kotlin("if (_runPatrolRoutineStep == -1) println()")))),
+        )
+        val stranger = ActorTypeDefinition("Stranger", events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(RoutineBlock.StopRoutine("patrol")))))
+        val context = commandContext(animal, dog, stranger)
+        context.assertFollowed(RelationSubject.Routine("Animal", "patrol"), RelationSubject.Routine("Dog", "wander"), routineKinds) {
+            RenameRoutine.apply(context, RenameRoutine.Input("Dog", "patrol", "wander"))
+        }
+        assertEquals(stranger, context.blockTypes!!.actorType("Stranger"), "Another family's routine of the same name isn't the same one.")
     }
 
     @Test

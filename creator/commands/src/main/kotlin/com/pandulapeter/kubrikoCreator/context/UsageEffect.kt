@@ -67,6 +67,11 @@ public enum class UsageEffect(
     SENSED_TYPE_UNCHOSEN("the number names no Actor type, so it senses nothing"),
 
     /**
+     * A Start or Stop routine Block of a routine that is gone, which then names none, so it does nothing.
+     */
+    ROUTINE_UNCHOSEN("the Block names no routine, so it does nothing"),
+
+    /**
      * A place that is the nearest Actor of a deleted Actor type, which then names none, so it is nowhere.
      */
     PLACE_TYPE_UNCHOSEN("the place names no Actor type, so it is nowhere"),

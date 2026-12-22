@@ -139,6 +139,7 @@ internal class ProjectReferences(
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
             RelationKind.USES_TIMER -> usage(if (blockAt(relation.place) == null) UsageEffect.EVENT_REMOVED else UsageEffect.BLOCK_REMOVED)
+            RelationKind.USES_ROUTINE -> usage(UsageEffect.ROUTINE_UNCHOSEN)
             RelationKind.USES_STATE -> when (blockAt(relation.place)) {
                 null -> usage(UsageEffect.EVENT_REMOVED)
                 is BlockDefinition.SwitchState -> usage(UsageEffect.BLOCK_REMOVED)
@@ -183,7 +184,7 @@ internal class ProjectReferences(
         is RelationSubject.Scene -> quoted(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
         is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).joinToString("|", prefix = "\\b(", postfix = ")\\b").let(::Regex)::containsMatchIn
-        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
+        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
 
     private fun blockAt(place: RelationPlace) = (place as? RelationPlace.Type)?.let { type ->

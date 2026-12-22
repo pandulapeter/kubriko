@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCallersOf
@@ -26,7 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.timerSharersOf
 
 /**
  * The Kotlin Blocks and Kotlin UI of [types] using [subject] ([ProjectRelations.subjectOf]), which are left as they are when
- * it is deleted: a type's Property or custom Block and what is generated for a Timer, a state, or a custom Event, as the
+ * it is deleted: a type's Property or custom Block and what is generated for a Timer, a routine, a state, or a custom Event, as the
  * code around them reaches it, a Manager type through its field, and a Scene or a file as code names one. A type's class is
  * among [ProjectRelations], since its name is no ordinary word.
  */
@@ -73,6 +74,7 @@ private fun kotlinNamingOf(subject: RelationSubject, types: List<BlockTypeDefini
             }
         }
         is RelationSubject.Timer -> TimerNaming.generatedNamesOf(subject.name).toSet().let { names -> namingItsOwn(timerSharersOf(subject.owner, types, family)) { it in names } }
+        is RelationSubject.Routine -> RoutineNaming.generatedNamesOf(subject.name).toSet().let { names -> namingItsOwn(timerSharersOf(subject.owner, types, family)) { it in names } }
         is RelationSubject.State -> StateNaming.generatedNamesOf(subject.name).toSet().let { names -> namingItsOwn(family.familyOf(subject.owner)) { it in names || StateNaming.isLimitedFunctionOf(it, subject.name) } }
         is RelationSubject.CustomBlock -> {
             val callers = customBlockCallersOf(subject.owner, types, family).toSet()

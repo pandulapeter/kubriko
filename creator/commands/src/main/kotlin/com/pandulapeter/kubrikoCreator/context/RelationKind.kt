@@ -132,6 +132,11 @@ public enum class RelationKind(
     USES_STATE("uses"),
 
     /**
+     * A Block starting or stopping a routine, which only [ProjectReferences] and the health checks report.
+     */
+    USES_ROUTINE("uses"),
+
+    /**
      * A callBlock Block running a custom Block (and so reaching the Manager type it belongs to, if any).
      */
     CALLS("calls"),

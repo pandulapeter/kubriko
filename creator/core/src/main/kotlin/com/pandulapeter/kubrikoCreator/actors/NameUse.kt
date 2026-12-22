@@ -30,7 +30,11 @@ public data class NameUse(
 )
 
 /**
- * The kinds of things the model names by their names.
+ * The kinds of things the model names by their names, which a rename follows and a delete cleans up.
+ *
+ * Some names aren't among them: a Marker is named by a text value, as an Actor's name is, which can be put together while
+ * the game runs; a rule group and a custom Block's category are only labels, there while something carries them; and a local
+ * value is read as a Property of its Event's own, which only that Event can name.
  */
 public enum class NamedKind {
 

@@ -9,31 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.routineHoldersOf
-import com.pandulapeter.kubrikoCreator.actors.routineName
-import com.pandulapeter.kubrikoCreator.actors.routineNames
-import com.pandulapeter.kubrikoCreator.actors.withRoutineUnchosen
+import com.pandulapeter.kubrikoCreator.actors.NameRole
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.routinesReachedBy
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-
-/**
- * The routines each type's Blocks may start, by its name: an Actor type's line's ([routineHoldersOf]), or a Manager type's own.
- */
-internal fun CommandContext.routinesReached(): Map<String, Set<String>> {
-    val types = requireBlockTypes.types.value
-    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
-    val byName = types.associateBy { it.name }
-    return types.associate { type ->
-        type.name to if (type is ActorTypeDefinition) family.routineHoldersOf(type.name).flatMapTo(HashSet()) { byName[it]?.routineNames.orEmpty() } else type.routineNames.toSet()
-    }
-}
 
 /**
  * Runs [change], which may take away a routine's last Event (removing one or deleting a type; a new parent is refused
@@ -43,12 +28,12 @@ internal fun CommandContext.routinesReached(): Map<String, Set<String>> {
  */
 @OptIn(EditorMutation::class)
 internal suspend fun CommandContext.unchoosingGoneRoutines(change: suspend () -> Applied): Applied {
-    val before = routinesReached()
+    val before = routinesReachedBy(requireBlockTypes.types.value)
     val applied = change()
-    val after = routinesReached()
+    val after = routinesReachedBy(requireBlockTypes.types.value)
     val originals = requireBlockTypes.types.value.mapNotNull { type ->
         val gone = before[type.name].orEmpty() - after[type.name].orEmpty()
-        val unchosen = gone.fold(type) { changed, routine -> changed.withRoutineUnchosen(routine) }
+        val unchosen = type.withNames { use -> if (use.kind == NamedKind.ROUTINE && use.role == NameRole.CONTROLS && use.name in gone) "" else use.name }
         type.takeIf { gone.isNotEmpty() && unchosen != type }?.also { requireBlockTypes.put(unchosen) }
     }
     if (originals.isEmpty() || applied.failure != null) return applied

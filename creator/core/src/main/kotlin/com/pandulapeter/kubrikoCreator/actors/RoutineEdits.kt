@@ -23,17 +23,21 @@ public val BlockTypeDefinition.routineNames: List<String>
 public fun ActorTypeFamily.routineHoldersOf(typeName: String): Set<String> = (listOf(typeName) + ancestorsOf(typeName) + descendantsOf(typeName)).toSet()
 
 /**
+ * The routines each of [types]' Blocks may start, by its name: those of an Actor type's line ([routineHoldersOf]), or a
+ * Manager type's own.
+ */
+public fun routinesReachedBy(types: List<BlockTypeDefinition>, family: ActorTypeFamily = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())): Map<String, Set<String>> {
+    val byName = types.associateBy { it.name }
+    return types.associate { type ->
+        type.name to if (type is ActorTypeDefinition) family.routineHoldersOf(type.name).flatMapTo(HashSet()) { byName[it]?.routineNames.orEmpty() } else type.routineNames.toSet()
+    }
+}
+
+/**
  * The routine a Block starts or stops, if it is one of those.
  */
 public val BlockDefinition.routineName: String?
     get() = (this as? RoutineBlock)?.routine
-
-/**
- * Every Start or Stop routine Block naming [routine] naming none instead, once no routine Event of its family is left.
- */
-public fun BlockTypeDefinition.withRoutineUnchosen(routine: String): BlockTypeDefinition = withEvents(
-    events.map { event -> event.copy(blocks = event.blocks.map { if (it is RoutineBlock && it.routine == routine) it.withRoutine("") else it }) },
-)
 
 /**
  * Every routine Event and Start or Stop routine Block that names the routine [oldName] names [newName] instead, and so does

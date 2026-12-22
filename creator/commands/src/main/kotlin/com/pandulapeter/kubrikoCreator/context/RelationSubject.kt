@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 
 /**
  * What a relation refers to: an Actor type or Manager type, one of their Properties, a Scene, a page of the screenplay,
- * a Timer, a custom Block, a sprite, sound, or music file, an image next to the pages, or a folder of the sidebar.
+ * a Timer, a routine, a custom Block, a sprite, sound, or music file, an image next to the pages, or a folder of the sidebar.
  */
 public sealed interface RelationSubject {
 
@@ -67,6 +67,17 @@ public sealed interface RelationSubject {
         val name: String,
     ) : RelationSubject {
         override fun toString(): String = "state $name of $owner"
+    }
+
+    /**
+     * A routine with a name, by the type it was asked about through ([owner]): like Timers, the routines of an Actor type are
+     * its whole family's.
+     */
+    public data class Routine(
+        val owner: String,
+        val name: String,
+    ) : RelationSubject {
+        override fun toString(): String = "routine $name of $owner"
     }
 
     /**

@@ -134,7 +134,7 @@ internal class ProjectRelations(
             everyRelation.filter {
                 it.kind != RelationKind.DECLARES && when (it.subject) {
                     is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent -> true
-                    is RelationSubject.Page, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> false
+                    is RelationSubject.Page, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> false
                 }
             },
         )
@@ -222,7 +222,7 @@ internal class ProjectRelations(
 
     /**
      * What [named] names, as one subject whichever type it is named in: a Property by the type declaring it, a custom Block by
-     * the one that owns it, and a Timer or state by the topmost of its family. Null for a parameter, which only means something
+     * the one that owns it, and a Timer, routine, or state by the topmost of its family. Null for a parameter, which only means something
      * with what takes it, and for the type owning a Property that is related to by itself.
      */
     fun subjectOf(named: NamedPlace): RelationSubject? = subjectOf(named.typeName, named.use)
@@ -237,7 +237,8 @@ internal class ProjectRelations(
                 used == null || used.kind == NamedKind.CUSTOM_BLOCK || used.name.isEmpty() || (type.name in actorTypeNames && propertyOf(typeName, type.name, used.name).owner != type.name)
             }
             NamedKind.PROPERTY -> propertyOf(typeName, use.owner, use.name)
-            NamedKind.PARAMETER, NamedKind.ROUTINE -> null
+            NamedKind.PARAMETER -> null
+            NamedKind.ROUTINE -> subjectOf(RelationSubject.Routine(owner, use.name))
             NamedKind.STATE -> subjectOf(RelationSubject.State(owner, use.name))
             NamedKind.TIMER -> subjectOf(RelationSubject.Timer(owner, use.name))
             NamedKind.CUSTOM_BLOCK -> subjectOf(RelationSubject.CustomBlock(owner, use.name))
@@ -253,6 +254,7 @@ internal class ProjectRelations(
     fun subjectOf(subject: RelationSubject): RelationSubject = when (subject) {
         is RelationSubject.CustomBlock -> if (subject.owner in managerTypeNames) subject else subject.copy(owner = customBlockOwnerOf(subject.owner, subject.name, types, family))
         is RelationSubject.Timer -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
+        is RelationSubject.Routine -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.State -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.CustomEvent, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> subject
     }
