@@ -22,28 +22,17 @@ internal actual fun createKeyboardEventHandler(
     onKeyReleased: (Key) -> Unit,
     coroutineScope: CoroutineScope,
 ): KeyboardEventHandler = object : KeyboardEventHandler {
-    private val pressedKeys = mutableSetOf<String>()
-    private val keyDownListener: (Event) -> Unit = { event ->
-        (event as? KeyboardEvent)?.lookupCode?.let { code ->
-            val key = mapKeyboardEventCodeToKey(code)
-            if (key != Key.Unknown && pressedKeys.add(code)) {
-                onKeyPressed(key)
-            }
-        }
-    }
-    private val keyUpListener: (Event) -> Unit = { event ->
-        (event as? KeyboardEvent)?.lookupCode?.let { code ->
-            if (pressedKeys.remove(code)) {
-                onKeyReleased(mapKeyboardEventCodeToKey(code))
-            }
-        }
-    }
+    private val heldKeys = BrowserHeldKeys(
+        areKeyUpsMissingUnderMeta = "Mac" in window.navigator.userAgent,
+        keyOf = ::mapKeyboardEventCodeToKey,
+        onKeyPressed = onKeyPressed,
+        onKeyReleased = onKeyReleased,
+    )
+    private val keyDownListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyDown(it.lookupCode) } }
+    private val keyUpListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyUp(it.lookupCode) } }
 
     /** The browser sends no keyup for a key released while the window is not focused. */
-    private val blurListener: (Event) -> Unit = {
-        pressedKeys.forEach { code -> onKeyReleased(mapKeyboardEventCodeToKey(code)) }
-        pressedKeys.clear()
-    }
+    private val blurListener: (Event) -> Unit = { heldKeys.releaseAll() }
 
     override fun startListening() {
         window.addEventListener("keydown", keyDownListener)
@@ -55,7 +44,7 @@ internal actual fun createKeyboardEventHandler(
         window.removeEventListener("keydown", keyDownListener)
         window.removeEventListener("keyup", keyUpListener)
         window.removeEventListener("blur", blurListener)
-        pressedKeys.clear()
+        heldKeys.clear()
     }
 
     @Composable
