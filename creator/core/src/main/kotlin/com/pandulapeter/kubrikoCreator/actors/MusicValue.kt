@@ -46,18 +46,7 @@ public val MusicValue.propertyReference: PropertyReference?
     get() = (this as? MusicValue.Property)?.let { PropertyReference(it.property, PropertyKind.MUSIC, it.manager) }
 
 /**
- * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
- */
-internal fun MusicValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is MusicValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-/**
  * The path of the file [this] value always plays, or null if it reads a Property (or none is chosen yet).
  */
 public val MusicValue.fixedPath: String?
     get() = (this as? MusicValue.Fixed)?.path?.ifEmpty { null }
-
-/**
- * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
- */
-internal fun MusicValue.withManagerRenamed(oldName: String, newName: String) = if (this is MusicValue.Property && manager == oldName) copy(manager = newName) else this

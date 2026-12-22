@@ -15,6 +15,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param name The name, never empty: a place that names nothing yet uses none.
  * @param owner The type whose Property, state, or custom Block it is, or null for the type's own (or its family's).
  * @param of For a parameter, what takes it: the custom Block, or the custom Event.
+ * @param isUsed False for a name a field keeps while the choice beside it leaves it out (the Actor type of a Send Block
+ *   that sends to every Actor): a rename follows it, so choosing it again finds it, but it counts as no use.
  */
 public data class NameUse(
     val kind: NamedKind,
@@ -22,6 +24,7 @@ public data class NameUse(
     val role: NameRole,
     val owner: String? = null,
     val of: NameUse? = null,
+    val isUsed: Boolean = true,
 )
 
 /**
@@ -134,3 +137,16 @@ public fun interface NameTransform {
      */
     public fun nameOf(use: NameUse): String
 }
+
+/**
+ * What calls the thing of [kind] called [oldName] [newName] in each place naming it that [isIt] picks, which tells apart
+ * those of one name by their owners.
+ */
+public fun renaming(kind: NamedKind, oldName: String, newName: String, isIt: (NameUse) -> Boolean = { true }): NameTransform =
+    NameTransform { use -> if (use.kind == kind && use.name == oldName && isIt(use)) newName else use.name }
+
+/**
+ * What calls each thing of [kind] in [renamed] (each old name with its new one) by its new name, all at once, so that names
+ * can be exchanged.
+ */
+public fun renaming(kind: NamedKind, renamed: Map<String, String>): NameTransform = NameTransform { use -> renamed[use.name]?.takeIf { use.kind == kind } ?: use.name }

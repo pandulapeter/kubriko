@@ -63,7 +63,7 @@ public object CustomBlockSentence {
      * [sentence] with its placeholder of the parameter [oldName] naming [newName].
      */
     public fun withParameterRenamed(sentence: String, oldName: String, newName: String): String =
-        PropertyPlaceholders.withPropertyRenamed(sentence, manager = null, oldName = oldName, newName = newName)
+        renaming(NamedKind.PROPERTY, oldName, newName) { it.owner == null }.placeholdersOf(sentence)
 
     /**
      * [sentence] with its placeholder of the parameter [name], which is gone, written as the plain name, so it still reads.

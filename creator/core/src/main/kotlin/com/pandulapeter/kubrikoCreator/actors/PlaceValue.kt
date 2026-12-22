@@ -59,9 +59,3 @@ public sealed interface PlaceValue {
         @SerialName("name") val name: TextValue = TextValue.Fixed(""),
     ) : PlaceValue
 }
-
-/**
- * [this] place, the nearest Actor of [newName] instead if it is the nearest of [oldName].
- */
-public fun PlaceValue.withActorTypeRenamed(oldName: String, newName: String): PlaceValue =
-    if (this is PlaceValue.Nearest && actorType == oldName) copy(actorType = newName) else this

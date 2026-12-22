@@ -36,7 +36,7 @@ class CustomBlockResultsTest {
         val type = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(block))))
         val renamed = type.withCustomBlockCallsRenamed(CustomBlockCallers("half", manager = null), "split").events.single().blocks.single()
         assertEquals(listOf("shake", "half", "split", "greeting"), renamed.customBlockCalls.map { it.block })
-        val managerRenamed = type.withEvents(type.events.map { event -> event.copy(blocks = event.blocks.map { it.withManagerRenamed("Game", "Level") }) })
+        val managerRenamed = type.withEvents(type.events.map { event -> event.copy(blocks = event.blocks.map { it.withNames(renaming(NamedKind.TYPE, "Game", "Level")) }) })
         assertEquals(listOf(null, "Level", null, null), managerRenamed.events.single().blocks.single().customBlockCalls.map { it.manager })
     }
 

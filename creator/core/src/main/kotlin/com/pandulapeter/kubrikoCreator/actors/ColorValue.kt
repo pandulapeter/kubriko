@@ -50,14 +50,3 @@ public val ColorValue.propertyReference: PropertyReference?
  */
 public val ColorValue.fixedArgb: Long?
     get() = (this as? ColorValue.Fixed)?.argb
-
-/**
- * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
- */
-internal fun ColorValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is ColorValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-/**
- * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
- */
-internal fun ColorValue.withManagerRenamed(oldName: String, newName: String) = if (this is ColorValue.Property && manager == oldName) copy(manager = newName) else this

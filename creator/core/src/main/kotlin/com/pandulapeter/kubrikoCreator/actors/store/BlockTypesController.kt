@@ -20,9 +20,11 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
-import com.pandulapeter.kubrikoCreator.actors.withActorTypeRenamed
+import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.actors.withParents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -317,7 +319,7 @@ public class BlockTypesController(
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
         definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
-        if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withActorTypeRenamed(oldName, newName).takeIf { it != event }?.let(definitions::putCustomEvent) }
+        if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(definitions::putCustomEvent) }
         if (!isCaseOnly) queue(PendingWrite.Delete(oldName))
     }
 

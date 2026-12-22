@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.resources
 
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.withResourceRenamed
+import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -37,13 +39,13 @@ import java.io.IOException
 internal fun CommandContext.followInTypes(renames: Map<String, String>): List<Invocation<*>> {
     val blockTypes = blockTypes ?: return emptyList()
     val previous = typesWithProject().mapNotNull { definition ->
-        renames.entries.fold(definition) { renamed, (path, newPath) -> renamed.withResourceRenamed(path, newPath) }.takeIf { it != definition }?.let { renamed ->
+        definition.withNames(renaming(NamedKind.RESOURCE, renames)).takeIf { it != definition }?.let { renamed ->
             blockTypes.put(renamed)
             definition
         }
     }
     val previousEvents = blockTypes.customEvents.value.filter { event ->
-        val renamed = renames.entries.fold(event) { renamed, (path, newPath) -> renamed.withResourceRenamed(path, newPath) }
+        val renamed = event.withNames(renaming(NamedKind.RESOURCE, renames))
         (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
     }
     return listOfNotNull(

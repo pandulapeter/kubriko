@@ -44,14 +44,3 @@ public sealed interface ToggleValue {
  */
 public val ToggleValue.propertyReference: PropertyReference?
     get() = (this as? ToggleValue.Property)?.let { PropertyReference(it.property, PropertyKind.TOGGLE, it.manager) }
-
-/**
- * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
- */
-internal fun ToggleValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is ToggleValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-/**
- * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
- */
-internal fun ToggleValue.withManagerRenamed(oldName: String, newName: String) = if (this is ToggleValue.Property && manager == oldName) copy(manager = newName) else this

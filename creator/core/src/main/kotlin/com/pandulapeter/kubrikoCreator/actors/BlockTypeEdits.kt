@@ -54,16 +54,8 @@ public val BlockTypeDefinition.timerNames: List<String>
  * Every timerFinished Event and Timer Block that names the Timer [oldName] names [newName] instead, and so does the
  * Kotlin using its generated members ([TimerNaming.generatedNamesOf]).
  */
-public fun BlockTypeDefinition.withTimerRenamed(oldName: String, newName: String): BlockTypeDefinition = withEvents(
-    events.map { event ->
-        event.copy(
-            timer = if (event.trigger.timer == oldName) newName else event.timer,
-            blocks = event.blocks.map { it.withTimerRenamed(oldName, newName) },
-        )
-    },
-).withKotlinCode { code ->
-    TimerNaming.generatedNamesOf(oldName).zip(TimerNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
-}
+public fun BlockTypeDefinition.withTimerRenamed(oldName: String, newName: String): BlockTypeDefinition = withNames(renaming(NamedKind.TIMER, oldName, newName))
+    .withKotlinCode { code -> TimerNaming.generatedNamesOf(oldName).zip(TimerNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) } }
 
 /**
  * The Event at [eventIndex] reacting to colliding with [actorTypeName].
@@ -125,89 +117,30 @@ public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockInde
 }
 
 /**
- * Every collision Event, Block (one using the other Actor's Properties as one of that type, too), text condition, Actor type reference Property's and parameter's starting value, Actor a state
- * carries, and Kotlin code that names [oldName] (or its base class) names [newName] (or its base class) instead.
+ * Every place that names the Actor type [oldName], and the Kotlin code naming its class or its base class, names [newName]
+ * instead.
  */
-internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withEvents(
-    events.map { event ->
-        event.copy(
-            otherActorType = if (event.otherActorType == oldName) newName else event.otherActorType,
-            parameters = event.parameters.map { it.withActorTypeRenamed(oldName, newName) },
-            blocks = event.blocks.map { it.withActorTypeRenamed(oldName, newName).withManagerRenamed(oldName, newName) },
-        )
-    },
-).withTexts { it.copy(shownWhen = it.shownWhen?.withActorTypeRenamed(oldName, newName)) }
-    .withProperties(properties.map { it.withActorTypeRenamed(oldName, newName) })
-    .withKotlinCode { code ->
-        KotlinIdentifiers.withRenamed(code, oldName, newName).let { KotlinIdentifiers.withRenamed(it, oldName + BlockTypeNaming.BASE_SUFFIX, newName + BlockTypeNaming.BASE_SUFFIX) }
-    }.let { renamed ->
-    if (renamed is ActorTypeDefinition) {
-        renamed.copy(
-            parent = if (renamed.parent == oldName) newName else renamed.parent,
-            carriedActors = renamed.carriedActors.map { if (it.actorType == oldName) it.copy(actorType = newName) else it },
-        )
-    } else {
-        renamed
-    }
+internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
+    KotlinIdentifiers.withRenamed(code, oldName, newName).let { KotlinIdentifiers.withRenamed(it, oldName + BlockTypeNaming.BASE_SUFFIX, newName + BlockTypeNaming.BASE_SUFFIX) }
 }
 
 /**
- * Every Block going to a Scene of [renamed] (each old name with its new one), and every Scene parameter starting as one,
- * names its new name instead.
+ * Every place that names the Manager type [oldName], and the Kotlin code using it (by its class, or, in another type, by the
+ * field the generated code looks it up in), names [newName] instead.
  */
-public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): BlockTypeDefinition {
-    val renaming = object : ValueTransform {
-        override fun scene(value: SceneValue, role: NameRole) = value.fixedName?.let(renamed::get)?.let(SceneValue::Fixed) ?: value
-    }
-    return withBlocks { it.withValues(renaming) }.let { type ->
-        type.withEvents(
-            type.events.map { event ->
-                event.copy(parameters = event.parameters.map { it.withScenesRenamed(renamed) })
-            },
-        )
+internal fun BlockTypeDefinition.withManagerRenamed(oldName: String, newName: String) = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
+    KotlinIdentifiers.withRenamed(code, oldName, newName).let { renamed ->
+        if (name == oldName) renamed else KotlinIdentifiers.withRenamed(renamed, scope.managerField(oldName), scope.managerField(newName))
     }
 }
-
-/**
- * The type drawn as, its texts drawn in, its Blocks playing, and its sound and music Properties and parameters starting as, the sprite,
- * font, sound, or music at [newPath] (from `composeResources`) wherever they did the one at [oldPath].
- */
-public fun BlockTypeDefinition.withResourceRenamed(oldPath: String, newPath: String): BlockTypeDefinition {
-    val renaming = object : ValueTransform {
-        override fun sound(value: SoundValue, role: NameRole) = if (value.fixedPath == oldPath) SoundValue.Fixed(newPath) else value
-
-        override fun music(value: MusicValue, role: NameRole) = if (value.fixedPath == oldPath) MusicValue.Fixed(newPath) else value
-    }
-    val withBlocks = withBlocks { it.withValues(renaming) }.let { renamed ->
-        renamed.withProperties(renamed.properties.map { it.withResourceRenamed(oldPath, newPath) })
-            .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.withResourceRenamed(oldPath, newPath) }) }) }
-    }
-    return when {
-        withBlocks is ActorTypeDefinition && withBlocks.sprite == oldPath -> withBlocks.copy(sprite = newPath)
-        withBlocks is ManagerTypeDefinition -> withBlocks.withTexts { if (it.fontFile == oldPath) it.copy(fontFile = newPath) else it }
-        else -> withBlocks
-    }
-}
-
-/**
- * Every Block, text, and Kotlin code that uses the Manager type [oldName] (by its class, or, in another type, by the
- * field the generated code looks it up in) uses [newName] instead.
- */
-internal fun BlockTypeDefinition.withManagerRenamed(oldName: String, newName: String) = withBlocks { it.withManagerRenamed(oldName, newName) }
-    .withTexts { it.copy(text = PropertyPlaceholders.withManagerRenamed(it.text, oldName, newName), shownWhen = it.shownWhen?.withManagerRenamed(oldName, newName)) }
-    .withKotlinCode { code ->
-        KotlinIdentifiers.withRenamed(code, oldName, newName).let { renamed ->
-            if (name == oldName) renamed else KotlinIdentifiers.withRenamed(renamed, scope.managerField(oldName), scope.managerField(newName))
-        }
-    }
 
 /**
  * Every Block, text, and Kotlin code of another type that uses the Property [oldName] of the Manager type [manager]
  * uses [newName] instead. The Manager type's own code follows through [withPropertyReplaced].
  */
-public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldName: String, newName: String): BlockTypeDefinition = withBlocks { it.withPropertyRenamed(oldName, newName, manager) }
-    .withTexts { it.copy(text = PropertyPlaceholders.withPropertyRenamed(it.text, manager, oldName, newName), shownWhen = it.shownWhen?.withPropertyRenamed(oldName, newName, manager)) }
-    .withKotlinCode { if (name == manager) it else KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = scope.managerField(manager)) }
+public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldName: String, newName: String): BlockTypeDefinition =
+    withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner == manager })
+        .withKotlinCode { if (name == manager) it else KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = scope.managerField(manager)) }
 
 /**
  * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead, as does a
@@ -220,14 +153,14 @@ public fun BlockTypeDefinition.withOtherPropertyRenamed(
     words: List<KotlinWord>,
     family: ActorTypeFamily,
 ): BlockTypeDefinition = withEvents(
-    events.map { event ->
+    withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner in actorTypes }).events.map { event ->
         val others = otherActorTypesOf(event, words, family, name)
         event.copy(
             blocks = event.blocks.mapIndexed { index, block ->
-                if (block is BlockDefinition.Kotlin) {
-                    if (others[index] in actorTypes) block.copy(code = withStatementsChanged(block.code) { KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = OtherActor.NAME) }) else block
+                if (block is BlockDefinition.Kotlin && others[index] in actorTypes) {
+                    block.copy(code = withStatementsChanged(block.code) { KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = OtherActor.NAME) })
                 } else {
-                    actorTypes.fold(block) { renamed, actorType -> renamed.withPropertyRenamed(oldName, newName, actorType) }
+                    block
                 }
             },
         )
@@ -258,9 +191,9 @@ public fun BlockTypeDefinition.withPropertyReplaced(name: String, property: Prop
  * The Blocks that change the type's own or inherited Property [oldName] (and Log Blocks, texts, and Kotlin code that use
  * it) use [newName] instead.
  */
-public fun BlockTypeDefinition.withPropertyUsesRenamed(oldName: String, newName: String): BlockTypeDefinition = withBlocks { it.withPropertyRenamed(oldName, newName) }
-    .withTexts { it.copy(text = PropertyPlaceholders.withPropertyRenamed(it.text, null, oldName, newName), shownWhen = it.shownWhen?.withPropertyRenamed(oldName, newName, null)) }
-    .withKotlinCode { KotlinIdentifiers.withRenamed(it, oldName, newName) }
+public fun BlockTypeDefinition.withPropertyUsesRenamed(oldName: String, newName: String): BlockTypeDefinition =
+    withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner == null && it.role != NameRole.DECLARES })
+        .withKotlinCode { KotlinIdentifiers.withRenamed(it, oldName, newName) }
 
 /**
  * [text] inserted at [index], or at the nearest end when [index] is out of range.
@@ -290,14 +223,6 @@ internal fun BlockTypeDefinition.withEvent(eventIndex: Int, change: (EventDefini
 internal fun BlockTypeDefinition.withBlocks(change: (BlockDefinition) -> BlockDefinition) = withEvents(
     events.map { event -> event.copy(blocks = event.blocks.map(change)) },
 )
-
-/**
- * A Manager type's texts changed by [change]; other types have none.
- */
-private fun BlockTypeDefinition.withTexts(change: (ScreenTextDefinition) -> ScreenTextDefinition) = when (this) {
-    is ManagerTypeDefinition -> copy(texts = texts.map(change))
-    is ActorTypeDefinition -> this
-}
 
 /**
  * The code of its Kotlin Blocks and, for a Manager type, its Kotlin UI changed by [change], except the import lines it

@@ -24,12 +24,12 @@ class PropertyPlaceholdersTest {
 
     @Test
     fun renamingAPropertyChangesOnlyItsOwnPlaceholders() {
-        assertEquals("{points} {Game.score}", PropertyPlaceholders.withPropertyRenamed("{score} {Game.score}", null, "score", "points"))
-        assertEquals("{score} {Game.points} {Level.score}", PropertyPlaceholders.withPropertyRenamed("{score} {Game.score} {Level.score}", "Game", "score", "points"))
+        assertEquals("{points} {Game.score}", renaming(NamedKind.PROPERTY, "score", "points") { it.owner == null }.placeholdersOf("{score} {Game.score}"))
+        assertEquals("{score} {Game.points} {Level.score}", renaming(NamedKind.PROPERTY, "score", "points") { it.owner == "Game" }.placeholdersOf("{score} {Game.score} {Level.score}"))
     }
 
     @Test
     fun renamingAManagerTypeChangesItsPlaceholders() {
-        assertEquals("Score: {Match.score}, {score}, {Matchless.x}", PropertyPlaceholders.withManagerRenamed("Score: {Game.score}, {score}, {Matchless.x}", "Game", "Match"))
+        assertEquals("Score: {Match.score}, {score}, {Matchless.x}", renaming(NamedKind.TYPE, "Game", "Match").placeholdersOf("Score: {Game.score}, {score}, {Matchless.x}"))
     }
 }

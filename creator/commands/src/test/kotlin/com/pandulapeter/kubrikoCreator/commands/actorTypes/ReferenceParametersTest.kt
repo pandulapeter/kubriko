@@ -21,11 +21,12 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
-import com.pandulapeter.kubrikoCreator.actors.withResourceRenamed
-import com.pandulapeter.kubrikoCreator.actors.withScenesRenamed
+import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -68,10 +69,10 @@ class ReferenceParametersTest {
     @Test
     fun aSoundsRenameReachesTheParametersStartingAsItAndTheArgumentsPlayingIt() {
         val withSound = cave.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/hit.wav"))))))))
-        assertEquals(PropertyDefinition.Sound("cry", "files/sounds/bang.wav"), game.withResourceRenamed("files/sounds/hit.wav", "files/sounds/bang.wav").events.single().parameters.last())
+        assertEquals(PropertyDefinition.Sound("cry", "files/sounds/bang.wav"), game.withNames(renaming(NamedKind.RESOURCE, "files/sounds/hit.wav", "files/sounds/bang.wav")).events.single().parameters.last())
         assertEquals(
             BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/bang.wav")),
-            (withSound.withResourceRenamed("files/sounds/hit.wav", "files/sounds/bang.wav").events.single().blocks.single() as BlockDefinition.CallBlock).arguments.single(),
+            (withSound.withNames(renaming(NamedKind.RESOURCE, "files/sounds/hit.wav", "files/sounds/bang.wav")).events.single().blocks.single() as BlockDefinition.CallBlock).arguments.single(),
         )
     }
 
@@ -98,7 +99,7 @@ class ReferenceParametersTest {
             name = "Walker",
             events = listOf(travel, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("travel", arguments = listOf(BlockArgument.Scene("to", SceneValue.Fixed("cave"))))))),
         )
-        val renamed = walker.withScenesRenamed(mapOf("cave" to "grotto"))
+        val renamed = walker.withNames(renaming(NamedKind.SCENE, mapOf("cave" to "grotto")))
         assertEquals(PropertyDefinition.Scene("to", "grotto"), renamed.events.first().parameters.first())
         assertEquals(BlockArgument.Scene("to", SceneValue.Fixed("grotto")), (renamed.events.last().blocks.single() as BlockDefinition.CallBlock).arguments.single())
         val context = commandContext(walker)

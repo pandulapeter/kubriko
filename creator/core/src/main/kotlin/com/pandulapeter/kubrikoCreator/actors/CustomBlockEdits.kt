@@ -20,7 +20,14 @@ public data class CustomBlockCallers(
     /**
      * Whether [call], made in a type called [typeName], calls this custom Block.
      */
-    public fun isCalledBy(typeName: String, call: CustomBlockCall): Boolean = call.block == name && (call.manager == manager || (manager == typeName && call.manager == null))
+    public fun isCalledBy(typeName: String, call: CustomBlockCall): Boolean = isCalledBy(typeName, call.block, call.manager)
+
+    /**
+     * Whether [called], a custom Block named in a type called [typeName], is this one.
+     */
+    internal fun isCalledBy(typeName: String, called: NameUse): Boolean = isCalledBy(typeName, called.name, called.owner)
+
+    private fun isCalledBy(typeName: String, block: String, calledManager: String?) = block == name && (calledManager == manager || (manager == typeName && calledManager == null))
 
     /**
      * Whether [block] in a type called [typeName] makes a call of this custom Block, itself or in a value it takes.
@@ -37,17 +44,15 @@ public data class CustomBlockCallers(
 /**
  * [this] type with its custom Blocks called [oldName] called [newName].
  */
-public fun BlockTypeDefinition.withCustomBlockDeclarationRenamed(oldName: String, newName: String): BlockTypeDefinition = withEvents(
-    events.map { if (it.type.isCustomBlock && it.name == oldName) it.copy(name = newName) else it },
-)
+public fun BlockTypeDefinition.withCustomBlockDeclarationRenamed(oldName: String, newName: String): BlockTypeDefinition =
+    withNames(renaming(NamedKind.CUSTOM_BLOCK, oldName, newName) { it.role == NameRole.DECLARES })
 
 /**
- * [this] type with the calls of [callers] (in Blocks and in the values they take) calling [newName] instead, its Kotlin
- * calling the function too (only where it
- * calls it, so a local of the same name keeps its name).
+ * [this] type with the calls of [callers] (in Blocks, conditions, and the values they take) calling [newName] instead, its
+ * Kotlin calling the function too (only where it calls it, so a local of the same name keeps its name).
  */
 public fun BlockTypeDefinition.withCustomBlockCallsRenamed(callers: CustomBlockCallers, newName: String): BlockTypeDefinition =
-    withBlocks { block -> block.withCustomBlockCalls { call, _ -> if (callers.isCalledBy(name, call)) call.copy(block = newName) else call } }
+    withNames(renaming(NamedKind.CUSTOM_BLOCK, callers.name, newName) { it.role != NameRole.DECLARES && callers.isCalledBy(name, it) })
         .withKotlinCode { KotlinIdentifiers.withRenamed(it, callers.name, newName, callers.receiverIn(name), isCallOnly = true) }
 
 /**
@@ -64,11 +69,8 @@ public fun BlockTypeDefinition.withParameterRenamed(customBlock: String, oldName
 /**
  * [this] type with the calls of [callers] giving the parameter [newName] what they gave [oldName].
  */
-public fun BlockTypeDefinition.withArgumentsRenamed(callers: CustomBlockCallers, oldName: String, newName: String): BlockTypeDefinition = withBlocks { block ->
-    block.withCustomBlockCalls { call, _ ->
-        if (callers.isCalledBy(name, call)) call.copy(arguments = call.arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it }) else call
-    }
-}
+public fun BlockTypeDefinition.withArgumentsRenamed(callers: CustomBlockCallers, oldName: String, newName: String): BlockTypeDefinition =
+    withNames(renaming(NamedKind.PARAMETER, oldName, newName) { use -> use.of?.let { it.kind == NamedKind.CUSTOM_BLOCK && callers.isCalledBy(name, it) } == true })
 
 /**
  * [this] type with the parameter [parameter] of its custom Blocks called [customBlock] replaced by [replacement] (of its

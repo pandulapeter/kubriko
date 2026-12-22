@@ -49,8 +49,3 @@ public val KeyValue.propertyReference: PropertyReference?
  */
 public val KeyValue.fixedKey: KeyChoice?
     get() = (this as? KeyValue.Fixed)?.key
-
-internal fun KeyValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is KeyValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-internal fun KeyValue.withManagerRenamed(oldName: String, newName: String) = if (this is KeyValue.Property && manager == oldName) copy(manager = newName) else this

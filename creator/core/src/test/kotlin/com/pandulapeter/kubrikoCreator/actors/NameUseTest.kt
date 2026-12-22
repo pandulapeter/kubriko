@@ -52,31 +52,22 @@ class NameUseTest {
     }
 
     @Test
-    fun renamingATypeRenamesItAsTheFunctionsOfEachPlaceDo() {
-        val withoutKotlin = types.map { it.withoutKotlin() }
-        types.forEach { renamed ->
-            withoutKotlin.forEach { type ->
-                val expected = type.withOtherActorTypeRenamed(renamed.name, NEW_NAME).withManagerRenamed(renamed.name, NEW_NAME)
-                assertEquals(expected, type.withNames { if (it.kind == NamedKind.TYPE && it.name == renamed.name) NEW_NAME else it.name }, "${renamed.name} in ${type.name}")
-            }
+    fun aRenameLeavesNoUseOfTheOldNameAndIsUndoneByRenamingBack() = types.forEach { type ->
+        type.nameUses.distinctBy { it.kind to it.name }.forEach { use ->
+            val newName = if (use.kind == NamedKind.TYPE) NEW_NAME else NEW_NAME.lowercase()
+            val renamed = type.withNames(renaming(use.kind, use.name, newName))
+            assertTrue(renamed.nameUses.none { it.kind == use.kind && it.name == use.name }, "$use in ${type.name}")
+            assertEquals(type.nameUses.size, renamed.nameUses.size)
+            assertEquals(type, renamed.withNames(renaming(use.kind, newName, use.name)), "$use in ${type.name}")
         }
     }
 
     @Test
-    fun renamingATimerOrAStateRenamesItAsTheFunctionsOfEachPlaceDo() = types.map { it.withoutKotlin() }.forEach { type ->
-        type.timerNames.forEach { timer ->
-            assertEquals(type.withTimerRenamed(timer, "renamed"), type.withNames { if (it.kind == NamedKind.TIMER && it.name == timer) "renamed" else it.name })
-        }
-        type.usedStateNames.filter { it.isNotEmpty() }.forEach { state ->
-            assertEquals(
-                type.withStateRenamed(state, "renamed"),
-                type.withNames { if (it.kind == NamedKind.STATE && it.name == state && (it.owner == null || it.owner == type.name)) "renamed" else it.name },
-            )
-        }
+    fun aNameAFieldKeepsUnusedFollowsARenameButIsNoUse() {
+        val block = BlockDefinition.SendEvent("shout", to = EventReceivers.EVERYONE, actorType = "Orc")
+        assertTrue(block.nameUses.none { it.kind == NamedKind.TYPE })
+        assertEquals(block.copy(actorType = NEW_NAME), block.withNames(renaming(NamedKind.TYPE, "Orc", NEW_NAME)))
     }
-
-    private fun BlockTypeDefinition.withoutKotlin() = withEvents(events.map { event -> event.copy(blocks = event.blocks.filter { it !is BlockDefinition.Kotlin }) })
-        .let { if (it is ManagerTypeDefinition) it.copy(kotlinUi = null) else it }
 
     private companion object {
         const val NEW_NAME = "Renamed"

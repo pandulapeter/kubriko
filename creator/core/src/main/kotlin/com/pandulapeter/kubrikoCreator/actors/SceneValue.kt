@@ -49,8 +49,3 @@ public val SceneValue.propertyReference: PropertyReference?
  */
 public val SceneValue.fixedName: String?
     get() = (this as? SceneValue.Fixed)?.name?.ifEmpty { null }
-
-internal fun SceneValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is SceneValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-internal fun SceneValue.withManagerRenamed(oldName: String, newName: String) = if (this is SceneValue.Property && manager == oldName) copy(manager = newName) else this

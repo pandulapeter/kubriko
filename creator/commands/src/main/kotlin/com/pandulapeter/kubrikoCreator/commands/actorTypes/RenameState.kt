@@ -9,10 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
-import com.pandulapeter.kubrikoCreator.actors.withOtherStateRenamed
 import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -69,11 +67,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
         val family = context.actorTypeFamily()
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
         return context.typesWithProject().mapNotNull { definition ->
-            val renamed = if (definition is ActorTypeDefinition && definition.name in members) {
-                definition.withStateRenamed(input.oldName, input.newName, members)
-            } else {
-                definition.withOtherStateRenamed(input.oldName, input.newName, members)
-            }
+            val renamed = definition.withStateRenamed(input.oldName, input.newName, members)
             if (renamed == definition) null else definition to renamed
         }
     }

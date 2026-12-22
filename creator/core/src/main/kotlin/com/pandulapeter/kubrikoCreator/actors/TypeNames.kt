@@ -49,7 +49,7 @@ public val BlockTypeDefinition.nameUses: List<NameUse>
  * it.
  */
 public fun EventDefinition.withNames(transform: NameTransform): EventDefinition = copy(
-    otherActorType = otherActorType?.let { transform.name(NamedKind.TYPE, it, NameRole.TRIGGERS) },
+    otherActorType = otherActorType?.let { transform.name(NameUse(NamedKind.TYPE, it, NameRole.TRIGGERS, isUsed = type.takesActorType)) },
     timer = if (trigger.timer == null) timer else timer?.let { transform.name(NamedKind.TIMER, it, NameRole.TRIGGERS) },
     state = if (trigger.state == null) state else state?.let { transform.name(NamedKind.STATE, it, NameRole.TRIGGERS) },
     routine = if (type == EventType.ROUTINE) routine?.let { transform.name(NamedKind.ROUTINE, it, NameRole.DECLARES) } else routine,

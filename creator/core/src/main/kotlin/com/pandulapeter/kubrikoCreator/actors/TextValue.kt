@@ -101,18 +101,6 @@ public val TextValue.propertyReference: PropertyReference?
     }
 
 /**
- * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
- */
-internal fun TextValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (propertyReference?.let { it.manager == manager && it.name == oldName } == true) withPropertyReference(manager, newName) else this
-
-/**
- * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
- */
-internal fun TextValue.withManagerRenamed(oldName: String, newName: String) =
-    propertyReference?.takeIf { it.manager == oldName }?.let { withPropertyReference(newName, it.name) } ?: this
-
-/**
  * [this] value reading the Property called [name] of [manager] instead, if it reads one.
  */
 internal fun TextValue.withPropertyReference(manager: String?, name: String) = when (this) {

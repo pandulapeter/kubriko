@@ -34,31 +34,6 @@ public val BlockDefinition.actorTypeReferences: List<String>
     } + timedActorTypes + sensedActorTypes + placeActorTypes
 
 /**
- * [this] Block with the Actor type it adds, moves towards, runs a section for, counts, measures the distance to, checks
- * the state of, reads the time in the state of, or names in any of its values renamed from [oldName] to [newName], if it
- * is that one.
- */
-internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
-    is ConditionBlock -> withCondition(condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(actorTypeRenaming(oldName, newName))
-    is BlockDefinition.WithActors -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
-    is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
-    else -> withValues(actorTypeRenaming(oldName, newName))
-}
-
-/**
- * What renames the Actor type [oldName] to [newName] in the values naming it: an Actor type value, the time in its
- * state ([NumberValue.TimeInState]), what an Actor senses of its Actors ([NumberValue.Sensing]), and a place that is its
- * nearest Actor ([PlaceValue.Nearest]).
- */
-internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform = object : ValueTransform {
-    override fun actorType(value: ActorTypeValue, role: NameRole) = value.withActorTypeRenamed(oldName, newName)
-
-    override fun place(value: PlaceValue) = value.withActorTypeRenamed(oldName, newName)
-
-    override fun number(value: NumberValue) = if (value is NumberValue.TimeInState && value.actorType == oldName) value.copy(actorType = newName) else value.withSensedTypeRenamed(oldName, newName)
-}
-
-/**
  * [this] value sensing the Actors of [newName] instead, if it senses those of [oldName].
  */
 public fun NumberValue.withSensedTypeRenamed(oldName: String, newName: String): NumberValue = when {
@@ -108,40 +83,19 @@ public val BlockDefinition.timerName: String?
     get() = (this as? TimerBlock)?.timer
 
 /**
- * [this] Block with the Timer it starts or stops renamed from [oldName] to [newName], if it is that one.
+ * [this] Block starting or stopping [timer].
  */
-public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): BlockDefinition = when {
-    this !is TimerBlock || timer != oldName -> this
-    this is BlockDefinition.StartTimer -> copy(timer = newName)
-    this is BlockDefinition.StopTimer -> copy(timer = newName)
-    else -> this
+internal fun TimerBlock.withTimer(timer: String): TimerBlock = when (this) {
+    is BlockDefinition.StartTimer -> copy(timer = timer)
+    is BlockDefinition.StopTimer -> copy(timer = timer)
 }
 
 /**
- * [this] Block with the Property of [manager] (the type's own one, if null) that it changes, reads as a value, or shows
- * in a Log Block, renamed from [oldName] to [newName].
+ * [this] Block with the Property of [manager] (the type's own one, if null) that it changes, reads as a value, checks, or
+ * shows in a Log Block, renamed from [oldName] to [newName].
  */
-internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: String, manager: String? = null): BlockDefinition = when {
-    // The condition renames its own values, so the Block doesn't walk it again.
-    this is ConditionBlock -> withCondition(condition.withPropertyRenamed(oldName, newName, manager)).withCheckedEvery(propertyRenaming(oldName, newName, manager))
-    propertyReference?.let { it.manager == manager && it.name == oldName } == true -> withPropertyReference(manager, newName).withValues(propertyRenaming(oldName, newName, manager))
-    this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withPropertyRenamed(message, manager, oldName, newName))
-    this is BlockDefinition.AddActor && manager != null && actorType.fixedName == manager ->
-        copy(arguments = arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it }).withValues(propertyRenaming(oldName, newName, manager))
-    else -> withValues(propertyRenaming(oldName, newName, manager))
-}
-
-/**
- * [this] Block with the Properties of the type [oldName] (a Manager type, or the other Actor's) it uses (or shows, in a Log
- * Block) taken from [newName] instead.
- */
-internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String): BlockDefinition = when {
-    this is ConditionBlock -> withCondition(condition.withManagerRenamed(oldName, newName)).withCheckedEvery(managerRenaming(oldName, newName))
-    propertyReference?.manager == oldName -> withPropertyReference(newName, propertyReference!!.name).withValues(managerRenaming(oldName, newName))
-    this is BlockDefinition.CallBlock && manager == oldName -> copy(manager = newName).withValues(managerRenaming(oldName, newName))
-    this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withManagerRenamed(message, oldName, newName))
-    else -> withValues(managerRenaming(oldName, newName))
-}
+internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: String, manager: String? = null): BlockDefinition =
+    withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner == manager })
 
 /**
  * [this] Block using the Property called [name] of [manager] (the type's own one, if null) instead, if it is one that
@@ -152,11 +106,6 @@ public fun BlockDefinition.withPropertyReference(manager: String?, name: String)
     is ConditionBlock -> withCondition(condition.withPropertyReference(manager, name))
     else -> this
 }
-
-/**
- * [this] Block with the time between an if Block's checks changed by [transform], which only an if Block has.
- */
-private fun ConditionBlock.withCheckedEvery(transform: ValueTransform): ConditionBlock = if (this is BlockDefinition.If) copy(checkedEvery = checkedEvery?.let(transform::numberOf)) else this
 
 /**
  * The sound or music file [this] Block plays by its path, if it is one of those and one is chosen (not the one a

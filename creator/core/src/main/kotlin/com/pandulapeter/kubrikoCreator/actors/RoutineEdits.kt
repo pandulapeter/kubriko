@@ -40,17 +40,10 @@ public fun BlockTypeDefinition.withRoutineUnchosen(routine: String): BlockTypeDe
  * the Kotlin using its generated members ([RoutineNaming.generatedNamesOf]). An [oldName] that isn't a routine's name (a
  * file edited by hand, or "" for a routine Event naming none) only names its Events, since no Block or Kotlin can use it.
  */
-public fun BlockTypeDefinition.withRoutineRenamed(oldName: String, newName: String): BlockTypeDefinition {
-    val isName = RoutineNaming.validate(oldName) == null
-    val renamed = withEvents(
-        events.map { event ->
-            event.copy(
-                routine = if (event.type == EventType.ROUTINE && event.routine.orEmpty() == oldName) newName else event.routine,
-                blocks = if (isName) event.blocks.map { if (it is RoutineBlock && it.routine == oldName) it.withRoutine(newName) else it } else event.blocks,
-            )
-        },
-    )
-    return if (!isName) renamed else renamed.withKotlinCode { code ->
+public fun BlockTypeDefinition.withRoutineRenamed(oldName: String, newName: String): BlockTypeDefinition = if (RoutineNaming.validate(oldName) == null) {
+    withNames(renaming(NamedKind.ROUTINE, oldName, newName)).withKotlinCode { code ->
         RoutineNaming.generatedNamesOf(oldName).zip(RoutineNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
     }
+} else {
+    withEvents(events.map { event -> if (event.type == EventType.ROUTINE && event.routine.orEmpty() == oldName) event.copy(routine = newName) else event })
 }

@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
-import com.pandulapeter.kubrikoCreator.actors.withScenesRenamed
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -65,10 +67,10 @@ internal suspend fun CommandContext.renameScenes(renamed: Map<String, String>): 
     if (notMoved != null) return notMoved
     blockTypes?.let { blockTypes ->
         typesWithProject().forEach { definition ->
-            val withScenesRenamed = definition.withScenesRenamed(renamed)
-            if (withScenesRenamed != definition) blockTypes.put(withScenesRenamed)
+            val renamedDefinition = definition.withNames(renaming(NamedKind.SCENE, renamed))
+            if (renamedDefinition != definition) blockTypes.put(renamedDefinition)
         }
-        blockTypes.customEvents.value.forEach { event -> event.withScenesRenamed(renamed).takeIf { it != event }?.let(blockTypes::putCustomEvent) }
+        blockTypes.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.SCENE, renamed)).takeIf { it != event }?.let(blockTypes::putCustomEvent) }
     }
     followFirstScene(renamed)
     reportScenesNamedInCode(renamed)

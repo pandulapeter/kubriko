@@ -21,7 +21,7 @@ class BlockReferencesTest {
         assertEquals(listOf("Orc", "Goblin"), section.actorTypeReferences)
         assertEquals(
             BlockDefinition.WithActors("Orc", WhichActors.NAMED, TextValue.Result("game.nameOf", arguments = naming("Troll"))),
-            section.withActorTypeRenamed("Goblin", "Troll"),
+            section.withNames(renaming(NamedKind.TYPE, "Goblin", "Troll")),
         )
     }
 

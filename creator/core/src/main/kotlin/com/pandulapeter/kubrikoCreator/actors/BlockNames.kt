@@ -33,7 +33,7 @@ public val ConditionDefinition.nameUses: List<NameUse>
     get() = collectingNames { withNames(it) }
 
 internal inline fun collectingNames(read: (NameTransform) -> Unit): List<NameUse> = buildList {
-    read { use -> use.name.also { add(use) } }
+    read { use -> use.name.also { if (use.isUsed) add(use) } }
 }
 
 /**
@@ -41,7 +41,7 @@ internal inline fun collectingNames(read: (NameTransform) -> Unit): List<NameUse
  */
 private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinition = when (this) {
     is PropertyBlock -> propertyReference?.let { changing(transform.ownerOf(it.manager), transform.propertyOf(it.manager, it.name, NameRole.CHANGES)) } ?: this
-    is TimerBlock -> withTimerRenamed(timer, transform.name(NamedKind.TIMER, timer, NameRole.CONTROLS))
+    is TimerBlock -> withTimer(transform.name(NamedKind.TIMER, timer, NameRole.CONTROLS))
     is RoutineBlock -> withRoutine(transform.name(NamedKind.ROUTINE, routine, NameRole.CONTROLS))
     is BlockDefinition.SwitchState -> copy(state = transform.name(NamedKind.STATE, state, NameRole.SWITCHES_TO))
     is BlockDefinition.WithActors -> copy(actorType = transform.name(NamedKind.TYPE, actorType, NameRole.RUNS_FOR))
@@ -52,7 +52,7 @@ private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinit
         val sent = NameUse(NamedKind.CUSTOM_EVENT, event, NameRole.SENDS)
         copy(
             event = transform.name(sent),
-            actorType = actorType?.let { transform.name(NamedKind.TYPE, it, NameRole.SENDS_TO) },
+            actorType = actorType?.let { transform.name(NameUse(NamedKind.TYPE, it, NameRole.SENDS_TO, isUsed = to == EventReceivers.ACTORS_OF_TYPE)) },
             arguments = arguments.map { it.withParameter(transform.name(NameUse(NamedKind.PARAMETER, it.parameter, NameRole.GIVES, of = sent))) },
         )
     }
@@ -136,7 +136,7 @@ private class NamesOfValues(private val transform: NameTransform) : ValueTransfo
  */
 internal fun NameTransform.name(kind: NamedKind, name: String, role: NameRole): String = name(NameUse(kind, name, role))
 
-private fun NameTransform.name(use: NameUse): String = if (use.name.isEmpty()) use.name else nameOf(use)
+internal fun NameTransform.name(use: NameUse): String = if (use.name.isEmpty()) use.name else nameOf(use)
 
 private fun NameTransform.ownerOf(type: String?): String? = type?.let { name(NamedKind.TYPE, it, NameRole.IS_OWNER) }
 

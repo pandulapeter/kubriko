@@ -57,7 +57,7 @@ class PlaceArgumentTest {
         assertEquals(listOf("Goblin"), call.actorTypeReferences)
         assertEquals(listOf("Goblin"), check.actorTypeReferences)
         val renamed = BlockArgument.Place("at", PlaceValue.Nearest("Orc"))
-        assertEquals(call.copy(arguments = listOf(renamed)), call.withActorTypeRenamed("Goblin", "Orc"))
-        assertEquals(BlockDefinition.If(ConditionDefinition.Result("game.isNear", arguments = listOf(renamed))), check.withActorTypeRenamed("Goblin", "Orc"))
+        assertEquals(call.copy(arguments = listOf(renamed)), call.withNames(renaming(NamedKind.TYPE, "Goblin", "Orc")))
+        assertEquals(BlockDefinition.If(ConditionDefinition.Result("game.isNear", arguments = listOf(renamed))), check.withNames(renaming(NamedKind.TYPE, "Goblin", "Orc")))
     }
 }

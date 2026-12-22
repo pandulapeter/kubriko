@@ -14,14 +14,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * sending [newName], and its Kotlin calling the functions generated for it ([CustomEventNaming.generatedNamesOf]),
  * through whatever receiver, calling those of [newName].
  */
-public fun BlockTypeDefinition.withCustomEventRenamed(oldName: String, newName: String): BlockTypeDefinition = withEvents(
-    events.map { event ->
-        event.copy(
-            customEvent = if (event.type.isCustomEvent && event.customEvent == oldName) newName else event.customEvent,
-            blocks = event.blocks.map { block -> if (block is BlockDefinition.SendEvent && block.event == oldName) block.copy(event = newName) else block },
-        )
-    },
-).withKotlinCode { code ->
+public fun BlockTypeDefinition.withCustomEventRenamed(oldName: String, newName: String): BlockTypeDefinition = withNames(renaming(NamedKind.CUSTOM_EVENT, oldName, newName)).withKotlinCode { code ->
     CustomEventNaming.generatedNamesOf(oldName).zip(CustomEventNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) ->
         if (old !in renamed) {
             renamed
@@ -35,20 +28,9 @@ public fun BlockTypeDefinition.withCustomEventRenamed(oldName: String, newName: 
  * [this] type with the parameter [oldName] of the custom Event [customEvent] called [newName]: the Blocks (and Kotlin) of
  * its Events receiving it reading and changing it follow, and its Send Blocks give [newName] what they gave [oldName].
  */
-public fun BlockTypeDefinition.withCustomEventParameterRenamed(customEvent: String, oldName: String, newName: String): BlockTypeDefinition = withEvents(
-    events.map { event ->
-        val received = if (event.receives(customEvent)) event.withOwnValueRenamed(oldName, newName) else event
-        received.copy(
-            blocks = received.blocks.map { block ->
-                if (block is BlockDefinition.SendEvent && block.event == customEvent) {
-                    block.copy(arguments = block.arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it })
-                } else {
-                    block
-                }
-            },
-        )
-    },
-)
+public fun BlockTypeDefinition.withCustomEventParameterRenamed(customEvent: String, oldName: String, newName: String): BlockTypeDefinition =
+    withEvents(events.map { event -> if (event.receives(customEvent)) event.withOwnValueRenamed(oldName, newName) else event })
+        .withNames(renaming(NamedKind.PARAMETER, oldName, newName) { use -> use.of?.let { it.kind == NamedKind.CUSTOM_EVENT && it.name == customEvent } == true })
 
 /**
  * [this] type without the parameter [removed] of the custom Event [customEvent]: the Blocks of its Events receiving it

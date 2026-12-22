@@ -30,14 +30,6 @@ public object PropertyPlaceholders {
         Placeholder(match.range, match.groupValues[1].ifEmpty { null }, match.groupValues[2])
     }
 
-    internal fun withPropertyRenamed(text: String, manager: String?, oldName: String, newName: String) = replace(text) { placeholder ->
-        if (placeholder.manager == manager && placeholder.name == oldName) placeholder.copy(name = newName) else placeholder
-    }
-
-    internal fun withManagerRenamed(text: String, oldName: String, newName: String) = replace(text) { placeholder ->
-        if (placeholder.manager == oldName) placeholder.copy(manager = newName) else placeholder
-    }
-
     /**
      * [text] with each placeholder [isDeleted] accepts written as the plain name of its Property, so the sentence still
      * reads once the Property is gone.

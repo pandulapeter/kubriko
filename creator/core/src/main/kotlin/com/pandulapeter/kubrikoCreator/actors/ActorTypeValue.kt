@@ -50,10 +50,3 @@ public val ActorTypeValue.propertyReference: PropertyReference?
  */
 public val ActorTypeValue.fixedName: String?
     get() = (this as? ActorTypeValue.Fixed)?.name?.ifEmpty { null }
-
-internal fun ActorTypeValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is ActorTypeValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
-
-internal fun ActorTypeValue.withManagerRenamed(oldName: String, newName: String) = if (this is ActorTypeValue.Property && manager == oldName) copy(manager = newName) else this
-
-internal fun ActorTypeValue.withActorTypeRenamed(oldName: String, newName: String) = if (this is ActorTypeValue.Fixed && name == oldName) ActorTypeValue.Fixed(newName) else this
