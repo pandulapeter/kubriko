@@ -68,14 +68,9 @@ class GeneratedInteraction {
         var nearestPrompt = ""
         for (index in actors.indices) {
             val actor = actors[index]
-            if (actor === interactor || !actor._offer(interactor)) continue
-            val reach = actor._offeredReach
-            if (!(reach >= 0f)) continue
-            val offset = actor.body.position - interactor.body.position
-            val x = offset.x.raw
-            val y = offset.y.raw
-            val distance = x * x + y * y
-            if (distance <= reach * reach && distance < nearestDistance) {
+            if (actor === interactor) continue
+            val distance = distanceOfOffering(actor, interactor)
+            if (distance < nearestDistance) {
                 nearest = actor
                 nearestDistance = distance
                 nearestPrompt = actor._offeredPrompt
@@ -87,13 +82,28 @@ class GeneratedInteraction {
             offered = null
             prompt = ""
             previous?._onOutOfReach(interactor)
-            // What it did may have ended the new one's offer, or changed it.
-            if (ends != endsBefore || nearest?._offer(interactor) == false || ends != endsBefore) return
+            if (ends != endsBefore) return
+            // What it did may have ended the new one's offer, changed it, or taken it out of reach.
+            if ((nearest != null && distanceOfOffering(nearest, interactor) == Float.MAX_VALUE) || ends != endsBefore) return
             offered = nearest
             nearestPrompt = nearest?._offeredPrompt.orEmpty()
         }
         prompt = nearestPrompt
         if (previous !== nearest) nearest?._onInReach(interactor)
+    }
+
+    /**
+     * The square of how far [actor] is from [interactor] if it offers it an interaction within its reach, or else
+     * [Float.MAX_VALUE].
+     */
+    private fun distanceOfOffering(actor: Interactable, interactor: com.pandulapeter.kubriko.actor.traits.Positionable): Float {
+        if (!actor._offer(interactor)) return Float.MAX_VALUE
+        val reach = actor._offeredReach
+        val offset = actor.body.position - interactor.body.position
+        val x = offset.x.raw
+        val y = offset.y.raw
+        val distance = x * x + y * y
+        return if (reach >= 0f && distance <= reach * reach) distance else Float.MAX_VALUE
     }
 
     /**

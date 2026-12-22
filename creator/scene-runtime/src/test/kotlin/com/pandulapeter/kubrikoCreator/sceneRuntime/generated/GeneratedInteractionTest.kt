@@ -137,6 +137,25 @@ class GeneratedInteractionTest {
     }
 
     @Test
+    fun oneTakenOutOfReachAsTheLastLeavesItNeverComesIntoIt() {
+        val shortened = Door("shortened", 80f)
+        val movedAway = Door("moved", 80f)
+        listOf<Pair<Door, () -> Unit>>(
+            shortened to { shortened.reach = 10f },
+            movedAway to { movedAway.body.position = SceneOffset(500f.sceneUnit, 0f.sceneUnit) },
+        ).forEach { (second, takeAway) ->
+            heard.clear()
+            val first = Door("first", 50f, whenOutOfReach = takeAway)
+            interaction.update(player, listOf(first, second))
+            first.isOffering = false
+            interaction.update(player, listOf(first, second))
+            assertEquals(listOf("first in reach", "first out of reach"), heard)
+            assertNull(interaction.offered)
+            assertEquals("", interaction.prompt)
+        }
+    }
+
+    @Test
     fun oneRemovingTheActorThatInteractsAsItIsAskedAgainNeverComesIntoReach() {
         var isTrap = false
         val second = Door("second", 80f, whenOffered = { if (isTrap) interaction.end(player) })
