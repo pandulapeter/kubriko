@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.reflect.KClass
 
 /**
  * Responsible for managing the lifecycle of [Actor]s in the game world.
@@ -44,6 +45,15 @@ sealed class ActorManager(
      * `KubrikoViewport` is mounted), every [Dynamic] actor is active.
      */
     abstract val activeDynamicActors: StateFlow<ImmutableList<Dynamic>>
+
+    /**
+     * All registered [Actor]s that are of [type], a class or an interface, in the order [allActors] has them. Costs nothing
+     * per change of the scene that doesn't concern the type, unlike filtering [allActors] on each of them.
+     * Every call with the same type returns the same flow. It emits only when an actor of that type is added, removed, or
+     * changes place, on the thread the change is applied on, shortly before [allActors] does.
+     * A type stays tracked for as long as the instance lives, so ask for a fixed handful of them.
+     */
+    abstract fun <T : Any> actorsOfType(type: KClass<T>): StateFlow<ImmutableList<T>>
 
     /**
      * Adds one or more [Actor]s to the game.
@@ -156,3 +166,9 @@ sealed class ActorManager(
         )
     }
 }
+
+/**
+ * All registered [Actor]s that are of type [T], a class or an interface, in the order [ActorManager.allActors] has them.
+ * See the function of the same name that takes the type as its parameter.
+ */
+inline fun <reified T : Any> ActorManager.actorsOfType(): StateFlow<ImmutableList<T>> = actorsOfType(T::class)

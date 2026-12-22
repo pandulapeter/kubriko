@@ -24,10 +24,10 @@ import com.pandulapeter.kubriko.gamepadInput.implementation.RawGamepadState
 import com.pandulapeter.kubriko.gamepadInput.implementation.createGamepadEventHandler
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlin.math.hypot
 
@@ -49,7 +49,7 @@ internal class GamepadInputManagerImpl(
     override val connectedGamepadCount = _connectedGamepadCount.asStateFlow()
     private var gamepadEventHandler: GamepadEventHandler? = null
     private val gamepadInputAwareActors by autoInitializingLazy {
-        actorManager.allActors.map { it.filterIsInstance<GamepadInputAware>() }.asStateFlowOnMainThread(emptyList())
+        actorManager.actorsOfType<GamepadInputAware>()
     }
     private var wasFocused = true
 

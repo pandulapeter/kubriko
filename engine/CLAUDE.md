@@ -18,6 +18,7 @@ The sealed-interface core of Kubriko: wires Managers, Actors, the tick loop, and
 - `FrameTickScheduler.kt` — the frame loop's pure throttle: which display frames tick, and how long to sleep between them
 - `ActorManagerImpl.kt` — the Manager: the update loop and `Composable`
 - `ActorBatchProcessor.kt` — batched add/remove via `Channel<Operation>`
+- `TypedActorLists.kt` — the lists behind `ActorManager.actorsOfType`
 - `ActorCuller.kt` — culling and the draw caches
 - `Layers.kt` — the per-layer Canvases
 - `SyncStateFlow.kt` — computes `.value` synchronously, preventing 1-frame lag on combined viewport bounds
@@ -89,6 +90,8 @@ Every callback runs in its own `try`: a throwing `onAdded`/`dispose`/`onRemoved`
 **All three callbacks run on the processor's own `Dispatchers.Default` coroutine — except for operations queued before the first `start()`, which run on the thread calling it (the main thread under `viewportFrames()`).** An actor's `onAdded`/`onRemoved`/`dispose` must dispatch anything main-thread-confined itself, and must not assume it is off the main thread either; the public KDoc on `Actor` and `ActorManager` says so too, and must keep saying so if the threading is ever revisited.
 
 The whole batch runs against **one** mutable `ArrayList` working copy plus a `HashSet` membership index (kept from one batch to the next, and rebuilt only when it no longer describes the published list), and publishes a single snapshot at the end — and only when something actually changed. A batch of nothing but additions, none of them `Unique`, takes a path of its own (`appendActors`) that costs what it adds: it appends to the published persistent lists, which share their existing nodes, and leaves a derived list no added actor belongs in untouched, so nobody following it wakes. Additions are flattened once, before the path is chosen, since a `Group.actors` getter may build new children on each read. Rebuilding the full list per operation made a batch of individual `add`/`remove` calls quadratic, and testing membership with `List.contains` made bulk removal O(removals × actors). Removed actors leave the working copy together (`compact`), at the end of the batch or before an operation that walks the copy or brings one of them back, so a batch of single `remove` calls doesn't walk the scene once per call; never compact before every `Add`, as removals and additions often alternate. The unique-replacement scan is skipped outright when the batch adds no `Unique` actors. The published list is never mutated, so old snapshots handed to consumers stay valid.
+
+`actorsOfType` is served by `TypedActorLists`, updated by either path from the batch's added and removed actors and published before `allActors`. An actor removed and re-added in one batch is in neither set although it moved to the end, so `rebuildActors` collects those in `moved`, and a type one of them matches is recomputed from the scene. A new type also queues an `Operation.Track`, which recomputes its list on the processor in case a batch was in flight; it is taken out of the batch before a path is chosen. `KClass.isInstance` is slow on Wasm, so keep it off the whole scene otherwise.
 
 `ActorLifecycleChurnTest` checks the callback-pairing and membership contract under seeded, randomized churn; any change to `processBatch` must keep it green with `KUBRIKO_STRESS=1`.
 

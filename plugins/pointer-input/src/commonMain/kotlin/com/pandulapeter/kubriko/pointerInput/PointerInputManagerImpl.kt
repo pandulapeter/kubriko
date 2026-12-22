@@ -28,6 +28,7 @@ import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.MetadataManager
 import com.pandulapeter.kubriko.manager.StateManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.pointerInput.implementation.HeldPointerButtons
 import com.pandulapeter.kubriko.pointerInput.implementation.SyncStateFlow
 import com.pandulapeter.kubriko.pointerInput.implementation.gestureDetector
@@ -43,7 +44,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -59,7 +59,7 @@ internal class PointerInputManagerImpl(
     private val metadataManager by manager<MetadataManager>()
     private val stateManager by manager<StateManager>()
     private val pointerInputAwareActors by autoInitializingLazy {
-        actorManager.allActors.map { it.filterIsInstance<PointerInputAware>() }.asStateFlowOnMainThread(emptyList())
+        actorManager.actorsOfType<PointerInputAware>()
     }
     internal val rootOffset = MutableStateFlow(Offset.Zero)
     internal val viewportOffset = MutableStateFlow(Offset.Zero)

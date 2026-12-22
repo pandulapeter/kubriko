@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlin.reflect.KClass
 
 internal class ActorManagerImpl(
     private val initialActors: List<Actor>,
@@ -138,6 +139,8 @@ internal class ActorManagerImpl(
     }
 
     override fun removeAll() = batchProcessor.removeAll()
+
+    override fun <T : Any> actorsOfType(type: KClass<T>) = batchProcessor.actorsOfType(type)
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {

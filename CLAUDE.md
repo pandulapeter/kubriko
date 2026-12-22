@@ -120,6 +120,7 @@ ActorManager.newInstance(
 - `add(vararg Actor)` / `add(Collection<Actor>)` — batched, background-thread addition; `Actor.onAdded(kubriko)` fires just before, on that same background thread (for operations issued before `start()`: synchronously on the thread calling `start()`); adding an actor that is already present is a no-op.
 - `remove(vararg Actor)` / `remove(Collection<Actor>)` / `removeAll()` — batched, background-thread removal; `Actor.onRemoved()` fires just after, on that same background thread (for operations issued before `start()`: synchronously on the thread calling `start()`).
 - `allActors: StateFlow<ImmutableList<Actor>>`, `visibleActorsWithinViewport`, `activeDynamicActors` — observable collections.
+- `actorsOfType<T>()` — a `StateFlow` of the actors of one type (a trait or an interface of the game's own too), maintained from what each batch changed: use it instead of filtering `allActors`, which scans the whole scene on every change. A type stays tracked for good, so ask for a fixed handful.
 - `shouldPutFarAwayActorsToSleep` — `Dynamic` actors outside the viewport stop receiving `update()` unless `isAlwaysActive = true` (not applied while the viewport has no size).
 
 **`StateManager`**

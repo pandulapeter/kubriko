@@ -17,13 +17,13 @@ import com.pandulapeter.kubriko.keyboardInput.implementation.KeyboardEventHandle
 import com.pandulapeter.kubriko.keyboardInput.implementation.createKeyboardEventHandler
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.plus
 
@@ -46,7 +46,7 @@ internal class KeyboardInputManagerImpl(
     private var isActiveKeysDirty = false
     private var keyboardEventHandler: KeyboardEventHandler? = null
     private val keyboardInputAwareActors by autoInitializingLazy {
-        actorManager.allActors.map { it.filterIsInstance<KeyboardInputAware>() }.asStateFlowOnMainThread(emptyList())
+        actorManager.actorsOfType<KeyboardInputAware>()
     }
     private var hasSentEmptyMap = false
 

@@ -26,6 +26,8 @@ These four Managers are automatically registered in the `Kubriko` instance, but 
 the `Kubriko.newInstance()` function. This works because the engine ensures that the internal set of Managers is unique by type (and the instance passed first
 is kept).
 
+To follow the actors of one kind, use `actorManager.actorsOfType<T>()`: a `StateFlow` that changes only when one of them comes or goes, without filtering `allActors` on every change of the scene.
+
 Some basic [Actor Traits](https://github.com/pandulapeter/kubriko/tree/main/engine/src/commonMain/kotlin/com/pandulapeter/kubriko/actor/traits) are also defined
 here, together with [custom types](https://github.com/pandulapeter/kubriko/tree/main/engine/src/commonMain/kotlin/com/pandulapeter/kubriko/types) used in the
 public API and some

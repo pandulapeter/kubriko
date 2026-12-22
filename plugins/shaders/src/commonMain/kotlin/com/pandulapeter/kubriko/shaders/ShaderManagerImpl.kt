@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.shaders.extensions.shader
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -27,9 +28,7 @@ internal class ShaderManagerImpl(
     override val areShadersSupported = com.pandulapeter.kubriko.shaders.extensions.areShadersSupported
     private val actorManager by manager<ActorManager>()
     private val shaders by autoInitializingLazy {
-        actorManager.allActors.map { allActors ->
-            allActors.distinctShaders().toImmutableList()
-        }.asStateFlowOnMainThread(persistentListOf())
+        actorManager.actorsOfType<Shader<*>>().map { it.distinctShaders().toImmutableList() }.asStateFlowOnMainThread(persistentListOf())
     }
 
     @Composable

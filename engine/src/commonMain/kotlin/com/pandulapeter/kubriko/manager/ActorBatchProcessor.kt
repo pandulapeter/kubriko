@@ -64,6 +64,8 @@ internal class ActorBatchProcessor(
     val visibleActors: StateFlow<ImmutableList<Visible>> = _visibleActors.asStateFlow()
     val overlayActors: StateFlow<ImmutableList<Overlay>> = _overlayActors.asStateFlow()
 
+    private val typedActorLists = TypedActorLists()
+
     /**
      * Which actors [membershipOf] holds, kept from one batch to the next: building it anew costs an entry for every
      * actor in the scene, on every batch. It is trusted only for the very list it was left describing, so a batch
@@ -120,7 +122,11 @@ internal class ActorBatchProcessor(
                 val operation = operationChannel.tryReceive().getOrNull() ?: break
                 batch.add(operation)
             }
-            processBatch(batch)
+            val operations = batch.filter { it !is Operation.Track }
+            if (operations.isNotEmpty()) processBatch(operations)
+            for (operation in batch) {
+                if (operation is Operation.Track) typedActorLists.recompute(operation.type, _allActors.value)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -191,6 +197,7 @@ internal class ActorBatchProcessor(
         _dynamicActors.append(newlyAdded.filterIsInstance<Dynamic>())
         _visibleActors.append(newlyAdded.filterIsInstance<Visible>())
         if (shouldComposeLayers) _overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
+        typedActorLists.append(newlyAdded)
         val newPublishedList = publishedList.addingAll(newlyAdded)
         _allActors.value = newPublishedList
         membershipOf = newPublishedList
@@ -228,6 +235,7 @@ internal class ActorBatchProcessor(
         var didChange = false
         val newlyAdded = LinkedHashSet<Actor>()
         val newlyRemoved = LinkedHashSet<Actor>()
+        val moved = ArrayList<Actor>()
         // Actors no longer in workingSet that workingList still holds. They leave it together, in one pass, so that a
         // batch of single removals doesn't walk the whole scene for each of them.
         val pendingRemovals = HashSet<Actor>()
@@ -272,7 +280,9 @@ internal class ActorBatchProcessor(
                             if (a in pendingRemovals) compact()
                             workingList.add(a)
                             didChange = true
-                            if (!newlyRemoved.remove(a)) {
+                            if (newlyRemoved.remove(a)) {
+                                moved.add(a)
+                            } else {
                                 newlyAdded.add(a)
                             }
                         }
@@ -301,6 +311,8 @@ internal class ActorBatchProcessor(
                         didChange = true
                     }
                 }
+
+                is Operation.Track -> Unit
             }
         }
         compact()
@@ -310,6 +322,7 @@ internal class ActorBatchProcessor(
         }
         if (didChange) {
             publishDerivedActorLists(workingList)
+            typedActorLists.update(added = newlyAdded, removed = newlyRemoved, moved = moved, scene = workingList, members = workingSet)
             val newPublishedList = workingList.toPersistentList()
             _allActors.value = newPublishedList
             membershipOf = newPublishedList
@@ -317,16 +330,22 @@ internal class ActorBatchProcessor(
             membershipOf = publishedList
         }
         if (isDisposing.load()) return
-        for (actor in newlyRemoved) {
-            if (actor is Disposable) {
-                firstFailure = runActorCallback(actor, "dispose", firstFailure) { actor.dispose() }
-            }
-            firstFailure = runActorCallback(actor, "onRemoved", firstFailure) { actor.onRemoved() }
-        }
-        val failure = firstFailure
+        val failure = runRemovalCallbacks(newlyRemoved, firstFailure)
         if (failure != null) {
             scope.launch { throw failure }
         }
+    }
+
+    /** Returns the batch's first failure, as [runActorCallback] does. */
+    private fun runRemovalCallbacks(removedActors: Collection<Actor>, firstFailure: Exception?): Exception? {
+        var failure = firstFailure
+        for (actor in removedActors) {
+            if (actor is Disposable) {
+                failure = runActorCallback(actor, "dispose", failure) { actor.dispose() }
+            }
+            failure = runActorCallback(actor, "onRemoved", failure) { actor.onRemoved() }
+        }
+        return failure
     }
 
     private fun publishDerivedActorLists(actors: List<Actor>) {
@@ -385,9 +404,15 @@ internal class ActorBatchProcessor(
         operationChannel.trySend(Operation.RemoveAll)
     }
 
+    fun <T : Any> actorsOfType(type: KClass<T>): StateFlow<ImmutableList<T>> =
+        typedActorLists.ofType(type, allActors) { operationChannel.trySend(Operation.Track(type)) }
+
     private sealed class Operation {
         class Add(val actors: List<Actor>) : Operation()
         class Remove(val actors: List<Actor>) : Operation()
         data object RemoveAll : Operation()
+
+        /** Changes no actor: rebuilds the list of [type], which was started from a scene a batch may have been replacing. */
+        class Track(val type: KClass<*>) : Operation()
     }
 }
