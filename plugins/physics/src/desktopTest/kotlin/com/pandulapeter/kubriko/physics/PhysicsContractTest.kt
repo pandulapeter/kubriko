@@ -194,6 +194,19 @@ class PhysicsContractTest {
         assertTrue(allocatedBytesPerTick <= ALLOCATION_BUDGET_IN_BYTES, "Measured $allocatedBytesPerTick B/tick.")
     }
 
+    @Test
+    fun aBallRollsOverALargeCircleTheWayItRollsOverAFloor() = withPhysics { kubriko, _ ->
+        val hill = circle(x = 0f, y = 20_000f, radius = 20_000f).apply { physicsBody.density = 0f }
+        val ball = circle(x = 0f, y = -10f, restitution = 0f).apply { physicsBody.velocity = offset(30f, 0f) }
+        kubriko.actorManager.add(hill, ball)
+        kubriko.tickUntil { ball.physicsBody.position.x.raw > 0f }
+
+        kubriko.tick(count = 60)
+
+        assertTrue(ball.physicsBody.angularVelocity.raw > 0f, "Spins at ${ball.physicsBody.angularVelocity}")
+        assertTrue(ball.physicsBody.velocity.x.raw < 30f, "Moves at ${ball.physicsBody.velocity}")
+    }
+
     /**
      * 60 circles and boxes above a static floor and two static ramps, nothing touching at the start.
      */

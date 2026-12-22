@@ -198,7 +198,7 @@ private fun checkCircleToCircleCollision(
     return collisionResult(
         resultMode = resultMode,
         reusableResult = reusableResult,
-        contact = contactNormal.scalar(circleA.radius) + circleB.position,
+        contact = contactNormal.scalar(circleA.radius) + circleA.position,
         contactNormal = contactNormal,
         penetration = (radius - distance).sceneUnit,
     )
