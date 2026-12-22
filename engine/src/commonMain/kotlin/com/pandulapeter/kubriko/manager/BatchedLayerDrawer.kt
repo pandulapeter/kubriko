@@ -69,6 +69,11 @@ internal class BatchedLayerDrawer {
         for (i in runCount until runs.size) runs[i].clear()
     }
 
+    /** Lets go of everything the last frame drew, for a frame that draws nothing. */
+    fun clear() {
+        for (i in runs.indices) runs[i].clear()
+    }
+
     private fun drawStretch(target: BatchedLayerTarget) {
         val size = stretch.size
         if (size == 0) return

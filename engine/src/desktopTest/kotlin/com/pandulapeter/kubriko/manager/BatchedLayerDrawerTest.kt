@@ -22,8 +22,10 @@ import com.pandulapeter.kubriko.actor.looks.SpriteLook
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.helpers.TriangleBatch
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.SceneOffset
+import java.lang.ref.WeakReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -82,6 +84,25 @@ class BatchedLayerDrawerTest {
         assertEquals(40 * quadsPerActor * 4, runVertexCounts.sum())
         assertTrue(runVertexCounts.size > 1)
         assertTrue(runVertexCounts.all { it <= TriangleBatch.MAX_INDEXED_VERTICES })
+    }
+
+    @Test
+    fun `a layer that has nothing left to draw lets go of its actors and textures`() {
+        fun drawSprite(): Pair<WeakReference<*>, WeakReference<*>> {
+            val texture = ImageBitmap(4, 4)
+            val actor = TestBatched(SpriteLook(texture))
+            draw(listOf(actor))
+            target.runBatches.clear()
+            return WeakReference(actor) to WeakReference(texture)
+        }
+        val (actor, texture) = drawSprite()
+
+        drawer.clear()
+
+        awaitCondition {
+            System.gc()
+            actor.get() == null && texture.get() == null
+        }
     }
 
     @Test

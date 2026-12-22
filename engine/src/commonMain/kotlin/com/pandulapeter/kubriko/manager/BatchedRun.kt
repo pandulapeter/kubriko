@@ -95,11 +95,13 @@ internal class BatchedRun {
         return batch
     }
 
-    /** Lets go of last frame's members, for a slot no run used this frame. */
+    /** Lets go of last frame's members and texture, for a slot no run used this frame. */
     fun clear() {
+        if (members.isEmpty()) return
         memberCount = 0
-        for (i in members.indices) members[i] = null
+        members.clear()
         batch.reset()
+        batch.texture = null
     }
 
     /** Keeps what the first [count] members appended, dropping everything after. */

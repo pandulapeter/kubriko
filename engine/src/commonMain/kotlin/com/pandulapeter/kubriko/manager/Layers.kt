@@ -108,7 +108,9 @@ private fun Layer(
             trimTexturePaints()
             TextureMeanColors.trim()
             val visibles = culler.sortedVisibleActorsByLayer[layerIndex]
-            if (!visibles.isNullOrEmpty()) {
+            if (visibles.isNullOrEmpty()) {
+                drawer.clear()
+            } else {
                 val viewportCenter = viewportManager.cameraPosition.value
                 val viewportSize = viewportManager.size.value
                 val scaleFactor = viewportManager.currentScaleFactor()
