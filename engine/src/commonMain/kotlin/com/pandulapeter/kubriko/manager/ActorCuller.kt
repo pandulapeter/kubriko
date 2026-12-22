@@ -19,9 +19,9 @@ import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 internal class ActorCuller(
     private val viewportManager: ViewportManagerImpl,
@@ -29,9 +29,9 @@ internal class ActorCuller(
     private val farAwayActorSleepMargin: SceneUnit?,
     private val invisibleActorMinimumRefreshTimeInMillis: Long,
     private val shouldComposeLayers: Boolean,
-    private val dynamicActors: StateFlow<ImmutableList<Dynamic>>,
-    private val visibleActors: StateFlow<ImmutableList<Visible>>,
-    private val overlayActors: StateFlow<ImmutableList<Overlay>>,
+    private val dynamicActors: PublishedActors<Dynamic>,
+    private val visibleActors: PublishedActors<Visible>,
+    private val overlayActors: PublishedActors<Overlay>,
     private val _visibleActorsWithinViewport: MutableStateFlow<ImmutableList<Visible>>,
     private val _activeDynamicActors: MutableStateFlow<ImmutableList<Dynamic>>,
 ) {
@@ -124,7 +124,7 @@ internal class ActorCuller(
         // already dedupes equal values, so consumers observe identical emissions and identical
         // .value contents — we just skip allocating the list in the common unchanged case.
         if (!publishedVisibleActorsMirror.of(_visibleActorsWithinViewport.value).contentEquals(visibleScratch)) {
-            _visibleActorsWithinViewport.value = visibleScratch.toImmutableList()
+            _visibleActorsWithinViewport.publishActors(visibleScratch.toImmutableList(), empty = persistentListOf())
         }
 
         // Everything below only feeds the draw loop, so a headless instance stops here.
@@ -222,7 +222,7 @@ internal class ActorCuller(
             }
         }
         if (!publishedDynamicActorsMirror.of(_activeDynamicActors.value).contentEquals(dynamicScratch)) {
-            _activeDynamicActors.value = dynamicScratch.toImmutableList()
+            _activeDynamicActors.publishActors(dynamicScratch.toImmutableList(), empty = persistentListOf())
         }
     }
 
@@ -236,7 +236,7 @@ internal class ActorCuller(
         if (currentDynamicActors !== lastDynamicActors) {
             if (!shouldPutFarAwayActorsToSleep) {
                 lastDynamicActors = currentDynamicActors
-                _activeDynamicActors.value = currentDynamicActors
+                _activeDynamicActors.publishActors(currentDynamicActors, empty = persistentListOf())
             } else if (!viewportManager.size.value.isEmpty()) {
                 updateActiveDynamicActors(viewportManager.cameraPosition.value, viewportManager.currentScaleFactor())
                 didCullDynamicActorsBeforeUpdate = true
@@ -245,7 +245,7 @@ internal class ActorCuller(
                 lastDynamicActors = currentDynamicActors
                 lastViewportSizeForDynamic = Size.Unspecified
                 if (_activeDynamicActors.value !== currentDynamicActors) {
-                    _activeDynamicActors.value = currentDynamicActors
+                    _activeDynamicActors.publishActors(currentDynamicActors, empty = persistentListOf())
                 }
             }
         }

@@ -373,4 +373,91 @@ class ActorManagerMembershipTest {
 
     /** Waits without the marker actor [awaitProcessed] adds and removes, which would make every batch a rebuild. */
     private fun awaitActorCount(count: Int) = awaitCondition { actorManager.allActors.value.size == count }
+
+    /** Equal by a [key] that can change while it is in the scene, as a data class with a mutable property is. */
+    private class MutableKeyActor(var key: Int) : CountingActor() {
+        override fun equals(other: Any?) = other is MutableKeyActor && other.key == key
+
+        override fun hashCode() = key
+    }
+
+    @Test
+    fun anActorWhoseHashCodeChangedInTheSceneCanStillBeRemoved() {
+        val actor = MutableKeyActor(key = 1)
+        addAndAwait(actor)
+
+        actor.key = 2
+        actorManager.remove(actor)
+        actorManager.awaitProcessed()
+
+        assertTrue(actorManager.allActors.value.isEmpty())
+        assertEquals(1, actor.removed.get())
+    }
+
+    @Test
+    fun anActorWhoseHashCodeChangedInTheSceneIsStillKnownToBePresent() {
+        val actor = MutableKeyActor(key = 1)
+        val other = CountingActor()
+        actorManager.add(actor)
+        awaitActorCount(1)
+
+        actor.key = 2
+        actorManager.add(actor)
+        actorManager.add(other)
+        awaitCondition { other in actorManager.allActors.value }
+
+        assertEquals(listOf<Actor>(actor, other), actorManager.allActors.value)
+        assertEquals(1, actor.added.get())
+    }
+
+    @Test
+    fun anActorWhoseHashCodeChangesWhileABatchIsAppliedCanStillBeRemoved() {
+        val actor = MutableKeyActor(key = 1)
+        val group = object : Actor, Group {
+            // Read while the batch removing the group is applied.
+            var onRead = {}
+            override val actors: List<Actor> get() = emptyList<Actor>().also { onRead() }
+        }
+        addAndAwait(actor, group)
+
+        group.onRead = { actor.key = 2 }
+        actorManager.remove(group)
+        actorManager.awaitProcessed()
+        actorManager.remove(actor)
+        actorManager.awaitProcessed()
+
+        assertTrue(actorManager.allActors.value.isEmpty())
+    }
+
+    @Test
+    fun twoActorsThatSwappedTheirHashCodesCanStillBeRemoved() {
+        val first = MutableKeyActor(key = 1)
+        val second = MutableKeyActor(key = 2)
+        addAndAwait(first, second)
+
+        first.key = 2
+        second.key = 1
+        actorManager.remove(first)
+        actorManager.awaitProcessed()
+
+        assertSame<Any>(second, actorManager.allActors.value.single())
+    }
+
+    @Test
+    fun everyListHoldsTheActorThatReplacedAnEqualOne() {
+        val original = EqualActor(key = 1)
+        val equal = EqualActor(key = 1)
+        val typed = actorManager.actorsOfType(EqualActor::class)
+        addAndAwait(original)
+
+        inOneBatch {
+            actorManager.removeAll()
+            actorManager.add(equal)
+        }
+        instance.tick()
+
+        assertSame<Any>(equal, actorManager.allActors.value.single())
+        assertSame<Any>(equal, typed.value.single())
+        assertSame<Any>(equal, actorManager.activeDynamicActors.value.single())
+    }
 }

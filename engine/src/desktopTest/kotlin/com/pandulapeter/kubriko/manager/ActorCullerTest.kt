@@ -13,9 +13,7 @@ import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.newTestKubriko
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -28,15 +26,15 @@ import kotlin.test.assertEquals
 class ActorCullerTest {
 
     private val kubriko = newTestKubriko().first
-    private val visibleActors = MutableStateFlow<ImmutableList<Visible>>(persistentListOf())
-    private val overlayActors = MutableStateFlow<ImmutableList<Overlay>>(persistentListOf())
+    private val visibleActors = PublishedActors<Visible>()
+    private val overlayActors = PublishedActors<Overlay>()
     private val culler = ActorCuller(
         viewportManager = kubriko.viewportManager,
         metadataManager = kubriko.metadataManager,
         farAwayActorSleepMargin = null,
         invisibleActorMinimumRefreshTimeInMillis = 0,
         shouldComposeLayers = true,
-        dynamicActors = MutableStateFlow<ImmutableList<Dynamic>>(persistentListOf()),
+        dynamicActors = PublishedActors<Dynamic>(),
         visibleActors = visibleActors,
         overlayActors = overlayActors,
         _visibleActorsWithinViewport = MutableStateFlow(persistentListOf()),
@@ -53,7 +51,7 @@ class ActorCullerTest {
         val background = TestVisible(0f, 0f, layerIndex = -1)
         val foreground = TestVisible(0f, 0f, layerIndex = 3)
         val unlayered = TestVisible(0f, 0f, layerIndex = null)
-        visibleActors.value = listOf<Visible>(foreground, unlayered, background).toImmutableList()
+        visibleActors.publish(listOf<Visible>(foreground, unlayered, background))
 
         cull()
 
@@ -68,7 +66,7 @@ class ActorCullerTest {
         val top = TestVisible(0f, 0f, drawingOrder = -5f)
         val middle = TestVisible(0f, 0f, drawingOrder = 0f)
         val bottom = TestVisible(0f, 0f, drawingOrder = 7.5f)
-        visibleActors.value = listOf<Visible>(middle, top, bottom).toImmutableList()
+        visibleActors.publish(listOf<Visible>(middle, top, bottom))
 
         cull()
 
@@ -79,7 +77,7 @@ class ActorCullerTest {
     fun culledActorsAreNotDrawn() {
         val inside = TestVisible(0f, 0f)
         val outside = TestVisible(5_000f, 0f)
-        visibleActors.value = listOf<Visible>(inside, outside).toImmutableList()
+        visibleActors.publish(listOf<Visible>(inside, outside))
 
         cull()
 
@@ -90,7 +88,7 @@ class ActorCullerTest {
     fun drawingOrderChangeIsReflectedOnTheNextCull() {
         val first = TestVisible(0f, 0f, drawingOrder = 1f)
         val second = TestVisible(0f, 0f, drawingOrder = 2f)
-        visibleActors.value = listOf<Visible>(first, second).toImmutableList()
+        visibleActors.publish(listOf<Visible>(first, second))
         cull()
 
         first.drawingOrder = 3f
@@ -102,7 +100,7 @@ class ActorCullerTest {
     @Test
     fun layerIndexChangeIsReflectedOnTheNextCull() {
         val actor = TestVisible(0f, 0f, layerIndex = 0)
-        visibleActors.value = listOf<Visible>(actor).toImmutableList()
+        visibleActors.publish(listOf<Visible>(actor))
         cull()
 
         actor.layerIndex = 2
@@ -116,7 +114,7 @@ class ActorCullerTest {
         val top = TestOverlay(overlayDrawingOrder = -1f)
         val bottom = TestOverlay(overlayDrawingOrder = 1f)
         val otherLayer = TestOverlay(layerIndex = 1)
-        overlayActors.value = listOf<Overlay>(top, otherLayer, bottom).toImmutableList()
+        overlayActors.publish(listOf<Overlay>(top, otherLayer, bottom))
 
         cull()
 

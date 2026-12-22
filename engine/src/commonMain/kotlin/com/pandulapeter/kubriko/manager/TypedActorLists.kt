@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.manager
 import com.pandulapeter.kubriko.actor.Actor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,7 +93,7 @@ internal class TypedActorLists {
 
         fun recompute(scene: List<Actor>) {
             val matching = matching(scene)
-            if (!_actors.value.contentEquals(matching)) _actors.value = matching.toPersistentList()
+            if (!_actors.value.contentEquals(matching)) _actors.publishActors(matching.toPersistentList(), empty = persistentListOf())
         }
 
         fun append(added: Collection<Actor>) {

@@ -11,7 +11,7 @@ package com.pandulapeter.kubriko.manager
 
 /**
  * Reference-equality, allocation-free comparison of a published list against a freshly culled scratch buffer.
- * Actors don't override equals, so identity comparison is the correct notion of "same set in the same order" and
+ * Identity is the correct notion of "same set in the same order" even for actors that override equals, and
  * tells when re-publishing the StateFlow is unnecessary. The receiver is the published persistent list (iterated,
  * since its indexed get() is a trie walk); `other` is the scratch ArrayList (indexed, genuinely O(1)).
  */

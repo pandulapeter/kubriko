@@ -57,12 +57,9 @@ internal class ActorBatchProcessor(
      * before any removal callback), rather than through a main-thread hop that would keep feeding removed actors to
      * the tick loop for a while.
      */
-    private val _dynamicActors = MutableStateFlow<PersistentList<Dynamic>>(persistentListOf())
-    private val _visibleActors = MutableStateFlow<PersistentList<Visible>>(persistentListOf())
-    private val _overlayActors = MutableStateFlow<PersistentList<Overlay>>(persistentListOf())
-    val dynamicActors: StateFlow<ImmutableList<Dynamic>> = _dynamicActors.asStateFlow()
-    val visibleActors: StateFlow<ImmutableList<Visible>> = _visibleActors.asStateFlow()
-    val overlayActors: StateFlow<ImmutableList<Overlay>> = _overlayActors.asStateFlow()
+    val dynamicActors = PublishedActors<Dynamic>()
+    val visibleActors = PublishedActors<Visible>()
+    val overlayActors = PublishedActors<Overlay>()
 
     private val typedActorLists = TypedActorLists()
 
@@ -73,6 +70,12 @@ internal class ActorBatchProcessor(
      */
     private val membership = HashSet<Actor>()
     private var membershipOf: List<Actor>? = null
+
+    /**
+     * What the actors' hash codes were when [membership] took them, in the order of the scene. An actor that is a data class
+     * with mutable properties changes its own while it is in the scene, and could no longer be found.
+     */
+    private var membershipHash = INITIAL_HASH
 
     /**
      * Applies every operation queued so far synchronously on the calling thread, round after round until the
@@ -174,16 +177,16 @@ internal class ActorBatchProcessor(
     @OptIn(ExperimentalAtomicApi::class)
     private fun appendActors(flattenedAdditions: List<List<Actor>>) {
         val publishedList = _allActors.value
-        if (membershipOf !== publishedList) {
-            membership.clear()
-            membership.addAll(publishedList)
-        }
-        membershipOf = null
+        refreshMembership(publishedList, publishedList)
         val newlyAdded = ArrayList<Actor>()
         for (actors in flattenedAdditions) {
             nameIdentifiables(actors)
             for (actor in actors) {
-                if (membership.add(actor)) newlyAdded.add(actor)
+                val hash = actor.hashCode()
+                if (membership.add(actor)) {
+                    newlyAdded.add(actor)
+                    membershipHash = membershipHash.combinedWith(hash)
+                }
             }
         }
         if (newlyAdded.isEmpty()) {
@@ -194,9 +197,9 @@ internal class ActorBatchProcessor(
         for (actor in newlyAdded) {
             firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
         }
-        _dynamicActors.append(newlyAdded.filterIsInstance<Dynamic>())
-        _visibleActors.append(newlyAdded.filterIsInstance<Visible>())
-        if (shouldComposeLayers) _overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
+        dynamicActors.append(newlyAdded.filterIsInstance<Dynamic>())
+        visibleActors.append(newlyAdded.filterIsInstance<Visible>())
+        if (shouldComposeLayers) overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
         typedActorLists.append(newlyAdded)
         val newPublishedList = publishedList.addingAll(newlyAdded)
         _allActors.value = newPublishedList
@@ -208,9 +211,24 @@ internal class ActorBatchProcessor(
         }
     }
 
-    private fun <T> MutableStateFlow<PersistentList<T>>.append(actors: List<T>) {
-        if (actors.isNotEmpty()) value = value.addingAll(actors)
+    /** Makes [membership] hold [actors], which are the ones of [publishedList], and distrusts it until the batch is applied. */
+    private fun refreshMembership(actors: List<Actor>, publishedList: List<Actor>) {
+        val hash = actors.orderedHash()
+        if (membershipOf !== publishedList || membershipHash != hash) {
+            membership.clear()
+            membership.addAll(actors)
+            membershipHash = hash
+        }
+        membershipOf = null
     }
+
+    private fun List<Actor>.orderedHash(): Long {
+        var hash = INITIAL_HASH
+        for (actor in this) hash = hash.combinedWith(actor.hashCode())
+        return hash
+    }
+
+    private fun Long.combinedWith(hash: Int) = this * HASH_MULTIPLIER + hash
 
     @OptIn(ExperimentalUuidApi::class)
     private fun nameIdentifiables(actors: List<Actor>) {
@@ -227,11 +245,7 @@ internal class ActorBatchProcessor(
         val workingList = ArrayList<Actor>(publishedList.size)
         workingList.addAll(publishedList)
         val workingSet = membership
-        if (membershipOf !== publishedList) {
-            workingSet.clear()
-            workingSet.addAll(workingList)
-        }
-        membershipOf = null
+        refreshMembership(workingList, publishedList)
         var didChange = false
         val newlyAdded = LinkedHashSet<Actor>()
         val newlyRemoved = LinkedHashSet<Actor>()
@@ -316,6 +330,10 @@ internal class ActorBatchProcessor(
             }
         }
         compact()
+        val initialHash = membershipHash
+        membershipHash = workingList.orderedHash()
+        // Checked after the new hash is taken, as a tick may change an actor's hash code at any moment.
+        val isMembershipIntact = publishedList.orderedHash() == initialHash && newlyAdded.all { it in workingSet } && moved.all { it in workingSet }
         var firstFailure: Exception? = null
         for (actor in newlyAdded) {
             firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
@@ -324,9 +342,9 @@ internal class ActorBatchProcessor(
             publishDerivedActorLists(workingList)
             typedActorLists.update(added = newlyAdded, removed = newlyRemoved, moved = moved, scene = workingList, members = workingSet)
             val newPublishedList = workingList.toPersistentList()
-            _allActors.value = newPublishedList
-            membershipOf = newPublishedList
-        } else {
+            _allActors.publishActors(newPublishedList, empty = persistentListOf())
+            if (isMembershipIntact) membershipOf = _allActors.value
+        } else if (isMembershipIntact) {
             membershipOf = publishedList
         }
         if (isDisposing.load()) return
@@ -357,9 +375,9 @@ internal class ActorBatchProcessor(
             if (actor is Visible) visibles.add(actor)
             if (shouldComposeLayers && actor is Overlay) overlays.add(actor)
         }
-        if (!_dynamicActors.value.contentEquals(dynamics)) _dynamicActors.value = dynamics.toPersistentList()
-        if (!_visibleActors.value.contentEquals(visibles)) _visibleActors.value = visibles.toPersistentList()
-        if (!_overlayActors.value.contentEquals(overlays)) _overlayActors.value = overlays.toPersistentList()
+        dynamicActors.publish(dynamics)
+        visibleActors.publish(visibles)
+        overlayActors.publish(overlays)
     }
 
     /**
@@ -414,5 +432,12 @@ internal class ActorBatchProcessor(
 
         /** Changes no actor: rebuilds the list of [type], which was started from a scene a batch may have been replacing. */
         class Track(val type: KClass<*>) : Operation()
+    }
+
+    private companion object {
+        const val INITIAL_HASH = 1L
+
+        /** Large and odd, so that small hash codes changing together don't cancel out. */
+        const val HASH_MULTIPLIER = -7046029254386353131L
     }
 }
