@@ -26,15 +26,8 @@ internal fun CommandExecutor.makeSprite(invocation: Invocation<*>, path: String,
     state.onSpriteAwaited(path)
     val rejection = dispatchIfValidWatching(
         invocation = invocation,
-        onSuccess = {
-            scope.launch {
-                try {
-                    context.rescanFiles()
-                } finally {
-                    state.onSpriteSettled(path)
-                }
-            }
-        },
+        // On completion rather than in the coroutine, which never starts in a scope that is gone.
+        onSuccess = { scope.launch { context.rescanFiles() }.invokeOnCompletion { state.onSpriteSettled(path) } },
         onFailure = { state.onSpriteSettled(path) },
     )
     if (rejection == null) selection?.openSprite(path) else state.onSpriteSettled(path)

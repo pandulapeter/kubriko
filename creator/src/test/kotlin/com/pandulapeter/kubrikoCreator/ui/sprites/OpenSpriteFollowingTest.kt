@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -172,6 +173,15 @@ class OpenSpriteFollowingTest {
         awaitWithoutANotice { !shown.knows("orb.png") && state.isAwaited(ORB) }
         releaseScans()
         awaitWithoutANotice { state.draft?.current?.frames?.single()?.width == 6 && !state.isAwaited(ORB) }
+    }
+
+    @Test
+    fun aSpriteIsNoLongerAwaitedOnceWhatMadeItIsGone() = showingTheBall { shown ->
+        val state = shown.uiState.spriteEditor
+        val gone = CoroutineScope(Dispatchers.Main).apply { cancel() }
+        runOnIdle { shown.controller.commands.makeSprite(Invocation(CreateSprite, CreateSprite.Input(ORB, 6, 5)), ORB, shown.controller.selection, state, gone) }
+        waitUntil(timeoutMillis = 5_000) { shown.knows("orb.png") }
+        waitUntil(timeoutMillis = 5_000) { !state.isAwaited(ORB) }
     }
 
     @Test
