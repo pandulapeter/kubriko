@@ -1,0 +1,140 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.context
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.Comparison
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+
+/**
+ * Holds the checks of [EvalSet] to what they are for, since a live run is too dear to find one that can't pass, or can't fail.
+ */
+@OptIn(EditorMutation::class)
+class EvalSetTest {
+
+    @Test
+    fun noRequestIsAlreadyDone() = runTest {
+        EvalSet.requests.forEach { request -> assertFailsWith<Throwable>("\"${request.id}\" passes on a project nothing was done to.") { request.check(project(request.isBlank)) } }
+    }
+
+    @Test
+    fun aBrickRenamedWithTheToolPasses() = runTest {
+        val context = project()
+        val renaming = buildJsonObject {
+            put("kind", "actorType")
+            put("name", "Brick")
+            put("newName", "Tile")
+        }
+        assertIs<CommandOutcome.Success>(CommandExecutor(context, testScope()).call("rename", renaming))
+        check("rename-brick", context)
+    }
+
+    @Test
+    fun aNamedBrickPasses() = runTest {
+        val context = project()
+        val actors = BreakoutFixture.level.map { actor -> if (actor.id == "b0") actor.copy(state = JsonObject(Json.parseToJsonElement(actor.state).jsonObject + ("name" to JsonPrimitive("secret"))).toString()) else actor }
+        context.scenes.write("level-1", actors)
+        context.addToGame("S", BlockDefinition.WithActors("Brick", WhichActors.NAMED, TextValue.Fixed("secret")), BlockDefinition.RemoveOther, BlockDefinition.End)
+        check("named-brick", context)
+    }
+
+    @Test
+    fun aBallAddedWithItsOwnSpeedPasses() = runTest {
+        val context = project()
+        context.addToGame("N", BlockDefinition.AddActor(ActorTypeValue.Fixed("Ball"), isRelative = false, arguments = listOf(BlockArgument.Number("speed", NumberValue.Fixed(500f)))))
+        check("second-ball", context)
+    }
+
+    @Test
+    fun aBrickTakingHitsPasses() = runTest {
+        val context = project()
+        context.blockTypes!!.put(BreakoutFixture.brick.copy(properties = listOf(PropertyDefinition.Number("hits", 3f))))
+        context.addToBallHittingBrick {
+            listOf(
+                BlockDefinition.ChangeNumber("hits", NumberValue.Fixed(-1f), manager = "Brick"),
+                BlockDefinition.If(ConditionDefinition.Number("hits", Comparison.LESS_OR_EQUAL, NumberValue.Fixed(0f), manager = "Brick")),
+                BlockDefinition.RemoveOther,
+                BlockDefinition.End,
+            )
+        }
+        check("bricks-take-hits", context)
+    }
+
+    @Test
+    fun aListOfWhatBrokePasses() = runTest {
+        val context = project()
+        context.blockTypes!!.put(BreakoutFixture.game.copy(properties = BreakoutFixture.game.properties + PropertyDefinition.TextList("broken")))
+        context.addToBallHittingBrick { it + ListBlock.ChangeTextList("broken", value = TextValue.Fixed("brick"), manager = "Game") }
+        check("broken-list", context)
+    }
+
+    @Test
+    fun aFreezingPaddlePasses() = runTest {
+        val context = project()
+        val paddle = BreakoutFixture.paddle
+        val events = paddle.events.map { if (it.type == EventType.KEY_PRESSED) it.copy(state = "normal") else it } + listOf(
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("F"), blocks = listOf(BlockDefinition.SwitchState("frozen"), BlockDefinition.StartTimer("thaw", NumberValue.Fixed(2f)))),
+            EventDefinition(EventType.TIMER_FINISHED, timer = "thaw", blocks = listOf(BlockDefinition.SwitchState("normal"))),
+        )
+        context.blockTypes!!.put(paddle.copy(states = listOf("normal", "frozen"), events = events))
+        check("paddle-freezes", context)
+    }
+
+    private suspend fun check(id: String, context: CommandContext) {
+        val mistakes = context.projectMistakes().filterNot { "sounds/" in it.reason }
+        assertEquals(emptyList(), mistakes, "What passes has no mistakes.")
+        EvalSet.requests.single { it.id == id }.check(context)
+    }
+
+    private fun CommandContext.addToGame(key: String, vararg blocks: BlockDefinition) {
+        blockTypes!!.put(BreakoutFixture.game.copy(events = BreakoutFixture.game.events + EventDefinition(EventType.KEY_PRESSED, key = KeyChoice(key), blocks = blocks.toList())))
+    }
+
+    private fun CommandContext.addToBallHittingBrick(change: (List<BlockDefinition>) -> List<BlockDefinition>) {
+        val ball = BreakoutFixture.ball
+        blockTypes!!.put(ball.copy(events = ball.events.map { if (it.otherActorType == "Brick") it.copy(blocks = change(it.blocks)) else it }))
+    }
+
+    private fun TestScope.project(isBlank: Boolean = false): CommandContext {
+        if (isBlank) return commandContext()
+        return commandContext(*BreakoutFixture.types.toTypedArray()).also {
+            it.scenes.write("level-1", BreakoutFixture.level)
+            it.scenes.write("game-over", emptyList())
+        }
+    }
+}

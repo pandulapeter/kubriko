@@ -11,17 +11,21 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.TextFont
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
@@ -29,8 +33,11 @@ import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlin.math.hypot
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -175,6 +182,52 @@ public object EvalSet {
             assertTrue(blocks.any { it is BlockDefinition.WithActors && it.actorType == "Brick" && it.which == WhichActors.EVERY }, "Nothing runs for every Brick: $blocks")
             assertTrue(blocks.any { it is BlockDefinition.ChangeNumber && it.manager == "Brick" }, "No Brick loses hp: $blocks")
             assertTrue(BlockDefinition.RemoveOther in blocks, "No Brick is removed: $blocks")
+        },
+        Request("rename-brick", "Rename the Brick Actor type to Tile.") { context ->
+            assertEquals(null, context.blockTypes!!["Brick"], "Brick is still there.")
+            assertEquals("Tile", context.actorType("GoldBrick").parent, "GoldBrick's parent.")
+            assertTrue(context.actorType("Ball").events.any { it.type == EventType.COLLISION && it.otherActorType == "Tile" }, "The Ball doesn't react to a Tile.")
+            assertEquals(36, SceneDocument.parse(context.scenes.read("level-1")!!).count { it.typeId == "Tile" }, "The Tiles in level-1.")
+        },
+        Request("named-brick", "Name the Brick in the top left corner of level-1 secret, and have Game remove just that one when the player presses S.") { context ->
+            val named = SceneDocument.parse(context.scenes.read("level-1")!!).filter { (Json.parseToJsonElement(it.state).jsonObject["name"] as? JsonPrimitive)?.contentOrNull == "secret" }
+            assertEquals(listOf("b0"), named.map { it.id }, "The Actors named secret.")
+            val blocks = context.managerType("Game").events.filter { it.type == EventType.KEY_PRESSED && it.key == KeyChoice("S") }.flatMap { it.blocks }
+            assertTrue(blocks.any { it is BlockDefinition.WithActors && it.which == WhichActors.NAMED && it.name == TextValue.Fixed("secret") }, "Nothing runs for the Actor named secret: $blocks")
+            assertTrue(BlockDefinition.RemoveOther in blocks, "It isn't removed: $blocks")
+        },
+        Request("second-ball", "When the player presses N, Game should add another Ball in the center of the Scene, with its speed Property starting at 500 instead of 300.") { context ->
+            assertEquals(300f, context.actorType("Ball").properties.filterIsInstance<PropertyDefinition.Number>().single { it.name == "speed" }.initialValue, "Every Ball's speed.")
+            val adds = context.managerType("Game").events.filter { it.type == EventType.KEY_PRESSED && it.key == KeyChoice("N") }.flatMap { it.blocks }.filterIsInstance<BlockDefinition.AddActor>()
+            assertTrue(
+                adds.any { add -> add.actorType == ActorTypeValue.Fixed("Ball") && add.arguments.any { it is BlockArgument.Number && it.parameter == "speed" && it.value == NumberValue.Fixed(500f) } },
+                "Game adds $adds.",
+            )
+        },
+        Request("bricks-take-hits", "Bricks should take 3 hits: give them a hits number starting at 3, have the Ball take 1 off the Brick it hits, and remove the Brick only when it has none left.") { context ->
+            assertEquals(3f, context.actorType("Brick").properties.filterIsInstance<PropertyDefinition.Number>().single { it.name == "hits" }.initialValue, "The hits of a Brick.")
+            val blocks = context.actorType("Ball").events.filter { it.type == EventType.COLLISION && it.otherActorType == "Brick" }.flatMap { it.blocks }
+            assertTrue(blocks.any { it is BlockDefinition.ChangeNumber && it.manager == "Brick" && it.property == "hits" }, "The Ball takes no hit off the Brick: $blocks")
+            val removal = blocks.indexOf(BlockDefinition.RemoveOther)
+            val removesOnItsOwn = context.actorType("Brick").events.any { BlockDefinition.RemoveSelf in it.blocks }
+            assertTrue(if (removal < 0) removesOnItsOwn else blocks.take(removal).any { it is BlockDefinition.If }, "The Brick isn't removed only once it has no hits left: $blocks")
+        },
+        Request("broken-list", "Give Game a text list called broken, and add the word brick to it each time the Ball breaks a Brick.") { context ->
+            assertTrue(context.managerType("Game").properties.any { it is PropertyDefinition.TextList && it.name == "broken" }, "Game has no text list called broken.")
+            val changes = context.blocks().filterIsInstance<ListBlock.ChangeTextList>().filter { it.property == "broken" }
+            assertTrue(changes.any { it.change == ListChange.ADD && it.value == TextValue.Fixed("brick") }, "The list changes by $changes.")
+        },
+        Request(
+            "paddle-freezes",
+            "Give the Paddle two states, normal, which it starts in, and frozen. Pressing F freezes it, it thaws after 2 seconds, and it moves with the arrow keys only while it is normal.",
+        ) { context ->
+            val paddle = context.actorType("Paddle")
+            assertEquals(listOf("normal", "frozen"), paddle.states, "The Paddle's states.")
+            fun switchesTo(state: String) = paddle.events.filter { event -> event.blocks.any { it is BlockDefinition.SwitchState && it.state == state } }
+            assertTrue(switchesTo("frozen").any { it.type == EventType.KEY_PRESSED && it.key == KeyChoice("F") }, "F doesn't freeze the Paddle: ${paddle.events}")
+            assertTrue(switchesTo("normal").isNotEmpty(), "The Paddle never thaws: ${paddle.events}")
+            val moving = paddle.events.filter { event -> event.key in setOf(KeyChoice.LEFT, KeyChoice.RIGHT) || event.blocks.any { it is BlockDefinition.MoveWithKeys } }
+            assertTrue(moving.isNotEmpty() && moving.all { it.state == "normal" }, "The Paddle moves in more than its normal state: $moving")
         },
         Request(
             id = "shooter",
