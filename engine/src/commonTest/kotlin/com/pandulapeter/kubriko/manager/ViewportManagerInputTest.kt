@@ -93,4 +93,15 @@ class ViewportManagerInputTest {
 
         assertEquals(position, viewportManager.cameraPosition.value)
     }
+
+    @Test
+    fun cameraOffsetIsIgnoredWhileTheViewportHasNoSizeToScaleItBy() {
+        val position = SceneOffset(10f.sceneUnit, 20f.sceneUnit)
+        viewportManager.setCameraPosition(position)
+        viewportManager.setAspectRatioMode(ViewportManager.AspectRatioMode.FitHorizontal(width = 100f.sceneUnit))
+
+        viewportManager.addToCameraPosition(Offset(5f, 0f))
+
+        assertEquals(position, viewportManager.cameraPosition.value)
+    }
 }

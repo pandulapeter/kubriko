@@ -99,10 +99,10 @@ internal class ViewportManagerImpl(
     fun currentScaleFactor() = _scaleFactor.value * scaleFactorMultiplier.value
 
     override fun addToCameraPosition(offset: Offset) {
-        if (!offset.x.isFinite() || !offset.y.isFinite()) return
-        _cameraPosition.update { currentValue ->
-            currentValue + SceneOffset(offset / currentScaleFactor())
-        }
+        // Not finite either where the aspect ratio mode's scale is zero, as it is until the viewport has a size.
+        val sceneOffset = SceneOffset(offset / currentScaleFactor())
+        if (!sceneOffset.x.raw.isFinite() || !sceneOffset.y.raw.isFinite()) return
+        _cameraPosition.update { currentValue -> currentValue + sceneOffset }
     }
 
     override fun setCameraPosition(position: SceneOffset) {
