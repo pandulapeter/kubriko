@@ -27,9 +27,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlin.reflect.KClass
 
 internal class ActorManagerImpl(
@@ -60,7 +62,7 @@ internal class ActorManagerImpl(
      * follow every change of its actor list.
      */
     private val layerIndices by autoInitializingLazy {
-        if (!shouldComposeLayers) MutableStateFlow<ImmutableList<Int?>>(persistentListOf()).asStateFlow() else allActors
+        if (!shouldComposeLayers) MutableStateFlow<ImmutableList<Int?>>(persistentListOf()).asStateFlow() else combine(allActors, missingLayerRequest) { actors, _ -> actors }
             .map { actors ->
                 // Only the distinct indices are needed, not every actor grouped under its own.
                 val indices = HashSet<Int?>()
@@ -74,6 +76,14 @@ internal class ActorManagerImpl(
             .asStateFlowOnMainThread(persistentListOf())
     }
 
+    /** Raised to have [layerIndices] collected again, after an actor moved to a layer that isn't among them. */
+    private val missingLayerRequest = MutableStateFlow(0)
+
+    /** This and the two below are what [requestMissingLayers] last checked. */
+    private var checkedLayerIndices: List<Int?>? = null
+    private var checkedVisibleLayers: Map<Int?, *>? = null
+    private var checkedOverlayLayers: Map<Int?, *>? = null
+
     private val activeDynamicActorsMirror = ListMirror<Dynamic>()
 
     override fun onInitialize(kubriko: Kubriko) {
@@ -84,6 +94,7 @@ internal class ActorManagerImpl(
         culler = ActorCuller(
             viewportManager = viewportManager,
             metadataManager = metadataManager,
+            shouldUpdateActorsWhileNotRunning = shouldUpdateActorsWhileNotRunning,
             farAwayActorSleepMargin = farAwayActorSleepMargin,
             invisibleActorMinimumRefreshTimeInMillis = invisibleActorMinimumRefreshTimeInMillis,
             shouldComposeLayers = shouldComposeLayers,
@@ -94,7 +105,6 @@ internal class ActorManagerImpl(
             _activeDynamicActors = _activeDynamicActors,
         )
         add(initialActors)
-            shouldUpdateActorsWhileNotRunning = shouldUpdateActorsWhileNotRunning,
     }
 
     internal fun startProcessingOperations() = batchProcessor.start(kubrikoImpl, scope, kubrikoImpl.dispatcher)
@@ -117,6 +127,20 @@ internal class ActorManagerImpl(
         }
 
         culler.refreshAfterUpdate(shouldPutFarAwayActorsToSleep, didCullDynamicActorsBeforeUpdate)
+        if (shouldComposeLayers) requestMissingLayers()
+    }
+
+    private fun requestMissingLayers() {
+        val indices = layerIndices.value
+        val visibleLayers = culler.sortedVisibleActorsByLayer
+        val overlayLayers = culler.sortedOverlayActorsByLayer
+        if (indices === checkedLayerIndices && visibleLayers === checkedVisibleLayers && overlayLayers === checkedOverlayLayers) return
+        checkedLayerIndices = indices
+        checkedVisibleLayers = visibleLayers
+        checkedOverlayLayers = overlayLayers
+        if (visibleLayers.keys.any { it !in indices } || overlayLayers.keys.any { it !in indices }) {
+            missingLayerRequest.update { it + 1 }
+        }
     }
 
     override fun add(vararg actors: Actor) {
