@@ -44,15 +44,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 features of `02-gameplay-in-words.md` were a rename, a delete, an undo, or a usage missing something. No other plan file's
 item starts before it is done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
-   `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved
-   onto it, then the old functions deleted. Where it all is today: `BlockReferences.kt`, `ConditionReferences.kt`,
-   `StateReferences.kt`, `StartingReferences.kt`, and the `…Edits.kt` files in core's `actors` rename, `ProjectRelations`,
-   `ProjectReferences`, and `ReferenceCleanup` in commands' `context` find usages and delete, and `MissingReferenceChecks`
-   checks what is gone. `ValueTransform` with `withValues` (`BlockValues.kt`) already reaches every value.
-2. **The AI's tools.**
+1. **The AI's tools.**
 
-Each of the two is reviewed as a plan item is (`README.md`), and deleted from the plan file once done. Each part of the
+It is reviewed as a plan item is (`README.md`), and deleted from the plan file once done. Each part of the
 later files that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
 `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
 
