@@ -54,7 +54,11 @@ public class AssistantTurns internal constructor(
      */
     private var lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>? = null
 
-    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?) {
+    /**
+     * @param unapproved The files that waited for the user's approval already when the turn began
+     *   ([RunApprovals.onTurnBegun]), or null if that couldn't be told.
+     */
+    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?, val unapproved: Set<String>?) {
         var after: FileCheckpoint? = null
         var isRunning = true
 
@@ -88,9 +92,9 @@ public class AssistantTurns internal constructor(
     public suspend fun begin(conversationId: String, revision: Int) {
         val look = lookBeforeTurn()
         val before = look.checkpoint
-        runApprovals.onTurnBegun(conversationId, revision, before)
+        val unapproved = before.releasedOnFailure { runApprovals.onTurnBegun(conversationId, revision, before) }
         if (before == null) return
-        val turn = Turn(before, look.mistakes)
+        val turn = Turn(before, look.mistakes, unapproved)
         turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
             other.overlapping += turn
             turn.overlapping += other
@@ -233,7 +237,9 @@ public class AssistantTurns internal constructor(
                 changes.withLock {
                     context.blockTypes?.awaitWrites()
                     withContext(NonCancellable) {
-                        withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
+                        withContext(context.ioDispatcher) {
+                            context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles, isUsers = { turn.unapproved != null && it !in turn.unapproved })
+                        }
                             .also { context.reloadTypes() }
                     }
                 }

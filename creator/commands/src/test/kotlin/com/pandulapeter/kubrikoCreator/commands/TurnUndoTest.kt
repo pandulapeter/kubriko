@@ -497,6 +497,23 @@ class TurnUndoTest {
     }
 
     @Test
+    fun whatIsUndoneWhileAnotherTurnRunsIsNotThatTurnsChange() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before") }
+        executor.turns.begin("first", 0)
+        notes.writeText("the first's")
+        executor.turns.end("first", 0)
+        val revision = executor.changeLog.revision
+        executor.turns.begin("second", revision)
+        executor.turns.undo("first", 0)
+        File(root, "Other.kt").writeText("the second's")
+        executor.turns.end("second", revision)
+        executor.turns.undo("second", revision)
+        assertEquals("before", notes.readText())
+        assertFalse(File(root, "Other.kt").exists())
+    }
+
+    @Test
     fun turnsRunningAtOnceKeepToTheirOwnFiles() = runTest {
         val executor = executor()
         val bat = File(root, ".kubriko/actors/Bat.json")

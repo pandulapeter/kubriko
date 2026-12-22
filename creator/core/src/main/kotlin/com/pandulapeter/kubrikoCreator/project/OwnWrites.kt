@@ -122,6 +122,17 @@ public class OwnWrites {
     }
 
     /**
+     * Notes that [file] holds again what it held before an assistant's turn the user undid, whoever changed it since: the
+     * user's own if it [isUsers], or else [UNAPPROVED]. [ProjectWatcher] still reports it.
+     */
+    internal fun recordPutBack(file: File, isUsers: Boolean) {
+        val key = file.absoluteFile
+        left[key] = FileStamp.of(file)
+        found.remove(key)
+        writes[key] = mapOf((if (isUsers) USER else UNAPPROVED) to recordCount.incrementAndGet())
+    }
+
+    /**
      * The files Creator changed since [checkpoint] that held something neither Creator nor anyone before [checkpoint]
      * wrote ([noteFound]), by their paths from [rootDirectory].
      */
@@ -182,6 +193,11 @@ public class OwnWrites {
          * Who [writersSince] says wrote what Creator wrote by itself, for no one ([writer] null).
          */
         public const val CREATOR: String = "creator"
+
+        /**
+         * Who [writersSince] says wrote a file that undoing a turn put back to what an agent may have written before the turn.
+         */
+        public const val UNAPPROVED: String = "unapproved"
 
         /**
          * Stands for a content [noteFound] couldn't read, which is no file's hash.

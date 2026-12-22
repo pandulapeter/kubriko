@@ -162,18 +162,22 @@ public class FileCheckpoints(
      * since [later] and those at [excluded]. While one can't be put back, the files created since [earlier] stay, since one
      * of them may be all that is left of it (a moved file).
      *
+     * @param isUsers Whether what a file held at [earlier] was the user's own rather than an agent's, by its path, which the
+     *   files put back are noted as ([OwnWrites.recordPutBack]).
      * @return The paths of the files left alone for any of these reasons.
      * @throws ProjectFolderGoneException If the project's folder is gone, before anything is put back.
      * @throws IllegalArgumentException If [earlier] only compares ([FileCheckpoint.forComparing]).
      */
     @Synchronized
-    public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet()): List<String> {
+    public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet(), isUsers: (path: String) -> Boolean = { true }): List<String> {
         require(!earlier.isForComparing) { "A checkpoint for comparing holds nothing to put back." }
         ProjectRoot.requirePresent(rootDirectory)
         val (restored, left) = earlier.changesUntil(later).partition { path -> path !in excluded && isLeftAsAt(later, path) }
         val (written, created) = restored.partition { it in earlier }
         val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
-        return left + failed + if (failed.isEmpty()) created.filterNot { path -> succeeds { delete(path) } } else created
+        val kept = failed + if (failed.isEmpty()) created.filterNot { path -> succeeds { delete(path) } } else created
+        (restored - kept.toSet()).forEach { path -> ownWrites.recordPutBack(File(rootDirectory, path), isUsers(path)) }
+        return left + kept
     }
 
     private fun isLeftAsAt(checkpoint: FileCheckpoint, path: String) = try {

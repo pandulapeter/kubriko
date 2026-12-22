@@ -131,14 +131,24 @@ public class RunApprovals internal constructor(
     /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
      * ([before]; null if they couldn't be kept).
+     *
+     * @return The files that waited for the user's approval already, which undoing the turn leaves waiting, or null if that
+     *   can't be told.
      */
-    internal fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?) = synchronized(lock) {
-        runningTurns += conversationId to revision
-        if (baseline == null && isBaselineKnown) {
-            baseline = before?.forComparing()
-            isBaselineKnown = before != null
+    internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
+        val from = synchronized(lock) {
+            if (baseline == null && isBaselineKnown) {
+                baseline = before?.forComparing()
+                isBaselineKnown = before != null
+            }
+            baseline
         }
-        publishNeedsApproval()
+        val unapproved = if (from == null || before == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, before).toSet() }
+        synchronized(lock) {
+            runningTurns += conversationId to revision
+            publishNeedsApproval()
+        }
+        return unapproved
     }
 
     /**

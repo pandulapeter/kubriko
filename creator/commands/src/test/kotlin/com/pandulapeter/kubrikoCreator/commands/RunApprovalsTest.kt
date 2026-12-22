@@ -311,6 +311,38 @@ class RunApprovalsTest {
         assertFalse(executor.runApprovals.needsApproval.value)
     }
 
+    private suspend fun CommandExecutor.turnToUndo(changes: suspend () -> Unit): Int = changeLog.revision.also { turn(changes) }
+
+    @Test
+    fun onceATurnIsUndoneTheUsersEarlierChangesAreNotAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn { }
+        executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 20f)))
+        val byHand = executor.turnToUndo { editByHand(ball) }
+        executor.turns.undo(assistant.conversationId, byHand)
+        assertFalse(executor.runApprovals.needsApproval.value)
+        val byCommand = executor.turnToUndo { executor.setWidth(30, assistant) }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.turns.undo(assistant.conversationId, byCommand)
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+    }
+
+    @Test
+    fun undoingATurnStillAsksAboutWhatAnEarlierOneChanged() = runTest {
+        val executor = executor()
+        executor.turn { editByHand(code) }
+        val second = executor.turnToUndo {
+            editByHand(code)
+            editByHand(ball)
+        }
+        executor.turns.undo(assistant.conversationId, second)
+        val started = async { executor.startGame() }
+        runCurrent()
+        assertEquals(1, executor.runApprovals.requests.value.single().changedCount)
+        started.cancel()
+    }
+
     @Test
     fun aConversationThatEndsMidTurnStopsWaiting() = runTest {
         val executor = executor()
