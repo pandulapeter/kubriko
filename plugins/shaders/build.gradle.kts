@@ -24,5 +24,9 @@ kotlin {
         commonMain.dependencies {
             api(projects.engine)
         }
+        // What the blur does to pixels is tested offscreen, which needs Skia's native library.
+        desktopTest.dependencies {
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

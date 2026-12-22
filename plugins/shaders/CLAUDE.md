@@ -80,7 +80,7 @@ without a viewport never composes, so there `isPreparing` stays true for good.
 ## Platform support
 - **Android**: SKSL shaders require API 33+ (Android 13 / TIRAMISU). `areShadersSupported = false` on older
   versions; `createRenderEffect` returns `null`, `drawGenerativeShader` draws the content instead, and the
-  modifier has no visual effect. `BlurShader` works from API 31 (native `RenderEffect.createBlurEffect`) and has
+  modifier has no visual effect. `BlurShader` works from API 31 (Compose's `BlurEffect`) and has
   no effect below that. `areShadersSupported` reports SKSL support only, so it is `false` on API 31–32 even
   though blur works there.
 - **Desktop, iOS, Web**: always supported (`areShadersSupported = true`); uses Skia
@@ -89,8 +89,8 @@ without a viewport never composes, so there `isPreparing` stays true for good.
 
 ## BlurShader special case
 `BlurShader` does not use SKSL at all — its `shaderCode` is a no-op stub. It is intercepted
-before the SKSL path and delegated to native blur: `RenderEffect.createBlurEffect` on Android,
-`ImageFilter.makeBlur` (Skia) on all other platforms. Its `State.applyUniforms()` is intentionally
+before the SKSL path and delegated to Compose's `BlurEffect`, never to Skia's own blur filter: that takes a
+standard deviation, not a radius, so it would blur more than Android does. Its `State.applyUniforms()` is intentionally
 empty. Subclassing `BlurShader` works but cannot override the SKSL code path.
 
 ## Frame invalidation

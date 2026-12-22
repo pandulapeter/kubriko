@@ -14,7 +14,9 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,7 +52,7 @@ fun <T : Shader.State> Modifier.shader(
     renderEffect = if (cache.isUpToDate(shaderState, dirtinessToken, size)) {
         cache.cachedRenderEffect
     } else {
-        createRenderEffect(shader, size).also {
+        (if (shader is BlurShader) shader.shaderState.toRenderEffect() else createRenderEffect(shader, size)).also {
             cache.cachedRenderEffect = it
             cache.markUpToDate(shaderState, dirtinessToken, size)
         }
@@ -62,6 +64,21 @@ fun <T : Shader.State> Modifier.shader(
     // a fill blends straight into the target already being drawn.
     gameTime.readUnboxed() // Invalidates the draw, causing a refresh on every frame
     if (!drawGenerativeShader(shader, ignoresDrawBounds = false)) clipRect { this@drawWithContent.drawContent() }
+}
+
+/** Compose's own blur, which turns the radii into the same deviations on every platform. Null where it isn't supported. */
+private fun BlurShader.State.toRenderEffect(): RenderEffect? {
+    if (blurHorizontal <= 0f && blurVertical <= 0f) return null
+    return BlurEffect(
+        radiusX = blurHorizontal.coerceAtLeast(0f),
+        radiusY = blurVertical.coerceAtLeast(0f),
+        edgeTreatment = when (mode) {
+            BlurShader.Mode.CLAMP -> TileMode.Clamp
+            BlurShader.Mode.REPEAT -> TileMode.Repeated
+            BlurShader.Mode.MIRROR -> TileMode.Mirror
+            BlurShader.Mode.DECAL -> TileMode.Decal
+        },
+    ).takeIf { it.isSupported() }
 }
 
 /** The engine's game time is a [LongState], read here as the primitive it holds: `value` would box it on every frame. */

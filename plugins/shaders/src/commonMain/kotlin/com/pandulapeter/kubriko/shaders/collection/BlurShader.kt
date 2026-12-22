@@ -32,8 +32,8 @@ open class BlurShader(
     /**
      * The state of the [BlurShader].
      *
-     * @param blurHorizontal The horizontal blur radius in pixels.
-     * @param blurVertical The vertical blur radius in pixels.
+     * @param blurHorizontal The horizontal blur radius in pixels. Zero blurs vertically only.
+     * @param blurVertical The vertical blur radius in pixels. Zero blurs horizontally only.
      * @param mode The edge treatment mode (e.g., clamp, repeat).
      */
     data class State(

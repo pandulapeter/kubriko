@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import com.pandulapeter.kubriko.shaders.ContentShader
 import com.pandulapeter.kubriko.shaders.Shader
 import com.pandulapeter.kubriko.shaders.bottomIn
-import com.pandulapeter.kubriko.shaders.collection.BlurShader
 import com.pandulapeter.kubriko.shaders.isEmptyIn
 import com.pandulapeter.kubriko.shaders.leftIn
 import com.pandulapeter.kubriko.shaders.rightIn
@@ -36,10 +35,6 @@ internal actual fun <T : Shader.State> createRenderEffect(
     shader: Shader<T>,
     size: Size,
 ): androidx.compose.ui.graphics.RenderEffect? {
-    if (shader is BlurShader) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-        return createBlurRenderEffect(shader)
-    }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val shaderUniformProvider = shader.applyUniforms(size)
     // Nothing the effect was built from has moved, so the one already built still shows exactly this.
@@ -49,23 +44,6 @@ internal actual fun <T : Shader.State> createRenderEffect(
         is ContentShader<*> -> RenderEffect.createRuntimeShaderEffect(runtimeShader, ContentShader.CONTENT)
         else -> RenderEffect.createShaderEffect(runtimeShader)
     }).asComposeRenderEffect()
-}
-
-@RequiresApi(Build.VERSION_CODES.S)
-private fun createBlurRenderEffect(shader: BlurShader): androidx.compose.ui.graphics.RenderEffect? {
-    val blurHorizontal = shader.shaderState.blurHorizontal
-    val blurVertical = shader.shaderState.blurVertical
-    if (blurHorizontal <= 0 || blurVertical <= 0) return null
-    return RenderEffect.createBlurEffect(
-        blurHorizontal,
-        blurVertical,
-        when (shader.shaderState.mode) {
-            BlurShader.Mode.CLAMP -> TileMode.CLAMP
-            BlurShader.Mode.REPEAT -> TileMode.REPEAT
-            BlurShader.Mode.MIRROR -> TileMode.MIRROR
-            BlurShader.Mode.DECAL -> TileMode.DECAL
-        },
-    ).asComposeRenderEffect()
 }
 
 internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(

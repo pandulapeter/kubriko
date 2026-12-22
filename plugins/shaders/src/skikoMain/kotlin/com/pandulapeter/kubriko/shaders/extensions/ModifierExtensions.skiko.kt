@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.skiaCanvas
 import com.pandulapeter.kubriko.shaders.ContentShader
 import com.pandulapeter.kubriko.shaders.Shader
 import com.pandulapeter.kubriko.shaders.bottomIn
-import com.pandulapeter.kubriko.shaders.collection.BlurShader
 import com.pandulapeter.kubriko.shaders.isEmptyIn
 import com.pandulapeter.kubriko.shaders.leftIn
 import com.pandulapeter.kubriko.shaders.rightIn
@@ -38,40 +37,23 @@ internal actual fun <T : Shader.State> createRenderEffect(
     shader: Shader<T>,
     size: Size,
 ): RenderEffect? {
-    if (shader is BlurShader) {
-        return shader.shaderState.blurHorizontal.let { blurHorizontal ->
-            shader.shaderState.blurVertical.let { blurVertical ->
-                if (blurHorizontal <= 0 || blurVertical <= 0) null else ImageFilter.makeBlur(
-                    sigmaX = blurHorizontal,
-                    sigmaY = blurVertical,
-                    mode = when (shader.shaderState.mode) {
-                        BlurShader.Mode.CLAMP -> FilterTileMode.CLAMP
-                        BlurShader.Mode.REPEAT -> FilterTileMode.REPEAT
-                        BlurShader.Mode.MIRROR -> FilterTileMode.MIRROR
-                        BlurShader.Mode.DECAL -> FilterTileMode.DECAL
-                    },
-                ).asComposeRenderEffect()
-            }
-        }
-    } else {
-        val shaderUniformProvider = shader.applyUniforms(size)
-        // Nothing the effect was built from has moved, so the one already built still shows exactly this.
-        shader.shaderCache.cachedRenderEffect?.let { if (!shaderUniformProvider.uniforms.hasChanges) return it }
-        val runtimeShaderBuilder = shaderUniformProvider.runtimeShaderBuilder
-        return (when (shader) {
-            is ContentShader<*> -> ImageFilter.makeRuntimeShader(
-                runtimeShaderBuilder = runtimeShaderBuilder,
-                shaderName = ContentShader.CONTENT,
-                input = null,
-            )
+    val shaderUniformProvider = shader.applyUniforms(size)
+    // Nothing the effect was built from has moved, so the one already built still shows exactly this.
+    shader.shaderCache.cachedRenderEffect?.let { if (!shaderUniformProvider.uniforms.hasChanges) return it }
+    val runtimeShaderBuilder = shaderUniformProvider.runtimeShaderBuilder
+    return (when (shader) {
+        is ContentShader<*> -> ImageFilter.makeRuntimeShader(
+            runtimeShaderBuilder = runtimeShaderBuilder,
+            shaderName = ContentShader.CONTENT,
+            input = null,
+        )
 
-            else -> ImageFilter.makeRuntimeShader(
-                runtimeShaderBuilder = runtimeShaderBuilder,
-                shaderNames = emptyArray(),
-                inputs = emptyArray(),
-            )
-        }).asComposeRenderEffect()
-    }
+        else -> ImageFilter.makeRuntimeShader(
+            runtimeShaderBuilder = runtimeShaderBuilder,
+            shaderNames = emptyArray(),
+            inputs = emptyArray(),
+        )
+    }).asComposeRenderEffect()
 }
 
 internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
