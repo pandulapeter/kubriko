@@ -33,34 +33,29 @@ private val trianglePaint = Paint().apply { color = -1 }
 private val replaceTrianglePaint = Paint().apply { color = -1; blendMode = BlendMode.SRC }
 
 /**
- * A handful of slots keyed by texture identity and sampling, so textured batches drawn in a stable A, B order don't
- * evict each other and rebuild the image wrapper and shader on every draw. The fixed size keeps native resources
- * bounded.
+ * The paints of each texture, by [samplingKey]: building one wraps the texture in a native image and shader, which is
+ * far too expensive to repeat on every draw.
  */
-private const val TEXTURE_PAINT_CACHE_SIZE = 4
-private val texturePaintSources = arrayOfNulls<ImageBitmap>(TEXTURE_PAINT_CACHE_SIZE)
-private val texturePaintSamplings = IntArray(TEXTURE_PAINT_CACHE_SIZE)
-private val texturePaints = arrayOfNulls<Paint>(TEXTURE_PAINT_CACHE_SIZE)
-private var nextTexturePaintSlot = 0
+private val texturePaints = TextureCache<Array<Paint?>>(TEXTURE_PAINT_GENERATION_IN_MILLISECONDS) { arrayOfNulls(SAMPLING_KEY_COUNT) }
+
+internal actual fun trimTexturePaints() = texturePaints.trim()
+
+internal actual fun clearTexturePaints() = texturePaints.clear()
 
 private fun texturePaintFor(texture: ImageBitmap, replace: Boolean, tileMode: TileMode, filterQuality: FilterQuality): Paint {
+    val paints = texturePaints[texture]
     val sampling = samplingKey(tileMode, filterQuality)
-    for (i in texturePaintSources.indices) {
-        if (texturePaintSources[i] === texture && texturePaintSamplings[i] == sampling) {
-            return texturePaints[i]!!.apply { blendMode = if (replace) BlendMode.SRC else BlendMode.SRC_OVER }
-        }
-    }
+    val paint = paints[sampling] ?: createTexturePaint(texture, tileMode, filterQuality).also { paints[sampling] = it }
+    return paint.apply { blendMode = if (replace) BlendMode.SRC else BlendMode.SRC_OVER }
+}
+
+private fun createTexturePaint(texture: ImageBitmap, tileMode: TileMode, filterQuality: FilterQuality): Paint {
     val image = Image.makeFromBitmap(texture.asSkiaBitmap())
     val skiaTileMode = tileMode.toSkiaTileMode()
-    val paint = Paint().apply {
+    return Paint().apply {
         color = -1
         shader = image.makeShader(skiaTileMode, skiaTileMode, filterQuality.toSamplingMode())
     }
-    texturePaintSources[nextTexturePaintSlot] = texture
-    texturePaintSamplings[nextTexturePaintSlot] = sampling
-    texturePaints[nextTexturePaintSlot] = paint
-    nextTexturePaintSlot = (nextTexturePaintSlot + 1) % TEXTURE_PAINT_CACHE_SIZE
-    return paint.apply { blendMode = if (replace) BlendMode.SRC else BlendMode.SRC_OVER }
 }
 
 /**

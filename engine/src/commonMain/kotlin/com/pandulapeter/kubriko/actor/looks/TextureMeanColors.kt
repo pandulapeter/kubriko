@@ -11,46 +11,35 @@ package com.pandulapeter.kubriko.actor.looks
 
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pandulapeter.kubriko.helpers.extensions.meanArgb
+import com.pandulapeter.kubriko.implementation.TextureCache
 
 /**
  * The mean colors of the texture regions sprites have recently been too small to show, so each is read back once
- * rather than once per sprite. Keyed by texture identity and region in a fixed number of slots, which bounds what it
- * keeps alive. Used from the drawing thread only.
+ * rather than once per sprite. Used from the drawing thread only.
  */
 internal object TextureMeanColors {
-    private const val SLOT_COUNT = 32
+    private const val GENERATION_IN_MILLISECONDS = 5_000L
 
     /** A texture whose pixels cannot be read back (an Android hardware bitmap) stands in as mid-gray. */
     private const val UNREADABLE_ARGB = 0xFF808080.toInt()
 
-    private val textures = arrayOfNulls<ImageBitmap>(SLOT_COUNT)
-    private val regions = IntArray(SLOT_COUNT * 4)
-    private val meanArgbs = IntArray(SLOT_COUNT)
-    private var nextSlot = 0
+    private val colors = TextureCache(GENERATION_IN_MILLISECONDS) { RegionColors() }
+
+    /** Lets go of the textures that are no longer drawn. Called on every frame. */
+    fun trim() = colors.trim()
+
+    fun clear() = colors.clear()
 
     fun argbOf(texture: ImageBitmap, left: Int, top: Int, width: Int, height: Int): Int {
-        for (i in textures.indices) {
-            if (textures[i] === texture &&
-                regions[i * 4] == left &&
-                regions[i * 4 + 1] == top &&
-                regions[i * 4 + 2] == width &&
-                regions[i * 4 + 3] == height
-            ) {
-                return meanArgbs[i]
-            }
-        }
+        val regionColors = colors[texture]
+        val index = regionColors.indexOf(left, top, width, height)
+        if (index >= 0) return regionColors.argbAt(index)
         val argb = try {
             texture.meanArgb(left, top, width, height)
         } catch (_: Exception) {
             UNREADABLE_ARGB
         }
-        textures[nextSlot] = texture
-        regions[nextSlot * 4] = left
-        regions[nextSlot * 4 + 1] = top
-        regions[nextSlot * 4 + 2] = width
-        regions[nextSlot * 4 + 3] = height
-        meanArgbs[nextSlot] = argb
-        nextSlot = (nextSlot + 1) % SLOT_COUNT
+        regionColors.add(left, top, width, height, argb)
         return argb
     }
 }

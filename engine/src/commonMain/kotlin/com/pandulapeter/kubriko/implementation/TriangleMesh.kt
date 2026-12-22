@@ -47,7 +47,19 @@ internal expect fun drawTriangles(
     shader: Shader? = null,
 )
 
-/** One integer per combination of [tileMode] and [filterQuality], so a paint cache can key on it without boxing. */
+/** Lets go of the paints kept for textures that are no longer drawn. Called on every frame. */
+internal expect fun trimTexturePaints()
+
+/** Lets go of every paint kept for a texture. */
+internal expect fun clearTexturePaints()
+
+/** How long a texture's paints outlive their last use, in generations of the [TextureCache] that keeps them. */
+internal const val TEXTURE_PAINT_GENERATION_IN_MILLISECONDS = 100L
+
+/** How many values [samplingKey] can take. */
+internal const val SAMPLING_KEY_COUNT = 16
+
+/** One integer from 0 until [SAMPLING_KEY_COUNT] per combination of [tileMode] and [filterQuality]. */
 internal fun samplingKey(tileMode: TileMode, filterQuality: FilterQuality): Int {
     val tileModeIndex = when (tileMode) {
         TileMode.Clamp -> 0
