@@ -21,7 +21,7 @@ import com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider
  * @param shaderState The current state of the shader.
  * @param layerIndex The index of the layer to apply the effect to. If null, it's applied to the entire scene.
  */
-data class SmoothPixelationShader(
+class SmoothPixelationShader(
     override var shaderState: State = State(),
     override val layerIndex: Int? = null,
 ) : ContentShader<SmoothPixelationShader.State> {
