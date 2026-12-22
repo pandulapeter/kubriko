@@ -69,12 +69,16 @@ internal object ActorClassCode {
         appendLine("        get() = field || $LEFT_FIELD")
     }
 
-    fun StringBuilder.appendVelocityField(modifiers: String) {
+    /**
+     * @param isWalked Whether moving Blocks may set it too, so that any other change takes it over from them ([MovingCode]).
+     */
+    fun StringBuilder.appendVelocityField(modifiers: String, isWalked: Boolean) {
         appendLine()
         appendLine("    /**")
         appendLine("     * In scene units per second: the Actor moves by this much every second.")
         appendLine("     */")
         appendLine("    ${modifiers}var velocity = SceneOffset.Zero")
+        if (isWalked) MovingCode.VELOCITY_SETTER_LINES.forEach(::appendLine)
     }
 
     fun StringBuilder.appendBodyCenter() {

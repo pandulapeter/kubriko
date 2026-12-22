@@ -91,7 +91,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   its run is the one noted before any routine ran, so one a routine starts begins on the next frame whatever the names.
 - **The moving Blocks** (`MovingCode`) move the Actor through its velocity, set on each frame they run through
   `GeneratedMovement` (word for word among core's resources, as `GeneratedSight` is) to land on the place rather than pass
-  it, and cleared by the update on a frame none ran, so an Actor whose routine stopped mid-way never drifts on. A point is
+  it, and cleared by the update on a frame none ran, so an Actor whose routine stopped mid-way never drifts on. Anything else
+  setting it takes it over (the velocity's setter), so what a Block sets stays, even the very velocity walked with. A point is
   worked out as the Block starts, so a random one holds still, and an Actor or a Marker is found then and followed until it
   is removed, a Marker of no name or none of its name being gone at once. `SceneMarker` is word for word among core's
   resources, has no look, and is found through `GeneratedActorLists` as Actors of a type are.

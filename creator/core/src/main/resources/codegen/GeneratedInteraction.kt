@@ -87,8 +87,10 @@ class GeneratedInteraction {
             offered = null
             prompt = ""
             previous?._onOutOfReach(interactor)
-            if (ends != endsBefore) return
+            // What it did may have ended the new one's offer, or changed it.
+            if (ends != endsBefore || nearest?._offer(interactor) == false || ends != endsBefore) return
             offered = nearest
+            nearestPrompt = nearest?._offeredPrompt.orEmpty()
         }
         prompt = nearestPrompt
         if (previous !== nearest) nearest?._onInReach(interactor)

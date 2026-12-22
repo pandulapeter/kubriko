@@ -124,6 +124,32 @@ class GeneratedInteractionTest {
     }
 
     @Test
+    fun oneThatStopsOfferingAsTheLastLeavesReachNeverComesIntoIt() {
+        val second = Door("second", 80f)
+        val first = Door("first", 50f, whenOutOfReach = { second.isOffering = false })
+        interaction.update(player, listOf(first, second))
+        first.isOffering = false
+        interaction.update(player, listOf(first, second))
+        interaction.update(player, listOf(first, second))
+        assertEquals(listOf("first in reach", "first out of reach"), heard)
+        assertNull(interaction.offered)
+        assertEquals("", interaction.prompt)
+    }
+
+    @Test
+    fun oneRemovingTheActorThatInteractsAsItIsAskedAgainNeverComesIntoReach() {
+        var isTrap = false
+        val second = Door("second", 80f, whenOffered = { if (isTrap) interaction.end(player) })
+        val first = Door("first", 50f, whenOutOfReach = { isTrap = true })
+        interaction.update(player, listOf(first, second))
+        first.isOffering = false
+        interaction.update(player, listOf(first, second))
+        assertEquals(listOf("first in reach", "first out of reach"), heard)
+        assertNull(interaction.offered)
+        assertEquals("", interaction.prompt)
+    }
+
+    @Test
     fun theActorThatInteractsNeverOffersItselfAnything() {
         val both = object : GeneratedInteraction.Interactable {
             override val body = BoxBody()

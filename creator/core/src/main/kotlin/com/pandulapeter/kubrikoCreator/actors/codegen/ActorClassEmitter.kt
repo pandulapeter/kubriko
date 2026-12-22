@@ -160,7 +160,7 @@ internal class ActorClassEmitter(
         appendHeader(definition, properties)
         if (features.isDynamic) {
             imports += SCENE_OFFSET_IMPORT
-            appendVelocityField(overrides)
+            appendVelocityField(overrides, isWalked = features.walks || features.keepsDistance)
             appendAlwaysActive()
         }
         appendRemovedField()

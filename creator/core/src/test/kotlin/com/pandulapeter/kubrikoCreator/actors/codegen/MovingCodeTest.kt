@@ -52,8 +52,8 @@ class MovingCodeTest {
     @Test
     fun anActorAWalkNoLongerMovesStopsUnlessSomethingElseSetItsVelocitySince() {
         val code = generate(fleeingFrom("Goblin"))
-        assertContains(code, "        _walkVelocity = if (_isWalking) GeneratedMovement.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero\n        velocity = _walkVelocity\n")
-        assertContains(code, "        if (!_hasWalked && _isWalking) {\n            _isWalking = false\n            if (velocity == _walkVelocity) velocity = SceneOffset.Zero\n        }\n")
+        assertContains(code, "        velocity = if (isThere) SceneOffset.Zero else GeneratedMovement.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds)\n        _isWalking = !isThere\n")
+        assertContains(code, "        if (!_hasWalked && _isWalking) {\n            _isWalking = false\n            velocity = SceneOffset.Zero\n        }\n")
     }
 
     @Test

@@ -38,7 +38,6 @@ internal object MovingCode {
     private const val TURN_FUNCTION = "_turnTowards"
     private const val HAS_WALKED_FIELD = "_hasWalked"
     private const val IS_WALKING_FIELD = "_isWalking"
-    private const val WALK_VELOCITY_FIELD = "_walkVelocity"
     const val START_FIELD = "_start"
     private const val LOST_ACTOR_FIELD = "_hasLostActor"
     private const val TARGET = "_target"
@@ -57,9 +56,20 @@ internal object MovingCode {
     val UPDATE_LINES = listOf(
         "        if (!$HAS_WALKED_FIELD && $IS_WALKING_FIELD) {",
         "            $IS_WALKING_FIELD = false",
-        "            if (velocity == $WALK_VELOCITY_FIELD) velocity = SceneOffset.Zero",
+        "            velocity = SceneOffset.Zero",
         "        }",
         "        $HAS_WALKED_FIELD = false",
+    )
+
+    /**
+     * The velocity's setter: whatever sets it takes it over from the moving Block that moved the Actor, so that it stays
+     * once none does, even where it is the very velocity the Block set.
+     */
+    val VELOCITY_SETTER_LINES = listOf(
+        "        set(value) {",
+        "            field = value",
+        "            $IS_WALKING_FIELD = false",
+        "        }",
     )
 
     /**
@@ -322,11 +332,10 @@ internal object MovingCode {
         if (walks || keepsDistance) {
             appendLine()
             appendLine("    /**")
-            appendLine("     * Whether a moving Block moved the Actor on this frame, whether one is moving it, and the velocity it set.")
+            appendLine("     * Whether a moving Block moved the Actor on this frame, and whether the velocity is the one such a Block set.")
             appendLine("     */")
             appendLine("    private var $HAS_WALKED_FIELD = false")
             appendLine("    private var $IS_WALKING_FIELD = false")
-            appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
         }
         if (features.tracksLostActor) {
             appendLine()
@@ -360,10 +369,10 @@ internal object MovingCode {
         appendLine("     */")
         appendLine("    $visibility fun $WALK_FUNCTION(x: Float, y: Float, speed: Float, deltaTimeInMilliseconds: Int): Boolean {")
         appendLine("        $HAS_WALKED_FIELD = true")
-        appendLine("        $IS_WALKING_FIELD = !$NAME.isThere(body.position, x, y)")
-        appendLine("        $WALK_VELOCITY_FIELD = if ($IS_WALKING_FIELD) $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero")
-        appendLine("        velocity = $WALK_VELOCITY_FIELD")
-        appendLine("        return !$IS_WALKING_FIELD")
+        appendLine("        val isThere = $NAME.isThere(body.position, x, y)")
+        appendLine("        velocity = if (isThere) SceneOffset.Zero else $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds)")
+        appendLine("        $IS_WALKING_FIELD = !isThere")
+        appendLine("        return isThere")
         appendLine("    }")
     }
 
@@ -377,9 +386,8 @@ internal object MovingCode {
         appendLine("        val walkVelocity = $NAME.velocityToDistance(body.position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)")
         appendLine("        if (walkVelocity == SceneOffset.Zero) return")
         appendLine("        $HAS_WALKED_FIELD = true")
-        appendLine("        $IS_WALKING_FIELD = true")
-        appendLine("        $WALK_VELOCITY_FIELD = walkVelocity")
         appendLine("        velocity = walkVelocity")
+        appendLine("        $IS_WALKING_FIELD = true")
         appendLine("    }")
     }
 
