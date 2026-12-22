@@ -110,9 +110,10 @@ internal actual fun createSoundPlayer(
     override fun dispose(cachedSound: Any) {
         cachedSound as Int
         synchronized(streamRings) {
-            streamRings.remove(cachedSound)
+            streamRings.remove(cachedSound)?.streamIds?.forEach { streamId ->
+                if (streamId != 0) soundPool.stop(streamId)
+            }
         }
-        soundPool.stop(cachedSound)
         soundPool.unload(cachedSound)
     }
 
