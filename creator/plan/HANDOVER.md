@@ -42,22 +42,18 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
 `02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
-interacting) all landed with generator tests, golden code, and a build of the integration project, but none of their
-generated code is run by a test, the Village fixture they were to be proven on was never made, and nearly every review's
+interacting) all landed one by one, but the Village fixture they were to be proven on together was never made, and nearly every review's
 findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
 done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **Generated code that runs:** every subject is played (`:creator:fixture-playable`, and `scene-runtime`'s tests in the
-   `played` package, whose `CLAUDE.md` says how a subject adds its types and tests) and the rule from then on is written
-   down. Left is the review of its commits, then deleting the item. Never play `EveryBlockTypes`: it spawns without end
-   and runs the JVM out of memory.
-2. **The Village, played,** then **the benchmark** (At scale).
-3. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
+1. **The Village, played,** then **the benchmark** (At scale). Never play `EveryBlockTypes`: it spawns without end and
+   runs the JVM out of memory.
+2. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved
    onto it, then the old functions deleted.
-4. **The AI's tools.**
+3. **The AI's tools.**
 
-Each of the four is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
+Each of the three is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
 
 ## After that
 

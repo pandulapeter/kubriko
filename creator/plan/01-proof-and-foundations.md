@@ -10,51 +10,12 @@
 # Proof and foundations
 
 What has to hold before more is built on it. States, rules, routines, sensing, the moving Blocks, and interacting are
-checked by the text generated for them and by a build that compiles it, but no test runs that code and no game plays it;
-every new feature is found, in its review, to have missed a rename, a delete, an undo, or a usage of something older; and
+each played by a test, but no game uses them together; every new feature is found, in its review, to have missed a rename, a delete, an undo, or a usage of something older; and
 the AI's tool list has no room left. Each of those costs more with every feature added, and `03-story.md` adds five new
 kinds of things to name (cast members, conversations, facts, beats, and saves), so all four are put right first.
 
 Nothing here adds a feature to games. No other plan file's item starts before this file is done, except a bug found on
 the way.
-
-## Generated code that runs
-
-Today the only generated code a test runs is what is written word for word from core's resources (`GeneratedActorLists`,
-`GeneratedSight`, `GeneratedMovement`, `GeneratedInteraction`), which `:creator:scene-runtime`'s tests compile from
-`core/src/main/resources/codegen`. The classes generated for Actor types and Manager types are only compared as text
-(`GeneratedCodeGoldenTest`) and compiled once a night (`ProjectTemplateIntegrationTest`), so a routine starting a frame
-late, or a rule that never lets a state go, is found only by someone reading the code.
-
-- **Fixture games played in the tests.** `EveryBlockTypes` is compiled against the engine on every push
-  (`:creator:fixture-every-block`), but it can't be played: its types put every Block into every Event, so its game
-  spawns Actors without end from its first frame. The behavior tests need a fixture project built to be played, with
-  types made for each subject, compiled the same way (a module of its own, since each project's `Res` is one package),
-  written by `FixtureProjectWriter`, and given to `:creator:scene-runtime`'s tests, with the Managers its `Game.kt` would
-  make (`KubrikoWiring.createManagers()` and the `SerializationManager` of `GeneratedActorTypes.metadata`). The project
-  writer already gives a fixture the files only a real project has (the sprite, the font, the sounds, and the music).
-- **Behavior tests** on the game test kit (`tools/game-testing`), in `scene-runtime`'s tests, one file per subject, each ticking the generated classes and
-  checking what the Actors did. What every one of these says in the actors and codegen packages' `CLAUDE.md` is what is
-  tested, the cases reviews found by reading first:
-  - **States and rules:** the first rule reached decides; a state switched to elsewhere holds until a rule above its
-    first fires or one naming it is reached; a minimum time; groups in a family, a child's replacing its parent's; a
-    carried Actor reached as the other Actor, and gone when it is removed; the time in a state.
-  - **Things that take time:** a state's routine starting with its state and ending with it; a named routine started by
-    another beginning on the same frame whatever their names; Wait, Wait until, and Repeat forever; a custom Block that
-    takes time stepped once a frame and started over by a call while it runs; local values starting over with each run; a
-    word's step called from the frame after its call; a Kotlin Block's `break` and `continue`.
-  - **Watching and cadence:** an if Block running only as its condition becomes true, afresh in a new Scene, and one
-    checked every so often keeping its answer in between.
-  - **Moving, sensing, and interacting:** each moving Block arriving, losing its Actor, and leaving the velocity as the
-    Blocks after it set it; sight blocked and not; the nearest offering within reach offered, and told when it leaves
-    reach by any way an Actor can leave a game.
-  - **The rest of the model:** Timers, custom Events delivered to everyone, to a type, to the other Actor, and to itself (and never to an Actor removed in
-    the same frame), a custom Block's result, list Properties, Run the parent's Event, and every Block that adds or
-    removes Actors.
-  - **No allocation:** each of the above that runs every frame is measured, and fails on a byte allocated per frame.
-- **The rule from then on** goes into the actors package's `CLAUDE.md` → Blocks and Events and into `../CLAUDE.md` →
-  Definition of done: a Block, condition, value, or Event whose code does something over frames lands with a test that
-  runs it, as it lands with its golden text.
 
 ## The Village, played
 
@@ -68,7 +29,7 @@ with `testFixtures(projects.creator.commands)` on the writer's classpath), using
   see, and goes back once it lost them; an animal that keeps away from the player within a distance; a door offering an
   interaction that opens and closes it; walls that block sight; and a Manager type keeping the time of day on a Timer, a
   day lasting a few seconds.
-- **Ticked on every push** (Generated code that runs): a villager is home once night falls and back at work by day, the
+- **Ticked on every push,** in `scene-runtime`'s `played` tests: a villager is home once night falls and back at work by day, the
   guard chases and returns, the animal ends farther from the player than it started, and the door opens on the key, each
   by the Actors' positions and states, with a seeded random.
 - **Built every night:** `ProjectTemplateIntegrationTest` builds it as a real project made from the template.
@@ -162,6 +123,5 @@ room).
 
 ## Order
 
-Generated code that runs (the fixture task, then the behavior tests subject by subject, fixing
-what they find), then the Village and its three checks, then the benchmark. Naming things once comes next, with its
+The Village and its three checks, then the benchmark. Naming things once comes next, with its
 matrix test, and the AI's tools last, since one tool per verb is built on it.

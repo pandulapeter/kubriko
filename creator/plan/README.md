@@ -29,8 +29,7 @@ development needs, while staying a tool for any game. So what lets mechanics, ch
 how a person would say them comes first (2 and 3), each part proven on a small game made from the template before Tesselar
 uses it (8), and nothing is added that only Tesselar could use: what is particular to a game stays that game's Kotlin, given
 sentences of its own. Installers, export, and the beginner's templates and demo games follow, since Creator isn't published
-before these plans are done. Ahead of all of it comes what everything else is built on (1): generated code run by tests
-and played as a game, one way of naming things that every rename, delete, and usage goes through, and an AI tool list
+before these plans are done. Ahead of all of it comes what everything else is built on (1): generated code played as a game, one way of naming things that every rename, delete, and usage goes through, and an AI tool list
 with room in it. Until its part on the AI's tools is done, no plan item adds a tool: the command, its files described for
 the AI, and a line in the digest are what an addition lands with.
 
@@ -41,7 +40,7 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Proof and foundations](01-proof-and-foundations.md) - generated code run by tests, the Village
+1. [Proof and foundations](01-proof-and-foundations.md) - the Village
    fixture played, a benchmark of hundreds of Actors, one model of what names what, and the AI's tools within their budget.
 2. [Gameplay in words](02-gameplay-in-words.md) - the state shown while playing, getting around obstacles, reading and
    typing a type as a page of sentences, sleeping far off screen, and Actors made by the game itself.
