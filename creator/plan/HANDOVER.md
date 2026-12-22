@@ -27,7 +27,7 @@ with it; a finished item leaves here only what the next session has to do becaus
   unreleased. Kubriko has to be on Maven Central before a Creator release relies on it; until then
   `-Pcreator.localKubriko=true` publishes it to Maven Local (below).
 - `README.md` → Roadmap is in dependency order: every file depends only on the ones before it, so work goes file by file
-  from `01`. What waits on something outside this repository is under its file's Waiting on others.
+  from the first. What waits on something outside this repository is under its file's Waiting on others.
 - What exists is described by the code and each package's `CLAUDE.md`, never here: this file says only where to carry on.
 - **For the 0.10.0 release notes,** decided by the user on 2026-12-16 (an API may change to avoid allocations): both break
   binary compatibility, so games are rebuilt. `MetadataManager.fps`, `totalRuntimeInMilliseconds`, and
@@ -40,20 +40,13 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-proof-and-foundations.md`, from its start, in its Order. It comes first because nearly every review's findings of the
-features of `02-gameplay-in-words.md` were a rename, a delete, an undo, or a usage missing something. No other plan file's
-item starts before it is done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
+`01-gameplay-in-words.md`, in its Order, starting with Moving, sensing, and reacting → Getting around obstacles: find out what the
+collision plugin's masks give a path search and a steering step, and decide from it whether navigation becomes a published plugin.
 
-1. **The AI's tools.**
-
-It is reviewed as a plan item is (`README.md`), and deleted from the plan file once done. Each part of the
-later files that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
-`EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
-
-## After that
-
-- `02-gameplay-in-words.md` → Getting around obstacles (the navigation plugin's question), then the rest of that file in
-  its Order.
+- Each part that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
+  `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
+- The next live run of the assistant (`EvalSetLiveTest`) also tries the requests not run yet: `rename-brick`, `named-brick`,
+  `second-ball`, `bricks-take-hits`, `broken-list`, and `paddle-freezes`.
 
 ## Working with the live app
 

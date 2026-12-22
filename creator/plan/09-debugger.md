@@ -38,7 +38,7 @@ older Kubriko keep working (`SessionProtocol`'s rules).
 - **Panels in Creator:** Actors, Inspector, and a frame-time graph, next to Play; the console already shows the logs. The
   Inspector shows an Actor's state and the rule that decided it this frame.
 - **For the AI:** a game tool reading Actors' positions and states from the running game, through the session's `ReadActors`
-  (`02-gameplay-in-words.md` → The state while playing), used in place of screenshots and logs where
+  (`01-gameplay-in-words.md` → The state while playing), used in place of screenshots and logs where
   those say enough, which the system prompt and `take_screenshot`'s description say.
 
 ## Other targets
@@ -52,7 +52,7 @@ platform it reached before it is retired. Tested with the session's unit tests p
 ## IntelliJ users
 
 A debug run configuration that puts `tool-creator-session` on a game's desktop classpath, written as a `.run` file
-(`05-project-upkeep.md` → From IntelliJ), and Creator attaching to a session port the game prints at start.
+(`04-project-upkeep.md` → From IntelliJ), and Creator attaching to a session port the game prints at start.
 
 ## Retiring the debug menu
 

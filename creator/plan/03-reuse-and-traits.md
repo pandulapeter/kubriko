@@ -12,9 +12,9 @@
 What GameMaker had for games past a few objects: parent objects and scripts. Without them, 20 enemy types are 20 copies of the
 same Blocks, and a growing game leaves Creator for Kotlin. What gameplay in words was built on (custom Blocks, custom Events,
 and parent types) exists; this is what is left of it. Kubriko's Traits and the templates built on them are
-`14-traits-and-templates.md`.
+`13-traits-and-templates.md`.
 Every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by
-`01-proof-and-foundations.md` → The AI's tools, generator tests, and a case in the integration test's every-Block types, as every
+the commands package's `CLAUDE.md` → What is a tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
 **Order:** Placement and Turn into a Block first, then shared custom Blocks' leftovers, sharing between projects, custom Event
@@ -55,14 +55,14 @@ settings folder, which every project's Palette offers in a My Blocks category; u
 never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
 version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
-user's own (bundled with Creator, or from others) waits for demand (`16-later.md`).
+user's own (bundled with Creator, or from others) waits for demand (`15-later.md`).
 
 ## Custom Events
 
 What custom Events are today is in `core/.../actors/CLAUDE.md`. What the plan still asks of them:
 
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
-  type's, moved by the one folder move of `01-proof-and-foundations.md` → The AI's tools.
+  type's, moved by the `rename` tool.
 
 ## More for bigger games
 
@@ -71,5 +71,5 @@ What custom Events are today is in `core/.../actors/CLAUDE.md`. What the plan st
     Timers, and Properties carry on.
   - A Scene that places Actors of such a type places them only while none of that type is in the game, so going back to the
     first Scene never makes a second player.
-  - A Remove Block removes them as any Actor. A cast member (`03-story.md`) of such a type moves with them.
+  - A Remove Block removes them as any Actor. A cast member (`02-story.md`) of such a type moves with them.
   - Tested by behavior tests going to a Scene and back, with a routine running across the change.

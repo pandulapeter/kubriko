@@ -38,5 +38,5 @@ the table is the order of the work.
 
 ## Bundling
 
-The finished games ship inside Creator's installers (`12-installing-creator.md`) and are copied out on first open; the project list
+The finished games ship inside Creator's installers (`11-installing-creator.md`) and are copied out on first open; the project list
 shows them in a section of their own, each with its tour.

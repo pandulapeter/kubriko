@@ -11,8 +11,8 @@
 
 Working on Tesselar (`~/Projects/Tesselar`) entirely inside Creator, so that nothing in its development needs another tool:
 every target played, its own editors inside, and its rendering on the engine's rather than private copies of it. Its gameplay
-is already written in Creator by then (`08-tesselar-gameplay.md`), its Kotlin edited there (`06-kotlin-in-creator.md`), and
-its tests, version control, and debugging are Creator's (`07-rehearsals.md`, `09-git.md`, `10-debugger.md`). Tesselar is the
+is already written in Creator by then (`07-tesselar-gameplay.md`), its Kotlin edited there (`05-kotlin-in-creator.md`), and
+its tests, version control, and debugging are Creator's (`06-rehearsals.md`, `08-git.md`, `09-debugger.md`). Tesselar is the
 advanced reference project: two Kubriko instances, a world authored as regions, its own cuboid model format, a version
 catalog, and code in `:gameplay` with `:app:desktop` beside the desktop `:editor:model` and `:editor:region` tools.
 
@@ -24,7 +24,7 @@ flattened Tesselar game replaces it.
 ## Playing it
 
 Its `:app:web`, `:app:android`, and `app/ios/iosApp` (with the shared `[iOS] Tesselar` scheme) and its four shared IntelliJ run
-configurations play from Creator through Entry points (`05-project-upkeep.md`), which tells `:editor:model` and `:editor:region` apart
+configurations play from Creator through Entry points (`04-project-upkeep.md`), which tells `:editor:model` and `:editor:region` apart
 as tools that run from the Tools menu. Checked by end-to-end scenarios under Xvfb playing the desktop and web targets and running each tool, and nightly on
 macOS by playing an Android emulator and an iOS simulator from Creator's tools (`CreatorTools`).
 
@@ -62,4 +62,4 @@ Its cuboid, terrain, shadow, water, and weather code stays its own.
 ## Order
 
 Playing it first, then the asset editor extension point, then the rendering steps in order. The check of all of its
-development is `13-export.md`'s last section, since it needs the exports and the emulator setup.
+development is `12-export.md`'s last section, since it needs the exports and the emulator setup.

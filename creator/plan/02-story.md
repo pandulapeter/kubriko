@@ -10,9 +10,9 @@
 # Story
 
 Who is in the game, what they say to each other, and how the story moves on, written the way a writer would write them and
-generated into ordinary Kotlin like everything else. It builds on `02-gameplay-in-words.md` (states, routines, interacting,
+generated into ordinary Kotlin like everything else. It builds on `01-gameplay-in-words.md` (states, routines, interacting,
 the page) and on custom Events (`core/.../actors/CLAUDE.md`), and is proven on the Village fixture before Tesselar gets its
-first storyline (`08-tesselar-gameplay.md`). A game without a story never sees any of it.
+first storyline (`07-tesselar-gameplay.md`). A game without a story never sees any of it.
 
 Each part lands with its commands, its files described for the AI (`@Description`), generator tests, golden code, and a line in
 the digest.
@@ -87,7 +87,7 @@ A character the story names is more than an Actor type: "the smith" is one parti
   player has talked to the smith. Finishes when: ore collected is 3 or more. Then: The sword is forged."), with a map of
   the beats and their branches beside it, each beat opening the conversations and types that name it (find usages).
 - **Generated code:** an `Int` per storyline in the Story Manager, its conditions checked with the watches of
-  `02-gameplay-in-words.md` (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
+  `01-gameplay-in-words.md` (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
   Events are sent.
 - **The screenplay:** a beat can name the screenplay page that describes it, the page shows the beats written from it,
   and the writers' room offers to turn a page's story into beats, cast members, and conversation drafts as one change the
@@ -114,13 +114,13 @@ A character the story names is more than an Actor type: "the smith" is one parti
   file reads `kubriko.creator.scene` into `KubrikoWiring.firstSceneOverride`.
 - **Seeing it while playing:** the facts, the current beats, and the conversation line in a panel beside the console, with
   the story's Events in the console as they happen, read through the session's `ReadActors` command
-  (`02-gameplay-in-words.md` → The state while playing), extended with the Story Manager's facts and beats and the line being
+  (`01-gameplay-in-words.md` → The state while playing), extended with the Story Manager's facts and beats and the line being
   said.
 
 ## The AI
 
 The cast, conversations, and story files are described for the AI where they are defined, and renamed and deleted through the
-one rename and delete of `01-proof-and-foundations.md` → The AI's tools; the digest lists them in a line each. The system prompt says a character the story names is a cast member, something said is a conversation, and
+`rename` and `delete` tools (the commands package's `names/CLAUDE.md`); the digest lists them in a line each. The system prompt says a character the story names is a cast member, something said is a conversation, and
 something the story waits for is a beat, never a toggle and an If. `EvalSet` gains requests that should end in each
 ("the baker asks for three apples and thanks you when you bring them").
 

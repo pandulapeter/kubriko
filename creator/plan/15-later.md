@@ -13,7 +13,7 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 
 - **Resources changed while playing:** decide what a Scene, sprite, or sound changed during a play session does (Hot Reload's copy
   holds the resources too, so a reload may not bring them), then make it do that.
-- **A shared collection of custom Blocks** beyond the user's own My Blocks (`04-reuse-and-traits.md`): bundled with Creator, or
+- **A shared collection of custom Blocks** beyond the user's own My Blocks (`03-reuse-and-traits.md`): bundled with Creator, or
   published by others, once enough users ask; decide first how a shared one's Kotlin body is trusted.
 - **More of the sprite editor:** layers per frame (flattened into the sheet when saved), color replacement, and outline and
   shading helpers, once people draw enough in it to ask.
@@ -22,14 +22,14 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 - **A map of a type's states** as a diagram beside the rules, if the list of rules turns out not to be enough to see a
   large machine.
 - **Sight that looks only ahead** (a guard's cone): a facing number apart from how the Actor is drawn, once a game asks for one
-  (Turn towards turns the Actor's body today, `02-gameplay-in-words.md`).
+  (Turn towards turns the Actor's body today, `01-gameplay-in-words.md`).
 - **States of Manager types, and custom Events limited to a state,** once a game asks for them.
 - **Map Properties:** values kept by name (how many of each item), as list Properties keep them by position, once a game asks for
   one; none of the reference projects keeps an inventory. Keys are text and values one Property kind, kept as parallel arrays so
   nothing is boxed per frame.
 - **Copying Blocks between Events and types:** the menu of a Block duplicates it, or its section, where it is; pasting it
   elsewhere needs a clipboard format, and a choice of what a Property, a Timer, or a State the other type doesn't have
-  becomes there. Decide both with the page of sentences pasted as text (`02-gameplay-in-words.md`), which may cover it.
+  becomes there. Decide both with the page of sentences pasted as text (`01-gameplay-in-words.md`), which may cover it.
 - **Screenshot rehearsals:** a Scene drawn offscreen and compared with an image kept in the project, once the game test kit can
   draw; decide first whether they can be made stable across the three desktop systems.
 - **"Don't ask again"** on confirmations, listed in Creator settings so they can be turned back on, once a confirmation is asked often
@@ -46,7 +46,7 @@ Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBui
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
   warm compile after one type change growing with the number of types.
-- Rehearsing on every change, as a Creator setting, off by default (`07-rehearsals.md`), once runs are fast enough not to compete
+- Rehearsing on every change, as a Creator setting, off by default (`06-rehearsals.md`), once runs are fast enough not to compete
   with the Scene editor's builds.
 - Fingerprinting per folder in `ProjectWatcher` (a folder's modification time and entry count), if a watcher pass over thousands of
   files costs too much.
