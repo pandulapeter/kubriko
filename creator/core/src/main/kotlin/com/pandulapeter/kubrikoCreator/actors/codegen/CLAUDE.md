@@ -122,6 +122,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   change's `removeAll` sets, never from `sceneChanges`: Kubriko adds Actors in the order they were queued, so one queued
   before the change and added after it still belongs to the last Scene, leaves with it, and sends nothing to the next.
   The window this can't close: an Actor queued from the frame thread between the `removeAll` and the `_SceneStart`.
+- **Frames go on in the middle of a Scene change**, since Kubriko replaces the Actors on its own thread, so nothing may
+  take an empty or half filled Scene for the game's. A `_SceneEnd` added as the last of a Scene's Actors settles it
+  (`isSceneSettled`): each Scene counts in an array of its own, read only from then on, and what a Manager type watches
+  becomes true only in a settled Scene. While the first Scene is loading, a Manager type's counts compare as false
+  (`isSceneThere`), or "none are left" would skip it.
 - **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
   Scene, so two Blocks going to Scenes from two threads never load both into one.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing

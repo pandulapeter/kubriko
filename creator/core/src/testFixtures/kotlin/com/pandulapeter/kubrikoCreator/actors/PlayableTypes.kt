@@ -20,7 +20,7 @@ object PlayableTypes {
      * Every type of every subject, as the project has them: Actor and Manager types share one namespace, so no two
      * subjects name a type alike.
      */
-    val all: List<BlockTypeDefinition> = StatesAndRulesTypes.all + FrameTimeTypes.all + ScenesTypes.all + TakingTimeTypes.all
+    val all: List<BlockTypeDefinition> = StatesAndRulesTypes.all + FrameTimeTypes.all + ScenesTypes.all + TakingTimeTypes.all + WatchingTypes.all
 
     /**
      * Every custom Event of every subject.

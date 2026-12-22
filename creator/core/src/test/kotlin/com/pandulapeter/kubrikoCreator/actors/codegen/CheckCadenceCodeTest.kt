@@ -89,7 +89,7 @@ class CheckCadenceCodeTest {
         val code = codeOf(paused, BlockDefinition.Log("Paused"), BlockDefinition.End)
         assertContains(code, "    private var _check1Answer = false\n    private var _check1Scene = -1\n\n")
         assertFalse("_check1Time" in code)
-        assertContains(code, "        _check1Scene = generatedScenes.sceneChanges\n        _check1Answer = ")
+        assertContains(code, "        _check1Scene = generatedScenes.sceneChanges\n        _check1Answer = generatedScenes.isSceneSettled && (")
         assertContains(code, "\n        if (_check1Answer && !_check1Was) {\n            if (KubrikoWiring.isLoggingEnabled) \"Paused\"")
     }
 
@@ -103,7 +103,7 @@ class CheckCadenceCodeTest {
             |        _check1Scene = generatedScenes.sceneChanges
             |        if (_checkClock >= _check1Time || _checkClock < _sceneSettles) {
             |            _check1Time = _nextCheck(_check1Time, 250f)
-            |            _check1Answer = sees_()
+            |            _check1Answer = generatedScenes.isSceneSettled && (sees_())
             |        }
             |        if (_check1Answer && !_check1Was) {
             """.trimMargin(),

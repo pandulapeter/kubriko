@@ -172,7 +172,7 @@ object TakingTimeTypes {
     )
 
     /**
-     * Winds the hand-written `Clockwork` ([KOTLIN]) by its `turns`, which takes as many frames, once its `order` says so.
+     * Winds the hand-written `Clockwork` ([PlayableKotlin]) by its `turns`, which takes as many frames, once its `order` says so.
      */
     val winder = ActorTypeDefinition(
         name = "Winder",
@@ -183,7 +183,7 @@ object TakingTimeTypes {
                 EventType.ROUTINE,
                 routine = "winding",
                 blocks = listOf(
-                    BlockDefinition.CallBlock("$WORDS_PACKAGE.Clockwork.wind", arguments = listOf(BlockArgument.Number("turns", NumberValue.Property("turns")))),
+                    BlockDefinition.CallBlock("${PlayableKotlin.PACKAGE}.Clockwork.wind", arguments = listOf(BlockArgument.Number("turns", NumberValue.Property("turns")))),
                     BlockDefinition.ChangeNumber("finishes"),
                 ),
             ),
@@ -276,43 +276,6 @@ object TakingTimeTypes {
      * How long the short ones are, of 2 frames of 16 ms.
      */
     const val SHORT_WAIT_SECONDS = 0.032f
-
-    private const val WORDS_PACKAGE = "${PlayableProject.PACKAGE_NAME}.words"
-
-    /**
-     * Where the hand-written file [KOTLIN] is, from the project's root.
-     */
-    const val KOTLIN_PATH = "src/commonMain/kotlin/com/example/playable/words/Clockwork.kt"
-
-    /**
-     * A hand-written Manager with a function that takes time, counting its calls and its steps.
-     */
-    val KOTLIN = """
-        package $WORDS_PACKAGE
-
-        import com.pandulapeter.kubriko.creator.BlockSentence
-        import com.pandulapeter.kubriko.manager.Manager
-
-        class Clockwork : Manager() {
-            private var turnsLeft = 0f
-            var windings = 0
-                private set
-            var steps = 0
-                private set
-
-            @BlockSentence("Wind the clockwork {turns} times", step = "unwind")
-            fun wind(turns: Float) {
-                turnsLeft = turns
-                windings++
-            }
-
-            fun unwind(deltaTimeInMilliseconds: Int): Boolean {
-                steps++
-                turnsLeft -= 1f
-                return turnsLeft > 0f && deltaTimeInMilliseconds >= 0
-            }
-        }
-    """.trimIndent() + "\n"
 
     private fun twirl(pace: Float) = BlockDefinition.CallBlock("twirl", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(pace))))
 }

@@ -220,6 +220,7 @@ public object ScenesCodeGenerator {
             |        private set
             """.trimMargin(),
         )
+        appendLine(SceneLoadingCode.settledMembers())
         appendLine(edgeMembers())
         appendLine(viewFitMembers())
         appendLine(
@@ -232,7 +233,7 @@ public object ScenesCodeGenerator {
         )
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         with(delivery) { appendMembers() }
-        appendLine(SceneLoadingCode.members(delivery))
+        appendLine(SceneLoadingCode.members(delivery, countedTypes))
         appendLine(
             """
             |

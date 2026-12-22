@@ -25,10 +25,49 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_
  *
  * After a Scene change's `removeAll` it adds a `_SceneStart`, which sets [SCENE_STARTED_FIELD] as Kubriko adds it: Actors are
  * added in the order they were queued, so one queued before the change, even if added after it, keeps the Scene before.
+ * With a Scene's Actors, as the last of them, it adds a `_SceneEnd`, so from the frame that has the Scene's Actors on, the
+ * Scene is settled ([SCENE_SETTLED_FIELD]).
  */
 internal object SceneLoadingCode {
 
-    fun members(delivery: CustomEventDelivery) = lockMembers() + """
+    /**
+     * Whether no Scene change, nor the first Scene's loading, is under way.
+     */
+    const val SCENE_SETTLED_FIELD = "isSceneSettled"
+
+    /**
+     * Whether there is a Scene at all, false only while the first one is loading.
+     */
+    const val SCENE_THERE_FIELD = "isSceneThere"
+    private const val SETTLED_SCENE_FIELD = "_settledScene"
+
+    /**
+     * What tells whether the Scene is settled.
+     */
+    fun settledMembers() = """
+            |
+            |    /**
+            |     * The Scene whose Actors were all added last, as [$SCENE_CHANGES_FIELD] counts them, or -1 until the first one's were.
+            |     */
+            |    @Volatile
+            |    private var $SETTLED_SCENE_FIELD = if (firstScene == null) 0 else -1
+            |
+            |    /**
+            |     * Whether the Actors in the game are the shown Scene's: false from when a Scene change starts removing the last
+            |     * Scene's until the new one's were added, and until the first Scene's were.
+            |     */
+            |    val $SCENE_SETTLED_FIELD get() = $SETTLED_SCENE_FIELD == $SCENE_CHANGES_FIELD
+            |
+            |    /**
+            |     * Whether there is a Scene whose Actors can be counted: false until the first one's were added.
+            |     */
+            |    val $SCENE_THERE_FIELD get() = $SETTLED_SCENE_FIELD >= 0
+    """.trimMargin()
+
+    /**
+     * @param countedTypes The Actor types whose counts a Scene keeps ([ActorCountCode]).
+     */
+    fun members(delivery: CustomEventDelivery, countedTypes: List<String>) = lockMembers(countedTypes) + """
             |
             |    override fun onInitialize(kubriko: Kubriko) {${delivery.lookups}
             |        if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
@@ -79,6 +118,7 @@ internal object SceneLoadingCode {
             |                    if (_loads == load) {
             |                        currentScene = loadedScene
             |                        loading = null
+            |                        if ($SETTLED_SCENE_FIELD < 0) $SETTLED_SCENE_FIELD = 0
             |                    }
             |                    _failedScenes.put(scene, kotlin.time.TimeSource.Monotonic.markNow()) != null
             |                }
@@ -98,7 +138,7 @@ internal object SceneLoadingCode {
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
             |                    actorManager.add(managerActors)
             |                }
-            |                actorManager.add(actors)
+            |                actorManager.add(actors + _SceneEnd($SCENE_CHANGES_FIELD))
             |                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.
             |                loadedScene = scene
             |            }
@@ -106,7 +146,7 @@ internal object SceneLoadingCode {
             |    }
     """.trimMargin()
 
-    private fun lockMembers() = """
+    private fun lockMembers(countedTypes: List<String>) = """
             |
             |    private val _loadLock = ${AtomicsCode.PACKAGE}.AtomicInt(0)
             |
@@ -141,9 +181,24 @@ internal object SceneLoadingCode {
             |     */
             |    private inner class _SceneStart(private val number: Int) : Actor {
             |        override fun onAdded(kubriko: Kubriko) {
-            |            $SCENE_STARTED_FIELD = number
+            |            $SCENE_STARTED_FIELD = number${linesOf(ActorCountCode.startLinesOf(countedTypes))}
+            |            actorManager.remove(this)
+            |        }
+            |    }
+            |
+            |    /**
+            |     * Added as the last of the Actors of the Scene [number], which is settled then; it removes itself again.
+            |     */
+            |    private inner class _SceneEnd(private val number: Int) : Actor {
+            |        override fun onAdded(kubriko: Kubriko) {${linesOf(ActorCountCode.endLinesOf(countedTypes))}
+            |            $SETTLED_SCENE_FIELD = number
             |            actorManager.remove(this)
             |        }
             |    }
     """.trimMargin()
+
+    /**
+     * [lines] of a function's body after what it follows on.
+     */
+    private fun linesOf(lines: List<String>) = lines.joinToString("") { "\n            $it" }
 }

@@ -71,7 +71,7 @@ class ActorCountCodeTest {
         val scope = BlockScope("Game", BlockTypeKind.MANAGER, actorTypeNames = listOf("Brick"))
         fun condition(condition: ConditionDefinition) = BlockCodeGenerator.blockCode(BlockDefinition.If(condition), EventType.EVERY_FRAME, scope)
         val code = condition(ConditionDefinition.ActorCount("Brick", Comparison.GREATER_OR_EQUAL, NumberValue.Fixed(2f)))
-        assertEquals("if (generatedScenes.actorCount(GeneratedScenes.ACTORS_BRICK).toFloat() >= 2f) {", code.lines.single())
+        assertEquals("if (generatedScenes.isSceneThere && generatedScenes.actorCount(GeneratedScenes.ACTORS_BRICK).toFloat() >= 2f) {", code.lines.single())
         assertEquals(setOf(BlockNeed.SCENES), code.needs)
         assertEquals("if (false) {", condition(ConditionDefinition.ActorCount("Missing")).lines.single())
         assertEquals("if (false) {", condition(ConditionDefinition.ActorCount()).lines.single())
@@ -81,12 +81,15 @@ class ActorCountCodeTest {
     fun generatedScenesKeepsACountPerCountedType() {
         val code = ScenesCodeGenerator.generate("com.example.game", listOf("BigAlien", "Brick"))
         assertContains(code, "@OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)\nclass GeneratedScenes(")
-        assertContains(code, "    private val actorCounts = kotlin.concurrent.atomics.AtomicIntArray(2)\n")
+        assertContains(code, "    @Volatile\n    private var actorCounts = kotlin.concurrent.atomics.AtomicIntArray(2)\n\n    @Volatile\n    private var _startedActorCounts = actorCounts\n")
+        assertContains(code, "            sceneStarted = number\n            _startedActorCounts = kotlin.concurrent.atomics.AtomicIntArray(2)\n            actorManager.remove(this)\n")
+        assertContains(code, "        override fun onAdded(kubriko: Kubriko) {\n            actorCounts = _startedActorCounts\n            _settledScene = number\n            actorManager.remove(this)\n")
         assertContains(code, "    fun actorCount(type: Int): Int = actorCounts.loadAt(type)\n")
-        assertContains(code, "        fun stop() = isCounted.compareAndSet(true, false)\n")
+        assertContains(code, "        fun stop() = isCounted.compareAndSet(true, false) && scene == scenes?.sceneChanges\n")
         assertContains(code, "        const val ACTORS_BIG_ALIEN = 0\n        const val ACTORS_BRICK = 1\n    }\n}\n")
         val uncounted = ScenesCodeGenerator.generate("com.example.game")
         assertFalse("actorCounts" in uncounted)
+        assertFalse("_startedActorCounts" in uncounted)
         assertContains(uncounted, "        const val BOTTOM = 3\n        const val NOT_IN_SCENE = -1\n    }\n}\n")
     }
 
@@ -98,8 +101,8 @@ class ActorCountCodeTest {
         assertContains(
             code,
             "        generatedScenes = kubriko.get()\n" +
-                "        if (actorCountGuard.start()) {\n" +
-                "            generatedScenes.changeActorCount(GeneratedScenes.ACTORS_BRICK, 1)\n" +
+                "        if (actorCountGuard.start(generatedScenes)) {\n" +
+                "            actorCountGuard.change(GeneratedScenes.ACTORS_BRICK, 1)\n" +
                 "        }\n",
         )
         assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        stopCounting()\n    }\n")
@@ -107,7 +110,7 @@ class ActorCountCodeTest {
             code,
             "    private fun stopCounting() {\n" +
                 "        if (actorCountGuard.stop()) {\n" +
-                "            generatedScenes.changeActorCount(GeneratedScenes.ACTORS_BRICK, -1)\n" +
+                "            actorCountGuard.change(GeneratedScenes.ACTORS_BRICK, -1)\n" +
                 "        }\n" +
                 "    }\n",
         )
@@ -116,7 +119,7 @@ class ActorCountCodeTest {
     @Test
     fun aFamilysBaseClassCountsOnlyTheMembersOfTheCountedType() {
         val code = actor(parent)
-        assertContains(code, "            if (this is BigAlien) generatedScenes.changeActorCount(GeneratedScenes.ACTORS_BIG_ALIEN, 1)\n")
+        assertContains(code, "            if (this is BigAlien) actorCountGuard.change(GeneratedScenes.ACTORS_BIG_ALIEN, 1)\n")
         assertFalse("ACTORS_ENEMY" in code)
     }
 

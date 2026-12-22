@@ -38,7 +38,7 @@ class ScenesCodeGeneratorTest {
 
     @Test
     fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
-        assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                    }\n")
+        assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                        if (_settledScene < 0) _settledScene = 0\n                    }\n")
         assertContains(code, "                if (_loads != load) return@launch\n                loading = null\n")
     }
 
@@ -46,7 +46,7 @@ class ScenesCodeGeneratorTest {
     fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
         assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
         assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        shownScene = loadedScene\n")
-        assertContains(code, "                actorManager.add(actors)\n                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.\n                loadedScene = scene\n            }\n")
+        assertContains(code, "                actorManager.add(actors + _SceneEnd(sceneChanges))\n                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.\n                loadedScene = scene\n            }\n")
     }
 
     @Test
@@ -61,10 +61,18 @@ class ScenesCodeGeneratorTest {
     @Test
     fun onlyLaterScenesRemoveTheActorsBeforeThemCountingTheChangeAndManagersThatAreActorsStay() {
         assertContains(code, "    @Volatile\n    var sceneChanges = 0\n        private set\n")
-        assertContains(code, "if (!isFirst) {\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors)\n")
+        assertContains(code, "if (!isFirst) {\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors + _SceneEnd(sceneChanges))\n")
         assertContains(code, "                    .sortedBy { it !is SceneSettings }\n")
         assertContains(code, "if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }")
         assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true) load(scene, isFirst = false)\n        }\n    }\n")
+    }
+
+    @Test
+    fun aSceneIsSettledOnceTheLastOfItsActorsWasAdded() {
+        assertContains(code, "    @Volatile\n    private var _settledScene = if (firstScene == null) 0 else -1\n")
+        assertContains(code, "    val isSceneSettled get() = _settledScene == sceneChanges\n")
+        assertContains(code, "    val isSceneThere get() = _settledScene >= 0\n")
+        assertContains(code, "    private inner class _SceneEnd(private val number: Int) : Actor {\n        override fun onAdded(kubriko: Kubriko) {\n            _settledScene = number\n            actorManager.remove(this)\n        }\n    }\n")
     }
 
     @Test

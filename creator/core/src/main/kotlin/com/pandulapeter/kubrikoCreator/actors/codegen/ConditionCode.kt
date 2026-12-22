@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
@@ -120,8 +121,10 @@ internal object ConditionCode {
                 )
             } ?: BlockCode(listOf("false"))
             is ConditionDefinition.ActorCount -> if (condition.actorType in scope.actorTypeNames) {
+                // A Manager type runs before the first Scene is loaded, when a type having no Actors yet says nothing.
+                val isSceneThere = if (scope.kind == BlockTypeKind.MANAGER) "${BlockCodeGenerator.SCENES_FIELD}.${SceneLoadingCode.SCENE_THERE_FIELD} && " else ""
                 BlockCode(
-                    lines = listOf("${ActorCountCode.countOf(condition.actorType)}.toFloat() ${condition.comparison.operator} ${NumberValueCode.float(condition.value, scope)}"),
+                    lines = listOf("$isSceneThere${ActorCountCode.countOf(condition.actorType)}.toFloat() ${condition.comparison.operator} ${NumberValueCode.float(condition.value, scope)}"),
                     needs = setOf(BlockNeed.SCENES),
                 )
             } else {

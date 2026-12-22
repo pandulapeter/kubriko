@@ -23,7 +23,8 @@ import kotlin.math.roundToLong
  * The if Blocks that check their condition only every so often ([checkCadenceOf]), or run only as it becomes true
  * ([watchesForChange]), each keeping its answer in fields of the class next to the function it runs in. A Manager type
  * outlives its Scenes, so it checks on every frame while a Scene is new, rather than acting on what it found in the
- * last one.
+ * last one, and what it watches becomes true only in a settled Scene ([SceneLoadingCode.SCENE_SETTLED_FIELD]), never while
+ * the Actors of one are taking the place of another's.
  */
 internal object CheckCadenceCode {
     private const val CLOCK = "_checkClock"
@@ -41,6 +42,7 @@ internal object CheckCadenceCode {
      * How long a Scene is new for a Manager type, which is longer than Kubriko takes to add its Actors.
      */
     private const val NEW_SCENE_IN_MILLISECONDS = 500
+    private const val IS_SETTLED = "${BlockCodeGenerator.SCENES_FIELD}.${SceneLoadingCode.SCENE_SETTLED_FIELD}"
     private const val SCENE_CHANGES = "${BlockCodeGenerator.SCENES_FIELD}.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
 
     fun needsOf(block: BlockDefinition.If, scope: BlockScope): Set<BlockNeed> = when {
@@ -133,7 +135,7 @@ internal object CheckCadenceCode {
     fun StringBuilder.appendClockUpdate(kind: BlockTypeKind) {
         appendLine("        $CLOCK += deltaTimeInMilliseconds")
         if (kind == BlockTypeKind.MANAGER) {
-            appendLine("        if ($CHECKED_SCENE != $SCENE_CHANGES) {")
+            appendLine("        if ($CHECKED_SCENE != $SCENE_CHANGES || !$IS_SETTLED) {")
             appendLine("            $CHECKED_SCENE = $SCENE_CHANGES")
             appendLine("            $SCENE_SETTLES = $CLOCK + $NEW_SCENE_IN_MILLISECONDS")
             appendLine("        }")
@@ -145,7 +147,7 @@ internal object CheckCadenceCode {
      * and running the Blocks on its answer, or only as it becomes true ([watchesForChange]).
      */
     fun linesOf(block: BlockDefinition.If, number: Int, scope: BlockScope): List<String> {
-        val condition = ConditionCode.of(block.condition, scope).lines.single()
+        val condition = ConditionCode.of(block.condition, scope).lines.single().let { if (isWatchedAcrossScenes(block, scope)) "$IS_SETTLED && ($it)" else it }
         val watches = scope.watchesForChange(block)
         val checking = if (isTimed(block, scope)) {
             val cadence = checkNotNull(scope.checkCadenceOf(block))

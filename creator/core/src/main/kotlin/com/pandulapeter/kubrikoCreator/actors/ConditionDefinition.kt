@@ -129,7 +129,7 @@ public sealed interface ConditionDefinition {
 
     @Serializable
     @SerialName("actorCount")
-    @Description("Compares how many Actors of an Actor type (types inheriting from it included) are in the Scene with a value, leaving out those a Block removed this frame; for \"all Bricks are gone\", compare with 0 in an actorRemoved Event.")
+    @Description("Compares how many Actors of an Actor type (types inheriting from it included) are in the Scene with a value, leaving out those a Block removed this frame, and is false while the first Scene is still loading; for \"all Bricks are gone\", compare with 0 in an actorRemoved Event.")
     public data class ActorCount(
         @Description("The name of the Actor type whose Actors are counted.")
         @SerialName("actorType") val actorType: String = "",
