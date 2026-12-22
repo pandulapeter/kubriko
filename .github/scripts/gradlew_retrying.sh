@@ -9,9 +9,9 @@
 # Runs ./gradlew with the given arguments, and runs it again when it failed on a download or its daemon died, for every
 # workflow. Maven Central answers the runners' shared addresses with 429 Too Many Requests now and then, and Gradle
 # retries only 5xx answers, then disables the repository for the rest of the build. The runs again take Central's files
-# from Google's mirror of it (maven_central_mirror.init.gradle), as the refusals can outlast every wait. The mirror is put
-# into the Gradle user home until the script ends, rather than passed as an argument, so that the Gradle builds a test
-# starts (Kubriko Creator's projects) use it too. A daemon the JVM
+# from Google's mirror of it where it has them (maven_central_mirror.init.gradle), as the refusals can outlast every
+# wait. The mirror is put into the Gradle user home until the script ends, rather than passed as an argument, so that the
+# Gradle builds a test starts (Kubriko Creator's projects) use it too. A daemon the JVM
 # crashed under (seen in Campfire's iOS release link, which ran on the same commit on a laptop) is run again at once, after
 # the crash report's summary is printed, so a crash that repeats can be read in the log. A failure whose output names
 # neither (a compilation, a test) is not retried. Stdout and stderr come out merged.
