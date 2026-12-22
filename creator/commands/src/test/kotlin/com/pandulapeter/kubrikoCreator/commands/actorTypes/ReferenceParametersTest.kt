@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.renamingResources
 import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -69,10 +70,10 @@ class ReferenceParametersTest {
     @Test
     fun aSoundsRenameReachesTheParametersStartingAsItAndTheArgumentsPlayingIt() {
         val withSound = cave.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/hit.wav"))))))))
-        assertEquals(PropertyDefinition.Sound("cry", "files/sounds/bang.wav"), game.withNames(renaming(NamedKind.RESOURCE, "files/sounds/hit.wav", "files/sounds/bang.wav")).events.single().parameters.last())
+        assertEquals(PropertyDefinition.Sound("cry", "files/sounds/bang.wav"), game.withNames(renamingResources(mapOf("files/sounds/hit.wav" to "files/sounds/bang.wav"))).events.single().parameters.last())
         assertEquals(
             BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/bang.wav")),
-            (withSound.withNames(renaming(NamedKind.RESOURCE, "files/sounds/hit.wav", "files/sounds/bang.wav")).events.single().blocks.single() as BlockDefinition.CallBlock).arguments.single(),
+            (withSound.withNames(renamingResources(mapOf("files/sounds/hit.wav" to "files/sounds/bang.wav"))).events.single().blocks.single() as BlockDefinition.CallBlock).arguments.single(),
         )
     }
 

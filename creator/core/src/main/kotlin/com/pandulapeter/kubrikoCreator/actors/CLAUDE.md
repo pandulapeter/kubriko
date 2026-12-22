@@ -129,7 +129,7 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   other Actor, so it needs one of the type. It is never the state Actors start in, which carries nothing; only a file
   edited by hand makes one, which the health checks report.
 - **A check of the other Actor's state** names the Actor type it has to be of (`InState.actorType`), whose family line's
-  states it offers, so a state's renames and deletes reach every type, not only its family (`otherStateChecks`). A number
+  states it offers, so a state's renames and deletes reach every type, not only its family. A number
   reading the time in a state (`NumberValue.TimeInState`) names it the same way, and reads 0 for one of another type.
 - **A routine** (`EventType.STATE_ROUTINE`) is about its state, as the started and ended Events are, and a type has one per
   state (`validateOneRoutinePerState`; code is generated for the first alone). The Blocks that

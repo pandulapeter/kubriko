@@ -14,12 +14,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Holds the one traversal of names ([withNames]) to the functions written for each place, over the types that use every
- * Block, condition, and value.
+ * The one traversal of names ([withNames]), over the types that use every Block, condition, and value.
  */
 class NameUseTest {
     private val types: List<BlockTypeDefinition> = EveryBlockTypes.all + PlayableTypes.all
-    private val blocks = types.flatMap { it.events }.flatMap { it.blocks }
 
     @Test
     fun namingEverythingAsItIsChangesNothing() {
@@ -35,20 +33,6 @@ class NameUseTest {
     @Test
     fun noUseHasAnEmptyName() {
         assertTrue(types.flatMap { it.nameUses }.none { it.name.isEmpty() })
-    }
-
-    @Test
-    fun aBlockNamesTheActorTypesTheFunctionsOfEachPlaceFind() = blocks.forEach { block ->
-        val roles = setOf(NameRole.IS_OWNER, NameRole.CALLS)
-        assertEquals(block.actorTypeReferences.sorted(), block.nameUses.filter { it.kind == NamedKind.TYPE && it.role !in roles }.map { it.name }.sorted(), block.toString())
-    }
-
-    @Test
-    fun aBlockNamesTheTimersAndStatesTheFunctionsOfEachPlaceFind() = blocks.forEach { block ->
-        val uses = block.nameUses
-        assertEquals(listOfNotNull(block.timerName), uses.filter { it.kind == NamedKind.TIMER }.map { it.name })
-        assertEquals(block.stateNames.filter { it.isNotEmpty() }, uses.filter { it.kind == NamedKind.STATE && it.owner == null }.map { it.name })
-        assertEquals(block.otherStateChecks.map { it.actorType to it.state }, uses.filter { it.kind == NamedKind.STATE && it.owner != null }.map { it.owner to it.name })
     }
 
     @Test

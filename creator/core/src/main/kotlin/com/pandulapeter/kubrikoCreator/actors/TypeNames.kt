@@ -20,20 +20,14 @@ public fun BlockTypeDefinition.withNames(transform: NameTransform): BlockTypeDef
         when (type) {
             is ActorTypeDefinition -> type.copy(
                 parent = type.parentType?.let { transform.name(NamedKind.TYPE, it, NameRole.IS_PARENT) } ?: type.parent,
-                sprite = type.sprite?.let { transform.name(NamedKind.RESOURCE, it, NameRole.DRAWN_AS) },
+                sprite = type.sprite?.let { transform.name(NamedKind.SPRITE, it, NameRole.DRAWN_AS) },
                 states = type.states.map { transform.name(NamedKind.STATE, it, NameRole.DECLARES) },
                 carriedActors = type.carriedActors.map {
                     it.copy(state = transform.name(NamedKind.STATE, it.state, NameRole.CARRIES), actorType = transform.name(NamedKind.TYPE, it.actorType, NameRole.IS_CARRIED))
                 },
             )
             is ManagerTypeDefinition -> type.copy(
-                texts = type.texts.map { text ->
-                    text.copy(
-                        text = transform.placeholdersOf(text.text),
-                        shownWhen = text.shownWhen?.withNames(transform),
-                        fontFile = text.fontFile?.let { transform.name(NamedKind.RESOURCE, it, NameRole.WRITES_IN) },
-                    )
-                },
+                texts = type.texts.map { it.withNames(transform) },
             )
         }
     }
@@ -61,9 +55,37 @@ public fun EventDefinition.withNames(transform: NameTransform): EventDefinition 
 )
 
 /**
+ * Every name [this] Event uses, in what it is about, what it declares, and its Blocks.
+ */
+public val EventDefinition.nameUses: List<NameUse>
+    get() = collectingNames { withNames(it) }
+
+/**
+ * [this] text with the Properties it shows, what its condition uses, and its font file replaced by what [transform] makes of
+ * them.
+ */
+private fun ScreenTextDefinition.withNames(transform: NameTransform): ScreenTextDefinition = copy(
+    text = transform.placeholdersOf(text),
+    shownWhen = shownWhen?.withNames(transform),
+    fontFile = fontFile?.let { transform.name(NamedKind.FONT, it, NameRole.WRITES_IN) },
+)
+
+/**
+ * Every name [this] text uses, in its words, its condition, and its font file.
+ */
+public val ScreenTextDefinition.nameUses: List<NameUse>
+    get() = collectingNames { withNames(it) }
+
+/**
  * [this] custom Event with what its parameters start as replaced by what [transform] makes of it; its own name stays as it is.
  */
 public fun CustomEventDefinition.withNames(transform: NameTransform): CustomEventDefinition = copy(parameters = parameters.map { it.withStartingName(transform) })
+
+/**
+ * Every name [this] custom Event's parameters start as.
+ */
+public val CustomEventDefinition.nameUses: List<NameUse>
+    get() = collectingNames { withNames(it) }
 
 /**
  * [this] Property with its name, and what it starts as, replaced by what [transform] makes of them.
@@ -74,6 +96,6 @@ private fun PropertyDefinition.withDeclaredNames(transform: NameTransform): Prop
 private fun PropertyDefinition.withStartingName(transform: NameTransform): PropertyDefinition = when (this) {
     is PropertyDefinition.ActorType -> copy(initialValue = transform.name(NamedKind.TYPE, initialValue, NameRole.IS_STARTING_VALUE))
     is PropertyDefinition.Scene -> copy(initialValue = transform.name(NamedKind.SCENE, initialValue, NameRole.IS_STARTING_VALUE))
-    is PropertyDefinition.AudioFile -> withInitialValue(transform.name(NamedKind.RESOURCE, initialValue, NameRole.IS_STARTING_VALUE))
+    is PropertyDefinition.AudioFile -> withInitialValue(transform.name(if (this is PropertyDefinition.Sound) NamedKind.SOUND else NamedKind.MUSIC, initialValue, NameRole.IS_STARTING_VALUE))
     else -> this
 }

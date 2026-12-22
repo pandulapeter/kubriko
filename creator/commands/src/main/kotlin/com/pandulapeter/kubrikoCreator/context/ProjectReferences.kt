@@ -9,26 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
-import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.OtherActor
-import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.checkedCondition
-import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.extentOf
-import com.pandulapeter.kubrikoCreator.actors.otherActorTypesOf
-import com.pandulapeter.kubrikoCreator.actors.propertyReference
-import com.pandulapeter.kubrikoCreator.actors.propertyReferences
-import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
+import com.pandulapeter.kubrikoCreator.actors.nameUses
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 
 /**
@@ -58,34 +49,28 @@ internal class ProjectReferences(
     private val sceneMusic: Map<String, String> = emptyMap(),
     private val sceneSavedReferences: Map<String, Map<String, Int>> = emptyMap(),
 ) {
-    private val family by lazy { ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()) }
-
     /**
      * Every usage of [asked] outside itself, in the order of the project: Kubriko Creator's model first, then the
      * game's settings, then hand-written Kotlin, then the pages mentioning it.
      */
     fun usagesOf(asked: RelationSubject): List<Usage> = buildList {
-        // A custom Block is one subject whichever type of its family it was asked about through, as a Timer is.
-        val subject = if (asked is RelationSubject.CustomBlock) asked.copy(owner = customBlockOwnerOf(asked.owner, asked.name, types, family)) else asked
+        val subject = relations.subjectOf(asked)
         val related = relations.to(subject)
         // A Block adding the type is one usage, whatever it gives the new Actor's Properties.
         val adding = related.filter { it.kind == RelationKind.ADDS }.mapTo(HashSet()) { it.place }
         related
             .filterNot { subject is RelationSubject.Type && (it.place.owner == subject || (it.kind == RelationKind.GIVES_NEW_ACTOR && it.place in adding)) }
-            .distinct()
             .forEach { relation -> add(usageOf(relation)) }
-        if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic, relations.customEvents))
-        if (subject is RelationSubject.Timer) addAll(timerUsagesOf(subject, types, family))
-        if (subject is RelationSubject.State) addAll(stateUsagesOf(subject, types, family))
-        if (subject is RelationSubject.CustomBlock) addAll(customBlockUsagesOf(subject, types, family))
+        if (subject is RelationSubject.Resource) {
+            sceneMusic.keys.sorted().filter { sceneMusic[it] == subject.path }.forEach { scene -> add(Usage(UsagePlace.InModel(RelationPlace.Scene(scene)), RelationKind.PLAYS, subject, UsageEffect.MUSIC_CLEARED)) }
+        }
         val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.Resource)?.path
         if (savedName != null) {
             sceneSavedReferences.toSortedMap().forEach { (scene, counts) ->
                 counts[savedName]?.let { count -> add(Usage(UsagePlace.InModel(RelationPlace.Scene(scene)), RelationKind.SAVES_REFERENCE_TO, subject, UsageEffect.SAVED_REFERENCE_CLEARED, count)) }
             }
         }
-        addAll(managerChoiceUsagesOf(subject))
-        addAll(kotlinBlockUsagesOf(subject))
+        addAll(kotlinUsagesOf(subject, types, relations.family, relations.words))
         if (subject is RelationSubject.Scene && subject.name == firstScene) {
             add(Usage(UsagePlace.GameSettings, RelationKind.STARTS_WITH, subject, UsageEffect.PREVENTS_DELETING))
         }
@@ -97,7 +82,16 @@ internal class ProjectReferences(
         if (subject is RelationSubject.Resource && mentionedPath != null && ResourceKind.of(subject.path) == ResourceKind.SPRITE) {
             addAll(imageUsagesOf(subject, mentionedPath, markdown))
         }
+    }.let { usages ->
+        val (inModel, elsewhere) = usages.partition { it.place is UsagePlace.InModel }
+        inModel.sortedWith(compareBy(relations.placeOrder) { (it.place as UsagePlace.InModel).place }) + elsewhere
     }
+
+    /**
+     * The usages of [asked] deleting it does something of its own to: those of [usagesOf] but what is in an Event that goes,
+     * and Kotlin in a Block that does.
+     */
+    fun usagesOfDeleting(asked: RelationSubject): List<Usage> = ReferenceCleanup(types, relations).withoutRemovedWithOthers(usagesOf(asked))
 
     /**
      * The pages linking to [subject], each once with how many links it has.
@@ -135,7 +129,7 @@ internal class ProjectReferences(
             RelationKind.INHERITS_FROM -> usage(UsageEffect.INHERITED_COPIED)
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
             RelationKind.CARRIES -> usage(if ((relation.place as? RelationPlace.Type)?.eventIndex == null) UsageEffect.CARRIED_ACTOR_DROPPED else UsageEffect.EVENT_REMOVED)
-            RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
+            RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES, RelationKind.DECLARES -> usage(UsageEffect.EVENT_REMOVED)
             RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.LOOKS_FOR, RelationKind.CHECKS_STATE_OF -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
@@ -144,7 +138,16 @@ internal class ProjectReferences(
             RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
-            RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.USES_STATE, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
+            RelationKind.USES_TIMER -> usage(if (blockAt(relation.place) == null) UsageEffect.EVENT_REMOVED else UsageEffect.BLOCK_REMOVED)
+            RelationKind.USES_STATE -> when (blockAt(relation.place)) {
+                null -> usage(UsageEffect.EVENT_REMOVED)
+                is BlockDefinition.SwitchState -> usage(UsageEffect.BLOCK_REMOVED)
+                else -> conditionUsage(relation.place, relation.subject, ::usage)
+            }
+            RelationKind.PLAYS -> usage(if (blockAt(relation.place)?.nameUses.orEmpty().any { it.role == NameRole.PLAYS && it.kind.isResource }) UsageEffect.BLOCK_REMOVED else UsageEffect.VALUE_TO_FIXED)
+            RelationKind.DRAWN_AS -> usage(UsageEffect.SPRITE_CLEARED)
+            RelationKind.WRITES_IN -> usage(UsageEffect.FONT_CLEARED)
+            RelationKind.SHOWS, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
             RelationKind.READS -> when (val block = blockAt(relation.place)) {
                 is ConditionBlock -> conditionUsage(relation.place, relation.subject, ::usage)
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
@@ -161,142 +164,23 @@ internal class ProjectReferences(
 
     /**
      * What deleting [subject], which the condition at [place] checks, does: an or that still means something without it
-     * drops it ([ReferenceCleanup.conditionWithout]), otherwise an if Block goes with its section, and a text shown while
+     * drops it ([ProjectRelations.conditionWithout]), otherwise an if Block goes with its section, and a text shown while
      * it holds goes too.
      */
     private fun conditionUsage(place: RelationPlace, subject: RelationSubject, usage: (UsageEffect, Int) -> Usage): Usage {
-        val deletedProperties = setOfNotNull(subject as? RelationSubject.Property)
-        val deletedTypes = setOfNotNull((subject as? RelationSubject.Type)?.name)
-        val deletedCustomBlocks = setOfNotNull(subject as? RelationSubject.CustomBlock)
+        fun isLeftOf(condition: ConditionDefinition, typeName: String) = relations.conditionWithout(condition, typeName, setOf(subject)) != null
         return when (place) {
-            is RelationPlace.Type -> if (relations.conditionWithout((blockAt(place) as ConditionBlock).condition, place.name, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
-                usage(UsageEffect.CONDITION_DROPPED, 0)
-            } else {
-                usage(UsageEffect.SECTION_REMOVED, sectionOf(place).count() - 1)
-            }
-            is RelationPlace.Text -> if (relations.conditionWithout(checkNotNull(textAt(place).shownWhen), place.manager, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
-                usage(UsageEffect.CONDITION_DROPPED, 0)
-            } else {
-                usage(UsageEffect.TEXT_REMOVED, 0)
-            }
+            is RelationPlace.Type -> if (isLeftOf((blockAt(place) as ConditionBlock).condition, place.name)) usage(UsageEffect.CONDITION_DROPPED, 0) else usage(UsageEffect.SECTION_REMOVED, sectionOf(place).count() - 1)
+            is RelationPlace.Text -> usage(if (isLeftOf(checkNotNull(textAt(place).shownWhen), place.manager)) UsageEffect.CONDITION_DROPPED else UsageEffect.TEXT_REMOVED, 0)
             is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent -> error("$place checks no condition.")
         }
     }
 
     private fun textAt(place: RelationPlace.Text) = (types.first { it.name == place.manager } as ManagerTypeDefinition).texts[place.textIndex]
 
-    /**
-     * Blocks and text conditions that have the type [subject] chosen but none of its Properties yet, which
-     * [ProjectRelations] leaves out, since they refer to no Property: as the Property they change or check, or as one of
-     * their values.
-     */
-    private fun managerChoiceUsagesOf(subject: RelationSubject) = buildList {
-        if (subject !is RelationSubject.Type) return@buildList
-        fun isUnchosenOf(reference: PropertyReference) = reference.manager == subject.name && reference.name.isEmpty()
-        fun addChoiceUsages(place: RelationPlace, references: List<PropertyReference>, valueReferences: List<PropertyReference>, referenceUsage: () -> Usage) {
-            if (valueReferences.any(::isUnchosenOf)) add(Usage(UsagePlace.InModel(place), RelationKind.READS_VALUE, subject, UsageEffect.VALUE_TO_FIXED))
-            if (references.any(::isUnchosenOf)) add(referenceUsage())
-        }
-        types.forEach { type ->
-            if (type.name == subject.name) return@forEach
-            type.events.forEachIndexed { eventIndex, event ->
-                event.blocks.forEachIndexed { blockIndex, block ->
-                    val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
-                    addChoiceUsages(place, block.checkedCondition?.propertyReferences ?: listOfNotNull(block.propertyReference), block.valuePropertyReferences) {
-                        if (block is ConditionBlock) {
-                            conditionUsage(place, subject) { effect, blocksInside -> Usage(UsagePlace.InModel(place), RelationKind.READS, subject, effect, blocksInside = blocksInside) }
-                        } else {
-                            Usage(UsagePlace.InModel(place), RelationKind.CHANGES, subject, UsageEffect.BLOCK_REMOVED)
-                        }
-                    }
-                }
-            }
-            (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { index, text ->
-                val condition = text.shownWhen ?: return@forEachIndexed
-                val place = RelationPlace.Text(type.name, index, isCondition = true)
-                addChoiceUsages(place, condition.propertyReferences, condition.valuePropertyReferences) {
-                    conditionUsage(place, subject) { effect, blocksInside -> Usage(UsagePlace.InModel(place), RelationKind.READS, subject, effect, blocksInside = blocksInside) }
-                }
-            }
-        }
-    }
-
-    /**
-     * Kotlin Blocks and Kotlin UI naming a Property, which [ProjectRelations] doesn't follow, since a Property's name is
-     * an ordinary word: those of the family of the Actor type declaring it, or, for a Manager type's, those reaching it
-     * through its field (and its own). For an Actor type's, also those reaching it through the other Actor.
-     */
-    private fun kotlinBlockUsagesOf(subject: RelationSubject) = buildList {
-        val reaching: (BlockTypeDefinition) -> (KotlinIdentifiers.Occurrence) -> Boolean = when (subject) {
-            is RelationSubject.Property -> { type ->
-                val ownerType = types.firstOrNull { it.name == subject.owner }
-                when {
-                    ownerType is ManagerTypeDefinition -> { occurrence ->
-                        occurrence.name == subject.name && (occurrence.receiver == BlockScope.managerFieldOf(ownerType.name) || (type.name == ownerType.name && KotlinIdentifiers.isReachedThrough(occurrence, null)))
-                    }
-                    type.name in family.familyOf(subject.owner) -> { occurrence -> occurrence.name == subject.name && KotlinIdentifiers.isReachedThrough(occurrence, null) }
-                    else -> { _ -> false }
-                }
-            }
-            is RelationSubject.Type -> if (types.any { it is ManagerTypeDefinition && it.name == subject.name }) {
-                { _ -> { occurrence -> occurrence.name == BlockScope.managerFieldOf(subject.name) } }
-            } else {
-                return@buildList
-            }
-            is RelationSubject.Scene -> {
-                addAll(kotlinNamingScene(subject))
-                return@buildList
-            }
-            is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { _ -> { occurrence -> occurrence.name in names } } }
-            is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
-        }
-        val ownersOfProperty = if (subject is RelationSubject.Property) family.familyOf(subject.owner) else emptyList()
-        types.forEach { type ->
-            if (subject is RelationSubject.Type && type.name == subject.name) return@forEach
-            val isNaming = reaching(type)
-            type.events.forEachIndexed { eventIndex, event ->
-                val others = otherActorTypesOf(event, relations.words, family, type.name)
-                event.blocks.forEachIndexed { blockIndex, block ->
-                    if (block !is BlockDefinition.Kotlin) return@forEachIndexed
-                    val isNamingOthers = { occurrence: KotlinIdentifiers.Occurrence ->
-                        others[blockIndex] in ownersOfProperty && occurrence.receiver == OtherActor.NAME && occurrence.name == (subject as? RelationSubject.Property)?.name
-                    }
-                    if (KotlinIdentifiers.find(block.code).any { isNaming(it) || isNamingOthers(it) }) {
-                        add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-                    }
-                }
-            }
-            val kotlinUi = (type as? ManagerTypeDefinition)?.kotlinUi
-            if (kotlinUi != null && KotlinIdentifiers.find(kotlinUi).any(isNaming)) {
-                add(Usage(UsagePlace.InModel(RelationPlace.KotlinUi(type.name)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-            }
-        }
-    }
-
-    /**
-     * Kotlin Blocks and Kotlin UI naming the Scene [subject] in a string, as `goToScene("level-2")` would.
-     */
-    private fun kotlinNamingScene(subject: RelationSubject.Scene) = buildList {
-        val quoted = sceneString(subject.name)
-        types.forEach { type ->
-            type.events.forEachIndexed { eventIndex, event ->
-                event.blocks.forEachIndexed { blockIndex, block ->
-                    if (block is BlockDefinition.Kotlin && quoted in block.code) {
-                        add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-                    }
-                }
-            }
-            if ((type as? ManagerTypeDefinition)?.kotlinUi?.contains(quoted) == true) {
-                add(Usage(UsagePlace.InModel(RelationPlace.KotlinUi(type.name)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-            }
-        }
-    }
-
-    private fun sceneString(name: String) = "\"$name\""
-
     private fun fileNaming(subject: RelationSubject): (String) -> Boolean = when (subject) {
         is RelationSubject.Type -> Regex("\\b" + Regex.escape(subject.name) + "\\b")::containsMatchIn
-        is RelationSubject.Scene -> sceneString(subject.name).let { quoted -> { text -> quoted in text } }
+        is RelationSubject.Scene -> quoted(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
         is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).joinToString("|", prefix = "\\b(", postfix = ")\\b").let(::Regex)::containsMatchIn
         is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
@@ -315,9 +199,10 @@ internal class ProjectReferences(
 
         /**
          * Whether hand-written Kotlin can name [subject], so that its usages need [kotlinFiles]: a type's class, a
-         * Scene's name in a string, or a sprite, sound, or music file ([resourceNaming]), but not a Property, whose name
-         * is an ordinary word, nor a page or an image, which the game's code doesn't name.
+         * Scene's name in a string, a sprite, sound, or music file ([resourceNaming]), or what is generated for a custom
+         * Event, but not a Property, whose name is an ordinary word, nor a page or an image, which the game's code doesn't
+         * name.
          */
-        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.Resource
+        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.Resource || subject is RelationSubject.CustomEvent
     }
 }

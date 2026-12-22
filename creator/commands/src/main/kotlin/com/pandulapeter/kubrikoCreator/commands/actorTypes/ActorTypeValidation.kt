@@ -30,9 +30,9 @@ import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
-import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -45,29 +45,23 @@ import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
-import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.becomesTrueProblem
 import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
 import com.pandulapeter.kubrikoCreator.actors.fixedKeys
-import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
-import com.pandulapeter.kubrikoCreator.actors.fixedSceneNames
-import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
+import com.pandulapeter.kubrikoCreator.actors.nameUses
 import com.pandulapeter.kubrikoCreator.actors.numberValues
-import com.pandulapeter.kubrikoCreator.actors.otherStateChecks
-import com.pandulapeter.kubrikoCreator.actors.placeValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
 import com.pandulapeter.kubrikoCreator.actors.readsOffered
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
-import com.pandulapeter.kubrikoCreator.actors.stateNames
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.timerName
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -275,12 +269,15 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
 
-private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) }
-    ?: block.fixedSceneNames.firstOrNull { scope.sceneNames?.contains(it) == false }?.let {
-    SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it)
-} ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
-    ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) }
-    ?: block.otherStateChecks.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) }
+private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.nameUses.let { uses ->
+    uses.firstOrNull { it.kind == NamedKind.TYPE && it.of == null && it.name !in scope.actorTypeNames }?.let { missingActorType(it.name, scope) }
+        ?: uses.firstOrNull { it.kind == NamedKind.SCENE && scope.sceneNames?.contains(it.name) == false }?.let {
+            SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it.name, scope.sceneNames.orEmpty(), it.name)
+        }
+        ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
+        ?: uses.firstOrNull { it.kind == NamedKind.STATE && it.owner == null && it.name !in scope.stateNames }?.let { unknownState(it.name, scope) }
+        ?: uses.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) }
+}
     ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.TimeInState)?.let { validateTimeInState(it, scope) } }
     ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.Sensing)?.let { validateSensing(it, scope) } }
     ?: validatePlaces(block, scope) ?: when {
@@ -294,8 +291,13 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
 private fun validateValueReferences(block: BlockDefinition, scope: BlockScope) =
     ((block.checkedCondition?.propertyReferences ?: listOfNotNull(block.propertyReference)) + block.valuePropertyReferences)
         .firstNotNullOfOrNull { reference -> validatePropertyReference(reference, scope) }
-        ?: block.fixedSoundPaths.firstNotNullOfOrNull { scope.audioFiles?.missingSound(it) }
-        ?: block.fixedMusicPaths.firstNotNullOfOrNull { scope.audioFiles?.missingMusic(it) }
+        ?: block.nameUses.firstNotNullOfOrNull { use ->
+            when (use.kind) {
+                NamedKind.SOUND -> scope.audioFiles?.missingSound(use.name)
+                NamedKind.MUSIC -> scope.audioFiles?.missingMusic(use.name)
+                else -> null
+            }
+        }
         ?: block.customBlockCalls.firstNotNullOfOrNull { call -> if (call.readsResult == null) null else validateCall(call, scope) }
 
 /**

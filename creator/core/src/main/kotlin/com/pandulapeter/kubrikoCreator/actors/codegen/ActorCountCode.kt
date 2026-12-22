@@ -13,9 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
-import com.pandulapeter.kubrikoCreator.actors.checkedCondition
+import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
+import com.pandulapeter.kubrikoCreator.actors.nameUses
 
 /**
  * The counts of Actors the actorCount condition reads, so that a count costs the same however many Actors there are:
@@ -48,7 +48,7 @@ internal object ActorCountCode {
         family: ActorTypeFamily = ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()),
     ) = definitions.flatMap { definition ->
         definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, family)) }.flatMap { event ->
-            event.blocks.flatMap { block -> block.checkedCondition?.actorTypeReferences.orEmpty() }.filter { it in actorTypeNames }
+            event.blocks.flatMap { block -> block.nameUses.filter { it.role == NameRole.COUNTS && it.name in actorTypeNames }.map { it.name } }
         }
     }.distinct().sorted()
 

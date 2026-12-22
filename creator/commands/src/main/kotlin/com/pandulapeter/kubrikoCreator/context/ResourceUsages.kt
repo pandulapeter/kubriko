@@ -9,62 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
-import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
-import com.pandulapeter.kubrikoCreator.actors.customBlocks
-import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
-import com.pandulapeter.kubrikoCreator.actors.fixedPath
-import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
-
-/**
- * The usages of the sprite, font, sound, or music file [subject] in Kubriko Creator's model ([ProjectReferences.usagesOf]):
- * the Actor types drawn as it, the Manager types' texts drawn in it, the types whose sound or music Properties start as
- * it, the custom Events ([customEvents]) whose parameters do, the Blocks playing it, the Scenes
- * playing it as their music ([sceneMusic], by the Scene's name), and the Kotlin Blocks and Kotlin UI naming it, which are
- * left as they are.
- */
-internal fun resourceUsagesOf(subject: RelationSubject.Resource, types: List<BlockTypeDefinition>, sceneMusic: Map<String, String>, customEvents: List<CustomEventDefinition> = emptyList()): List<Usage> = buildList {
-    val isNaming = resourceNaming(subject)
-    customEvents.filter { event -> event.parameters.any { (it as? PropertyDefinition.AudioFile)?.initialValue == subject.path } }.forEach { event ->
-        add(Usage(UsagePlace.InModel(RelationPlace.CustomEvent(event.name)), RelationKind.STARTS_AS, subject, UsageEffect.STARTING_VALUE_CLEARED))
-    }
-    types.forEach { type ->
-        if (type is ActorTypeDefinition && type.sprite == subject.path) {
-            add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name)), RelationKind.DRAWN_AS, subject, UsageEffect.SPRITE_CLEARED))
-        }
-        if ((type.properties + type.customBlocks.flatMap { it.parameters }).any { (it as? PropertyDefinition.AudioFile)?.initialValue == subject.path }) {
-            add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name)), RelationKind.STARTS_AS, subject, UsageEffect.STARTING_VALUE_CLEARED))
-        }
-        type.events.forEachIndexed { eventIndex, event ->
-            event.blocks.forEachIndexed { blockIndex, block ->
-                val place = UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex))
-                when {
-                    block is BlockDefinition.PlaySound && block.sound.fixedPath == subject.path -> add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.BLOCK_REMOVED))
-                    block is BlockDefinition.PlayMusic && block.music.fixedPath == subject.path -> add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.BLOCK_REMOVED))
-                    block is BlockDefinition.Kotlin && isNaming(block.code) -> add(Usage(place, RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-                    subject.path in block.fixedSoundPaths || subject.path in block.fixedMusicPaths ->
-                        add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.VALUE_TO_FIXED))
-                }
-            }
-        }
-        (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { textIndex, text ->
-            if (text.fontFile == subject.path) add(Usage(UsagePlace.InModel(RelationPlace.Text(type.name, textIndex)), RelationKind.WRITES_IN, subject, UsageEffect.FONT_CLEARED))
-        }
-        if ((type as? ManagerTypeDefinition)?.kotlinUi?.let(isNaming) == true) {
-            add(Usage(UsagePlace.InModel(RelationPlace.KotlinUi(type.name)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
-        }
-    }
-    sceneMusic.keys.sorted().filter { sceneMusic[it] == subject.path }.forEach { scene ->
-        add(Usage(UsagePlace.InModel(RelationPlace.Scene(scene)), RelationKind.PLAYS, subject, UsageEffect.MUSIC_CLEARED))
-    }
-}
 
 /**
  * Whether Kotlin code names the sprite, font, sound, or music file [subject]: a sprite or a font by its resource accessor

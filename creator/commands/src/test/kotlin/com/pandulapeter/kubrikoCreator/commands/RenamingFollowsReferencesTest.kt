@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.context.projectReferences
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.runTest
@@ -122,12 +123,17 @@ class RenamingFollowsReferencesTest {
      */
     private fun List<Usage>.followed() = filterNot { it.place is UsagePlace.KotlinFile }.map { Triple(it.place.toString(), it.kind, it.count) }.sortedBy { it.toString() }
 
+    /**
+     * Every usage of [subject], those a delete leaves unsaid since they go with an Event it removes too.
+     */
+    private suspend fun CommandContext.everythingNaming(subject: RelationSubject) = projectReferences(subject).usagesOf(subject)
+
     private suspend fun CommandContext.assertFollowed(before: RelationSubject, after: RelationSubject, kinds: Set<RelationKind>, rename: suspend () -> Unit) {
-        val usages = usagesOf(before)
+        val usages = everythingNaming(before)
         assertEquals(kinds, usages.map { it.kind }.toSet(), "The project refers to $before in every way it can.")
         rename()
-        assertEquals(usages.followed(), usagesOf(after).followed())
-        assertTrue(usagesOf(before).all { it.place is UsagePlace.KotlinFile }, "Nothing but hand-written Kotlin still refers to $before.")
+        assertEquals(usages.followed(), everythingNaming(after).followed())
+        assertTrue(everythingNaming(before).all { it.place is UsagePlace.KotlinFile }, "Nothing but hand-written Kotlin still refers to $before.")
     }
 
     @Test

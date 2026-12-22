@@ -9,9 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.resources
 
-import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.renamingResources
 import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -20,11 +20,10 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
-import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
+import com.pandulapeter.kubrikoCreator.context.kotlinUsagesOf
 import com.pandulapeter.kubrikoCreator.context.resourceNaming
-import com.pandulapeter.kubrikoCreator.context.resourceUsagesOf
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
@@ -39,13 +38,13 @@ import java.io.IOException
 internal fun CommandContext.followInTypes(renames: Map<String, String>): List<Invocation<*>> {
     val blockTypes = blockTypes ?: return emptyList()
     val previous = typesWithProject().mapNotNull { definition ->
-        definition.withNames(renaming(NamedKind.RESOURCE, renames)).takeIf { it != definition }?.let { renamed ->
+        definition.withNames(renamingResources(renames)).takeIf { it != definition }?.let { renamed ->
             blockTypes.put(renamed)
             definition
         }
     }
     val previousEvents = blockTypes.customEvents.value.filter { event ->
-        val renamed = event.withNames(renaming(NamedKind.RESOURCE, renames))
+        val renamed = event.withNames(renamingResources(renames))
         (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
     }
     return listOfNotNull(
@@ -87,7 +86,7 @@ internal suspend fun CommandContext.followInScenes(renames: Map<String, String>)
  */
 internal suspend fun CommandContext.reportNamedInCode(path: String, newPath: String) {
     val subject = RelationSubject.Resource(path)
-    val inTypes = resourceUsagesOf(subject, blockTypes?.types?.value.orEmpty(), emptyMap()).filter { it.kind == RelationKind.NAMES_IN_KOTLIN }.map { it.place.toString() }
+    val inTypes = kotlinUsagesOf(subject, blockTypes?.types?.value.orEmpty(), ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty())).map { it.place.toString() }
     val isNaming = resourceNaming(subject)
     val inFiles = withContext(ioDispatcher) { handWrittenKotlin().filterValues(isNaming).keys.sorted() }
     (inTypes + inFiles).forEach { place -> report(ConsoleEntry.Status(CommandProblem.RESOURCE_NAMED_IN_CODE, isError = true, arguments = listOf(place, path, newPath))) }

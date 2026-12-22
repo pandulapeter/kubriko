@@ -263,24 +263,6 @@ internal val ConditionDefinition.values: CollectedValues
     get() = CollectedValues().also { withValues(it) }
 
 /**
- * The sound files [this] Block names by their paths in any of its values, those it gives a custom Block too.
- */
-public val BlockDefinition.fixedSoundPaths: List<String>
-    get() = values.sounds.mapNotNull { it.fixedPath }
-
-/**
- * The music files [this] Block names by their paths in any of its values, those it gives a custom Block too.
- */
-public val BlockDefinition.fixedMusicPaths: List<String>
-    get() = values.music.mapNotNull { it.fixedPath }
-
-/**
- * The Scenes [this] Block names by their names in any of its values, those it gives a custom Block too.
- */
-public val BlockDefinition.fixedSceneNames: List<String>
-    get() = values.scenes.mapNotNull { it.fixedName }
-
-/**
  * The keys [this] Block names in any of its values, those it gives a custom Block too.
  */
 public val BlockDefinition.fixedKeys: List<KeyChoice>

@@ -271,12 +271,12 @@ class BlockTypeEditsTest {
             sprite = "drawable/ball.png",
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.PlaySound(SoundValue.Fixed("files/hit.wav")), BlockDefinition.PlayMusic(MusicValue.Fixed("files/hit.wav")), BlockDefinition.PlaySound(SoundValue.Fixed("files/other.wav"))))),
         )
-        assertEquals("drawable/orb.png", (ball.withNames(renaming(NamedKind.RESOURCE, "drawable/ball.png", "drawable/orb.png")) as ActorTypeDefinition).sprite)
+        assertEquals("drawable/orb.png", (ball.withNames(renamingResources(mapOf("drawable/ball.png" to "drawable/orb.png"))) as ActorTypeDefinition).sprite)
         assertEquals(
             listOf(BlockDefinition.PlaySound(SoundValue.Fixed("files/bounce.wav")), BlockDefinition.PlayMusic(MusicValue.Fixed("files/bounce.wav")), BlockDefinition.PlaySound(SoundValue.Fixed("files/other.wav"))),
-            ball.withNames(renaming(NamedKind.RESOURCE, "files/hit.wav", "files/bounce.wav")).events.single().blocks,
+            ball.withNames(renamingResources(mapOf("files/hit.wav" to "files/bounce.wav"))).events.single().blocks,
         )
-        assertEquals(ball, ball.withNames(renaming(NamedKind.RESOURCE, "drawable/bat.png", "drawable/club.png")))
+        assertEquals(ball, ball.withNames(renamingResources(mapOf("drawable/bat.png" to "drawable/club.png"))))
     }
 
     @Test
@@ -305,8 +305,8 @@ class BlockTypeEditsTest {
         )
         assertEquals(
             listOf(PropertyDefinition.Sound("cry", initialValue = "files/bump.wav"), PropertyDefinition.Music("tune", initialValue = "files/theme.mp3"), PropertyDefinition.Sound("other", initialValue = "files/pop.wav")),
-            game.withNames(renaming(NamedKind.RESOURCE, "files/hit.wav", "files/bump.wav")).properties,
+            game.withNames(renamingResources(mapOf("files/hit.wav" to "files/bump.wav"))).properties,
         )
-        assertEquals(PropertyDefinition.Music("tune", initialValue = "files/song.mp3"), game.withNames(renaming(NamedKind.RESOURCE, "files/theme.mp3", "files/song.mp3")).properties[1])
+        assertEquals(PropertyDefinition.Music("tune", initialValue = "files/song.mp3"), game.withNames(renamingResources(mapOf("files/theme.mp3" to "files/song.mp3"))).properties[1])
     }
 }

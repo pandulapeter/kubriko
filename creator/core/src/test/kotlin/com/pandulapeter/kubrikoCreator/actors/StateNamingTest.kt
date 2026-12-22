@@ -77,9 +77,9 @@ class StateNamingTest {
         val renamed = type.withStateRenamed("fleeing", "runningAway") as ActorTypeDefinition
         assertEquals(listOf("idle", "runningAway"), renamed.states)
         assertEquals(listOf("runningAway", "runningAway"), renamed.events.map { it.state })
-        assertEquals(listOf("runningAway", "idle"), renamed.usedStateNames)
+        assertEquals(listOf("runningAway", "idle"), renamed.events.flatMap { it.nameUses }.filter { it.kind == NamedKind.STATE }.map { it.name }.distinct())
         assertEquals("if (currentState == STATE_RUNNING_AWAY) onRunningAwayStarted()", (renamed.events[1].blocks[3] as BlockDefinition.Kotlin).code)
-        assertEquals(listOf("runningAway", "idle", "runningAway"), renamed.events[1].blocks.flatMap { it.stateNames })
+        assertEquals(listOf("runningAway", "idle", "runningAway"), renamed.events[1].blocks.flatMap { it.nameUses }.filter { it.kind == NamedKind.STATE }.map { it.name })
         assertEquals("onEveryFrameWhileRunningAway(0); whileKeyHeldAWhileRunningAway(0); onEveryFrameWhileFleeingFast(0)", (renamed.events[1].blocks[4] as BlockDefinition.Kotlin).code)
     }
 
@@ -92,5 +92,12 @@ class StateNamingTest {
             ),
         )
         assertEquals(listOf("wandering", "sitting"), family.withoutParent("Dog", emptyList())?.states)
+    }
+
+    @Test
+    fun renamingAStateLeavesTheCheckOfAnotherActorWhoseTypeIsNotChosenYet() {
+        val check = BlockDefinition.If(ConditionDefinition.InState("fleeing", actorType = ""))
+        val type = ActorTypeDefinition("Enemy", states = listOf("fleeing"), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(check, BlockDefinition.End))))
+        assertEquals(check, type.withStateRenamed("fleeing", "runningAway").events.single().blocks.first())
     }
 }

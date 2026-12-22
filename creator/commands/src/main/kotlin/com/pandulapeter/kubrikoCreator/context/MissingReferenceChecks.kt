@@ -9,18 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
-import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
-import com.pandulapeter.kubrikoCreator.actors.fixedPath
-import com.pandulapeter.kubrikoCreator.actors.otherStateChecks
-import com.pandulapeter.kubrikoCreator.actors.stateNames
 
 /**
  * Blocks, Events, placeholders, parents, and Scenes' music naming an Actor type, a Scene, a Property, a state, or an audio file
@@ -64,61 +58,21 @@ internal object MissingReferenceChecks {
                     (saved.sounds.filter { it !in files.sounds } + saved.music.filter { it !in files.music }).map { finding(RelationPlace.Scene(scene), it) }
                 }
         }.orEmpty()
-        return (missingRelations + missingStates(types) + audioFiles?.let { missingAudioFiles(types, relations, it) }.orEmpty() + missingSceneMusic).distinct()
+        return (missingRelations + relations.names.sortedWith(compareBy(relations.placeOrder, NamedPlace::place).thenBy { it.use.owner != null }).mapNotNull { named -> missingNameOf(named, relations.family, audioFiles)?.let { finding(named.place, it) } } + missingSceneMusic).distinct()
     }
 
     /**
-     * Events about or limited to a state, Blocks switching to or checking one, and Actors carried by one, that an Actor
-     * type's family line doesn't have, which its generated code leaves out or never finds true, and checks of the other
-     * Actor's state its type's line doesn't have, named with the type. An unchosen one is unfinished, not missing.
+     * What [named] names of the kinds only the names themselves tell: a state the line of its Actor type, there itself, doesn't
+     * have, the other Actor's with its type, and a sound or music file that isn't among [audioFiles]. Null when it is there.
      */
-    private fun missingStates(types: List<BlockTypeDefinition>) = buildList {
-        val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
-        val family = ActorTypeFamily(actorTypes)
-        actorTypes.forEach { type ->
-            val states = family.statesOf(type.name).toSet()
-            type.carriedActors.forEach { carried -> if (carried.state !in states) add(finding(RelationPlace.Type(type.name), carried.state)) }
-            type.events.forEachIndexed { eventIndex, event ->
-                event.trigger.state?.takeIf { it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex), it)) }
-                event.blocks.forEachIndexed { blockIndex, block ->
-                    val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
-                    block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }?.let { add(finding(place, it)) }
-                    block.otherStateChecks.firstOrNull { check -> isMissing(check, family) }?.let { add(finding(place, "${it.actorType}.${it.state}")) }
-                }
-            }
+    private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, audioFiles: AudioFiles?): String? = when (named.use.kind) {
+        NamedKind.STATE -> {
+            val owner = named.use.owner ?: named.typeName
+            if (family.definitionOf(owner) == null || named.use.name in family.statesOf(owner)) null else listOfNotNull(named.use.owner, named.use.name).joinToString(".")
         }
-    }
-
-    /**
-     * Whether [check] names a state the line of the Actor type it checks doesn't have, which is there.
-     */
-    private fun isMissing(check: ConditionDefinition.InState, family: ActorTypeFamily) = check.actorType?.let { actorType ->
-        family.definitionOf(actorType) != null && check.state.isNotEmpty() && check.state !in family.statesOf(actorType)
-    } == true
-
-    private fun missingAudioFiles(types: List<BlockTypeDefinition>, relations: ProjectRelations, audioFiles: AudioFiles) = buildList {
-        fun addMissing(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->
-            val missing = when (property) {
-                is PropertyDefinition.Sound -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.sounds }
-                is PropertyDefinition.Music -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.music }
-                else -> null
-            }
-            if (missing != null) add(finding(place, missing))
-        }
-        relations.customEvents.forEach { event -> addMissing(RelationPlace.CustomEvent(event.name), event.parameters) }
-        types.forEach { type ->
-            addMissing(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
-            type.events.forEachIndexed { eventIndex, event ->
-                event.blocks.forEachIndexed { blockIndex, block ->
-                    val missing = when (block) {
-                        is BlockDefinition.PlaySound -> block.sound.fixedPath?.takeIf { it !in audioFiles.sounds }
-                        is BlockDefinition.PlayMusic -> block.music.fixedPath?.takeIf { it !in audioFiles.music }
-                        else -> null
-                    }
-                    if (missing != null) add(finding(RelationPlace.Type(type.name, eventIndex, blockIndex), missing))
-                }
-            }
-        }
+        NamedKind.SOUND -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.sounds }
+        NamedKind.MUSIC -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.music }
+        else -> null
     }
 
     private fun finding(place: RelationPlace, missing: String) = HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, place.owner, detail = place.toString(), usage = missing)

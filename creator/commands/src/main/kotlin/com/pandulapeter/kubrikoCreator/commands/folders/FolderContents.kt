@@ -116,7 +116,7 @@ internal suspend fun CommandContext.folderUsagesOf(
 internal fun List<ProjectReferences>.usagesOutside(subjects: List<RelationSubject>): List<Usage> {
     val deleted = subjects.toSet()
     return subjects.indices
-        .flatMap { index -> this[index].usagesOf(subjects[index]) }
+        .flatMap { index -> this[index].usagesOfDeleting(subjects[index]) }
         .filterNot { usage -> usage.kind == RelationKind.INHERITS_FROM || usage.ownerOrNull() in deleted }
         .distinct()
 }

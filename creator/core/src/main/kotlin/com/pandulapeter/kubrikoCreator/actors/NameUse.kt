@@ -13,8 +13,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * A place in the model that names something of the project's by its name ([withNames]): what it names, whose, and what for.
  *
  * @param name The name, never empty: a place that names nothing yet uses none.
- * @param owner The type whose Property, state, or custom Block it is, or null for the type's own (or its family's).
- * @param of For a parameter, what takes it: the custom Block, or the custom Event.
+ * @param owner The type whose Property, state, or custom Block it is, empty while that isn't chosen, or null for the type's
+ *   own (or its family's).
+ * @param of For a parameter, what takes it: the custom Block, or the custom Event. For the type owning what a place uses,
+ *   what of it that is, with an empty name while none is chosen.
  * @param isUsed False for a name a field keeps while the choice beside it leaves it out (the Actor type of a Send Block
  *   that sends to every Actor): a rename follows it, so choosing it again finds it, but it counts as no use.
  */
@@ -50,9 +52,15 @@ public enum class NamedKind {
     SCENE,
 
     /**
-     * A sprite, sound, music, or font file, by its path from `composeResources`.
+     * A file, by its path from `composeResources`, as are the following ones.
      */
-    RESOURCE,
+    SPRITE,
+    FONT,
+    SOUND,
+    MUSIC,
+    ;
+
+    public val isResource: Boolean get() = this == SPRITE || this == FONT || this == SOUND || this == MUSIC
 }
 
 /**
@@ -60,10 +68,6 @@ public enum class NamedKind {
  */
 public enum class NameRole {
 
-    /**
-     * The type whose Property or custom Block the place uses.
-     */
-    IS_OWNER,
     IS_PARENT,
     IS_STARTING_VALUE,
     IS_CARRIED,
@@ -150,3 +154,8 @@ public fun renaming(kind: NamedKind, oldName: String, newName: String, isIt: (Na
  * can be exchanged.
  */
 public fun renaming(kind: NamedKind, renamed: Map<String, String>): NameTransform = NameTransform { use -> renamed[use.name]?.takeIf { use.kind == kind } ?: use.name }
+
+/**
+ * What names each file of [renamed] (each old path from `composeResources` with its new one) by its new path.
+ */
+public fun renamingResources(renamed: Map<String, String>): NameTransform = NameTransform { use -> renamed[use.name]?.takeIf { use.kind.isResource } ?: use.name }

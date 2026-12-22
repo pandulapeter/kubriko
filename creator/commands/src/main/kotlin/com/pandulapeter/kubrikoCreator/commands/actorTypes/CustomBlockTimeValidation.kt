@@ -21,10 +21,9 @@ import com.pandulapeter.kubrikoCreator.actors.takesTime
 import com.pandulapeter.kubrikoCreator.actors.waitProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.context.EventNotation
-import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.customBlockUsagesOf
+import com.pandulapeter.kubrikoCreator.context.kotlinUsagesOf
 
 /**
  * Why [block] can't be in [event], where its [scope] is its own, for what taking time decides: a Block that takes time
@@ -52,7 +51,7 @@ private fun BlockScope.whyNotTakingTime(name: String): Rejection? {
     val family = family ?: ActorTypeFamily(emptyList())
     val types = actorTypeNames.mapNotNull(family::definitionOf) + managerTypes
     taking.distinctBy { (_, event) -> event.name }.firstNotNullOfOrNull { (owner, event) ->
-        customBlockUsagesOf(RelationSubject.CustomBlock(owner, event.name.orEmpty()), types, family).firstOrNull { it.kind == RelationKind.NAMES_IN_KOTLIN }?.let { usage ->
+        kotlinUsagesOf(RelationSubject.CustomBlock(owner, event.name.orEmpty()), types, family).firstOrNull()?.let { usage ->
             val caller = ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: owner
             Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, event.name.orEmpty(), caller)
         }

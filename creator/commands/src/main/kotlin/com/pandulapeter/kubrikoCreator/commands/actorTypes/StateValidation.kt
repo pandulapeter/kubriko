@@ -12,7 +12,9 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameRole
+import com.pandulapeter.kubrikoCreator.actors.NameUse
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -30,16 +32,15 @@ internal fun validateCarriedHandedOn(block: BlockDefinition.SwitchState, scope: 
 }
 
 /**
- * Why [check] can't check the state of the other Actor here: there is none of its type, or that type has no such state.
+ * Why [use] can't check the state of the other Actor here, if it does: there is none of its type, or that type has no such
+ * state.
  */
-internal fun validateOtherStateCheck(check: ConditionDefinition.InState, scope: BlockScope): Rejection? {
-    val actorType = check.actorType ?: return null
-    val states = scope.family?.statesOf(actorType).orEmpty()
-    return when {
-        actorType !in scope.actorTypeNames -> null
-        else -> validateOtherStateOwner(actorType, scope) ?: check.state.takeIf { it.isNotEmpty() && it !in states }?.let {
-            SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, it, states, actorType, it)
-        }
+internal fun validateOtherStateCheck(use: NameUse, scope: BlockScope): Rejection? = when {
+    use.role != NameRole.CHECKS_STATE -> null
+    use.kind == NamedKind.TYPE -> if (use.name in scope.actorTypeNames) validateOtherStateOwner(use.name, scope) else null
+    else -> use.owner?.let { actorType ->
+        val states = scope.family?.statesOf(actorType).orEmpty()
+        if (actorType !in scope.actorTypeNames || use.name in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, use.name, states, actorType, use.name)
     }
 }
 

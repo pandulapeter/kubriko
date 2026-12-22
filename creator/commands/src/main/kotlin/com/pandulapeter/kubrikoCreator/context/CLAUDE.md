@@ -18,8 +18,11 @@ health checks, searches, and the evals' fixtures.
   (their starting values and those Scenes keep, which a deleted type's or file's stop naming), the Actors of every
   Scene, a Property's saved values, the screenplay's mentions and images, and Kotlin Blocks and Kotlin UI
   (`KotlinIdentifiers`, which knows no grammar, so a local variable of the same name is renamed too; leading import
-  lines are left alone). Each kind follows its own rename code, and `RenamingFollowsReferencesTest` holds them to what
-  `ProjectReferences` finds (every `RelationKind`), so a rename can't miss what a delete sees.
+  lines are left alone). `RenamingFollowsReferencesTest` holds them to what `ProjectReferences` finds (every
+  `RelationKind`), so a rename can't miss what a delete sees.
+- **Usages, deletes, and the missing-name check read one list of names** (`ProjectRelations.names`, from core's
+  traversal), so a new place that names something reaches them all: `RelationOfName.kt` says what each role means, and
+  whether deleting drops or empties it, and `KotlinUsages.kt` is the one place finding names in Kotlin Blocks and UI.
 - **Deletes clean up what refers to them** (`deleteWithUsages`), as one undo step that brings it all back byte for byte
   (`ReplaceTypes`, `ReplaceScenes`): a type's Actors leave every Scene, and the Blocks and Events that only mean
   something with it go (an if Block with its section, unless its condition is an or that still means something without

@@ -10,35 +10,6 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * The states of its own family [this] Block switches to or checks, in its own conditions and in those of the values it takes.
- */
-public val BlockDefinition.stateNames: List<String>
-    get() = buildList {
-        if (this@stateNames is BlockDefinition.SwitchState) add(state)
-        forEachStateCheck { if (it.actorType == null) add(it.state) }
-    }
-
-/**
- * The checks of the other Actor's state [this] Block makes, in its own conditions and in those of the values it takes.
- */
-public val BlockDefinition.otherStateChecks: List<ConditionDefinition.InState>
-    get() = buildList { forEachStateCheck { if (it.actorType != null) add(it) } }
-
-private fun BlockDefinition.forEachStateCheck(action: (ConditionDefinition.InState) -> Unit) {
-    withValues(
-        object : ValueTransform {
-            override fun condition(condition: ConditionDefinition) = condition.also { if (it is ConditionDefinition.InState) action(it) }
-        },
-    )
-}
-
-/**
- * Every state of its own family [this] type's Events are about or limited to, and its Blocks switch to or check.
- */
-public val BlockTypeDefinition.usedStateNames: List<String>
-    get() = events.flatMap { event -> listOfNotNull(event.trigger.state) + event.blocks.flatMap { it.stateNames } }.distinct()
-
-/**
  * [this] type with the state [oldName] of the family of [members] called [newName]: in one of [members], where it declares it
  * and what it carries, the Events about or limited to it, the Blocks switching to or checking it, and the Kotlin using its
  * generated members ([StateNaming.generatedNamesOf], and the functions of the Events limited to it), and in any type the

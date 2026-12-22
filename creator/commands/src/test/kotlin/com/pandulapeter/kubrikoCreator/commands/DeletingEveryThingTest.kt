@@ -15,13 +15,13 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.nameUses
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.timerNames
-import com.pandulapeter.kubrikoCreator.actors.usedStateNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
@@ -62,7 +62,7 @@ class DeletingEveryThingTest {
                 other.events.forEach { event ->
                     assertTrue(event.otherActorType != type.name, "${other.name} still collides with ${type.name}.")
                     event.blocks.forEach { block ->
-                        assertTrue(type.name !in block.actorTypeReferences, "${other.name} still has $block.")
+                        assertTrue(block.nameUses.none { it.kind == NamedKind.TYPE && it.name == type.name }, "${other.name} still has $block.")
                         assertTrue(block.propertyReference?.manager != type.name, "${other.name} still has $block.")
                         if (block is BlockDefinition.Log) assertTrue(PropertyPlaceholders.find(block.message).none { it.manager == type.name }, "${other.name} still has $block.")
                     }
@@ -84,7 +84,7 @@ class DeletingEveryThingTest {
         context.blockTypes!!.types.value.forEach { other ->
             other.events.forEach { event ->
                 assertTrue(event.otherActorType !in deleted, "${other.name} still collides with ${event.otherActorType}.")
-                event.blocks.forEach { block -> assertTrue(block.actorTypeReferences.none { it in deleted }, "${other.name} still has $block.") }
+                event.blocks.forEach { block -> assertTrue(block.nameUses.none { it.kind == NamedKind.TYPE && it.name in deleted }, "${other.name} still has $block.") }
             }
         }
     }
@@ -201,7 +201,7 @@ class DeletingEveryThingTest {
             context.blockTypes!!.actorTypes.value.filter { it.name in family.familyOf(family.rootOf(typeName)) }.forEach { type ->
                 assertTrue(state !in type.states, "${type.name} still declares the state $state.")
                 assertTrue(type.events.none { it.state == state }, "${type.name} still has an Event of the state $state.")
-                assertTrue(state !in type.usedStateNames, "${type.name} still names the state $state in a Block.")
+                assertTrue(type.events.flatMap { it.nameUses }.none { it.kind == NamedKind.STATE && it.name == state }, "${type.name} still names the state $state in a Block.")
             }
         }
     }

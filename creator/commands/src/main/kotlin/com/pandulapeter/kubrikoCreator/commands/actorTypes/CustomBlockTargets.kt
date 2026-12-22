@@ -35,10 +35,9 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
-import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.customBlockUsagesOf
+import com.pandulapeter.kubrikoCreator.context.kotlinUsagesOf
 import java.io.IOException
 
 /**
@@ -133,8 +132,8 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
     }?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
     if (current == null) return null
     val types = requireBlockTypes.types.value
-    return customBlockUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, ActorTypeFamily(requireBlockTypes.actorTypes.value))
-        .firstOrNull { it.kind == RelationKind.NAMES_IN_KOTLIN }
+    return kotlinUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, ActorTypeFamily(requireBlockTypes.actorTypes.value))
+        .firstOrNull()
         ?.let { usage -> Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner, target.name) }
 }
 

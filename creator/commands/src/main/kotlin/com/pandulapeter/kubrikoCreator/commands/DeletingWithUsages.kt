@@ -49,7 +49,7 @@ import java.io.File
  */
 internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, delete: Invocation<*>?): Applied {
     val references = projectReferences(subject)
-    val usages = if (isStillInherited(subject)) emptyList() else references.usagesOf(subject)
+    val usages = if (isStillInherited(subject)) emptyList() else references.usagesOfDeleting(subject)
     val mentioning = usages.filter { it.effect == UsageEffect.MENTION_TO_TEXT }.mapNotNull { (it.place as? UsagePlace.Markdown)?.path }.distinct()
     val showing = usages.filter { it.effect == UsageEffect.IMAGE_COPIED }.mapNotNull { (it.place as? UsagePlace.Markdown)?.path }.distinct()
     val shownImage = references.mentionedPath?.takeIf { showing.isNotEmpty() }?.let { path ->

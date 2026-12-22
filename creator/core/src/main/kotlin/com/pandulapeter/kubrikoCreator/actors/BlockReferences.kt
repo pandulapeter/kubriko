@@ -20,20 +20,6 @@ public val BlockDefinition.propertyReference: PropertyReference?
     }
 
 /**
- * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
- * Event to, or runs a section for, those its condition (and every condition it combines) counts, measures the distance
- * to, looks for or past, or checks the state of, those whose time in their state it reads or whose Actors it senses,
- * those whose nearest Actor is a place it takes, and those any of its values names, as an argument of a custom Block too.
- */
-public val BlockDefinition.actorTypeReferences: List<String>
-    get() = when (this) {
-        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.stateCheckedActorTypes + condition.seenActorTypes + condition.sightBlockingActorTypes + values.actorTypes.mapNotNull { it.fixedName }
-        is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null }) + values.actorTypes.mapNotNull { it.fixedName }
-        is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
-        else -> values.actorTypes.mapNotNull { it.fixedName }
-    } + timedActorTypes + sensedActorTypes + placeActorTypes
-
-/**
  * [this] value sensing the Actors of [newName] instead, if it senses those of [oldName].
  */
 public fun NumberValue.withSensedTypeRenamed(oldName: String, newName: String): NumberValue = when {
@@ -45,36 +31,10 @@ public fun NumberValue.withSensedTypeRenamed(oldName: String, newName: String): 
 }
 
 /**
- * Every Actor type the other Actor has to be of for [this] Block to read its time in its state ([NumberValue.TimeInState]),
- * in its own values and in those of its condition, of those chosen.
- */
-public val BlockDefinition.timedActorTypes: List<String>
-    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType?.ifEmpty { null } }
-
-/**
- * Every Actor type whose Actors [this] Block senses ([NumberValue.Sensing]), in its own values and in those of its
- * condition, of those chosen.
- */
-public val BlockDefinition.sensedActorTypes: List<String>
-    get() = numberValues.sensedActorTypes
-
-/**
- * Every Actor type whose Actors [this] list of values senses, of those chosen.
- */
-internal val List<NumberValue>.sensedActorTypes: List<String>
-    get() = mapNotNull { (it as? NumberValue.Sensing)?.sensedType?.ifEmpty { null } }
-
-/**
  * Every place [this] Block takes, in the order its fields are declared.
  */
 public val BlockDefinition.placeValues: List<PlaceValue>
     get() = values.places
-
-/**
- * Every Actor type whose nearest Actor is a place [this] Block takes ([PlaceValue.Nearest]), of those chosen.
- */
-public val BlockDefinition.placeActorTypes: List<String>
-    get() = placeValues.mapNotNull { (it as? PlaceValue.Nearest)?.actorType?.ifEmpty { null } }
 
 /**
  * The Timer [this] Block starts or stops, if it is one of those.

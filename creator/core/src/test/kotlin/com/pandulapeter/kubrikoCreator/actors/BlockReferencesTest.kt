@@ -18,7 +18,7 @@ class BlockReferencesTest {
     @Test
     fun aWithActorsSectionNamesAndRenamesTheActorTypeItsNameReadsAResultFor() {
         val section = BlockDefinition.WithActors("Orc", WhichActors.NAMED, TextValue.Result("game.nameOf", arguments = naming("Goblin")))
-        assertEquals(listOf("Orc", "Goblin"), section.actorTypeReferences)
+        assertEquals(listOf("Orc", "Goblin"), section.nameUses.filter { it.kind == NamedKind.TYPE }.map { it.name })
         assertEquals(
             BlockDefinition.WithActors("Orc", WhichActors.NAMED, TextValue.Result("game.nameOf", arguments = naming("Troll"))),
             section.withNames(renaming(NamedKind.TYPE, "Goblin", "Troll")),
@@ -28,6 +28,6 @@ class BlockReferencesTest {
     @Test
     fun anIfBlockNamesTheActorTypeItsConditionGivesACustomBlock() {
         val check = BlockDefinition.If(ConditionDefinition.Result("game.isAround", arguments = naming("Goblin")))
-        assertEquals(listOf("Goblin"), check.actorTypeReferences)
+        assertEquals(listOf("Goblin"), check.nameUses.filter { it.kind == NamedKind.TYPE }.map { it.name })
     }
 }
