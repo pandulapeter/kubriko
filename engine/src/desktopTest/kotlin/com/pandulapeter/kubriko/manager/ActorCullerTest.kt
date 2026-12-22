@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 /**
  * The draw order the layers read from [ActorCuller]: the documented painter's order of `layerIndex`, `drawingOrder`
@@ -31,8 +32,8 @@ class ActorCullerTest {
     private val culler = ActorCuller(
         viewportManager = kubriko.viewportManager,
         metadataManager = kubriko.metadataManager,
-        farAwayActorSleepMargin = null,
         shouldUpdateActorsWhileNotRunning = false,
+        farAwayActorSleepMargin = null,
         invisibleActorMinimumRefreshTimeInMillis = 0,
         shouldComposeLayers = true,
         dynamicActors = PublishedActors<Dynamic>(),
@@ -121,5 +122,33 @@ class ActorCullerTest {
 
         assertEquals(listOf<Overlay>(bottom, top), culler.sortedOverlayActorsByLayer[0])
         assertEquals(listOf<Overlay>(otherLayer), culler.sortedOverlayActorsByLayer[1])
+    }
+
+    @Test
+    fun overlayChangesAreReflectedOnTheNextTick() {
+        val first = TestOverlay(overlayDrawingOrder = 1f)
+        val second = TestOverlay(overlayDrawingOrder = 2f)
+        overlayActors.publish(listOf<Overlay>(first, second))
+        cull()
+
+        first.overlayDrawingOrder = 3f
+        cull()
+        assertEquals(listOf<Overlay>(first, second), culler.sortedOverlayActorsByLayer[0])
+
+        second.layerIndex = 4
+        cull()
+        assertEquals(listOf<Overlay>(first), culler.sortedOverlayActorsByLayer[0])
+        assertEquals(listOf<Overlay>(second), culler.sortedOverlayActorsByLayer[4])
+    }
+
+    @Test
+    fun overlaysAreOnlySortedAgainOnceSomethingChanged() {
+        overlayActors.publish(listOf<Overlay>(TestOverlay(), TestOverlay(layerIndex = 1)))
+        cull()
+        val published = culler.sortedOverlayActorsByLayer
+
+        cull()
+
+        assertSame(published, culler.sortedOverlayActorsByLayer)
     }
 }

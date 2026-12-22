@@ -47,8 +47,8 @@ internal class TestVisible(
  * An [Overlay] that draws nothing.
  */
 internal class TestOverlay(
-    override val overlayDrawingOrder: Float = 0f,
-    override val layerIndex: Int? = 0,
+    override var overlayDrawingOrder: Float = 0f,
+    override var layerIndex: Int? = 0,
 ) : Overlay {
     override fun DrawScope.drawToViewport() = Unit
 }

@@ -42,9 +42,7 @@ internal class ActorCuller(
         // transitivity contract that TimSort enforces and triggers an IllegalArgumentException.
         (b.drawingOrder + 0f).compareTo(a.drawingOrder + 0f)
     }
-    private val overlayDrawingOrderComparator = Comparator<Overlay> { a, b ->
-        (b.overlayDrawingOrder + 0f).compareTo(a.overlayDrawingOrder + 0f)
-    }
+    private val overlayLayers = OverlayLayers()
 
     /**
      * This and [sortedOverlayActorsByLayer] are the draw caches, grouped by layer and sorted by drawing order: rebuilt
@@ -52,8 +50,7 @@ internal class ActorCuller(
      */
     var sortedVisibleActorsByLayer: Map<Int?, List<Visible>> = emptyMap()
         private set
-    var sortedOverlayActorsByLayer: Map<Int?, List<Overlay>> = emptyMap()
-        private set
+    val sortedOverlayActorsByLayer get() = overlayLayers.sortedByLayer
 
     /**
      * This and [dynamicScratch] are reusable cull buffers. Only ever touched on the tick thread inside `onUpdate` and
@@ -188,9 +185,6 @@ internal class ActorCuller(
         bottomBound: Float,
     ) = left.raw <= rightBound && top.raw <= bottomBound && right.raw >= leftBound && bottom.raw >= topBound
 
-    /** Long-encoded layerIndex snapshot value; Long.MIN_VALUE marks null (no Int maps to it). */
-    private fun Int?.encodeLayerIndex() = this?.toLong() ?: Long.MIN_VALUE
-
     private fun updateActiveDynamicActors(viewportCenter: SceneOffset, scaleFactor: Scale) {
         val actors = dynamicActors.value
         lastDynamicActors = actors
@@ -260,25 +254,8 @@ internal class ActorCuller(
         val cameraPosition = viewportManager.cameraPosition.value
         val scaleFactor = viewportManager.currentScaleFactor()
 
-        // Rebuild overlay draw cache only when the overlay list reference changes; a headless
-        // instance never draws, so it has no cache to keep current.
-        val currentOverlays = overlayActors.value
-        if (shouldComposeLayers && currentOverlays !== lastOverlayActors) {
-            lastOverlayActors = currentOverlays
-            sortedOverlayActorsByLayer = if (currentOverlays.isEmpty()) {
-                emptyMap()
-            } else {
-                val grouped = HashMap<Int?, ArrayList<Overlay>>()
-                for (overlay in currentOverlays) {
-                    grouped.getOrPut(overlay.layerIndex) { ArrayList() }.add(overlay)
-                }
-                // Sort each layer's list in place; mapValues would only allocate a second identical map.
-                for (list in grouped.values) {
-                    list.sortWith(overlayDrawingOrderComparator)
-                }
-                grouped
-            }
-        }
+        // A headless instance never draws, so it has no overlays to keep sorted.
+        if (shouldComposeLayers) overlayLayers.refresh(overlayActors.value)
 
         // Rebuild visible actor draw cache when actors, viewport dimensions, or the throttle interval elapses
         val totalTime = metadataManager.totalRuntimeInMilliseconds

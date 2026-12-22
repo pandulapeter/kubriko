@@ -67,7 +67,7 @@ The per-trait lists these caches are built from (`dynamicActors`, `visibleActors
 
 Three caches, owned by `ActorCuller`, rebuilt only on change (reference equality `!==`):
 - `sortedVisibleActorsByLayer` — rebuilt on `visibleActors` change, viewport size change, or `invisibleActorMinimumRefreshTimeInMillis` elapsed (default `100` ms; `0` reverts to every frame)
-- `sortedOverlayActorsByLayer` — rebuilt only on `overlayActors` change
+- `sortedOverlayActorsByLayer` (`OverlayLayers`) — rebuilt on `overlayActors` change, or when an overlay's `overlayDrawingOrder` or `layerIndex` did, checked every tick
 - `activeDynamicActors` — uses larger edge buffer (one viewport half-dimension) to avoid sleep-on-enter jitter
 
 ### Culling allocation model
