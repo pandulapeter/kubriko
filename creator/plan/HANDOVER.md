@@ -47,17 +47,10 @@ generated code is run by a test, the Village fixture they were to be proven on w
 findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
 done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **Generated code that runs:** the playable fixture (`:creator:fixture-playable`, written by `PlayableProject`), its
-   harness (`scene-runtime`'s tests, the `played` package, whose `CLAUDE.md` says how a subject adds its types and
-   tests), the first four subjects (States and rules, Things that take time, Watching and cadence, and Moving, sensing, and
-   interacting), and the played tests of frame time and of
-   loading Scenes are done. Left are the other subjects of
-   `01-proof-and-foundations.md`, one test file each, in its order, then the rule from then on. Expect them to find
-   bugs: each is fixed in its own commit with the test that found it, before the next subject. Never play
-   `EveryBlockTypes`: it spawns without end and runs the JVM out of memory. For the next subjects:
-   - The fixture has Scenes (`ScenesTypes.scenes`, written to `files/scenes/`), and played tests go to one with
-     `goToScene`/`awaitScene`, which wait on the generated `GeneratedScenes.shownScene`; a Scene that appears while
-     the game runs goes into the `kubrikoCreator.appearingResources` classpath folder.
+1. **Generated code that runs:** every subject is played (`:creator:fixture-playable`, and `scene-runtime`'s tests in the
+   `played` package, whose `CLAUDE.md` says how a subject adds its types and tests) and the rule from then on is written
+   down. Left is the review of its commits, then deleting the item. Never play `EveryBlockTypes`: it spawns without end
+   and runs the JVM out of memory.
 2. **The Village, played,** then **the benchmark** (At scale).
 3. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved

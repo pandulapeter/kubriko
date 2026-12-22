@@ -82,6 +82,8 @@ Besides its tests passing, a change:
   `CommandTesting.kt`.
 - Has its unhappy paths designed: what happens when it throws, when it is cancelled, when it is called again while the
   first call runs, when a file has Windows line breaks, and when its file changes outside Creator.
+- Plays what it generates: a Block, condition, value, or Event whose code does something over frames lands with a test
+  that runs it (`scene-runtime/src/test/.../sceneRuntime/played`), as it lands with its golden text.
 - Does no blocking I/O on the main thread, and lets no long-lived loop (a watcher, a server, a reader of a process's
   output) die on one exception.
 - Tests against literals or the real implementation, never a copy of the code under test; a test that needs a network, a
