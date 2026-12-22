@@ -307,7 +307,7 @@ class TurnUndoTest {
         write(EventDefinition(EventType.EDGE_TOUCHED), event)
         assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
         write(event, event.copy(type = EventType.EDGE_TOUCHED))
-        assertEquals(1, executor.turns.newMistakes("conversation", revision).size)
+        assertEquals(1, executor.turns.newMistakes("conversation", revision).count { it.startsWith(".kubriko/") })
     }
 
     @Test
@@ -320,7 +320,9 @@ class TurnUndoTest {
         executor.turns.begin("conversation", revision)
         write("Ball")
         write("Bat", event)
-        assertContains(executor.turns.newMistakes("conversation", revision).single(), ".kubriko/actors/Bat.json")
+        val mistakes = executor.turns.newMistakes("conversation", revision)
+        assertContains(mistakes.single { it.startsWith(".kubriko/") }, ".kubriko/actors/Bat.json")
+        assertContains(mistakes.last(), "rename and delete tools")
     }
 
     @Test

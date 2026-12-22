@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.ReadCommand
+import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,5 +23,5 @@ public object CheckProject : ReadCommand<NoInput> {
     override val description: String = "Reads the files in .kubriko/ and the Scenes again and lists every mistake in them, by file and place. Use it after editing them."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
-    override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome = CommandOutcome.Success(JsonPrimitive(context.projectMistakes().joinToString("\n").ifEmpty { "No mistakes." }))
+    override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome = CommandOutcome.Success(JsonPrimitive(context.projectMistakes().asLines().joinToString("\n").ifEmpty { "No mistakes." }))
 }

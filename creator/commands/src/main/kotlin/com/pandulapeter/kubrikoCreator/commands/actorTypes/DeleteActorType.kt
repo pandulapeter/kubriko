@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
@@ -33,7 +32,6 @@ import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.context.receivableEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -42,7 +40,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override val name: String = "delete_actor_type"
-    override val description: String = "Deletes a block-built Actor type, copying what its children inherit into them. " + Descriptions.DELETE_CLEANUP
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Type(input.actorType)
@@ -82,7 +79,6 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("The name of the Actor type to delete.")
         @SerialName("actorType") val actorType: String,
         @Transient val keepsUsages: Boolean = false,
     )

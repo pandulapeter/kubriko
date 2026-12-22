@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -36,7 +35,6 @@ import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -48,9 +46,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object EditProperty : WriteCommand<EditProperty.Input> {
     override val name: String = "edit_property"
-    override val description: String = "Renames a Property of a block-built Actor type or Manager type, or changes its initial value. Renaming also updates the Blocks " +
-        "and texts that use it (in every type that does) and the values Actors keep in Scenes. " +
-        "A Property an Actor type inherits is renamed in the type it comes from; its new initial value is this type's own, until remove_property brings the parent's back. Its kind (number, text, or toggle) can't change: remove it and add a new one instead."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -170,11 +165,8 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
      */
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The current name of the Property.")
         @SerialName("property") val property: String,
-        @Description("The Property as it should be: the same kind, with a new name or initial value.")
         @SerialName("newProperty") val newProperty: PropertyDefinition,
         @Transient val isTyped: Boolean = true,
     )

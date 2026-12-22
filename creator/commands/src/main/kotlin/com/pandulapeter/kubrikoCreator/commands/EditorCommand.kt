@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import kotlinx.serialization.KSerializer
 
 /**
- * One operation of the editor: a [ReadCommand], a [WriteCommand], or an [ActionCommand]. Every command is registered in [CommandRegistry], which the user interface, undo and
+ * One operation of the editor: a [ReadCommand], a [WriteCommand], a [RoutingCommand] to one, or an [ActionCommand]. Every command is registered in [CommandRegistry], which the user interface, undo and
  * redo, and the AI tool list all go through.
  *
  * @param I The command's input, a serializable class. A tool's properties carry a [Description] each, which its input
@@ -39,3 +39,8 @@ public sealed interface EditorCommand<I> {
      */
     public fun target(context: CommandContext, input: I): CommandTarget? = null
 }
+
+/**
+ * Whether running it changes the project, itself or through the command it leads to.
+ */
+internal val EditorCommand<*>.changesProject: Boolean get() = this is WriteCommand || this is RoutingCommand

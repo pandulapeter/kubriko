@@ -10,9 +10,14 @@
 # commands
 
 Every change Creator's UI makes to a project is a command, dispatched rather than made by calling controllers. Agents
-edit the project's files instead, so a command is an AI tool only when files can't do what it does: exactly the commands
-with a `description` are tools, generated from `CommandRegistry.editor`.
+edit the project's files instead, and exactly the commands with a `description` are tools, generated from
+`CommandRegistry.editor`.
 
+- **What is a tool:** what runs or reads the game, what needs Creator's knowledge (the checks, the Kubriko API, usages),
+  what talks to the user, what changes files that aren't text (sprites), and a change that follows names across files,
+  one tool per verb for every kind (`names/CLAUDE.md`). Everything else is the files, described where they are defined
+  (`@Description`). A new tool is filed under one of these in `CommandRegistryTest`, and takes its share of
+  `TokenBudgetTest`'s budget.
 - **Enforced by `CommandRegistryTest`:** every `EditorCommand` is registered, tool names are snake_case, every part of
   every tool's schema is described, and nothing outside `commands/` opts in to `@EditorMutation`, the marker on every
   controller and store function that changes the project.
@@ -27,6 +32,8 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   files without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history,
   or, when it names its `rewrittenPaths`, drops only the steps touching what those files hold, matched by type, Scene,
   page, or file without Event, Block, or Actor (`HistoryPruning.kt`), and the steps touching what a dropped one touches.
+- A `RoutingCommand` (`rename`, `delete`) leads to the command of its input's kind, routed under the change lock, and
+  everything after sees only that one.
 - An `ActionCommand` (build, play) runs outside the change lock (one that starts nothing and touches no file, such as
   `ask_user`, says `leavesEverythingAsItWas`, so its tool is marked read-only and an agent's read-only mode lets it
   run); a `ReadCommand` runs under it, so an AI never reads a change half made (one that reads only Creator's own

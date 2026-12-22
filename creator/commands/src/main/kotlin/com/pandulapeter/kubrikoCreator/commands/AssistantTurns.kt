@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.screenplay.newStyleMistakes
 import com.pandulapeter.kubrikoCreator.context.ProjectMistake
+import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
@@ -119,7 +120,7 @@ public class AssistantTurns internal constructor(
         val turn = turns[conversationId to revision] ?: return emptyList()
         val look = lookChecked()
         val mistakes = look.checkpoint.releasedOnFailure {
-            turn.newFileMistakes(look.mistakes).map { it.toString() } + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
+            turn.newFileMistakes(look.mistakes).asLines() + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
         }
         turn.lastLook?.let(context.checkpoints::release)
         // Mistakes found are sent back, and the agent's own edits that follow raise neither number `end` compares.

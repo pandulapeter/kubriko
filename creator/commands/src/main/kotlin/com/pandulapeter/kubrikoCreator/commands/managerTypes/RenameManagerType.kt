@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -33,7 +32,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
     override val name: String = "rename_manager_type"
-    override val description: String = "Renames a block-built Manager type, its generated Kotlin class, and every Block, log message, and text of every type that uses its Properties, the values Scenes give it, and the screenplay's mentions of it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.managerType(input.newName) != null) input.newName else input.managerType)
@@ -50,9 +48,7 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The current name of the Manager type.")
         @SerialName("managerType") val managerType: String,
-        @Description("The new name: an uppercase letter, then letters and numbers.")
         @SerialName("newName") val newName: String,
     )
 }

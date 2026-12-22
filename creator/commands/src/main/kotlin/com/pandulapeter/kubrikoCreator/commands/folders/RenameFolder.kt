@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,8 +27,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object RenameFolder : WriteCommand<RenameFolder.Input> {
     override val name: String = "rename_folder"
-    override val description: String = "Renames a folder of Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, or music, keeping everything in it where it is in it. A Scene's " +
-        "or audio file's name is its path, so it changes too, and what uses it follows (but hand-written Kotlin), as do the screenplay's mentions of everything in it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
@@ -52,11 +49,8 @@ public object RenameFolder : WriteCommand<RenameFolder.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("What the folder holds.")
         @SerialName("group") val group: FolderGroup,
-        @Description("The folder's path: folder names separated by slashes, like enemies/flying (for audio, from composeResources/files).")
         @SerialName("path") val path: String,
-        @Description("Its new name (only the last part of the path changes).")
         @SerialName("newName") val newName: String,
         @Transient val movesOnly: Boolean = false,
     ) {

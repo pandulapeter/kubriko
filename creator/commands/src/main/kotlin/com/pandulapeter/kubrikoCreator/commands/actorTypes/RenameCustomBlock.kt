@@ -15,12 +15,10 @@ import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDeclarationRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
     override val name: String = "rename_custom_block"
-    override val description: String = "Renames a custom Block of a block-built Actor type or Manager type, with every callBlock Block calling it and the Kotlin calling its function. " +
-        "In an Actor type's family it is renamed in every type declaring or replacing it, and may not take the name of any custom Block of the family."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -50,11 +46,8 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The custom Block's current name.")
         @SerialName("oldName") val oldName: String,
-        @Description("Its new name, like explode: a lowercase letter, then letters and digits.")
         @SerialName("newName") val newName: String,
     )
 }

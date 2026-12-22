@@ -179,10 +179,20 @@ public class CommandExecutor(
      * change is made whole even if the caller is cancelled meanwhile, since a half-made one would have no undo step;
      * the caller checks for its cancellation once this returns.
      */
-    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
+    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = execute(origin, isByAi) { Route.To(invocation) }
+
+    /**
+     * Applies what [route] leads to, asked for once the change lock is held.
+     */
+    private suspend fun execute(origin: AiStepOrigin?, isByAi: Boolean, route: () -> Route): AppliedChange {
         context.blockTypes?.awaitLoaded()
         val writer = origin?.conversationId ?: if (isByAi) OwnWrites.OUTSIDE_CLIENT else OwnWrites.USER
-        return changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyChange(invocation, origin, isByAi) } } } }
+        return changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyRoute(route(), origin, isByAi) } } } }
+    }
+
+    private suspend fun applyRoute(route: Route, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = when (route) {
+        is Route.To -> route.invocation.takeIf { isByAi }?.validateCall(context)?.let { AppliedChange(CommandOutcome.Rejected(it)) } ?: applyChange(route.invocation, origin, isByAi)
+        is Route.Refused -> AppliedChange(CommandOutcome.Rejected(context.rejectChanges() ?: route.rejection))
     }
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
@@ -340,7 +350,7 @@ public class CommandExecutor(
     }
 
     private suspend fun <I> call(name: String, command: EditorCommand<I>, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
-        if (command !is WriteCommand) return callCounted(name, command, arguments, origin, clientName)
+        if (!command.changesProject) return callCounted(name, command, arguments, origin, clientName)
         closedRejection()?.let { return CommandOutcome.Rejected(it) }
         return inFlight.counting { callCounted(name, command, arguments, origin, clientName) }
     }
@@ -354,19 +364,21 @@ public class CommandExecutor(
         } catch (exception: IllegalArgumentException) {
             return rejectInput(name, command, arguments, exception, origin, clientName)
         }
-        val step = AiStep(id = nextAiStepId++, toolName = name, target = command.target(context, input), isRunning = true, changesProject = command is WriteCommand, origin = origin, clientName = clientName)
+        val step = AiStep(id = nextAiStepId++, toolName = name, target = command.target(context, input), isRunning = true, changesProject = command.changesProject, origin = origin, clientName = clientName)
         publish(step)
         var rejection: Rejection? = null
         var appliedTarget: CommandTarget? = null
         var isMade = false
         try {
+            suspend fun changed(change: suspend () -> AppliedChange) = change().also {
+                appliedTarget = it.target
+                isMade = it.outcome is CommandOutcome.Success
+                currentCoroutineContext().ensureActive()
+            }.outcome
             suspend fun run() = when (command) {
                 is ReadCommand -> if (command.readsProject) changes.withLock { command.read(context, input) } else command.read(context, input)
-                is WriteCommand -> command.validateCall(context, input)?.let { CommandOutcome.Rejected(it) } ?: execute(Invocation(command, input), origin, isByAi = true).also {
-                    appliedTarget = it.target
-                    isMade = it.outcome is CommandOutcome.Success
-                    currentCoroutineContext().ensureActive()
-                }.outcome
+                is WriteCommand -> changed { execute(Invocation(command, input), origin, isByAi = true) }
+                is RoutingCommand -> changed { execute(origin, isByAi = true) { command.route(context, input) } }
                 is ActionCommand -> if (command.runsProjectCode && !runApprovals.approve(origin)) CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)) else command.run(context, input, origin)
             }
             var outcome = run()

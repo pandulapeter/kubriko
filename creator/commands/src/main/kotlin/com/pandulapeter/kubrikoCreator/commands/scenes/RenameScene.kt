@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -25,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -35,8 +33,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameScene : WriteCommand<RenameScene.Input> {
     override val name: String = "rename_scene"
-    override val description: String = "Renames a Scene, or moves it into another folder: a Scene's name is its path, like levels/1-1. Every goToScene Block " +
-        "and mention in the screenplay follows; hand-written Kotlin that names the Scene doesn't, and the console says where it is."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.newName)
@@ -66,9 +62,7 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description("Its new name, which is also where it goes: folder names and a name separated by slashes, like levels/forest/1-1.")
         @SerialName("newName") val newName: String,
     )
 }

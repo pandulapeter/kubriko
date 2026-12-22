@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.usagesDetails
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -37,8 +36,6 @@ import kotlinx.serialization.json.jsonPrimitive
 @OptIn(EditorMutation::class)
 public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
     override val name: String = "delete_folder"
-    override val description: String = "Deletes a folder of Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, or music with everything in it, its folders too, each thing as its own " +
-        "delete tool would, cleaning up what refers to it, all as one step. The result lists what it deletes and changes."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Folder(input.group, input.path)
@@ -97,9 +94,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("What the folder holds.")
         @SerialName("group") val group: FolderGroup,
-        @Description("The folder's path: folder names separated by slashes, like enemies/flying (for audio, from composeResources/files).")
         @SerialName("path") val path: String,
         @Transient val keepsContents: Boolean = false,
     )

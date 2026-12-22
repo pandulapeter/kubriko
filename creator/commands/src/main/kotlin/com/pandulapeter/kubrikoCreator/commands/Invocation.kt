@@ -41,6 +41,8 @@ public data class Invocation<I>(
 
     internal fun validate(context: CommandContext) = if (isRestoring) command.validateRestoring(context, input) else command.validate(context, input)
 
+    internal suspend fun validateCall(context: CommandContext) = command.validateCall(context, input)
+
     internal suspend fun apply(context: CommandContext) = command.apply(context, input)
 
     /**

@@ -47,11 +47,12 @@ class CheckProjectTest {
             ActorTypeDefinition(name = "Ball", folder = "toys", width = -1f, events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks))),
             ActorTypeDefinition(name = "Bat", parent = "Missing"),
         ).lines()
-        assertEquals(4, lines.size, lines.joinToString("\n"))
+        assertEquals(5, lines.size, lines.joinToString("\n"))
         assertContains(lines[0], ".kubriko/actors/toys/Ball.json: ")
         assertContains(lines[1], ".kubriko/actors/toys/Ball.json events[0].blocks[0]: ")
         assertContains(lines[1], "scoer")
         assertContains(lines[2], ".kubriko/actors/toys/Ball.json events[0].blocks[2]: ")
         assertContains(lines[3], ".kubriko/actors/Bat.json parent: ")
+        assertContains(lines[4], "rename and delete tools")
     }
 }

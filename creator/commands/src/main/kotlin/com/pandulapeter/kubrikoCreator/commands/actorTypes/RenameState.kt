@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
@@ -24,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -32,7 +30,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameState : WriteCommand<RenameState.Input> {
     override val name: String = "rename_state"
-    override val description: String = "Renames a state of an Actor type everywhere in its family, Kotlin Blocks included, and in the checks of it on the other Actor in every type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -71,11 +68,8 @@ public object RenameState : WriteCommand<RenameState.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The state's current name.")
         @SerialName("oldName") val oldName: String,
-        @Description("The new name, like fleeing, unused in the family.")
         @SerialName("newName") val newName: String,
     )
 }

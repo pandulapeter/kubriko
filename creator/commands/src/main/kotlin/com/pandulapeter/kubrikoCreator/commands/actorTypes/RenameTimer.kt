@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
@@ -24,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -32,8 +30,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameTimer : WriteCommand<RenameTimer.Input> {
     override val name: String = "rename_timer"
-    override val description: String = "Renames a Timer of a block-built Actor type or Manager type in every timerFinished Event and Timer Block that names it. " +
-        "An Actor type shares its Timers with its whole family (its ancestors and their descendants), so they are renamed in all of them."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -53,11 +49,8 @@ public object RenameTimer : WriteCommand<RenameTimer.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The Timer's current name.")
         @SerialName("oldName") val oldName: String,
-        @Description("The Timer's new name, like spawnEnemy: a letter, then letters and digits, starting lowercase. No other Timer of the type (or its family) may have it.")
         @SerialName("newName") val newName: String,
     )
 }

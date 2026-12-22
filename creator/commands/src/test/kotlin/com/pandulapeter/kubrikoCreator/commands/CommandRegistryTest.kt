@@ -75,6 +75,21 @@ class CommandRegistryTest {
         registry.commands.forEach { assertEquals(it, registry[it.name]) }
     }
 
+    /**
+     * A tool is only for what an agent can't do by editing the project's files, so a new one says here which of these it is.
+     */
+    @Test
+    fun everyToolDoesWhatFilesCannot() {
+        val reasons = mapOf(
+            "runs or reads the game" to setOf("build", "list_play_targets", "start_game", "press_keys", "wait", "take_screenshot", "stop_game", "read_console"),
+            "needs what Kubriko Creator knows" to setOf("check_project", "find_usages", "get_kubriko_api"),
+            "talks to the user, or to the next conversation" to setOf("ask_user", "set_plan", "remember_for_next_time"),
+            "works on files that aren't text" to setOf("read_sprite", "create_sprite", "draw_pixels", "set_sprite_sheet", "add_page_image"),
+            "follows names across files" to setOf("rename", "delete"),
+        )
+        assertEquals(registry.tools.map { it.name }.sorted(), reasons.values.flatten().sorted())
+    }
+
     @Test
     fun toolsNameOnlyToolsThereAre() {
         val offered = registry.tools.map { it.name }.toSet()
@@ -90,7 +105,7 @@ class CommandRegistryTest {
         val alwaysLoaded = CommandRegistry.editor.tools.filter { it.isAlwaysLoaded }.map { it.name }
         assertEquals(CommandRegistry.editor.alwaysLoaded.map { it.name }.toSet(), alwaysLoaded.toSet())
         assertTrue("check_project" in alwaysLoaded && "press_keys" in alwaysLoaded)
-        assertFalse("delete_actor_type" in alwaysLoaded)
+        assertFalse("delete" in alwaysLoaded)
         assertFailsWith<IllegalArgumentException> { CommandRegistry(commands = emptyList(), alwaysLoaded = setOf(CheckProject)) }
     }
 

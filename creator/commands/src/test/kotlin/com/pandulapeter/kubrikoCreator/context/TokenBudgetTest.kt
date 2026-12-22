@@ -22,7 +22,7 @@ class TokenBudgetTest {
 
     @Test
     fun theToolListStaysUnderItsBudget() {
-        assertUnder(TOOL_LIST_BUDGET, "The tool list", CommandRegistry.editor.tools.joinToString("") { it.name + it.description + it.inputSchema })
+        assertUnder(TOOL_LIST_BUDGET - PLANNED_TOOLS.values.sum(), "The tool list", CommandRegistry.editor.tools.joinToString("") { it.name + it.description + it.inputSchema })
     }
 
     @Test
@@ -73,7 +73,17 @@ class TokenBudgetTest {
         /**
          * Agents work on the project's files, so a tool is only for what those can't do.
          */
-        const val TOOL_LIST_BUDGET = 6_000
+        const val TOOL_LIST_BUDGET = 4_850
+
+        /**
+         * What the tools still planned (`plan/`) may take of it. One that lands leaves this list, and one that needs more than
+         * its share is planned again first.
+         */
+        val PLANNED_TOOLS = mapOf(
+            "running a rehearsal and reading its results" to 350,
+            "the debugger's game tools" to 500,
+            "playing from an entry point" to 100,
+        )
         const val ALWAYS_LOADED_BUDGET = 1_250
         const val DIGEST_BUDGET = 300
 

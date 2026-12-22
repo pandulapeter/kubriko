@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -37,8 +36,6 @@ import java.io.File
 @OptIn(EditorMutation::class)
 public object RenameResource : WriteCommand<RenameResource.Input> {
     override val name: String = "rename_resource"
-    override val description: String = "Renames a sprite, font, sound, or music file (moving audio between folders of files too). What uses it follows, " +
-        "but hand-written Kotlin."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -112,9 +109,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("Its path from composeResources, like drawable/ball.png.")
         @SerialName("path") val path: String,
-        @Description("Its new path, with the same extension.")
         @SerialName("newPath") val newPath: String,
         @Transient val movesOnly: Boolean = false,
     )

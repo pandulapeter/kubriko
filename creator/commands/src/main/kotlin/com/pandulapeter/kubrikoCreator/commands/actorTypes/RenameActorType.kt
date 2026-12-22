@@ -21,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -29,7 +28,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameActorType : WriteCommand<RenameActorType.Input> {
     override val name: String = "rename_actor_type"
-    override val description: String = "Renames a block-built Actor type, its generated Kotlin class, and every reference to it in collision Events, Scenes, and the screenplay's mentions."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.actorType(input.newName) != null) input.newName else input.actorType)
@@ -46,9 +44,7 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The current name of the Actor type.")
         @SerialName("actorType") val actorType: String,
-        @Description("The new name: an uppercase letter, then letters and numbers.")
         @SerialName("newName") val newName: String,
     )
 }

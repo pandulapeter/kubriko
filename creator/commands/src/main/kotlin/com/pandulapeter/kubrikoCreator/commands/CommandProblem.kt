@@ -189,6 +189,8 @@ public enum class CommandProblem(override val english: String) : DomainText {
     LOCAL_IS_PROPERTY("%1\$s already has a Property called %2\$s (or one of its family has), which the local value would hide. Name it differently."),
     PROPERTY_IS_LOCAL("An Event of %1\$s (or of its family) has a local value called %2\$s, which would hide the Property. Name the Property differently."),
     LOCAL_STILL_CHECKED("An if Block or Kotlin of the Event still uses the local value %1\$s. Change it first."),
+    NAMED_WITHOUT_TYPE("Say which type has %1\$s: give the type's name as of."),
+    NAMED_WITHOUT_GROUP("Say what the folder %1\$s holds: give its group."),
     CHOICE_UNKNOWN("The parameter %1\$s of %2\$s takes one of these as a fixed text: %3\$s."),
     ACTOR_NOT_HERE("The parameter %1\$s of %2\$s takes an Actor of the class %3\$s, which the one it would get here isn't. There is another Actor only in a collision Event, one receiving a custom Event that tells who sent it, a withActors section, or an Event of a state carrying one."),
     PROPERTY_CALLED("%1\$s is a Kotlin property, which Blocks can only read in a value or a condition, not call."),

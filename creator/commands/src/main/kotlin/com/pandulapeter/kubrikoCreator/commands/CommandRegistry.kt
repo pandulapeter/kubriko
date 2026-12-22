@@ -88,6 +88,9 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.names.Delete
+import com.pandulapeter.kubrikoCreator.commands.names.FindUsages
+import com.pandulapeter.kubrikoCreator.commands.names.Rename
 import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
@@ -193,6 +196,9 @@ public class CommandRegistry(
     public companion object {
         public val editor: CommandRegistry = CommandRegistry(
             commands = listOf(
+                Rename,
+                Delete,
+                FindUsages,
                 ReadSprite,
                 CheckProject,
                 GetKubrikoApi,

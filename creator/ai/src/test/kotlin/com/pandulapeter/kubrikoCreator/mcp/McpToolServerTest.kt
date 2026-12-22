@@ -136,10 +136,10 @@ class McpToolServerTest {
         assertEquals(false, discard.annotations?.readOnlyHint)
         assertEquals(true, tools.single { it.name == "read_console" }.annotations?.readOnlyHint)
         assertEquals(JsonPrimitive(true), tools.single { it.name == "start_game" }.meta?.get("anthropic/alwaysLoad"))
-        assertNull(tools.single { it.name == "delete_actor_type" }.meta?.get("anthropic/alwaysLoad"))
-        val delete = tools.single { it.name == "delete_actor_type" }
-        assertEquals(listOf("actorType"), delete.inputSchema.required)
-        assertTrue("actorType" in delete.inputSchema.properties.orEmpty())
+        assertNull(tools.single { it.name == "delete" }.meta?.get("anthropic/alwaysLoad"))
+        val delete = tools.single { it.name == "delete" }
+        assertEquals(listOf("kind", "name"), delete.inputSchema.required)
+        assertTrue("group" in delete.inputSchema.properties.orEmpty())
     }
 
     @Test
@@ -157,7 +157,7 @@ class McpToolServerTest {
         val instructions = connected(start(executor = null)) { serverInstructions }.orEmpty()
         assertContains(instructions, "Keep the project organized")
         val named = Regex("\\b[a-z]+(?:_[a-z]+)+\\b").findAll(instructions).map { it.value }.toSet()
-        assertTrue("rename_folder" in named)
+        assertTrue("find_usages" in named)
         assertEquals(emptySet(), named - CommandRegistry.editor.tools.map { it.name }.toSet())
     }
 

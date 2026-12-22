@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -22,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,7 +28,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object DeleteState : DeletingCommand<DeleteState.Input> {
     override val name: String = "delete_state"
-    override val description: String = "Deletes a state of an Actor type with what names it in its family (its Events, Switch to Blocks, and checks), and the checks of it on the other Actor in every type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.State(input.actorType, input.state)
@@ -57,9 +54,7 @@ public object DeleteState : DeletingCommand<DeleteState.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The state's name.")
         @SerialName("state") val state: String,
     )
 }

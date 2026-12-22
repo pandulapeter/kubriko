@@ -90,6 +90,9 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.names.Delete
+import com.pandulapeter.kubrikoCreator.commands.names.FindUsages
+import com.pandulapeter.kubrikoCreator.commands.names.Rename
 import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
@@ -167,6 +170,7 @@ import kubriko.creator.generated.resources.command_create_manager_type
 import kubriko.creator.generated.resources.command_create_page
 import kubriko.creator.generated.resources.command_create_scene
 import kubriko.creator.generated.resources.command_create_sprite
+import kubriko.creator.generated.resources.command_delete
 import kubriko.creator.generated.resources.command_delete_actor_type
 import kubriko.creator.generated.resources.command_delete_custom_block
 import kubriko.creator.generated.resources.command_delete_custom_event
@@ -192,6 +196,7 @@ import kubriko.creator.generated.resources.command_edit_property
 import kubriko.creator.generated.resources.command_edit_sprite
 import kubriko.creator.generated.resources.command_edit_sprite_frames
 import kubriko.creator.generated.resources.command_edit_text
+import kubriko.creator.generated.resources.command_find_usages
 import kubriko.creator.generated.resources.command_follow_kotlin_words
 import kubriko.creator.generated.resources.command_get_kubriko_api
 import kubriko.creator.generated.resources.command_import_sprite_frames
@@ -224,6 +229,7 @@ import kubriko.creator.generated.resources.command_remove_parameter
 import kubriko.creator.generated.resources.command_remove_property
 import kubriko.creator.generated.resources.command_remove_state
 import kubriko.creator.generated.resources.command_remove_text
+import kubriko.creator.generated.resources.command_rename
 import kubriko.creator.generated.resources.command_rename_actor_type
 import kubriko.creator.generated.resources.command_rename_custom_block
 import kubriko.creator.generated.resources.command_rename_custom_event
@@ -390,6 +396,9 @@ private val commandTitles = mapOf(
     SetComposable.name to Res.string.command_set_composable,
     CreateComposable.name to Res.string.command_create_composable,
     Build.name to Res.string.command_build,
+    Rename.name to Res.string.command_rename,
+    Delete.name to Res.string.command_delete,
+    FindUsages.name to Res.string.command_find_usages,
     CheckProject.name to Res.string.command_check_project,
     GetKubrikoApi.name to Res.string.command_get_kubriko_api,
     Play.name to Res.string.command_play,

@@ -23,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -34,7 +33,6 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object DeleteResource : DeletingCommand<DeleteResource.Input> {
     override val name: String = "delete_resource"
-    override val description: String = "Deletes a sprite, font, sound, or music file. What uses it is cleaned up and pages showing it keep a copy; the result lists what."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Resource(input.path)
@@ -69,7 +67,6 @@ public object DeleteResource : DeletingCommand<DeleteResource.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("Its path from composeResources, like drawable/ball.png.")
         @SerialName("path") val path: String,
         @Transient val keepsUsages: Boolean = false,
     )

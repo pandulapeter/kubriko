@@ -14,13 +14,11 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -30,7 +28,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object DeleteScene : DeletingCommand<DeleteScene.Input> {
     override val name: String = "delete_scene"
-    override val description: String = "Deletes a Scene file, unless the game starts with it. " + Descriptions.DELETE_CLEANUP
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Scene(input.scene)
@@ -65,7 +62,6 @@ public object DeleteScene : DeletingCommand<DeleteScene.Input> {
      */
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
         @Transient val isUndoingCreation: Boolean = false,
         @Transient val keepsUsages: Boolean = false,

@@ -1456,6 +1456,9 @@
     <string name="error_game_duration_invalid">Use between 1 and %1$s milliseconds.</string>
     <string name="ai_client_variant">%1$s (%2$s)</string>
     <string name="command_edit_files">Edit files</string>
+    <string name="command_rename">Rename</string>
+    <string name="command_delete">Delete</string>
+    <string name="command_find_usages">Find usages</string>
     <string name="command_check_project">Check the project for mistakes</string>
     <string name="command_set_description">Change a description</string>
     <string name="command_get_kubriko_api">Read Kubriko's API</string>
@@ -1949,6 +1952,8 @@
     <string name="error_command_category_invalid">A category's name is one line of at most %1$s characters.</string>
     <string name="error_command_custom_block_signature_in_family">%1$s has a custom Block called %2$s that takes other parameters or works out something else. Every custom Block of one name in a family takes the same parameters, in the same order, and works out the same.</string>
     <string name="error_command_actor_not_here">The parameter %1$s of %2$s takes an Actor of the class %3$s, which the one it would get here isn't. There is another Actor only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
+    <string name="error_command_named_without_type">Say which type has %1$s: give the type's name as of.</string>
+    <string name="error_command_named_without_group">Say what the folder %1$s holds: give its group.</string>
     <string name="error_command_choice_unknown">The parameter %1$s of %2$s takes one of these as a fixed text: %3$s.</string>
     <string name="error_command_property_called">%1$s is a Kotlin property, which Blocks can only read in a value or a condition, not call.</string>
     <string name="error_command_result_not_given">%1$s works out no %2$s, so a value or a condition can't read one from it. Give it a %2$s result first, or call another custom Block.</string>

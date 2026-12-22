@@ -76,7 +76,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
     val scope = scopeOf(type)
     val path = if (isShared) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type)
     fun check(place: String, rejection: Rejection?) {
-        if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments)))
+        if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments), isNameMissing = rejection.reason.isMissingName))
     }
     type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type)) ?: validateKotlinProperties(type)) }
     if (type is ActorTypeDefinition && !isShared) {

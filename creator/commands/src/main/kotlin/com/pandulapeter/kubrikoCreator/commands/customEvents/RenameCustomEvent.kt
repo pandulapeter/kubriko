@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
     override val name: String = "rename_custom_event"
-    override val description: String = "Renames a custom Event, with every sendEvent Block sending it, every customEvent Event receiving it, and the Kotlin Blocks calling its " +
-        "generated functions (on<Name>Received, send<Name>, queue<Name>); hand-written Kotlin files are left as they are."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.newName)
@@ -44,9 +41,7 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The custom Event's current name.")
         @SerialName("oldName") val oldName: String,
-        @Description("Its new name: an uppercase letter, then letters and digits.")
         @SerialName("newName") val newName: String,
     )
 }

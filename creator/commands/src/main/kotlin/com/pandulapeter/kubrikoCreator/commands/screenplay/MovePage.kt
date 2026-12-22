@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
@@ -30,7 +29,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MovePage : WriteCommand<MovePage.Input> {
     override val name: String = "move_page"
-    override val description: String = "Renames a page of the screenplay, or moves it into another folder. Its own images move with it, and every link to it, and its own links, follow."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Page(if (context.screenplay.existingName(input.newPage) == input.newPage) input.newPage else input.page)
@@ -63,9 +61,7 @@ public object MovePage : WriteCommand<MovePage.Input> {
 
     @Serializable
     public data class Input(
-        @Description(PAGE_NAME_DESCRIPTION)
         @SerialName("page") val page: String,
-        @Description("Its new name, with the folders it goes into, like levels/cave.")
         @SerialName("newPage") val newPage: String,
     )
 }

@@ -14,14 +14,12 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -33,7 +31,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object RemoveProperty : DeletingCommand<RemoveProperty.Input> {
     override val name: String = "remove_property"
-    override val description: String = "Removes a Property from a block-built Actor type or Manager type, keeping its values in Scenes. " + Descriptions.DELETE_CLEANUP
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Property(input.actorType, input.property)
@@ -55,9 +52,7 @@ public object RemoveProperty : DeletingCommand<RemoveProperty.Input> {
      */
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The name of the Property.")
         @SerialName("property") val property: String,
         @Transient val keepsUsages: Boolean = false,
     )

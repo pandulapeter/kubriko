@@ -85,6 +85,8 @@ import kubriko.creator.generated.resources.error_command_markdown_missing
 import kubriko.creator.generated.resources.error_command_mentions_not_followed
 import kubriko.creator.generated.resources.error_command_name_differs_only_in_case
 import kubriko.creator.generated.resources.error_command_name_unchanged
+import kubriko.creator.generated.resources.error_command_named_without_group
+import kubriko.creator.generated.resources.error_command_named_without_type
 import kubriko.creator.generated.resources.error_command_new_actor_value_of_other_kind
 import kubriko.creator.generated.resources.error_command_new_actor_value_repeated
 import kubriko.creator.generated.resources.error_command_new_actor_values_without_type
@@ -205,7 +207,7 @@ import org.jetbrains.compose.resources.StringResource
  * The string the user is shown for this [CommandProblem].
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
-    CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
+    CommandProblem.NAMED_WITHOUT_TYPE, CommandProblem.NAMED_WITHOUT_GROUP, CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
     CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED, CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN, CommandProblem.KOTLIN_BODY_IN_FAMILY, CommandProblem.KOTLIN_BODY_HAS_BLOCKS, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.PROJECT_BLOCK_TIMER, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_KOTLIN_BODY, CommandProblem.KOTLIN_BODY_FILE_TAKEN, CommandProblem.KOTLIN_BODY_NOT_WRITTEN, CommandProblem.BLOCK_IN_KOTLIN_BODY,
     CommandProblem.PROPERTY_KIND_NOT_ALLOWED, CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.LOCAL_KIND_NOT_ALLOWED, CommandProblem.LOCAL_TAKEN, CommandProblem.LOCAL_IS_PROPERTY, CommandProblem.PROPERTY_IS_LOCAL, CommandProblem.LOCAL_STILL_CHECKED,
     CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
@@ -451,6 +453,8 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.PROPERTY_IS_LOCAL -> Res.string.error_command_property_is_local
     CommandProblem.LOCAL_STILL_CHECKED -> Res.string.error_command_local_still_checked
     CommandProblem.ACTOR_NOT_HERE -> Res.string.error_command_actor_not_here
+    CommandProblem.NAMED_WITHOUT_TYPE -> Res.string.error_command_named_without_type
+    CommandProblem.NAMED_WITHOUT_GROUP -> Res.string.error_command_named_without_group
     CommandProblem.CHOICE_UNKNOWN -> Res.string.error_command_choice_unknown
     CommandProblem.PROPERTY_CALLED -> Res.string.error_command_property_called
     CommandProblem.RESULT_NOT_GIVEN -> Res.string.error_command_result_not_given
