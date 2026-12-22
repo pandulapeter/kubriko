@@ -14,53 +14,12 @@ The rules are in `../CLAUDE.md` and each package's own, what is planned in the o
 `git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
-## The sixth review's wrap-up comes first
-
-Decided by the user on 2026-12-15: the sixth review is finished before any new feature or anything under Next is started.
-Its plans are carried out, and the wrap-up stopped on 2026-12-16 because the user's Mac was overwhelmed (see Status for how to
-build now). **When the user asks to continue from this file, carry on here**, without asking which part they want. An
-agent on it gets the Rules of `sixth-review/BATCH-BRIEF.md`, with the items in place of a batch's plans. After about half an
-hour of work, at a natural stop, commit everything, update this file, and ask whether to continue. In this order:
-
-1. The five findings below.
-2. The bullets left in `sixth-review/README.md` under "Seen while carrying out the plans": the `OwnWrites` one first, as it
-   holds a gap that lets an agent's change run unasked (reproduce it with a test) and shares its design with finding 3;
-   then the moved page or document, the sprite just made, and what `EveryBlockTypes` doesn't reach of `ProjectShape`.
-   M10's benchmark needs a machine that isn't busy: if there is none, the bullet moves to `16-later.md`.
-3. Read the commits of 1 and 2 together with `git diff 7e5cf0298..3b54e0ee5`, which the read of the whole diff didn't
-   cover, for a change that breaks another.
-4. Delete `sixth-review/`, this section, and the mentions of the review under Next, and say so in the memory note
-   `sixth-review.md`.
-
-### Found by the read of the whole diff, not fixed yet
-
-The read of `056d40aec..7e5cf0298` is done (the toolbar, console, palette, Block rows, Game map, the assistant panel's
-layout, strings, and the UI packages' `CLAUDE.md` files weren't reached). What it found was traced by reading, never run:
-each is verified and fixed as a bullet is, in a commit of its own, with a test seen failing first. The first two lose the
-user's files, so they go first.
-
-1. **A tool call recreates a project folder that is gone.** `McpToolServer.writeGuide` runs before every tool call, and
-   `FileGuide.write` creates the missing parents, so `ProjectWatcher` reports the folder as back: the notice with Locate
-   goes away, pending writes land in the skeleton, and every type is reloaded as deleted. `FileCheckpoints.take` does the
-   same on its first use. Fix: `ProjectRoot.requirePresent` at the start of both (their callers handle `IOException`).
-2. **Undo of a turn that began while the folder was gone can delete the project.** `FileCheckpoints.take` walks a missing
-   folder as an empty one; once the folder is back, `restore` takes every file for one the turn created. Fix: the same
-   `requirePresent` before and after the walk, so that turn just can't be undone.
-3. **After Undo of a turn, the run gate can still ask though only the user's changes are left,** since
-   `FileCheckpoints.restore` doesn't record its writes in `OwnWrites` (`RunApprovals.agentChangesBetween`). Fix: record
-   each file put back as written by whoever had written it by the turn's first checkpoint; recording alone isn't enough
-   when the agent used a command.
-4. **The KDoc of `CLOSE_WORK_MARGIN_IN_MILLISECONDS` and `CLOSING_TIMEOUT_IN_MILLISECONDS` (`AppController`)** says quitting
-   outlasts every step of a project's close, but closing the Gradle connection may take 30 seconds: say that the writes
-   and the lock are always done first.
-
 ## Status
 
 - Ask before every push (`git log origin/main..HEAD` shows what would go).
 - Builds on the user's Mac run strictly one after the other, one building agent at a time, each Gradle run (a
   commit's hook included) with `GRADLE_OPTS="-Dorg.gradle.priority=low -Dorg.gradle.workers.max=1"` exported and through
-  `nice -n 20`, since the Mac was overwhelmed on 2026-12-16 (this replaces the two workers `sixth-review/` still names):
-  this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
+  `nice -n 20`, since the Mac was overwhelmed on 2026-12-16: this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
   whole suite to the commit hook. There is no hurry, and nothing is skipped for it. Agents that only read may
   run beside the one that builds.
 - 0.9.1 and 0.9.2 are on Maven Central, with every library change Creator uses (session protocol 4, `@BlockSentence` and
@@ -80,8 +39,6 @@ user's files, so they go first.
   Tesselar already reads them this way.
 
 ## Next
-
-Only once the sixth review's wrap-up is done (above):
 
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
 `02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and

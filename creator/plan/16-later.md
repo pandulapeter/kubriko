@@ -39,6 +39,9 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 
 Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBuildBenchmarkTest` for builds) to show it's needed:
 
+- The file watcher telling the store whether a source file changed, instead of the store walking the sources at each batch, if that
+  walk shows in `CreatorBenchmarkTest`'s step "Regenerate the code alone after a Block is added to an Actor type", which was never
+  run: it needs a machine that isn't busy.
 - Regenerating only the types a change affects (a dependency index: type → types that refer to it), if regenerating every type's
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
