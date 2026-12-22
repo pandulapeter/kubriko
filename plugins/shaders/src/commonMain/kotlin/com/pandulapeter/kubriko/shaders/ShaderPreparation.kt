@@ -24,9 +24,12 @@ import androidx.compose.ui.unit.IntSize
 import com.pandulapeter.kubriko.shaders.collection.BlurShader
 import com.pandulapeter.kubriko.shaders.extensions.createRenderEffect
 import com.pandulapeter.kubriko.shaders.extensions.drawGenerativeShader
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** The shaders waiting to be drawn once as a [preparationPixel], in the order they were asked for. */
 internal class ShaderPreparation {
@@ -34,7 +37,10 @@ internal class ShaderPreparation {
     /** One request to draw [shader], so that asking for the same one again is told apart from the request before it. */
     class Request(val shader: Shader<*>)
 
-    private val waiting = ArrayDeque<Request>()
+    private class State(val current: Request?, val waiting: PersistentList<Request>)
+
+    /** Changed only as a whole: shaders are asked for on any thread, and drawn on the UI thread. */
+    private val state = MutableStateFlow(State(current = null, waiting = persistentListOf()))
     private val _current = MutableStateFlow<Request?>(null)
     private val _isPreparing = MutableStateFlow(false)
 
@@ -45,21 +51,34 @@ internal class ShaderPreparation {
 
     /** Queues [shaders] behind the ones already waiting, each instance once. */
     fun enqueue(shaders: Collection<Shader<*>>) {
-        shaders.forEach { shader ->
-            if (shader !is BlurShader && shader !== _current.value?.shader && waiting.none { it.shader === shader }) waiting.addLast(Request(shader))
+        state.update { state ->
+            var waiting = state.waiting
+            shaders.forEach { shader ->
+                if (shader !is BlurShader && shader !== state.current?.shader && waiting.none { it.shader === shader }) {
+                    waiting = waiting.adding(Request(shader))
+                }
+            }
+            if (state.current == null) advanced(waiting) else State(state.current, waiting)
         }
-        if (_current.value == null) advance()
+        publish()
     }
 
     /** Moves on from [request], which has been drawn. Ignored unless it is the [current] one. */
     fun onDrawn(request: Request) {
-        if (request === _current.value) advance()
+        state.update { state -> if (request === state.current) advanced(state.waiting) else state }
+        publish()
     }
 
-    private fun advance() {
-        val next = waiting.removeFirstOrNull()
-        _current.value = next
-        _isPreparing.value = next != null
+    private fun advanced(waiting: PersistentList<Request>) =
+        if (waiting.isEmpty()) State(current = null, waiting = waiting) else State(current = waiting[0], waiting = waiting.removingAt(0))
+
+    /** Publishes again if the state changed meanwhile, so that the last thread to publish never leaves an older one behind. */
+    private fun publish() {
+        do {
+            val published = state.value
+            _current.value = published.current
+            _isPreparing.value = published.current != null
+        } while (state.value !== published)
     }
 }
 
