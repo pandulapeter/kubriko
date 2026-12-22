@@ -61,7 +61,7 @@ fun <T : Shader.State> Modifier.shader(
     // size of the layer on every frame (two on Android, which gives any node carrying one a layer of its own), where
     // a fill blends straight into the target already being drawn.
     gameTime.readUnboxed() // Invalidates the draw, causing a refresh on every frame
-    if (!drawGenerativeShader(shader)) clipRect { this@drawWithContent.drawContent() }
+    if (!drawGenerativeShader(shader, ignoresDrawBounds = false)) clipRect { this@drawWithContent.drawContent() }
 }
 
 /** The engine's game time is a [LongState], read here as the primitive it holds: `value` would box it on every frame. */
@@ -104,8 +104,10 @@ internal expect fun <T : Shader.State> createRenderEffect(
 
 /**
  * Fills the bounds of this scope with [shader]'s output, returning false where shaders aren't supported - the layer's
- * own content is then drawn instead, exactly as it is when a render effect can't be made.
+ * own content is then drawn instead, exactly as it is when a render effect can't be made. [ignoresDrawBounds] fills them
+ * whole whatever the shader's [Shader.State.drawBounds] say.
  */
 internal expect fun <T : Shader.State> DrawScope.drawGenerativeShader(
     shader: Shader<T>,
+    ignoresDrawBounds: Boolean,
 ): Boolean

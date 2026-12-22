@@ -70,19 +70,20 @@ private fun createBlurRenderEffect(shader: BlurShader): androidx.compose.ui.grap
 
 internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
     shader: Shader<T>,
+    ignoresDrawBounds: Boolean,
 ): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-    drawGenerativeRuntimeShader(shader)
+    drawGenerativeRuntimeShader(shader, ignoresDrawBounds)
     return true
 }
 
 // The runtime shader is updated in place and the paint keeps pointing at it: a frame records the values the shader
 // holds when it is drawn, so neither needs rebuilding for new ones.
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun <T : Shader.State> DrawScope.drawGenerativeRuntimeShader(shader: Shader<T>) {
+private fun <T : Shader.State> DrawScope.drawGenerativeRuntimeShader(shader: Shader<T>, ignoresDrawBounds: Boolean) {
     val cache = shader.shaderCache
     val shaderState = shader.shaderState
-    val bounds = shaderState.drawBounds
+    val bounds = if (ignoresDrawBounds) null else shaderState.drawBounds
     if (bounds.isEmptyIn(size)) return
     val dirtinessToken = shaderState.dirtinessToken
     val cachedPaint = cache.cachedPaint as? Paint

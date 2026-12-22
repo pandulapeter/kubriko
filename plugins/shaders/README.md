@@ -67,7 +67,15 @@ class MyEffect : Actor, ContentShader<MyEffect.State> {
 
 A shader that isn't a `ContentShader` fills its whole layer. If it paints only a part of it, return that part from the state's `drawBounds` (a `ShaderBounds` to update as the effect moves), and the rest of the layer costs nothing.
 
-### 3. Use Built-in Shaders
+### 3. Compile Shaders Ahead
+
+A shader is compiled when it is first drawn, which can drop frames. For an effect that only appears on an event, ask for that behind a loading screen, and wait until `isPreparing` is false:
+
+```kotlin
+shaderManager.prepare(listOf(rainShader, explosionShader))
+```
+
+### 4. Use Built-in Shaders
 
 The plugin comes with several pre-implemented effects:
 

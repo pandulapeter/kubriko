@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.shaders
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -26,6 +27,8 @@ internal class ShaderManagerImpl(
     instanceNameForLogging: String?,
 ) : ShaderManager(isLoggingEnabled, instanceNameForLogging) {
     override val areShadersSupported = com.pandulapeter.kubriko.shaders.extensions.areShadersSupported
+    private val preparation = ShaderPreparation()
+    override val isPreparing = preparation.isPreparing
     private val actorManager by manager<ActorManager>()
     private val shaders by autoInitializingLazy {
         actorManager.actorsOfType<Shader<*>>().map { it.distinctShaders().toImmutableList() }.asStateFlowOnMainThread(persistentListOf())
@@ -40,8 +43,17 @@ internal class ShaderManagerImpl(
                 currentModifier = currentModifier.then(Modifier.shader(shader, gameTime))
             }
         }
+        // Applied last, so that the scene-wide effects above enclose it.
+        if (layerIndex == null) preparation.current.collectAsState().value?.let { currentModifier = currentModifier.preparationPixel(it.shader) }
         return currentModifier
     }
+
+    override fun prepare(shaders: Collection<Shader<*>>) {
+        if (areShadersSupported) preparation.enqueue(shaders)
+    }
+
+    @Composable
+    override fun Composable(windowInsets: WindowInsets) = ShaderPreparationEffect(preparation)
 }
 
 /**

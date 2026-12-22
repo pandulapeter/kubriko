@@ -65,7 +65,17 @@ A generative shader that leaves most of its layer transparent says which part it
 `Shader.State.drawBounds`, and only those pixels run it. The rectangle is rounded outward and cut to the layer
 (`ShaderBounds.kt`), and `fragCoord` and `resolution` stay the layer's, so what is painted is identical. It is read on
 every draw, after the check for shader support (a device without shaders still draws the content), and empty bounds
-skip the uniforms too - so a shader that must be compiled ahead needs at least one pixel.
+skip the uniforms too - so [compiling ahead](#compiling-ahead) ignores them.
+
+## Compiling ahead
+The platform object is created on a shader's first draw, and its GPU program only when that draw reaches the GPU, so
+an effect that first appears mid-game stalls there. `ShaderManager.prepare` queues shaders (`ShaderPreparation`), and they
+are drawn one after another as a single pixel in the corner of the scene, two frames each. **The pixel is drawn inside the
+scene-wide effects**, not beside the layers: a program can depend on the format of its target, and those effects put
+the scene in an offscreen one. It also has to be really drawn: no zero alpha, no offset off the screen, no empty clip, and
+opaque content for a `ContentShader` to read, since a platform skips a draw that shows nothing. Uniform values and sizes
+are not part of a program, but the kind of image a shader samples can be. An instance
+without a viewport never composes, so there `isPreparing` stays true for good.
 
 ## Platform support
 - **Android**: SKSL shaders require API 33+ (Android 13 / TIRAMISU). `areShadersSupported = false` on older

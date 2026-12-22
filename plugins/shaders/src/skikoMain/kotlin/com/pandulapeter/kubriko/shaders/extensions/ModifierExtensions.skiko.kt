@@ -76,10 +76,11 @@ internal actual fun <T : Shader.State> createRenderEffect(
 
 internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
     shader: Shader<T>,
+    ignoresDrawBounds: Boolean,
 ): Boolean {
     val cache = shader.shaderCache
     val shaderState = shader.shaderState
-    val bounds = shaderState.drawBounds
+    val bounds = if (ignoresDrawBounds) null else shaderState.drawBounds
     if (bounds.isEmptyIn(size)) return true
     val dirtinessToken = shaderState.dirtinessToken
     val cachedPaint = cache.cachedPaint as? Paint
