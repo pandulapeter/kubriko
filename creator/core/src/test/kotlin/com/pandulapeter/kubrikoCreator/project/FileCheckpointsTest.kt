@@ -75,6 +75,25 @@ class FileCheckpointsTest {
     }
 
     @Test
+    fun aFolderThatIsGoneIsNeitherKeptNorBroughtBack() {
+        val away = File(root.path + "-away")
+        try {
+            assertTrue(root.renameTo(away))
+            assertFailsWith<ProjectFolderGoneException> { checkpoints.take() }
+            assertFalse(root.exists())
+        } finally {
+            away.renameTo(root)
+        }
+        write("deleted.txt", "gone")
+        val before = checkpoints.take()
+        file("deleted.txt").delete()
+        val after = checkpoints.take()
+        assertTrue(root.deleteRecursively())
+        assertFailsWith<ProjectFolderGoneException> { checkpoints.restore(before, after) }
+        assertFalse(root.exists())
+    }
+
+    @Test
     fun aFileOrFolderRenamedOnlyByLetterCaseGetsItsNameBack() {
         write("pages/boss.md", "before")
         write("enemies/bat.md", "bat")

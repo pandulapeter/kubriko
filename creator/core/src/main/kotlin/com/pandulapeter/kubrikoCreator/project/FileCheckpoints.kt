@@ -83,10 +83,12 @@ public class FileCheckpoints(
     /**
      * Keeps the files as they are now.
      *
-     * @throws IOException If one couldn't be read or kept.
+     * @throws IOException If one couldn't be read or kept, or the project's folder is gone: undoing back to a checkpoint of a
+     *   missing folder, which holds no files, would delete the whole project once the folder is back.
      */
     @Synchronized
     public fun take(): FileCheckpoint {
+        ProjectRoot.requirePresent(rootDirectory)
         if (!isPrepared) {
             storeDirectory.deleteRecursively()
             // Kept out of the project's version control by the folder itself, since a project Creator didn't make doesn't ignore it.
@@ -98,6 +100,8 @@ public class FileCheckpoints(
         val hashes = HashMap<String, String>()
         try {
             walkInto(hashes)
+            // A folder that went away during the walk ends it early rather than failing it.
+            ProjectRoot.requirePresent(rootDirectory)
         } catch (exception: IOException) {
             unheld += hashes.values.filter { it !in holderCounts }
             throw exception
@@ -160,11 +164,13 @@ public class FileCheckpoints(
      * of them may be all that is left of it (a moved file).
      *
      * @return The paths of the files left alone for any of these reasons.
+     * @throws ProjectFolderGoneException If the project's folder is gone, before anything is put back.
      * @throws IllegalArgumentException If [earlier] only compares ([FileCheckpoint.forComparing]).
      */
     @Synchronized
     public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet()): List<String> {
         require(!earlier.isForComparing) { "A checkpoint for comparing holds nothing to put back." }
+        ProjectRoot.requirePresent(rootDirectory)
         val (restored, left) = earlier.changesUntil(later).partition { path -> path !in excluded && isLeftAsAt(later, path) }
         val (written, created) = restored.partition { it in earlier }
         val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
