@@ -15,12 +15,12 @@ package com.pandulapeter.kubrikoCreator.actors
 internal fun numbers(vararg names: String): List<PropertyDefinition> = names.map { PropertyDefinition.Number(it) }
 
 /**
- * The Blocks of an every-frame Event running [block] once the `order` Property is [number], which they then clear: how a
+ * The Blocks of an every-frame Event running [blocks] once the `order` Property is [number], which they then clear: how a
  * test makes a type of [PlayableTypes] run a Block.
  */
-internal fun order(number: Int, block: BlockDefinition): List<BlockDefinition> = listOf(
+internal fun order(number: Int, vararg blocks: BlockDefinition): List<BlockDefinition> = listOf(
     BlockDefinition.If(ConditionDefinition.Number("order", Comparison.EQUAL, NumberValue.Fixed(number.toFloat()))),
-    block,
+    *blocks,
     BlockDefinition.SetNumber("order"),
     BlockDefinition.End,
 )

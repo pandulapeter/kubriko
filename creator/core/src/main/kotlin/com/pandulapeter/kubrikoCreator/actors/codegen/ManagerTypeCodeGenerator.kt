@@ -23,8 +23,9 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendNumberTextFunction
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerCountdown
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerCounts
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerFields
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerFinishes
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorWatchCode.appendCounterFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorWatchCode.appendEventCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorWatchCode.appendNotifyFunctions
@@ -186,10 +187,9 @@ public object ManagerTypeCodeGenerator {
                 appendCall(parent, "onUpdate", "deltaTimeInMilliseconds")
                 appendLine("        if (isInSceneEditor || !$STATE_MANAGER_FIELD.isRunning.value) return")
                 if (BlockNeed.CHECK_CLOCK in needs) appendClockUpdate(scope.kind)
+                appendTimerCounts(timers)
                 appendEventCalls(watches)
-                timers.forEach { timer ->
-                    appendTimerCountdown(timer) { callOf(timerEvents.filter { it.trigger.timer == timer })?.let { appendLine("                $it") } }
-                }
+                appendTimerFinishes(timers) { timer -> callOf(timerEvents.filter { it.trigger.timer == timer }) }
                 callOf(frameEvents)?.let { appendLine("        $it") }
                 if (customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
                 with(RoutineCode) { appendNotesAndCalls(routines.mapNotNull { routine -> callOf(routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }) }

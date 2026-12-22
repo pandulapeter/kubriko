@@ -95,7 +95,8 @@ internal object ActorClassCode {
     fun StringBuilder.appendTimerFields(timers: List<String>, visibility: String) = timers.forEach { timer ->
         appendLine()
         appendLine("    /**")
-        appendLine("     * Until $timer finishes, or 0 while it doesn't run, and how often it finishes again, or 0 if it doesn't.")
+        appendLine("     * Until $timer finishes, 0 while it doesn't run, or below 0 on the frame it finishes until its Event runs, and how")
+        appendLine("     * often it finishes again, or 0 if it doesn't.")
         appendLine("     */")
         appendLine("    $visibility var ${TimerNaming.remainingField(timer)} = 0L")
         appendLine("    $visibility var ${TimerNaming.periodField(timer)} = 0L")
@@ -112,18 +113,29 @@ internal object ActorClassCode {
     }
 
     /**
-     * Counts [timer] down in `update` and, when it finishes, starts it again if it repeats and runs [onFinished]. A
-     * repeating Timer carries the time it overshot into its next round, and [onFinished] may start or stop it again.
+     * Counts the running ones of [timers] down in `update`, before anything on that frame can start one, which then takes
+     * its whole time. One that finishes is left below 0 for [appendTimerFinishes], as far as it overshot and one more, so
+     * that stopping it (0) or starting it again in between keeps it from finishing.
      */
-    fun StringBuilder.appendTimerCountdown(timer: String, onFinished: StringBuilder.() -> Unit) {
+    fun StringBuilder.appendTimerCounts(timers: List<String>) = timers.forEach { timer ->
+        val remaining = TimerNaming.remainingField(timer)
+        appendLine("        if ($remaining > 0) $remaining -= if ($remaining > deltaTimeInMilliseconds) deltaTimeInMilliseconds else deltaTimeInMilliseconds + 1")
+    }
+
+    /**
+     * Starts each of [timers] that finishes on this frame ([appendTimerCounts]) again if it repeats, then runs its Event
+     * ([callOf]), if it has one, with [afterCall] after it. A repeating Timer carries the time it overshot into its next
+     * round, and its Event may start or stop it again.
+     */
+    fun StringBuilder.appendTimerFinishes(timers: List<String>, afterCall: String? = null, callOf: (String) -> String?) = timers.forEach { timer ->
         val remaining = TimerNaming.remainingField(timer)
         val period = TimerNaming.periodField(timer)
-        appendLine("        if ($remaining > 0) {")
-        appendLine("            $remaining -= deltaTimeInMilliseconds")
-        appendLine("            if ($remaining <= 0) {")
-        appendLine("                $remaining = if ($period > 0) ($remaining + $period).coerceAtLeast(1) else 0")
-        onFinished()
-        appendLine("            }")
+        appendLine("        if ($remaining < 0) {")
+        appendLine("            $remaining = if ($period > 0) ($remaining + 1 + $period).coerceAtLeast(1) else 0")
+        callOf(timer)?.let { call ->
+            appendLine("            $call")
+            afterCall?.let { appendLine("            $it") }
+        }
         appendLine("        }")
     }
 

@@ -89,7 +89,7 @@ class KeyAndRemovedEventsCodeTest {
             EventDefinition(EventType.EDGE_TOUCHED, blocks = log),
         )
         assertContains(code, "        for (index in collidables.indices) {\n            if (isRemoved) return\n")
-        assertContains(code, "                onLeaveFinished(deltaTimeInMilliseconds)\n                if (isRemoved) return\n")
+        assertContains(code, "            onLeaveFinished(deltaTimeInMilliseconds)\n            if (isRemoved) return\n")
         assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n")
     }
 

@@ -205,7 +205,7 @@ class ActorFamilyCodeGeneratorTest {
         val code = ActorTypeCodeGenerator.generateActorType(timed, "com.example.game", actorTypes.map { it.name }, actorTypes = listOf(timed, bat, wall))
         assertContains(
             code,
-            "    /**\n     * Until timer1 finishes, or 0 while it doesn't run, and how often it finishes again, or 0 if it doesn't.\n     */\n" +
+            "    /**\n     * Until timer1 finishes, 0 while it doesn't run, or below 0 on the frame it finishes until its Event runs, and how\n     * often it finishes again, or 0 if it doesn't.\n     */\n" +
                 "    protected var timer1RemainingInMilliseconds = 0L\n    protected var timer1PeriodInMilliseconds = 0L\n",
         )
     }

@@ -115,8 +115,8 @@ class ManagerTypeCodeGeneratorTest {
         assertContains(code, "    override fun onKeyPressed(key: Key) {\n        when (key) {\n            Key.Spacebar -> onKeyPressedSpacebar()\n        }\n    }\n")
         assertContains(code, "    private fun onKeyPressedSpacebar() {\n        timer2RemainingInMilliseconds = 500\n")
         assertFalse("KeyboardInputManager" in code)
-        assertContains(code, "        if (timer2RemainingInMilliseconds > 0) {\n")
-        assertContains(code, "                ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds)\n")
+        assertContains(code, "        if (timer2RemainingInMilliseconds < 0) {\n")
+        assertContains(code, "            ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds)\n")
         assertContains(code, "    private fun ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds: Int) {\n        score += 1f\n    }\n")
     }
 

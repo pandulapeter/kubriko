@@ -26,8 +26,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendPrope
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendRemovedField
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendSceneChangesField
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendSteeringFunction
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerCountdown
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerCounts
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerFields
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerFinishes
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendVelocityField
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.collisionTargetOrder
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.BOUNCE_OFF_IMPORTS
@@ -335,19 +336,13 @@ internal class ActorClassEmitter(
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
         if (stateCode?.countsTime == true) appendLine("        ${TimeInStateCode.COUNT_LINE}")
+        appendTimerCounts(features.timers)
         appendUpdate(features.kotlinParent)
         if (features.checksRarely) appendClockUpdate(scope.kind)
         stateCode?.run { appendCarriedChecks() }
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
-        features.timers.forEach { timer ->
-            appendTimerCountdown(timer) {
-                callOf(features.timerEvents.filter { it.trigger.timer == timer })?.let {
-                    appendLine("                $it")
-                    appendLine("        $REMOVED_GUARD")
-                }
-            }
-        }
+        appendTimerFinishes(features.timers, afterCall = REMOVED_GUARD.trim()) { timer -> callOf(features.timerEvents.filter { it.trigger.timer == timer }) }
         (if (role.isFamily) RuleGroupCode.DECIDER.takeIf { features.decideStateEvents.isNotEmpty() } else callOf(features.decideStateEvents))?.let { call ->
             (stateCode?.decideLinesOf(call) ?: listOf(call)).forEach { appendLine("        $it") }
             appendLine(REMOVED_GUARD)

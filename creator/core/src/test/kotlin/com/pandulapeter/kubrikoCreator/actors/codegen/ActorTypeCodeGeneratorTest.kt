@@ -712,13 +712,11 @@ class ActorTypeCodeGeneratorTest {
             """
                 |    override fun update(deltaTimeInMilliseconds: Int) {
                 |        if (isRemoved) return
-                |        if (timer2RemainingInMilliseconds > 0) {
-                |            timer2RemainingInMilliseconds -= deltaTimeInMilliseconds
-                |            if (timer2RemainingInMilliseconds <= 0) {
-                |                timer2RemainingInMilliseconds = if (timer2PeriodInMilliseconds > 0) (timer2RemainingInMilliseconds + timer2PeriodInMilliseconds).coerceAtLeast(1) else 0
-                |                ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds)
-                |                if (isRemoved) return
-                |            }
+                |        if (timer2RemainingInMilliseconds > 0) timer2RemainingInMilliseconds -= if (timer2RemainingInMilliseconds > deltaTimeInMilliseconds) deltaTimeInMilliseconds else deltaTimeInMilliseconds + 1
+                |        if (timer2RemainingInMilliseconds < 0) {
+                |            timer2RemainingInMilliseconds = if (timer2PeriodInMilliseconds > 0) (timer2RemainingInMilliseconds + 1 + timer2PeriodInMilliseconds).coerceAtLeast(1) else 0
+                |            ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds)
+                |            if (isRemoved) return
                 |        }
             """.trimMargin(),
         )
