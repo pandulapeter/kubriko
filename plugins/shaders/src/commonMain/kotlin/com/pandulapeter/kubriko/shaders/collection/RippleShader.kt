@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.manager.MetadataManager
 import com.pandulapeter.kubriko.shaders.ContentShader
 import com.pandulapeter.kubriko.shaders.Shader
 import com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider
+import kotlin.math.PI
 
 /**
  * A shader that applies an animated water ripple effect to the scene.
@@ -55,19 +56,23 @@ class RippleShader(
     ) : Shader.State {
 
         override fun ShaderUniformProvider.applyUniforms() {
-            uniform(TIME, time)
-            uniform(SPEED, speed)
+            uniform(PHASE, wavePhase(time, speed))
         }
     }
 
     companion object {
-        private const val TIME = "time"
-        private const val SPEED = "speed"
+        private const val PHASE = "phase"
+
+        /**
+         * How far the waves have traveled, wrapped to one period. In the shader's 32 bits the product would lose the
+         * precision the waves need to move evenly within minutes.
+         */
+        internal fun wavePhase(time: Float, speed: Float) = (time.toDouble() * speed).mod(2 * PI).toFloat()
+
         private const val CODE = """
 uniform float2 ${Shader.RESOLUTION};
 uniform shader ${ContentShader.CONTENT};
-uniform float $TIME;
-uniform float $SPEED;
+uniform float $PHASE;
 
 half4 main(float2 fragCoord) {
     float scale = 1 / ${Shader.RESOLUTION}.x;
@@ -75,7 +80,7 @@ half4 main(float2 fragCoord) {
     float2 center = ${Shader.RESOLUTION} * 0.5 * scale;
     float dist = distance(scaledCoord, center);
     float2 dir = scaledCoord - center;
-    float sin = sin(dist * 70 - $TIME * $SPEED);
+    float sin = sin(dist * 70 - $PHASE);
     float2 offset = dir * sin;
     float2 textCoord = scaledCoord + offset / 30;
     return ${ContentShader.CONTENT}.eval(textCoord / scale);
