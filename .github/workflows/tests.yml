@@ -141,7 +141,7 @@ jobs:
       # downloads every dependency of a generated project, so it runs nightly, not on every change.
       - name: Compile Kubriko Creator's generated projects
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only
-        run: bash .github/scripts/gradlew_retrying.sh :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' --rerun --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' :creator:commands:test --tests '*VillageBuildIntegrationTest*' --rerun --no-configuration-cache
         env:
           KUBRIKO_CREATOR_INTEGRATION: 'true'
           KUBRIKO_CREATOR_VERSION: '0.0.0-check'

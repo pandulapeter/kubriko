@@ -25,10 +25,14 @@ internal object EndToEnd {
     private const val VERSION_VARIABLE = "KUBRIKO_CREATOR_VERSION"
 
     /**
-     * Runs the scenario [name] on a fresh Breakout copy, opened in a Kubriko Creator of its own, which quits afterwards.
+     * Runs the scenario [name] on the project [createProject] makes in the folder given (a fresh Breakout copy), opened in a Kubriko Creator of its own, which quits afterwards.
      * Its images go to `creator/build/end-to-end/<name>`.
      */
-    fun scenario(name: String, block: EndToEndScenario.() -> Unit) {
+    fun scenario(
+        name: String,
+        createProject: (File, CreatorConfiguration) -> File = { directory, configuration -> BreakoutProject.create(directory, configuration) },
+        block: EndToEndScenario.() -> Unit,
+    ) {
         assumeTrue("Set $SWITCH=true to run the end-to-end checks.", System.getenv(SWITCH) == "true")
         check(!GraphicsEnvironment.isHeadless()) { "The end-to-end checks need a display: on Linux, run them under xvfb-run -s \"-screen 0 1920x1080x24\"." }
         val outputDirectory = File(System.getProperty("kubrikoCreator.directory"), "build/end-to-end/$name").apply {
@@ -36,7 +40,7 @@ internal object EndToEnd {
             mkdirs()
         }
         val configuration = configuration()
-        val project = BreakoutProject.create(testDirectory(), configuration)
+        val project = createProject(testDirectory(), configuration)
         CreatorProcess.start(project, outputDirectory, configuration).use { creator ->
             val scenario = EndToEndScenario(name, project, outputDirectory, creator.tools, creator::logTail)
             scenario.step("Kubriko Creator opens the project") { creator.awaitOpenProject() }

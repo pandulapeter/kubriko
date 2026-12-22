@@ -61,6 +61,7 @@ include(
     ":creator:core",
     ":creator:fixture-every-block",
     ":creator:fixture-playable",
+    ":creator:fixture-village",
     ":creator:gradle-session",
     ":creator:git",
     ":creator:template",

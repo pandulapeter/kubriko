@@ -1,0 +1,35 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.sceneRuntime.played
+
+import com.example.village.generated.GeneratedActorTypes
+import com.example.village.generated.GeneratedScenes
+import com.example.village.generated.KubrikoWiring
+import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.gameTesting.gameTest
+import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
+import kotlin.random.Random
+
+/**
+ * Plays the Village (`:creator:fixture-village`) without a window as its `Game.kt` starts it, from its Scene being there,
+ * with the same random numbers each time.
+ */
+internal fun villageGameTest(block: GameTest.() -> Unit) {
+    KubrikoWiring.random = Random(1)
+    gameTest(
+        EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
+        *KubrikoWiring.createManagers(firstScene = SCENE).toTypedArray(),
+    ) {
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().shownScene == SCENE }
+        block()
+    }
+}
+
+private const val SCENE = "main"

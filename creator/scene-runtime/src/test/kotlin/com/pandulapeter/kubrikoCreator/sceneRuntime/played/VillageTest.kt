@@ -1,0 +1,143 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.sceneRuntime.played
+
+import androidx.compose.ui.input.key.Key
+import com.example.village.generated.Door
+import com.example.village.generated.Guard
+import com.example.village.generated.Player
+import com.example.village.generated.SceneMarker
+import com.example.village.generated.Sheep
+import com.example.village.generated.Village
+import com.example.village.generated.Villager
+import com.pandulapeter.kubriko.actor.traits.Positionable
+import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.types.SceneOffset
+import kotlin.math.hypot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Plays the Village (`VillageFixture`, compiled by `:creator:fixture-village`), the game that uses states, rules, routines,
+ * sensing, the moving Blocks, Markers, and interacting together.
+ */
+class VillageTest {
+
+    @Test
+    fun theVillagersSleepAtHomeByNightAndWorkByDay() = villageGameTest {
+        val village = manager<Village>()
+        val villagers = actors<Villager>()
+        assertEquals(homes.keys, villagers.mapTo(HashSet()) { it.workplace })
+        repeat(2) { day ->
+            advanceUntil { village.hour == 18f }
+            villagers.forEach { villager ->
+                assertEquals(Villager.STATE_WORKING, villager.currentState, "Day $day")
+                assertTrue(villager.distanceTo(marker(villager.workplace)) <= WORK_DISTANCE + 1f, "${villager.workplace} on day $day: ${villager.body.position}")
+            }
+            advanceUntil { village.hour == 2f }
+            assertTrue(village.isNight)
+            assertEquals(day + 1f, village.nights)
+            villagers.forEach { villager ->
+                assertEquals(Villager.STATE_SLEEPING, villager.currentState, "Night $day")
+                assertEquals(homes[villager.workplace], villager.body.position, "Night $day")
+                assertEquals(0.5f, villager.opacity)
+            }
+        }
+        advanceUntil { village.hour == 7f }
+        villagers.forEach { assertEquals(1f, it.opacity) }
+    }
+
+    @Test
+    fun theGuardChasesThePlayerItSeesAndGoesBackToItsPatrolOnceItLostThem() = villageGameTest {
+        val guard = actor<Guard>()
+        val player = actor<Player>()
+        val gates = listOf("northGate", "southGate").map { marker(it) }
+        assertPatrols(guard, gates)
+        player.moveTo(250f, -100f)
+        assertPatrols(guard, gates)
+        assertEquals(Guard.STATE_PATROLLING, guard.currentState, "The Wall is in between.")
+        player.moveTo(450f, 300f)
+        advanceUntil { guard.currentState == Guard.STATE_CHASING }
+        advanceUntil { guard.distanceTo(player) <= SIZE + 1f }
+        hold(Key.DirectionLeft, milliseconds = 500)
+        assertEquals(Guard.STATE_CHASING, guard.currentState, "It keeps up.")
+        assertTrue(guard.body.position.x.raw < player.body.position.x.raw + 100f)
+        player.moveTo(-700f, 400f)
+        advanceUntil { guard.currentState == Guard.STATE_PATROLLING }
+        assertPatrols(guard, gates)
+    }
+
+    @Test
+    fun theSheepEndsFartherFromThePlayerThanItStarted() = villageGameTest {
+        val sheep = actor<Sheep>()
+        val player = actor<Player>()
+        advanceBy(1_000)
+        assertEquals(Sheep.STATE_GRAZING, sheep.currentState)
+        player.moveTo(sheep.body.position.x.raw + 100f, sheep.body.position.y.raw)
+        val distance = sheep.distanceTo(player)
+        advanceFrames(2)
+        assertEquals(Sheep.STATE_FLEEING, sheep.currentState)
+        advanceBy(900)
+        assertTrue(sheep.distanceTo(player) >= SAFE_DISTANCE - 1f, "It fled from $distance to ${sheep.distanceTo(player)}.")
+        advanceBy(200)
+        assertEquals(Sheep.STATE_GRAZING, sheep.currentState)
+    }
+
+    @Test
+    fun theDoorOpensAndClosesOnTheKeyWithinReach() = villageGameTest {
+        val village = manager<Village>()
+        val door = actor<Door>()
+        hold(Key.E, milliseconds = 32)
+        assertEquals(Door.STATE_CLOSED, door.currentState, "It is too far.")
+        assertEquals("", village.prompt)
+        hold(Key.DirectionUp, milliseconds = 800)
+        advanceFrames(2)
+        assertEquals("Open the door", village.prompt)
+        val closedColor = door.color
+        hold(Key.E, milliseconds = 32)
+        assertEquals(Door.STATE_OPEN, door.currentState)
+        assertEquals("Close the door", village.prompt)
+        assertTrue(door.color != closedColor)
+        hold(Key.E, milliseconds = 32)
+        assertEquals(Door.STATE_CLOSED, door.currentState)
+        assertEquals(closedColor, door.color)
+        hold(Key.DirectionDown, milliseconds = 800)
+        advanceFrames(2)
+        assertEquals("", village.prompt)
+    }
+
+    @Test
+    fun noFrameOfADayAllocates() = villageGameTest { assertNoFrameAllocates() }
+
+    /**
+     * Expects [guard] to reach each of [gates] in one round.
+     */
+    private fun GameTest.assertPatrols(guard: Guard, gates: List<SceneMarker>) = (gates + gates).forEach { gate -> advanceUntil { guard.distanceTo(gate) < 1f } }
+
+    private fun GameTest.marker(name: String) = actors<SceneMarker>().single { it.actorName == name }
+
+    private fun Player.moveTo(x: Float, y: Float) {
+        body.position = SceneOffset(x.sceneUnit, y.sceneUnit)
+    }
+
+    private fun Positionable.distanceTo(other: Positionable) = (body.position - other.body.position).let { hypot(it.x.raw, it.y.raw) }
+
+    private companion object {
+        /**
+         * Where each villager was placed, by its workplace.
+         */
+        val homes = mapOf("field" to SceneOffset((-650f).sceneUnit, (-300f).sceneUnit), "well" to SceneOffset((-650f).sceneUnit, (-100f).sceneUnit))
+        const val SIZE = 40f
+        const val WORK_DISTANCE = 40f
+        const val SAFE_DISTANCE = 250f
+    }
+}

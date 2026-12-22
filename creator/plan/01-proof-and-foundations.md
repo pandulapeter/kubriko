@@ -12,7 +12,7 @@
 What has to hold before more is built on it. States, rules, routines, sensing, the moving Blocks, and interacting are
 each played by a test, but no game uses them together; every new feature is found, in its review, to have missed a rename, a delete, an undo, or a usage of something older; and
 the AI's tool list has no room left. Each of those costs more with every feature added, and `03-story.md` adds five new
-kinds of things to name (cast members, conversations, facts, beats, and saves), so all four are put right first.
+kinds of things to name (cast members, conversations, facts, beats, and saves), so all three are put right first.
 
 Nothing here adds a feature to games. No other plan file's item starts before this file is done, except a bug found on
 the way.

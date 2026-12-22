@@ -27,8 +27,9 @@ What is planned lives in `plan/` (start with `plan/README.md`).
 - Unit tests never see the user's settings folder: the build gives each module's test task one of its own under its
   build folder, emptied before every run (`useOwnCreatorSettingsDirectory`, for the app's tests too).
 - Opt-in tests are skipped without their switch. Each kind is described beside it: the template builds and the web game
-  (`template/src/test/.../template`), the end-to-end checks (`src/test/.../endToEnd`), the benchmarks
-  (`src/test/.../benchmark`), and the real Claude Agent (`ai/src/test/.../ai/assistant`).
+  (`template/src/test/.../template`, and the Village's in `commands`), the end-to-end checks
+  (`src/test/.../endToEnd`), the benchmarks (`src/test/.../benchmark`), and the real Claude Agent
+  (`ai/src/test/.../ai/assistant`).
 - Controllers are tested against the shared fakes, file code against real temporary folders, git against real temporary
   repositories, and sockets, the MCP server, and shell commands for real on localhost. Tests on real threads use
   `testing/blockingTest`, and assert that nothing happened only after `awaitIdle` on the dispatchers they gave the code
@@ -66,6 +67,10 @@ every Event, so they are compiled, never played: its game spawns Actors without 
 `:creator:fixture-playable` compiles `PlayableTypes` the same way, a project of types made to be played, each subject's
 in an object of its own, and only `:creator:scene-runtime`'s tests depend on it: they tick its classes on the game test
 kit (`scene-runtime/src/test/.../sceneRuntime/played`), which is where generated code is run rather than read.
+`:creator:fixture-village` compiles the Village for the same tests, a small game using gameplay in words together, which
+`VillageFixture` makes of an empty project with the commands the UI applies: a feature of games is added to it there. It
+is also built as a real project nightly (`VillageBuildIntegrationTest`) and played in Creator (`endToEnd`'s
+`VillageTest`).
 
 A module depends only on lower ones, and `PackageLayeringTest` keeps each file in its module's layer, gives every new
 package a layer, and catches an upward import inside one module. What another module uses is `public` under the explicit

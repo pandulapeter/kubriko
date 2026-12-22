@@ -21,6 +21,8 @@ dependencies {
     testFixturesApi(testFixtures(projects.creator.foundation))
     testFixturesApi(libs.kotlin.test)
     testFixturesApi(libs.kotlinx.coroutines.test)
+    // The Village is built for real, nightly.
+    testImplementation(projects.creator.gradleSession)
 }
 
 // The engine's overview, which get_kubriko_api hands the AI.
