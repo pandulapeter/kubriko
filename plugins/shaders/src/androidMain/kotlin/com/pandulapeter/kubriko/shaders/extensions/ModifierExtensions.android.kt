@@ -25,7 +25,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import com.pandulapeter.kubriko.shaders.ContentShader
 import com.pandulapeter.kubriko.shaders.Shader
+import com.pandulapeter.kubriko.shaders.bottomIn
 import com.pandulapeter.kubriko.shaders.collection.BlurShader
+import com.pandulapeter.kubriko.shaders.isEmptyIn
+import com.pandulapeter.kubriko.shaders.leftIn
+import com.pandulapeter.kubriko.shaders.rightIn
+import com.pandulapeter.kubriko.shaders.topIn
 
 internal actual fun <T : Shader.State> createRenderEffect(
     shader: Shader<T>,
@@ -77,6 +82,8 @@ internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
 private fun <T : Shader.State> DrawScope.drawGenerativeRuntimeShader(shader: Shader<T>) {
     val cache = shader.shaderCache
     val shaderState = shader.shaderState
+    val bounds = shaderState.drawBounds
+    if (bounds.isEmptyIn(size)) return
     val dirtinessToken = shaderState.dirtinessToken
     val cachedPaint = cache.cachedPaint as? Paint
     if (cachedPaint == null || !cache.isUpToDate(shaderState, dirtinessToken, size)) {
@@ -87,7 +94,7 @@ private fun <T : Shader.State> DrawScope.drawGenerativeRuntimeShader(shader: Sha
         it.shader = (cache.uniformProvider as ShaderUniformProviderImpl).runtimeShader
         cache.cachedPaint = it
     }
-    drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    drawIntoCanvas { it.nativeCanvas.drawRect(bounds.leftIn(size), bounds.topIn(size), bounds.rightIn(size), bounds.bottomIn(size), paint) }
 }
 
 /** Applies the uniforms of [Shader.shaderState] and the [Shader.RESOLUTION] of [size], starting a new change count. */

@@ -19,7 +19,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.skiaCanvas
 import com.pandulapeter.kubriko.shaders.ContentShader
 import com.pandulapeter.kubriko.shaders.Shader
+import com.pandulapeter.kubriko.shaders.bottomIn
 import com.pandulapeter.kubriko.shaders.collection.BlurShader
+import com.pandulapeter.kubriko.shaders.isEmptyIn
+import com.pandulapeter.kubriko.shaders.leftIn
+import com.pandulapeter.kubriko.shaders.rightIn
+import com.pandulapeter.kubriko.shaders.topIn
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageFilter
@@ -74,6 +79,8 @@ internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
 ): Boolean {
     val cache = shader.shaderCache
     val shaderState = shader.shaderState
+    val bounds = shaderState.drawBounds
+    if (bounds.isEmptyIn(size)) return true
     val dirtinessToken = shaderState.dirtinessToken
     val cachedPaint = cache.cachedPaint as? Paint
     val paint = cachedPaint ?: Paint().also {
@@ -90,7 +97,7 @@ internal actual fun <T : Shader.State> DrawScope.drawGenerativeShader(
         }
         cache.markUpToDate(shaderState, dirtinessToken, size)
     }
-    drawIntoCanvas { it.skiaCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    drawIntoCanvas { it.skiaCanvas.drawRect(bounds.leftIn(size), bounds.topIn(size), bounds.rightIn(size), bounds.bottomIn(size), paint) }
     return true
 }
 

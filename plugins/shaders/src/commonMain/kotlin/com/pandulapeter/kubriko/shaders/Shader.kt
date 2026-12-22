@@ -61,6 +61,15 @@ interface Shader<T : Shader.State> : LayerAware {
         val dirtinessToken: Int get() = DIRTINESS_UNKNOWN
 
         /**
+         * The part of the layer the shader paints, for one that leaves the rest transparent: only those pixels run it.
+         * Null, the default, fills the layer. Whatever the shader would have painted outside is left unpainted, so the
+         * bounds must cover every pixel with a visible result. Read on every draw, so they need no part in
+         * [dirtinessToken], and the coordinates and the [RESOLUTION] the shader sees stay those of the whole layer.
+         * Ignored for a [ContentShader], which replaces every pixel of its layer.
+         */
+        val drawBounds: ShaderBounds? get() = null
+
+        /**
          * Applies the uniforms to the shader.
          *
          * @receiver The provider used to set uniform values.

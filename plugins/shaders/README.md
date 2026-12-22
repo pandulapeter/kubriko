@@ -65,6 +65,8 @@ class MyEffect : Actor, ContentShader<MyEffect.State> {
 }
 ```
 
+A shader that isn't a `ContentShader` fills its whole layer. If it paints only a part of it, return that part from the state's `drawBounds` (a `ShaderBounds` to update as the effect moves), and the rest of the layer costs nothing.
+
 ### 3. Use Built-in Shaders
 
 The plugin comes with several pre-implemented effects:
