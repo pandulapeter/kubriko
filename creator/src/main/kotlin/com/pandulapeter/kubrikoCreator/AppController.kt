@@ -270,14 +270,15 @@ internal class AppController(
         /**
          * How long closing a project may take after its waits for the changes requested ([CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS]),
          * the game ([CLOSE_GAME_TIMEOUT_IN_MILLISECONDS]), and a failed write ([CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS]) ran
-         * out: stopping its work and closing its Gradle connection.
+         * out: stopping its work, releasing its lock, and starting to close its Gradle connection, which may take longer than this
+         * (a stuck build), so it always comes last.
          */
         private const val CLOSE_WORK_MARGIN_IN_MILLISECONDS = 5_000L
 
         /**
          * How long quitting, and opening a project, wait for the open project to close, so that a write that never ends
-         * can't keep the window open. It outlasts every bounded step of the project's own close, so the project is always
-         * closed first.
+         * can't keep the window open. It outlasts every bounded wait of the project's own close but the Gradle connection's,
+         * so the project's writes are always made, and its lock released, first.
          */
         const val CLOSING_TIMEOUT_IN_MILLISECONDS =
             CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS + CLOSE_GAME_TIMEOUT_IN_MILLISECONDS + CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS +
