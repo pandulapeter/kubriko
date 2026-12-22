@@ -15,23 +15,24 @@ import kotlin.math.roundToLong
  * What [withValues] makes of each value a Block, a condition, or an animated value takes, by its kind; each kind is left
  * as it is unless overridden. Every value field of every Block is reached through the one exhaustive `when` of
  * [withValues], so a new field, or a new kind of value, is added in one place and every reader and replacer follows.
+ * What a field names by itself (an Actor type, a Scene, a sound, or music) comes with what it names it for.
  */
 public interface ValueTransform {
     public fun number(value: NumberValue): NumberValue = value
 
     public fun color(value: ColorValue): ColorValue = value
 
-    public fun actorType(value: ActorTypeValue): ActorTypeValue = value
+    public fun actorType(value: ActorTypeValue, role: NameRole): ActorTypeValue = value
 
     public fun text(value: TextValue): TextValue = value
 
     public fun toggle(value: ToggleValue): ToggleValue = value
 
-    public fun sound(value: SoundValue): SoundValue = value
+    public fun sound(value: SoundValue, role: NameRole): SoundValue = value
 
-    public fun music(value: MusicValue): MusicValue = value
+    public fun music(value: MusicValue, role: NameRole): MusicValue = value
 
-    public fun scene(value: SceneValue): SceneValue = value
+    public fun scene(value: SceneValue, role: NameRole): SceneValue = value
 
     public fun key(value: KeyValue): KeyValue = value
 
@@ -105,8 +106,8 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
     is ListBlock.ChangeNumberList -> copy(value = transform.numberOf(value))
     is ListBlock.ChangeTextList -> copy(value = transform.textOf(value))
-    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
-    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.numberOf(speed))
+    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType, NameRole.ADDS), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
+    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType, NameRole.MOVES_TOWARDS), speed = transform.numberOf(speed))
     is BlockDefinition.MoveTowardsOther -> copy(speed = transform.numberOf(speed))
     is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds))
     is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame))
@@ -129,9 +130,9 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is MovingBlock.Wander -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed), pauseSeconds = transform.numberOf(pauseSeconds))
     is TimeBlock.WaitUntil -> copy(condition = condition.withValues(transform))
     is BlockDefinition.WithActors -> copy(name = name?.let(transform::textOf))
-    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
-    is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.numberOf(volume))
-    is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene))
+    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound, NameRole.PLAYS), volume = transform.numberOf(volume))
+    is BlockDefinition.PlayMusic -> copy(music = transform.music(music, NameRole.PLAYS), volume = transform.numberOf(volume))
+    is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene, NameRole.GOES_TO))
     is CameraBlock.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
     is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
     is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
@@ -159,7 +160,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Number -> copy(value = transform.numberOf(value))
     is ConditionDefinition.Velocity -> copy(value = transform.numberOf(value))
     is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value))
-    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.numberOf(value))
+    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType, NameRole.MEASURES), value = transform.numberOf(value))
     is ConditionDefinition.Compare -> copy(value = transform.numberOf(value), to = transform.numberOf(to))
     is ConditionDefinition.CanSee -> copy(distance = transform.numberOf(distance), angle = transform.numberOf(angle), facing = transform.numberOf(facing))
     is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
@@ -180,10 +181,10 @@ internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
     is BlockArgument.Text -> copy(value = transform.textOf(value))
     is BlockArgument.Toggle -> copy(value = transform.toggle(value))
     is BlockArgument.Color -> copy(value = transform.color(value))
-    is BlockArgument.ActorType -> copy(value = transform.actorType(value))
-    is BlockArgument.Sound -> copy(value = transform.sound(value))
-    is BlockArgument.Music -> copy(value = transform.music(value))
-    is BlockArgument.Scene -> copy(value = transform.scene(value))
+    is BlockArgument.ActorType -> copy(value = transform.actorType(value, NameRole.GIVES))
+    is BlockArgument.Sound -> copy(value = transform.sound(value, NameRole.GIVES))
+    is BlockArgument.Music -> copy(value = transform.music(value, NameRole.GIVES))
+    is BlockArgument.Scene -> copy(value = transform.scene(value, NameRole.GIVES))
     is BlockArgument.Key -> copy(value = transform.key(value))
     is BlockArgument.Actor -> this
     is BlockArgument.Place -> copy(value = transform.placeOf(value))
@@ -216,17 +217,17 @@ internal class CollectedValues : ValueTransform {
 
     override fun color(value: ColorValue) = value.also(colors::add)
 
-    override fun actorType(value: ActorTypeValue) = value.also(actorTypes::add)
+    override fun actorType(value: ActorTypeValue, role: NameRole) = value.also(actorTypes::add)
 
     override fun text(value: TextValue) = value.also(texts::add)
 
     override fun toggle(value: ToggleValue) = value.also(toggles::add)
 
-    override fun sound(value: SoundValue) = value.also(sounds::add)
+    override fun sound(value: SoundValue, role: NameRole) = value.also(sounds::add)
 
-    override fun music(value: MusicValue) = value.also(music::add)
+    override fun music(value: MusicValue, role: NameRole) = value.also(music::add)
 
-    override fun scene(value: SceneValue) = value.also(scenes::add)
+    override fun scene(value: SceneValue, role: NameRole) = value.also(scenes::add)
 
     override fun key(value: KeyValue) = value.also(keys::add)
 
@@ -325,17 +326,17 @@ internal fun propertyRenaming(oldName: String, newName: String, manager: String?
 
     override fun color(value: ColorValue) = value.withPropertyRenamed(oldName, newName, manager)
 
-    override fun actorType(value: ActorTypeValue) = value.withPropertyRenamed(oldName, newName, manager)
+    override fun actorType(value: ActorTypeValue, role: NameRole) = value.withPropertyRenamed(oldName, newName, manager)
 
     override fun text(value: TextValue) = value.withPropertyRenamed(oldName, newName, manager)
 
     override fun toggle(value: ToggleValue) = value.withPropertyRenamed(oldName, newName, manager)
 
-    override fun sound(value: SoundValue) = value.withPropertyRenamed(oldName, newName, manager)
+    override fun sound(value: SoundValue, role: NameRole) = value.withPropertyRenamed(oldName, newName, manager)
 
-    override fun music(value: MusicValue) = value.withPropertyRenamed(oldName, newName, manager)
+    override fun music(value: MusicValue, role: NameRole) = value.withPropertyRenamed(oldName, newName, manager)
 
-    override fun scene(value: SceneValue) = value.withPropertyRenamed(oldName, newName, manager)
+    override fun scene(value: SceneValue, role: NameRole) = value.withPropertyRenamed(oldName, newName, manager)
 
     override fun key(value: KeyValue) = value.withPropertyRenamed(oldName, newName, manager)
 }
@@ -348,17 +349,17 @@ internal fun managerRenaming(oldName: String, newName: String): ValueTransform =
 
     override fun color(value: ColorValue) = value.withManagerRenamed(oldName, newName)
 
-    override fun actorType(value: ActorTypeValue) = value.withManagerRenamed(oldName, newName)
+    override fun actorType(value: ActorTypeValue, role: NameRole) = value.withManagerRenamed(oldName, newName)
 
     override fun text(value: TextValue) = value.withManagerRenamed(oldName, newName)
 
     override fun toggle(value: ToggleValue) = value.withManagerRenamed(oldName, newName)
 
-    override fun sound(value: SoundValue) = value.withManagerRenamed(oldName, newName)
+    override fun sound(value: SoundValue, role: NameRole) = value.withManagerRenamed(oldName, newName)
 
-    override fun music(value: MusicValue) = value.withManagerRenamed(oldName, newName)
+    override fun music(value: MusicValue, role: NameRole) = value.withManagerRenamed(oldName, newName)
 
-    override fun scene(value: SceneValue) = value.withManagerRenamed(oldName, newName)
+    override fun scene(value: SceneValue, role: NameRole) = value.withManagerRenamed(oldName, newName)
 
     override fun key(value: KeyValue) = value.withManagerRenamed(oldName, newName)
 

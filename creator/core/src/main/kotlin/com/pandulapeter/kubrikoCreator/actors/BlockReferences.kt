@@ -51,7 +51,7 @@ internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: Stri
  * nearest Actor ([PlaceValue.Nearest]).
  */
 internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform = object : ValueTransform {
-    override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
+    override fun actorType(value: ActorTypeValue, role: NameRole) = value.withActorTypeRenamed(oldName, newName)
 
     override fun place(value: PlaceValue) = value.withActorTypeRenamed(oldName, newName)
 

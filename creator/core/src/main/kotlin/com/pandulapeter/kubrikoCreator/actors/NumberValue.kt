@@ -180,7 +180,7 @@ internal fun NumberValue.withManagerRenamed(oldName: String, newName: String) =
 /**
  * [this] value reading the Property called [name] of [manager] instead, if it reads one.
  */
-private fun NumberValue.withPropertyReference(manager: String?, name: String) = when (this) {
+internal fun NumberValue.withPropertyReference(manager: String?, name: String) = when (this) {
     is NumberValue.Property -> copy(property = name, manager = manager)
     is NumberValue.Item -> copy(property = name, manager = manager)
     is NumberValue.Count -> copy(property = name, manager = manager)

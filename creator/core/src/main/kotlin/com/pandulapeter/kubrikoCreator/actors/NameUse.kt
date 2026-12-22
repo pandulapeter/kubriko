@@ -1,0 +1,136 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+/**
+ * A place in the model that names something of the project's by its name ([withNames]): what it names, whose, and what for.
+ *
+ * @param name The name, never empty: a place that names nothing yet uses none.
+ * @param owner The type whose Property, state, or custom Block it is, or null for the type's own (or its family's).
+ * @param of For a parameter, what takes it: the custom Block, or the custom Event.
+ */
+public data class NameUse(
+    val kind: NamedKind,
+    val name: String,
+    val role: NameRole,
+    val owner: String? = null,
+    val of: NameUse? = null,
+)
+
+/**
+ * The kinds of things the model names by their names.
+ */
+public enum class NamedKind {
+
+    /**
+     * An Actor type or a Manager type, which share their names.
+     */
+    TYPE,
+    PROPERTY,
+
+    /**
+     * A parameter of a custom Block or a custom Event, where a call or a Send Block gives it a value.
+     */
+    PARAMETER,
+    STATE,
+    TIMER,
+    ROUTINE,
+    CUSTOM_BLOCK,
+    CUSTOM_EVENT,
+    SCENE,
+
+    /**
+     * A sprite, sound, music, or font file, by its path from `composeResources`.
+     */
+    RESOURCE,
+}
+
+/**
+ * What a place names something for, which every place declares once, where [withNames] or [withValues] reaches it.
+ */
+public enum class NameRole {
+
+    /**
+     * The type whose Property or custom Block the place uses.
+     */
+    IS_OWNER,
+    IS_PARENT,
+    IS_STARTING_VALUE,
+    IS_CARRIED,
+    CARRIES,
+    DECLARES,
+
+    /**
+     * What an Event is about: the other Actor type, the Timer, the state, the routine, or the custom Event.
+     */
+    TRIGGERS,
+    ADDS,
+    MOVES_TOWARDS,
+    HEADS_FOR,
+    RUNS_FOR,
+    COUNTS,
+    MEASURES,
+    LOOKS_FOR,
+    LOOKS_PAST,
+    READS_TIME_IN_STATE_OF,
+    SENSES,
+
+    /**
+     * A condition checking a state, or the type the other Actor has to be of for that.
+     */
+    CHECKS_STATE,
+
+    /**
+     * A Block changing a Property.
+     */
+    CHANGES,
+
+    /**
+     * A condition checking a Property, or a text or Log Block showing it.
+     */
+    CHECKS,
+    SHOWS,
+
+    /**
+     * A value reading a Property.
+     */
+    READS_VALUE,
+
+    /**
+     * An argument: what it gives a value to, or what that value names.
+     */
+    GIVES,
+    CALLS,
+    READS_RESULT,
+    CHECKS_RESULT,
+    SENDS,
+    SENDS_TO,
+    SWITCHES_TO,
+
+    /**
+     * A Block starting or stopping a Timer or a routine.
+     */
+    CONTROLS,
+    GOES_TO,
+    PLAYS,
+    DRAWN_AS,
+    WRITES_IN,
+}
+
+/**
+ * What [withNames] makes of each name it reaches.
+ */
+public fun interface NameTransform {
+
+    /**
+     * The name [use] has instead, or the one it has.
+     */
+    public fun nameOf(use: NameUse): String
+}

@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
+import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -229,7 +230,7 @@ internal class ReferenceCleanup(
             ?.let { (it.definition as? PropertyDefinition.Color)?.initialValue ?: PropertyDefinition.Color(value.property).initialValue }
             ?.let { ColorValue.Fixed(if (isOpaque) ColorHex.opaque(it) else it) } ?: value
 
-        override fun actorType(value: ActorTypeValue) = if (value.fixedName in deleted.types) {
+        override fun actorType(value: ActorTypeValue, role: NameRole) = if (value.fixedName in deleted.types) {
             ActorTypeValue.Fixed("")
         } else {
             (value as? ActorTypeValue.Property)?.let { definitionRead(it.manager, it.property) }
@@ -244,16 +245,16 @@ internal class ReferenceCleanup(
         override fun toggle(value: ToggleValue) = (value as? ToggleValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { ToggleValue.Fixed((it.definition as? PropertyDefinition.Toggle)?.initialValue ?: false) } ?: value
 
-        override fun sound(value: SoundValue) = if (value.fixedPath in deleted.files) {
+        override fun sound(value: SoundValue, role: NameRole) = if (value.fixedPath in deleted.files) {
             SoundValue.Fixed("")
         } else {
             (value as? SoundValue.Property)?.let { definitionRead(it.manager, it.property) }
                 ?.let { SoundValue.Fixed((it.definition as? PropertyDefinition.Sound)?.initialValue.orEmpty()) } ?: value
         }
 
-        override fun scene(value: SceneValue) = if (value.fixedName in deleted.scenes) SceneValue.Fixed("") else value
+        override fun scene(value: SceneValue, role: NameRole) = if (value.fixedName in deleted.scenes) SceneValue.Fixed("") else value
 
-        override fun music(value: MusicValue) = if (value.fixedPath in deleted.files) {
+        override fun music(value: MusicValue, role: NameRole) = if (value.fixedPath in deleted.files) {
             MusicValue.Fixed("")
         } else {
             (value as? MusicValue.Property)?.let { definitionRead(it.manager, it.property) }

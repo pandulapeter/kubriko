@@ -157,7 +157,7 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
  */
 public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): BlockTypeDefinition {
     val renaming = object : ValueTransform {
-        override fun scene(value: SceneValue) = value.fixedName?.let(renamed::get)?.let(SceneValue::Fixed) ?: value
+        override fun scene(value: SceneValue, role: NameRole) = value.fixedName?.let(renamed::get)?.let(SceneValue::Fixed) ?: value
     }
     return withBlocks { it.withValues(renaming) }.let { type ->
         type.withEvents(
@@ -174,9 +174,9 @@ public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): 
  */
 public fun BlockTypeDefinition.withResourceRenamed(oldPath: String, newPath: String): BlockTypeDefinition {
     val renaming = object : ValueTransform {
-        override fun sound(value: SoundValue) = if (value.fixedPath == oldPath) SoundValue.Fixed(newPath) else value
+        override fun sound(value: SoundValue, role: NameRole) = if (value.fixedPath == oldPath) SoundValue.Fixed(newPath) else value
 
-        override fun music(value: MusicValue) = if (value.fixedPath == oldPath) MusicValue.Fixed(newPath) else value
+        override fun music(value: MusicValue, role: NameRole) = if (value.fixedPath == oldPath) MusicValue.Fixed(newPath) else value
     }
     val withBlocks = withBlocks { it.withValues(renaming) }.let { renamed ->
         renamed.withProperties(renamed.properties.map { it.withResourceRenamed(oldPath, newPath) })

@@ -74,13 +74,13 @@ private fun startingValueOf(removed: PropertyDefinition): ValueTransform = objec
 
     override fun toggle(value: ToggleValue) = if (isIt(value.propertyReference)) ToggleValue.Fixed((removed as PropertyDefinition.Toggle).initialValue) else value
 
-    override fun actorType(value: ActorTypeValue) = if (isIt(value.propertyReference)) ActorTypeValue.Fixed((removed as PropertyDefinition.ActorType).initialValue) else value
+    override fun actorType(value: ActorTypeValue, role: NameRole) = if (isIt(value.propertyReference)) ActorTypeValue.Fixed((removed as PropertyDefinition.ActorType).initialValue) else value
 
-    override fun sound(value: SoundValue) = if (isIt(value.propertyReference)) SoundValue.Fixed((removed as PropertyDefinition.Sound).initialValue) else value
+    override fun sound(value: SoundValue, role: NameRole) = if (isIt(value.propertyReference)) SoundValue.Fixed((removed as PropertyDefinition.Sound).initialValue) else value
 
-    override fun music(value: MusicValue) = if (isIt(value.propertyReference)) MusicValue.Fixed((removed as PropertyDefinition.Music).initialValue) else value
+    override fun music(value: MusicValue, role: NameRole) = if (isIt(value.propertyReference)) MusicValue.Fixed((removed as PropertyDefinition.Music).initialValue) else value
 
-    override fun scene(value: SceneValue) = if (isIt(value.propertyReference)) SceneValue.Fixed((removed as PropertyDefinition.Scene).initialValue) else value
+    override fun scene(value: SceneValue, role: NameRole) = if (isIt(value.propertyReference)) SceneValue.Fixed((removed as PropertyDefinition.Scene).initialValue) else value
 
     override fun key(value: KeyValue) = if (isIt(value.propertyReference)) KeyValue.Fixed((removed as PropertyDefinition.Key).initialValue) else value
 }

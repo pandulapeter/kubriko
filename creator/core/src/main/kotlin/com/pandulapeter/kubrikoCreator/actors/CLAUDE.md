@@ -95,6 +95,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 
 ## Names
 
+- Every place that names something of the project's declares it once, as a `NameUse` in `withNames`: a field of a Block's own
+  in `BlockNames.kt`, a condition's or a value's there too, and a type's or an Event's in `TypeNames.kt`. Kotlin code names
+  things outside it (`KotlinIdentifiers`).
 - Names reserved only for what Actor classes declare are free in Manager types (`PropertyNaming.validate` takes the
   kind). No Property may end with `Manager` or like a Timer's fields, no type's name in `Base`, and no Manager type is
   called `Viewport`, `KeyboardInput`, or `Sprite`.

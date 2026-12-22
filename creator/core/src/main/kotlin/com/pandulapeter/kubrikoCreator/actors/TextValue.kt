@@ -115,7 +115,7 @@ internal fun TextValue.withManagerRenamed(oldName: String, newName: String) =
 /**
  * [this] value reading the Property called [name] of [manager] instead, if it reads one.
  */
-private fun TextValue.withPropertyReference(manager: String?, name: String) = when (this) {
+internal fun TextValue.withPropertyReference(manager: String?, name: String) = when (this) {
     is TextValue.Property -> copy(property = name, manager = manager)
     is TextValue.Item -> copy(property = name, manager = manager)
     is TextValue.Fixed, is TextValue.Result, TextValue.Offered -> this

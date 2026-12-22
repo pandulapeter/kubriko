@@ -54,7 +54,10 @@ public object PropertyPlaceholders {
         }
     }
 
-    private fun replace(text: String, change: (Placeholder) -> Placeholder): String {
+    /**
+     * [text] with each placeholder replaced by what [change] makes of it.
+     */
+    internal fun replace(text: String, change: (Placeholder) -> Placeholder): String {
         var end = 0
         return buildString {
             find(text).forEach { placeholder ->
