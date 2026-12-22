@@ -19,10 +19,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
- * Focus loss (which releases every held key) is not covered: a headless instance is never shown, so it stays focused
- * and there is no public way to drive `StateManager.isFocused` from a test.
+ * A headless instance is never shown, so it stays focused: what focus loss does to the held keys is called directly.
  */
 class KeyboardInputManagerTest {
 
@@ -161,6 +161,50 @@ class KeyboardInputManagerTest {
         assertEquals(listOf(Key.A), actor.releasedKeys)
     }
 
+    @Test
+    fun losingFocusReleasesEveryKeyOnceEvenIfAHandlerReleasesOthers() = withKeyboard { _, manager, actor ->
+        actor.onRelease = { HELD_KEYS.forEach(manager::releaseKey) }
+        HELD_KEYS.forEach(manager::onKeyPressed)
+
+        manager.releaseAllActiveKeys()
+
+        assertEquals(HELD_KEYS.size, actor.releasedKeys.size)
+        assertEquals(HELD_KEYS.toSet(), actor.releasedKeys.toSet())
+        assertTrue(HELD_KEYS.none(manager::isKeyPressed))
+    }
+
+    @Test
+    fun aHandlerReleasingTheKeyBeingReleasedIsNotCalledAgain() = withKeyboard { _, manager, actor ->
+        actor.onRelease = manager::releaseKey
+        manager.onKeyPressed(Key.A)
+
+        manager.onKeyReleased(Key.A)
+
+        assertEquals(listOf(Key.A), actor.releasedKeys)
+        assertFalse(manager.isKeyPressed(Key.A))
+    }
+
+    @Test
+    fun aKeyWhoseReleaseHandlerFailedCanBePressedAgain() = withKeyboard { _, manager, actor ->
+        actor.onRelease = { error("Failing on purpose.") }
+        manager.onKeyPressed(Key.A)
+        runCatching { manager.onKeyReleased(Key.A) }.onSuccess { fail("The failure was swallowed.") }
+
+        manager.onKeyPressed(Key.A)
+
+        assertEquals(listOf(Key.A, Key.A), actor.pressedKeys)
+    }
+
+    @Test
+    fun aKeyReleasedByLosingFocusIsNotReportedAsActiveAfterwards() = withKeyboard { kubriko, manager, actor ->
+        manager.onKeyPressed(Key.A)
+        manager.releaseAllActiveKeys()
+
+        kubriko.tick(count = 3)
+
+        assertTrue(actor.activeKeySets.none { Key.A in it }, "Reported: ${actor.activeKeySets}")
+    }
+
     private fun withKeyboard(block: (ManualKubriko, KeyboardInputManagerImpl, RecordingActor) -> Unit) {
         val manager = KeyboardInputManager.newInstance() as KeyboardInputManagerImpl
         val kubriko = newManualKubriko(
@@ -207,5 +251,6 @@ class KeyboardInputManagerTest {
 
     private companion object {
         val PROBE_KEY = Key.Z
+        val HELD_KEYS = listOf(Key.A, Key.B, Key.C)
     }
 }

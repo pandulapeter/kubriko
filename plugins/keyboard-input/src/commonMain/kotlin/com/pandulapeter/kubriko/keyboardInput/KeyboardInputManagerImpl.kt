@@ -126,7 +126,7 @@ internal class KeyboardInputManagerImpl(
     }
 
     internal fun onKeyPressed(key: Key) {
-        if (!activeKeysCache.contains(key) && stateManager.isFocused.value) {
+        if (key !in heldKeyCodes && stateManager.isFocused.value) {
             keyboardInputAwareActors.value.forEach { it.onKeyPressed(key) }
             activeKeysCache.add(key)
             heldKeyCodes.add(key)
@@ -136,18 +136,22 @@ internal class KeyboardInputManagerImpl(
     }
 
     internal fun onKeyReleased(key: Key) {
-        if (activeKeysCache.contains(key)) {
-            keyboardInputAwareActors.value.forEach { it.onKeyReleased(key) }
-            activeKeysCache.remove(key)
-            heldKeyCodes.remove(key)
-            isActiveKeysDirty = true
+        // Taken out first, so that a handler releasing the same key doesn't release it again, while isKeyPressed stays
+        // true until every handler has been called.
+        if (activeKeysCache.remove(key)) {
+            try {
+                keyboardInputAwareActors.value.forEach { it.onKeyReleased(key) }
+            } finally {
+                heldKeyCodes.remove(key)
+                isActiveKeysDirty = true
+            }
         }
     }
 
-    private fun releaseAllActiveKeys() {
-        activeKeysCache.forEach { key -> keyboardInputAwareActors.value.forEach { it.onKeyReleased(key) } }
-        activeKeysCache.clear()
-        heldKeyCodes.clear()
-        isActiveKeysDirty = true
+    internal fun releaseAllActiveKeys() {
+        while (true) {
+            onKeyReleased(activeKeysCache.firstOrNull() ?: break)
+        }
+        keysPressedSinceLastSnapshot.clear()
     }
 }
