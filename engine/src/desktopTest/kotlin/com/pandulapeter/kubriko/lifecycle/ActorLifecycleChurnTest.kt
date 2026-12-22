@@ -180,6 +180,30 @@ class ActorLifecycleChurnTest {
     @Test
     fun blockedBatchesKeepTheInvariants() = ChurnConfig.blockedSeeds.forEach { runChurn(it, isBlocked = true) }
 
+    /** Applies the same operations once in large batches and once in a batch each. */
+    @Test
+    fun batchedAndSeparateOperationsEndInTheSameScene() = ChurnConfig.singleThreadedSeeds.forEach { seed ->
+        fun runOperations(operationsPerBatch: Int): List<Int> {
+            val scene = Scene(LifecycleLog(seed), ChurnConfig.poolSize)
+            val random = Random(seed)
+            val (kubriko, _) = newTestKubriko(actorManager = ActorManager.newInstance(shouldComposeLayers = false))
+            val actorManager = kubriko.actorManager
+            repeat(ChurnConfig.tickCount / COMPARED_BATCH_SIZE) {
+                List(COMPARED_BATCH_SIZE) { scene.randomOperation(random, allowRemoveAll = true) }.chunked(operationsPerBatch).forEach { operations ->
+                    val blocker = Blocker()
+                    actorManager.add(blocker)
+                    assertTrue(blocker.entered.await(5, TimeUnit.SECONDS), "seed=$seed the blocker never ran.")
+                    operations.forEach { actorManager.issue(it) }
+                    actorManager.remove(blocker)
+                    blocker.release.countDown()
+                    actorManager.awaitProcessed()
+                }
+            }
+            return actorManager.allActors.value.filterIsInstance<LoggingActor>().map { it.id }.also { kubriko.dispose() }
+        }
+        assertEquals(runOperations(operationsPerBatch = 1), runOperations(operationsPerBatch = COMPARED_BATCH_SIZE), "seed=$seed")
+    }
+
     @Test
     fun concurrentCallersKeepTheInvariants() {
         Assume.assumeTrue(ChurnConfig.isStress)
@@ -245,5 +269,9 @@ class ActorLifecycleChurnTest {
             log.checkPairing(scene.all, allowTrailingDispose = true)
             assertTrue(recorded.isEmpty(), "seed=$seed uncaught: ${recorded.firstOrNull()}")
         }
+    }
+
+    private companion object {
+        const val COMPARED_BATCH_SIZE = 40
     }
 }

@@ -12,15 +12,18 @@ package com.pandulapeter.kubriko.manager
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.traits.Identifiable
 import com.pandulapeter.kubriko.actor.traits.Unique
+import com.pandulapeter.kubriko.testFixtures.Blocker
 import com.pandulapeter.kubriko.testFixtures.CountingActor
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ActorManagerMembershipTest {
@@ -184,5 +187,121 @@ class ActorManagerMembershipTest {
         assertEquals("player", second.name)
         assertTrue(first in actorManager.allActors.value)
         assertTrue(second in actorManager.allActors.value)
+    }
+
+    /** Holds the processor back while [issue] runs, so that everything it issues is applied as one batch. */
+    private fun inOneBatch(issue: () -> Unit) {
+        val blocker = Blocker()
+        actorManager.add(blocker)
+        assertTrue(blocker.entered.await(5, TimeUnit.SECONDS), "The blocker never ran.")
+        issue()
+        actorManager.remove(blocker)
+        blocker.release.countDown()
+        actorManager.awaitProcessed()
+    }
+
+    @Test
+    fun singleRemovalsInOneBatchMatchABulkRemoval() {
+        fun removedOrder(remove: (List<Actor>) -> Unit): Pair<List<Int>, List<Int>> {
+            val removedIndices = mutableListOf<Int>()
+            val actors = List(20) { index -> CountingActor(onRemovedAction = { removedIndices += index }) }
+            addAndAwait(*actors.toTypedArray())
+            inOneBatch { remove(actors.filterIndexed { index, _ -> index % 3 == 0 }) }
+            val remaining = actorManager.allActors.value.map { actors.indexOf(it) }
+            val order = removedIndices.toList()
+            actorManager.removeAll()
+            actorManager.awaitProcessed()
+            return remaining to order
+        }
+
+        val (remainingAfterSingle, singleOrder) = removedOrder { actors -> actors.forEach { actorManager.remove(it) } }
+        val (remainingAfterBulk, bulkOrder) = removedOrder { actors -> actorManager.remove(actors.asReversed()) }
+
+        assertEquals((0 until 20).filter { it % 3 != 0 }, remainingAfterSingle)
+        assertEquals(remainingAfterBulk, remainingAfterSingle)
+        assertEquals(bulkOrder, singleOrder)
+    }
+
+    @Test
+    fun removalsAndAdditionsCanAlternateInOneBatch() {
+        val old = List(3) { CountingActor() }
+        val new = List(2) { CountingActor() }
+        addAndAwait(*old.toTypedArray())
+
+        inOneBatch {
+            actorManager.remove(old[0])
+            actorManager.add(new[0])
+            actorManager.remove(old[1])
+            actorManager.add(new[1])
+        }
+
+        assertEquals(listOf<Actor>(old[2], new[0], new[1]), actorManager.allActors.value)
+        assertEquals(listOf(1, 1, 0), old.map { it.removed.get() })
+        assertEquals(listOf(1, 1), new.map { it.added.get() })
+    }
+
+    @Test
+    fun anActorRemovedAndAddedBackInOneBatchMovesToTheEndWithoutCallbacks() {
+        val moved = CountingActor()
+        val other = CountingActor()
+        addAndAwait(moved, other)
+
+        inOneBatch {
+            actorManager.remove(moved)
+            actorManager.add(moved)
+        }
+
+        assertEquals(listOf<Actor>(other, moved), actorManager.allActors.value)
+        assertEquals(1, moved.added.get())
+        assertEquals(0, moved.removed.get())
+    }
+
+    @Test
+    fun anActorReplacedByAnEqualOneInOneBatchGetsNoCallbacks() {
+        val original = EqualActor(key = 1)
+        val equal = EqualActor(key = 1)
+        val other = CountingActor()
+        addAndAwait(original, other)
+
+        inOneBatch {
+            actorManager.remove(original)
+            actorManager.add(equal)
+        }
+
+        assertEquals(2, actorManager.allActors.value.size)
+        assertSame(other, actorManager.allActors.value[0])
+        assertSame(equal, actorManager.allActors.value[1])
+        assertEquals(0, original.removed.get())
+        assertEquals(0, equal.added.get())
+    }
+
+    @Test
+    fun removeAllAfterARemovalRemovesEachActorOnce() {
+        val actors = List(3) { CountingActor() }
+        addAndAwait(*actors.toTypedArray())
+
+        inOneBatch {
+            actorManager.remove(actors[1])
+            actorManager.removeAll()
+        }
+
+        assertTrue(actorManager.allActors.value.isEmpty())
+        assertEquals(listOf(1, 1, 1), actors.map { it.removed.get() })
+    }
+
+    @Test
+    fun aUniqueAddedAfterItsPredecessorWasRemovedInTheSameBatchEvictsNothingTwice() {
+        val first = UniqueActor()
+        val second = UniqueActor()
+        addAndAwait(first)
+
+        inOneBatch {
+            actorManager.remove(first)
+            actorManager.add(second)
+        }
+
+        assertEquals(listOf<Actor>(second), actorManager.allActors.value)
+        assertEquals(1, first.removed.get())
+        assertEquals(1, second.added.get())
     }
 }

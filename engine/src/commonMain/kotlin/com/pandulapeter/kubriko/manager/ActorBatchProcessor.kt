@@ -165,6 +165,15 @@ internal class ActorBatchProcessor(
         var didChange = false
         val newlyAdded = LinkedHashSet<Actor>()
         val newlyRemoved = LinkedHashSet<Actor>()
+        // Actors no longer in workingSet that workingList still holds. They leave it together, in one pass, so that a
+        // batch of single removals doesn't walk the whole scene for each of them.
+        val pendingRemovals = HashSet<Actor>()
+
+        fun compact() {
+            if (pendingRemovals.isEmpty()) return
+            workingList.removeAll(pendingRemovals)
+            pendingRemovals.clear()
+        }
         for (op in batch) {
             when (op) {
                 is Operation.Add -> {
@@ -183,6 +192,7 @@ internal class ActorBatchProcessor(
                         if (a is Identifiable && a.name == null) a.name = Uuid.random().toString()
                     }
                     if (latestUniqueByClass.isNotEmpty()) {
+                        compact()
                         val uniqueTypesToReplace = latestUniqueByClass.keys
                         val iterator = workingList.iterator()
                         while (iterator.hasNext()) {
@@ -197,6 +207,8 @@ internal class ActorBatchProcessor(
                     }
                     for (a in newActors) {
                         if (workingSet.add(a)) {
+                            // Coming back puts an actor at the end, so its old place has to go first.
+                            if (a in pendingRemovals) compact()
                             workingList.add(a)
                             didChange = true
                             if (!newlyRemoved.remove(a)) {
@@ -210,15 +222,17 @@ internal class ActorBatchProcessor(
                     val flattenedActors = flattenActors(op.actors).asReversed()
                     val validRemovals = flattenedActors.filter { it in workingSet }
                     if (validRemovals.isNotEmpty()) {
-                        val removalSet = validRemovals.toHashSet()
-                        workingList.removeAll(removalSet)
-                        workingSet.removeAll(removalSet)
+                        for (a in validRemovals) {
+                            workingSet.remove(a)
+                            pendingRemovals.add(a)
+                        }
                         didChange = true
                         newlyRemoved.addAll(validRemovals)
                     }
                 }
 
                 is Operation.RemoveAll -> {
+                    compact()
                     if (workingList.isNotEmpty()) {
                         newlyRemoved.addAll(workingList)
                         workingList.clear()
@@ -228,6 +242,7 @@ internal class ActorBatchProcessor(
                 }
             }
         }
+        compact()
         var firstFailure: Exception? = null
         for (actor in newlyAdded) {
             firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
