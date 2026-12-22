@@ -50,9 +50,9 @@ class CustomBlockTakingTimeCodeTest {
         assertContains(code, "    private fun walk(speed: Float) {\n        _walkBlock_speed = speed\n        _walkBlockStep = 0\n        _walkBlockRun++\n        _walkBlockFrame = -1\n    }\n")
         assertContains(
             code,
-            "                    walk(3f)\n                    if (_run != _runPatrolRoutineRun || isRemoved) return\n                    _runPatrolRoutineStep = 1\n                    continue\n" +
+            "                    walk(3f)\n                    _runPatrolRoutineAwaited = _walkBlockEnds\n                    if (_run != _runPatrolRoutineRun || isRemoved) return\n                    _runPatrolRoutineStep = 1\n                    continue\n" +
                 "                }\n                1 -> {\n                    if (_walkBlockFrame != _frame) {\n                        _walkBlockFrame = _frame\n" +
-                "                        _walkBlock(deltaTimeInMilliseconds)\n                    }\n                    if (_walkBlockStep != -1) return\n" +
+                "                        _walkBlock(deltaTimeInMilliseconds)\n                        if (_walkBlockStep == -1) _walkBlockEnds++\n                    }\n                    if (_walkBlockEnds == _runPatrolRoutineAwaited) return\n" +
                 "                    if (_run != _runPatrolRoutineRun || isRemoved) return\n                    _runPatrolRoutineStep = 2\n",
         )
         assertContains(code, "        _frame++\n        val _runPatrolRoutineRunBefore")
@@ -91,7 +91,7 @@ class CustomBlockTakingTimeCodeTest {
         val stroll = EventDefinition(EventType.CUSTOM_BLOCK, name = "stroll", blocks = listOf(BlockDefinition.CallBlock("walk"), log))
         val code = guard(walk, stroll, EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll"))))
         assertContains(code, "    private fun _strollBlock(deltaTimeInMilliseconds: Int) {\n")
-        assertContains(code, "                    walk(1f)\n                    if (_run != _strollBlockRun || isRemoved) return\n")
+        assertContains(code, "                    walk(1f)\n                    _strollBlockAwaited = _walkBlockEnds\n                    if (_run != _strollBlockRun || isRemoved) return\n")
         assertContains(code, "                        _walkBlock(deltaTimeInMilliseconds)\n")
     }
 

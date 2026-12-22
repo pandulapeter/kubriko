@@ -74,14 +74,17 @@ internal class RoutineCode(
     private val rounds = mutableListOf<String>()
     private val waits: Boolean = blocks.any { it is TimeBlock.Wait }
     private var hasWaitStep = false
+    private val awaitedField = "${prefix}Awaited"
+    private var awaitsCustomBlock = false
 
     /**
-     * The fields the function keeps between frames: how long the wait has left, how many rounds each Repeat section
+     * The fields the function keeps between frames: how long the wait has left, how often the custom Block it waits for had
+     * ended as it called it, how many rounds each Repeat section
      * that takes time has left, and where each moving Block goes.
      */
     val fields: List<String> by lazy {
         lines
-        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }) + repeatFields.map { "private var $it = 0" } + movingFields
+        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }, "private var $awaitedField = 0".takeIf { awaitsCustomBlock }) + repeatFields.map { "private var $it = 0" } + movingFields
     }
 
     /**
@@ -155,7 +158,9 @@ internal class RoutineCode(
                     val waitingLines = if (block.block in scope.timeWords) {
                         CustomBlockCallCode.stepConditionOf(block, scope, DELTA_TIME)?.let { listOf("if ($it) return") } ?: return
                     } else {
-                        CustomBlockRoutineCode.waitingLinesOf(block.block, DELTA_TIME)
+                        awaitsCustomBlock = true
+                        current += "$awaitedField = ${CustomBlockRoutineCode.endsFieldOf(block.block)}"
+                        CustomBlockRoutineCode.waitingLinesOf(block.block, awaitedField, DELTA_TIME)
                     }
                     val waiting = newStep()
                     // A function's step, as a Wait, counts only the frames after the call, so a timer it keeps is never cut short.

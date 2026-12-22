@@ -26,7 +26,8 @@ import com.pandulapeter.kubrikoCreator.actors.waitProblem
  * callers wait for: its call (its own function, named and taking what any custom Block's does) keeps its parameters in
  * fields and starts it from its first Block, and the routine calling it runs its steps ([functionOf]) each frame until it
  * ends, going on with its next Block on the frame it does. Calling it while it runs starts it again, and every routine
- * waiting for it waits for that run. It runs at most once a frame ([FRAME_FIELD]), however many routines wait for it, and
+ * waiting for it waits for that run, going on once it ended even if another called it again on that frame
+ * ([endsFieldOf]). It runs at most once a frame ([FRAME_FIELD]), however many routines wait for it, and
  * stays where it got to while none does.
  */
 internal object CustomBlockRoutineCode {
@@ -51,6 +52,12 @@ internal object CustomBlockRoutineCode {
     private fun frameFieldOf(name: String) = functionOf(name) + "Frame"
 
     /**
+     * The field counting how many times the custom Block [name] ended, which a routine notes as it calls it and waits for
+     * to change.
+     */
+    fun endsFieldOf(name: String) = functionOf(name) + "Ends"
+
+    /**
      * The field keeping [parameter] of the custom Block [name] while it runs.
      */
     private fun parameterFieldOf(name: String, parameter: String) = "${functionOf(name)}_$parameter"
@@ -69,10 +76,11 @@ internal object CustomBlockRoutineCode {
             val name = checkNotNull(event.name)
             appendLine()
             appendLine("    /**")
-            appendLine("     * Where $name has got to, ${RoutineCode.ENDED} while it doesn't run, how many times it was started, the frame it last ran on, and what it was given.")
+            appendLine("     * Where $name has got to, ${RoutineCode.ENDED} while it doesn't run, how many times it was started and ended, the frame it last ran on, and what it was given.")
             appendLine("     */")
             appendLine("    $visibility var ${stepFieldOf(name)} = ${RoutineCode.ENDED}")
             appendLine("    $visibility var ${runFieldOf(name)} = 0")
+            appendLine("    $visibility var ${endsFieldOf(name)} = 0")
             appendLine("    $visibility var ${frameFieldOf(name)} = -1")
             event.parameters.forEach { appendLine("    $visibility var ${parameterFieldOf(name, it.name)}: ${PropertyKind.of(it).kotlinType} = ${BlockCodeGenerator.initialValueLiteral(it)}") }
             appendLine()
@@ -87,14 +95,15 @@ internal object CustomBlockRoutineCode {
 
     /**
      * The lines of a routine's step waiting for the custom Block [name] its call started: they run its steps, once a
-     * frame, and return while it hasn't ended.
+     * frame, and return while it hasn't ended since the call, when [awaitedField] was given its [endsFieldOf].
      */
-    fun waitingLinesOf(name: String, deltaTime: String) = listOf(
+    fun waitingLinesOf(name: String, awaitedField: String, deltaTime: String) = listOf(
         "if (${frameFieldOf(name)} != $FRAME_FIELD) {",
         "$INDENT${frameFieldOf(name)} = $FRAME_FIELD",
         "$INDENT${functionOf(name)}($deltaTime)",
+        "${INDENT}if (${stepFieldOf(name)} == ${RoutineCode.ENDED}) ${endsFieldOf(name)}++",
         "}",
-        "if (${stepFieldOf(name)} != ${RoutineCode.ENDED}) return",
+        "if (${endsFieldOf(name)} == $awaitedField) return",
     )
 
     /**

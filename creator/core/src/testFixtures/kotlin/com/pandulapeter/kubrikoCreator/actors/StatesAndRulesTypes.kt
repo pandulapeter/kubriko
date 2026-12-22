@@ -256,8 +256,6 @@ object StatesAndRulesTypes {
      */
     const val POUNCER_SCARES = 10f
 
-    private fun numbers(vararg names: String): List<PropertyDefinition> = names.map { PropertyDefinition.Number(it) }
-
     /**
      * The Blocks switching to [state] while the number Property called [property] compares to [value] as asked: a rule in
      * a Decide the state Event, which keeps the state for [minimumSeconds], if any.
@@ -272,12 +270,7 @@ object StatesAndRulesTypes {
         switchIf(property, comparison, value, state, minimumSeconds)
 
     /**
-     * The Blocks switching to [state] once the `order` Property is [number], which they then clear.
+     * The Blocks switching to [state] once the `order` Property is [number].
      */
-    private fun order(number: Int, state: String) = listOf(
-        BlockDefinition.If(ConditionDefinition.Number("order", Comparison.EQUAL, NumberValue.Fixed(number.toFloat()))),
-        BlockDefinition.SwitchState(state),
-        BlockDefinition.SetNumber("order"),
-        BlockDefinition.End,
-    )
+    private fun order(number: Int, state: String) = order(number, BlockDefinition.SwitchState(state))
 }

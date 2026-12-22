@@ -104,7 +104,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   gets a point.
 - **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in
   fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
-  callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.
+  callers on one frame never step it twice, and each waits for its count of ends (`_…Ends`) to change since its own call,
+  never for it to stand still, since another caller may start it over on the frame it ended. Its steps function is an `open` hook in a family, so a child's replaces it.
   A word that takes time is called, then its step on each frame after that until it says it is done.
 - **Interacting** (`InteractionCode`) goes through `GeneratedInteraction`, word for word among core's resources: the
   Actor that interacts asks every Actor offering one, found through `GeneratedActorLists`, on each frame of its update,

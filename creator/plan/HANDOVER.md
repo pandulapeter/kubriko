@@ -49,7 +49,8 @@ done, and until its last part is done no plan item adds an AI tool (`README.md` 
 
 1. **Generated code that runs:** the playable fixture (`:creator:fixture-playable`, written by `PlayableProject`), its
    harness (`scene-runtime`'s tests, the `played` package, whose `CLAUDE.md` says how a subject adds its types and
-   tests), the first subject, States and rules, and the played tests of frame time and of loading Scenes are done. Left are the other subjects of
+   tests), the first two subjects, States and rules and Things that take time, and the played tests of frame time and of
+   loading Scenes are done. Left are the other subjects of
    `01-proof-and-foundations.md`, one test file each, in its order, then the rule from then on. Expect them to find
    bugs: each is fixed in its own commit with the test that found it, before the next subject. Never play
    `EveryBlockTypes`: it spawns without end and runs the JVM out of memory. For the next subjects:
