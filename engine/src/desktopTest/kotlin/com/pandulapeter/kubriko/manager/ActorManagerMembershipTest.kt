@@ -9,13 +9,19 @@
  */
 package com.pandulapeter.kubriko.manager
 
+import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.KubrikoImpl
 import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.actor.traits.Group
 import com.pandulapeter.kubriko.actor.traits.Identifiable
 import com.pandulapeter.kubriko.actor.traits.Unique
 import com.pandulapeter.kubriko.testFixtures.Blocker
 import com.pandulapeter.kubriko.testFixtures.CountingActor
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.coroutines.Dispatchers
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -304,4 +310,67 @@ class ActorManagerMembershipTest {
         assertEquals(1, first.removed.get())
         assertEquals(1, second.added.get())
     }
+
+    /** Builds new children on every read of [actors]. */
+    private class SpawningGroup : Actor, Group {
+        var reads = 0
+        override val actors: List<Actor> get() = List(2) { CountingActor() }.also { reads++ }
+    }
+
+    @Test
+    fun aGroupIsReadOncePerAdditionOnEitherPath() {
+        val appended = SpawningGroup()
+        val rebuilt = SpawningGroup()
+
+        inOneBatch { actorManager.add(appended) }
+        actorManager.add(rebuilt, UniqueActor())
+        actorManager.awaitProcessed()
+
+        assertEquals(1, appended.reads)
+        assertEquals(1, rebuilt.reads)
+        assertEquals(4, actorManager.allActors.value.count { it::class == CountingActor::class })
+    }
+
+    @Test
+    fun aBatchOfAdditionsAppendsInOrderAndSkipsWhatIsAlreadyThere() {
+        val present = List(40) { CountingActor() }
+        val new = List(40) { CountingActor() }
+        actorManager.add(present)
+        awaitActorCount(40)
+
+        actorManager.add(listOf(present[3], new[0], new[0]) + new.drop(1))
+        awaitActorCount(80)
+
+        assertEquals<List<Actor>>(present + new, actorManager.allActors.value)
+        assertEquals(List(80) { 1 }, (present + new).map { it.added.get() })
+        instance.tick()
+        assertEquals(List(80) { 1 }, (present + new).map { it.updates.get() })
+    }
+
+    @Test
+    fun additionsLeaveADerivedListTheyDoNotBelongInAlone() {
+        val processor = ActorBatchProcessor(shouldComposeLayers = true) { _, _ -> }
+        val kubrikoImpl = instance.kubriko as KubrikoImpl
+        processor.add(listOf(CountingActor()))
+        processor.start(kubrikoImpl, kubrikoImpl, Dispatchers.Default)
+        val dynamicActors = processor.dynamicActors.value
+        val added = CountDownLatch(1)
+
+        processor.add(
+            listOf(
+                object : Actor {
+                    override fun onAdded(kubriko: Kubriko) = added.countDown()
+                },
+            ),
+        )
+        assertTrue(added.await(5, TimeUnit.SECONDS))
+        awaitCondition { processor.allActors.value.size == 2 }
+        processor.dispose()
+
+        assertEquals(1, dynamicActors.size)
+        assertSame(dynamicActors, processor.dynamicActors.value)
+    }
+
+    /** Waits without the marker actor [awaitProcessed] adds and removes, which would make every batch a rebuild. */
+    private fun awaitActorCount(count: Int) = awaitCondition { actorManager.allActors.value.size == count }
 }

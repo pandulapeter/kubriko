@@ -19,8 +19,9 @@ import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Unique
 import com.pandulapeter.kubriko.actor.traits.Visible
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +42,7 @@ internal class ActorBatchProcessor(
     private val shouldComposeLayers: Boolean,
     private val log: (message: String, details: String?) -> Unit,
 ) {
-    private val _allActors = MutableStateFlow<ImmutableList<Actor>>(persistentListOf())
+    private val _allActors = MutableStateFlow<PersistentList<Actor>>(persistentListOf())
     val allActors: StateFlow<ImmutableList<Actor>> = _allActors.asStateFlow()
     private lateinit var kubrikoImpl: KubrikoImpl
     private lateinit var scope: CoroutineScope
@@ -56,9 +57,9 @@ internal class ActorBatchProcessor(
      * before any removal callback), rather than through a main-thread hop that would keep feeding removed actors to
      * the tick loop for a while.
      */
-    private val _dynamicActors = MutableStateFlow<ImmutableList<Dynamic>>(persistentListOf())
-    private val _visibleActors = MutableStateFlow<ImmutableList<Visible>>(persistentListOf())
-    private val _overlayActors = MutableStateFlow<ImmutableList<Overlay>>(persistentListOf())
+    private val _dynamicActors = MutableStateFlow<PersistentList<Dynamic>>(persistentListOf())
+    private val _visibleActors = MutableStateFlow<PersistentList<Visible>>(persistentListOf())
+    private val _overlayActors = MutableStateFlow<PersistentList<Overlay>>(persistentListOf())
     val dynamicActors: StateFlow<ImmutableList<Dynamic>> = _dynamicActors.asStateFlow()
     val visibleActors: StateFlow<ImmutableList<Visible>> = _visibleActors.asStateFlow()
     val overlayActors: StateFlow<ImmutableList<Overlay>> = _overlayActors.asStateFlow()
@@ -149,8 +150,70 @@ internal class ActorBatchProcessor(
         return result
     }
 
-    @OptIn(ExperimentalUuidApi::class, ExperimentalAtomicApi::class)
+    /**
+     * Flattens every addition before choosing how to apply the batch, and only once: [Group.actors] may build new
+     * children on each read, and the ones applied have to be the ones checked.
+     */
     private fun processBatch(batch: List<Operation>) {
+        val flattenedAdditions = batch.map { if (it is Operation.Add) flattenActors(it.actors) else emptyList() }
+        val onlyAppends = batch.all { it is Operation.Add } && flattenedAdditions.none { actors -> actors.any { it is Unique } }
+        if (onlyAppends) appendActors(flattenedAdditions) else rebuildActors(batch, flattenedAdditions)
+    }
+
+    /**
+     * Applies a batch that only adds actors, none of them [Unique], at the cost of what it adds rather than of what the
+     * scene holds: the new lists share their existing part with the published ones, and a derived list none of the
+     * actors belongs in stays as it is.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun appendActors(flattenedAdditions: List<List<Actor>>) {
+        val publishedList = _allActors.value
+        if (membershipOf !== publishedList) {
+            membership.clear()
+            membership.addAll(publishedList)
+        }
+        membershipOf = null
+        val newlyAdded = ArrayList<Actor>()
+        for (actors in flattenedAdditions) {
+            nameIdentifiables(actors)
+            for (actor in actors) {
+                if (membership.add(actor)) newlyAdded.add(actor)
+            }
+        }
+        if (newlyAdded.isEmpty()) {
+            membershipOf = publishedList
+            return
+        }
+        var firstFailure: Exception? = null
+        for (actor in newlyAdded) {
+            firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
+        }
+        _dynamicActors.append(newlyAdded.filterIsInstance<Dynamic>())
+        _visibleActors.append(newlyAdded.filterIsInstance<Visible>())
+        if (shouldComposeLayers) _overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
+        val newPublishedList = publishedList.addingAll(newlyAdded)
+        _allActors.value = newPublishedList
+        membershipOf = newPublishedList
+        if (isDisposing.load()) return
+        val failure = firstFailure
+        if (failure != null) {
+            scope.launch { throw failure }
+        }
+    }
+
+    private fun <T> MutableStateFlow<PersistentList<T>>.append(actors: List<T>) {
+        if (actors.isNotEmpty()) value = value.addingAll(actors)
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private fun nameIdentifiables(actors: List<Actor>) {
+        for (actor in actors) {
+            if (actor is Identifiable && actor.name == null) actor.name = Uuid.random().toString()
+        }
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun rebuildActors(batch: List<Operation>, flattenedAdditions: List<List<Actor>>) {
         val publishedList = _allActors.value
         // One mutable working copy plus a membership index for the whole batch, so a batch of individual calls stays
         // linear and bulk removal never scans the whole list per removed actor.
@@ -174,10 +237,10 @@ internal class ActorBatchProcessor(
             workingList.removeAll(pendingRemovals)
             pendingRemovals.clear()
         }
-        for (op in batch) {
+        for ((index, op) in batch.withIndex()) {
             when (op) {
                 is Operation.Add -> {
-                    val flattened = flattenActors(op.actors)
+                    val flattened = flattenedAdditions[index]
                     val latestUniqueByClass = LinkedHashMap<KClass<out Actor>, Actor>()
                     val nonUnique = ArrayList<Actor>(flattened.size)
                     for (a in flattened) {
@@ -188,9 +251,7 @@ internal class ActorBatchProcessor(
                         addAll(nonUnique)
                         addAll(latestUniqueByClass.values)
                     }
-                    for (a in newActors) {
-                        if (a is Identifiable && a.name == null) a.name = Uuid.random().toString()
-                    }
+                    nameIdentifiables(newActors)
                     if (latestUniqueByClass.isNotEmpty()) {
                         compact()
                         val uniqueTypesToReplace = latestUniqueByClass.keys
@@ -249,7 +310,7 @@ internal class ActorBatchProcessor(
         }
         if (didChange) {
             publishDerivedActorLists(workingList)
-            val newPublishedList = workingList.toImmutableList()
+            val newPublishedList = workingList.toPersistentList()
             _allActors.value = newPublishedList
             membershipOf = newPublishedList
         } else {
@@ -277,9 +338,9 @@ internal class ActorBatchProcessor(
             if (actor is Visible) visibles.add(actor)
             if (shouldComposeLayers && actor is Overlay) overlays.add(actor)
         }
-        if (!_dynamicActors.value.contentEquals(dynamics)) _dynamicActors.value = dynamics.toImmutableList()
-        if (!_visibleActors.value.contentEquals(visibles)) _visibleActors.value = visibles.toImmutableList()
-        if (!_overlayActors.value.contentEquals(overlays)) _overlayActors.value = overlays.toImmutableList()
+        if (!_dynamicActors.value.contentEquals(dynamics)) _dynamicActors.value = dynamics.toPersistentList()
+        if (!_visibleActors.value.contentEquals(visibles)) _visibleActors.value = visibles.toPersistentList()
+        if (!_overlayActors.value.contentEquals(overlays)) _overlayActors.value = overlays.toPersistentList()
     }
 
     /**
