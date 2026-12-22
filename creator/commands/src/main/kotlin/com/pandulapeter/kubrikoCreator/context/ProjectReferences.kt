@@ -145,7 +145,7 @@ internal class ProjectReferences(
                 is BlockDefinition.SwitchState -> usage(UsageEffect.BLOCK_REMOVED)
                 else -> conditionUsage(relation.place, relation.subject, ::usage)
             }
-            RelationKind.PLAYS -> usage(if (blockAt(relation.place)?.nameUses.orEmpty().any { it.role == NameRole.PLAYS && it.kind.isResource }) UsageEffect.BLOCK_REMOVED else UsageEffect.VALUE_TO_FIXED)
+            RelationKind.PLAYS -> usage(if (blockAt(relation.place)?.nameUses.orEmpty().any { it.role == NameRole.PLAYS && it.name == (relation.subject as RelationSubject.Resource).path }) UsageEffect.BLOCK_REMOVED else UsageEffect.VALUE_TO_FIXED)
             RelationKind.DRAWN_AS -> usage(UsageEffect.SPRITE_CLEARED)
             RelationKind.WRITES_IN -> usage(UsageEffect.FONT_CLEARED)
             RelationKind.SHOWS, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")

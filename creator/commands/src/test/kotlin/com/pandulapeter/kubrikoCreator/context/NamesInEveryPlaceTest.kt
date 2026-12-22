@@ -13,9 +13,11 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -76,5 +78,15 @@ class NamesInEveryPlaceTest {
         val context = commandContext(ActorTypeDefinition("Ball", events = listOf(collision)), ActorTypeDefinition("Brick"))
         assertEquals(listOf("Ball#0 collides with Brick: the Event is removed with its Blocks."), context.usagesOf(RelationSubject.Type("Brick")).map { it.toString() })
         assertEquals(listOf("Ball#0 collides with Brick", "Ball#0.0 names in Kotlin Brick"), context.findUsages(RelationSubject.Type("Brick")).map { it.reference })
+    }
+
+    @Test
+    fun aBlockPlayingAnotherSoundStaysWhenTheOneItOnlyHandsOnIsDeleted() = runTest {
+        val louder = EventDefinition(EventType.CUSTOM_BLOCK, name = "volumeOf", parameters = listOf(PropertyDefinition.Sound("sound")), result = CustomBlockResult.NUMBER)
+        val volume = NumberValue.Result("volumeOf", arguments = listOf(BlockArgument.Sound("sound", SoundValue.Fixed("files/other.wav"))))
+        val plays = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.PlaySound(SoundValue.Fixed("files/hit.wav"), volume)))
+        val context = commandContext(ActorTypeDefinition("Radio", events = listOf(louder, plays)), audioFiles = AudioFiles(sounds = listOf("files/hit.wav", "files/other.wav")))
+        assertEquals(listOf(UsageEffect.VALUE_TO_FIXED), context.usagesOf(RelationSubject.Resource("files/other.wav")).map { it.effect })
+        assertEquals(listOf(UsageEffect.BLOCK_REMOVED), context.usagesOf(RelationSubject.Resource("files/hit.wav")).map { it.effect })
     }
 }
