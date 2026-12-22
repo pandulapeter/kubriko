@@ -45,14 +45,17 @@ internal class FixedFrequencyTickSource(
                         // The process was suspended: restart the timeline like the first tick does.
                         emitTick(0)
                         nextTickStart = currentTime
+                        lastTickTime = currentTime
                     } else {
-                        emitTick((elapsedInNanoseconds / NANOSECONDS_PER_MILLISECOND).toInt())
+                        // What is left of the last millisecond counts towards the next tick.
+                        val elapsedInMilliseconds = elapsedInNanoseconds / NANOSECONDS_PER_MILLISECOND
+                        emitTick(elapsedInMilliseconds.toInt())
+                        lastTickTime += elapsedInMilliseconds * NANOSECONDS_PER_MILLISECOND
                         nextTickStart += targetIntervalInNanoseconds
                         if (targetIntervalInNanoseconds - (clock.nowInNanoseconds() - nextTickStart) < 0L) {
                             nextTickStart = currentTime
                         }
                     }
-                    lastTickTime = currentTime
                 }
             }
         }

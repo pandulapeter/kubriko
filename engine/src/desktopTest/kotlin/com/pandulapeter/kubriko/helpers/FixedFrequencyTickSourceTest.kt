@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FixedFrequencyTickSourceTest {
@@ -32,13 +33,14 @@ class FixedFrequencyTickSourceTest {
     /** Runs 100 ticks per second on virtual time for [virtualMilliseconds], returning the emitted deltas. */
     private fun recordDeltas(
         virtualMilliseconds: Long,
+        nanosecondsPerVirtualMillisecond: Long = 1_000_000,
         onTick: (tickCount: Int, stall: (Long) -> Unit) -> Unit,
     ): List<Int> {
         val scheduler = TestCoroutineScheduler()
         var stallInNanoseconds = 0L
         val tickSource = FixedFrequencyTickSource(
             ticksPerSecond = 100,
-            clock = TickClock { scheduler.currentTime * 1_000_000 + stallInNanoseconds },
+            clock = TickClock { scheduler.currentTime * nanosecondsPerVirtualMillisecond + stallInNanoseconds },
         )
         val manager = DeltaRecordingManager { tickCount ->
             onTick(tickCount) { stallInNanoseconds += it * 1_000_000 }
@@ -85,5 +87,12 @@ class FixedFrequencyTickSourceTest {
             if (tickCount == 3) stall(2_000)
         }
         assertEquals(listOf(0, 10, 10, 2_000, 10, 10, 10), deltas)
+    }
+
+    @Test
+    fun theDeltasAddUpToTheElapsedTimeWhateverEachTickLasts() {
+        val deltas = recordDeltas(virtualMilliseconds = 1_000, nanosecondsPerVirtualMillisecond = 1_090_000) { _, _ -> }
+
+        assertTrue(deltas.sum() in 1_075..1_090, "${deltas.sum()} ms emitted over 1 090 ms")
     }
 }
