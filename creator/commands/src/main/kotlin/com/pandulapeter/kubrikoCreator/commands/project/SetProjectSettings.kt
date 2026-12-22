@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
+import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -64,12 +65,14 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
         val targets = context.buildFiles.targets
         val applicationId = changedIdentity?.applicationId?.takeIf { it != identity.applicationId }
         applicationId?.let { targets?.refusalOfApplicationId(it) }?.let { return@withContext Applied.failed(Rejection(it.problem, it.arguments)) }
-        GradlePropertiesFile.update(root) { text ->
-            val withIdentity = changedIdentity?.writtenTo(text) ?: text
-            val sizeKeys = input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
-            changedGame?.writtenTo(withIdentity, input.gameKeys() + sizeKeys) ?: withIdentity
+        context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
+            GradlePropertiesFile.update(root) { text ->
+                val withIdentity = changedIdentity?.writtenTo(text) ?: text
+                val sizeKeys = input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
+                changedGame?.writtenTo(withIdentity, input.gameKeys() + sizeKeys) ?: withIdentity
+            }
+            applicationId?.let { targets?.writeApplicationId(it) }
         }
-        applicationId?.let { targets?.writeApplicationId(it) }
         Applied(inverse = Invocation(SetProjectSettings, input.revertedTo(identity, game)))
     }
 

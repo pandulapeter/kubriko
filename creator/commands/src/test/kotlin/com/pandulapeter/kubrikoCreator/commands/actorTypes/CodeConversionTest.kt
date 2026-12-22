@@ -21,10 +21,12 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
@@ -52,15 +54,16 @@ class CodeConversionTest {
     private val wall = ActorTypeDefinition(name = "Wall")
 
     private suspend fun TestScope.project(vararg types: ActorTypeDefinition, serializationText: String? = template): Pair<CommandContext, BlockTypesController> {
+        val ownWrites = OwnWrites()
         File(root, ".kubriko/project.json").apply {
             parentFile.mkdirs()
             writeText("""{ "packageName": "com.example.game" }""")
         }
         serializationText?.let { text -> serialization.apply { parentFile.mkdirs() }.writeText(text) }
-        val controller = blockTypesController(repository = BlockTypeStore.open(root)!!)
+        val controller = blockTypesController(repository = BlockTypeStore.open(root, ownWrites)!!)
         types.forEach(controller::put)
         controller.awaitWrites()
-        return commandContext(blockTypes = controller, rootDirectory = root) to controller
+        return commandContext(ownWrites = ownWrites, blockTypes = controller, rootDirectory = root) to controller
     }
 
     private suspend fun CommandContext.shown(name: String) = assertIs<CodeConversion.Proposed>(codeConversionOf(name))
@@ -78,7 +81,7 @@ class CodeConversionTest {
             shown.changes.filter { it.after == null }.map { it.path },
         )
         assertEquals(emptyList(), shown.byHand)
-        val applied = ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id))
+        val applied = context.assertWritesAreItsOwn { ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id)).also { context.blockTypes!!.awaitWrites() } }
         assertNull(applied.failure)
         assertNull(applied.inverse)
         assertTrue(applied.isRewritingFiles)

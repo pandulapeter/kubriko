@@ -117,6 +117,21 @@ public fun TestScope.commandContext(
 ).also { it.documents.refresh(documents) }
 
 /**
+ * Checks that Creator knows of every file [change] changes in the project that it wrote it, so that the change isn't taken
+ * for an agent's.
+ */
+public suspend fun <T> CommandContext.assertWritesAreItsOwn(change: suspend () -> T): T {
+    val before = checkpoints.take()
+    val result = change()
+    val changed = before.changesUntil(checkpoints.take())
+    assertNotEquals(emptyList(), changed, "Nothing changed.")
+    val root = project.rootDirectory.absoluteFile
+    val written = scenes.ownWrites.writtenSince(before.ownWritesGeneration).map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
+    assertEquals(emptyList(), changed.filter { it !in written || !scenes.ownWrites.isAsLastWritten(File(root, it)) })
+    return result
+}
+
+/**
  * Applies [invocation], checks that its inverse reverts it and that the inverse of the inverse makes it again, and
  * returns what [snapshot] says after the change.
  */

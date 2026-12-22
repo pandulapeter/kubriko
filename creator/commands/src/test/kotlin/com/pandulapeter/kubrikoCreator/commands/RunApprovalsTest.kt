@@ -15,7 +15,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
+import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -33,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -179,6 +182,21 @@ class RunApprovalsTest {
             executor.context.blockTypes!!.awaitWrites()
         }
         assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun theSettingsTheUserChangesAreAskedAboutOnlyOnceAnAgentEditedTheirFile() = runTest {
+        File(root, "build.gradle.kts").writeText("val gameName = providers.gradleProperty(\"game.name\")\n")
+        val properties = File(root, "gradle.properties").apply { writeText(GameIdentity("Game", "1.0.0", 1, "io.game", "", "").writtenTo("")) }
+        val executor = executor()
+        suspend fun rename(name: String) = assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(name = name))))
+        executor.turn { rename("Pong") }
+        assertFalse(executor.runApprovals.needsApproval.value)
+        executor.turn {
+            editByHand(properties)
+            rename("Breakout")
+        }
+        executor.assertAsks()
     }
 
     @Test

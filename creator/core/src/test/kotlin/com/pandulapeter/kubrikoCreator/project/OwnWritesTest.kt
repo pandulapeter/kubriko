@@ -15,9 +15,11 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 class OwnWritesTest {
     private val root = testDirectory()
@@ -107,5 +109,19 @@ class OwnWritesTest {
         store.deleteCustomEvent("Deleted")
         store.renameCase(BlockTypeKind.ACTOR, "Cased", "CASED")
         assertEquals(definitions.map { it.relativeTo(root).invariantSeparatorsPath }.toSet(), ownWrites.foundSince(before, root))
+    }
+
+    @Test
+    fun onlyWhatAnEditChangesIsAttributedAlsoWhenItFails() {
+        val files = listOf("changed.txt", "same.txt").map { File(root, it).apply { writeText("before") } }
+        ownWrites.writer = OwnWrites.USER
+        assertFailsWith<IOException> {
+            ownWrites.editing(files) {
+                files.first().writeText("changed")
+                throw IOException("The disk is full.")
+            }
+        }
+        assertEquals(mapOf(files.first().absoluteFile to setOf(OwnWrites.USER)), ownWrites.writersSince(0))
+        assertEquals(listOf(true, false), files.map(ownWrites::isAsLastWritten))
     }
 }

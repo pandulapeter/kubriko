@@ -108,7 +108,7 @@ public class GradleWorkspaceOpener(
                         repository = store,
                         generatedPath = store.generatedPath,
                         scenePath = store.scenePath,
-                        syncBuildFiles = KubrikoBuildFiles(directory, configuration.kubrikoVersion, configuration.useMavenLocal, isKubrikoAvailable)::sync,
+                        syncBuildFiles = KubrikoBuildFiles(directory, configuration.kubrikoVersion, configuration.useMavenLocal, isKubrikoAvailable, ownWrites)::sync,
                         writeDelayInMilliseconds = WRITE_DELAY_IN_MILLISECONDS,
                     )
                 },

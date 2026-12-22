@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import com.pandulapeter.kubrikoCreator.context.notation
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -374,6 +375,25 @@ class TurnUndoTest {
         assertEquals(1, executor.turns.undo("conversation", revision))
         assertEquals(50f, executor.widthOf("Bat"))
         assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun buildFilesSyncedDuringTheTurnArePutBackWhileTheUsersSettingsStay() = runTest {
+        val build = File(root, KubrikoBuildFiles.BUILD_FILE).apply { writeText("before") }
+        val settings = File(root, KubrikoBuildFiles.SETTINGS_FILE).apply { writeText("before") }
+        val properties = File(root, "gradle.properties").apply { writeText("before") }
+        val executor = executor()
+        val ownWrites = executor.context.scenes.ownWrites
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        ownWrites.editing(listOf(build), writers = emptySet()) { build.writeText("synced") }
+        settings.writeText("edited by the agent")
+        ownWrites.editing(listOf(settings), writers = emptySet()) { settings.writeText("edited by the agent, synced") }
+        ownWrites.editing(listOf(properties), writers = setOf(OwnWrites.USER)) { properties.writeText("the user's") }
+        executor.turns.end("conversation", revision)
+        assertEquals(listOf("edit_files at settings.gradle.kts"), executor.changeLog.since(revision).map { "${it.commandName} at ${it.target?.notation()}" })
+        assertEquals(1, executor.turns.undo("conversation", revision))
+        assertEquals(listOf("before", "before", "the user's"), listOf(build, settings, properties).map { it.readText() })
     }
 
     @Test

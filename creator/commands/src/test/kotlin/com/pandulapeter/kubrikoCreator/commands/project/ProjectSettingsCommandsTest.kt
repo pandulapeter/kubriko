@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -62,7 +63,7 @@ class ProjectSettingsCommandsTest {
         projectReadingItsSettings()
         val context = commandContext(rootDirectory = root).apply { scenes.write("levels/1-1", "[]") }
         val input = SetProjectSettings.Input(name = "Brick Breaker", firstScene = "levels/1-1", aspectRatio = AspectRatio.FIXED, viewportWidth = 1280f, frameRate = 0)
-        val after = context.assertRoundTrip(Invocation(SetProjectSettings, input)) { properties.readText() }
+        val after = context.assertWritesAreItsOwn { context.assertRoundTrip(Invocation(SetProjectSettings, input)) { properties.readText() } }
         assertEquals(identity.copy(name = "Brick Breaker"), GameIdentity.of(after))
         assertEquals(GameSettingsReading(GameSettings("levels/1-1", AspectRatio.FIXED, 1280f, 1080f, GameSettings.EVERY_DISPLAY_FRAME)), GameSettings.of(after))
         assertContains(after, "game.viewportHeight=1080\n")

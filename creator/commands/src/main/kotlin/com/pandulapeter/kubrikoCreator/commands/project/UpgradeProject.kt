@@ -45,7 +45,8 @@ public object UpgradeProject : WriteCommand<NoInput> {
         rejectionOf(upgrade)?.let { return Applied.failed(it) }
         val failure = withContext(context.ioDispatcher) {
             try {
-                val isMade = ProjectUpgrader(context.project.rootDirectory).apply(upgrade as TemplateUpgrade.Needed)
+                val upgrader = ProjectUpgrader(context.project.rootDirectory)
+                val isMade = context.editing(upgrader.pathsOf(upgrade as TemplateUpgrade.Needed)) { upgrader.apply(upgrade) }
                 if (isMade) null else Rejection(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN)
             } catch (exception: FileChangeException) {
                 Rejection(CommandProblem.UPGRADE_NOT_WRITTEN, exception.path, exception.reason)

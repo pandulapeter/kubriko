@@ -46,7 +46,7 @@ public object SetTarget : WriteCommand<SetTarget.Input> {
                 is TargetChange.Refused -> Rejection(change.problem, change.arguments)
                 is TargetChange.Proposed -> when {
                     input.changeId != null && input.changeId != change.id -> Rejection(TargetProblem.CHANGED_SINCE_SHOWN, input.target.key)
-                    !targets.apply(change) -> Rejection(TargetProblem.CHANGED_WHILE_APPLYING, input.target.key)
+                    !context.editing(change.changes.map { it.path }) { targets.apply(change) } -> Rejection(TargetProblem.CHANGED_WHILE_APPLYING, input.target.key)
                     else -> change
                 }
             }

@@ -105,6 +105,11 @@ public class ProjectUpgrader(
     }
 
     /**
+     * The files [apply] changes for [confirmed], by their paths from the project's root.
+     */
+    public fun pathsOf(confirmed: TemplateUpgrade.Needed): List<String> = confirmed.changes.map { it.path } + settingsFile.relativeTo(rootDirectory).invariantSeparatorsPath
+
+    /**
      * Records the current template version when the files need nothing more, as in a project upgraded by hand.
      */
     public fun recordVersionIfUpToDate() {

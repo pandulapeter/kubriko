@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
@@ -169,7 +170,7 @@ class SceneRenamingCommandsTest {
     fun aFirstSceneLeftToItsDefaultFollowsToo() = runTest {
         val context = context()
         val properties = context.startingWith(firstScene = null)
-        RenameScene.apply(context, RenameScene.Input("main", "start"))
+        context.assertWritesAreItsOwn { RenameScene.apply(context, RenameScene.Input("main", "start")) }
         assertEquals("game.name=Game\ngame.firstScene=start\n", properties.readText())
     }
 

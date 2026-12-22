@@ -26,6 +26,11 @@ import java.util.concurrent.atomic.AtomicLong
  */
 public class OwnWrites {
     private val stamps = ConcurrentHashMap<File, FileStamp>()
+
+    /**
+     * How Creator last left each file, those the watcher still reports ([recordEdit]) included.
+     */
+    private val left = ConcurrentHashMap<File, FileStamp>()
     private val writes = ConcurrentHashMap<File, Map<String, Long>>()
     private val found = ConcurrentHashMap<File, Map<String, Long>>()
     private val recordCount = AtomicLong()
@@ -70,10 +75,34 @@ public class OwnWrites {
      */
     public fun record(file: File, writers: Set<String> = currentWriters()) {
         val key = file.absoluteFile
-        stamps[key] = FileStamp.of(file)
+        val stamp = FileStamp.of(file)
+        stamps[key] = stamp
+        attribute(key, stamp, writers)
+        listeners.forEach { it(key) }
+    }
+
+    private fun attribute(key: File, stamp: FileStamp, writers: Set<String>) {
+        left[key] = stamp
         val recorded = recordCount.incrementAndGet()
         writes.merge(key, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
-        listeners.forEach { it(key) }
+    }
+
+    /**
+     * Runs [edit], blocking, which changes some of [files] in place, and notes those it changed (also when it fails
+     * halfway) for [writers], with what it found in them ([noteFound]). Unlike the files given to [record], [ProjectWatcher]
+     * still reports these, for the files Creator reads again only because the watcher says so (the build's).
+     */
+    public fun <T> editing(files: Collection<File>, writers: Set<String> = currentWriters(), edit: () -> T): T {
+        files.forEach(::noteFound)
+        val before = files.associateWith(FileStamp::of)
+        try {
+            return edit()
+        } finally {
+            before.forEach { (file, stamp) ->
+                val current = FileStamp.of(file)
+                if (current != stamp) attribute(file.absoluteFile, current, writers)
+            }
+        }
     }
 
     /**
@@ -83,7 +112,7 @@ public class OwnWrites {
     public fun noteFound(file: File) {
         val key = file.absoluteFile
         val stamp = FileStamp.of(file)
-        if (stamp == FileStamp.MISSING || stamps[key] == stamp) return
+        if (stamp == FileStamp.MISSING || left[key] == stamp) return
         val hash = try {
             contentHashOf(file.readBytes())
         } catch (_: IOException) {
@@ -105,12 +134,12 @@ public class OwnWrites {
     }
 
     /**
-     * The files [record] noted since [generation] was the newest.
+     * The files [record] and [editing] noted since [generation] was the newest.
      */
     public fun writtenSince(generation: Long): Set<File> = writersSince(generation).keys
 
     /**
-     * Who wrote each file [record] noted since [generation] was the newest: [CREATOR] for Creator's background work.
+     * Who wrote each file [record] and [editing] noted since [generation] was the newest: [CREATOR] for Creator's background work.
      */
     public fun writersSince(generation: Long): Map<File, Set<String>> = buildMap {
         writes.forEach { (file, byWriter) ->
@@ -131,10 +160,10 @@ public class OwnWrites {
      * Whether [file] is as Creator last wrote or deleted it, judging by its length and modification time: false for one
      * Creator never wrote, and for one changed since by anyone else.
      */
-    public fun isAsLastWritten(file: File): Boolean = isOwn(file, FileStamp.of(file))
+    public fun isAsLastWritten(file: File): Boolean = left[file.absoluteFile] == FileStamp.of(file)
 
     /**
-     * Whether [file] is as Creator left it, judging by [stamp], its state now.
+     * Whether [file] is as Creator left it through [record], judging by [stamp], its state now.
      */
     internal fun isOwn(file: File, stamp: FileStamp) = stamps[file.absoluteFile] == stamp
 

@@ -232,6 +232,12 @@ public class CommandContext(
     }
 
     /**
+     * Runs [edit], which changes the files at [paths] (from the project's root) in place and which the watcher reports
+     * ([com.pandulapeter.kubrikoCreator.project.OwnWrites.editing]), as whoever the command runs for.
+     */
+    internal fun <T> editing(paths: Collection<String>, edit: () -> T): T = scenes.ownWrites.editing(paths.map { File(project.rootDirectory, it) }, edit = edit)
+
+    /**
      * Reads the types again after a change rewrote their files, returning once they are in memory, so that the next
      * command doesn't write the old ones back.
      */

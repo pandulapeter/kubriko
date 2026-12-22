@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
+import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -106,7 +107,9 @@ private suspend fun CommandContext.followFirstScene(renamed: Map<String, String>
             val settings = firstSceneSettings(project.rootDirectory) ?: return@withContext
             val newName = renamed[settings.firstScene] ?: return@withContext
             firstScene = settings.firstScene
-            GameSettings.write(project.rootDirectory, settings.copy(firstScene = newName), listOf(GameSettings.FIRST_SCENE))
+            editing(listOf(GradlePropertiesFile.NAME)) {
+                GameSettings.write(project.rootDirectory, settings.copy(firstScene = newName), listOf(GameSettings.FIRST_SCENE))
+            }
         }
     } catch (exception: IOException) {
         report(ConsoleEntry.Status(CommandProblem.FIRST_SCENE_NOT_FOLLOWED, isError = true, arguments = listOf(firstScene ?: renamed.keys.first(), exception.message ?: exception.toString())))

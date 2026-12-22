@@ -49,7 +49,9 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   and redo are the user's) while it holds the lock, and a block-built type's write, made later by its controller, is made
   as the writers that queued it (`BlockTypeRepository.writingAs`), so a turn's Undo keeps every file someone else wrote.
   Creator's automatic commands (`FollowKotlinWords`) count as the user's, the code regenerated after a batch as its
-  writers', and the build files synced after it aren't recorded, so they count as the agent's.
+  writers', and the build files synced after it as Creator's own, which a turn's Undo puts back as it does generated
+  code. What a command changes in place that the watcher has to report (the build files, `gradle.properties`) goes
+  through `CommandContext.editing`.
 - A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched

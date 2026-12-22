@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.template.ProjectUpgrader
 import com.pandulapeter.kubrikoCreator.template.ProposedFileChange
@@ -55,7 +56,7 @@ class ProjectUpgradeCommandsTest {
         var upgradedCount = 0
         val context = commandContext(rootDirectory = root, onProjectUpgraded = { upgradedCount++ }, projectUpgrade = { ProjectUpgrader(root).check() })
         assertNull(Invocation(UpgradeProject, NoInput).validate(context))
-        assertTrue(Invocation(UpgradeProject, NoInput).apply(context).let { it.inverse == null && it.isRewritingFiles })
+        assertTrue(context.assertWritesAreItsOwn { Invocation(UpgradeProject, NoInput).apply(context) }.let { it.inverse == null && it.isRewritingFiles })
         assertContains(game.readText(), "import com.example.game.generated.KubrikoWiring\n")
         assertContains(entryPoint.readText(), "    override fun createCustomManagers() = KubrikoWiring.createManagers(isInSceneEditor = true)\n")
         assertContains(File(root, ".kubriko/project.json").readText(), "\"templateVersion\": ${ProjectUpgrader.CURRENT_VERSION}")

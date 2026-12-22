@@ -69,7 +69,7 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
         return try {
             withContext(context.ioDispatcher) {
                 val file = File(context.project.rootDirectory, serialization.path)
-                file.writeTextAtomically(checkNotNull(serialization.after).withLineBreaksOf(file.readText()))
+                context.editing(listOf(serialization.path)) { file.writeTextAtomically(checkNotNull(serialization.after).withLineBreaksOf(file.readText())) }
             }
             Applied(inverse = null, isRewritingFiles = true)
         } catch (exception: IOException) {

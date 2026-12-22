@@ -119,7 +119,7 @@ public class GameTargets(
      */
     @EditorMutation
     public fun writeApplicationId(applicationId: String) {
-        val file = File(rootDirectory, IosTarget.XCODE_CONFIGURATION)
+        val file = File(rootDirectory, APPLICATION_ID_PATH)
         if (!file.isFile) return
         val raw = file.readText()
         val changed = IosTarget.withBundleIdentifier(raw.withUnixLineBreaks(), applicationId)
@@ -151,5 +151,12 @@ public class GameTargets(
             androidSdk = host.androidSdk(rootDirectory),
             reader = { path -> File(rootDirectory, path).takeIf { it.isFile }?.readText()?.withUnixLineBreaks() },
         )
+    }
+
+    public companion object {
+        /**
+         * The file [writeApplicationId] changes, by its path from the project's root.
+         */
+        public const val APPLICATION_ID_PATH: String = IosTarget.XCODE_CONFIGURATION
     }
 }

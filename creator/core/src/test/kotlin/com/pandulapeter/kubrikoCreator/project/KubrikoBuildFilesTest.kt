@@ -54,6 +54,16 @@ class KubrikoBuildFilesTest {
     }
 
     @Test
+    fun whatItChangesIsCreatorsOwnWhoeverChangedTheSources() {
+        source("Ball.kt", "val x = com.pandulapeter.kubriko.physics.RigidBody::class\n")
+        val ownWrites = OwnWrites().apply { writer = OwnWrites.USER }
+        KubrikoBuildFiles(root, "0.9.0", useMavenLocal = false, ownWrites = ownWrites).sync()
+        assertEquals(listOf(build, catalog).associate { it.absoluteFile to setOf(OwnWrites.CREATOR) }, ownWrites.writersSince(0))
+        assertTrue(ownWrites.isAsLastWritten(build))
+        assertFalse(ownWrites.isOwn(build, FileStamp.of(build)), "The build is only read again because the watcher reports it.")
+    }
+
+    @Test
     fun aLibraryNothingUsesIsRemovedFromTheBuildAndTheCatalog() {
         source("Game.kt", "import com.pandulapeter.kubriko.Kubriko\nimport com.pandulapeter.kubriko.creator.CreatorEntryPoint\n")
         assertEquals(listOf("plugin-collision"), sync()?.removedArtifacts)

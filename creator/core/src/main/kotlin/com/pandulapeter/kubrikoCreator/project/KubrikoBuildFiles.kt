@@ -25,12 +25,15 @@ import java.io.File
  *   then have to look in.
  * @param isAvailable Whether a Kubriko version can be downloaded from where the project would look for it. A project is
  *   never moved to one that can't, since nothing would build: it keeps its own version, and [sync] says why.
+ * @param ownWrites Where the changes are noted, as Creator's own whoever changed the sources, since they follow the sources
+ *   as the generated code does.
  */
 public class KubrikoBuildFiles(
     private val rootDirectory: File,
     private val kubrikoVersion: String,
     private val useMavenLocal: Boolean,
     private val isAvailable: (String) -> Boolean = { true },
+    private val ownWrites: OwnWrites = OwnWrites(),
 ) {
     /**
      * Brings the build files up to date with the sources.
@@ -92,7 +95,9 @@ public class KubrikoBuildFiles(
     private fun read(path: String) = File(rootDirectory, path).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()
 
     private fun write(path: String, before: String, after: String) {
-        if (after != before) File(rootDirectory, path).let { it.writeTextAtomically(after.withLineBreaksOf(it.readText())) }
+        if (after == before) return
+        val file = File(rootDirectory, path)
+        ownWrites.editing(listOf(file), writers = emptySet()) { file.writeTextAtomically(after.withLineBreaksOf(file.readText())) }
     }
 
     public companion object {
@@ -100,6 +105,11 @@ public class KubrikoBuildFiles(
         public const val BUILD_FILE: String = "build.gradle.kts"
         public const val SETTINGS_FILE: String = "settings.gradle.kts"
         private const val SOURCE_DIRECTORY = "src"
+
+        /**
+         * The files [sync] changes, by their paths from the project's root.
+         */
+        public val PATHS: Set<String> = setOf(CATALOG_FILE, BUILD_FILE, SETTINGS_FILE)
 
         /**
          * The repository block that lets a project use the development builds Kubriko Creator publishes to Maven Local.

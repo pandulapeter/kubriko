@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.project
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
@@ -55,8 +56,10 @@ class TargetCommandsTest {
     @Test
     fun turningATargetOnIsUndoneByTurningItOff() = runTest {
         val context = commandContext(rootDirectory = root, targets = targets)
-        context.assertRoundTrip(Invocation(SetTarget, SetTarget.Input(GameTarget.ANDROID, isOn = true))) {
-            listOf("build.gradle.kts", "settings.gradle.kts", "gradle/libs.versions.toml").map { File(root, it).readText() }
+        context.assertWritesAreItsOwn {
+            context.assertRoundTrip(Invocation(SetTarget, SetTarget.Input(GameTarget.ANDROID, isOn = true))) {
+                listOf("build.gradle.kts", "settings.gradle.kts", "gradle/libs.versions.toml").map { File(root, it).readText() }
+            }
         }
         assertContains(File(root, "androidApp/build.gradle.kts").readText(), "alias(libs.plugins.android.application)")
     }
