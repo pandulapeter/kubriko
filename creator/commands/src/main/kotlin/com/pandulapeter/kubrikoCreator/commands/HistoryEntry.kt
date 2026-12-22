@@ -19,6 +19,8 @@ package com.pandulapeter.kubrikoCreator.commands
  *   or stepped ([CommandContext.contentHashesOf]), so that a step whose type or Scene changed outside Kubriko Creator since
  *   is dropped instead of applied.
  * @param mergePart The change's [Applied.mergePart].
+ * @param commandName The change the user made, which names the step in both directions, kept while it is stepped, since what
+ *   [reapply] is then may only put back what the change made.
  */
 public data class HistoryEntry(
     val revert: Invocation<*>,
@@ -28,12 +30,8 @@ public data class HistoryEntry(
     val isByAi: Boolean = false,
     val contentHashes: Map<CommandTarget, Int> = emptyMap(),
     val mergePart: Any? = null,
+    internal val commandName: String = reapply.commandName,
 ) {
-    /**
-     * The change the user made, which names the step in both directions.
-     */
-    internal val commandName get() = reapply.commandName
-
     /**
      * About how many bytes the step keeps in memory ([WriteCommand.retainedBytes]), both ways.
      */

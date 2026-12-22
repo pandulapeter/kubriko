@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
@@ -1012,5 +1013,19 @@ class CommandExecutorTest {
         val history = executor.history.value
         assertEquals(1, history.redoable.size)
         assertTrue((history.undoable + history.redoable).sumOf { it.retainedBytes } <= executor.historyBytes)
+    }
+
+    @Test
+    fun aStepKeepsTheNameOfItsChangeHoweverOftenItIsStepped() = runTest {
+        val (executor, _) = executor(ball)
+        executor.execute(Invocation(AddBlock, AddBlock.Input("Ball", 0, BlockDefinition.Stop())))
+        repeat(2) {
+            executor.undo()
+            assertEquals("add_block", executor.history.value.nextRedoCommandName)
+            executor.redo()
+            assertEquals("add_block", executor.history.value.nextUndoCommandName)
+        }
+        assertEquals(setOf("add_block"), executor.changeLog.since(0).mapTo(HashSet()) { it.commandName })
+        assertEquals(emptyList(), rejections)
     }
 }

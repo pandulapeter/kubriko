@@ -56,7 +56,10 @@ internal object RemoveEmptyFolders : WriteCommand<RemoveEmptyFolders.Input> {
     override val description = ""
     override val inputSerializer = NotATool<Input>("RemoveEmptyFolders")
 
-    override fun target(context: CommandContext, input: Input) = CommandTarget.Project
+    /**
+     * None: a folder holding nothing is no file another step could have written.
+     */
+    override fun target(context: CommandContext, input: Input): CommandTarget? = null
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 

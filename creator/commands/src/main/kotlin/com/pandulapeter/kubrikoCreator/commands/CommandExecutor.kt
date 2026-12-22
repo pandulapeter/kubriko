@@ -322,12 +322,13 @@ public class CommandExecutor(
             return drop(failureOf(exception))
         }
         applied.failure?.let { return drop(it) }
-        val revision = changeLog.record(invocation.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
+        val revision = changeLog.record(entry.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
         val stepped = if (applied.isUnchanged) {
             entry
         } else {
             applied.inverse?.copy(isRestoring = true)?.let { inverse ->
-                if (isUndo) HistoryEntry(invocation, inverse, entry.conversationId, revision, isByAi = entry.isByAi) else HistoryEntry(inverse, invocation, entry.conversationId, revision, isByAi = entry.isByAi)
+                val (revert, reapply) = if (isUndo) invocation to inverse else inverse to invocation
+                HistoryEntry(revert, reapply, entry.conversationId, revision, isByAi = entry.isByAi, commandName = entry.commandName)
             }?.withContentHashes()
         }
         _history.value = when {

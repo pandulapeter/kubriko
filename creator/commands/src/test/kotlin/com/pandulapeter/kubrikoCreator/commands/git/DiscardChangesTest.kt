@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.gitController
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.testScope
@@ -91,5 +92,14 @@ class DiscardChangesTest {
         assertEquals(listOf(create(brick), document), executor.undoable())
         executor.discard("docs/combat.md")
         assertEquals(listOf(create(brick)), executor.undoable())
+    }
+
+    @Test
+    fun aSceneMadeWithItsFolderIsStillUndoneOnceAnotherFileIsDiscarded() = runTest {
+        val executor = executor(".kubriko/actors/Wall.json")
+        val scene = Invocation(CreateScene, CreateScene.Input("levels/first"))
+        executor.make(scene)
+        executor.discard(".kubriko/actors/Wall.json")
+        assertEquals(listOf(scene), executor.undoable())
     }
 }
