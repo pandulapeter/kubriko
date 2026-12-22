@@ -9,51 +9,13 @@
 -->
 # Proof and foundations
 
-What has to hold before more is built on it. States, rules, routines, sensing, the moving Blocks, and interacting are
-each played by a test, but no game uses them together; every new feature is found, in its review, to have missed a rename, a delete, an undo, or a usage of something older; and
-the AI's tool list has no room left. Each of those costs more with every feature added, and `03-story.md` adds five new
-kinds of things to name (cast members, conversations, facts, beats, and saves), so all three are put right first.
+What has to hold before more is built on it. Every new feature is found, in its review, to have missed a rename, a delete, an
+undo, or a usage of something older, and the AI's tool list has no room left. Both cost more with every feature added, and
+`03-story.md` adds five new kinds of things to name (cast members, conversations, facts, beats, and saves), so both are put
+right first.
 
 Nothing here adds a feature to games. No other plan file's item starts before this file is done, except a bug found on
 the way.
-
-## The Village, played
-
-A small top-down game kept beside the Breakout fixture (`VillageFixture`, in `:creator:commands`' test fixtures beside
-`BreakoutFixture`, made by applying the commands a user's clicks would to an empty project made from the template, so the
-commands are what makes it; its fixture module runs that writer as `:creator:fixture-every-block` runs `FixtureProjectWriter`,
-with `testFixtures(projects.creator.commands)` on the writer's classpath), using every part of gameplay in words that exists:
-
-- **Who is in it:** a player moved with keys who interacts; villagers with states, rules, and a routine (working by day,
-  walking to a Marker and waiting, going home at night, sleeping); a guard that patrols Markers, chases the player it can
-  see, and goes back once it lost them; an animal that keeps away from the player within a distance; a door offering an
-  interaction that opens and closes it; walls that block sight; and a Manager type keeping the time of day on a Timer, a
-  day lasting a few seconds.
-- **Ticked on every push,** in `scene-runtime`'s `played` tests: a villager is home once night falls and back at work by day, the
-  guard chases and returns, the animal ends farther from the player than it started, and the door opens on the key, each
-  by the Actors' positions and states, with a seeded random.
-- **Built every night:** `ProjectTemplateIntegrationTest` builds it as a real project made from the template.
-- **Played in Creator:** one end-to-end scenario opens it, plays it, and judges it by pixels at known places
-  (`endToEnd/CLAUDE.md`): where a villager and the guard are after a day, and the door after the key. Each Actor type is a
-  plain shape of its own color, so a place is a color.
-- **Whatever it can't say** (a Block missing, a sentence that reads wrong, a step that takes a workaround) is fixed in
-  Creator before the fixture goes on, as the demo games are made (`15-demo-games.md`), and whatever it shows broken is
-  fixed with the behavior test that would have found it.
-
-It then grows with each part of `02-gameplay-in-words.md` and `03-story.md` as that part lands, and becomes the fifth demo
-game's starting point.
-
-## At scale
-
-- **Hundreds of Actors with states and rules:** a game benchmark in `:creator:scene-runtime`'s tests, on the Village's
-  fixture module, runs 500 of its villagers, guards, and animals on `gameTest` (`CreatorBenchmarkTest` times the editor and
-  runs no engine). Its allocation check (`measureAllocatedBytesPerFrame`) is an ordinary test that fails on every push; its
-  time per frame runs only with `KUBRIKO_CREATOR_BENCHMARK=true` and fails above its budget, described in
-  `benchmark/CLAUDE.md` beside the editor's.
-- **Sensing is the first suspect:** the nearest Actor of a type, a count within a distance, and sight each go through a
-  type's whole list for every Actor that asks, every frame. If the benchmark shows it, the by-type lists gain a grid of
-  cells kept as Actors move (in `GeneratedActorLists`, so every reader has it) before anything else is tried, and the
-  cadence a word may ask for (`checkCadenceOf`) is offered for the built-in numbers too.
 
 ## Naming things once
 
@@ -123,5 +85,4 @@ room).
 
 ## Order
 
-The Village and its three checks, then the benchmark. Naming things once comes next, with its
-matrix test, and the AI's tools last, since one tool per verb is built on it.
+Naming things once, with its matrix test, then the AI's tools, since one tool per verb is built on it.

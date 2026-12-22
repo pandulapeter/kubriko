@@ -40,20 +40,21 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
-`02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
-interacting) all landed one by one, but the Village fixture they were to be proven on together was never made, and nearly every review's
-findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
-done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
+`01-proof-and-foundations.md`, from its start, in its Order. It comes first because nearly every review's findings of the
+features of `02-gameplay-in-words.md` were a rename, a delete, an undo, or a usage missing something. No other plan file's
+item starts before it is done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **The Village, played,** then **the benchmark** (At scale). Never play `EveryBlockTypes`: it spawns without end and
-   runs the JVM out of memory.
-2. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
+1. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved
-   onto it, then the old functions deleted.
-3. **The AI's tools.**
+   onto it, then the old functions deleted. Where it all is today: `BlockReferences.kt`, `ConditionReferences.kt`,
+   `StateReferences.kt`, `StartingReferences.kt`, and the `…Edits.kt` files in core's `actors` rename, `ProjectRelations`,
+   `ProjectReferences`, and `ReferenceCleanup` in commands' `context` find usages and delete, and `MissingReferenceChecks`
+   checks what is gone. `ValueTransform` with `withValues` (`BlockValues.kt`) already reaches every value.
+2. **The AI's tools.**
 
-Each of the three is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
+Each of the two is reviewed as a plan item is (`README.md`), and deleted from the plan file once done. Each part of the
+later files that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
+`EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
 
 ## After that
 
@@ -67,7 +68,7 @@ Each of the three is reviewed as a plan item is (`README.md`), and deleted from 
   `:creator:run` does (`./gradlew :publishCreatorLibraries -Pcreator.localKubriko=true`), then `KUBRIKO_CREATOR_E2E=true
   KUBRIKO_CREATOR_VERSION=0.10.0-creator xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :creator:test --tests "*endToEnd*" --rerun`,
   and look at `creator/build/end-to-end/<scenario>`; or dispatch `Tests`, whose `creator-end-to-end` job keeps the images as an
-  artifact. On this Mac, a Linux container under Colima works: an `eclipse-temurin:21-jdk` image with `xvfb`, `libgl1`,
+  artifact. On this Mac, the container `kubriko-e2e` under Colima (stopped; `colima start`, `docker start kubriko-e2e`, and stop both after) has all of this, `/work/e2e.sh publish` runs the Village's scenario on the tree in `/work/village`, and a new one is made of: an `eclipse-temurin:21-jdk` image with `xvfb`, `libgl1`,
   `libfontconfig1`, and the X libraries, the repository copied into a volume (`docker cp`, never the host's build folders), a
   JetBrains Runtime 21 for linux-aarch64 unpacked and named in `org.gradle.java.installations.paths` (foojay has none for it),
   `-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true` on the publish (Kotlin/Native has no
