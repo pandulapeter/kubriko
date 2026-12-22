@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
@@ -20,11 +21,13 @@ import java.util.concurrent.atomic.AtomicLong
  * again since counts as changed elsewhere.
  *
  * Each write is also kept with who made it ([writer]), so that undoing an assistant's turn can leave what someone else
- * changed meanwhile as they left it.
+ * changed meanwhile as they left it. What Creator finds in a file it is about to change ([noteFound]) is kept too, since
+ * its write then holds what someone else put there.
  */
 public class OwnWrites {
     private val stamps = ConcurrentHashMap<File, FileStamp>()
     private val writes = ConcurrentHashMap<File, Map<String, Long>>()
+    private val found = ConcurrentHashMap<File, Map<String, Long>>()
     private val recordCount = AtomicLong()
     private val listeners = CopyOnWriteArrayList<(File) -> Unit>()
     private val threadWriters = ThreadLocal<Set<String>?>()
@@ -71,6 +74,34 @@ public class OwnWrites {
         val recorded = recordCount.incrementAndGet()
         writes.merge(key, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
         listeners.forEach { it(key) }
+    }
+
+    /**
+     * Notes what [file] holds unless Creator left it so, called right before Creator changes, moves, or deletes it: what
+     * someone else wrote there may go on in what Creator writes ([foundSince]). Reads the file only then.
+     */
+    public fun noteFound(file: File) {
+        val key = file.absoluteFile
+        val stamp = FileStamp.of(file)
+        if (stamp == FileStamp.MISSING || stamps[key] == stamp) return
+        val hash = try {
+            contentHashOf(file.readBytes())
+        } catch (_: IOException) {
+            UNREADABLE
+        }
+        found.merge(key, mapOf(hash to recordCount.incrementAndGet())) { old, new -> old + new }
+    }
+
+    /**
+     * The files Creator changed since [checkpoint] that held something neither Creator nor anyone before [checkpoint]
+     * wrote ([noteFound]), by their paths from [rootDirectory].
+     */
+    public fun foundSince(checkpoint: FileCheckpoint, rootDirectory: File): Set<String> {
+        val root = rootDirectory.absoluteFile
+        return found.mapNotNullTo(HashSet()) { (file, contents) ->
+            val path = file.relativeTo(root).invariantSeparatorsPath
+            path.takeIf { contents.any { (hash, generation) -> generation > checkpoint.ownWritesGeneration && hash != checkpoint.hashes[path] } }
+        }
     }
 
     /**
@@ -122,5 +153,10 @@ public class OwnWrites {
          * Who [writersSince] says wrote what Creator wrote by itself, for no one ([writer] null).
          */
         public const val CREATOR: String = "creator"
+
+        /**
+         * Stands for a content [noteFound] couldn't read, which is no file's hash.
+         */
+        private const val UNREADABLE = ""
     }
 }

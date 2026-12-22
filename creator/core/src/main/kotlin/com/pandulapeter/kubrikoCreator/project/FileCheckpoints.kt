@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -236,7 +235,7 @@ public class FileCheckpoints(
      */
     @Synchronized
     public fun isAsAt(checkpoint: FileCheckpoint, path: String): Boolean =
-        checkpoint.hashes[path] == if (isThere(path)) hashOf(File(rootDirectory, path).readBytes()) else null
+        checkpoint.hashes[path] == if (isThere(path)) contentHashOf(File(rootDirectory, path).readBytes()) else null
 
     /**
      * What the file at [path] held at [checkpoint], or null if there was none.
@@ -250,15 +249,13 @@ public class FileCheckpoints(
     }
 
     private fun keep(content: ByteArray): String {
-        val hash = hashOf(content)
+        val hash = contentHashOf(content)
         val file = contentFile(hash)
         if (!file.exists()) file.writeBytesAtomically(content)
         return hash
     }
 
     private fun contentFile(hash: String) = File(storeDirectory, "${hash.take(2)}/$hash")
-
-    private fun hashOf(content: ByteArray) = MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val LOCAL_DIRECTORY = ".kubriko/local"

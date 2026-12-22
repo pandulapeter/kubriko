@@ -11,11 +11,16 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -66,6 +71,21 @@ class RunApprovalsTest {
         turns.begin(assistant.conversationId, revision)
         changes()
         turns.end(assistant.conversationId, revision)
+    }
+
+    private val ball get() = File(root, ".kubriko/actors/Ball.json")
+
+    private fun editByHand(file: File) {
+        file.appendText("\n")
+        file.setLastModified(file.lastModified() + 2_000)
+    }
+
+    private suspend fun CommandExecutor.assertAsks() = coroutineScope {
+        assertTrue(runApprovals.needsApproval.value)
+        val started = async(start = CoroutineStart.UNDISPATCHED) { startGame() }
+        runApprovals.requests.first { it.isNotEmpty() }
+        assertEquals(0, starts())
+        started.cancel()
     }
 
     private fun starts() = runner.calls.count { it == "start" }
@@ -122,6 +142,55 @@ class RunApprovalsTest {
         }
         assertTrue(executor.runApprovals.needsApproval.value)
         async { executor.startGame() }.also { runCurrent() }.cancel()
+    }
+
+    @Test
+    fun aFileTheAgentEditedAndTheUserThenChangedIsStillAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            editByHand(ball)
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 20f)))
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        executor.assertAsks()
+    }
+
+    @Test
+    fun aTypeTheAgentWroteAndTheUserRenamedIsStillAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            File(root, ".kubriko/actors/Enemy.json").writeText(ball.readText().replace("Ball", "Enemy"))
+            executor.context.reloadTypes()
+            executor.context.blockTypes!!.awaitWrites()
+            executor.execute(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")))
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        assertFalse(File(root, ".kubriko/actors/Enemy.json").exists())
+        executor.assertAsks()
+    }
+
+    @Test
+    fun aTypeOfTheAgentsTheUserUndidLeavesNothingToApprove() = runTest {
+        val executor = executor()
+        executor.turn {
+            executor.call(CreateActorType.name, buildJsonObject { put("name", "Enemy") }, assistant)
+            executor.context.blockTypes!!.awaitWrites()
+            executor.step(isUndo = true)
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun whatTheUserChangesInApprovedCodeOfTheAgentsIsNotAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn { editByHand(ball) }
+        executor.runApprovals.approveCurrent()
+        executor.turn {
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 20f)))
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        assertFalse(executor.runApprovals.needsApproval.value)
     }
 
     @Test

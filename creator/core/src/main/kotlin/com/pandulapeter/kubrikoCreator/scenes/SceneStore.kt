@@ -166,6 +166,7 @@ public class SceneStore(
         val target = File(rootOf(source) ?: sceneDirectory, "$newName.$EXTENSION")
         val previous = descriptions.all()
         descriptions.move(oldName, newName)
+        ownWrites.noteFound(source)
         if (!source.moveWithoutReplacing(target)) {
             descriptions.restore(previous)
             return false
@@ -240,6 +241,7 @@ public class SceneStore(
         val file = existing ?: File(sceneDirectory, "$name.$EXTENSION")
         val text = if (actors == null) content else existing?.let { cached(it) }?.text?.let(content::withLineBreaksOf) ?: content
         file.parentFile.mkdirs()
+        ownWrites.noteFound(file)
         writeText(file, text)
         ownWrites.record(file)
         cache[file] = CachedScene(text, file.length(), file.lastModified(), parse, actors).apply { parseNow() }
@@ -331,6 +333,7 @@ public class SceneStore(
             onRemoved(name)
             return false
         }
+        ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("Couldn't delete $file.")
         cache.remove(file)
         ownWrites.record(file)

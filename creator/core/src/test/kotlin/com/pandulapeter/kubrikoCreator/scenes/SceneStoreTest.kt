@@ -13,6 +13,7 @@ package com.pandulapeter.kubrikoCreator.scenes
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.FileCheckpoints
 import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -49,6 +50,19 @@ class SceneStoreTest {
         assertFailsWith<ProjectFolderGoneException> { store.create("other", "[]", "A level.") }
         assertFailsWith<ProjectFolderGoneException> { store.createFolder("levels") }
         assertFalse(root.exists())
+    }
+
+    @Test
+    fun whatSomeoneElseWroteIntoASceneIsFoundBeforeItIsChanged() {
+        levels.mkdirs()
+        val files = listOf("written", "moved", "deleted").map { name -> File(levels, "$name.json").apply { writeText("[]") } }
+        scan(*files.toTypedArray())
+        val before = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints"), store.ownWrites).take()
+        files.forEach { it.writeText("[ ]") }
+        store.write("written", "[]")
+        store.move("moved", "elsewhere")
+        store.delete("deleted")
+        assertEquals(files.map { it.relativeTo(root).invariantSeparatorsPath }.toSet(), store.ownWrites.foundSince(before, root))
     }
 
     @Test

@@ -192,17 +192,21 @@ public class RunApprovals internal constructor(
 
     /**
      * The files that changed between [from] and [now] that weren't Creator's alone, written for the user: changed by an
-     * agent's own tools, by a command of an agent, or since by someone else. Screenplay pages aren't code. Reads the disk.
+     * agent's own tools, by a command of an agent, or since by someone else, or holding what one of them wrote before
+     * Creator changed it for the user. A file created and gone since counts too while the user's changes are left, since
+     * a rename carries what it held into one of theirs. Screenplay pages aren't code. Reads the disk.
      */
     private fun agentChangesBetween(from: FileCheckpoint, now: FileCheckpoint): List<String> {
         val root = context.project.rootDirectory.absoluteFile
         val ownWrites = context.scenes.ownWrites
         val writers = ownWrites.writersSince(from.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
-        return from.changesUntil(now).filter { path ->
-            PageNaming.nameOf(path) == null && writers[path].let { pathWriters ->
-                pathWriters == null || pathWriters.any { it != OwnWrites.USER && it != OwnWrites.CREATOR } || !ownWrites.isAsLastWritten(File(root, path))
-            }
-        }
+        val found = ownWrites.foundSince(from, root)
+        fun isAgents(path: String) = path in found || writers[path].orEmpty().any { it != OwnWrites.USER && it != OwnWrites.CREATOR }
+        fun isTakenOver(path: String) = path !in from && path !in now && OwnWrites.USER in writers[path].orEmpty() && isAgents(path)
+        val (agents, users) = from.changesUntil(now).filter { PageNaming.nameOf(it) == null }
+            .partition { path -> path !in writers || isAgents(path) || !ownWrites.isAsLastWritten(File(root, path)) }
+        val takenOver = if (users.any { OwnWrites.USER in writers.getValue(it) }) writers.keys.filter { PageNaming.nameOf(it) == null && isTakenOver(it) } else emptyList()
+        return agents + takenOver
     }
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {

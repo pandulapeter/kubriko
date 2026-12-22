@@ -84,12 +84,14 @@ internal class NamedDefinitionFiles<T : Any>(
 
     fun write(file: File, definition: T) {
         file.parentFile.mkdirs()
+        ownWrites.noteFound(file)
         file.writeTextAtomically(DefinitionJson.encode(serializer, definition).withLineBreaksOf(file))
         ownWrites.record(file)
     }
 
     fun delete(file: File) {
         if (!file.exists()) return
+        ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
     }

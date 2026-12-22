@@ -213,6 +213,7 @@ public class BlockTypeStore private constructor(
         val file = File(rootDirectory, definitionPath(definition))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         file.parentFile.mkdirs()
+        ownWrites.noteFound(file)
         file.writeTextAtomically(text.withLineBreaksOf(file))
         ownWrites.record(file)
         if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
@@ -277,6 +278,7 @@ public class BlockTypeStore private constructor(
         requireRoot()
         val definitionMoves = definitionFilesNamed(kind, oldName).filter { it !in unreadableFiles && it.exists() }.map { it to File(it.parentFile, "$newName.json") }
         val generatedMove = generatedFile(oldName).takeIf { it.exists() }?.let { it to generatedFile(newName) }
+        definitionMoves.forEach { (source, _) -> ownWrites.noteFound(source) }
         CaseRenames.move(definitionMoves + listOfNotNull(generatedMove)) { ownWrites.record(it) }
         if (isIndexed) {
             val index = filesByName.getValue(kind)
@@ -437,6 +439,7 @@ public class BlockTypeStore private constructor(
      */
     private fun tryDeletingDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
         val attempted = definitionFilesNamed(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
+            ownWrites.noteFound(file)
             file.delete()
             ownWrites.record(file)
         }
