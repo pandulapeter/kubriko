@@ -37,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.COLLIDAB
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.DIRECTION_IMPORTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.IS_IN_SCENE_EDITOR_LOCAL
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.KEY_IMPORT
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.SCENE_MEMBER
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.SCENE_UNIT_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.STEERING_IMPORTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.TRAIT_IMPORTS
@@ -171,7 +172,7 @@ internal class ActorClassEmitter(
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
-        if (features.keepsSceneChanges) appendSceneChangesField(features.usesCamera, visibility)
+        if (features.keepsSceneChanges) appendSceneChangesField()
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
@@ -259,7 +260,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {

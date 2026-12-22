@@ -195,7 +195,8 @@ internal object ActorClassCode {
     }
 
     /**
-     * Turns the velocity away from the other Actor, on the axis they overlap less on, for the Bounce off it Block.
+     * Turns the velocity away from the other Actor, on the axis they overlap less on, for the Bounce off it Block. One that
+     * already points away isn't set, which would take it over from the moving Block it belongs to ([MovingCode]).
      *
      * @param visibility `private` for a type of its own, `protected` for a family's base class.
      */
@@ -207,9 +208,9 @@ internal object ActorClassCode {
         appendLine("    $visibility fun $BOUNCE_OFF_FUNCTION(other: Visible) {")
         appendLine("        val offset = body.position - other.body.position")
         appendLine("        if (offset.x.raw.absoluteValue * (body.size.height + other.body.size.height).raw >= offset.y.raw.absoluteValue * (body.size.width + other.body.size.width).raw) {")
-        appendLine("            velocity = SceneOffset(if (offset.x > SceneUnit.Zero) velocity.x.raw.absoluteValue.sceneUnit else -velocity.x.raw.absoluteValue.sceneUnit, velocity.y)")
+        appendLine("            if (if (offset.x > SceneUnit.Zero) velocity.x.raw < 0f else velocity.x.raw > 0f) velocity = SceneOffset(-velocity.x, velocity.y)")
         appendLine("        } else {")
-        appendLine("            velocity = SceneOffset(velocity.x, if (offset.y > SceneUnit.Zero) velocity.y.raw.absoluteValue.sceneUnit else -velocity.y.raw.absoluteValue.sceneUnit)")
+        appendLine("            if (if (offset.y > SceneUnit.Zero) velocity.y.raw < 0f else velocity.y.raw > 0f) velocity = SceneOffset(velocity.x, -velocity.y)")
         appendLine("        }")
         appendLine("    }")
     }
@@ -221,20 +222,16 @@ internal object ActorClassCode {
     fun collisionTargetOrder(family: ActorTypeFamily) = compareByDescending<String> { family.ancestorsOf(it).size }.thenBy { it }
 
     /**
-     * The field of how many times the Scene had changed when the Actor was added, which the camera reads too where the
-     * Actor [usesCamera], and which a family's children read as they queue custom Events, so it has [visibility].
+     * The field of how many times the Scene had changed when the Actor was added, which `GeneratedScenes` reads too
+     * ([SceneLoadingCode.MEMBER_INTERFACE]), and a family's children as they queue custom Events.
      */
-    fun StringBuilder.appendSceneChangesField(usesCamera: Boolean, visibility: String) {
+    fun StringBuilder.appendSceneChangesField() {
         appendLine()
         appendLine("    /**")
         appendLine("     * How many times the Scene had changed when the Actor was added, which tells whether it belongs to the Scene shown.")
         appendLine("     */")
-        if (usesCamera) {
-            appendLine("    @kotlin.concurrent.Volatile")
-            appendLine("    final override var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
-            appendLine("        private set")
-        } else {
-            appendLine("    $visibility var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
-        }
+        appendLine("    @kotlin.concurrent.Volatile")
+        appendLine("    final override var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
+        appendLine("        private set")
     }
 }

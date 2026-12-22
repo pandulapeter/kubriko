@@ -72,7 +72,7 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "    @Volatile\n    private var _settledScene = if (firstScene == null) 0 else -1\n")
         assertContains(code, "    val isSceneSettled get() = _settledScene == sceneChanges\n")
         assertContains(code, "    val isSceneThere get() = _settledScene >= 0\n")
-        assertContains(code, "    private inner class _SceneEnd(private val number: Int) : Actor {\n        override fun onAdded(kubriko: Kubriko) {\n            _settledScene = number\n            actorManager.remove(this)\n        }\n    }\n")
+        assertContains(code, "            this.kubriko = kubriko\n            actorManager.remove(this)\n        }\n\n        override fun onRemoved() {\n            try {\n")
     }
 
     @Test

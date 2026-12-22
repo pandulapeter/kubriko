@@ -178,13 +178,13 @@ public object BlockCodeGenerator {
         )
         BlockDefinition.BounceOffEdge -> BlockCode(
             lines = listOf(
-                "if (isTouchingLeftEdge) velocity = SceneOffset(velocity.x.raw.absoluteValue.sceneUnit, velocity.y)",
-                "if (isTouchingRightEdge) velocity = SceneOffset(-velocity.x.raw.absoluteValue.sceneUnit, velocity.y)",
-                "if (isTouchingTopEdge) velocity = SceneOffset(velocity.x, velocity.y.raw.absoluteValue.sceneUnit)",
-                "if (isTouchingBottomEdge) velocity = SceneOffset(velocity.x, -velocity.y.raw.absoluteValue.sceneUnit)",
+                "if (isTouchingLeftEdge && velocity.x.raw < 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
+                "if (isTouchingRightEdge && velocity.x.raw > 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
+                "if (isTouchingTopEdge && velocity.y.raw < 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
+                "if (isTouchingBottomEdge && velocity.y.raw > 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
             ),
             needs = setOf(BlockNeed.MOVEMENT),
-            imports = setOf(ABSOLUTE_VALUE_IMPORT, SCENE_OFFSET_IMPORT),
+            imports = setOf(SCENE_OFFSET_IMPORT),
         )
         BlockDefinition.RemoveSelf -> BlockCode(listOf("$REMOVED_FIELD = true", "actorManager.remove(this)"), needs = setOf(BlockNeed.ACTOR_MANAGER))
         BlockDefinition.BounceOffOther -> OtherActorCode.bounceOffOther(scope)

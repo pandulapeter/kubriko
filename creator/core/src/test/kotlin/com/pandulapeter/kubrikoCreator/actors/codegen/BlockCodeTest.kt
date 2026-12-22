@@ -68,7 +68,6 @@ class BlockCodeTest {
     @Test
     fun everyBlockStatesWhatItsCodeNeeds() {
         val sceneOffset = "com.pandulapeter.kubriko.types.SceneOffset"
-        val absoluteValue = "kotlin.math.absoluteValue"
         val logger = "com.pandulapeter.kubriko.logger.Logger"
         val color = "androidx.compose.ui.graphics.Color"
         val defaults = mapOf(
@@ -79,7 +78,7 @@ class BlockCodeTest {
             BlockKind.STOP to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
             BlockKind.RUN_PARENT_EVENT to Expected(),
             BlockKind.JUMP_TO to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
-            BlockKind.BOUNCE_OFF_EDGE to Expected(setOf(MOVEMENT), setOf(absoluteValue, sceneOffset)),
+            BlockKind.BOUNCE_OFF_EDGE to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
             BlockKind.REMOVE_SELF to Expected(setOf(ACTOR_MANAGER)),
             BlockKind.BOUNCE_OFF_OTHER to Expected(setOf(MOVEMENT, BOUNCE_OFF)),
             BlockKind.REMOVE_OTHER to Expected(setOf(ACTOR_MANAGER)),

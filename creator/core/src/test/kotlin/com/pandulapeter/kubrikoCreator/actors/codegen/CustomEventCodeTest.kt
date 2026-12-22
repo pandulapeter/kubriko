@@ -88,7 +88,7 @@ class CustomEventCodeTest {
             "com.example.game",
             families = GeneratedFamilies(listOf(herald), emptyList(), emptySet(), ActorTypeFamily(listOf(herald)), customEvents = listOf(levelUp)),
         )
-        assertContains(code, "    private var sceneChangesWhenAdded = 0\n")
+        assertContains(code, "    final override var sceneChangesWhenAdded = 0\n        private set\n")
         assertTrue(code.indexOf("        sceneChangesWhenAdded = generatedScenes.sceneStarted\n") in 0 until code.indexOf("generatedScenes.queueLevelUp("), code)
     }
 

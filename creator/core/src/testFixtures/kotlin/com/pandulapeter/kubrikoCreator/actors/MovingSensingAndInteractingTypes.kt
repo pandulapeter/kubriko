@@ -63,7 +63,27 @@ object MovingSensingAndInteractingTypes {
     )
 
     /**
-     * What stands in the way of a [spotter]'s sight.
+     * Bounces off the edges and every [hedge], moving as `pushX` and `pushY` say from order 1 on, or walking right to
+     * [POINT_X] from order 2 until 3.
+     */
+    val rambler = ActorTypeDefinition(
+        name = "Rambler",
+        properties = numbers("order", "pushX", "pushY"),
+        events = listOf(
+            EventDefinition(
+                EventType.EVERY_FRAME,
+                blocks = order(1, BlockDefinition.SetVelocity(NumberValue.Property("pushX"), NumberValue.Property("pushY"))) +
+                    order(2, RoutineBlock.StartRoutine("walk")) +
+                    order(3, RoutineBlock.StopRoutine("walk")),
+            ),
+            EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo(PlaceValue.Point(NumberValue.Fixed(POINT_X)), NumberValue.Fixed(SPEED)))),
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge)),
+            EventDefinition(EventType.COLLISION, otherActorType = "Hedge", blocks = listOf(BlockDefinition.BounceOffOther)),
+        ),
+    )
+
+    /**
+     * What stands in the way of a [spotter]'s sight, and of a [rambler].
      */
     val hedge = ActorTypeDefinition(name = "Hedge", width = HEDGE_SIZE, height = HEDGE_SIZE)
 
@@ -133,7 +153,7 @@ object MovingSensingAndInteractingTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, hedge, spotter, visitor, booth)
+    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, rambler, hedge, spotter, visitor, booth)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(CLOSE))
 

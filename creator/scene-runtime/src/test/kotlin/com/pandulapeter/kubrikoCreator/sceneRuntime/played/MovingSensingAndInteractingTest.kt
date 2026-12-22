@@ -14,6 +14,7 @@ import com.example.playable.generated.Booth
 import com.example.playable.generated.Hedge
 import com.example.playable.generated.Hiker
 import com.example.playable.generated.Quarry
+import com.example.playable.generated.Rambler
 import com.example.playable.generated.SceneMarker
 import com.example.playable.generated.Spotter
 import com.example.playable.generated.Visitor
@@ -23,6 +24,7 @@ import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.math.PI
 import kotlin.math.hypot
+import kotlin.math.sign
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -32,6 +34,34 @@ import kotlin.test.assertTrue
  * velocity it leaves, what an Actor sees and measures, and who is offered an interaction and hears about it.
  */
 class MovingSensingAndInteractingTest {
+
+    @Test
+    fun anActorBouncesOffWhatItMovesIntoAndOnlyThen() = playableGameTest {
+        // An edge of the screen, 960 and 540 away, is reached by the Actor's own half, 40.
+        listOf(Pair(-850f, 0f), Pair(850f, 0f), Pair(0f, -450f), Pair(0f, 450f)).forEach { (x, y) -> assertBounces(x, y, x.sign * SPEED, y.sign * SPEED) }
+        place(Hedge.metadata)
+        listOf(Pair(1f, 0f), Pair(-1f, 0f), Pair(0f, 1f), Pair(0f, -1f)).forEach { (x, y) -> assertBounces(x * -100f, y * -100f, x * SPEED, y * SPEED) }
+        val leaving = place(Rambler.metadata, x = 30f)
+        push(leaving, SPEED, 0f)
+        assertEquals(SPEED, leaving.velocity.x.raw, "It already moves away.")
+        remove(leaving)
+        assertNoFrameAllocates()
+    }
+
+    @Test
+    fun aWalkBesideWhatTheActorBouncesOffStillEndsWithItsRoutine() = playableGameTest {
+        place(Hedge.metadata, x = -10f)
+        val rambler = place(Rambler.metadata)
+        rambler.order = 2f
+        advanceFrames(3)
+        assertEquals(SPEED, rambler.velocity.x.raw)
+        rambler.order = 3f
+        advanceFrames(2)
+        val stoppedAt = rambler.body.position
+        assertTrue(stoppedAt.x.raw < 40f, "It still overlaps the Hedge.")
+        assertNoFrameAllocates()
+        assertEquals(stoppedAt, rambler.body.position)
+    }
 
     @Test
     fun aWalkLandsOnItsPointStandsStillAndGoesOnOnTheNextFrame() = playableGameTest {
@@ -421,6 +451,24 @@ class MovingSensingAndInteractingTest {
 
     private fun Positionable.moveTo(x: Float, y: Float) {
         body.position = SceneOffset(x.sceneUnit, y.sceneUnit)
+    }
+
+    /**
+     * Has a Rambler at [x], [y] move at [velocityX], [velocityY] towards something, and expects it to come back as fast.
+     */
+    private fun GameTest.assertBounces(x: Float, y: Float, velocityX: Float, velocityY: Float) {
+        val rambler = place(Rambler.metadata, x = x, y = y)
+        push(rambler, velocityX, velocityY)
+        advanceFrames(20)
+        assertEquals(SceneOffset((-velocityX + 0f).sceneUnit, (-velocityY + 0f).sceneUnit), SceneOffset((rambler.velocity.x.raw + 0f).sceneUnit, (rambler.velocity.y.raw + 0f).sceneUnit), "From $x, $y")
+        remove(rambler)
+    }
+
+    private fun GameTest.push(rambler: Rambler, x: Float, y: Float) {
+        rambler.pushX = x
+        rambler.pushY = y
+        rambler.order = 1f
+        advanceFrames(2)
     }
 
     private companion object {

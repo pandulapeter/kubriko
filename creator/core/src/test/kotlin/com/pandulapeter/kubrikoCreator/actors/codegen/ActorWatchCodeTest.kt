@@ -108,7 +108,7 @@ class ActorWatchCodeTest {
     @Test
     fun anActorTellsTheManagerWhenItIsAddedAndRemovedUnlessItLeavesWithItsScene() {
         val code = actor(brick)
-        assertContains(code, "    private var sceneChangesWhenAdded = 0\n")
+        assertContains(code, "    final override var sceneChangesWhenAdded = 0\n        private set\n")
         assertContains(
             code,
             "    override fun onAdded(kubriko: Kubriko) {\n" +

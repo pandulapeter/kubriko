@@ -163,6 +163,38 @@ class WatchingTest {
     }
 
     @Test
+    fun whatTheActorsOfANewSceneBeingThereRunsFindsThem() = playableGameTest {
+        val census = manager<Census>()
+        advanceFrames()
+        val holdup = Holdup(census)
+        kubriko.get<ActorManager>().add(holdup)
+        goToSceneHeldUp(ARENA, holdup, addedLast = Straggler(census))
+        assertEquals(1f, census.arrivals)
+        assertEquals(1f, census.met)
+        assertNoFrameAllocates()
+    }
+
+    @Test
+    fun anActorKotlinKeepsAcrossASceneChangeCountsInTheNextScene() = playableGameTest {
+        val census = manager<Census>()
+        goToScene(ARENA)
+        val kept = place(Pebble.metadata, x = 700f)
+        advanceFrames()
+        val clearings = census.clearings
+        val holdup = Holdup(census)
+        kubriko.get<ActorManager>().add(holdup)
+        goToSceneHeldUp(FIELD, holdup, addedLast = kept)
+        assertTrue(kept in actors<Pebble>())
+        remove(actors<Pebble>().single { it !== kept })
+        advanceFrames(2)
+        assertEquals(clearings, census.clearings, "The one kept is still there.")
+        remove(kept)
+        advanceFrames(2)
+        assertEquals(clearings + 1f, census.clearings)
+        assertNoFrameAllocates()
+    }
+
+    @Test
     fun aSceneChangeNeverLooksAsThoughTheActorsOfATypeWereGone() = playableGameTest {
         val census = manager<Census>()
         goToScene(ARENA)
@@ -210,9 +242,9 @@ class WatchingTest {
     /**
      * Goes to [scene] with frames played in the middle of the change, while [holdup], just added, keeps Kubriko from
      * replacing the Actors, as frames may be in a game. They are played in one go, since the test kit waits for Kubriko
-     * after every frame of its usual ones.
+     * after every frame of its usual ones. [addedLast] is added after the Scene's Actors, in the same batch.
      */
-    private fun GameTest.goToSceneHeldUp(scene: String, holdup: Holdup) {
+    private fun GameTest.goToSceneHeldUp(scene: String, holdup: Holdup, addedLast: Actor? = null) {
         val scenes = manager<GeneratedScenes>()
         val sceneChanges = scenes.sceneChanges
         while (!holdup.isHolding) Thread.onSpinWait()
@@ -220,6 +252,7 @@ class WatchingTest {
         while (scenes.sceneChanges == sceneChanges) Thread.onSpinWait()
         // Does nothing but wait for the lock the change is queued under, so all of it is queued once this returns.
         scenes.goTo(scene)
+        addedLast?.let { kubriko.get<ActorManager>().add(it) }
         measureAllocatedBytesPerFrame(warmUpFrames = 0, measuredFrames = FRAMES_OF_A_CHANGE)
         assertTrue(holdup.isDone, "Frames were played in both halves of the change.")
         awaitScene(scene)
@@ -246,22 +279,20 @@ class WatchingTest {
             val scenes = kubriko.get<GeneratedScenes>()
             val sceneChanges = scenes.sceneChanges
             isHolding = true
-            isHeldBefore = holdUntil { scenes.sceneChanges != sceneChanges } && holdFrames()
+            isHeldBefore = holdUntil { scenes.sceneChanges != sceneChanges } && census.holdFrames()
         }
 
         override fun onRemoved() {
-            isDone = isHeldBefore && holdFrames()
+            isDone = isHeldBefore && census.holdFrames()
         }
+    }
 
-        private fun holdFrames(): Boolean {
-            val frames = census.frames
-            return holdUntil { census.frames >= frames + HELD_FRAMES }
-        }
-
-        private fun holdUntil(condition: () -> Boolean): Boolean {
-            val giveUp = TimeSource.Monotonic.markNow() + 2.seconds
-            while (!condition() && giveUp.hasNotPassedNow()) Thread.onSpinWait()
-            return condition()
+    /**
+     * Holds up Kubriko's thread as it is added, after the Scene's Actors were and before its lists have any of them.
+     */
+    private class Straggler(private val census: Census) : Actor {
+        override fun onAdded(kubriko: Kubriko) {
+            census.holdFrames()
         }
     }
 
@@ -275,5 +306,19 @@ class WatchingTest {
         const val CADENCE_FRAMES = 32
         const val HELD_FRAMES = 20
         const val FRAMES_OF_A_CHANGE = 50_000
+
+        /**
+         * Holds up the thread it is called on until [HELD_FRAMES] frames were counted, and says whether they were.
+         */
+        fun Census.holdFrames(): Boolean {
+            val held = frames
+            return holdUntil { frames >= held + HELD_FRAMES }
+        }
+
+        fun holdUntil(condition: () -> Boolean): Boolean {
+            val giveUp = TimeSource.Monotonic.markNow() + 2.seconds
+            while (!condition() && giveUp.hasNotPassedNow()) Thread.onSpinWait()
+            return condition()
+        }
     }
 }

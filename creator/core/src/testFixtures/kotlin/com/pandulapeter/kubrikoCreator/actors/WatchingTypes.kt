@@ -68,11 +68,12 @@ object WatchingTypes {
 
     /**
      * Counts, across the Scenes, how often there came to be any Pebbles, checked on every frame and every [LONG_CADENCE_SECONDS],
-     * and none, with the frames without any and all `frames`, and how often its `level` rose above 0.
+     * and none, with the frames without any and all `frames`, how many it found when there came to be any (`met`), and how
+     * often its `level` rose above 0.
      */
     val census = ManagerTypeDefinition(
         name = "Census",
-        properties = numbers("arrivals", "rareArrivals", "clearings", "emptyFrames", "level", "starts", "frames"),
+        properties = numbers("arrivals", "rareArrivals", "clearings", "emptyFrames", "met", "level", "starts", "frames"),
         events = listOf(
             EventDefinition(
                 EventType.EVERY_FRAME,
@@ -80,6 +81,9 @@ object WatchingTypes {
                     BlockDefinition.ChangeNumber("frames"),
                     BlockDefinition.If(ConditionDefinition.ActorCount(PEBBLE, Comparison.GREATER), whenBecomesTrue = true),
                     BlockDefinition.ChangeNumber("arrivals"),
+                    BlockDefinition.WithActors(PEBBLE),
+                    BlockDefinition.ChangeNumber("met"),
+                    BlockDefinition.End,
                     BlockDefinition.End,
                     BlockDefinition.If(ConditionDefinition.ActorCount(PEBBLE, Comparison.GREATER), checkedEvery = NumberValue.Fixed(LONG_CADENCE_SECONDS), whenBecomesTrue = true),
                     BlockDefinition.ChangeNumber("rareArrivals"),

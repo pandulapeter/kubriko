@@ -253,10 +253,10 @@ internal class ActorTypeFeatures(
 
     /**
      * Whether the Actors keep the Scene they were added in: to tell the Managers watching them only about Actors that
-     * didn't leave with their Scene, to have the camera follow only Actors of the Scene shown, and to drop the custom
-     * Events they queued in a Scene that ended.
+     * didn't leave with their Scene, to have the camera follow only Actors of the Scene shown, to drop the custom Events
+     * they queued in a Scene that ended, and to be counted in the Scene they are in.
      */
-    val keepsSceneChanges = watches.any { !it.isAdded } || usesCamera || BlockNeed.SCENE_STAMP in needs
+    val keepsSceneChanges = countedTypes.isNotEmpty() || watches.any { !it.isAdded } || usesCamera || BlockNeed.SCENE_STAMP in needs
 
     /**
      * The values the Animate Blocks animate, each of which the class plays ([AnimateCode]).

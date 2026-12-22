@@ -25,8 +25,10 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_
  *
  * After a Scene change's `removeAll` it adds a `_SceneStart`, which sets [SCENE_STARTED_FIELD] as Kubriko adds it: Actors are
  * added in the order they were queued, so one queued before the change, even if added after it, keeps the Scene before.
- * With a Scene's Actors, as the last of them, it adds a `_SceneEnd`, so from the frame that has the Scene's Actors on, the
- * Scene is settled ([SCENE_SETTLED_FIELD]).
+ * With a Scene's Actors, as the last of them, it adds a `_SceneEnd`, whose removal settles the Scene ([SCENE_SETTLED_FIELD]):
+ * Kubriko runs every added Event of a batch before the lists of Actors have any of them, so only then do they surely hold
+ * the Scene's. Kotlin adding one of its Actors again right after the change may get it into the batch that removes it, which
+ * Kubriko takes for keeping it, telling it neither; the `_SceneEnd` then tells it both.
  */
 internal object SceneLoadingCode {
 
@@ -42,9 +44,21 @@ internal object SceneLoadingCode {
     private const val SETTLED_SCENE_FIELD = "_settledScene"
 
     /**
+     * What the Actors that keep the Scene they were added in are ([ActorTypeFeatures.keepsSceneChanges]).
+     */
+    const val MEMBER_INTERFACE = "SceneMember"
+
+    /**
      * What tells whether the Scene is settled.
      */
     fun settledMembers() = """
+            |
+            |    /**
+            |     * An Actor that keeps the Scene it was added in: [sceneChangesWhenAdded] is what [$SCENE_STARTED_FIELD] was then.
+            |     */
+            |    interface $MEMBER_INTERFACE : Actor {
+            |        val sceneChangesWhenAdded: Int
+            |    }
             |
             |    /**
             |     * The Scene whose Actors were all added last, as [$SCENE_CHANGES_FIELD] counts them, or -1 until the first one's were.
@@ -187,12 +201,29 @@ internal object SceneLoadingCode {
             |    }
             |
             |    /**
-            |     * Added as the last of the Actors of the Scene [number], which is settled then; it removes itself again.
+            |     * Added as the last of the Actors of the Scene [number]; it removes itself again, which is when the Scene is
+            |     * settled, since Kubriko's lists have its Actors only after it added them all.
             |     */
             |    private inner class _SceneEnd(private val number: Int) : Actor {
-            |        override fun onAdded(kubriko: Kubriko) {${linesOf(ActorCountCode.endLinesOf(countedTypes))}
-            |            $SETTLED_SCENE_FIELD = number
+            |        private lateinit var kubriko: Kubriko
+            |
+            |        override fun onAdded(kubriko: Kubriko) {
+            |            this.kubriko = kubriko${linesOf(ActorCountCode.endLinesOf(countedTypes))}
             |            actorManager.remove(this)
+            |        }
+            |
+            |        override fun onRemoved() {
+            |            try {
+            |                // One that Kotlin added again as the last Scene's Actors were removed may have stayed, told nothing.
+            |                actorManager.allActors.value.forEach { actor ->
+            |                    if (actor is $MEMBER_INTERFACE && actor.sceneChangesWhenAdded != $SCENE_STARTED_FIELD) {
+            |                        actor.onRemoved()
+            |                        actor.onAdded(kubriko)
+            |                    }
+            |                }
+            |            } finally {
+            |                $SETTLED_SCENE_FIELD = number
+            |            }
             |        }
             |    }
     """.trimMargin()

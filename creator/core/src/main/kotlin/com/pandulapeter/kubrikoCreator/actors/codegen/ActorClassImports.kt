@@ -20,6 +20,7 @@ internal object ActorClassImports {
     const val SCENE_UNIT_IMPORT = "com.pandulapeter.kubriko.types.SceneUnit"
     const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
 
+    const val SCENE_MEMBER = "${ScenesCodeGenerator.SCENES_NAME}.${SceneLoadingCode.MEMBER_INTERFACE}"
     const val CAMERA_FOLLOWER = "${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.FOLLOWER_INTERFACE}"
 
     /**
@@ -40,7 +41,6 @@ internal object ActorClassImports {
         SCENE_OFFSET_IMPORT,
         SCENE_UNIT_IMPORT,
         "com.pandulapeter.kubriko.actor.traits.Visible",
-        "com.pandulapeter.kubriko.helpers.extensions.sceneUnit",
     )
     val STEERING_IMPORTS = listOf(
         SCENE_OFFSET_IMPORT,

@@ -95,7 +95,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **The moving Blocks** (`MovingCode`) move the Actor through its velocity, set on each frame they run through
   `GeneratedMovement` (word for word among core's resources, as `GeneratedSight` is) to land on the place rather than pass
   it, and cleared by the update on a frame none ran, so an Actor whose routine stopped mid-way never drifts on. Anything else
-  setting it takes it over (the velocity's setter), so what a Block sets stays, even the very velocity walked with. A point is
+  setting it takes it over (the velocity's setter), so what a Block sets stays, even the very velocity walked with; a bounce
+  that turns nothing sets nothing. A point is
   worked out as the Block starts, so a random one holds still, and an Actor or a Marker is found then and followed until it
   is removed, a Marker of no name or none of its name being gone at once. `SceneMarker` is word for word among core's
   resources, has no look, and is found through `GeneratedActorLists` as Actors of a type are.
@@ -114,7 +115,7 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **Interacting** (`InteractionCode`) goes through `GeneratedInteraction`, word for word among core's resources: the
   Actor that interacts asks every Actor offering one, found through `GeneratedActorLists`, on each frame of its update,
   and keeps the nearest offering it within reach. A change tells the old one it left reach before the new one hears it
-  came into reach, and only while it still offers, since that Event may stop it. Its removal (`isRemoved`) ends the
+  came into reach, and only while it still offers it within reach, since that Event may change either. Its removal (`isRemoved`) ends the
   offer at once. An Offer Block returns, so a child's offer replaces its parent's only where the parent offered nothing.
 
 ## Managers and Scenes
@@ -126,10 +127,12 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   change's `removeAll` sets, never from `sceneChanges`: Kubriko adds Actors in the order they were queued, so one queued
   before the change and added after it still belongs to the last Scene, leaves with it, and sends nothing to the next.
   The window this can't close: an Actor queued from the frame thread between the `removeAll` and the `_SceneStart`.
+  One Kotlin adds again may only be moved by Kubriko, which calls neither `onRemoved` nor `onAdded`, so the `_SceneEnd`
+  calls both for every `SceneMember` still in another Scene.
 - **Frames go on in the middle of a Scene change**, since Kubriko replaces the Actors on its own thread, so nothing may
-  take an empty or half filled Scene for the game's. A `_SceneEnd` added as the last of a Scene's Actors settles it
-  (`isSceneSettled`): each Scene counts in an array of its own, read only from then on, and what a Manager type watches
-  becomes true only in a settled Scene. While the first Scene is loading, a Manager type's counts compare as false
+  take an empty or half filled Scene for the game's. A `_SceneEnd` is added as the last of a Scene's Actors: each
+  Scene counts in an array of its own, read only from then on. Its removal, the first time the engine's lists surely hold
+  them, settles the Scene (`isSceneSettled`), and what a Manager type watches becomes true only in a settled one. While the first Scene is loading, a Manager type's counts compare as false
   (`isSceneThere`), or "none are left" would skip it.
 - **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
   Scene, so two Blocks going to Scenes from two threads never load both into one.
