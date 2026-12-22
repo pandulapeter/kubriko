@@ -21,6 +21,8 @@ import java.io.IOException
  *
  * A write never replaces a file it can't read: one whose content can't be decoded is first moved aside to `<name>.bak`
  * next to it (replacing an older one), and one that can't be read at all (locked by another program, say) isn't written.
+ *
+ * @param isEmpty Whether a value says nothing a missing file doesn't: writing it deletes the file.
  */
 public class JsonFileStore<T>(
     private val file: File,
@@ -28,6 +30,7 @@ public class JsonFileStore<T>(
     private val isPrivate: Boolean = false,
     private val json: Json = defaultJson,
     private val readText: (File) -> String = File::readText,
+    private val isEmpty: (T) -> Boolean = { false },
 ) {
     private val backup get() = File(file.parentFile, "${file.name}.bak")
 
@@ -53,12 +56,13 @@ public class JsonFileStore<T>(
      * Writes what [change] makes of the value in the file, read once, so that a value built from an earlier [read] can't
      * replace what that read missed. [change] gets null for a missing file and for one whose content was broken (moved
      * aside first), and returns null to leave the file as it is. It isn't called while the file can't be read at all.
-     * Returns whether the file was written.
+     * Returns whether the file now holds it.
      */
     public fun update(change: (current: T?) -> T?): Boolean {
         val current = read()
         if (current is Read.Unreadable && (!current.isContentBroken || !setAside())) return false
         val value = change(current.valueOrNull()) ?: return false
+        if (isEmpty(value)) return !file.exists() || file.delete()
         return try {
             file.parentFile?.mkdirs()
             file.writeTextAtomically(json.encodeToString(serializer, value), isPrivate)

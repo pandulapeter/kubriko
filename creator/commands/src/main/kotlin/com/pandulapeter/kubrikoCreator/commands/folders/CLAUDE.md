@@ -18,6 +18,7 @@
   sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in it since is
   refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists keeps its
   directory.
+- What puts something in a real folder goes through `removingFoldersMade`, so its undo takes the folders it made along.
 - A Scene file that can't be moved (Windows refuses while the game has it open) fails the rename before anything else
   changes, and a folder rename moves the Scenes it moved back.
 - **Sounds' and music's folders** are the real ones of the game's own `files` folders, every source set's together

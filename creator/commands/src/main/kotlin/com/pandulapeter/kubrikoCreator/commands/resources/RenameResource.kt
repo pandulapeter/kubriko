@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
@@ -60,7 +61,10 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         }
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.removingAudioFoldersMade(input.newPath) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val files = withContext(context.ioDispatcher) { context.resourceFilesOnDisk() }
         if (files.isTaken(input.newPath, except = input.path)) return Applied.failed(Rejection(CommandProblem.RESOURCE_TAKEN, input.newPath))
         val moves = withContext(context.ioDispatcher) { context.moveResource(files.at(input.path), input.path, input.newPath) }

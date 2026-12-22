@@ -89,7 +89,7 @@ private fun CommandContext.validateFreeFolder(group: FolderGroup, path: String):
  * The folders a new folder of [group] can't be called like: its own, and for sounds and music, every real folder of
  * `files`, since one the group doesn't show (`music` among the sounds) is still there on disk.
  */
-private fun CommandContext.existingFoldersOf(group: FolderGroup): Set<String> = if (group.isAudio) audioFolders.folders() else foldersOf(group)
+internal fun CommandContext.existingFoldersOf(group: FolderGroup): Set<String> = if (group.isAudio) audioFolders.folders() else foldersOf(group)
 
 /**
  * Why [path] can't name a folder of [group]: a Scene's folders are part of its name, and so are a page's, and an audio

@@ -16,7 +16,10 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -31,7 +34,10 @@ public object CreatePage : WriteCommand<CreatePage.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewPageName(input.page) ?: validatePageText(input.text)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.page) != null) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.page))
         context.screenplay.write(input.page, input.text)
         Applied(inverse = Invocation(RemovePage, DeletePage.Input(input.page)))

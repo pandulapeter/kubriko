@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -44,7 +46,10 @@ public object MovePage : WriteCommand<MovePage.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
         ?: context.screenplay.existingName(input.newPage)?.takeIf { !it.equals(input.page, ignoreCase = true) }?.let { Rejection(CommandProblem.PAGE_TAKEN, input.newPage) }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.newPage)?.let { it != input.page } == true) {
             return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.newPage))
         }

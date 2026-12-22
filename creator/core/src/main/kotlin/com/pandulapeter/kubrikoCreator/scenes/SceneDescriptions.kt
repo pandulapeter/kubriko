@@ -36,7 +36,7 @@ public class SceneDescriptions internal constructor(
     public constructor(rootDirectory: File, ownWrites: OwnWrites) : this(rootDirectory, ownWrites, File::readText)
 
     private val file = File(rootDirectory, FILE)
-    private val store = JsonFileStore(file, Contents.serializer(), readText = readText)
+    private val store = JsonFileStore(file, Contents.serializer(), readText = readText, isEmpty = { it.descriptions.isEmpty() })
 
     /**
      * Held from reading the file to publishing what it held, and from reading it to publishing what was written, so that

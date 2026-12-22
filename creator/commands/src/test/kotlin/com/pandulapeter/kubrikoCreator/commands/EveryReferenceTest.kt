@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -19,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NameUse
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.withPropertyRemoved
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
@@ -51,12 +54,22 @@ import com.pandulapeter.kubrikoCreator.context.relationKind
 import com.pandulapeter.kubrikoCreator.context.relationsOf
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -73,16 +86,55 @@ class EveryReferenceTest {
 
     private fun CommandContext.file(path: String) = File(project.rootDirectory, "src/commonMain/composeResources/$path").apply { parentFile.mkdirs() }
 
-    private fun TestScope.everything(): CommandContext = testDirectory().let { directory ->
+    /**
+     * What an Actor of the type called [name] saves for each of its Properties that a Scene keeps a value of.
+     */
+    private fun savedStateOf(name: String) = buildJsonObject {
+        val types = EveryBlockTypes.all.filterIsInstance<ActorTypeDefinition>()
+        // Another type's, so that deleting it leaves this Actor.
+        val otherTypes = generateSequence(types.indexOfFirst { it.name == name }) { it + 1 }.drop(1).map { types[it % types.size].name }.iterator()
+        ActorTypeFamily(types).propertiesOf(name).forEach { property ->
+            when (property) {
+                is PropertyDefinition.Number -> put(property.name, 2f)
+                is PropertyDefinition.Text -> put(property.name, "saved")
+                is PropertyDefinition.Toggle -> put(property.name, true)
+                is PropertyDefinition.ActorType -> put(property.name, otherTypes.next())
+                is PropertyDefinition.Sound -> put(property.name, audioFiles.sounds.first())
+                is PropertyDefinition.Music -> put(property.name, audioFiles.music.first())
+                else -> Unit
+            }
+        }
+    }
+
+    /**
+     * @param isGenerated Whether the types are kept in files with their code, as a project's are, rather than in memory.
+     */
+    private fun TestScope.everything(isGenerated: Boolean = false): CommandContext = testDirectory().let { directory ->
         fun existing(paths: List<String>) = paths.filter { File(directory, "src/commonMain/composeResources/$it").exists() }
         // As the scan after a change finds them.
         fun existingAudio() = AudioFiles(sounds = existing(audioFiles.sounds + "files/sounds/renamed.wav"), music = existing(audioFiles.music + "files/music/renamed.mp3"))
-        commandContext(*EveryBlockTypes.all.toTypedArray(), rootDirectory = directory, scannedAudioFiles = ::existingAudio)
+        val repository = if (isGenerated) {
+            File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+            checkNotNull(BlockTypeStore.open(directory)).apply {
+                EveryBlockTypes.all.forEach { save(it) }
+                EveryBlockTypes.customEvents.forEach(::saveCustomEvent)
+                EveryBlockTypes.projectBlocks.forEach(::saveProjectBlock)
+                regenerateAll()
+            }
+        } else {
+            FakeBlockTypeRepository(EveryBlockTypes.all).apply {
+                EveryBlockTypes.customEvents.forEach(::saveCustomEvent)
+                EveryBlockTypes.projectBlocks.forEach(::saveProjectBlock)
+            }
+        }
+        commandContext(blockTypes = blockTypesController(repository = repository, writeDelayInMilliseconds = if (isGenerated) 1 else 0), rootDirectory = directory, scannedAudioFiles = ::existingAudio)
     }.also { context ->
-        EveryBlockTypes.customEvents.forEach(context.blockTypes!!::putCustomEvent)
-        EveryBlockTypes.projectBlocks.forEach(context.blockTypes!!::putProjectBlock)
-        val actors = EveryBlockTypes.all.filterIsInstance<ActorTypeDefinition>().joinToString(",") { """{"typeId":"${it.name}","state":"{}"}""" }
-        listOf("main", "other").forEach { context.file("files/scenes/$it.json").writeText("[$actors]") }
+        val actors = EveryBlockTypes.all.filterIsInstance<ActorTypeDefinition>().map { SceneActorEntry(it.name, savedStateOf(it.name).toString(), it.name) }
+        listOf("main", "other").forEach { context.file("files/scenes/$it.json").writeText(Json.encodeToString(actors)) }
+        val named = EveryBlockTypes.all.map { ".kubriko/${if (it is ActorTypeDefinition) "actors" else "managers"}/${it.name}.json" } +
+            (listOf("files/scenes/main.json", "files/scenes/other.json") + pathsByKind.values.flatten()).map { "src/commonMain/composeResources/$it" }
+        File(context.project.rootDirectory, "screenplay/story.md").apply { parentFile.mkdirs() }.writeText(named.joinToString("\n", "# Story\n\n", "\n") { "- [this](${if (' ' in it) "<../$it>" else "../$it"})" })
+        context.screenplay.refresh()
         (audioFiles.sounds + audioFiles.music + pathsOf(NamedKind.SPRITE) + pathsOf(NamedKind.FONT)).forEach { context.file(it).writeBytes(byteArrayOf(1)) }
         context.scenes.refresh()
     }
@@ -99,13 +151,13 @@ class EveryReferenceTest {
     )
 
     private fun CommandContext.renaming(subject: RelationSubject): Pair<Invocation<*>, RelationSubject>? = when (subject) {
-        is RelationSubject.Type -> (if (blockTypes!!.actorType(subject.name) == null) Invocation(RenameManagerType, RenameManagerType.Input(subject.name, "Renamed")) else Invocation(RenameActorType, RenameActorType.Input(subject.name, "Renamed"))) to RelationSubject.Type("Renamed")
+        is RelationSubject.Type -> (if (blockTypes!!.actorType(subject.name) == null) Invocation(RenameManagerType, RenameManagerType.Input(subject.name, "RenamedManager")) else Invocation(RenameActorType, RenameActorType.Input(subject.name, "Renamed"))).let { it to RelationSubject.Type(if (it.command == RenameManagerType) "RenamedManager" else "Renamed") }
         is RelationSubject.Property -> Invocation(EditProperty, EditProperty.Input(subject.owner, subject.name, blockTypes!![subject.owner]!!.properties.first { it.name == subject.name }.withName("renamed"))) to subject.copy(name = "renamed")
         is RelationSubject.Timer -> Invocation(RenameTimer, RenameTimer.Input(subject.owner, subject.name, "renamed")) to subject.copy(name = "renamed")
         is RelationSubject.Routine -> Invocation(RenameRoutine, RenameRoutine.Input(subject.owner, subject.name, "renamed")) to subject.copy(name = "renamed")
         is RelationSubject.State -> Invocation(RenameState, RenameState.Input(subject.owner, subject.name, "renamed")) to subject.copy(name = "renamed")
         is RelationSubject.CustomBlock -> Invocation(RenameCustomBlock, RenameCustomBlock.Input(subject.owner, subject.name, "renamed")) to subject.copy(name = "renamed")
-        is RelationSubject.CustomEvent -> Invocation(RenameCustomEvent, RenameCustomEvent.Input(subject.name, "Renamed")) to RelationSubject.CustomEvent("Renamed")
+        is RelationSubject.CustomEvent -> Invocation(RenameCustomEvent, RenameCustomEvent.Input(subject.name, "RenamedEvent")) to RelationSubject.CustomEvent("RenamedEvent")
         is RelationSubject.Scene -> Invocation(RenameScene, RenameScene.Input(subject.name, "renamed")) to RelationSubject.Scene("renamed")
         is RelationSubject.Resource -> "${subject.path.substringBeforeLast('/')}/renamed.${subject.path.substringAfterLast('.')}".let { path -> Invocation(RenameResource, RenameResource.Input(subject.path, path)) to RelationSubject.Resource(path) }
         is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
@@ -145,6 +197,7 @@ class EveryReferenceTest {
             val (invocation, renamed) = context.renaming(subject) ?: return@flatMap emptyList()
             invocation.validate(context)?.let { return@flatMap listOfNotNull("$subject can't be renamed: ${it.reason}".takeIf { _ -> it.reason != CommandProblem.PROPERTY_INHERITED }) }
             val before = context.snapshot()
+            val outsideTypes = context.outsideTypes().renamed(subject, renamed, ActorTypeFamily(context.blockTypes!!.actorTypes.value))
             val places = context.relations().rolesNaming(subject)
             val applied = invocation.apply(context)
             buildList {
@@ -152,6 +205,7 @@ class EveryReferenceTest {
                 val relations = context.relations()
                 relations.naming(subject).forEach { add("$subject is still named at ${it.place} for ${it.use.role}") }
                 relations.rolesNaming(renamed).let { followed -> if (followed != places) add("$subject isn't followed everywhere: ${places - followed.toSet()} became ${followed - places.toSet()}") }
+                if (context.outsideTypes() != outsideTypes) add("$subject isn't followed in the Scenes or the screenplay")
                 // Looking through the whole project is slow, and finds the same for each subject renamed by the same command.
                 if (checkedKinds.add(invocation.command)) {
                     val mistakesAfter = context.projectMistakes()
@@ -164,11 +218,76 @@ class EveryReferenceTest {
         assertEquals("", problems.joinToString("\n"))
     }
 
+    /**
+     * What each Actor of a Scene is and saves, and the screenplay's page.
+     */
+    private fun CommandContext.outsideTypes() = sceneActors() to File(project.rootDirectory, "screenplay/story.md").readText()
+
+    private fun CommandContext.sceneActors() = (scenes.read("main") ?: scenes.read("renamed") ?: scenes.read("other")).let { Json.decodeFromString<List<SceneActorEntry>>(checkNotNull(it)) }
+        .map { it.typeId to Json.parseToJsonElement(it.state).jsonObject.toMap() }
+
+    /**
+     * Where the main Scene or the screenplay's page still has [subject], once it is deleted.
+     */
+    private fun CommandContext.leftOutsideTypes(subject: RelationSubject): String? {
+        val name = when (subject) {
+            is RelationSubject.Type -> subject.name
+            is RelationSubject.Resource -> subject.path
+            is RelationSubject.Scene -> return "linked from a page".takeIf { "scenes/${subject.name}.json)" in outsideTypes().second }
+            else -> return null
+        }
+        val (actors, page) = outsideTypes()
+        return when {
+            actors.any { (type, _) -> type == name } -> "an Actor's type"
+            actors.any { (_, state) -> JsonPrimitive(name) in state.values } -> "a saved value"
+            "/$name)" in page || "/$name>)" in page || "/$name.json)" in page -> "linked from a page"
+            else -> null
+        }
+    }
+
+    /**
+     * [this] with [subject] called what [renamed] is: the Actors of a type, the values naming it, a Property's own values in
+     * its family, and the page's links to its file.
+     */
+    private fun Pair<List<Pair<String, Map<String, JsonElement>>>, String>.renamed(subject: RelationSubject, renamed: RelationSubject, family: ActorTypeFamily): Pair<List<Pair<String, Map<String, JsonElement>>>, String> {
+        val (actors, page) = this
+        fun List<Pair<String, Map<String, JsonElement>>>.withValue(old: String, new: String) = map { (type, state) -> type to state.mapValues { (_, value) -> if (value == JsonPrimitive(old)) JsonPrimitive(new) else value } }
+        return when (subject) {
+            is RelationSubject.Type -> (renamed as RelationSubject.Type).let { new ->
+                actors.withValue(subject.name, new.name).map { (type, state) -> (if (type == subject.name) new.name else type) to state } to page.replace("/${subject.name}.json)", "/${new.name}.json)")
+            }
+            is RelationSubject.Property -> actors.map { (type, state) ->
+                type to if (type in family.familyOf(subject.owner)) state.mapKeys { (name, _) -> if (name == subject.name) (renamed as RelationSubject.Property).name else name } else state
+            } to page
+            is RelationSubject.Scene -> actors to page.replace("scenes/${subject.name}.json)", "scenes/${(renamed as RelationSubject.Scene).name}.json)")
+            is RelationSubject.Resource -> (renamed as RelationSubject.Resource).let { new -> actors.withValue(subject.path, new.path) to page.replace("/${subject.path})", "/${new.path})").replace("/${subject.path}>)", "/${new.path}>)") }
+            else -> this
+        }
+    }
+
     private suspend fun CommandContext.problemsUndoing(applied: Applied, before: List<Any>, what: String): List<String> {
         val inverse = applied.inverse?.copy(isRestoring = true) ?: return listOf("$what has no undo")
         inverse.validate(this)?.let { return listOf("undoing $what is refused: ${it.reason}") }
         inverse.apply(this).failure?.let { return listOf("undoing $what failed: ${it.reason}") }
         return listOf("types", "custom Events", "shared custom Blocks", "files").filterIndexed { index, _ -> snapshot()[index] != before[index] }.map { "undoing $what leaves other $it" }
+    }
+
+    @Test
+    fun theProjectIsGeneratedAgainAfterItsRenamesAndTheirUndo() = runTest(timeout = TIMEOUT) {
+        val context = everything(isGenerated = true)
+        val before = context.snapshot()
+        // One of each kind, all generated together, since generating this many Blocks takes a second.
+        val renames = context.subjects().mapNotNull { context.renaming(it)?.first }.filter { it.validate(context) == null }.distinctBy { it.command }
+        val applied = renames.map { rename ->
+            assertNull(rename.validate(context), "$rename")
+            rename.apply(context).also { assertNull(it.failure, "$rename") }
+        }
+        assertTrue(context.blockTypes!!.awaitWrites())
+        assertEquals(context.blockTypes!!.types.value.toSet(), checkNotNull(BlockTypeStore.open(context.project.rootDirectory)).load().types.toSet())
+        val undone = applied.reversed().mapNotNull { change -> change.inverse?.copy(isRestoring = true)?.let { it.validate(context) ?: it.apply(context).failure } }
+        assertEquals(emptyList(), undone)
+        assertTrue(context.blockTypes!!.awaitWrites())
+        assertEquals(before, context.snapshot())
     }
 
     @Test
@@ -183,6 +302,7 @@ class EveryReferenceTest {
                 applied.failure?.let { add("$subject failed: ${it.reason}") }
                 val left = context.relations().naming(subject)
                 if (!context.isInProject(subject)) left.forEach { add("$subject is still named at ${it.place} for ${it.use.role}") }
+                context.leftOutsideTypes(subject)?.let { add("$subject is still $it") }
                 addAll(context.problemsUndoing(applied, before, "deleting $subject"))
                 if (isNotEmpty()) context = everything()
             }

@@ -136,4 +136,14 @@ class JsonFileStoreTest {
         assertFalse(isCalled)
         assertEquals(JsonFileStore.Read.Found(listOf("kept")), store().read())
     }
+
+    @Test
+    fun aValueSayingNothingLeavesNoFile() {
+        val store = JsonFileStore(file, serializer, isEmpty = { it.isEmpty() })
+        assertTrue(store.write(listOf("a")))
+        assertTrue(store.write(emptyList()))
+        assertFalse(file.exists())
+        assertTrue(store.write(emptyList()))
+        assertEquals(JsonFileStore.Read.Missing, store.read())
+    }
 }

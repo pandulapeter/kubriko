@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
@@ -39,7 +40,10 @@ public object AddResource : WriteCommand<AddResource.Input> {
         if (extension.equals(input.path.substringAfterLast('.'), ignoreCase = true)) null else Rejection(CommandProblem.RESOURCE_SOURCE_EXTENSION, input.file, extension)
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.removingAudioFoldersMade(input.path) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val failure = withContext(context.ioDispatcher) {
             val bytes = try {
                 File(input.file).readBytes()

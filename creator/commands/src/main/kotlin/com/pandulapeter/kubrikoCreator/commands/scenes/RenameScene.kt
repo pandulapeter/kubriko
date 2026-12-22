@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -17,6 +18,8 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
@@ -49,7 +52,10 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
         else -> null
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val isTaken = withContext(context.ioDispatcher) { context.scenes.scanNames().any { it != input.scene && it.equals(input.newName, ignoreCase = true) } }
         if (isTaken) return Applied.failed(Rejection(CommandProblem.SCENE_NAME_TAKEN))
         val from = withContext(context.ioDispatcher) { context.projectPathOf(context.scenes.fileOf(input.scene)) }

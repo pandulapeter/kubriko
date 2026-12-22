@@ -1,0 +1,434 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands
+
+import com.pandulapeter.kubrikoCreator.actors.ActorShape
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FontFiles
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KeyValue
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardGeneratedFileChanges
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameRoutine
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.foldersOf
+import com.pandulapeter.kubrikoCreator.commands.git.Commit
+import com.pandulapeter.kubrikoCreator.commands.git.DiscardChanges
+import com.pandulapeter.kubrikoCreator.commands.git.StartVersionControl
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
+import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
+import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
+import com.pandulapeter.kubrikoCreator.commands.resources.CreateSprite
+import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
+import com.pandulapeter.kubrikoCreator.commands.resources.DrawPixels
+import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
+import com.pandulapeter.kubrikoCreator.commands.resources.EditSpriteFrames
+import com.pandulapeter.kubrikoCreator.commands.resources.ImportSpriteFrames
+import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
+import com.pandulapeter.kubrikoCreator.commands.resources.SetPalette
+import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
+import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
+import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
+import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
+import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorState
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
+import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
+import com.pandulapeter.kubrikoCreator.commands.screenplay.AddPageImage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePageToDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.GameIdentity
+import com.pandulapeter.kubrikoCreator.project.GameSettings
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * Every command that changes the project, applied to one that has something of each kind, undone, made again, and undone
+ * once more: the project is as it was each time, its files byte for byte. A new command joins it here, or says in
+ * [WITHOUT_UNDO] that it has none.
+ */
+@OptIn(EditorMutation::class)
+class EveryWriteCommandTest {
+    private val enemy = ActorTypeDefinition(
+        name = "Enemy",
+        states = listOf("wandering", "fleeing", "resting"),
+        properties = listOf(PropertyDefinition.Number("speed", 3f), PropertyDefinition.Text("label", "Hi")),
+        events = listOf(
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.StartTimer("spawn"), RoutineBlock.StartRoutine("patrol"), BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Property("speed")))), BlockDefinition.GoToScene("other"), BlockDefinition.PlaySound(SoundValue.Fixed(SOUND)), BlockDefinition.AddActor(ActorTypeValue.Fixed("Brick"))), locals = listOf(PropertyDefinition.Number("steps"))),
+            EventDefinition(EventType.COLLISION, otherActorType = "Brick", state = "fleeing", blocks = listOf(BlockDefinition.RemoveOther)),
+            EventDefinition(EventType.TIMER_FINISHED, timer = "spawn"),
+            EventDefinition(EventType.ROUTINE, routine = "patrol"),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", parameters = listOf(PropertyDefinition.Number("strength"))),
+            EventDefinition(
+                EventType.DECIDE_STATE,
+                group = "fighting",
+                blocks = listOf(BlockDefinition.If(ConditionDefinition.KeyHeld(KeyValue.Fixed(KeyChoice.SPACE))), BlockDefinition.SwitchState("fleeing"), BlockDefinition.End, BlockDefinition.SwitchState("wandering")),
+            ),
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit"),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE),
+        ),
+    )
+    private val bat = ActorTypeDefinition("Bat", parent = "Enemy", sprite = SPRITE)
+    private val brick = ActorTypeDefinition("Brick")
+    private val loner = ActorTypeDefinition("Loner")
+    private val game = ManagerTypeDefinition(
+        name = "Game",
+        properties = listOf(PropertyDefinition.Number("score", 1f)),
+        events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", result = CustomBlockResult.NUMBER)),
+        texts = listOf(ScreenTextDefinition("Score: {score}"), ScreenTextDefinition("Two", fontFile = FONT)),
+    )
+    private val sceneActors = listOf(
+        SceneActorEntry("Enemy", """{"body":{"position":{"x":1.0,"y":2.0}},"speed":4.0,"label":"Boo"}""", "a"),
+        SceneActorEntry("Brick", """{"body":{"position":{"x":1.0,"y":2.0}}}""", "b"),
+        SceneActorEntry("Bat", """{"speed":9.0,"pace":1.0}""", "c"),
+    )
+
+    /**
+     * What is added to the project from elsewhere on the disk.
+     */
+    private val outside = testDirectory().also { directory ->
+        File(directory, "import.wav").writeBytes("RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray())
+        File(directory, "frame.png").writeBytes(PixelImage(2, 2).toPng())
+    }
+
+    private suspend fun TestScope.project(): CommandContext {
+        val root = testDirectory()
+        fun file(path: String) = File(root, path).apply { parentFile.mkdirs() }
+        fun resource(path: String) = file("src/commonMain/composeResources/$path")
+        resource(SPRITE).writeBytes(PixelImage(4, 1).with(listOf(Pixel(0, 0, 0xFFFF0000.toInt()))).toPng())
+        listOf(SOUND, MUSIC, FONT, "files/all/other.wav").forEach { resource(it).writeBytes(byteArrayOf(1, 2, 3)) }
+        file("build.gradle.kts").writeText("val gameName = providers.gradleProperty(\"game.name\")\nval gameFirstScene = providers.gradleProperty(\"game.firstScene\")\n")
+        file("gradle.properties").writeText(GameSettings(firstScene = "main").writtenTo(GameIdentity("My Game", "1.0.0", 1, "com.example.mygame", "", "").writtenTo("org.gradle.caching=true\n")))
+        file("screenplay/levels/cave.md").writeText("# Cave\n\nThe [Enemy](../../.kubriko/actorTypes/Enemy.json) sleeps.\n")
+        file("notes.md").writeText("# Notes\n\nBats.\n")
+        fun existing(vararg paths: String) = paths.filter { File(root, "src/commonMain/composeResources/$it").exists() }
+        return commandContext(
+            blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(enemy, bat, brick, loner, game), codeLocation = GeneratedCodeLocation("src/commonMain/kotlin", "com.example"))),
+            rootDirectory = root,
+            scannedAudioFiles = { AudioFiles(sounds = existing(SOUND, "files/all/other.wav"), music = existing(MUSIC)) },
+            spriteFiles = SpriteFiles(mapOf(SPRITE to resource(SPRITE))),
+            fontFiles = FontFiles(mapOf(FONT to resource(FONT))),
+            documents = listOf("notes.md"),
+        ).also { context ->
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"))))
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win"))
+            context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
+            context.scenes.write("main", sceneActors)
+            context.scenes.write("other", "[ ]")
+            context.spriteFolders.refresh()
+            context.spriteFolders.setSheet("ship", SpriteSheet(frameWidth = 2, frameHeight = 1, frameCount = 2, framesPerRow = 2))
+            context.screenplay.refresh()
+            context.blockTypes!!.createFolder(BlockTypeKind.ACTOR, "cast")
+            context.spriteFolders.createFolder("ships")
+            context.spriteFolders.refresh()
+            CreateFolder.apply(context, CreateFolder.Input(FolderGroup.FONTS, "small"))
+        }
+    }
+
+    private val invocations: List<Invocation<*>> = listOf(
+        Invocation(CreateActorType, ActorTypeDefinition("Ghost")),
+        Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")),
+        Invocation(DeleteActorType, DeleteActorType.Input("Brick")),
+        Invocation(SetAppearance, SetAppearance.Input("Enemy", shape = ActorShape.RECTANGLE, width = 12f)),
+        Invocation(SetMovement, SetMovement.Input("Enemy", staysInsideScene = true)),
+        Invocation(SetInteracts, SetInteracts.Input("Enemy", interacts = true)),
+        Invocation(SetParent, SetParent.Input("Brick", "Enemy")),
+        Invocation(SetParent, SetParent.Input("Bat", null)),
+        Invocation(SetOnlyParent, SetOnlyParent.Input("Loner", true)),
+        Invocation(SetDescription, SetDescription.Input("Enemy", description = "Runs.")),
+        Invocation(SetDescription, SetDescription.Input(scene = "main", description = "The start.")),
+        Invocation(CreatePage, CreatePage.Input("levels/castle", "# Castle\n")),
+        Invocation(CreatePage, CreatePage.Input("far/away/castle", "# Castle\n")),
+        Invocation(EditPage, EditPage.Input("levels/cave", "# Cave\n\nDark.\n")),
+        Invocation(MovePage, MovePage.Input("levels/cave", "caves/first")),
+        Invocation(AddPageImage, AddPageImage.Input("levels/cave", "The ship", sprite = SPRITE)),
+        Invocation(DeletePage, DeletePage.Input("levels/cave")),
+        Invocation(CreateDocument, CreateDocument.Input("more.md", "# More\n")),
+        Invocation(EditDocument, EditDocument.Input("notes.md", "# Notes\n")),
+        Invocation(MoveDocument, MoveDocument.Input("notes.md", "docs/notes.md")),
+        Invocation(DeleteDocument, DeleteDocument.Input("notes.md")),
+        Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input("notes.md", "notes")),
+        Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input("notes.md", "far/notes")),
+        Invocation(MovePageToDocument, MovePageToDocument.Input("levels/cave", "docs/cave.md")),
+        Invocation(SetScreenplayReminders, SetScreenplayReminders.Input(false)),
+        Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Brick Breaker", firstScene = "other", frameRate = 30)),
+        Invocation(CreateManagerType, ManagerTypeDefinition("Waves")),
+        Invocation(RenameManagerType, RenameManagerType.Input("Game", "Rules")),
+        Invocation(DeleteManagerType, DeleteManagerType.Input("Game")),
+        Invocation(AddText, AddText.Input("Game", ScreenTextDefinition("New"), 0)),
+        Invocation(EditText, EditText.Input("Game", 0, ScreenTextDefinition("Points: {score}"))),
+        Invocation(RemoveText, RemoveText.Input("Game", 0)),
+        Invocation(SetKotlinUi, SetKotlinUi.Input("Game", "Text(score.toString())")),
+        Invocation(SetComposable, SetComposable.Input("Game", "com.example.HudUi")),
+        Invocation(CreateComposable, CreateComposable.Input("Game", "HudScreen")),
+        Invocation(AddEvent, AddEvent.Input("Enemy", EventType.ADDED_TO_SCENE, index = 1)),
+        Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 3)),
+        Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 0)),
+        Invocation(MoveEvent, MoveEvent.Input("Enemy", 0, 2)),
+        Invocation(SetEventKey, SetEventKey.Input("Enemy", 7, KeyChoice.ENTER)),
+        Invocation(SetEventTimer, SetEventTimer.Input("Enemy", 2, "other")),
+        Invocation(RenameTimer, RenameTimer.Input("Enemy", "spawn", "appear")),
+        Invocation(RenameRoutine, RenameRoutine.Input("Enemy", "patrol", "wander")),
+        Invocation(DeleteTimer, DeleteTimer.Input("Enemy", "spawn")),
+        Invocation(AddState, AddState.Input("Enemy", "asleep", 1)),
+        Invocation(RemoveState, RemoveState.Input("Enemy", "resting")),
+        Invocation(MoveState, MoveState.Input("Enemy", "resting", 0)),
+        Invocation(RenameState, RenameState.Input("Enemy", "fleeing", "running")),
+        Invocation(DeleteState, DeleteState.Input("Enemy", "fleeing")),
+        Invocation(SetEventState, SetEventState.Input("Enemy", 0, "resting")),
+        Invocation(SetRuleGroup, SetRuleGroup.Input("Enemy", 5, "hurting")),
+        Invocation(MoveRule, MoveRule.Input("Enemy", 5, 3, 5, 1)),
+        Invocation(SetCarriedActor, SetCarriedActor.Input("Enemy", "resting", "from", "Brick")),
+        Invocation(RenameCustomBlock, RenameCustomBlock.Input("Enemy", "explode", "burst")),
+        Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input("Enemy", "explode", description = "Boom.")),
+        Invocation(AddParameter, AddParameter.Input("Enemy", "explode", PropertyDefinition.Text("word"), 0)),
+        Invocation(EditParameter, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("power", 2f))),
+        Invocation(RemoveParameter, RemoveParameter.Input("Enemy", "explode", "strength")),
+        Invocation(DeleteCustomBlock, DeleteCustomBlock.Input("Enemy", "explode")),
+        Invocation(CreateCustomEvent, CreateCustomEvent.Input("Lose")),
+        Invocation(RenameCustomEvent, RenameCustomEvent.Input("Hit", "Strike")),
+        Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("Hit", description = "Ouch.", hasSender = true)),
+        Invocation(AddCustomEventParameter, AddCustomEventParameter.Input("Hit", PropertyDefinition.Text("word"))),
+        Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("harm", 1f))),
+        Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input("Hit", "damage")),
+        Invocation(DeleteCustomEvent, DeleteCustomEvent.Input("Hit")),
+        Invocation(SetLocalValue, SetLocalValue.Input("Enemy", 0, "steps", PropertyDefinition.Number("paces"))),
+        Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", true)),
+        Invocation(SetEventOtherActorType, SetEventOtherActorType.Input("Enemy", 1, "Enemy")),
+        Invocation(SetEventCustomEvent, SetEventCustomEvent.Input("Enemy", 6, "Win")),
+        Invocation(AddBlock, AddBlock.Input("Enemy", 0, BlockDefinition.Stop(), 1)),
+        Invocation(EditBlock, EditBlock.Input("Enemy", 0, 3, BlockDefinition.GoToScene("main"))),
+        Invocation(MoveBlock, MoveBlock.Input("Enemy", 0, 0, 4)),
+        Invocation(MoveBlock, MoveBlock.Input("Enemy", 0, 0, 0, 2)),
+        Invocation(RemoveBlock, RemoveBlock.Input("Enemy", 0, 1)),
+        Invocation(ReplaceBlocks, ReplaceBlocks.Input("Enemy", 0, 0, 2, listOf(BlockDefinition.Stop()))),
+        Invocation(AddProperty, AddProperty.Input("Enemy", PropertyDefinition.Number("lives", 3f), 0)),
+        Invocation(EditProperty, EditProperty.Input("Enemy", "speed", PropertyDefinition.Number("pace", 3f))),
+        Invocation(EditProperty, EditProperty.Input("Enemy", "speed", PropertyDefinition.Number("speed", 8f))),
+        Invocation(EditProperty, EditProperty.Input("Bat", "speed", PropertyDefinition.Number("speed", 8f))),
+        Invocation(RemoveProperty, RemoveProperty.Input("Enemy", "speed")),
+        Invocation(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "crowd")),
+        Invocation(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/loud")),
+        Invocation(RenameFolder, RenameFolder.Input(FolderGroup.PAGES, "levels", "places")),
+        Invocation(MoveFolder, MoveFolder.Input(FolderGroup.SOUNDS, "sounds", "all")),
+        Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.PAGES, "levels")),
+        Invocation(MoveToFolder, MoveToFolder.Input("Enemy", "cast")),
+        Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(SPRITE, "ships")),
+        Invocation(MoveFontToFolder, MoveFontToFolder.Input(FONT, "small")),
+        Invocation(CreateScene, CreateScene.Input("third")),
+        Invocation(CreateScene, CreateScene.Input("far/third")),
+        Invocation(DeleteScene, DeleteScene.Input("other")),
+        Invocation(RenameScene, RenameScene.Input("other", "third")),
+        Invocation(RenameScene, RenameScene.Input("other", "far/away/third")),
+        Invocation(AddResource, AddResource.Input(File(outside, "import.wav").path, "files/sounds/new.wav")),
+        Invocation(AddResource, AddResource.Input(File(outside, "import.wav").path, "files/far/new.wav")),
+        Invocation(RenameResource, RenameResource.Input(SPRITE, "drawable/boat.png")),
+        Invocation(RenameResource, RenameResource.Input(SOUND, "files/sounds/bang.wav")),
+        Invocation(RenameResource, RenameResource.Input(SOUND, "files/far/bang.wav")),
+        Invocation(DeleteResource, DeleteResource.Input(SPRITE)),
+        Invocation(DeleteResource, DeleteResource.Input(FONT)),
+        Invocation(SetSpriteSheet, SetSpriteSheet.Input(SPRITE, null)),
+        Invocation(CreateSprite, CreateSprite.Input("drawable/new.png")),
+        Invocation(DrawPixels, DrawPixels.Input(SPRITE, pixels = listOf(DrawPixels.DrawnPixel(1, 0, 0xFF00FF00)))),
+        Invocation(EditSprite, EditSprite.Input(SPRITE, EditSprite.Operation.Flip())),
+        Invocation(EditSpriteFrames, EditSpriteFrames.Input(SPRITE, EditSpriteFrames.Operation.Add())),
+        Invocation(SetPalette, SetPalette.Input(listOf(0xFFFF0000, 0xFF00FF00))),
+        Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(listOf(File(outside, "frame.png").path), "drawable/imported.png")),
+        Invocation(PlaceActor, PlaceActor.Input("main", "Brick", 1f, 2f)),
+        Invocation(PlaceActors, PlaceActors.Input("main", listOf(PlaceActors.Placement("Brick", 1f, 2f), PlaceActors.Placement("Enemy", 3f, 4f)))),
+        Invocation(MoveActor, MoveActor.Input("main", "a", 5f, 6f)),
+        Invocation(MoveActorOrder, MoveActorOrder.Input("main", "a", 2)),
+        Invocation(SetActorValues, SetActorValues.Input("main", "a", x = 3f, name = "Boss")),
+        Invocation(SetActorState, SetActorState.Input("main", "a", """{"speed":1.0}""")),
+        Invocation(SetActorsValues, SetActorsValues.Input("main", listOf(ActorValueChanges("a", x = 3f), ActorValueChanges("b", y = 3f)))),
+        Invocation(SetActorsState, SetActorsState.Input("main", listOf(SetActorsState.ActorState("a", "{}")))),
+        Invocation(SetSceneSettings, SetSceneSettings.Input("main", width = 500f, music = MUSIC)),
+        Invocation(SetSceneValues, SetSceneValues.Input("main", "Game", listOf(ActorValueChanges.PropertyValue("score", number = 5f)))),
+        Invocation(RemoveActor, RemoveActor.Input("main", "a")),
+        Invocation(RemoveActors, RemoveActors.Input("main", listOf("a", "c"))),
+        Invocation(RestoreActor, RestoreActor.Input("main", 1, "Brick", "{}")),
+        Invocation(RestoreActors, RestoreActors.Input("main", listOf(RestoreActors.Restored(1, "Brick", "{}")))),
+    )
+
+    private fun CommandContext.snapshot(): Map<String, Any?> = mapOf(
+        "types" to blockTypes!!.types.value,
+        "custom Events" to blockTypes!!.customEvents.value,
+        "shared custom Blocks" to blockTypes!!.projectBlocks.value,
+        "folders" to FolderGroup.entries.associateWith { foldersOf(it) },
+    ) + project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readBytes().toList() }
+
+    @Test
+    fun everyCommandIsUndoneAndMadeAgain() = runTest(timeout = 5.minutes) {
+        val problems = invocations.flatMap { invocation ->
+            val context = project()
+            val name = "${invocation.command.name} ${invocation.input}"
+            invocation.validate(context)?.let { return@flatMap listOf("$name is refused: ${it.reason} ${it.arguments}") }
+            val before = context.snapshot()
+            fun differencesFrom(expected: Map<String, Any?>): Set<String> {
+                val found = context.snapshot()
+                return (expected.keys + found.keys).filterTo(LinkedHashSet()) { found[it] != expected[it] }
+            }
+            val applied = invocation.apply(context)
+            applied.failure?.let { return@flatMap listOf("$name failed: ${it.reason} ${it.arguments}") }
+            val after = context.snapshot()
+            if (after == before) return@flatMap listOf("$name changed nothing.")
+            suspend fun step(step: Invocation<*>?, what: String, expected: Map<String, Any?>): Pair<Invocation<*>?, List<String>> {
+                val restoring = step?.copy(isRestoring = true) ?: return null to listOf("$name has nothing for $what.")
+                restoring.validate(context)?.let { return null to listOf("$what $name is refused: ${it.reason} ${it.arguments}") }
+                val stepped = restoring.apply(context)
+                stepped.failure?.let { return null to listOf("$what $name failed: ${it.reason} ${it.arguments}") }
+                return stepped.inverse to differencesFrom(expected).map { "$what $name leaves other $it." }
+            }
+            val (redo, undoing) = step(applied.inverse, "undoing", before)
+            if (undoing.isNotEmpty()) return@flatMap undoing
+            val (undoAgain, redoing) = step(redo, "redoing", after)
+            if (redoing.isNotEmpty()) return@flatMap redoing
+            step(undoAgain, "undoing again", before).second
+        }
+        assertEquals("", problems.joinToString("\n"))
+    }
+
+    @Test
+    fun everyWriteCommandIsHereOrHasNoUndo() {
+        val writing = CommandRegistry.editor.commands.filterIsInstance<WriteCommand<*>>().mapTo(HashSet()) { it.name }
+        assertEquals(emptySet(), writing - invocations.mapTo(HashSet()) { it.command.name } - WITHOUT_UNDO, "These have no undo tested here.")
+    }
+
+    private companion object {
+        const val SPRITE = "drawable/ship.png"
+        const val SOUND = "files/sounds/hit.wav"
+        const val MUSIC = "files/music/theme.mp3"
+        const val FONT = "font/pixel.ttf"
+
+        /**
+         * What only clears the history, or is about git, whose steps aren't Kubriko Creator's to undo; a target's own test
+         * ([com.pandulapeter.kubrikoCreator.commands.project.TargetCommandsTest]) has the build files it needs.
+         */
+        val WITHOUT_UNDO = listOf<WriteCommand<*>>(ConvertToCode, DiscardChangesMadeByHand, DiscardGeneratedFileChanges, FollowKotlinWords, StartVersionControl, Commit, DiscardChanges, UpgradeProject, SetTarget).map { it.name }.toSet()
+    }
+}
