@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class ActorCuller(
     private val viewportManager: ViewportManagerImpl,
     private val metadataManager: MetadataManagerImpl,
+    private val shouldUpdateActorsWhileNotRunning: Boolean,
     private val farAwayActorSleepMargin: SceneUnit?,
     private val invisibleActorMinimumRefreshTimeInMillis: Long,
     private val shouldComposeLayers: Boolean,
@@ -88,8 +89,9 @@ internal class ActorCuller(
     private var lastDynamicRefreshTime = -1L
     private var lastViewportSizeForDynamic = Size.Unspecified
 
-    /** The overlay list [sortedOverlayActorsByLayer] was last built from. */
-    private var lastOverlayActors: ImmutableList<Overlay>? = null
+    /** What the active Dynamic set's refresh interval is measured in: the time in which actors are updated. */
+    private val updatedRuntimeInMilliseconds
+        get() = if (shouldUpdateActorsWhileNotRunning) metadataManager.totalRuntimeInMilliseconds else metadataManager.activeRuntimeInMilliseconds
 
     private fun updateVisibleActorsWithinViewport(viewportCenter: SceneOffset, scaleFactor: Scale) {
         val actors = visibleActors.value
@@ -194,7 +196,7 @@ internal class ActorCuller(
         lastDynamicActors = actors
         val viewportSize = viewportManager.size.value
         lastViewportSizeForDynamic = viewportSize
-        lastDynamicRefreshTime = metadataManager.activeRuntimeInMilliseconds
+        lastDynamicRefreshTime = updatedRuntimeInMilliseconds
 
         val edgeBuffer = farAwayActorSleepMargin?.raw
             ?: (minOf(viewportSize.width / scaleFactor.horizontal, viewportSize.height / scaleFactor.vertical) / 2f)
@@ -292,12 +294,11 @@ internal class ActorCuller(
 
         // Rebuild active dynamic actor list when actors, viewport dimensions, or the throttle interval elapses
         if (shouldPutFarAwayActorsToSleep && !didCullDynamicActorsBeforeUpdate) {
-            val activeTime = metadataManager.activeRuntimeInMilliseconds
             val dynamicActorsList = dynamicActors.value
             if (!viewportSize.isEmpty()) {
                 if (dynamicActorsList !== lastDynamicActors ||
                     viewportSize != lastViewportSizeForDynamic ||
-                    (activeTime - lastDynamicRefreshTime) >= invisibleActorMinimumRefreshTimeInMillis
+                    (updatedRuntimeInMilliseconds - lastDynamicRefreshTime) >= invisibleActorMinimumRefreshTimeInMillis
                 ) {
                     updateActiveDynamicActors(cameraPosition, scaleFactor)
                 }

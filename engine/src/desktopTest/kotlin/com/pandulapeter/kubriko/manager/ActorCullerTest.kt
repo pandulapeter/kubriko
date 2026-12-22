@@ -32,6 +32,7 @@ class ActorCullerTest {
         viewportManager = kubriko.viewportManager,
         metadataManager = kubriko.metadataManager,
         farAwayActorSleepMargin = null,
+        shouldUpdateActorsWhileNotRunning = false,
         invisibleActorMinimumRefreshTimeInMillis = 0,
         shouldComposeLayers = true,
         dynamicActors = PublishedActors<Dynamic>(),

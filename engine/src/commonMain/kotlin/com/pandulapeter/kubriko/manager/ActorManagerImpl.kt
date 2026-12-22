@@ -94,6 +94,7 @@ internal class ActorManagerImpl(
             _activeDynamicActors = _activeDynamicActors,
         )
         add(initialActors)
+            shouldUpdateActorsWhileNotRunning = shouldUpdateActorsWhileNotRunning,
     }
 
     internal fun startProcessingOperations() = batchProcessor.start(kubrikoImpl, scope, kubrikoImpl.dispatcher)

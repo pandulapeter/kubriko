@@ -137,4 +137,19 @@ class ActorManagerSleepTest {
 
         assertEquals(updates, actor.updates.get())
     }
+
+    @Test
+    fun actorMovingFarAwayFallsAsleepWhileTheGameIsPausedButStillUpdated() {
+        start(ActorManager.newInstance(shouldUpdateActorsWhileNotRunning = true))
+        val actor = PositionedCountingActor(0f, 0f)
+        addAndTick(actor)
+        kubriko.stateManager.updateIsRunning(false)
+
+        actor.body.position = SceneOffset(100_000f.sceneUnit, 0f.sceneUnit)
+        repeat(8) { tickSource.tick(16) }
+        val updates = actor.updates.get()
+        repeat(3) { tickSource.tick(16) }
+
+        assertEquals(updates, actor.updates.get())
+    }
 }
