@@ -13,6 +13,7 @@ import com.agentclientprotocol.client.ClientSession
 import com.agentclientprotocol.common.ClientSessionOperations
 import com.agentclientprotocol.common.Event
 import com.agentclientprotocol.common.SessionCreationParameters
+import com.agentclientprotocol.common.SessionEvent
 import com.agentclientprotocol.model.AvailableCommand
 import com.agentclientprotocol.model.ContentBlock
 import com.agentclientprotocol.model.PermissionOption
@@ -88,7 +89,8 @@ public class AgentConversation internal constructor(
             _meta: JsonElement?,
         ): RequestPermissionResponse = RequestPermissionResponse(this@AgentConversation.permissions.answer(toolCalls.complete(toolCall), permissions))
 
-        override suspend fun notify(notification: SessionUpdate, _meta: JsonElement?) {
+        override suspend fun notify(event: SessionEvent) {
+            val notification = (event as? SessionEvent.Update)?.update ?: return
             note(notification)
             historyCollector?.let { collect ->
                 collect(notification)

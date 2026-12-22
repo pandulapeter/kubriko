@@ -16,6 +16,7 @@ import com.agentclientprotocol.agent.client
 import com.agentclientprotocol.client.ClientInfo
 import com.agentclientprotocol.common.Event
 import com.agentclientprotocol.common.SessionCreationParameters
+import com.agentclientprotocol.common.notify
 import com.agentclientprotocol.model.AgentCapabilities
 import com.agentclientprotocol.model.AuthEnvVar
 import com.agentclientprotocol.model.AuthMethod

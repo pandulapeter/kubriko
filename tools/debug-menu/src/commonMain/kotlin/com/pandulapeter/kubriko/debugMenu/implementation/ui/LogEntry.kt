@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.logger.Logger
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -34,7 +35,7 @@ internal fun LogEntry(
         .padding(top = 2.dp),
     style = MaterialTheme.typography.labelSmall,
     color = getColor(entry.source),
-    text = logEntryText(entry, TimeZone.currentSystemDefault()),
+    text = logEntryText(entry, TimeZoneContext.System.currentTimeZone()),
 )
 
 // TODO: Allow consumers to override this behavior
