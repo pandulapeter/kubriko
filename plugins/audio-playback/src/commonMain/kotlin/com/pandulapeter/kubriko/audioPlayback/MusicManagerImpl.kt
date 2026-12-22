@@ -38,6 +38,8 @@ internal class MusicManagerImpl(
     private val audioCache = AudioCache()
     private var musicPlayer: MusicPlayer? = null
     private val stateManager by manager<StateManager>()
+    /** The latest [play] of each URI still waiting for its music to load, for [pause], [stop], and [unload] to call off. */
+    private val pendingPlays = MutableStateFlow(persistentMapOf<String, Any>())
     private val volumeConfig = MutableStateFlow(persistentMapOf<String, Pair<Float, Float>>())
     private var defaultVolume: Pair<Float, Float> = Pair(1.0f, 1.0f)
 
@@ -71,7 +73,7 @@ internal class MusicManagerImpl(
         stateManager.isFocused
             .debounce(musicPauseDelayOnFocusLoss.milliseconds)
             .filterNot { it }
-            .onEach { audioCache.uris.forEach(::pause) }
+            .onEach { audioCache.uris.forEach(::pauseIfPlaying) }
             .launchIn(scope)
     }
 
@@ -103,9 +105,11 @@ internal class MusicManagerImpl(
     override fun play(uri: String, shouldLoop: Boolean, shouldRestart: Boolean) {
         musicPlayer?.let { musicPlayer ->
             if (shouldRestart || !isPlaying(uri)) {
+                val request = Any()
+                pendingPlays.update { it.putting(uri, request) }
                 scope.launch {
-                    val music = audioCache.get(uri) ?: return@launch
-                    if (stateManager.isFocused.value) {
+                    val music = audioCache.get(uri)
+                    if (settlePendingPlay(uri, request) && music != null && stateManager.isFocused.value) {
                         // Apply volume configuration before playing
                         val volume = getVolume(uri)
                         musicPlayer.setVolume(music, volume.first, volume.second)
@@ -116,23 +120,42 @@ internal class MusicManagerImpl(
         }
     }
 
+    /** Returns whether [request] is still wanted: neither called off nor followed by another [play] of [uri]. */
+    private fun settlePendingPlay(uri: String, request: Any): Boolean {
+        while (true) {
+            val current = pendingPlays.value
+            if (current[uri] !== request) return false
+            if (pendingPlays.compareAndSet(current, current.removing(uri))) return true
+        }
+    }
+
+    private fun callOffPendingPlay(uri: String) = pendingPlays.update { it.removing(uri) }
+
     override fun pause(uri: String) {
+        callOffPendingPlay(uri)
+        pauseIfPlaying(uri)
+    }
+
+    private fun pauseIfPlaying(uri: String) {
         if (isPlaying(uri)) {
             audioCache.loaded(uri)?.let { music -> musicPlayer?.pause(music) }
         }
     }
 
     override fun stop(uri: String) {
+        callOffPendingPlay(uri)
         audioCache.loaded(uri)?.let { music -> musicPlayer?.let { player -> scope.launch { player.stop(music) } } }
     }
 
     override fun unload(uri: String) {
+        callOffPendingPlay(uri)
         audioCache.remove(uri)?.let { music ->
             musicPlayer?.let { musicPlayer -> scope.launch { musicPlayer.dispose(music) } }
         }
     }
 
     override fun unloadAll() {
+        pendingPlays.value = persistentMapOf()
         val unloaded = audioCache.clear()
         val musicPlayer = musicPlayer ?: return
         scope.launch {

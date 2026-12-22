@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.audioPlayback
 import com.pandulapeter.kubriko.audioPlayback.implementation.MusicPlayer
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
@@ -64,22 +65,72 @@ class MusicManagerPlaybackTest {
         assertTrue(musicPlayer.preloadedUris.isEmpty())
     }
 
+    private fun assertStaysSilentWhenLoadedAfter(cancelPlayback: () -> Unit) {
+        val gate = CompletableDeferred<Unit>()
+        musicPlayer.loadGate = gate
+        musicManager.play(URI)
+        kubriko.tickUntil { URI in musicPlayer.preloadedUris }
+
+        cancelPlayback()
+        gate.complete(Unit)
+        musicPlayer.loadGate = null
+        musicManager.play(OTHER_URI)
+        kubriko.tickUntil { musicManager.isPlaying(OTHER_URI) }
+        kubriko.tick(count = 5)
+
+        assertEquals(0, musicPlayer.playCount(URI))
+    }
+
+    @Test
+    fun pausingATrackThatIsStillLoadingKeepsItFromStarting() = assertStaysSilentWhenLoadedAfter { musicManager.pause(URI) }
+
+    @Test
+    fun stoppingATrackThatIsStillLoadingKeepsItFromStarting() = assertStaysSilentWhenLoadedAfter { musicManager.stop(URI) }
+
+    @Test
+    fun unloadingATrackThatIsStillLoadingKeepsItFromStarting() = assertStaysSilentWhenLoadedAfter { musicManager.unload(URI) }
+
+    @Test
+    fun playingATrackAgainAfterItWasPausedWhileLoadingStartsItOnce() {
+        val gate = CompletableDeferred<Unit>()
+        musicPlayer.loadGate = gate
+        musicManager.play(URI)
+        kubriko.tickUntil { URI in musicPlayer.preloadedUris }
+
+        musicManager.pause(URI)
+        musicManager.play(URI)
+        gate.complete(Unit)
+        kubriko.tickUntil { musicManager.isPlaying(URI) }
+        kubriko.tick(count = 5)
+
+        assertEquals(1, musicPlayer.playCount(URI))
+    }
+
     private class FakeMusicPlayer : MusicPlayer {
         private class Track {
             @Volatile
             var isPlaying = false
             val stopCount = AtomicInteger()
+            val playCount = AtomicInteger()
         }
 
+        @Volatile
+        var loadGate: CompletableDeferred<Unit>? = null
         private val tracks = ConcurrentHashMap<String, Track>()
         val preloadedUris: Set<String> get() = tracks.keys
 
         fun stopCount(uri: String) = tracks[uri]?.stopCount?.get() ?: 0
 
-        override suspend fun preload(uri: String): Any = Track().also { tracks[uri] = it }
+        fun playCount(uri: String) = tracks[uri]?.playCount?.get() ?: 0
+
+        override suspend fun preload(uri: String): Any {
+            val gate = loadGate
+            return Track().also { tracks[uri] = it }.also { gate?.await() }
+        }
 
         override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) {
             (cachedMusic as Track).isPlaying = true
+            cachedMusic.playCount.incrementAndGet()
         }
 
         override fun isPlaying(cachedMusic: Any) = (cachedMusic as Track).isPlaying
