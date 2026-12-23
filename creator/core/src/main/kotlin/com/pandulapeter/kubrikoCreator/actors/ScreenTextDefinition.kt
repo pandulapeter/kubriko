@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.FieldsTogether
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -26,6 +27,7 @@ import kotlinx.serialization.Transient
  */
 @Serializable
 @Description("A text shown on top of the game, in a corner, along an edge, or in the middle of the screen.")
+@FieldsTogether("font fontFile")
 public data class ScreenTextDefinition(
     @Description("The text. {name} is replaced by the value of the Manager's Property called name, and {Other.name} by a Property of the Manager type Other, as in \"Score: {score}\".")
     @SerialName("text") val text: String = "",

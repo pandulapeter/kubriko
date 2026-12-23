@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.FieldsTogether
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -234,6 +235,7 @@ public sealed interface ConditionDefinition {
     @Serializable
     @SerialName("inState")
     @Description("Checks whether the Actor, or the other Actor, is in one of its Actor type's states.")
+    @FieldsTogether("state actorType")
     public data class InState(
         @Description("The state, one of the states of the Actor type checked (its parent's too).")
         @SerialName("state") val state: String = "",

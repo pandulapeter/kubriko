@@ -225,5 +225,5 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   function for every caller can't wait for the next frame.
 - **An Event, Block, or text is followed by its `Place`**, kept in memory only, so that an edit waiting for its turn reaches the
   thing it was asked for (`FollowedType`). Whatever changes a list of Blocks hands their places on (`withBlocks`,
-  `withBlocksChanged`, `withBlocksKept`), since otherwise only what is alone of its kind is found again, and a copy starts
+  `withBlocksChanged`, `withBlocksKept`, `withBlocksExpanded`; `BlockPlacesSourceTest`), since otherwise only what is alone of its kind is found again, and a copy starts
   without any (`asNew`).

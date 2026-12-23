@@ -86,9 +86,10 @@ public fun BlockTypeDefinition.withBlockRemoved(eventIndex: Int, blockIndex: Int
 
 /**
  * The [count] Blocks from [blockIndex] of the Event at [eventIndex] replaced by [blocks], or the Event as it was when that
- * range isn't in it. Those of [blocks] that were in the range stay what they were where it can be told ([Place]).
+ * range isn't in it. Those of [blocks] that were in the range stay what they were ([Place]): [origins] says for each which of the
+ * range it was, or null for a new one, and without it they are told where that is possible.
  */
-public fun BlockTypeDefinition.withBlocksReplaced(eventIndex: Int, blockIndex: Int, count: Int, blocks: List<BlockDefinition>): BlockTypeDefinition =
+public fun BlockTypeDefinition.withBlocksReplaced(eventIndex: Int, blockIndex: Int, count: Int, blocks: List<BlockDefinition>, origins: List<Int?>? = null): BlockTypeDefinition =
     withEvent(eventIndex) { event ->
         if (blockIndex !in 0..event.blocks.size || count < 0 || count > event.blocks.size - blockIndex) {
             event
@@ -96,7 +97,8 @@ public fun BlockTypeDefinition.withBlocksReplaced(eventIndex: Int, blockIndex: I
             val end = blockIndex + count
             val replaced = event.blocks.subList(blockIndex, end)
             event.withBlocks(event.blocks.subList(0, blockIndex) + blocks + event.blocks.subList(end, event.blocks.size)) { places ->
-                places.subList(0, blockIndex) + places.subList(blockIndex, end).following(replaced, blocks) + places.subList(end, places.size)
+                val inRange = places.subList(blockIndex, end)
+                places.subList(0, blockIndex) + (origins?.map { it?.let(inRange::get) ?: Place() } ?: inRange.following(replaced, blocks)) + places.subList(end, places.size)
             }
         }
     }

@@ -84,10 +84,7 @@ private fun EventDefinition.withParentEventCopied(inherited: EventDefinition, pa
     }
     val (nesting, openSections) = BlockNesting.of(copied.blocks)
     val inPlace = copied.blocks.filterIndexed { index, _ -> nesting[index].role != BlockNesting.Role.STRAY } + List(openSections) { BlockDefinition.End }
-    return copy(
-        locals = locals + copied.locals,
-        blocks = blocks.flatMap { if (it == BlockDefinition.RunParentEvent) inPlace else listOf(it) },
-    )
+    return withBlocksExpanded { if (it == BlockDefinition.RunParentEvent) inPlace else null }.copy(locals = locals + copied.locals)
 }
 
 private fun EventDefinition.parametersIn(customEvents: List<CustomEventDefinition>) = when {

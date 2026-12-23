@@ -15,26 +15,34 @@ import java.util.IdentityHashMap
 /**
  * [this] type list as it is in memory once it takes the place of [before]: every Event, Block, and text has a [Place], the one
  * it had wherever that can be told, which an edit that hands them on always can. What was read from a file again, or replaced
- * whole, is what it was only where it is the only one like it on both sides; whatever else there is counts as new.
+ * whole, is what it was only where it is the only one like it on both sides; whatever else there is counts as new. No two types
+ * share a place: the one that was there under its name keeps it, and in a copy of it whatever has it is new.
  */
-internal fun List<BlockTypeDefinition>.typesFollowing(before: List<BlockTypeDefinition>): List<BlockTypeDefinition> = mapIndexed { index, type ->
-    val same = before.getOrNull(index)
-    if (type === same) type else type.following(before.firstOrNull { it.name == type.name })
+internal fun List<BlockTypeDefinition>.typesFollowing(before: List<BlockTypeDefinition>): List<BlockTypeDefinition> {
+    val previous = before.asReversed().associateBy { it.name }
+    val taken = newPlaceSet()
+    val followed = toMutableList()
+    indices.sortedBy { this[it].name !in previous }.forEach { index -> followed[index] = this[index].following(previous[this[index].name], taken) }
+    return followed
 }
 
-private fun BlockTypeDefinition.following(before: BlockTypeDefinition?): BlockTypeDefinition {
-    if (before == this) return before
-    val followed = events.eventsFollowing(before?.events.orEmpty()).let { if (it === events) this else withEvents(it) }
+private fun BlockTypeDefinition.following(before: BlockTypeDefinition?, taken: MutableSet<Place>): BlockTypeDefinition {
+    if (before == this) {
+        before.events.forEach { taken += it.places.own }
+        (before as? ManagerTypeDefinition)?.texts?.forEach { taken += it.place }
+        return before
+    }
+    val followed = events.eventsFollowing(before?.events.orEmpty(), taken).let { if (it === events) this else withEvents(it) }
     if (followed !is ManagerTypeDefinition) return followed
-    return followed.texts.textsFollowing((before as? ManagerTypeDefinition)?.texts.orEmpty()).let { if (it === followed.texts) followed else followed.copy(texts = it) }
+    return followed.texts.textsFollowing((before as? ManagerTypeDefinition)?.texts.orEmpty(), taken).let { if (it === followed.texts) followed else followed.copy(texts = it) }
 }
 
 /**
- * [this] list of Events as [typesFollowing] says, once it takes the place of [before].
+ * [this] list of Events as [typesFollowing] says, once it takes the place of [before]. The places in [taken] are others', and
+ * those of these are added to it.
  */
-internal fun List<EventDefinition>.eventsFollowing(before: List<EventDefinition>): List<EventDefinition> {
-    if (this === before) return this
-    val taken = newPlaceSet()
+internal fun List<EventDefinition>.eventsFollowing(before: List<EventDefinition>, taken: MutableSet<Place> = newPlaceSet()): List<EventDefinition> {
+    if (this === before) return onEach { taken += it.places.own }
     val isKept = map { it.places.isKnown && taken.add(it.places.own) }
     if (isKept.all { it } && all { it.places.isOf(it.blocks) }) return this
     val left = before.filter { it.places.isKnown && it.places.own !in taken }
@@ -46,12 +54,11 @@ internal fun List<EventDefinition>.eventsFollowing(before: List<EventDefinition>
         if (isKept[index] && event.places.isOf(event.blocks)) return@mapIndexed event
         val places = if (isKept[index]) event.places else followed[index]?.places
         event.copy(places = places?.changed(event.blocks, event.blocks) { it } ?: EventPlaces.ofNew(event.blocks))
-    }
+    }.onEach { taken += it.places.own }
 }
 
-private fun List<ScreenTextDefinition>.textsFollowing(before: List<ScreenTextDefinition>): List<ScreenTextDefinition> {
-    if (this === before) return this
-    val taken = newPlaceSet()
+private fun List<ScreenTextDefinition>.textsFollowing(before: List<ScreenTextDefinition>, taken: MutableSet<Place>): List<ScreenTextDefinition> {
+    if (this === before) return onEach { taken += it.place }
     val isKept = map { it.place !== Place.NONE && taken.add(it.place) }
     if (isKept.all { it }) return this
     val left = before.filter { it.place !in taken }
@@ -59,7 +66,7 @@ private fun List<ScreenTextDefinition>.textsFollowing(before: List<ScreenTextDef
     val matches = onlyMatches(left, unknown.map(::get), { ByIdentity(it) }, { it })
     val followed = HashMap<Int, Place>()
     unknown.forEachIndexed { index, textIndex -> matches[index]?.let { followed[textIndex] = left[it].place } }
-    return mapIndexed { index, text -> if (isKept[index]) text else text.copy(place = followed[index] ?: Place()) }
+    return mapIndexed { index, text -> if (isKept[index]) text else text.copy(place = followed[index] ?: Place()) }.onEach { taken += it.place }
 }
 
 /**

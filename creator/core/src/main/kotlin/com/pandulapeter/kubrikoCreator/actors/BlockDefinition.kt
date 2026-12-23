@@ -10,16 +10,15 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.FieldsTogether
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * One action an Event performs. Each one becomes a few lines of ordinary Kotlin in the generated Actor type.
- *
- * Speeds and velocities are in scene units per second. Every number is a [NumberValue], so it can also be random or a
- * Property's value.
+ * One action an Event performs, which becomes a few lines of ordinary Kotlin in the generated Actor type. Speeds and
+ * velocities are in scene units per second. Every number is a [NumberValue], so it can also be random or a Property's value.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -416,6 +415,7 @@ public sealed interface BlockDefinition {
     @Serializable
     @SerialName("withActors")
     @Description("Runs the Blocks after it, up to the matching end Block, for other Actors of a type, each as the other Actor: they can remove it, send to it, and use its Properties.")
+    @FieldsTogether("which name")
     public data class WithActors(
         @Description("The Actor type, its children's Actors included.")
         @SerialName("actorType") val actorType: String = "",
@@ -440,13 +440,12 @@ public sealed interface BlockDefinition {
         @SerialName("manager") override val manager: String? = null,
         @Description("At most one per parameter.")
         @SerialName("arguments") override val arguments: List<BlockArgument> = emptyList(),
-    ) : BlockDefinition, CallsCustomBlock {
-        public fun withCall(call: CustomBlockCall): CallBlock = CallBlock(call.block, call.manager, call.arguments)
-    }
+    ) : BlockDefinition, CallsCustomBlock
 
     @Serializable
     @SerialName("sendEvent")
     @Description("Sends one of the project's custom Events, giving its parameters values, to whoever it names: every type with a customEvent Event for it reacts at once, before the next Block runs (from an addedToScene Event, at the start of the next frame). A parameter left out gets its initialValue.")
+    @FieldsTogether("to actorType")
     public data class SendEvent(
         @Description("The name of the custom Event.")
         @SerialName("event") val event: String = "",

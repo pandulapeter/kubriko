@@ -39,6 +39,11 @@ public interface CallsCustomBlock {
 public val CallsCustomBlock.call: CustomBlockCall get() = CustomBlockCall(block, manager, arguments)
 
 /**
+ * [this] Block making [call] instead.
+ */
+public fun BlockDefinition.CallBlock.withCall(call: CustomBlockCall): BlockDefinition.CallBlock = BlockDefinition.CallBlock(call.block, call.manager, call.arguments)
+
+/**
  * Every call [this] Block makes, its own and those of the values and conditions it takes, however deep, in order.
  */
 public val BlockDefinition.customBlockCalls: List<CallsCustomBlock>

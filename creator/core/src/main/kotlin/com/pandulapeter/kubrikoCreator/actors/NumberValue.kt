@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.FieldsTogether
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -87,6 +88,7 @@ public sealed interface NumberValue {
     @Serializable
     @SerialName("betweenEdges")
     @Description("A random number between two edges of the Scene's bounds (of the screen while the Scene has none), each plus its offset, drawn anew each time the Block runs.")
+    @FieldsTogether("from to, from fromOffset, to toOffset")
     public data class BetweenEdges(
         @Description("The edge one end is at: left or right for an x, top or bottom for a y, as the to edge.")
         @SerialName("from") val from: SceneEdge = SceneEdge.LEFT,

@@ -32,6 +32,32 @@ public class Place internal constructor() {
 }
 
 /**
+ * Tells the thing [place] is of apart from every other, where places themselves are all equal: two are equal only for the same one.
+ */
+public class PlaceKey internal constructor(private val place: Place) {
+    override fun equals(other: Any?): Boolean = other is PlaceKey && other.place === place
+
+    override fun hashCode(): Int = System.identityHashCode(place)
+}
+
+/**
+ * What tells the Event at [index] apart from every other, or null for one that isn't in a type in memory.
+ */
+public fun BlockTypeDefinition.eventKey(index: Int): PlaceKey? = events.getOrNull(index)?.places?.takeIf { it.isKnown }?.let { PlaceKey(it.own) }
+
+/**
+ * What tells the Block at [blockIndex] of the Event at [eventIndex] apart from every other, or null for one that isn't in a type in
+ * memory.
+ */
+public fun BlockTypeDefinition.blockKey(eventIndex: Int, blockIndex: Int): PlaceKey? =
+    events.getOrNull(eventIndex)?.takeIf { it.places.isKnown }?.let { it.places.of(it.blocks).getOrNull(blockIndex) }?.let(::PlaceKey)
+
+/**
+ * What tells the text at [index] apart from every other, or null for one that isn't in a type in memory.
+ */
+public fun ManagerTypeDefinition.textKey(index: Int): PlaceKey? = texts.getOrNull(index)?.place?.takeIf { it !== Place.NONE }?.let(::PlaceKey)
+
+/**
  * The [Place]s of an Event and its Blocks.
  *
  * @param own The Event's.
@@ -101,6 +127,16 @@ internal fun EventDefinition.withBlocks(blocks: List<BlockDefinition>, change: (
  * [this] Event with each of its Blocks changed by [change] where it is.
  */
 internal fun EventDefinition.withBlocksChanged(change: (BlockDefinition) -> BlockDefinition): EventDefinition = withBlocks(blocks.map(change)) { it }
+
+/**
+ * [this] Event with each of its Blocks for which [change] has any replaced by those, which are new.
+ */
+internal fun EventDefinition.withBlocksExpanded(change: (BlockDefinition) -> List<BlockDefinition>?): EventDefinition {
+    val expanded = blocks.map(change)
+    return withBlocks(blocks.flatMapIndexed { index, block -> expanded[index] ?: listOf(block) }) { places ->
+        places.flatMapIndexed { index, place -> expanded[index]?.map { Place() } ?: listOf(place) }
+    }
+}
 
 /**
  * [this] Event with those of its Blocks that [isKept], by their indexes, each changed by [change] where it is.

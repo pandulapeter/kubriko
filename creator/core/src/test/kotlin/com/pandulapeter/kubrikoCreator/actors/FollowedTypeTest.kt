@@ -229,6 +229,64 @@ class FollowedTypeTest {
     }
 
     @Test
+    fun aGapAmongWhatHasANameIsWhereItsNeighborsAre() {
+        fun numbers(vararg names: String) = names.map { PropertyDefinition.Number(it) }
+        fun type(vararg names: String) = ActorTypeDefinition(
+            name = "Ball",
+            properties = numbers(*names),
+            states = names.toList(),
+            events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "hit", parameters = numbers(*names)), everyFrame(a).copy(locals = numbers(*names))),
+        )
+        val shown = inMemory(type("a", "b"))
+        val followed = shown.followedTo(inMemory(type("new", "a", "b"), before = shown))
+        assertEquals(listOf<Int?>(2, 2, 2, 2), listOf(followed.propertyGap(1), followed.stateGap(1), followed.parameterGap("hit", 1), followed.localGap(1, 1)))
+        assertEquals(3, followed.propertyGap(2), "the end is the end")
+        assertNull(shown.followedTo(inMemory(type("new"), before = shown)).propertyGap(1))
+    }
+
+    @Test
+    fun noTwoTypesShareWhatTheyHold() {
+        val shown = ballOf(everyFrame(a))
+        val copy = (shown as ActorTypeDefinition).copy(name = "Aardvark")
+        val types = listOf(copy, shown).typesFollowing(listOf(shown))
+        assertEquals("Ball", assertNotNull(FollowedType.of(shown, types, projectBlocks = emptyList())).now.name)
+        assertEquals(shown.eventKey(0), types.last().eventKey(0))
+        assertNotEquals(shown.eventKey(0), types.first().eventKey(0))
+        val renamed = listOf(shown.copy(name = "Puck")).typesFollowing(listOf(shown))
+        val replaced = (listOf(ActorTypeDefinition("Ball", events = listOf(everyFrame(b)))) + renamed).typesFollowing(renamed)
+        assertEquals("Puck", assertNotNull(FollowedType.of(shown, replaced, projectBlocks = emptyList())).now.name, "a new type took its name")
+    }
+
+    @Test
+    fun aRunReplacedByItselfAndMoreKeepsWhatItWas() {
+        val shown = ballOf(everyFrame(a, BlockDefinition.If(), b))
+        val moved = inMemory(shown.withBlocksReplaced(0, 0, 3, listOf(BlockDefinition.If(), b, BlockDefinition.End, a), origins = listOf(1, 2, null, 0)), before = shown)
+        val followed = shown.followedTo(moved)
+        assertEquals(listOf<FollowedType.BlockPlace?>(FollowedType.BlockPlace(0, 3), FollowedType.BlockPlace(0, 0), FollowedType.BlockPlace(0, 1)), (0..2).map { followed.block(0, it) })
+    }
+
+    @Test
+    fun theBlocksAroundTheParentsCopiedInsteadOfItsCallStayWhatTheyAre() {
+        val call = BlockDefinition.RunParentEvent
+        val shown = ballOf(everyFrame(a, call, a))
+        val event = shown.events.single().withBlocksExpanded { if (it == call) listOf(b, c) else null }
+        val followed = shown.followedTo(inMemory(ActorTypeDefinition("Ball", events = listOf(event)), before = shown))
+        assertEquals(FollowedType.BlockPlace(0, 3), followed.block(0, 2))
+        assertNull(followed.block(0, 1))
+    }
+
+    @Test
+    fun aKeyIsTheSameForTheSameThingOnly() {
+        val shown = ballOf(everyFrame(a, a))
+        val moved = inMemory(shown.withBlockInserted(0, 0, stop), before = shown)
+        assertEquals(assertNotNull(shown.blockKey(0, 1)), moved.blockKey(0, 2))
+        assertNotEquals(shown.blockKey(0, 0), shown.blockKey(0, 1))
+        assertEquals(assertNotNull(shown.eventKey(0)), moved.eventKey(0))
+        assertNull(ActorTypeDefinition("Ball", events = listOf(everyFrame(a))).blockKey(0, 0))
+        assertNull(shown.blockKey(0, 2))
+    }
+
+    @Test
     fun placesAreNoPartOfWhatATypeIs() {
         val plain = ActorTypeDefinition("Ball", events = listOf(everyFrame(a)))
         val placed = inMemory(plain)
