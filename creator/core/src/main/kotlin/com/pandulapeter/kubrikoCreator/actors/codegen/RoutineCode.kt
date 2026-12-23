@@ -20,8 +20,8 @@ import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.withValuesOf
 import com.pandulapeter.kubrikoCreator.actors.takesTime
-import com.pandulapeter.kubrikoCreator.actors.values
 import com.pandulapeter.kubrikoCreator.actors.waitsIn
 
 /**
@@ -173,7 +173,7 @@ internal class RoutineCode(
                     start(after)
                 }
                 is TimeBlock.Wait -> {
-                    code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers, scope))
+                    code += BlockCode.NONE.withValuesOf(block, scope)
                     hasWaitStep = true
                     current += "${prefix}Wait = ${NumberValueCode.millisecondsLess(block.seconds, OVERSHOOT_LOCAL, scope)}"
                     current += "$OVERSHOOT_LOCAL = 0"
@@ -200,7 +200,7 @@ internal class RoutineCode(
                     movingFields += MovingCode.fieldsOf(block, prefix, node.index, scope)
                     val start = MovingCode.startOf(block, prefix, node.index, scope)
                     val waiting = MovingCode.waitingOf(block, prefix, node.index, scope, DELTA_TIME)
-                    code += start.copy(lines = emptyList()) + waiting.copy(lines = emptyList())
+                    code += (start + waiting).copy(lines = emptyList()).withValuesOf(block, scope)
                     current += start.lines
                     val moving = newStep()
                     jump(moving.toString())
@@ -238,7 +238,7 @@ internal class RoutineCode(
             is BlockDefinition.Repeat -> {
                 val counter = "${prefix}Repeat${section.opening}"
                 repeatFields += counter
-                code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(opening.values.numbers, scope))
+                code += BlockCode.NONE.withValuesOf(opening, scope)
                 current += "$counter = ${NumberValueCode.whole(opening.times, scope)}"
                 val round = newStep()
                 val after = newStep()

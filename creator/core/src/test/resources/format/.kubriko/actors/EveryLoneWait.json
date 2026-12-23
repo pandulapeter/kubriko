@@ -1,0 +1,8 @@
+{
+  "name": "EveryLoneWait",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [{"type": "stateRoutine", "state": "going", "blocks": [{"type": "wait", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}}]}]
+}

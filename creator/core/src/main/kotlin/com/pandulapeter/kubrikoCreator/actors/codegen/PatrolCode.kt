@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
-import com.pandulapeter.kubrikoCreator.actors.values
 
 /**
  * A patrol ([MovingBlock.Patrol]) in a routine: the place it walks to now (its leg) is a field, each place is worked out as
@@ -57,7 +56,7 @@ internal object PatrolCode {
                 "$leg = ($leg + 1) % ${block.places.size}" +
                 (if (settingOff.isEmpty()) emptyList() else listOf("when ($leg) {") + settingOff.flatMap { (number, start) -> listOf("$INDENT$number -> {") + start.lines.map { INDENT + INDENT + it } + "$INDENT}" } + "}") +
                 "return",
-            needs = NumberValueCode.needsOf(block.values.numbers, scope) + starts.flatMap { it.needs } + BlockNeed.WALKING + BlockNeed.MOVEMENT,
+            needs = starts.flatMap { it.needs }.toSet() + BlockNeed.WALKING + BlockNeed.MOVEMENT,
         )
     }
 

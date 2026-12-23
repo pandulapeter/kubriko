@@ -1,0 +1,8 @@
+{
+  "name": "EveryLoneRepeat",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [{"type": "stateRoutine", "state": "going", "blocks": [{"type": "repeat", "times": {"type": "property", "property": "score", "manager": "EveryManager"}}]}]
+}

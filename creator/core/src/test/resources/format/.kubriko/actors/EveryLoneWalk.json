@@ -1,0 +1,14 @@
+{
+  "name": "EveryLoneWalk",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [
+    {
+      "type": "stateRoutine",
+      "state": "going",
+      "blocks": [{"type": "walkTo", "place": {"type": "point", "x": {"type": "property", "property": "score", "manager": "EveryManager"}, "y": 0.0}, "speed": 150.0}]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "EveryLonePatrol",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [
+    {
+      "type": "stateRoutine",
+      "state": "going",
+      "blocks": [
+        {
+          "type": "patrol",
+          "places": [{"type": "start"}, {"type": "marker", "name": {"type": "property", "property": "title", "manager": "EveryManager"}}],
+          "speed": 100.0
+        }
+      ]
+    }
+  ]
+}

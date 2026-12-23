@@ -1,0 +1,13 @@
+{
+  "name": "EveryLoneRule",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [
+    {
+      "type": "decideState",
+      "blocks": [{"type": "switchState", "state": "going", "minimumSeconds": {"type": "property", "property": "score", "manager": "EveryManager"}}]
+    }
+  ]
+}

@@ -125,7 +125,7 @@ public object BlockCodeGenerator {
                             keepStates = keepStates,
                             isCarrying = switch.state in scopes[index].carriedActors,
                             isGrouped = numbering.isGrouped,
-                        )
+                        ).withValuesOf(switch, scopes[index])
                     }.indented(depth)
                 } ?: positions.parentRules[index]?.let { position ->
                     BlockCode(RuleGroupCode.parentRulesLinesOf(checkNotNull(scope.parentEventCall), position)).indented(depth)
@@ -153,16 +153,22 @@ public object BlockCodeGenerator {
             kind.needsActor && !(block is ActingBlock && block.onOther) && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
             !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> misplacedCode(block, listOfNotNull(kind.misplacedComment))
             misplaced != null -> misplacedCode(block, listOf(misplaced))
-            else -> emittedCode(block, eventType, scope).let { code ->
-                val values = block.values
-                val calls = block.customBlockCalls
-                code.copy(
-                    needs = code.needs + NumberValueCode.needsOf(values.numbers, scope) + PlaceValueCode.needsOf(values.places, scope),
-                    imports = (if (values.colors.isEmpty()) code.imports else code.imports + ColorValueCode.IMPORT) + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) },
-                    managers = code.managers + scope.managersReading(values.propertyReferences) + CustomBlockCallCode.managersOf(calls, scope),
-                )
-            }
+            else -> emittedCode(block, eventType, scope).withValuesOf(block, scope)
         }
+    }
+
+    /**
+     * These statements of [block] with what the values it takes need, whichever way they are emitted: the Managers they
+     * read, their imports, and what the class declares for them.
+     */
+    internal fun BlockCode.withValuesOf(block: BlockDefinition, scope: BlockScope): BlockCode {
+        val values = block.values
+        val calls = block.customBlockCalls
+        return copy(
+            needs = needs + NumberValueCode.needsOf(values.numbers, scope) + PlaceValueCode.needsOf(values.places, scope),
+            imports = (if (values.colors.isEmpty()) imports else imports + ColorValueCode.IMPORT) + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) },
+            managers = managers + scope.managersReading(values.propertyReferences) + CustomBlockCallCode.managersOf(calls, scope),
+        )
     }
 
     private fun emittedCode(

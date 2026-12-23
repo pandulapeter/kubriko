@@ -13,10 +13,15 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -158,6 +163,44 @@ class RoutineCodeTest {
         assertContains(code, "// A With Actors section goes through its Actors in one frame, so this Block, which takes time, doesn't work in it.")
         assertFalse("_routineWhilePatrollingWait -=" in code)
         assertFalse("_waitOvershoot" in code, "No Wait carries anything.")
+    }
+
+    @Test
+    fun whatTheValuesOfEachBlockThatTakesTimeReadIsThereHoweverAloneItIs() {
+        val number = NumberValue.Property("pace", manager = "Game")
+        val marker = PlaceValue.Marker(TextValue.Property("place", manager = "Game"))
+        listOf(
+            listOf(TimeBlock.Wait(number)),
+            listOf(TimeBlock.WaitUntil(ConditionDefinition.Compare(number))),
+            listOf(BlockDefinition.Repeat(number), TimeBlock.Wait(), BlockDefinition.End),
+            listOf(BlockDefinition.If(ConditionDefinition.Compare(number)), TimeBlock.Wait(), BlockDefinition.End),
+            listOf(MovingBlock.WalkTo(PlaceValue.Point(y = number))),
+            listOf(MovingBlock.WalkTo(speed = number)),
+            listOf(MovingBlock.Follow(marker)),
+            listOf(MovingBlock.KeepAway(PlaceValue.Start, distance = number)),
+            listOf(MovingBlock.Wander(pauseSeconds = number)),
+            listOf(MovingBlock.TurnTowards(marker)),
+            listOf(MovingBlock.Patrol(listOf(PlaceValue.Start, marker))),
+            listOf(MovingBlock.SlowToStop(number)),
+            listOf(MovingBlock.SlowToStop(NumberValue.Result("measure", manager = "Game"))),
+        ).forEach { blocks -> assertReachesGame(EventDefinition(EventType.STATE_ROUTINE, state = "patrolling", blocks = blocks)) }
+    }
+
+    @Test
+    fun whatTheMinimumTimeOfARuleReadsIsThereHoweverAloneItIs() = assertReachesGame(
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("patrolling", minimumSeconds = NumberValue.Property("pace", manager = "Game")))),
+    )
+
+    private fun assertReachesGame(event: EventDefinition) {
+        val definition = ActorTypeDefinition("Guard", states = listOf("patrolling"), events = listOf(event))
+        val game = ManagerTypeDefinition(
+            "Game",
+            properties = listOf(PropertyDefinition.Number("pace"), PropertyDefinition.Text("place")),
+            events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "measure", result = CustomBlockResult.NUMBER, blocks = listOf(BlockDefinition.ResultNumber()))),
+        )
+        val code = ActorTypeCodeGenerator.generateActorType(definition, "com.example.game", actorTypes = listOf(definition), knownActorTypeNames = listOf("Guard"), managerTypes = listOf(game))
+        assertContains(code, "gameManager.", message = "${event.blocks}")
+        assertContains(code, "lateinit var gameManager: Game\n", message = "${event.blocks}")
     }
 
     @Test

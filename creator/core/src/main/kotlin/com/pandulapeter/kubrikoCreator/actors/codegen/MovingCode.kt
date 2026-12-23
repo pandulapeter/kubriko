@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
-import com.pandulapeter.kubrikoCreator.actors.values
 
 /**
  * The Blocks that move the Actor in relation to a place ([MovingBlock]) in a routine, through the movement steps of its
@@ -182,7 +181,7 @@ internal object MovingCode {
                 "velocity = $NAME.slowedDown(velocity, ${NumberValueCode.float(block.speed, scope)}, $deltaTime)",
                 "if (!$NAME.isStill(velocity)) return",
             ),
-            needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.MOVEMENT,
+            needs = setOf(BlockNeed.MOVEMENT),
         )
     }
 
@@ -217,7 +216,7 @@ internal object MovingCode {
             "}",
             "return",
         )
-        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
+        val needs = setOf(BlockNeed.WALKING, BlockNeed.MOVEMENT)
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(lines(xField(prefix, "$index"), yField(prefix, "$index")), needs)
             PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> {
@@ -234,7 +233,7 @@ internal object MovingCode {
 
     private fun keepingDistanceOf(block: MovingBlock.KeepingDistance, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
         val arguments = "${NumberValueCode.float(block.distance, scope)}, ${NumberValueCode.float(block.speed, scope)}, $deltaTime, ${block is MovingBlock.KeepAway}"
-        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.KEEPING_DISTANCE + BlockNeed.MOVEMENT
+        val needs = setOf(BlockNeed.KEEPING_DISTANCE, BlockNeed.MOVEMENT)
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(
                 lines = listOf("$KEEP_DISTANCE_FUNCTION(${xField(prefix, "$index")}, ${yField(prefix, "$index")}, $arguments)", "return"),
@@ -260,9 +259,8 @@ internal object MovingCode {
     /**
      * The lines of [block], which ends once [function] says the Actor got where it goes.
      */
-    private fun arrivingOf(block: MovingBlock.ToPlace, function: String, functionNeeds: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+    private fun arrivingOf(block: MovingBlock.ToPlace, function: String, needs: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
         val arrival = arrivalOf(block.place, function, prefix, "$index", NumberValueCode.float(block.speed, scope), deltaTime)
-        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds
         val target = targetField(prefix, "$index")
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(listOf("if (!$arrival) return"), needs)

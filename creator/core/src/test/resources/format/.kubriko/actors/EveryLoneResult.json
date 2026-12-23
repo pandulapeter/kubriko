@@ -1,0 +1,14 @@
+{
+  "name": "EveryLoneResult",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "states": ["going"],
+  "events": [
+    {
+      "type": "stateRoutine",
+      "state": "going",
+      "blocks": [{"type": "slowToStop", "speed": {"type": "result", "block": "measure", "manager": "EveryManager", "arguments": []}}]
+    }
+  ]
+}
