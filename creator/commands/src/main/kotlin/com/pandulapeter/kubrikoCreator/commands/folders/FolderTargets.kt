@@ -10,14 +10,13 @@
 package com.pandulapeter.kubrikoCreator.commands.folders
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.resources.folderEntryTargets
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesOnDisk
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceTargets
 import com.pandulapeter.kubrikoCreator.commands.scenes.sceneTargets
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
+import com.pandulapeter.kubrikoCreator.commands.targetOfPath
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -27,7 +26,7 @@ import java.io.File
 /**
  * The folder at [path] of [group] itself, as its path from the project's root.
  */
-internal fun CommandContext.folderTarget(group: FolderGroup, path: String): CommandTarget = CommandTarget.File(
+internal fun CommandContext.folderTarget(group: FolderGroup, path: String): CommandTarget.File = CommandTarget.File(
     when (group) {
         FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> DefinitionPaths.folderPath(checkNotNull(group.kind), path)
         FolderGroup.SCENES -> projectPathOf(File(scenes.resourcesDirectory, "${FILES}scenes/$path"))
@@ -40,12 +39,13 @@ internal fun CommandContext.folderTarget(group: FolderGroup, path: String): Comm
 
 /**
  * The folder at [path] of [group] and everything in it, and, when the folder moves to [newPath], or did, everything as it is
- * called there and as it was called before. Blocks: sounds and music are looked for on disk, since the last scan doesn't know
- * where a change that was just made put them.
+ * called there and as it was called before. Blocks: a folder of pages, sprites, or fonts moves with every file in it, a page's
+ * images and what is left of a deleted sprite too, and the last scan doesn't know where a change that was just made put the
+ * sounds and music.
  */
 internal fun CommandContext.folderTargets(group: FolderGroup, path: String, newPath: String = path): Set<CommandTarget> {
     val places = listOf(path, newPath).distinct()
-    val targets = places.mapTo(LinkedHashSet()) { folderTarget(group, it) }
+    val targets = places.mapTo(LinkedHashSet<CommandTarget>()) { folderTarget(group, it) }
     places.forEach { place ->
         fun namesOf(name: String) = places.map { it + name.removePrefix(place) }
         contentsOf(RelationSubject.Folder(group, place)).forEach { subject ->
@@ -53,12 +53,16 @@ internal fun CommandContext.folderTargets(group: FolderGroup, path: String, newP
                 is RelationSubject.Type -> targets += CommandTarget.BlockType(subject.name)
                 is RelationSubject.Scene -> targets += sceneTargets(*namesOf(subject.name).toTypedArray())
                 is RelationSubject.Page -> namesOf(subject.name).mapTo(targets, CommandTarget::Page)
-                is RelationSubject.Resource -> if (group.hasVirtualFolders) {
-                    val folder = virtualFoldersOf(group).state.value.folderOf[ResourceKind.nameOf(subject.path)].orEmpty()
-                    targets += folderEntryTargets(subject.path, namesOf(folder))
-                }
+                is RelationSubject.Resource -> Unit
                 else -> inNoFolder(subject)
             }
+        }
+    }
+    if (group == FolderGroup.PAGES || group.hasVirtualFolders) {
+        val folders = places.map { folderTarget(group, it).path }
+        folders.map { File(project.rootDirectory, it) }.forEach { folder ->
+            folder.walkTopDown().filter { it.isFile }.map { it.relativeTo(folder).invariantSeparatorsPath }
+                .forEach { file -> folders.mapTo(targets) { targetOfPath("$it/$file") } }
         }
     }
     if (group.isAudio) {

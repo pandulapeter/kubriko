@@ -38,7 +38,11 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget = context.folderTarget(input.group, input.path)
 
-    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = if (input.keepsContents) setOf(target(context, input)) else context.folderTargets(input.group, input.path)
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = when {
+        !input.keepsContents -> context.folderTargets(input.group, input.path)
+        input.group.hasVirtualFolders -> setOf(target(context, input)) + context.orphanEntriesDelete(input.group, input.path)?.targets(context).orEmpty()
+        else -> setOf(target(context, input))
+    }
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.keepsContents -> when {

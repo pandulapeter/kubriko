@@ -39,7 +39,8 @@ public object MovePage : WriteCommand<MovePage.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Page(if (context.screenplay.existingName(input.newPage) == input.newPage) input.newPage else input.page)
 
-    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.Page(input.page), CommandTarget.Page(input.newPage))
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
+        setOf(CommandTarget.Page(input.page), CommandTarget.Page(input.newPage)) + input.imageMoves.flatMap { listOf(CommandTarget.File(it.from), CommandTarget.File(it.to)) }
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
         ?: validateRenamed(input.page, input.newPage) ?: context.validateNewPageName(input.newPage, renamed = input.page)

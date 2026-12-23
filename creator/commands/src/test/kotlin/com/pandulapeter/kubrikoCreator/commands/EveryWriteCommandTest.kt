@@ -240,7 +240,9 @@ class EveryWriteCommandTest {
         listOf(SOUND, MUSIC, FONT, "files/all/other.wav").forEach { resource(it).writeBytes(byteArrayOf(1, 2, 3)) }
         file("build.gradle.kts").writeText("val gameName = providers.gradleProperty(\"game.name\")\nval gameFirstScene = providers.gradleProperty(\"game.firstScene\")\n")
         file("gradle.properties").writeText(GameSettings(firstScene = "main").writtenTo(GameIdentity("My Game", "1.0.0", 1, "com.example.mygame", "", "").writtenTo("org.gradle.caching=true\n")))
-        file(CAVE_PAGE).writeText("# Cave\n\nThe [Enemy](../../.kubriko/actors/Enemy.json) sleeps.\n\n![Ship](../../src/commonMain/composeResources/$SPRITE)\n")
+        file(CAVE_PAGE).writeText("# Cave\n\nThe [Enemy](../../.kubriko/actors/Enemy.json) sleeps.\n\n![Ship](../../src/commonMain/composeResources/$SPRITE)\n\n![Cave](cave-1.png)\n")
+        file("screenplay/levels/cave-1.png").writeBytes(PixelImage(1, 1).toPng())
+        file(".kubriko/sprites/ships/gone.json").writeText("{}\n")
         file("notes.md").writeText("# Notes\n\n[Bats](.kubriko/actors/Bat.json).\n")
         fun existing(vararg paths: String) = paths.filter { File(root, "src/commonMain/composeResources/$it").exists() }
         return commandContext(
@@ -256,6 +258,8 @@ class EveryWriteCommandTest {
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
             context.scenes.write("main", sceneActors)
             context.scenes.write("other", "[ ]")
+            context.scenes.write("worlds/ice", "[ ]")
+            context.scenes.descriptions.set("worlds/ice", "The cold one.")
             context.scenes.descriptions.set("main", "The first one.")
             context.scenes.descriptions.set("other", "The next one.")
             context.spriteFolders.refresh()
@@ -357,6 +361,9 @@ class EveryWriteCommandTest {
         Invocation(MoveFolder, MoveFolder.Input(FolderGroup.SOUNDS, "sounds", "all")),
         Invocation(RelocateFolder, RelocateFolder.Input(FolderGroup.SOUNDS, "sounds", "all/effects")),
         Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.PAGES, "levels")),
+        Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SPRITES, "ships", "boats")),
+        Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.SPRITES, "ships")),
+        Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SCENES, "worlds", "lands")),
         Invocation(MoveToFolder, MoveToFolder.Input("Enemy", "cast")),
         Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(SPRITE, "ships")),
         Invocation(MoveFontToFolder, MoveFontToFolder.Input(FONT, "small")),
