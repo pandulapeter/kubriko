@@ -188,6 +188,19 @@ class ConvertedTypesTest {
     }
 
     @Test
+    fun aDefinitionWhoseChangeMadeOutsideCantBeKeptLeavesTheTypeAsItWas() {
+        val store = store().withSparkAndWall()
+        val outside = """{ "name": "Spark", "width": 77 }"""
+        val definition = File(root, ".kubriko/actors/Spark.json").apply { writeText(outside) }
+        File(root, ".kubriko/local/overwritten").apply { parentFile.mkdirs() }.writeText("not a folder")
+        assertFailsWith<IOException> { store.convertToCode(spark) }
+        assertEquals(outside, definition.readText())
+        assertFalse(File(source, "Spark.kt").exists())
+        assertFalse(File(root, ".kubriko/converted/Spark.json").exists())
+        assertTrue(File(generated, "Spark.kt").isFile)
+    }
+
+    @Test
     fun anUnreadableRecordOfAConvertedTypeIsReportedAndStopsTheGeneratedCodeFromChanging() {
         val store = store().withSparkAndWall()
         File(root, ".kubriko/converted/Bolt.json").apply {

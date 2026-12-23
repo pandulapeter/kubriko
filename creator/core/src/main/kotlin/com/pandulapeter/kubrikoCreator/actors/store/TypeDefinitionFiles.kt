@@ -147,18 +147,24 @@ internal class TypeDefinitionFiles(
      * @throws IOException If one of them is still there (a file another program holds open).
      */
     fun delete(kind: BlockTypeKind, name: String, except: File? = null) {
-        tryDeleting(kind, name, except).firstOrNull()?.let { throw IOException("${it.path} couldn't be deleted.") }
+        tryDeleting(kind, name, except).firstOrNull()?.let { throw it }
     }
 
     /**
-     * Deletes what [delete] does, and returns the files that are still there.
+     * Deletes what [delete] does, and returns why for each of the files that are still there.
      */
-    fun tryDeleting(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
+    fun tryDeleting(kind: BlockTypeKind, name: String, except: File? = null): List<IOException> {
+        val failures = ArrayList<IOException>()
         val attempted = named(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
-            overwritten.keepIfChanged(file, replacement = null)
-            ownWrites.noteFound(file)
-            file.delete()
-            ownWrites.record(file)
+            try {
+                overwritten.keepIfChanged(file, replacement = null)
+                ownWrites.noteFound(file)
+                file.delete()
+                ownWrites.record(file)
+                if (file.exists()) failures += IOException("${file.path} couldn't be deleted.")
+            } catch (exception: IOException) {
+                failures += exception
+            }
         }
         known.current?.filesByName?.getValue(kind)?.let { filesByName ->
             filesByName[name]?.let { files ->
@@ -166,7 +172,7 @@ internal class TypeDefinitionFiles(
                 if (files.isEmpty()) filesByName.remove(name)
             }
         }
-        return attempted.filter(File::exists)
+        return failures
     }
 
     /**
