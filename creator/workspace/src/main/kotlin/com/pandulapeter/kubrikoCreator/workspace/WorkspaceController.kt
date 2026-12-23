@@ -347,6 +347,9 @@ public class WorkspaceController(
         isProjectRead = isProjectRead,
     )
     private val lastPlace = LastPlace(project.rootDirectory, selection, sceneEditing, isProjectRead, ::hasFileOf, scope, ioDispatcher)
+
+    /** The side panel the project was left with on this computer. */
+    public val lastPanel: LastPanel = LastPanel(project.rootDirectory, scope, ioDispatcher)
     private val missingReferences = MissingReferencesReport.of(blockTypes, resources, commands, scope, ::appendToConsole, ::reportUnexpectedProblem)
 
     private val watching = files.startWatching(::onProjectChanged, folder::onRootPresence)
@@ -448,6 +451,6 @@ public class WorkspaceController(
         lastPlace.stopFollowing()
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, lastPlace::flush), scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, lastPlace::flush, lastPanel::flush), scope, processes, ioDispatcher) }
     }
 }

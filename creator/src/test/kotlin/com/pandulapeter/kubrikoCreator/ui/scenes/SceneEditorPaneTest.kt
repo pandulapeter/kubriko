@@ -177,9 +177,9 @@ class SceneEditorPaneTest {
     private val blue = ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 120f, height = 80f)
 
     /**
-     * The color at the middle of the Ball, which the Scene's camera centers.
+     * The color near the middle of the Ball, which the Scene's camera centers, beside the cross that marks 0, 0 there.
      */
-    private fun ComposeUiTest.ballColor(offset: Int = 0) = onRoot().captureToImage().toPixelMap().let { pixels -> pixels[BALL_X + offset, BALL_Y + offset] }
+    private fun ComposeUiTest.ballColor(offset: Int = 8) = onRoot().captureToImage().toPixelMap().let { pixels -> pixels[BALL_X + offset, BALL_Y + offset] }
 
     @Test
     fun theSelectedActorsHandlesResizeAndRotateIt() = uiTest(width = 900, height = 600) {

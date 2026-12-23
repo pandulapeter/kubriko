@@ -18,7 +18,8 @@ their own.
 - A side panel leaves the composition when it closes (`AnimatedSidePanel`), so what the user was writing in it (the
   commit message, the text for the assistant, one per conversation) and what it had open (the assistant's forms and
   its search of the conversations) is kept in `WorkspaceUiState` too, never in a `remember` of the panel. The
-  sidebar's filter and whether the console is open are kept there for the window built again.
+  sidebar's filter and whether the console is open are kept there for the window built again. The open panel is kept
+  with the project (`KeepingTheOpenPanel`); the AI's never opens by itself where that would start its agent.
 - A composition local of the workspace is provided in `WorkspaceLocals`, from the controller's parts, so that
   `WorkspaceScreen.kt`, the only part of it that may take the controller, doesn't grow.
 - What names a place of the project goes there through `LocalPlaceOpening`, and words it through `typePlaceText`, so that every

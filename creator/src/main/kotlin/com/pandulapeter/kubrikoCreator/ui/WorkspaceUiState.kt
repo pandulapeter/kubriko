@@ -75,8 +75,20 @@ internal class WorkspaceUiState(
      */
     val consoleExpansion = mutableStateOf(false)
 
-    var openPanel: SidePanel? by mutableStateOf(null)
+    private var shownPanel: SidePanel? by mutableStateOf(null)
+
+    /**
+     * Whether [openPanel] was opened or closed since the project opened.
+     */
+    var wasPanelSet = false
         private set
+
+    var openPanel: SidePanel?
+        get() = shownPanel
+        private set(panel) {
+            shownPanel = panel
+            wasPanelSet = true
+        }
     var aiPanelView by mutableStateOf(AiPanelView.ASSISTANT)
         private set
     var revisitedAiStep: RevisitedAiStep? by mutableStateOf(null)
@@ -212,6 +224,13 @@ internal class WorkspaceUiState(
     fun togglePanel(panel: SidePanel): Boolean {
         openPanel = panel.takeIf { it != openPanel }
         return openPanel == SidePanel.VERSION_CONTROL
+    }
+
+    /**
+     * Opens [panel], which the project was left with, unless a panel was opened or closed since the project opened.
+     */
+    fun restorePanel(panel: SidePanel) {
+        if (!wasPanelSet) openPanel = panel
     }
 
     fun showAiPanel() {

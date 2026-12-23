@@ -10,7 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 /**
- * A panel the workspace can show on its right side, one at a time.
+ * A panel the workspace can show on its right side, one at a time. A project keeps the open one by its name
+ * ([KeepingTheOpenPanel]).
  */
 internal enum class SidePanel {
     AI,

@@ -34,7 +34,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   up again later. It opens where it was left (`LastPlace`), but never in place of what was shown before the project was
   read, and `close()` stops following it before the Scene is disposed of, which would be kept as nothing. A Scene runs
   the project's code, so one Creator was killed on before it was shown for a while (a hang), or that kept throwing until
-  Creator gave up, isn't opened by itself again; closing the project keeps it as any other place.
+  Creator gave up, isn't opened by itself again; closing the project keeps it as any other place. The open side panel is kept apart
+  (`LastPanel`).
 - The Game map is computed once per burst of changes, off the main thread, and only while shown (`GameMapState`); its
   findings are the editors' (`ProjectHealth`), worked out once for both.
 

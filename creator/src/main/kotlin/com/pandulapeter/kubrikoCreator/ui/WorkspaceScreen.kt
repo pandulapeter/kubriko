@@ -69,6 +69,7 @@ import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -92,6 +93,7 @@ internal fun WorkspaceScreen(
     writersRoom: WritersRoomRequest? = null,
 ) {
     StartingTheWritersRoom(writersRoom, uiState::showAssistant, assistant::startWritersRoom)
+    KeepingTheOpenPanel(uiState, controller.lastPanel, awaitConversation = { assistant.currentChat.first { it != null } })
     WorkspaceLocals(
         commands = controller.commands,
         selection = controller.selection,
