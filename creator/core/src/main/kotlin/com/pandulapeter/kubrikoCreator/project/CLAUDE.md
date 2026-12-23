@@ -61,6 +61,9 @@ details are.
   releases when the process ends): it is taken before opening writes anything and released once closing wrote
   everything, without waiting for Gradle.
   A file system that can't lock opens the project unlocked rather than refusing it.
+- **A write cut short leaves a file ending in `ATOMIC_WRITE_SUFFIX`**, deleted the next time the project opens
+  (`InterruptedWrites`), so nothing may keep an only copy under it: a rename goes through `moveWithoutReplacing`,
+  whose temporary name is given back instead.
 - **Every write requires the project's folder** (`ProjectRoot.requirePresent`, in each store's writes, moves, and
   deletes), since a write creates the folders it needs and would build a project at the old path holding only itself.
 - **Kubriko dependencies** (`KubrikoBuildFiles`): the build depends on exactly the Kubriko libraries the sources name

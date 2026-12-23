@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
+import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import java.io.File
@@ -217,12 +218,7 @@ public class FileCheckpoints(
      * Renames [file] to [renamed], whose name differs only by letter case, which a single rename may leave as it is.
      */
     private fun rename(file: File, renamed: File) {
-        val between = File(file.parentFile, file.name + ATOMIC_WRITE_SUFFIX)
-        if (!file.renameTo(between)) throw IOException("${file.name} couldn't be renamed.")
-        if (!between.renameTo(renamed)) {
-            between.renameTo(file)
-            throw IOException("${file.name} couldn't be renamed.")
-        }
+        if (!file.moveWithoutReplacing(renamed)) throw IOException("${file.name} couldn't be renamed.")
     }
 
     private fun delete(path: String) {

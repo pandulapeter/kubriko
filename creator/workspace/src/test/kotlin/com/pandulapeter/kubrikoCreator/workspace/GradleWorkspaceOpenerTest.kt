@@ -71,6 +71,18 @@ class GradleWorkspaceOpenerTest {
     }
 
     @Test
+    fun whatAKilledCreatorLeftHalfWrittenIsDeletedAsTheProjectOpens() = runTest {
+        val directory = testDirectory()
+        File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
+        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": { "root": "com.example.game" } }""")
+        val leftover = File(directory, ".kubriko/actors/.Ball.json.1a2b3c4d.creator-write.tmp").apply { parentFile.mkdirs() }
+        leftover.writeText("{")
+        leftover.setLastModified(0)
+        assertFailsWith<ProjectInspectionException> { opener.open(directory, backgroundScope) }
+        assertFalse(leftover.exists())
+    }
+
+    @Test
     fun aFailedOpeningReleasesTheLock() = runTest {
         val directory = testDirectory()
         File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")

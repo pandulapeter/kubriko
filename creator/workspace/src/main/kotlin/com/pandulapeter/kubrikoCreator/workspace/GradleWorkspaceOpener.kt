@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.gradle.DesktopModules
 import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.project.InterruptedWrites
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
@@ -81,6 +82,7 @@ public class GradleWorkspaceOpener(
         } catch (_: IOException) {
             throw ProjectInspectionException(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN)
         }
+        if (formatStatus !is ProjectFormatStatus.ReadOnly) withContext(Dispatchers.IO) { InterruptedWrites.cleanUp(directory) }
         val blockTypeStore = withContext(Dispatchers.IO) { openBlockTypeStore(directory, ownWrites, formatStatus) }
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))

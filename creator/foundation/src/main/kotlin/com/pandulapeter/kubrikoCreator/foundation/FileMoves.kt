@@ -23,7 +23,7 @@ public fun File.isFileNamedExactly(): Boolean = isFile && parentFile?.list()?.co
 /**
  * Moves this file to [target], creating the folders [target] needs, and never over another file. A move that changes
  * only the case of the name (onto the same file, where names ignore case) goes through a temporary name, since macOS
- * keeps the old name when a file is renamed straight to it.
+ * keeps the old name when a file is renamed straight to it ([nameBeforeInterruptedRename] tells what it was called).
  *
  * @return Whether it was moved: Windows refuses to move a file another program has open.
  */
@@ -31,7 +31,7 @@ public fun File.moveWithoutReplacing(target: File): Boolean = try {
     target.parentFile?.mkdirs()
     if (target.exists() && Files.isSameFile(toPath(), target.toPath())) {
         if (path != target.path) {
-            val temporary = File(parentFile, ".$name.${UUID.randomUUID().toString().take(8)}$ATOMIC_WRITE_SUFFIX")
+            val temporary = File(parentFile, ".$name.${UUID.randomUUID().toString().take(ID_LENGTH)}$RENAMING_SUFFIX")
             Files.move(toPath(), temporary.toPath())
             try {
                 Files.move(temporary.toPath(), target.toPath())
@@ -47,3 +47,15 @@ public fun File.moveWithoutReplacing(target: File): Boolean = try {
 } catch (_: IOException) {
     false
 }
+
+/**
+ * What the file or folder now called [name] was called, when Kubriko Creator ended halfway through changing the case of its
+ * name ([moveWithoutReplacing]), or null for any other. It holds the only copy of its content.
+ */
+public fun nameBeforeInterruptedRename(name: String): String? = if (name.endsWith(RENAMING_SUFFIX)) name.removeSuffix(RENAMING_SUFFIX).dropLast(ID_LENGTH + 1).removePrefix(".").ifEmpty { null } else null
+
+/**
+ * Ends with [ATOMIC_WRITE_SUFFIX], so that whatever leaves such files out leaves these out too.
+ */
+private const val RENAMING_SUFFIX = ".renaming$ATOMIC_WRITE_SUFFIX"
+private const val ID_LENGTH = 8
