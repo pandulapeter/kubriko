@@ -25,7 +25,11 @@ interface CollisionDetector : Collidable {
     val collidableTypes: List<KClass<out Collidable>>
 
     /**
-     * Called when a collision is detected between this object and one or more other [Collidable]s.
+     * Called when a collision is detected between this object and one or more other [Collidable]s: on every tick for as long
+     * as they overlap, not once per contact, and also while the game is paused. It is called separately for each of the
+     * [collidableTypes] that has overlapping actors.
+     *
+     * Removing an actor takes effect in the background, so one that was just removed can still be reported by a later tick.
      *
      * The [collidables] list is a shared buffer — valid only for the duration of this call. Do not store a reference to it; copy the contents if you need to keep them.
      *

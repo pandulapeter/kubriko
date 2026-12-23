@@ -25,7 +25,7 @@ Replace the `debug-menu` dependency with `debug-menu-noop` in your production bu
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.pandulapeter.kubriko:tool-debug-menu-noop")
+    implementation("io.github.pandulapeter.kubriko:tool-debug-menu-noop:<version>")
 }
 ```
 

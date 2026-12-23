@@ -15,7 +15,7 @@ The `scene-editor` tool is a powerful Desktop application for arranging and cust
 
 - **Visual Scene Tree**: Browse and manage the hierarchy of actors in your scene.
 - **Property Inspector**: Modify properties of `Editable` actors at runtime using the `@Exposed` annotation.
-- **Transform Tools**: Precisely position, rotate, and scale actors in the 3D or 2D space.
+- **Transform Tools**: Precisely position, rotate, and scale actors.
 - **Serialization**: Save and load scene states to/from JSON files using the `SerializationManager`.
 - **Custom Managers Support**: Integrate with custom game logic by providing a list of `Manager` instances.
 - **Adaptive Layout**: Optimized for desktop workflows with resizable panels and sidebars.
@@ -35,15 +35,17 @@ SceneEditor.show(
 )
 ```
 
-### 2. Embed as a Composable
+### 2. Open from a Composable
 
-Alternatively, you can embed the Scene Editor into an existing Compose for Desktop window:
+Alternatively, you can open the Scene Editor's window from an existing Compose for Desktop application (`SceneEditor.Content` draws it into a layout of yours instead):
 
 ```kotlin
 SceneEditor(
     defaultSceneFilename = "level_1.json",
     defaultSceneFolderPath = "data/levels",
     serializationManager = mySerializationManager,
+    customManagers = emptyList(),
+    title = "Scene Editor",
     onCloseRequest = { /* Handle exit */ }
 )
 ```

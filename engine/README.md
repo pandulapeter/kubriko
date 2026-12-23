@@ -23,8 +23,8 @@ Furthermore, it also contains the most important Manager implementations:
 - [ViewportManager](https://github.com/pandulapeter/kubriko/blob/main/engine/src/commonMain/kotlin/com/pandulapeter/kubriko/manager/ViewportManager.kt).
 
 These four Managers are automatically registered in the `Kubriko` instance, but can be overridden by providing alternative instances from them as arguments of
-the `Kubriko.newInstance()` function. This works because the engine ensures that the internal set of Managers is unique by type (and the instance passed first
-is kept).
+the `Kubriko.newInstance()` function. This works because the engine only creates the ones that are missing. Of several Managers of the same class, the
+instance passed last is kept.
 
 To follow the actors of one kind, use `actorManager.actorsOfType<T>()`: a `StateFlow` that changes only when one of them comes or goes, without filtering `allActors` on every change of the scene.
 
@@ -74,9 +74,14 @@ Kubriko distinguishes between two coordinate systems:
 - **Scene units** (`SceneUnit`, `SceneOffset`, `SceneSize`): A resolution-independent unit used for game logic and positioning within the world.
 - **Screen pixels** (`Float`, `Offset`, `Size`): Standard Compose units used for final rendering and input handling.
 
-- Both coordinate systems are consistent with Compose: X is defined horizontally from left to right while Y determines the vertical measurement from top to bottom.
+Both coordinate systems are consistent with Compose: X is defined horizontally from left to right while Y determines the vertical measurement from top to bottom.
 
 The `ViewportManager` handles the conversion between these two systems based on the current camera position and zoom level.
+
+A body's `position` is where its `pivot` is in the scene: the center of a `BoxBody`, unless it is given another pivot. Rotation and scale are applied around the same point.
+
+### Drawing Order
+Layers are drawn in increasing order of `layerIndex` (0 by default), so a larger index is on top. Within a layer it is the other way around: the `Visible` actor with the smaller `drawingOrder` is on top. A null `layerIndex` is a layer of its own behind all the others.
 
 ### Trait-based Actor System
 Instead of a complex inheritance hierarchy, `Actor` behavior is defined by implementing **Traits**. Examples include:
@@ -88,12 +93,21 @@ Instead of a complex inheritance hierarchy, `Actor` behavior is defined by imple
 
 ### Manager Lifecycle
 Every `Manager` goes through a defined lifecycle managed by the `Kubriko` instance:
-1. `onInitialize()`: Called when the manager is first added.
-2. `onUpdate()`: Called every frame (if applicable).
+1. `onInitialize()`: Called once, when the `TickSource` is started (by default when the `KubrikoViewport` is first shown).
+2. `onUpdate()`: Called on every tick, also while the game is paused.
 3. `onDispose()`: Called when the engine is shut down.
+
+A Manager's `Composable()` is never called before it has been initialized.
 
 Managers are added to the engine at the moment of creation and can not be removed later on.
 For components that need a more limited lifecycle use Actors. For more complex projects, multiple instances of Kubriko could be used. A Manager shared between instances is disposed as soon as any of them is disposed, so dispose the instances that share it together.
+
+### Pausing
+`stateManager.updateIsRunning(false)` pauses the game, but not the ticks:
+- **Stopped**: `update()` of `Dynamic` actors (unless the `ActorManager` is created with `shouldUpdateActorsWhileNotRunning = true`), and the physics and particles plugins.
+- **Still running**: `onUpdate()` of Managers, drawing, and the keyboard, pointer, gamepad, and collision callbacks. Check `stateManager.isRunning.value` in those that should respect the pause.
+
+When the game loses focus, the default `TickSource` stops ticking, so nothing in the second list but drawing is called either; held keys and pointers are reported as released.
 
 ### TickSource
 

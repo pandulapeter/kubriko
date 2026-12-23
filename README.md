@@ -46,6 +46,77 @@ You can find the pre-built applications following these links:
 > [!NOTE]
 > Some of the links above might not be available / up to date, so the best way to try Kubriko Showcase is to build the project yourself.
 
+## 🚀 Quick start
+A complete desktop game: a square spinning in the middle of the window. Kubriko 0.10.0 needs **Java 21**, and is built with **Kotlin 2.5.0** and **Compose Multiplatform 1.13.0**, so use at least those versions (and on Android, `minSdk` 29 and `compileSdk` 37.1). The [Getting started](https://github.com/pandulapeter/kubriko/blob/main/documentation/GETTING_STARTED_01.md) tutorial sets up a project for every platform and builds a whole game, step by step.
+
+`build.gradle.kts`:
+
+```kotlin
+plugins {
+    kotlin("jvm") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
+    id("org.jetbrains.compose") version "1.13.0"
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+dependencies {
+    implementation(compose.desktop.currentOs)
+    implementation("io.github.pandulapeter.kubriko:engine:0.10.0")
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+compose.desktop {
+    application {
+        mainClass = "MainKt"
+    }
+}
+```
+
+`src/main/kotlin/Main.kt`:
+
+```kotlin
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.window.singleWindowApplication
+import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.KubrikoViewport
+import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.traits.Dynamic
+import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.helpers.extensions.rad
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.types.SceneSize
+
+class SpinningSquare : Visible, Dynamic {
+
+    override val body = BoxBody(initialSize = SceneSize(200.sceneUnit, 200.sceneUnit))
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        body.rotation += (deltaTimeInMilliseconds * 0.001f).rad
+    }
+
+    override fun DrawScope.draw() = drawRect(color = Color.Red, size = body.size.raw)
+}
+
+private val kubriko = Kubriko.newInstance(
+    ActorManager.newInstance(initialActors = listOf(SpinningSquare())),
+)
+
+fun main() = singleWindowApplication(title = "My game") {
+    KubrikoViewport(kubriko = kubriko)
+}
+```
+
+Run it with `./gradlew run`. The engine brings the Compose foundation, Kotlin coroutines, and `kotlinx-collections-immutable` (whose types appear in its API) with it, so they need no dependency of their own.
+
 ## 📚 Learning
 Follow the links below to get started with the first steps of integrating the library, to read the full documentation,
 or to join our Discord server where you can discuss more advanced topics with the community, or promote your own creations.
@@ -120,7 +191,7 @@ The latest version is:
 [![](https://maven-badges.sml.io/sonatype-central/io.github.pandulapeter.kubriko/engine/badge.svg?style=flat)](https://repo1.maven.org/maven2/io/github/pandulapeter/kubriko/)
 
 ## 🔒 Shrinking & obfuscation
-ProGuard / R8 only run on the JVM targets; iOS and Web are optimized by their own compilers. A Kubriko instance registers at most one Manager per class, so every Manager subclass has to stay a class of its own: class merging could otherwise give two Managers one class and silently drop one of them. On Android the engine ships that rule to R8 itself, as consumer rules inside its artifact. ProGuard on Desktop doesn't read them, so there the rule is among those to copy. For the JVM targets the Showcase's rule files (linked below, with explanatory comments) double as the reference.
+ProGuard / R8 only run on the JVM targets; iOS and Web are optimized by their own compilers. Kubriko tells Managers and Actors apart by their class, so each of those has to stay a class of its own: class merging could otherwise give two of them one class, and one would silently pass for the other. On Android the engine ships those rules to R8 itself, as consumer rules inside its artifact. ProGuard on Desktop doesn't read them, so there the rules are among those to copy. For the JVM targets the Showcase's rule files (linked below, with explanatory comments) double as the reference.
 
 | Platform | Tool | What you need to add                                                                                                               |
 |---|---|------------------------------------------------------------------------------------------------------------------------------------|

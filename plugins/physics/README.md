@@ -40,15 +40,26 @@ val kubriko = Kubriko.newInstance(
 Any actor that should be part of the physics simulation must implement the `RigidBody` interface and provide a `PhysicsBody`.
 
 ```kotlin
-class Crate : Actor(), RigidBody {
-    override val collisionMask = BoxCollisionMask(initialSize = SceneSize(10f, 10f))
+class Crate : RigidBody, Dynamic {
+    override val body = BoxBody(initialSize = SceneSize(10.sceneUnit, 10.sceneUnit))
+    override val collisionMask = BoxCollisionMask(
+        initialPosition = body.position,
+        initialSize = body.size,
+    )
     override val physicsBody = PhysicsBody(
         collisionMask = collisionMask,
         density = 1f,
         restitution = 0.5f
     )
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        body.position = physicsBody.position
+        body.rotation = physicsBody.rotation
+    }
 }
 ```
+
+The simulation moves the `physicsBody` and its mask; copying the result to the `body` that gets drawn is up to the actor. A crate that should keep doing so far outside the viewport overrides `isAlwaysActive`.
 
 ### 3. Apply Forces and Impulses
 
@@ -56,11 +67,13 @@ You can manipulate physical objects by applying forces or impulses:
 
 ```kotlin
 // Apply a sudden jump impulse
-crate.physicsBody.applyLinearImpulse(SceneOffset(0f.sceneUnit, (-5f).sceneUnit))
+crate.physicsBody.applyLinearImpulse(SceneOffset(0f.sceneUnit, (-2000f).sceneUnit))
 
-// Apply a constant push force
-crate.physicsBody.applyForce(SceneOffset(2f.sceneUnit, 0f.sceneUnit))
+// Apply a push force; it is cleared after the tick, so call this on every tick for a constant push
+crate.physicsBody.applyForce(SceneOffset(2000f.sceneUnit, 0f.sceneUnit))
 ```
+
+Both are divided by the mass, which is the area of the mask times its density: 100 for the crate above.
 
 ## Credits
 

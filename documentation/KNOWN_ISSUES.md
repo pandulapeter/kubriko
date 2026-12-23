@@ -5,7 +5,7 @@ This page lists all the long-term, high-level issues that I'm aware of regarding
 The [Kubriko Showcase web app](https://pandulapeter.com/kubriko/) has been used for testing.
 
 ### General performance and bugs
-Despite Compose WASM support being in [Alpha](https://kotlinlang.org/docs/wasm-overview.html), in general, I was pleasantly surprised by how stable the overall experience feels, especially on macOS and Windows.
+Despite Compose WASM support being in [Beta](https://kotlinlang.org/docs/wasm-overview.html), in general, I was pleasantly surprised by how stable the overall experience feels, especially on macOS and Windows.
 - On desktop Chrome and Firefox the performance is almost comparable to JVM builds. I'm not aware of any issues on these browsers.
 - Similarly, Chrome on Android works just fine, but the native Android app is more performant of course.
 - Chrome on Android: there is a corner case bug of music playback sometimes getting stuck on configuration changes. This might be a WASM memory leak, I wasn't able to fix it on the Javascript/Kotlin level, but it happens rarely.

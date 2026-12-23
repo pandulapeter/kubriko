@@ -20,7 +20,8 @@ import com.pandulapeter.kubriko.collision.mask.CollisionMask
 interface Collidable : Positionable {
 
     /**
-     * The shape used for collision detection.
+     * The shape used for collision detection. It doesn't follow the [body] by itself: an actor that moves has to set the
+     * mask's [CollisionMask.position] too, and one that rotates or changes size the mask's rotation or size.
      */
     val collisionMask: CollisionMask
 }

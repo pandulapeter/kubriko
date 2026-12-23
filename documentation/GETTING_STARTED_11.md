@@ -403,6 +403,11 @@ import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.audioPlayback.MusicManager
 import com.pandulapeter.kubriko.audioPlayback.SoundManager
 import com.pandulapeter.kubriko.manager.Manager
+import com.pandulapeter.kubriko.manager.StateManager
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 @OptIn(ExperimentalResourceApi::class)
@@ -410,13 +415,21 @@ class AudioManager : Manager() {
 
     private val musicManager by manager<MusicManager>()
     private val soundManager by manager<SoundManager>()
+    private val stateManager by manager<StateManager>()
     private val musicUri = Res.getUri("files/music/music.mp3")
     private val bounceSoundUri = Res.getUri("files/sounds/bounce.wav")
     private val gameOverSoundUri = Res.getUri("files/sounds/game_over.wav")
 
     override fun onInitialize(kubriko: Kubriko) {
         soundManager.preload(bounceSoundUri, gameOverSoundUri)
-        musicManager.play(uri = musicUri, shouldLoop = true)
+        musicManager.preload(musicUri)
+        combine(
+            stateManager.isFocused,
+            musicManager.getLoadingProgress(musicUri),
+        ) { isFocused, progress -> isFocused && progress == 1f }
+            .filter { it }
+            .onEach { musicManager.play(uri = musicUri, shouldLoop = true) }
+            .launchIn(scope)
     }
 
     fun playBounceSoundEffect() = soundManager.play(bounceSoundUri)

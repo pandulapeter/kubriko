@@ -18,12 +18,15 @@ import kotlinx.collections.immutable.PersistentMap
  * An interface for actors that can react to pointer input (touch, mouse, etc.).
  *
  * Actors implementing this interface are automatically notified of pointer events
- * by the [PointerInputManager].
+ * by the [PointerInputManager], also while the game is paused, but not while it is unfocused.
+ *
+ * Positions are in screen pixels; `Offset.toSceneOffset(viewportManager)` converts one to the scene.
  */
 interface PointerInputAware : Actor {
 
     /**
-     * Called every frame with the current positions of all active pointers.
+     * Called on every tick while at least one pointer is pressed, with the positions of all pressed pointers. It isn't
+     * called with an empty map once the last one is released.
      *
      * @param pointers A map of [PointerId]s to their current positions in screen pixels.
      */
@@ -124,7 +127,7 @@ interface PointerInputAware : Actor {
     /**
      * Called when a pointer is dragged across the screen.
      *
-     * @param screenOffset The amount of movement in screen pixels since the last event.
+     * @param screenOffset The movement since the last event in screen pixels, not the position of the pointer.
      */
     fun onPointerDrag(screenOffset: Offset) = Unit
 

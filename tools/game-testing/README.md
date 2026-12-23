@@ -50,7 +50,14 @@ What a test can do:
   nothing), so a test can hold the game's hot paths to zero; `measureAllocatedBytesPerRun { }` measures any other code.
 
 The viewport is 1920 by 1080 pixels unless `viewportSize` says otherwise, so the camera's edges are where they would be on such a
-screen. Nothing is drawn and no audio plays, while sprites load as they do in the game. A test that runs longer than
+screen. Nothing is drawn and no audio plays, while sprites load as they do in the game.
+
+A `PersistenceManager` reads and writes nothing in a game test, since it only opens its storage when a viewport shows the game.
+Its flows start at their default values and keep what is set on them in memory, so tests that create their own
+`PersistenceManager` share nothing, and setting a flow's value stands in for a saved one. A test that does show a
+`KubrikoViewport` writes to the user's `java.util.prefs` under `fileName`: give it a name of its own.
+
+A test that runs longer than
 `timeoutInMilliseconds` of real time (ten seconds by default) fails, showing where it was, rather than hanging.
 
 ## Public Artifact

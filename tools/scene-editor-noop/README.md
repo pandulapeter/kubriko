@@ -25,7 +25,7 @@ Replace the `scene-editor` dependency with `scene-editor-noop` in your productio
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("io.github.pandulapeter.kubriko:tool-scene-editor-noop")
+    implementation("io.github.pandulapeter.kubriko:tool-scene-editor-noop:<version>")
 }
 ```
 

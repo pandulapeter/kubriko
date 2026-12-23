@@ -14,7 +14,7 @@ The `collision` plugin provides high-performance collision detection for Kubriko
 ## Features
 
 - **Spatial Partitioning**: A spatial hash grid broad phase, so detection cost scales with local crowding rather than with the size of the scene. Also exposed as `SpatialHashGrid` for your own queries.
-- **Multiple Mask Shapes**: Supports Points, Circles, Boxes, and Polygons (points collide with circles and polygons, not with other points).
+- **Multiple Mask Shapes**: Supports Points, Circles, Boxes, Ellipses, and Polygons (points collide with circles and polygons, not with other points).
 - **Trait Integration**: Simple integration using the `Collidable` and `CollisionDetector` traits.
 - **Movement & Queries**: Slide kinematic actors along obstacles, and raycast the world for line-of-sight, hitscan, or picking.
 
@@ -33,29 +33,52 @@ val kubriko = Kubriko.newInstance(
 
 ### 2. Implement Collidable
 
-Any actor that participates in collisions must implement the `Collidable` interface. This requires providing a `CollisionMask`.
+Any actor that participates in collisions must implement the `Collidable` interface. This requires providing a `CollisionMask` besides the `body`. The mask doesn't follow the body by itself, so an actor that moves has to move both:
 
 ```kotlin
-class Player : Actor(), Collidable {
-    override val collisionMask = BoxCollisionMask(initialSize = SceneSize(10f, 20f))
-    // ...
+class Player : Collidable, Dynamic {
+    override val body = BoxBody(initialSize = SceneSize(10.sceneUnit, 20.sceneUnit))
+    override val collisionMask = BoxCollisionMask(
+        initialPosition = body.position,
+        initialSize = body.size,
+    )
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        body.position += SceneOffset.Right * 0.1f * deltaTimeInMilliseconds
+        collisionMask.position = body.position
+    }
 }
 ```
+
+A mask's position is its center, and a body's is its pivot, which is its center too unless it is given another one. The rotation of a box, ellipse, or polygon mask has to be copied from the body the same way.
 
 ### 3. Detect Collisions
 
 A `CollisionDetector` is a specialized `Collidable` that can react to collisions. It specifies which types of actors it is interested in and receives a callback when a collision occurs.
 
 ```kotlin
-class Bullet : Actor(), CollisionDetector {
-    override val collisionMask = CircleCollisionMask(initialRadius = 2f)
-    override val collidableTypes = listOf(Enemy::class)
+class Collector(private val actorManager: ActorManager) : CollisionDetector {
+    override val body = BoxBody(initialSize = SceneSize(20.sceneUnit, 20.sceneUnit))
+    override val collisionMask = CircleCollisionMask(
+        initialPosition = body.position,
+        initialRadius = 10.sceneUnit,
+    )
+    override val collidableTypes = listOf(Coin::class)
+    private var score = 0
 
     override fun onCollisionDetected(collidables: List<Collidable>) {
-        // Handle collision
+        collidables.forEach { coin ->
+            if (coin is Coin && !coin.isCollected) {
+                coin.isCollected = true
+                score++
+                actorManager.remove(coin)
+            }
+        }
     }
 }
 ```
+
+The callback is repeated on every tick for as long as the overlap lasts, also while the game is paused. Removing an actor isn't instant either, so what should happen once per contact needs a guard, such as `isCollected` (a property of the game's own `Coin`) here. The list is only valid during the call; copy what you need to keep.
 
 ### 4. Block Movement (Optional)
 

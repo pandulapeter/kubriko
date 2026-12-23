@@ -112,7 +112,7 @@ If your project supports Web, delete the `js()` block from the `kotlin { ... }` 
 Sync the project after all these changes. If Gradle finishes without complaints, the engine is on your classpath and you are ready to use it.
 
 > [!NOTE]
-> The Web target of Compose Multiplatform is still in alpha, and games built with Kubriko inherit its limitations, especially in iOS browsers.
+> The Web target of Compose Multiplatform is still in beta, and games built with Kubriko inherit its limitations, especially in iOS browsers.
 > The [known issues page](https://github.com/pandulapeter/kubriko/blob/main/documentation/KNOWN_ISSUES.md) lists what to expect on each platform.
 
 [<img src="images/badge_previous.png" alt="Previous page" height="32px" />](https://github.com/pandulapeter/kubriko/blob/main/documentation/GETTING_STARTED_01.md)

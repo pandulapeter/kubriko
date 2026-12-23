@@ -25,7 +25,7 @@ The `serialization` plugin provides a framework for saving and loading the state
 Your actors need to implement `Serializable` and provide a `State` object that holds their data:
 
 ```kotlin
-class MyActor(val initialPosition: Offset) : Actor(), Serializable<MyActor> {
+class MyActor(initialPosition: Offset) : Serializable<MyActor> {
 
     var currentPosition = initialPosition
 
@@ -71,7 +71,7 @@ val kubriko = Kubriko.newInstance(
 Use the manager to save or load lists of actors:
 
 ```kotlin
-val serializationManager = kubriko.get<SerializationManager<*, *>>()
+val serializationManager = kubriko.get<SerializationManager<SerializableMetadata<*>, Serializable<*>>>()
 
 // Save a list of actors to a string
 val serializedData = serializationManager.serializeActors(myActors)

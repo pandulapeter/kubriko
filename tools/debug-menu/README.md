@@ -57,7 +57,9 @@ DebugMenu(
     isEnabled = true, // Use a build flag here (e.g., BuildConfig.DEBUG)
 ) {
     Row {
-        KubrikoViewport(kubriko = myKubrikoInstance)
+        Box(modifier = Modifier.weight(1f)) {
+            KubrikoViewport(kubriko = myKubrikoInstance)
+        }
         DebugMenu.Vertical(
             kubriko = myKubrikoInstance,
             isEnabled = true, // Same flag as above

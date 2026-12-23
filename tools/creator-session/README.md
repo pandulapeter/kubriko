@@ -16,7 +16,8 @@ answered with a failure.
 
 The session connects to Kubriko Creator on the localhost port given in the `kubriko.creator.port` system property and streams the
 game's log entries to it, one JSON message per line. It also carries out the commands Kubriko Creator sends back on that connection
-(`SessionCommand`): pressing keys, capturing the game's window, bringing it to the front, and waiting until the game has drawn its first Actors.
+(`SessionCommand`): pressing keys, one or several one after the other, capturing the game's window, also with where the Actors of some types are in it,
+bringing it to the front, and waiting until the game has drawn its first Actors.
 
 The protocol's types (`SessionProtocol`, `SessionMessage`, `SessionCommand`, `SessionMode`) are common code, so the module builds for every
 Kubriko target, though the session itself only runs on Desktop. The protocol only grows, so a session can be older or newer than Kubriko Creator: each side skips what it doesn't know, a command the session

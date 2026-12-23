@@ -38,9 +38,15 @@ val kubriko = Kubriko.newInstance(
 Implement the `PointerInputAware` interface in your actor to react to specific events:
 
 ```kotlin
-class ButtonActor : Actor(), PointerInputAware {
+class ButtonActor : PointerInputAware {
+    private lateinit var viewportManager: ViewportManager
+
+    override fun onAdded(kubriko: Kubriko) {
+        viewportManager = kubriko.get()
+    }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        val scenePosition = screenOffset.toSceneOffset(viewportManager)
         when (button) {
             PointerButton.Primary -> {
                 // Handle a tap or a left click
@@ -56,6 +62,14 @@ class ButtonActor : Actor(), PointerInputAware {
     }
 }
 ```
+
+Every position is in screen pixels from the top-left corner of the viewport, whatever the camera shows; the engine's
+`toSceneOffset` extension converts one to the scene. The argument of `onPointerDrag` is not a position but the movement since
+the last event, also in pixels: `SceneOffset(screenOffset / viewportManager.scaleFactor.value)` is the same movement in the
+scene.
+
+Every actor gets every event, wherever it is in the scene, and also while the game is paused. `handleActivePointers` is
+called on every tick while a pointer is pressed, and not at all while none is.
 
 `onPointerPressed` and `onPointerReleased` are called once for every button a pointer presses or releases, also for a
 button pressed while another one is held. A touch or a stylus always presses `PointerButton.Primary`, and so do pointers

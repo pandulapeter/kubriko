@@ -112,7 +112,7 @@ Because of this, moving the ball later will not require touching `draw()` at all
 We now have an Actor, but nothing has told the engine about it yet. That's the job of the next step.
 
 > [!TIP]
-> `Visible` is one of nine Traits that ship with the engine, and plugins add more. The
+> `Visible` is one of ten Traits that ship with the engine, and plugins add more. The
 > [list of Traits](https://github.com/pandulapeter/kubriko/blob/main/documentation/LIST_OF_TRAITS.md) is the full catalogue; each entry links to a documented
 > source file. We'll meet `Dynamic` on page 6 and the collision and input Traits after that.
 

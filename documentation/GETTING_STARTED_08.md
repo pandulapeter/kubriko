@@ -43,7 +43,7 @@ The plugin introduces two Traits:
   extends `Collidable` with "and I want to be told when that happens".
 
 The mask is separate from the body on purpose. A body is always a rectangle, but a collision shape can be a `PointCollisionMask`, a `CircleCollisionMask`,
-a `BoxCollisionMask`, or a `PolygonCollisionMask` (all in the
+a `BoxCollisionMask`, an `EllipseCollisionMask`, or a `PolygonCollisionMask` (all in the
 [mask package](https://github.com/pandulapeter/kubriko/tree/main/plugins/collision/src/commonMain/kotlin/com/pandulapeter/kubriko/collision/mask)).
 A round ball deserves a round mask, even though its body is square.
 
