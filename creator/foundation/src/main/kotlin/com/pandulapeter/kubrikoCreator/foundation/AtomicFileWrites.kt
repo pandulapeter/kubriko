@@ -45,6 +45,25 @@ public fun File.writeTextAtomically(text: String, isPrivate: Boolean = false): U
  */
 public fun File.writeBytesAtomically(bytes: ByteArray, isPrivate: Boolean = false, isDurable: Boolean = true): Unit = writeAtomically(isPrivate, isDurable) { it.writeBytes(bytes) }
 
+/**
+ * Runs [block], blocking, calling [onWritten] right after each file that [writeTextAtomically] or [writeBytesAtomically]
+ * replaces on this thread meanwhile, so that what someone else writes to the same files can be told apart.
+ */
+public fun <T> observingAtomicWrites(onWritten: (File) -> Unit, block: () -> T): T {
+    val outer = writeObserver.get()
+    writeObserver.set { file ->
+        outer?.invoke(file)
+        onWritten(file)
+    }
+    try {
+        return block()
+    } finally {
+        if (outer == null) writeObserver.remove() else writeObserver.set(outer)
+    }
+}
+
+private val writeObserver = ThreadLocal<((File) -> Unit)?>()
+
 private fun File.writeAtomically(isPrivate: Boolean, isDurable: Boolean = true, write: (File) -> Unit) {
     val target = canonicalFile
     target.parentFile?.mkdirs()
@@ -61,6 +80,7 @@ private fun File.writeAtomically(isPrivate: Boolean, isDurable: Boolean = true, 
         write(temporary)
         if (isDurable) FileChannel.open(path, StandardOpenOption.WRITE).use { it.force(true) }
         moveReplacing(path, target.toPath())
+        writeObserver.get()?.invoke(this)
     } finally {
         temporary.delete()
     }

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.template
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.allOrNothing
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
@@ -33,7 +34,7 @@ private fun ProposedFileChange.writeTo(file: File, raw: String) {
 
 /**
  * Makes every one of [changes] in [rootDirectory] if each file is still as the change found it, and none of them otherwise;
- * a write that fails puts back the files written before it.
+ * a write that fails puts back the files written before it ([allOrNothing]).
  *
  * @return Whether they were made.
  * @throws FileChangeException If a file couldn't be changed.
@@ -48,21 +49,14 @@ internal fun applyAll(rootDirectory: File, changes: List<ProposedFileChange>): B
             else -> file.readText().takeIf { it.withUnixLineBreaks() == change.before } ?: return false
         }
     }
-    changes.forEachIndexed { index, change ->
-        try {
-            change.writeTo(File(rootDirectory, change.path), raws[index])
-        } catch (exception: IOException) {
-            (0 until index).forEach { written -> runCatching { restore(File(rootDirectory, changes[written].path), changes[written], raws[written]) } }
-            throw FileChangeException(change.path, exception)
+    allOrNothing(changes.map { File(rootDirectory, it.path) }, onPutBack = {}) {
+        changes.forEachIndexed { index, change ->
+            try {
+                change.writeTo(File(rootDirectory, change.path), raws[index])
+            } catch (exception: IOException) {
+                throw FileChangeException(change.path, exception)
+            }
         }
     }
     return true
-}
-
-/**
- * Puts back what [change] found in [file] ([raw]), deleting a file it created.
- */
-@EditorMutation
-private fun restore(file: File, change: ProposedFileChange, raw: String) {
-    if (change.isNew) file.delete() else file.writeTextAtomically(raw)
 }
