@@ -16,6 +16,8 @@ What has to hold of a project's content, as one list (`ProjectRules`), so that w
   validator, which stays beside its command. A command's own `validate` calls the validators of what it changes alone, so
   an edit costs no walk through the project, and isn't refused over a mistake somewhere else.
 - **What only a command's input can hold stays out:** a name to look up, an index, an operation that failed.
+  `EveryContentRuleReachesTheAiTest` asks of each new `CommandProblem` which of the two it is, and doesn't compile until
+  it is told.
 - Rules read `RuleProject`, never the project's parts from the context, so that they also hold of a project a change would
   leave. The project custom Blocks' stand-in is among its types, and has Events alone.
 - What a family has to agree on is said once for each family, at the type that breaks it, not once for each of its types.
