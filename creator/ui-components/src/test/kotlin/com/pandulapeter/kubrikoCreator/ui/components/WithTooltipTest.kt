@@ -9,21 +9,27 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class WithTooltipTest {
@@ -47,5 +53,50 @@ class WithTooltipTest {
         saveSnapshot("tooltip-by-tab")
         press(Key.DirectionDown)
         onNodeWithText("About Two").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTooltipShownByTabLetsTheMouseThroughAndLeavesWithItsClick() = uiTest(width = 400, height = 200) {
+        var clicks = 0
+        showing {
+            Column {
+                TextButton(onClick = {}) { Text("Before") }
+                WithTooltip(label = "About One") { TextButton(onClick = {}) { Text("One") } }
+                TextButton(onClick = { clicks++ }) { Text("Below") }
+            }
+        }
+        onNodeWithText("Before").performClick()
+        waitForIdle()
+        pressTab()
+        val tooltip = onNodeWithText("About One").fetchSemanticsNode().boundsInWindow
+        val covered = onNodeWithText("Below").fetchSemanticsNode().boundsInWindow.center
+        assertTrue(tooltip.contains(covered), "The tooltip at $tooltip covers $covered.")
+        onNodeWithText("Below").performMouseInput { click() }
+        waitForIdle()
+        assertEquals(1, clicks)
+        onNodeWithText("About One").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTooltipShownByTabLeavesWhenThePointerComes() = uiTest(width = 400, height = 200) {
+        showing {
+            Column {
+                TextButton(onClick = {}) { Text("Before") }
+                WithTooltip(label = "About One") { TextButton(onClick = {}) { Text("One") } }
+            }
+        }
+        onNodeWithText("Before").performClick()
+        waitForIdle()
+        pressTab()
+        onNodeWithText("About One").assertExists()
+        mainClock.autoAdvance = false
+        onNodeWithText("One").performMouseInput { moveTo(center) }
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("About One").assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.pressTab() {
+        onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
     }
 }
