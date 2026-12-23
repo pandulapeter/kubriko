@@ -33,6 +33,24 @@ class SceneHandlesTest {
     }
 
     @Test
+    fun aBoxTooSmallForItsHandlesIsPressedInsideAndItsHandlesOutsideIt() {
+        val small = ActorFrame(position = Offset(50f, 50f), size = Offset(10f, 10f), pivot = Offset(5f, 5f))
+        assertNull(handleAt(small, Offset(50f, 50f), metrics, identity))
+        assertNull(handleAt(small, Offset(54f, 46f), metrics, identity), "its corner is nearer, but it is inside")
+        assertEquals(FrameHandle.RIGHT, handleAt(small, Offset(58f, 50f), metrics, identity))
+        assertEquals(FrameHandle.TOP_LEFT, handleAt(small, Offset(42f, 42f), metrics, identity))
+        assertEquals(FrameHandle.ROTATE, handleAt(small, Offset(50f, 25f), metrics, identity))
+        val turned = small.copy(rotation = (PI / 4).toFloat())
+        assertNull(handleAt(turned, Offset(56f, 50f), metrics, identity), "its corner reaches further than a side did")
+        assertEquals(FrameHandle.RIGHT, handleAt(turned, Offset(55f, 55f), metrics, identity), "the corner of its bounds is outside it")
+        val thin = ActorFrame(position = Offset(50f, 50f), size = Offset(100f, 10f), pivot = Offset(50f, 5f), scaleHorizontal = -1f)
+        assertNull(handleAt(thin, Offset(50f, 48f), metrics, identity))
+        assertEquals(FrameHandle.LEFT, handleAt(thin, Offset(103f, 50f), metrics, identity), "mirrored, its left side is on the right")
+        val zoomedIn = { point: Offset -> point * 10f }
+        assertEquals(FrameHandle.BOTTOM_RIGHT, handleAt(small, Offset(548f, 548f), metrics, zoomedIn), "large enough again")
+    }
+
+    @Test
     fun theRotatingHandleStandsOutAwayFromTheMiddleOfTheBox() {
         assertEquals(Offset(50f, 10f), screenPointOf(frame, FrameHandle.ROTATE, metrics, identity))
         val upsideDown = frame.copy(rotation = PI.toFloat())

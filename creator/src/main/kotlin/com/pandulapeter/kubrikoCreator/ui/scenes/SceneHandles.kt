@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorFrame
 import com.pandulapeter.kubrikoCreator.sceneRuntime.FrameHandle
+import kotlin.math.abs
 
 /**
  * How big the selected Actor's handles are on the screen, in pixels.
@@ -51,13 +52,32 @@ internal fun screenPointOf(frame: ActorFrame, handle: FrameHandle, metrics: Hand
 }
 
 /**
- * The handle of [frame] a press at [pointer] (in pixels) takes, the nearest within reach, or null.
+ * The handle of [frame] a press at [pointer] (in pixels) takes, the nearest within reach, or null. A box so small on the
+ * screen that its handles reach its middle has them only outside it, so that a press on it can still move the Actor.
  */
-internal fun handleAt(frame: ActorFrame, pointer: Offset, metrics: HandleMetrics, toScreen: (Offset) -> Offset): FrameHandle? = FrameHandle.entries
-    .map { it to (screenPointOf(frame, it, metrics, toScreen) - pointer).getDistance() }
-    .filter { (_, distance) -> distance <= metrics.reach }
-    .minByOrNull { (_, distance) -> distance }
-    ?.first
+internal fun handleAt(frame: ActorFrame, pointer: Offset, metrics: HandleMetrics, toScreen: (Offset) -> Offset): FrameHandle? {
+    if (isInsideSmallBox(frame, pointer, metrics, toScreen)) return null
+    return FrameHandle.entries
+        .map { it to (screenPointOf(frame, it, metrics, toScreen) - pointer).getDistance() }
+        .filter { (_, distance) -> distance <= metrics.reach }
+        .minByOrNull { (_, distance) -> distance }
+        ?.first
+}
+
+/**
+ * Whether [pointer] is inside the box of [frame] while the middle of one of its sides is within a handle's reach of the
+ * box's middle.
+ */
+private fun isInsideSmallBox(frame: ActorFrame, pointer: Offset, metrics: HandleMetrics, toScreen: (Offset) -> Offset): Boolean {
+    val middle = toScreen(frame.toScene(Offset(frame.size.x / 2, frame.size.y / 2)))
+    val toRight = toScreen(frame.pointOf(FrameHandle.RIGHT)) - middle
+    val toBottom = toScreen(frame.pointOf(FrameHandle.BOTTOM)) - middle
+    if (minOf(toRight.getDistance(), toBottom.getDistance()) > metrics.reach) return false
+    val fromMiddle = pointer - middle
+    return abs(fromMiddle.dot(toRight)) < toRight.getDistanceSquared() && abs(fromMiddle.dot(toBottom)) < toBottom.getDistanceSquared()
+}
+
+private fun Offset.dot(other: Offset) = x * other.x + y * other.y
 
 /**
  * What `set_actors_values` takes to give the Actor [actorId] of [sceneName] the frame [after], which dragging [handle]

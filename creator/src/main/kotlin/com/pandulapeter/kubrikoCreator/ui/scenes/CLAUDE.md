@@ -16,7 +16,7 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
 - Dragging moves an Actor live and dispatches `move_actor` when let go, only for an Actor whose state saves a position
   (`canDragActor`); any other press pans, and a right-click that doesn't drag opens the menu of the Actor under it, or of
   the Scene. Such an Actor with a box has handles (`ActorFrame`, in Kubriko's own
-  transform), resizing it with the opposite edge staying and its pivot kept in proportion, as `set_actor_values` keeps a
+  transform; those of a box too small on the screen to leave its middle free are taken only outside it), resizing it with the opposite edge staying and its pivot kept in proportion, as `set_actor_values` keeps a
   saved one, or rotating it around its pivot, as one `set_actors_values` when let go, which merges only what is
   typed into the inspector, so each drag is an undo step of its own. Moving, resizing, placing, and nudging snap to a grid (`SceneGrid`) whose size and default
   are Creator settings, since they are the user's habit rather than the project's; the header's switch holds for the
