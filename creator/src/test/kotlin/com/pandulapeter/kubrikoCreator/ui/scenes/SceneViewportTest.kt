@@ -29,6 +29,7 @@ import com.pandulapeter.kubriko.types.SceneSize
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
@@ -89,6 +90,30 @@ class SceneViewportTest {
         val takingLate = CompletableFuture.supplyAsync { runBlocking { picture.png() } }
         waitUntil(timeoutMillis = 10_000) { takingLate.isDone }
         assertNull(takingLate.get())
+        kubriko.dispose()
+    }
+
+    @Test
+    fun aPictureAskedForWhileTheSceneIsReplacedIsOfTheNewOne() = uiTest {
+        val host = Host()
+        val kubriko = Kubriko.newInstance(ActorManager.newInstance(initialActors = listOf(Backdrop(Color.Red))))
+        var isAwaited = false
+        var awaitFrame by mutableStateOf<suspend () -> Unit>(
+            {
+                isAwaited = true
+                awaitCancellation()
+            },
+        )
+        showing {
+            SceneViewport(remember { kubriko }, host, background = SolidColor(Color.Blue), awaitFrame = awaitFrame)
+        }
+        waitForIdle()
+        val picture = assertNotNull(host.picture)
+        val taking = CompletableFuture.supplyAsync { runBlocking { picture.png() } }
+        waitUntil(timeoutMillis = 5_000) { isAwaited }
+        awaitFrame = {}
+        waitUntil(timeoutMillis = 10_000) { taking.isDone }
+        assertNotNull(taking.get())
         kubriko.dispose()
     }
 

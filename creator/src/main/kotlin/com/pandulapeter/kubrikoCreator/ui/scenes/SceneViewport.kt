@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -26,6 +27,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.KubrikoViewport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,8 +38,10 @@ import kotlinx.coroutines.withContext
  * Scene draws nothing rather than transparency, and every other frame draws as it would without it.
  *
  * @param awaitFrame Returns once the Scene is about to be drawn as it is now, for a Kubriko instance that isn't ticked on
- * every frame.
+ * every frame. A picture waiting for a Scene that is replaced waits for the new one's instead, since the old one's never
+ * comes.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 internal fun SceneViewport(
     kubriko: Kubriko,
@@ -47,7 +53,7 @@ internal fun SceneViewport(
     val pictureLayer = rememberGraphicsLayer()
     val drawingScope = rememberCoroutineScope()
     val currentAwaitFrame by rememberUpdatedState(awaitFrame)
-    val requests = remember { PictureRequests(awaitFrame = { currentAwaitFrame() }) }
+    val requests = remember { PictureRequests(awaitFrame = { snapshotFlow { currentAwaitFrame }.mapLatest { it() }.first() }) }
     DisposableEffect(pictureLayer, pictureHost) {
         val picture = ScenePicture {
             val bitmap = requests.take(drawingScope, pictureLayer) ?: return@ScenePicture null
