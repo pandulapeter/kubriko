@@ -94,8 +94,8 @@ their own.
 
 ## Health hints
 
-- A finding shows quietly where its subject is edited (`HealthHintsList`) and is routed only by `HealthFindingPlace`, so
-  the Game map and the editors never differ. Only the screenplay's also mark the sidebar row, since a dot on every row
+- A finding is one line where its subject is edited (`HealthHintsList`), never sentences in the Blocks' room, and is
+  routed only through `LocalPlaceOpening`, so the Game map and the editors never differ. Only the screenplay's also mark the sidebar row, since a dot on every row
   nothing goes to would be noise. A first Scene that doesn't exist keeps the game from starting, so it is a notice under
   the toolbar (`GameSettingsNotice`) instead.
 

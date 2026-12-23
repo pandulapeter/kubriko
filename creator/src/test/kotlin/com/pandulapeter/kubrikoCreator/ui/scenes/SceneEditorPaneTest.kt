@@ -489,9 +489,9 @@ class SceneEditorPaneTest {
         val unreached = HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("level"), "main")
         showPane(emptyFlow(), hints = healthHintsOf(listOf(unreached, HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("bonus"), "main")), emptyList()))
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Nothing goes to it, and the game starts with main.").assertExists()
-        onNodeWithText("bonus", substring = true).assertDoesNotExist()
         saveSnapshot("scene-editor-health-hints")
+        onNodeWithText("1 hint").performClick()
+        onNodeWithText("Nothing goes to it, and the game starts with main.").assertExists()
     }
 
     @Test

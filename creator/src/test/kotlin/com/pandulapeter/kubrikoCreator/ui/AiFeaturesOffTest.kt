@@ -35,6 +35,8 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.commands.RunApprovals
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -226,6 +228,20 @@ class AiFeaturesOffTest {
         listOf("Follow the AI", "1 s", "Keep and Undo after each answer", "50", "100").forEach { onNodeWithText(it).assertIsNotEnabled() }
         onNodeWithText("50").performScrollTo()
         saveSnapshot("creator-settings-ai-off")
+    }
+
+    @Test
+    fun aFindingsMenuAsksTheAssistantOnlyWithAiFeaturesOn() = listOf(true, false).forEach { isAiEnabled ->
+        uiTest {
+            showing {
+                CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled, LocalDescriptionWriter provides DescriptionWriter(isBusy = false) {}) {
+                    HealthFindingRow(finding = HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ball")), onOpen = null)
+                }
+            }
+            onNodeWithText("No Scene places it, and no Block adds it.").performMouseInput { rightClick() }
+            onNodeWithText("Copy").assertExists()
+            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })
+        }
     }
 
     private companion object {

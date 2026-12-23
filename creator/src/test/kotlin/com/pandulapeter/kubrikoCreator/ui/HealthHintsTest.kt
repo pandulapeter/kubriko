@@ -117,34 +117,6 @@ class HealthHintsTest {
     }
 
     @Test
-    fun anEditorShowsTheFirstFewHintsAndTheRestOnAClick() = uiTest(width = 480, height = 220) {
-        val findings = listOf("speed", "lives", "combo", "bonus").map { HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Game", it)) }
-        showing {
-            CompositionLocalProvider(LocalHealthHints provides healthHintsOf(findings, listOf(ManagerTypeDefinition(name = "Game")))) {
-                HealthHintsList(place = HealthFindingPlace.Type("Game"))
-            }
-        }
-        onNodeWithText("Worth a look").assertExists()
-        onNodeWithText("combo", substring = true).assertExists()
-        onNodeWithText("bonus", substring = true).assertDoesNotExist()
-        saveSnapshot("health-hints-collapsed")
-        onNodeWithText("Show 1 more").performClick()
-        onNodeWithText("bonus", substring = true).assertExists()
-        onNodeWithText("Show fewer").assertExists()
-        saveSnapshot("health-hints-expanded")
-    }
-
-    @Test
-    fun anEditorWithNothingWorthALookShowsNothing() = uiTest(width = 360, height = 80) {
-        showing {
-            CompositionLocalProvider(LocalHealthHints provides healthHintsOf(listOf(unmentionedBall), emptyList())) {
-                HealthHintsList(place = HealthFindingPlace.Type("Paddle"))
-            }
-        }
-        onNodeWithText("Worth a look").assertDoesNotExist()
-    }
-
-    @Test
     fun theTypeEditorShowsWhatAboutTheTypeAndItsPropertiesIsWorthALook() = uiTest(width = 1200, height = 500) {
         val ball = ActorTypeDefinition(name = "Ball")
         val findings = listOf(
@@ -167,10 +139,10 @@ class HealthHintsTest {
                 )
             }
         }
+        saveSnapshot("type-editor-health-hints")
+        onNodeWithText("2 hints").performClick()
         onNodeWithText("No Scene places it, and no Block adds it.").assertExists()
         onNodeWithText("Nothing reads the Property speed.").assertExists()
-        onNodeWithText("Brick", substring = true).assertDoesNotExist()
-        saveSnapshot("type-editor-health-hints")
     }
 
     @Test
@@ -182,9 +154,9 @@ class HealthHintsTest {
                 PageEditor(name = "hero", text = "# Hero\n\n## Looks\n\nTall.\n", onSave = savingTo(), showsWritingHints = showsWritingHints)
             }
         }
-        onNodeWithText("It has no one-sentence summary under its title.").assertExists()
+        onNodeWithText("1 hint").assertExists()
         saveSnapshot("page-editor-health-hints")
         showsWritingHints = false
-        onNodeWithText("It has no one-sentence summary under its title.").assertDoesNotExist()
+        onNodeWithText("1 hint").assertDoesNotExist()
     }
 }

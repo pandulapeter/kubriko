@@ -1582,6 +1582,16 @@
     <string name="game_map_problems">Problems</string>
     <string name="game_map_show_all">Show all %1$d</string>
     <string name="health_owner_game">Game</string>
+    <plurals name="health_problems_count">
+        <item quantity="one">%1$d problem</item>
+        <item quantity="other">%1$d problems</item>
+    </plurals>
+    <plurals name="health_hints_count">
+        <item quantity="one">%1$d hint</item>
+        <item quantity="other">%1$d hints</item>
+    </plurals>
+    <string name="health_problems_and_hints">%1$s, %2$s</string>
+    <string name="health_hints_open">Show what Kubriko Creator noticed here</string>
     <string name="health_ask_assistant">Ask the assistant about this</string>
     <string name="health_copied">%1$s: %2$s</string>
     <string name="health_copied_with_place">%1$s: %2$s (%3$s)</string>
