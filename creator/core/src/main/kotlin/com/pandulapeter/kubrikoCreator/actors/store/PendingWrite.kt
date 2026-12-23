@@ -31,6 +31,17 @@ internal sealed interface PendingWrite {
     val writers: Set<String>
 
     /**
+     * What has to be on disk before this write is made, or null: a renamed definition under its new name, before its old
+     * file is deleted.
+     */
+    val follows: FailedWrite.Subject? get() = null
+
+    /**
+     * Whether this write is left out with those of the [refused] subjects.
+     */
+    fun isLeftOutWith(refused: Map<FailedWrite.Subject, *>) = subject in refused || follows in refused
+
+    /**
      * This write, also queued by [writers].
      */
     fun writtenBy(writers: Set<String>): PendingWrite
@@ -44,8 +55,12 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class Delete(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+    /**
+     * Deletes the type [name], after it was saved as [newName] if it was renamed.
+     */
+    data class Delete(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(name)
+        override val follows get() = newName?.let(FailedWrite.Subject::Type)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }

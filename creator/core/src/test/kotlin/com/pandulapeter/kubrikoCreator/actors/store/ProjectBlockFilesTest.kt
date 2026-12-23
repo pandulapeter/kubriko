@@ -67,7 +67,11 @@ class ProjectBlockFilesTest {
         )
         assertEquals(BlockTypeFileProblem.NameMismatch("wobble"), loaded.unreadableFiles.single { it.path.endsWith("other.json") }.problem)
         assertEquals(BlockTypeFileProblem.InvalidName("Shake"), loaded.unreadableFiles.single { it.path.endsWith("Shake.json") }.problem)
-        assertFailsWith<java.io.IOException> { store.saveProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "broken")) }
+        val broken = EventDefinition(EventType.CUSTOM_BLOCK, name = "broken")
+        assertEquals(".kubriko/blocks/broken.json", assertFailsWith<UnreadableDefinitionException> { store.saveProjectBlock(broken) }.file.path)
+        File(blocks, "broken.json").writeText("""{ "type": "customBlock", "name": "broken" }""")
+        store.saveProjectBlock(broken)
+        assertEquals(listOf(broken), store.load().projectBlocks)
     }
 
     @Test

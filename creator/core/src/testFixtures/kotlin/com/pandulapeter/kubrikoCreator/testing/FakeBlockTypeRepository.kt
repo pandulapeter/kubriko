@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -22,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.RegeneratedCode
 import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableDefinitionException
 import java.io.IOException
 
 public class FakeBlockTypeRepository(
@@ -58,7 +60,21 @@ public class FakeBlockTypeRepository(
     var onLoad: () -> Unit = {}
     var loadCount = 0
 
+    /**
+     * The files [load] can't read, which nothing is written over.
+     */
     var unreadableFiles = emptyList<UnreadableBlockTypeFile>()
+
+    /**
+     * Called as a save is refused since its file is among [unreadableFiles], as if something happened right after.
+     */
+    var onRefused: () -> Unit = {}
+
+    private fun requireReadable(path: String) {
+        val unreadable = unreadableFiles.firstOrNull { it.path == path } ?: return
+        onRefused()
+        throw UnreadableDefinitionException(unreadable)
+    }
 
     var wordHistory = KotlinWordHistory()
     var words = emptyList<KotlinWord>()
@@ -106,6 +122,7 @@ public class FakeBlockTypeRepository(
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
         if (isFailing) throw IOException("Disk full.")
         if (definition.name in failingNames || definition.name in failingSaveNames) throw IOException("Locked.")
+        requireReadable(DefinitionPaths.definitionPath(definition))
         savedBy[definition.name] = writingWriters
         writes += if (isReplacing) "replace ${definition.name}" else "save ${definition.name}"
         stored[definition.name]?.takeIf { it.folder != definition.folder }?.let(::keepFolderOf)
@@ -192,6 +209,7 @@ public class FakeBlockTypeRepository(
         if (isFailing) throw IOException("Disk full.")
         val name = checkNotNull(block.name)
         if (name in failingNames) throw IOException("Locked.")
+        requireReadable(DefinitionPaths.projectBlockPath(name))
         writes += "save block $name"
         storedProjectBlocks[name] = block
     }
@@ -199,6 +217,7 @@ public class FakeBlockTypeRepository(
     override fun saveCustomEvent(event: CustomEventDefinition) {
         if (isFailing) throw IOException("Disk full.")
         if (event.name in failingNames) throw IOException("Locked.")
+        requireReadable(DefinitionPaths.customEventPath(event.name))
         writes += "save event ${event.name}"
         storedCustomEvents[event.name] = event
     }

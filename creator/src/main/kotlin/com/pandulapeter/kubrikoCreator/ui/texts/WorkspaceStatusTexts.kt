@@ -76,6 +76,7 @@ import kubriko.creator.generated.resources.status_session_started
 import kubriko.creator.generated.resources.status_session_stopped
 import kubriko.creator.generated.resources.status_sprite_changes_dropped
 import kubriko.creator.generated.resources.status_support_file_changed_by_hand
+import kubriko.creator.generated.resources.status_type_changes_dropped
 import kubriko.creator.generated.resources.status_type_file_name_duplicate
 import kubriko.creator.generated.resources.status_type_file_name_invalid
 import kubriko.creator.generated.resources.status_type_file_name_mismatch
@@ -162,6 +163,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.SESSION_STOPPED -> Res.string.status_session_stopped
     WorkspaceStatus.TYPE_FILE_NAME_DUPLICATE -> Res.string.status_type_file_name_duplicate
     WorkspaceStatus.TYPE_FILE_NAME_INVALID -> Res.string.status_type_file_name_invalid
+    WorkspaceStatus.TYPE_CHANGES_DROPPED -> Res.string.status_type_changes_dropped
     WorkspaceStatus.TYPE_FILE_NAME_MISMATCH -> Res.string.status_type_file_name_mismatch
     WorkspaceStatus.DEFINITION_FILE_NAME_RESERVED_ON_WINDOWS -> Res.string.status_definition_file_name_reserved_on_windows
     WorkspaceStatus.TYPE_FILE_NAME_RESERVED -> Res.string.status_type_file_name_reserved

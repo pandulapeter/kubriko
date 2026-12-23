@@ -60,7 +60,8 @@ import java.io.IOException
  *
  * While a definition file can't be read, the code isn't regenerated, nor are the build files synced, since code generated
  * without that type would break the build; the file is never written over or deleted. Neither happens while [isReadOnly]
- * either: the project was saved by a newer Kubriko Creator, whose code this one would generate wrongly.
+ * either: the project was saved by a newer Kubriko Creator, whose code this one would generate wrongly. The changes to a
+ * type whose file turns out to be unreadable only when they are written are dropped, and the files are read again.
  *
  * @param listener Told what the controller did; see [BlockTypesListener].
  */
@@ -120,6 +121,11 @@ public class BlockTypesController(
     private val batchWriter = BlockTypeBatchWriter(repository, syncBuildFiles)
     private val writes = WriteQueue()
     private var isReloadRequested = false
+
+    /**
+     * What the last batch left out because its files can't be read, until the reload it asks for has the code regenerated.
+     */
+    private var refused = emptyMap<FailedWrite.Subject, UnreadableDefinitionException>()
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
 
@@ -192,8 +198,10 @@ public class BlockTypesController(
     internal fun unsavedNames() = writes.unsavedNames()
 
     override fun unsavedWrites(): UnsavedWrites = UnsavedWrites(
-        subjects = unsavedNames().joinToString().ifEmpty { (failure.value?.subject as? FailedWrite.Subject.Folder)?.path },
-        reason = failure.value?.reason.orEmpty(),
+        subjects = unsavedNames().ifEmpty { listOfNotNull((failure.value?.subject as? FailedWrite.Subject.Folder)?.path) }
+            .ifEmpty { refused.values.map { it.file.name } }
+            .joinToString().ifEmpty { null },
+        reason = failure.value?.reason ?: refused.values.firstOrNull()?.message.orEmpty(),
     )
 
     /**
@@ -285,7 +293,7 @@ public class BlockTypesController(
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
         definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
         if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(definitions::putCustomEvent) }
-        if (!isCaseOnly) queue(PendingWrite.Delete(oldName))
+        if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newName = newName))
     }
 
     @EditorMutation
@@ -345,15 +353,17 @@ public class BlockTypesController(
                 withContext(ioDispatcher) { repository.load() to BlockTypeKind.entries.associateWith(repository::folders) }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
+                isReloadRequested = true
                 return false
             }
             if (generation == typeGeneration && !writes.hasPendingFileChanges) {
-                if (loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
+                if (refused.isNotEmpty() || loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
                     knownFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
                     definitions.reload(loaded)
                     setTypes(loaded.types)
+                    refused = emptyMap()
                     if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
                 }
@@ -405,16 +415,20 @@ public class BlockTypesController(
             result = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, unregenerated) }
         } finally {
             writes.finish(batch, result)
+            result?.refused?.takeIf { it.isNotEmpty() }?.let {
+                refused = it
+                isReloadRequested = true
+            }
         }
         try {
             val completed = checkNotNull(result)
+            completed.refused.values.forEach { listener.onChangesDropped(it.file) }
             val failure = completed.failure
-            val regenerated = completed.regenerated
             if (failure != null) {
                 retries.onFailed(FailedWrite.of(failure.write?.subject ?: FailedWrite.Subject.GeneratedCode, failure.exception))
-            } else if (regenerated != null) {
+            } else {
                 retries.onSucceeded()
-                findings.update(regenerated)
+                completed.regenerated?.let(findings::update)
                 completed.buildFileChanges?.let(listener::onBuildFilesSynced)
                 listener.onSaved(batch.haveTypesChanged)
             }

@@ -67,19 +67,20 @@ internal class WriteQueue {
     }
 
     /**
-     * Takes how writing [batch] went, queuing again, before everything queued since, what failed; [result] is null when
-     * it was cancelled.
+     * Takes how writing [batch] went, queuing again, before everything queued since, what failed, and dropping what was
+     * queued since for a subject that was refused; [result] is null when it was cancelled.
      */
     fun finish(batch: Batch, result: BatchResult?) {
         inFlight = emptyList()
         if (result?.failure != null) {
             pending.addAll(0, result.unwrittenPartOf(batch.writes))
             havePendingTypesChanged = havePendingTypesChanged || batch.haveTypesChanged
-        } else if (result != null) {
+        } else if (result != null && result.refused.isEmpty()) {
             writtenGeneration = batch.generation
         }
+        if (result != null) pending.removeAll { it.isLeftOutWith(result.refused) }
         updateUnwrittenCount()
-        attemptedGeneration.value = batch.generation
+        attemptedGeneration.value = if (pending.isEmpty()) queuedGeneration else batch.generation
     }
 
     /**

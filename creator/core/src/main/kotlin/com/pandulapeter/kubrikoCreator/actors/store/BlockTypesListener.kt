@@ -30,6 +30,9 @@ public interface BlockTypesListener {
     /** Called for each definition file found unreadable, once until it changes. */
     public fun onFileUnreadable(file: UnreadableBlockTypeFile) {}
 
+    /** Called with the definition file changes were dropped for, since it was found unreadable only as they were written. */
+    public fun onChangesDropped(file: UnreadableBlockTypeFile) {}
+
     /** Called once the types are first loaded. */
     public fun onFirstLoaded(types: List<BlockTypeDefinition>) {}
 

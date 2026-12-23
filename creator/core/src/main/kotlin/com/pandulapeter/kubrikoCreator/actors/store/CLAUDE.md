@@ -25,7 +25,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
 - A definition file that can't be read, holds a type named other than the file or a name another file holds too
   (ignoring case), or has a Property whose name can't be one (`PropertyNaming`) is left out and reported by path;
   nothing is regenerated or synced until it is fixed, its name stays taken, and `BlockTypeStore` never writes over or
-  deletes it.
+  deletes it. A write to one reads it again first, since it may be fixed by then; otherwise that subject's queued writes
+  are dropped, said in the console, and the files are read again (`UnreadableDefinitionException`).
 - `BlockTypeStore` writes only files whose code changed, never writes over a generated file changed by hand, and deletes
   the generated files of types that no longer exist unless they were changed by hand, even a type it deletes or renames
   itself; the console names both. The files every project has (`GeneratedNames.ALL`) are kept the same way when changed

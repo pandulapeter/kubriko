@@ -25,10 +25,13 @@ internal class BlockTypeBatchWriter(
     /**
      * Writes [batch] in order, each as the writers that queued it, stopping at the first write that fails, and regenerates
      * the code from [types] and [customEvents] once all are written, as all of them, unless [unregenerated] stands in for
-     * the regeneration.
+     * the regeneration. A write whose file can't be read is left out, with the later ones of its subject and the delete of
+     * its old name, and so is the regeneration then.
      */
     fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
+        val refused = LinkedHashMap<FailedWrite.Subject, UnreadableDefinitionException>()
         batch.forEachIndexed { index, write ->
+            if (write.isLeftOutWith(refused)) return@forEachIndexed
             try {
                 repository.writingAs(write.writers) {
                     when (write) {
@@ -44,11 +47,14 @@ internal class BlockTypeBatchWriter(
                         PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit
                     }
                 }
+            } catch (exception: UnreadableDefinitionException) {
+                refused[checkNotNull(write.subject)] = exception
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
-                return BatchResult(writtenCount = index, failure = BatchFailure(write, exception))
+                return BatchResult(writtenCount = index, failure = BatchFailure(write, exception), refused = refused)
             }
         }
+        if (refused.isNotEmpty()) return BatchResult(writtenCount = batch.size, refused = refused)
         if (unregenerated != null) return BatchResult(writtenCount = batch.size, regenerated = unregenerated)
         return try {
             val regenerated = repository.writingAs(batch.flatMapTo(HashSet()) { it.writers }) {
@@ -63,13 +69,15 @@ internal class BlockTypeBatchWriter(
 }
 
 /**
- * How a batch of writes went: how many of its writes are on disk, and either what failed or the regeneration that followed.
+ * How a batch of writes went: how many of its writes are dealt with, what failed or the regeneration that followed, and
+ * the subjects whose writes were left out for good ([refused]), since their files can't be read.
  */
 internal class BatchResult(
     val writtenCount: Int,
     val failure: BatchFailure? = null,
     val regenerated: RegeneratedCode? = null,
     val buildFileChanges: KubrikoBuildFileChanges? = null,
+    val refused: Map<FailedWrite.Subject, UnreadableDefinitionException> = emptyMap(),
 ) {
 
     /**
@@ -78,7 +86,7 @@ internal class BatchResult(
      */
     fun unwrittenPartOf(batch: List<PendingWrite>) = buildList {
         addAll(batch.take(writtenCount).filterIsInstance<PendingWrite.Overwrite>())
-        addAll(batch.drop(writtenCount))
+        addAll(batch.drop(writtenCount).filterNot { it.isLeftOutWith(refused) })
         if (failure?.write == null) add(PendingWrite.Regenerate)
     }
 }

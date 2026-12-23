@@ -673,6 +673,36 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aFileFixedSinceItCouldNotBeReadIsWrittenAgainWithoutLoading() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val file = File(root, ".kubriko/actors/Ball.json").apply { parentFile.mkdirs() }
+        file.writeText("<<<<<<< HEAD")
+        store.load()
+        assertEquals(".kubriko/actors/Ball.json", assertFailsWith<UnreadableDefinitionException> { store.save(ball) }.file.path)
+        assertEquals("<<<<<<< HEAD", file.readText())
+        file.writeText("""{ "name": "Puck" }""")
+        assertEquals(BlockTypeFileProblem.NameMismatch("Puck"), assertFailsWith<UnreadableDefinitionException> { store.save(ball) }.file.problem)
+        file.writeText("""{ "name": "Ball" }""")
+        store.save(ball)
+        assertEquals(listOf(ball), store.load().types)
+    }
+
+    @Test
+    fun aTypeIsWrittenAgainOnceTheOtherFileOfItsNameIsGone() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.save(ball)
+        val copy = File(root, ".kubriko/managers/BALL.json").apply { parentFile.mkdirs() }
+        copy.writeText("""{ "name": "BALL" }""")
+        store.load()
+        assertEquals(BlockTypeFileProblem.DuplicateName(listOf(".kubriko/managers/BALL.json")), assertFailsWith<UnreadableDefinitionException> { store.save(ball) }.file.problem)
+        copy.delete()
+        store.save(ball)
+        assertEquals(emptyList(), store.load().unreadableFiles)
+    }
+
+    @Test
     fun aTypeNamedOtherThanItsFileIsReportedRatherThanLoaded() {
         optIn()
         val store = BlockTypeStore.open(root)!!

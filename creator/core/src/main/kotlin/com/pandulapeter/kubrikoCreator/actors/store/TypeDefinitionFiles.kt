@@ -35,9 +35,9 @@ internal class TypeDefinitionFiles(
 ) {
 
     /**
-     * The files the last [read] couldn't read, which [write] and [delete] leave alone.
+     * The files the last [read] couldn't read, which [write] and [delete] leave alone while they still can't be.
      */
-    private var unreadableFiles = emptySet<File>()
+    private val unreadableFiles = HashSet<File>()
 
     /**
      * The files of each kind by name, as the last [read] found them and [write] and [delete] changed them since, so that
@@ -67,18 +67,10 @@ internal class TypeDefinitionFiles(
             files(kind).forEach { file ->
                 index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
                 val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                val definition = try {
-                    decode(kind, file.readText()).withFolder(folderOf(kind, file))
-                } catch (exception: Exception) {
-                    found += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
-                    return@forEach
+                when (val content = contentOf(kind, file)) {
+                    is Content.Readable -> readable += path to content.definition
+                    is Content.Unreadable -> found += UnreadableBlockTypeFile(path, content.problem)
                 }
-                when {
-                    definition.name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(definition.name)
-                    !BlockTypeNaming.isWellFormed(definition.name) -> BlockTypeFileProblem.InvalidName(definition.name)
-                    BlockTypeNaming.isReserved(definition.name, kind) -> BlockTypeFileProblem.ReservedName(definition.name)
-                    else -> invalidPropertyNameOf(definition)?.let(BlockTypeFileProblem::InvalidPropertyName)
-                }?.let { found += UnreadableBlockTypeFile(path, it) } ?: run { readable += path to definition }
             }
         }
         val pathsByName = readable.groupBy({ it.second.name.lowercase() }, { it.first })
@@ -91,7 +83,8 @@ internal class TypeDefinitionFiles(
                 null
             }
         }
-        unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) }
+        unreadableFiles.clear()
+        found.mapTo(unreadableFiles) { File(rootDirectory, it.path) }
         isIndexed = true
         unreadable += found
         return types
@@ -101,7 +94,8 @@ internal class TypeDefinitionFiles(
      * Writes [definition], then deletes the other files of its name and kind, only once it is written, so a failed write
      * leaves the type where it was.
      *
-     * @throws IOException If its file couldn't be read or can't be written, or another one can't be deleted.
+     * @throws UnreadableDefinitionException If what its file holds can't be read, now either.
+     * @throws IOException If its file can't be written, or another one can't be deleted.
      */
     fun write(definition: BlockTypeDefinition) {
         val text = when (definition) {
@@ -109,7 +103,7 @@ internal class TypeDefinitionFiles(
             is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
         }
         val file = File(rootDirectory, definitionPath(definition))
-        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        requireReadable(definition.kind, file)
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
         file.writeTextAtomically(text.withLineBreaksOf(file))
@@ -173,6 +167,51 @@ internal class TypeDefinitionFiles(
     }
 
     private fun files(kind: BlockTypeKind) = directory(kind).walkTopDown().filter { it.isFile && it.extension == "json" }.toList()
+
+    /**
+     * Reads [file] again if the last [read] couldn't read it, since it may have been fixed since.
+     */
+    private fun requireReadable(kind: BlockTypeKind, file: File) = unreadableFiles.filter { it.isSameFileAs(file) }.forEach { unreadable ->
+        problemOf(kind, unreadable)?.let { throw UnreadableDefinitionException(UnreadableBlockTypeFile(unreadable.relativeTo(rootDirectory).invariantSeparatorsPath, it)) }
+        unreadableFiles -= unreadable
+    }
+
+    /**
+     * Why [file] can't be read now, or null if it can be or is gone.
+     */
+    private fun problemOf(kind: BlockTypeKind, file: File): BlockTypeFileProblem? {
+        if (!file.exists()) return null
+        val content = contentOf(kind, file)
+        if (content is Content.Unreadable) return content.problem
+        return BlockTypeKind.entries.flatMap(::files)
+            .filter { it.nameWithoutExtension.equals(file.nameWithoutExtension, ignoreCase = true) && !it.isSameFileAs(file) }
+            .takeIf { it.isNotEmpty() }
+            ?.let { others -> BlockTypeFileProblem.DuplicateName(others.map { it.relativeTo(rootDirectory).invariantSeparatorsPath }.sorted()) }
+    }
+
+    /**
+     * What a definition file holds, looked at on its own.
+     */
+    private sealed interface Content {
+        class Readable(val definition: BlockTypeDefinition) : Content
+
+        class Unreadable(val problem: BlockTypeFileProblem) : Content
+    }
+
+    private fun contentOf(kind: BlockTypeKind, file: File): Content {
+        val definition = try {
+            decode(kind, file.readText()).withFolder(folderOf(kind, file))
+        } catch (exception: Exception) {
+            return Content.Unreadable(BlockTypeFileProblem.Unparsable(reasonOf(exception)))
+        }
+        val problem = when {
+            definition.name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(definition.name)
+            !BlockTypeNaming.isWellFormed(definition.name) -> BlockTypeFileProblem.InvalidName(definition.name)
+            BlockTypeNaming.isReserved(definition.name, kind) -> BlockTypeFileProblem.ReservedName(definition.name)
+            else -> invalidPropertyNameOf(definition)?.let(BlockTypeFileProblem::InvalidPropertyName)
+        }
+        return problem?.let(Content::Unreadable) ?: Content.Readable(definition)
+    }
 
     private fun decode(kind: BlockTypeKind, text: String): BlockTypeDefinition = when (kind) {
         BlockTypeKind.ACTOR -> DefinitionJson.decode(ActorTypeDefinition.serializer(), text)

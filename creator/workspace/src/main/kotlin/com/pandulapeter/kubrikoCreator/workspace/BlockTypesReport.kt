@@ -36,6 +36,9 @@ internal class BlockTypesReport(
 
     override fun onFileUnreadable(file: UnreadableBlockTypeFile) = console.append(file.toConsoleEntry())
 
+    override fun onChangesDropped(file: UnreadableBlockTypeFile) =
+        console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(file.path)))
+
     override fun onFilesReadableAgain() = console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_FILES_READABLE_AGAIN))
 
     override fun onLeftoversRemoved(paths: List<String>) =

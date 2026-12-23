@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -60,6 +61,7 @@ class BlockTypesControllerTest {
     private var savedAgainCount = 0
     private val unreadableReports = mutableListOf<String>()
     private var readableAgainCount = 0
+    private val droppedReports = mutableListOf<String>()
     private val removedLeftoverReports = mutableListOf<List<String>>()
     private val leftoverChangedByHandReports = mutableListOf<String>()
     private val managersNotCreatedReports = mutableListOf<Set<String>>()
@@ -95,6 +97,10 @@ class BlockTypesControllerTest {
 
             override fun onFileUnreadable(file: UnreadableBlockTypeFile) {
                 unreadableReports += file.path
+            }
+
+            override fun onChangesDropped(file: UnreadableBlockTypeFile) {
+                droppedReports += file.path
             }
 
             override fun onFilesReadableAgain() {
@@ -574,6 +580,78 @@ class BlockTypesControllerTest {
         assertEquals(listOf("save Ball", "regenerate"), repository.writes)
         assertEquals(1, readableAgainCount)
         assertEquals(0, failedCount)
+    }
+
+    @Test
+    fun changesToATypeWhoseFileBrokeAsTheyWereMadeAreDroppedWhileTheOthersAreSaved() = runTest {
+        val brick = ActorTypeDefinition(name = "Brick")
+        val repository = FakeBlockTypeRepository(listOf(brick, wall))
+        val controller = createWritingController(repository)
+        advance(200)
+        repository.writes.clear()
+        repository.unreadableFiles = listOf(brokenFile)
+        repository.stored.remove("Brick")
+        repository.onLoad = {
+            repository.onLoad = {}
+            controller.put(brick.copy(width = 5f))
+            controller.put(wall.copy(width = 5f))
+        }
+        controller.reloadFromDisk()
+        advance(200)
+        assertEquals(listOf("save Wall"), repository.writes)
+        assertEquals(listOf(brokenFile.path), droppedReports)
+        assertEquals(listOf(brokenFile.path), unreadableReports)
+        assertEquals(0, failedCount)
+        assertEquals(0, controller.unwrittenCount.value)
+        assertEquals(listOf(wall.copy(width = 5f)), controller.types.value)
+        assertTrue(controller.awaitWrites())
+        repository.unreadableFiles = emptyList()
+        repository.stored["Brick"] = brick
+        controller.reloadFromDisk()
+        advance(200)
+        controller.put(brick.copy(width = 6f))
+        advance(200)
+        assertEquals(listOf("save Wall", "regenerate", "save Brick", "regenerate"), repository.writes)
+        assertEquals(1, droppedReports.size)
+    }
+
+    @Test
+    fun aTypeRenamedToTheNameOfAFileThatCannotBeReadKeepsItsOldFile() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createWritingController(repository)
+        controller.rename("Ball", "Brick")
+        repository.unreadableFiles = listOf(brokenFile)
+        advance(200)
+        assertEquals(listOf(brokenFile.path), droppedReports)
+        assertEquals(emptyList(), repository.writes)
+        assertEquals(listOf(ball), controller.types.value)
+    }
+
+    @Test
+    fun aChangeDroppedForAFileFixedMeanwhileIsReadBackAndTheCodeRegenerated() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(wall))
+        val controller = createWritingController(repository)
+        advance(200)
+        repository.writes.clear()
+        val edited = wall.copy(width = 5f)
+        repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/actors/Wall.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        repository.onLoad = {
+            repository.onLoad = {}
+            controller.put(edited)
+        }
+        controller.reloadFromDisk()
+        val saved = backgroundScope.async { controller.awaitWrites() }
+        repository.onLoad = {}
+        // Fixed to exactly what is in memory between the refused save and the reload that follows it.
+        repository.onRefused = {
+            repository.unreadableFiles = emptyList()
+            repository.stored["Wall"] = edited
+        }
+        advance(300)
+        assertFalse(saved.await(), "The change itself wasn't written.")
+        assertEquals(listOf("regenerate"), repository.writes)
+        assertEquals(listOf(edited), controller.types.value)
+        assertTrue(controller.awaitWrites())
     }
 
     @Test

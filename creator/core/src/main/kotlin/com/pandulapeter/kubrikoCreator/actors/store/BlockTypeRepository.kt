@@ -47,6 +47,8 @@ public interface BlockTypeRepository {
      * Writes [definition], leaving its code to [regenerate]. When [isReplacing], it stands for a [delete] of its name
      * followed by this save, which leaves the same files: every other definition file of the name, of either kind, goes,
      * and so does its generated code, unless it was changed by hand.
+     *
+     * @throws UnreadableDefinitionException If its file couldn't be read when it was loaded, and still can't be.
      */
     public fun save(definition: BlockTypeDefinition, isReplacing: Boolean = false)
 
@@ -68,7 +70,8 @@ public interface BlockTypeRepository {
     /**
      * Writes the project custom Block [block] to its own file, named after it ([ProjectCustomBlocks]).
      *
-     * @throws java.io.IOException If it can't be written, or its file couldn't be read when it was loaded.
+     * @throws UnreadableDefinitionException If its file couldn't be read when it was loaded, and still can't be.
+     * @throws java.io.IOException If it can't be written.
      */
     public fun saveProjectBlock(block: EventDefinition)
 
@@ -80,7 +83,8 @@ public interface BlockTypeRepository {
     /**
      * Writes the custom Event [event] to its own file, named after it ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]).
      *
-     * @throws java.io.IOException If it can't be written, or its file couldn't be read when it was loaded.
+     * @throws UnreadableDefinitionException If its file couldn't be read when it was loaded, and still can't be.
+     * @throws java.io.IOException If it can't be written.
      */
     public fun saveCustomEvent(event: CustomEventDefinition)
 

@@ -41,9 +41,9 @@ internal class NamedDefinitionFiles<T : Any>(
     private val directory get() = File(rootDirectory, directoryPath)
 
     /**
-     * The files the last [read] couldn't read, which [write] leaves alone.
+     * The files the last [read] couldn't read, which [write] leaves alone while they still can't be.
      */
-    private var unreadableFiles = emptySet<File>()
+    private val unreadableFiles = HashSet<File>()
 
     /**
      * Where the definition called [name] is kept.
@@ -58,7 +58,8 @@ internal class NamedDefinitionFiles<T : Any>(
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
         val found = ArrayList<UnreadableBlockTypeFile>()
         val definitions = readInto(found)
-        unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) }
+        unreadableFiles.clear()
+        found.mapTo(unreadableFiles) { File(rootDirectory, it.path) }
         unreadable += found
         return definitions
     }
@@ -96,11 +97,17 @@ internal class NamedDefinitionFiles<T : Any>(
     }
 
     /**
-     * @throws IOException If the file of [definition], called [name], couldn't be read or can't be written.
+     * @throws UnreadableDefinitionException If what the file of [definition], called [name], holds can't be read, now either.
+     * @throws IOException If it can't be written.
      */
     fun write(name: String, definition: T) {
         val file = fileOf(name)
-        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        if (file in unreadableFiles) {
+            val problems = ArrayList<UnreadableBlockTypeFile>()
+            readInto(problems)
+            problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
+            unreadableFiles -= file
+        }
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
         file.writeTextAtomically(DefinitionJson.encode(serializer, definition).withLineBreaksOf(file))

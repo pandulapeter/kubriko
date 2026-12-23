@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import kotlin.test.Test
@@ -81,6 +83,12 @@ class BlockTypesReportTest {
             ),
             console.lines.value.entries,
         )
+    }
+
+    @Test
+    fun changesDroppedForAnUnreadableFileAreReportedAsAnError() {
+        report.onChangesDropped(UnreadableBlockTypeFile(".kubriko/actors/Ball.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(".kubriko/actors/Ball.json"))), console.lines.value.entries)
     }
 
     @Test
