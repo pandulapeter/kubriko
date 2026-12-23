@@ -24,7 +24,8 @@ import java.net.URI
  * Plays the game in the browser: builds its web distribution, serves it from this computer, and opens the system's
  * browser on it. A change while it plays (its first build included) builds it again and reloads the page, which is the
  * web's stand-in for hot reload, once no other change followed it for [settlingTimeInMilliseconds], so a burst of edits
- * is one build; a change during that build builds once more after it, and stopping the game stops it.
+ * is one build; a change during that build builds once more after it, and stopping the game stops it. What it serves is a
+ * copy ([WebGameCopies]), made before it is asked whether the build may run, so a page loaded again by hand never gets more.
  *
  * @param runTask Runs a task of the game's module, returning whether it succeeded.
  * @param moduleDirectory The folder of the game's module, once a build of it worked.
@@ -54,21 +55,26 @@ internal class WebPlayer(
      * Builds and serves the game, starting in [firstScene] (its first Scene when null), calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
-     * @param mayStart Asked once the game is built, before it is served, which it isn't if this returns false.
+     * @param mayStart Asked once the game is built and copied, before it is served, which it isn't if this returns false.
      * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
     suspend fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds = it }
+        var copies: WebGameCopies? = null
         try {
             if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return false
-            val directory = File(moduleDirectory(), DISTRIBUTION_PATH)
+            val module = moduleDirectory()
+            val directory = File(module, DISTRIBUTION_PATH)
             if (!withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) {
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
                 return false
             }
+            val playedCopies = WebGameCopies(directory, File(module, COPIES_PATH)).also { copies = it }
+            val copy = withContext(ioDispatcher) { playedCopies.copy() }
             if (!mayStart()) return false
-            val server = startServer(directory)
+            val server = startServer(copy)
+            playedCopies.onServed(copy)
             try {
                 val address = server.addressOf(firstScene)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_SERVED, arguments = listOf(address.toString())))
@@ -78,7 +84,7 @@ internal class WebPlayer(
                 onUp()
                 for (change in changes) {
                     while (withTimeoutOrNull(settlingTimeInMilliseconds) { changes.receive() } != null) Unit
-                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) rebuild(server)
+                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) rebuild(server, playedCopies)
                 }
                 error("The changes stopped coming in while the game played.")
             } finally {
@@ -87,13 +93,17 @@ internal class WebPlayer(
         } finally {
             rebuilds = null
             changes.close()
+            copies?.let { withContext(NonCancellable + ioDispatcher) { it.delete() } }
         }
     }
 
-    private suspend fun rebuild(server: WebGameServer) {
+    private suspend fun rebuild(server: WebGameServer, copies: WebGameCopies) {
         try {
-            if (runTask(DISTRIBUTION_TASK_NAME, emptyMap()) && heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) {
-                server.reload()
+            if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return
+            val copy = withContext(ioDispatcher) { copies.copy() }
+            if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) {
+                server.reload(copy)
+                copies.onServed(copy)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED))
             }
         } catch (exception: CancellationException) {
@@ -118,5 +128,10 @@ internal class WebPlayer(
          * Where [DISTRIBUTION_TASK_NAME] puts the game, under its module.
          */
         val DISTRIBUTION_PATH = listOf("build", "dist", "wasmJs", "developmentExecutable").joinToString(File.separator)
+
+        /**
+         * Where the copies of it a browser plays are, under its module.
+         */
+        val COPIES_PATH = listOf("build", "kubrikoCreator", "web").joinToString(File.separator)
     }
 }

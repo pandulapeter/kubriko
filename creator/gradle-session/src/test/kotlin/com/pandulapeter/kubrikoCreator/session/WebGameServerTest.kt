@@ -30,6 +30,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -100,8 +101,10 @@ class WebGameServerTest {
             }
         }
         withTimeout(5_000) { connected.await() }
-        server.reload()
+        val newer = testDirectory().also { File(it, "index.html").writeText("newer") }
+        server.reload(newer)
         assertEquals("data: reload", withTimeout(5_000) { events.await() })
+        assertContains(client.get(server.address.toString()).bodyAsText(), "newer")
     }
 
     @Test

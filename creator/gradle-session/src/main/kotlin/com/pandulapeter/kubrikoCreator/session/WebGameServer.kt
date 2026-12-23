@@ -41,15 +41,20 @@ import java.net.URI
 import java.net.URLEncoder
 
 /**
- * Serves a game's web distribution from [directory] on this computer only, as a browser needs it (Wasm as
+ * Serves a game's web distribution on this computer only, as a browser needs it (Wasm as
  * `application/wasm`, nothing cached), and tells the pages it served to load again on [reload], through an event stream
  * their `index.html` is given a script to listen to.
  */
 public class WebGameServer private constructor(
-    private val directory: File,
+    directory: File,
 ) : AutoCloseable {
     private val reloads = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val root = directory.canonicalFile
+
+    /**
+     * The folder served now.
+     */
+    @Volatile
+    private var root = directory.canonicalFile
     private lateinit var server: EmbeddedServer<*, *>
 
     /**
@@ -71,9 +76,10 @@ public class WebGameServer private constructor(
     }
 
     /**
-     * Tells every page served that is still open to load again.
+     * Serves [directory] from now on, and tells every page served that is still open to load again.
      */
-    public fun reload() {
+    public fun reload(directory: File) {
+        root = directory.canonicalFile
         reloads.tryEmit(Unit)
     }
 
@@ -130,7 +136,8 @@ public class WebGameServer private constructor(
      * leading out of it).
      */
     private fun fileOf(segments: List<String>): File? {
-        val file = File(directory, segments.ifEmpty { listOf(PAGE) }.joinToString(File.separator)).canonicalFile
+        val root = root
+        val file = File(root, segments.ifEmpty { listOf(PAGE) }.joinToString(File.separator)).canonicalFile
         return file.takeIf { it.isFile && it.toPath().startsWith(root.toPath()) }
     }
 

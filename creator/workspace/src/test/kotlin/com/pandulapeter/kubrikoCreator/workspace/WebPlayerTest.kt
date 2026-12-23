@@ -21,6 +21,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -197,6 +198,37 @@ class WebPlayerTest {
         assertTrue(heldChange.isWaiting.value)
         assertEquals(0, statuses.count { it == WorkspaceStatus.WEB_GAME_RELOADED })
         playing.cancelAndJoin()
+    }
+
+    @Test
+    fun aPageLoadedAgainByHandIsTheOneThatMayRun() = blockingTest {
+        val index = File(distribution, "index.html").apply { parentFile.mkdirs() }.apply { writeText("allowed") }
+        var changes = UnapprovedChanges.FOUND
+        val heldChange = HeldGameChange(console, { changes }) { index.readText() == "allowed" }
+        val player = WebPlayer(
+            runTask = { _, _ ->
+                if (opened.isNotEmpty()) index.writeText("built")
+                true
+            },
+            moduleDirectory = { moduleDirectory },
+            openBrowser = { opened.add(it) },
+            console = console,
+            ioDispatcher = Dispatchers.IO,
+            settlingTimeInMilliseconds = 0,
+            heldChange = heldChange,
+        )
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        withTimeout(10_000) { isUp.await() }
+        player.onCodeChanged()
+        withTimeout(10_000) { heldChange.isWaiting.first { it } }
+        assertContains(page(opened.single()).body(), "allowed")
+        changes = UnapprovedChanges.NONE
+        heldChange.applyApproved()
+        withTimeout(10_000) { while (WorkspaceStatus.WEB_GAME_RELOADED !in statuses) delay(10) }
+        assertContains(page(opened.single()).body(), "built")
+        playing.cancelAndJoin()
+        assertFalse(File(moduleDirectory, WebPlayer.COPIES_PATH).exists())
     }
 
     @Test
