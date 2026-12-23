@@ -238,11 +238,15 @@ public class AssistantChat(
                 _transcript.update { it.withFailure(FailureReason.CONVERSATION_LOST) }
                 _state.value = ChatState.Failed(FailureReason.CONVERSATION_LOST)
             } catch (exception: AgentStartException) {
+                val hasWorked = _transcript.value.hasTurnWorked
                 _transcript.update { it.withFailure(exception.failureReason, exception.errorOutput.lastOrNull()) }
+                if (hasWorked) saveTurn(conversation)
             } catch (exception: Exception) {
+                val hasWorked = _transcript.value.hasTurnWorked
                 _transcript.update {
                     if (exception.isAuthRequired()) it.withFailure(FailureReason.AUTH_REQUIRED) else it.withFailure(FailureReason.PROMPT_FAILED, exception.message)
                 }
+                if (hasWorked) saveTurn(conversation)
             }
         }
         // Not a finally: a turn stopped before its body first runs completes without running one.
@@ -308,9 +312,11 @@ public class AssistantChat(
     }
 
     /**
-     * Hands the turn that ended, stopped or not, to [onTurnEnded], since a stopped one may have changed and noted things too.
+     * Hands the turn that ended, however it did, to [onTurnEnded], since a stopped or failed one may have changed and noted
+     * things too. A conversation the agent holds nothing of isn't kept, since it couldn't be continued.
      */
     private suspend fun saveTurn(conversation: AgentConversation) {
+        if (!conversation.isPrompted) return
         val title = _transcript.value.title ?: return
         val transcript = _transcript.value
         onTurnEnded(

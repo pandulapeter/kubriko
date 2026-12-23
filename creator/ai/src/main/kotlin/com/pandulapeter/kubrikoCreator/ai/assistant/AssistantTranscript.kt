@@ -123,6 +123,12 @@ public data class AssistantTranscript(
      */
     public val needsSignIn: Boolean get() = (items.lastOrNull() as? TranscriptItem.Failure)?.reason == FailureReason.AUTH_REQUIRED
 
+    /**
+     * Whether the agent said or did anything since the user's last message.
+     */
+    internal val hasTurnWorked: Boolean
+        get() = items.takeLastWhile { it !is TranscriptItem.UserMessage }.any { it is TranscriptItem.AgentMessage || it is TranscriptItem.ToolCall }
+
     private fun indexOfToolCall(id: ToolCallId) = items.indexOfLast { it is TranscriptItem.ToolCall && it.id == id }
 
     /**

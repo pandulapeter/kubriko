@@ -456,6 +456,17 @@ class AssistantChatTest {
     }
 
     @Test
+    fun aTurnThatEndsInAnErrorIsKeptOnceTheAgentWorked() = blockingTest {
+        val chat = readyChat()
+        chat.sendAndWait("fail")
+        assertEquals(TranscriptItem.Failure(FailureReason.PROMPT_FAILED, "Usage limit reached"), chat.transcript.value.items.last())
+        assertEquals(listOf<Triple<String, String?, String?>>(Triple("fail", "Working", "tools")), endedTurns)
+        isSignedIn.set(false)
+        chat.sendAndWait("hello")
+        assertEquals(1, endedTurns.size, "A prompt refused for want of a sign-in did nothing worth keeping.")
+    }
+
+    @Test
     fun aTurnTheAgentDoesntStopIsKeptWhenItsConversationIsClosed() = blockingTest(timeout = 30.seconds) {
         val launcher = FakeAgentLauncher({ FakeAgent(ignoresStop = true) })
         val agent = AcpAgent(AgentCommand("fake-agent"), launcher, AcpAgent.clientInfo("1.0.0"), scope, Dispatchers.IO)

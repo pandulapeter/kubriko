@@ -74,6 +74,7 @@ import kotlin.time.Duration
  * - `hello`: two message chunks, then the end of the turn;
  * - `edit`: asks for permission to edit, then says which option was chosen (or `cancelled`);
  * - `wait`: works until cancelled;
+ * - `fail`: a message, then an error;
  * - `crash`: the process ends with exit code 1;
  * - `later`: ends the turn, then sends a message outside any prompt;
  * - `tool`: a plan, a tool call of Kubriko Creator's that completes, and a message;
@@ -284,6 +285,10 @@ public class FakeAgent(
                 }
                 "model" -> emit(Event.SessionUpdateEvent(message(model)))
                 "wait" -> awaitCancellation()
+                "fail" -> {
+                    emit(Event.SessionUpdateEvent(message("Working")))
+                    throw JsonRpcException(JsonRpcErrorCode.INTERNAL_ERROR.code, "Usage limit reached")
+                }
                 "crash" -> {
                     channel.writeError("Fake agent crashed.")
                     channel.crash(1, exitDelay = crashExitDelay)
