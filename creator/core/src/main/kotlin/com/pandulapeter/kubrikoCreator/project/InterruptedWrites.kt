@@ -22,15 +22,17 @@ public object InterruptedWrites {
 
     /**
      * Gives the files and folders under [rootDirectory] caught halfway through a change of their name's case their name
-     * back, and deletes the unfinished temporary files of writes older than a minute, so that none being written now goes.
-     * Blocks.
+     * back, and deletes the unfinished temporary files of writes. Blocks.
+     *
+     * @param isAlone Whether no other Kubriko Creator can have the project open ([ProjectLock.isHeld]): files younger than a
+     *   minute stay otherwise, since one may be writing them now.
      */
-    public fun cleanUp(rootDirectory: File, nowInMilliseconds: Long = System.currentTimeMillis()) {
+    public fun cleanUp(rootDirectory: File, isAlone: Boolean, nowInMilliseconds: Long = System.currentTimeMillis()) {
         ProjectTree.walk(rootDirectory).filter { it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.toList().forEach { leftover ->
             val name = nameBeforeInterruptedRename(leftover.name)
             when {
                 name != null -> leftover.moveWithoutReplacing(File(leftover.parentFile, name))
-                leftover.isFile && nowInMilliseconds - leftover.lastModified() > MINIMUM_AGE_IN_MILLISECONDS -> leftover.delete()
+                leftover.isFile && (isAlone || nowInMilliseconds - leftover.lastModified() > MINIMUM_AGE_IN_MILLISECONDS) -> leftover.delete()
             }
         }
     }

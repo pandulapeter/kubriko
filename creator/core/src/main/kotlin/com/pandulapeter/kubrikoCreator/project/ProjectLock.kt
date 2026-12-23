@@ -24,6 +24,12 @@ import java.nio.file.StandardOpenOption
 public class ProjectLock private constructor(
     private val channel: FileChannel?,
 ) : AutoCloseable {
+
+    /**
+     * Whether the lock could be taken, so that no other Kubriko Creator has the project open, until [close].
+     */
+    public val isHeld: Boolean get() = channel != null
+
     override fun close() {
         try {
             channel?.close()

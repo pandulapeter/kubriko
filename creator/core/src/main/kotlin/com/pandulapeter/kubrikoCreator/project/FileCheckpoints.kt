@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
+import com.pandulapeter.kubrikoCreator.foundation.nameBeforeInterruptedRename
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import java.io.File
@@ -112,47 +113,92 @@ public class FileCheckpoints(
         }
         deleteReleased()
         val generation = ownWrites.generation
-        val hashes = HashMap<String, String>()
-        val unread = HashSet<String>()
+        var walk = Walk()
         try {
-            walkInto(hashes, unread)
+            walkInto(walk)
+            if (walk.isMoving) {
+                unheld += walk.hashes.values.filter { it !in holderCounts }
+                walk = Walk()
+                walkInto(walk)
+            }
             // A folder that went away during the walk ends it early rather than failing it.
             ProjectRoot.requirePresent(rootDirectory)
         } catch (exception: IOException) {
-            unheld += hashes.values.filter { it !in holderCounts }
+            unheld += walk.hashes.values.filter { it !in holderCounts }
             throw exception
         }
+        val hashes = walk.hashes
         known.keys.retainAll(hashes.keys)
         hashes.values.forEach { hash ->
             holderCounts[hash] = (holderCounts[hash] ?: 0) + 1
             unheld -= hash
         }
-        return FileCheckpoint(hashes, generation, unread = unread)
+        return FileCheckpoint(hashes, generation, unread = walk.unread)
     }
 
-    private fun walkInto(hashes: MutableMap<String, String>, unread: MutableSet<String>) {
+    /**
+     * What a walk of the project found.
+     */
+    private class Walk {
+        val hashes = HashMap<String, String>()
+        val unread = HashSet<String>()
+
+        /**
+         * Whether a file was gone when the walk reached it, or was halfway through a rename that changes the case of a name
+         * ([nameBeforeInterruptedRename]), so that another walk may find it under its name.
+         */
+        var isMoving = false
+    }
+
+    /**
+     * Files still halfway through a rename are kept under the name they had, as [InterruptedWrites] would give it back.
+     */
+    private fun walkInto(walk: Walk) {
+        val renaming = ArrayList<Pair<String, FileStamp>>()
         ProjectTree.walkWithStamps(
             root = rootDirectory,
             hiddenDirectory = LOCAL_DIRECTORY,
-            onUnread = { path, exception -> if (path.isEmpty()) throw exception else unread += path },
+            onUnread = { path, exception -> if (path.isEmpty()) throw exception else walk.unread += pathBeforeRename(path) },
+            onVanished = { path -> if (!isUnfinishedWrite(path)) walk.isMoving = true },
         ) { path, stamp ->
-            if (path.endsWith(ATOMIC_WRITE_SUFFIX)) return@walkWithStamps
-            val hash = known[path]?.takeIf { it.first == stamp }?.second
-            if (hash != null) {
-                hashes[path] = hash
-                return@walkWithStamps
+            when {
+                isUnfinishedWrite(path) -> Unit
+                ATOMIC_WRITE_SUFFIX in path && pathBeforeRename(path) != path -> renaming += path to stamp
+                else -> keepFile(path, File(rootDirectory, path), stamp, walk)
             }
-            val file = File(rootDirectory, path)
-            val content = try {
-                file.readBytes()
-            } catch (_: IOException) {
-                // Or it was deleted since the walk found it.
-                if (file.exists()) unread += path
-                return@walkWithStamps
-            }
-            hashes[path] = keep(content).also { known[path] = stamp to it }
+        }
+        if (renaming.isEmpty()) return
+        walk.isMoving = true
+        val found = (walk.hashes.keys + walk.unread).mapTo(HashSet()) { it.lowercase() }
+        renaming.forEach { (path, stamp) ->
+            pathBeforeRename(path).let { name -> if (name.lowercase() !in found) keepFile(name, File(rootDirectory, path), stamp, walk) }
         }
     }
+
+    /**
+     * Notes what [file], the one at [path], holds in [walk].
+     */
+    private fun keepFile(path: String, file: File, stamp: FileStamp, walk: Walk) {
+        val hash = known[path]?.takeIf { it.first == stamp }?.second
+        if (hash != null) {
+            walk.hashes[path] = hash
+            return
+        }
+        val content = try {
+            file.readBytes()
+        } catch (_: IOException) {
+            if (file.exists()) walk.unread += path else walk.isMoving = true
+            return
+        }
+        walk.hashes[path] = keep(content).also { known[path] = stamp to it }
+    }
+
+    private fun isUnfinishedWrite(path: String) = path.endsWith(ATOMIC_WRITE_SUFFIX) && nameBeforeInterruptedRename(path.substringAfterLast('/')) == null
+
+    /**
+     * [path] with the file or folder in it that is halfway through a rename called as before it.
+     */
+    private fun pathBeforeRename(path: String) = if (ATOMIC_WRITE_SUFFIX in path) path.split('/').joinToString("/") { nameBeforeInterruptedRename(it) ?: it } else path
 
     /**
      * Lets go of [checkpoint]'s contents, which the next [take] deletes unless another checkpoint holds them. Doesn't wait

@@ -82,7 +82,7 @@ public class GradleWorkspaceOpener(
         } catch (_: IOException) {
             throw ProjectInspectionException(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN)
         }
-        if (formatStatus !is ProjectFormatStatus.ReadOnly) withContext(Dispatchers.IO) { InterruptedWrites.cleanUp(directory) }
+        if (formatStatus !is ProjectFormatStatus.ReadOnly) withContext(Dispatchers.IO) { InterruptedWrites.cleanUp(directory, isAlone = lock.isHeld) }
         val blockTypeStore = withContext(Dispatchers.IO) { openBlockTypeStore(directory, ownWrites, formatStatus) }
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))

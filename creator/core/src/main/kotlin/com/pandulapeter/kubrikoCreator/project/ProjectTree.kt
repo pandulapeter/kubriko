@@ -15,6 +15,7 @@ import java.nio.file.FileSystemLoopException
 import java.nio.file.FileVisitOption
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
@@ -58,15 +59,24 @@ public object ProjectTree {
      *
      * @param onUnread Called with the path of each folder that can't be listed, and of what is in one that can be listed but
      *   not searched, which may be a file or a folder, and why. They are left out otherwise.
+     * @param onVanished Called with the path of each file or folder that was listed but gone once it was reached: deleted, or
+     *   renamed.
      */
-    internal fun walkWithStamps(root: File, hiddenDirectory: String? = null, onUnread: (path: String, exception: IOException) -> Unit = { _, _ -> }, onFile: (path: String, stamp: FileStamp) -> Unit) {
-        Files.walkFileTree(root.toPath(), setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, StampVisitor(root.toPath(), hiddenDirectory, onUnread, onFile))
+    internal fun walkWithStamps(
+        root: File,
+        hiddenDirectory: String? = null,
+        onUnread: (path: String, exception: IOException) -> Unit = { _, _ -> },
+        onVanished: (path: String) -> Unit = {},
+        onFile: (path: String, stamp: FileStamp) -> Unit,
+    ) {
+        Files.walkFileTree(root.toPath(), setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, StampVisitor(root.toPath(), hiddenDirectory, onUnread, onVanished, onFile))
     }
 
     private class StampVisitor(
         private val root: Path,
         private val hiddenDirectory: String?,
         private val onUnread: (path: String, exception: IOException) -> Unit,
+        private val onVanished: (path: String) -> Unit,
         private val onFile: (path: String, stamp: FileStamp) -> Unit,
     ) : SimpleFileVisitor<Path>() {
 
@@ -92,13 +102,18 @@ public object ProjectTree {
         }
 
         override fun visitFileFailed(file: Path, exception: IOException): FileVisitResult {
-            val isPassedOver = exception is FileSystemLoopException || exception is NoSuchFileException || (file != root && isSkipped(file))
-            if (!isPassedOver) onUnread(if (file == root) "" else prefix + file.fileName, exception)
+            if (exception is FileSystemLoopException || (file != root && isSkipped(file))) return FileVisitResult.CONTINUE
+            val path = if (file == root) "" else prefix + file.fileName
+            when {
+                exception !is NoSuchFileException -> onUnread(path, exception)
+                // A link to a missing file is there itself.
+                !Files.exists(file, LinkOption.NOFOLLOW_LINKS) -> onVanished(path)
+            }
             return FileVisitResult.CONTINUE
         }
 
         override fun postVisitDirectory(directory: Path, exception: IOException?): FileVisitResult {
-            if (exception != null && Files.isDirectory(directory)) onUnread(prefix.removeSuffix("/"), exception)
+            if (exception != null) prefix.removeSuffix("/").let { path -> if (Files.isDirectory(directory)) onUnread(path, exception) else onVanished(path) }
             if (directory != root) {
                 val name = directory.fileName.toString()
                 prefix = prefix.dropLast(name.length + 1)

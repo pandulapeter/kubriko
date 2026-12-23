@@ -102,6 +102,33 @@ class FileCheckpointsTest {
     }
 
     @Test
+    fun aFileOrFolderCaughtWhileItIsRenamedIsKeptUnderItsName() {
+        write("pages/.boss.md.1a2b3c4d.renaming.creator-write.tmp", "boss")
+        write(".enemies.1a2b3c4d.renaming.creator-write.tmp/Bat.json", "bat")
+        write("pages/.new.md.1a2b3c4d.creator-write.tmp", "half")
+        val before = checkpoints.take()
+        assertTrue(file("pages/.boss.md.1a2b3c4d.renaming.creator-write.tmp").renameTo(file("pages/Boss.md")))
+        assertTrue(file(".enemies.1a2b3c4d.renaming.creator-write.tmp").renameTo(file("Enemies")))
+        val after = checkpoints.take()
+        assertEquals(listOf("Enemies/Bat.json", "enemies/Bat.json", "pages/Boss.md", "pages/boss.md"), before.changesUntil(after))
+        assertEquals("boss", checkpoints.contentAt(before, "pages/boss.md")?.decodeToString())
+        assertEquals(emptyList(), checkpoints.restore(before, after))
+        assertEquals("boss", file("pages/boss.md").readText())
+        assertEquals("bat", file("enemies/Bat.json").readText())
+    }
+
+    @Test
+    fun aFileRenamedWhileTheProjectIsWalkedIsNotMissing() {
+        write("a.txt", "a")
+        write("z/ball.json", "ball")
+        val renaming = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints")) { file, content, isDurable ->
+            if (content.decodeToString() == "a") assertTrue(file("z/ball.json").delete() && file("z/later.json").apply { writeText("ball") }.isFile)
+            file.writeBytesAtomically(content, isDurable = isDurable)
+        }
+        assertTrue("z/later.json" in renaming.take())
+    }
+
+    @Test
     fun aFolderNeverReadIsntCountedAsLeftAlone() {
         write("unlisted/a.txt", "a")
         write("b.txt", "before")
