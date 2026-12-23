@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.waitProblem
  * [actions], or, if only another of the type's Events ([addableEventTypes] are the ones it can have) or a With Actors section
  * takes it, there.
  *
+ * @param eventKey What tells the Event shown from the others, so that an empty one points out how it gets its Blocks.
  * @param onBlockAdded Told the Event a Block went into and where in it.
  * @param onEventAdded Called when an Event was added for a Block, after the others and with the Block in it.
  */
@@ -36,6 +37,7 @@ internal fun EditorPalette(
     modifier: Modifier,
     events: List<EventDefinition>,
     eventIndex: Int?,
+    eventKey: Any?,
     addableEventTypes: List<EventType>,
     scope: BlockScope,
     dragState: BlockDragState,
@@ -67,6 +69,7 @@ internal fun EditorPalette(
         takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
         hasOther = hasOther,
         canWait = canWait,
+        hintFlashKey = eventKey.takeIf { event?.blocks?.isEmpty() == true },
         elsewhere = {
             remember(scope, event, addableEventTypes) {
                 event?.let { blocksElsewhere(it.type, scope.kind, addableEventTypes, waitedFor, it.result, hasOther, canWait, areThereActorTypes = scope.actorTypeNames.isNotEmpty()) } ?: BlocksElsewhere()

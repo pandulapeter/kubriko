@@ -50,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.accentEdge
+import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
@@ -85,6 +86,7 @@ import org.jetbrains.compose.resources.stringResource
  * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
  * [canWait] for them. A tab shows one category at a time, the one last chosen in [state], and the search finds Blocks in all
  * of them, and, after those, what the type has only [elsewhere], each saying where it works, which [onElsewhereSelected] adds there.
+ * How a Block gets into the Event lights up once for each new [hintFlashKey].
  */
 @Composable
 internal fun BlockPalette(
@@ -101,6 +103,7 @@ internal fun BlockPalette(
     state: PaletteState = remember { PaletteState() },
     elsewhere: @Composable () -> BlocksElsewhere = { BlocksElsewhere() },
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
+    hintFlashKey: Any? = null,
 ) = Column(
     modifier = modifier,
 ) {
@@ -157,7 +160,7 @@ internal fun BlockPalette(
         )
     }
     Text(
-        modifier = Modifier.padding(12.dp),
+        modifier = Modifier.fillMaxWidth().flashBackground(hintFlashKey).padding(12.dp),
         text = stringResource(Res.string.block_palette_drag_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

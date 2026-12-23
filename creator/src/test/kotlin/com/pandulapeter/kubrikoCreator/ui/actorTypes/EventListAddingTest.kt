@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -54,5 +55,21 @@ class EventListAddingTest {
         saveSnapshot("event-list-adding")
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         assertEquals(listOf(EventType.KEY_PRESSED), added)
+    }
+
+    @Test
+    fun aTypeWithoutEventsOffersToAddOneUnderWhatItSays() = uiTest(width = 1280, height = 720) {
+        val edited = EditedType(ball)
+        showing(ThemeChoice.LIGHT) { edited.Editor() }
+        saveSnapshot("event-list-empty")
+        onNodeWithText("Add Event").performClick()
+        onNodeWithText("When added to the Scene").performClick()
+        mainClock.autoAdvance = false
+        mainClock.advanceTimeBy(300)
+        saveSnapshot("event-blocks-empty")
+        mainClock.autoAdvance = true
+        waitForIdle()
+        assertEquals(listOf(EventType.ADDED_TO_SCENE), edited.current.events.map { it.type })
+        onNodeWithText("Add Event").assertDoesNotExist()
     }
 }

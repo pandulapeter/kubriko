@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,16 +92,7 @@ internal fun EventList(
         title = stringResource(labels.title),
         accent = Accent.EVENT,
     ) {
-        addableEvents.singleOrNull()?.let { only ->
-            IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = { onAdded(only) })
-        } ?: SearchableChoiceButton(
-            label = stringResource(labels.addLabel),
-            options = addableEvents,
-            optionText = { it.title },
-            optionIcon = { it.type.icon },
-            onSelected = onAdded,
-            face = { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) },
-        )
+        AddEventChoice(addableEvents, labels, onAdded) { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) }
     }
     if (events.isEmpty()) {
         Text(
@@ -109,6 +101,9 @@ internal fun EventList(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
+            AddEventChoice(addableEvents, labels, onAdded) { onClick -> OutlinedButton(onClick = onClick) { Text(stringResource(labels.addLabel)) } }
+        }
     }
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
@@ -168,6 +163,24 @@ internal fun EventList(
         }
     }
 }
+
+/**
+ * What adds one of [addableEvents], shown as [face]: a list to choose from, or the only one there is at once.
+ */
+@Composable
+private fun AddEventChoice(
+    addableEvents: List<AddableEvent>,
+    labels: EventListLabels,
+    onAdded: (AddableEvent) -> Unit,
+    face: @Composable (onClick: () -> Unit) -> Unit,
+) = addableEvents.singleOrNull()?.let { only -> face { onAdded(only) } } ?: SearchableChoiceButton(
+    label = stringResource(labels.addLabel),
+    options = addableEvents,
+    optionText = { it.title },
+    optionIcon = { it.type.icon },
+    onSelected = onAdded,
+    face = face,
+)
 
 /**
  * The Event being dragged, following the pointer.
