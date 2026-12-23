@@ -160,6 +160,42 @@ class SolidActorsTest {
     }
 
     @Test
+    fun aFastSolidActorClippingTheEndOfAnotherStopsRatherThanBeingThrownPastIt() = playableGameTest {
+        place(Boulder.metadata, x = 100f)
+        val pilgrim = place(Pilgrim.metadata, y = 25f).pushed(1_250f)
+        advanceFrames(20)
+        assertEquals(100f - SIZE, pilgrim.x, TOLERANCE)
+        assertEquals(25f, pilgrim.y, TOLERANCE)
+        assertNoFrameAllocates()
+    }
+
+    @Test
+    fun aSolidActorPressedIntoAnotherOnEveryFrameByOtherThanItsVelocityCollidesOnceAFrame() = playableGameTest {
+        val boulder = place(Boulder.metadata, x = 100f)
+        val pilgrim = place(Pilgrim.metadata)
+        repeat(10) {
+            pilgrim.order = 5f
+            advanceFrames()
+            assertEquals(it + 1f, pilgrim.boulders)
+            assertEquals(it + 1f, boulder.pilgrims)
+        }
+        assertNoFrameAllocates()
+    }
+
+    @Test
+    fun solidActorsOfAnotherGameAreInNoOnesWay() = playableGameTest {
+        place(Boulder.metadata, x = 100f)
+        playableGameTest {
+            val pilgrim = place(Pilgrim.metadata).pushed(500f)
+            advanceFrames(20)
+            assertEquals(20 * 500f * FRAME_SECONDS, pilgrim.x, TOLERANCE)
+        }
+        val pilgrim = place(Pilgrim.metadata).pushed(500f)
+        advanceFrames(20)
+        assertEquals(100f - SIZE, pilgrim.x, TOLERANCE)
+    }
+
+    @Test
     fun aSolidActorBouncesOffAnother() = playableGameTest {
         place(Boulder.metadata, x = 100f)
         listOf(place(Beast.metadata), place(Bear.metadata, y = 5f, x = 200f)).forEachIndexed { index, beast ->

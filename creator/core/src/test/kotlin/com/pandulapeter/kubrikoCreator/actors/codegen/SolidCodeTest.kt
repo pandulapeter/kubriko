@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import kotlin.test.Test
@@ -33,9 +34,9 @@ class SolidCodeTest {
         return ActorTypeCodeGenerator.generateActorType(definition, "com.example.game", types.map { it.name }, actorTypes = types)
     }
 
-    private fun canMove(definition: ActorTypeDefinition, vararg others: ActorTypeDefinition, managers: List<ManagerTypeDefinition> = emptyList()): Boolean {
+    private fun canMove(definition: ActorTypeDefinition, vararg others: ActorTypeDefinition, managers: List<ManagerTypeDefinition> = emptyList(), kotlinParents: List<KotlinParent> = emptyList()): Boolean {
         val types = listOf(definition) + others
-        return SolidCode.canMove(definition.name, GeneratedFamilies(types, managers, emptySet(), ActorTypeFamily(types)))
+        return SolidCode.canMove(definition.name, GeneratedFamilies(types, managers, emptySet(), ActorTypeFamily(types), kotlinParents = kotlinParents))
     }
 
     @Test
@@ -73,6 +74,16 @@ class SolidCodeTest {
 
     @Test
     fun whatIsNotSolidHasNothingOfIt() = assertFalse("olid" in generate(wall.copy(isSolid = false)))
+
+    @Test
+    fun aHandWrittenParentCanMoveItsActorsAsItUpdatesOrHearsInput() {
+        val gate = wall.copy(parent = "game.Walker")
+        fun canMove(parent: KotlinParent) = canMove(gate, kotlinParents = listOf(parent))
+        val walker = KotlinParent("game.Walker", "Walker.kt")
+        assertFalse(canMove(walker))
+        assertEquals(true, canMove(walker.copy(overrides = setOf("update"))))
+        assertEquals(true, canMove(walker.copy(overrides = setOf("handleActiveKeys"), inputTraits = setOf("KeyboardInputAware"))))
+    }
 
     @Test
     fun anActorCanMoveByItsOwnBlocksThoseItInheritsAndThoseOfOthers() {

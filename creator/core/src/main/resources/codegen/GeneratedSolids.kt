@@ -14,7 +14,9 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.collision.Collidable
 import com.pandulapeter.kubriko.collision.extensions.collisionResultWith
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -27,7 +29,9 @@ import kotlin.math.sqrt
  * stops at the others and slides along them. Two that overlap anyway, since they were placed that way, jumped, or grew,
  * are pushed apart over the next frames, only those that can move. Moving allocates nothing.
  */
-class GeneratedSolids private constructor(private val lists: GeneratedActorLists) {
+@OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
+class GeneratedSolids private constructor(private val kubriko: Kubriko) {
+    private val lists = GeneratedActorLists.of(kubriko)
 
     /**
      * An Actor that may be solid.
@@ -70,7 +74,7 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
         internal var gridRound = NEVER
 
         /**
-         * The Actors that stopped the last step, whose collision Events are still to run.
+         * The Actors that stopped the last step, or that it was pushed out of, whose collision Events are still to run.
          */
         internal val hits = ArrayList<Solid>(2)
 
@@ -92,7 +96,7 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
          * To be called as its Actor is added to [kubriko].
          */
         fun enter(kubriko: Kubriko) {
-            solids = GeneratedActorLists.of(kubriko).kept("GeneratedSolids", ::GeneratedSolids)
+            solids = of(kubriko)
             steppedRound = NEVER
             gridRound = NEVER
             hits.clear()
@@ -109,14 +113,15 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
         }
 
         /**
-         * Runs the collision Events of [actor] and of those that stopped its last step, once its update is over and its
+         * Runs the collision Events of [actor] and of the [hits] of its last step that it only touches, once its update is over and its
          * collision mask is where it is.
          */
         fun finish(actor: Solid) {
             solids.note(actor)
             for (index in hits.indices) {
                 val other = hits[index]
-                if (received.holds(other)) continue
+                // The collision plugin runs those of two that still overlap.
+                if (received.holds(other) || !onlyTouches(actor, other)) continue
                 actor._collideWith(other)
                 other._collideWith(actor)
                 if (other._canMove && !other._solid.received.holds(actor)) other._solid.received.add(actor)
@@ -245,7 +250,7 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
      * what each part reaches into, which slides it along that.
      */
     private fun stepAmongObstacles(actor: Solid, mask: CollisionMask, movement: SceneOffset, side: Float, seconds: Float): SceneOffset {
-        val wanted = withSeparation(mask, movement, side, seconds)
+        val wanted = withSeparation(actor, mask, movement, side, seconds)
         val length = lengthOf(wanted)
         if (length == 0f || obstacles.isEmpty()) return wanted
         val start = mask.position
@@ -254,10 +259,8 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
         var isStopped = false
         for (index in 0 until partCount.toInt()) {
             val before = mask.position
-            mask.position = before + part
-            val firstContact = deepestAmongObstacles(mask, SETTLED_DEPTH) ?: continue
+            if (!slide(actor, mask, part)) continue
             isStopped = true
-            settle(actor, mask, part, firstContact)
             if (deepestAmongObstacles(mask, TOUCHING_DEPTH) != null) mask.position = before
             if (lengthOf(mask.position - before) < length / partCount * STUCK_SHARE) break
         }
@@ -265,18 +268,56 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
     }
 
     /**
-     * Pushes [mask] out of the obstacles, the one it is deepest in first, noting those that [part] moved it against.
+     * Moves [mask] by [part], along the obstacles from where it first meets each, and returns whether it met any.
      */
-    private fun settle(actor: Solid, mask: CollisionMask, part: SceneOffset, firstContact: com.pandulapeter.kubriko.collision.CollisionResult) {
-        var contact: com.pandulapeter.kubriko.collision.CollisionResult? = firstContact
-        var pushCount = 0
-        while (contact != null && pushCount < MAXIMUM_PUSH_COUNT) {
-            val normal = contact.contactNormal
-            if (along(part, normal) > lengthOf(part) * GRAZING_SHARE) noteHit(actor, deepestObstacle)
-            mask.position -= normal * contact.penetration
-            pushCount++
-            contact = deepestAmongObstacles(mask, SETTLED_DEPTH)
+    private fun slide(actor: Solid, mask: CollisionMask, part: SceneOffset): Boolean {
+        var left = part
+        for (count in 0 until MAXIMUM_SLIDE_COUNT) {
+            val start = mask.position
+            mask.position = start + left
+            if (deepestAmongObstacles(mask, SETTLED_DEPTH) == null) return count > 0
+            val share = returnToFirstContact(mask, start, left)
+            left = settle(actor, mask, left) * (1f - share)
+            if (lengthOf(left) <= SETTLED_DEPTH) break
         }
+        return true
+    }
+
+    /**
+     * Puts [mask], which reaches into an obstacle at the end of [movement] from [start], where it only just does, so that it is
+     * pushed out the way it came rather than out of the side it is nearest to, and returns the share of [movement] that is.
+     */
+    private fun returnToFirstContact(mask: CollisionMask, start: SceneOffset, movement: SceneOffset): Float {
+        var free = 0f
+        var reached = 1f
+        for (count in 0 until MAXIMUM_HALVING_COUNT) {
+            if (deepestAmongObstacles(mask, FIRST_CONTACT_DEPTH) == null) break
+            val middle = (free + reached) / 2
+            mask.position = start + movement * middle
+            if (deepestAmongObstacles(mask, SETTLED_DEPTH) == null) {
+                free = middle
+                mask.position = start + movement * reached
+            } else {
+                reached = middle
+            }
+        }
+        return reached
+    }
+
+    /**
+     * Pushes [mask] out of the obstacles, the one it is deepest in first, noting those that [movement] took it against, and
+     * returns what of [movement] doesn't go into any of them.
+     */
+    private fun settle(actor: Solid, mask: CollisionMask, movement: SceneOffset): SceneOffset {
+        var left = movement
+        for (count in 0 until MAXIMUM_PUSH_COUNT) {
+            val contact = deepestAmongObstacles(mask, SETTLED_DEPTH) ?: break
+            val normal = contact.contactNormal
+            if (along(movement, normal) > lengthOf(movement) * GRAZING_SHARE) noteHit(actor, deepestObstacle)
+            mask.position -= normal * contact.penetration
+            left -= normal * max(0f, along(left, normal))
+        }
+        return left
     }
 
     private fun noteHit(actor: Solid, index: Int) {
@@ -290,15 +331,16 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
 
     /**
      * [movement] without what of it goes deeper into those [mask] overlaps already, and with a push out of them, which
-     * then don't stop it.
+     * then don't stop it, but are hits, for when it leaves the two only touching.
      */
-    private fun withSeparation(mask: CollisionMask, movement: SceneOffset, side: Float, seconds: Float): SceneOffset {
+    private fun withSeparation(actor: Solid, mask: CollisionMask, movement: SceneOffset, side: Float, seconds: Float): SceneOffset {
         var kept = movement
         var push = SceneOffset.Zero
         for (index in obstacles.size - 1 downTo 0) {
             val contact = contactOf(mask, obstacles[index].collisionMask) ?: continue
             val depth = contact.penetration.raw
             if (depth <= TOUCHING_DEPTH) continue
+            noteHit(actor, index)
             obstacles.removeAt(index)
             val normal = contact.contactNormal
             kept -= normal * max(0f, along(kept, normal))
@@ -347,6 +389,30 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
         mask.collisionResultWith(other, shouldSkipAxisAlignedBoundingBoxCheck = false, reusableResult = reusableContact)?.also { reusableContact = it }
 
     private companion object {
+        private val instances = kotlin.concurrent.atomics.AtomicReference(emptyArray<GeneratedSolids>())
+
+        /**
+         * The instance of [kubriko], made by its first solid Actor and let go at the first lookup after it was disposed,
+         * since a Kubriko instance tells no one.
+         */
+        fun of(kubriko: Kubriko): GeneratedSolids {
+            while (true) {
+                val current = instances.load()
+                val live = current.filterNot(::isDisposed)
+                val found = live.firstOrNull { it.kubriko === kubriko }
+                if (found != null && live.size == current.size) return found
+                val next = if (found != null) live else live + GeneratedSolids(kubriko)
+                if (instances.compareAndSet(current, next.toTypedArray())) return found ?: next.last()
+            }
+        }
+
+        private fun isDisposed(solids: GeneratedSolids) = try {
+            solids.kubriko.get<ActorManager>()
+            false
+        } catch (_: IllegalStateException) {
+            true
+        }
+
         const val NEVER = -1
 
         /**
@@ -358,7 +424,14 @@ class GeneratedSolids private constructor(private val lists: GeneratedActorLists
 
         const val SHORTEST_PART = 0.5f
         const val MAXIMUM_PART_COUNT = 1_000f
+        const val MAXIMUM_SLIDE_COUNT = 4
         const val MAXIMUM_PUSH_COUNT = 4
+
+        /**
+         * How deep an Actor may be in another where it is taken to first meet it.
+         */
+        const val FIRST_CONTACT_DEPTH = 0.5f
+        const val MAXIMUM_HALVING_COUNT = 16
 
         /**
          * The share of a part's length that has to be left of it for the parts after it to be worth taking.

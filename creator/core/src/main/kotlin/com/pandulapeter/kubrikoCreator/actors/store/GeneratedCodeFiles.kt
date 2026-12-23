@@ -96,7 +96,7 @@ internal class GeneratedCodeFiles(
     /**
      * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
      * [isOverwriting]). A file that already holds [text] is left alone, without even reading it when this store wrote
-     * or read that text last.
+     * or read that text last. A file isn't deleted while code changed by hand names it, which would no longer compile.
      */
     fun writeUnlessChangedByHand(name: String, text: String?, isOverwriting: Boolean = false) {
         val file = fileOf(name)
@@ -110,6 +110,7 @@ internal class GeneratedCodeFiles(
         }
         _changedByHand.remove(name)
         if (text == null) {
+            if (current != null && isNamedInCodeChangedByHand(name)) return
             if (file.delete()) record(file)
             generatedTexts.remove(name)
         } else {
@@ -119,5 +120,9 @@ internal class GeneratedCodeFiles(
             }
             generatedTexts[name] = KnownFile(text, file.length(), file.lastModified())
         }
+    }
+
+    private fun isNamedInCodeChangedByHand(name: String) = directory.listFiles().orEmpty().any { file ->
+        file.isFile && file.extension == "kt" && file.nameWithoutExtension != name && file.readText().let { name in it && !GeneratedFile.isUnchanged(it) }
     }
 }

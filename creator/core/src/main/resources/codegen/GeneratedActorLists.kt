@@ -25,7 +25,6 @@ import com.pandulapeter.kubriko.manager.Manager
 class GeneratedActorLists : Manager() {
     private lateinit var actorManager: ActorManager
     private var lists = emptyArray<ActorList>()
-    private var kept = emptyMap<String, Any>()
 
     /**
      * The instance this one stands in for, which has none of its own, or null for one a game registers.
@@ -88,14 +87,6 @@ class GeneratedActorLists : Manager() {
         return found
     }
 
-    /**
-     * What [create] makes the first time it is asked for by [key], which everything of this Kubriko instance then shares.
-     */
-    @Suppress("UNCHECKED_CAST")
-    fun <T : Any> kept(key: String, create: (GeneratedActorLists) -> T): T = withLock {
-        (kept[key] ?: create(this).also { kept = kept + (key to it) }) as T
-    }
-
     private fun holdsExactly(previous: List<Actor>, actors: List<Actor>, filter: Filter): Boolean {
         var count = 0
         for (index in actors.indices) {
@@ -143,11 +134,8 @@ class GeneratedActorLists : Manager() {
         }
     }
 
-    override fun onDispose() = letGo()
-
-    private fun letGo() = withLock {
+    override fun onDispose() = withLock {
         lists = emptyArray()
-        kept = emptyMap()
     }
 
     private class ActorList(val key: String) {
@@ -193,7 +181,7 @@ class GeneratedActorLists : Manager() {
             standIn.owner?.get<ActorManager>()
             false
         } catch (_: IllegalStateException) {
-            standIn.letGo()
+            standIn.withLock { standIn.lists = emptyArray() }
             true
         }
     }

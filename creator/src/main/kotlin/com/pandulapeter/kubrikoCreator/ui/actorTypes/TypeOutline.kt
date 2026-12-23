@@ -27,6 +27,7 @@ internal data class TypeOutline(
     val name: String,
     val parent: String?,
     val isOnlyParent: Boolean,
+    val isSolid: Boolean?,
     val properties: List<PropertyDefinition>,
     val timerNames: List<String>,
     val customBlocks: List<EventDefinition>,
@@ -36,7 +37,7 @@ internal data class TypeOutline(
      * stale while it is kept.
      */
     fun toDefinition(): BlockTypeDefinition = when (kind) {
-        BlockTypeKind.ACTOR -> ActorTypeDefinition(name = name, parent = parent, isOnlyParent = isOnlyParent, properties = properties, events = customBlocks)
+        BlockTypeKind.ACTOR -> ActorTypeDefinition(name = name, parent = parent, isOnlyParent = isOnlyParent, isSolid = isSolid, properties = properties, events = customBlocks)
         BlockTypeKind.MANAGER -> ManagerTypeDefinition(name = name, parent = parent, properties = properties, events = customBlocks)
     }
 
@@ -46,6 +47,7 @@ internal data class TypeOutline(
             name = definition.name,
             parent = definition.parent,
             isOnlyParent = (definition as? ActorTypeDefinition)?.isOnlyParent == true,
+            isSolid = (definition as? ActorTypeDefinition)?.isSolid,
             properties = definition.properties,
             timerNames = definition.timerNames,
             customBlocks = definition.customBlocks.map { it.copy(blocks = emptyList()) },

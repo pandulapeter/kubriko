@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.generated
 
-import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
@@ -112,16 +111,6 @@ class GeneratedActorListsTest {
         game.actorManager.add(wall, Dog())
         game.actorManager.awaitProcessed()
         assertEquals(listOf(wall), GeneratedActorLists.of(game.kubriko).of<Wall>("Wall"))
-    }
-
-    @Test
-    fun whatIsKeptByAKeyIsMadeOnceForEachInstance() = newManualKubriko().use { first ->
-        newManualKubriko(GeneratedActorLists()).use { second ->
-            fun keptIn(kubriko: Kubriko) = GeneratedActorLists.of(kubriko).kept("list") { mutableListOf<Int>() }
-            assertSame(keptIn(first.kubriko), keptIn(first.kubriko))
-            assertSame(keptIn(second.kubriko), keptIn(second.kubriko))
-            assertNotSame(keptIn(first.kubriko), keptIn(second.kubriko))
-        }
     }
 
     @Test

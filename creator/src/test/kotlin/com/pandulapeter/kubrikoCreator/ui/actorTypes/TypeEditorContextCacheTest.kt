@@ -20,8 +20,10 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class TypeEditorContextCacheTest {
     private val enemy = ActorTypeDefinition(
@@ -75,6 +77,14 @@ class TypeEditorContextCacheTest {
         val withTimer = bat.withEvents(listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.StartTimer(timer = "spawn")))))
         val afterTimer = cache.contextOf(withTimer, listOf(withProperty, withTimer, game), sceneNames, audioFiles)
         assertEquals(listOf("spawn"), afterTimer.scope.timerNames)
+    }
+
+    @Test
+    fun beingSolidReachesTheFamilyOfTheScope() {
+        fun solidOf(types: List<BlockTypeDefinition>) = checkNotNull(cache.contextOf(bat, types, sceneNames, audioFiles).scope.family).isSolid("Bat")
+        assertFalse(solidOf(types))
+        assertTrue(solidOf(listOf(enemy.copy(isSolid = true), bat, game)))
+        assertFalse(solidOf(types))
     }
 
     @Test

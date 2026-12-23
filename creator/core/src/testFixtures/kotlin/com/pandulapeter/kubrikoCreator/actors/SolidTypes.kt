@@ -17,7 +17,8 @@ object SolidTypes {
 
     /**
      * Moves by `pushX` and `pushY` from order 1 on, jumps to [JUMP_X] at order 2, and walks to [WALK_X] from order 3 on, counting its
-     * `arrivals`; at order 4 it grows to [GROWN_SIZE]. Counts the frames it hits each kind of Actor.
+     * `arrivals`; at order 4 it grows to [GROWN_SIZE], and at order 5 it
+     * jumps to [PRESSED_X]. Counts the frames it hits each kind of Actor.
      */
     val pilgrim = ActorTypeDefinition(
         name = "Pilgrim",
@@ -32,7 +33,8 @@ object SolidTypes {
                 blocks = order(1, push) +
                     order(2, BlockDefinition.JumpTo(NumberValue.Fixed(JUMP_X))) +
                     order(3, RoutineBlock.StartRoutine("walk")) +
-                    order(4, BlockDefinition.SetSize(NumberValue.Fixed(GROWN_SIZE), NumberValue.Fixed(GROWN_SIZE))),
+                    order(4, BlockDefinition.SetSize(NumberValue.Fixed(GROWN_SIZE), NumberValue.Fixed(GROWN_SIZE))) +
+                    order(5, BlockDefinition.JumpTo(NumberValue.Fixed(PRESSED_X))),
             ),
             EventDefinition(
                 EventType.ROUTINE,
@@ -103,4 +105,5 @@ object SolidTypes {
     const val GROWN_SIZE = 80f
     const val JUMP_X = 300f
     const val WALK_X = 200f
+    const val PRESSED_X = 61f
 }

@@ -65,13 +65,13 @@ internal object SolidCode {
     }
 
     /**
-     * Whether anything moves the Actors of [name]: their own Blocks or those they inherit, their hand-written parent, or the
-     * Blocks of others. A wall that nothing moves isn't pushed out of what overlaps it.
+     * Whether anything moves the Actors of [name]: their own Blocks or those they inherit, their hand-written parent as it
+     * updates or hears input, or the Blocks of others. A wall that nothing moves isn't pushed out of what overlaps it.
      */
     fun canMove(name: String, project: GeneratedFamilies): Boolean {
         val family = project.family
         return project.actedOn.actsOn(name).any { it == ActedOnTypes.Act.MOVE || it == ActedOnTypes.Act.JUMP } ||
-            project.kotlinParentOf(family.rootOf(name))?.overrides?.contains("update") == true ||
+            project.kotlinParentOf(family.rootOf(name))?.let { "update" in it.overrides || it.inputTraits.isNotEmpty() } == true ||
             (listOf(name) + family.ancestorsOf(name)).any { type -> family.definitionOf(type)?.events.orEmpty().any { movesItsActor(it, project) } }
     }
 

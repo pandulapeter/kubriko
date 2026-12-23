@@ -519,6 +519,21 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aGeneratedFileThatCodeChangedByHandStillUsesIsKept() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val solids = File(generated, "GeneratedSolids.kt")
+        store.saveAndRegenerate(ball.copy(isSolid = true))
+        val file = File(generated, "Ball.kt").apply { appendText("// mine\n") }
+        store.saveAndRegenerate(ball)
+        assertContains(file.readText(), "GeneratedSolids")
+        assertTrue(solids.isFile)
+        file.delete()
+        store.regenerateAll()
+        assertFalse(solids.exists())
+    }
+
+    @Test
     fun theSpritesManagerIsWrittenWhileAnActorTypeHasASpriteAndRemovedAfterwards() {
         optIn()
         val store = BlockTypeStore.open(root)!!
