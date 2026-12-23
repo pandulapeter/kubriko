@@ -160,7 +160,7 @@ class WalkToUiTest {
         showing { ConditionParameters(condition, scope) { condition = it } }
         saveSnapshot("lost-actor-condition")
         onNodeWithText("was gone").performClick()
-        onNodeWithText("was still there").performClick()
+        onNodeWithText("wasn't gone").performClick()
         waitForIdle()
         assertEquals(ConditionDefinition.LostActor(isLost = false), condition)
     }

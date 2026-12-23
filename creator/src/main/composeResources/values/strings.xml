@@ -2224,7 +2224,7 @@
     <string name="condition_in_state">The state</string>
     <string name="condition_lost_actor">The Actor the last moving Block went after</string>
     <string name="condition_was_gone">was gone</string>
-    <string name="condition_was_not_gone">was still there</string>
+    <string name="condition_was_not_gone">wasn't gone</string>
     <string name="condition_state_of_other">%1$s (%2$s)</string>
     <string name="delete_confirmation_title_routine">Delete the routine %1$s?</string>
     <string name="delete_confirmation_title_state">Delete the state %1$s?</string>
@@ -2312,8 +2312,8 @@
     <string name="condition_phrase_chance">a chance of %1$s percent comes up</string>
     <string name="condition_phrase_paused">the game is paused</string>
     <string name="condition_phrase_not_paused">the game isn't paused</string>
-    <string name="condition_phrase_lost">the Actor the last moving Block went after was gone</string>
-    <string name="condition_phrase_not_lost">the Actor the last moving Block went after was still there</string>
+    <string name="condition_phrase_lost">the last moving Block lost its Actor</string>
+    <string name="condition_phrase_not_lost">the last moving Block didn't lose its Actor</string>
     <string name="condition_phrase_in_state">it is in the state %1$s</string>
     <string name="condition_phrase_not_in_state">it isn't in the state %1$s</string>
     <string name="condition_phrase_other_in_state">the other Actor is of %1$s, in the state %2$s</string>

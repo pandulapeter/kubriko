@@ -227,7 +227,7 @@ public sealed interface ConditionDefinition {
     @SerialName("lostActor")
     @Description("Checks whether the last moving Block whose place was an Actor (walkTo, follow, keepAway, wander, or turnTowards with the other Actor or the nearest Actor of a type) went on because that Actor was removed, or wasn't there, rather than because the Block got there. False until such a Block ends. Only Actor types have it.")
     public data class LostActor(
-        @Description("True to check that the Actor was gone, false that the Block got there.")
+        @Description("True to check that the Actor was gone, false that it wasn't, which says nothing of whether the Block got there.")
         @SerialName("isLost") val isLost: Boolean = true,
     ) : ConditionDefinition
 
