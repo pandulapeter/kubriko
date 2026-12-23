@@ -38,18 +38,15 @@ internal class CreatorSettingsStore(
 
     fun load(): CreatorSettings = store.read().valueOrNull()?.normalized() ?: CreatorSettings()
 
-    fun save(settings: CreatorSettings) {
-        store.write(settings)
-    }
+    fun save(settings: CreatorSettings) = store.write(settings)
 
     /**
      * Applies [changes], in order, to what the file holds when it is written, so that what another Kubriko Creator saved
      * to the other settings is kept. A missing or broken file gets [fallback], this process's settings, rather than the
      * defaults with only these changes.
      */
-    fun save(changes: List<(CreatorSettings) -> CreatorSettings>, fallback: CreatorSettings) {
+    fun save(changes: List<(CreatorSettings) -> CreatorSettings>, fallback: CreatorSettings): Boolean =
         store.update { current -> current?.normalized()?.let { changes.fold(it) { settings, change -> change(settings) } } ?: fallback }
-    }
 
     private fun CreatorSettings.normalized() = copy(
         interfaceScale = closestInterfaceScale(interfaceScale),

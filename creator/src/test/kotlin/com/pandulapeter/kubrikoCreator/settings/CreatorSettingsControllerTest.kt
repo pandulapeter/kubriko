@@ -87,6 +87,21 @@ class CreatorSettingsControllerTest {
     }
 
     @Test
+    fun aChangeThatCouldNotBeSavedIsSavedWithTheNextOne() = runTest {
+        val parent = File(directory, "settings")
+        val controller = CreatorSettingsController(CreatorSettingsStore(File(parent, "settings.json")), backgroundScope, StandardTestDispatcher(testScheduler))
+        parent.writeText("In the way of the folder.")
+        controller.setAiEnabled(false)
+        controller.setTheme(ThemeChoice.LIGHT)
+        runCurrent()
+        parent.delete()
+        CreatorSettingsStore(File(parent, "settings.json")).save(CreatorSettings(isFollowingAi = false))
+        controller.setTheme(ThemeChoice.DARK)
+        runCurrent()
+        assertEquals(CreatorSettings(isAiEnabled = false, isFollowingAi = false, theme = ThemeChoice.DARK), CreatorSettingsStore(File(parent, "settings.json")).load())
+    }
+
+    @Test
     fun aScaleOrDelayNotOfferedIsTheClosestOne() = runTest {
         val controller = CreatorSettingsController(CreatorSettingsStore(file), backgroundScope, StandardTestDispatcher(testScheduler))
         controller.setInterfaceScale(0.7f)

@@ -91,11 +91,14 @@ internal class CreatorSettingsController(
         _isAiEnabled.value = settings.isAiEnabled
         synchronized(unsavedChanges) { unsavedChanges += change }
         // Saves can start in any order, so the first to run writes every change made by then, in the order made, to what
-        // the file holds: another Kubriko Creator may have saved other settings since this one read them.
+        // the file holds: another Kubriko Creator may have saved other settings since this one read them. Those that can't be
+        // written now go with the next change.
         lastSave = scope.launch(ioDispatcher) {
             saves.withLock {
                 val changes = synchronized(unsavedChanges) { unsavedChanges.toList().also { unsavedChanges.clear() } }
-                if (changes.isNotEmpty()) store.save(changes, fallback = _settings.value)
+                if (changes.isNotEmpty() && !store.save(changes, fallback = _settings.value)) {
+                    synchronized(unsavedChanges) { unsavedChanges.addAll(0, changes) }
+                }
             }
         }
     }
