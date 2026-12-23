@@ -44,12 +44,17 @@ public object MoveDocument : WriteCommand<MoveDocument.Input> {
         ?: DocumentNaming.kindProblemOf(input.newDocument)?.let(::Rejection)
         ?: context.validateFreeDocumentPath(input.newDocument, moved = input.document)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
+
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)
+
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied = withContext(context.ioDispatcher) {
         if (!input.newDocument.equals(input.document, ignoreCase = true) && context.documents.fileOf(input.newDocument).exists()) {
             return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.newDocument))
         }
         if (!context.documents.move(input.document, input.newDocument)) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_NOT_MOVED, input.document))
-        context.withMentionsFollowed(listOf(PathMove(input.document, input.newDocument)), Applied(inverse = Invocation(MoveDocument, Input(input.newDocument, input.document))))
+        val applied = Applied(inverse = Invocation(MoveDocument, Input(input.newDocument, input.document)))
+        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(input.document, input.newDocument)), applied) else applied
     }
 
     @Serializable

@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object RenameFolder : WriteCommand<RenameFolder.Input> {
@@ -36,23 +35,18 @@ public object RenameFolder : WriteCommand<RenameFolder.Input> {
         else -> validateRenamed(input.path, input.newPath, isCaseOnlyRefused = true) ?: FolderPaths.validateName(input.newName)?.let(::Rejection) ?: context.validateFolderRelocation(input.group, input.path, input.newPath)
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val newPath = input.newPath
-        return context.relocateFolder(input.group, input.path, newPath, input.movesOnly) { movesOnly ->
-            Invocation(RenameFolder, Input(input.group, newPath, FolderPaths.nameOf(input.path), movesOnly))
-        }
-    }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
 
-    /**
-     * @param movesOnly Whether an audio folder's files only move, leaving what uses them: how undo and redo move them,
-     *   while the steps beside it put back exactly what the rename changed.
-     */
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)
+
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean) =
+        context.relocateFolder(input.group, input.path, input.newPath, isFollowed, movingBack = Invocation(RenameFolder, Input(input.group, input.newPath, FolderPaths.nameOf(input.path))))
+
     @Serializable
     public data class Input(
         @SerialName("group") val group: FolderGroup,
         @SerialName("path") val path: String,
         @SerialName("newName") val newName: String,
-        @Transient val movesOnly: Boolean = false,
     ) {
         /**
          * Where the folder is once it is renamed.

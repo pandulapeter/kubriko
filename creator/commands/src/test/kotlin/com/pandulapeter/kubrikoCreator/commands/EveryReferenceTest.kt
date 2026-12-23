@@ -11,16 +11,20 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NameUse
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.withPropertyRemoved
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
@@ -140,6 +144,29 @@ class EveryReferenceTest {
         context.scenes.refresh()
     }
 
+    /**
+     * Adds what names the things of [renaming]'s new names before anything is called that, as an agent's edit or a merge
+     * can leave: a type's Blocks, a Scene's Actors, and a page. The Scene and the page are laid out as nothing of
+     * Creator's is, so that rewriting them shows.
+     */
+    private fun CommandContext.withNewNamesNamedAlready() = apply {
+        val blocks = listOf(
+            BlockDefinition.AddActor(ActorTypeValue.Fixed("Renamed")),
+            BlockDefinition.GoToScene("renamed"),
+            BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/renamed.wav")),
+            BlockDefinition.PlayMusic(MusicValue.Fixed("files/music/renamed.mp3")),
+            BlockDefinition.Log("{RenamedManager.score}"),
+            BlockDefinition.Kotlin("println(Renamed::class); RenamedManager.score"),
+        )
+        blockTypes!!.put(ActorTypeDefinition(name = "Dangling", sprite = "drawable/renamed.png", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "RenamedEvent", blocks = blocks))))
+        file("files/scenes/dangling.json").writeText("""[ {"typeId": "Renamed", "state": "{}"}, {"typeId": "RenamedManager", "state": "{}"} ]""")
+        val named = listOf(".kubriko/actors/Renamed.json", ".kubriko/managers/RenamedManager.json") +
+            listOf("files/scenes/renamed.json", "files/sounds/renamed.wav", "files/music/renamed.mp3", "drawable/renamed.png").map { "src/commonMain/composeResources/$it" }
+        File(project.rootDirectory, "screenplay/dangling.md").writeText(named.joinToString("\n", "# Dangling\n\n", "\n") { "* [that]( ../$it )" })
+        screenplay.refresh()
+        scenes.refresh()
+    }
+
     private fun CommandContext.relations() = relationsOf(typesWithProject(), emptyMap())
 
     private fun CommandContext.subjects() = relations().let { relations -> relations.names.mapNotNull(relations::subjectOf) }.distinct().filter { isInProject(it) }
@@ -220,6 +247,30 @@ class EveryReferenceTest {
         assertEquals("", problems.joinToString("\n"))
     }
 
+    @Test
+    fun undoingARenameLeavesWhatNamedTheNewNameBeforeIt() = runTest(timeout = TIMEOUT) {
+        var context = everything().withNewNamesNamedAlready()
+        val problems = context.subjects().flatMap { subject ->
+            val rename = context.renaming(subject)?.first?.takeIf { it.validate(context) == null } ?: return@flatMap emptyList()
+            val before = context.snapshot()
+            val applied = rename.apply(context)
+            buildList {
+                applied.failure?.let { add("$subject failed: ${it.reason}") }
+                val after = context.snapshot()
+                val undo = checkNotNull(applied.inverse).copy(isRestoring = true)
+                undo.validate(context)?.let { add("undoing renaming $subject is refused: ${it.reason}") }
+                val undone = undo.apply(context)
+                if (context.snapshot() != before) add("undoing renaming $subject leaves other ${context.differencesFrom(before)}")
+                val redone = checkNotNull(undone.inverse).copy(isRestoring = true).apply(context)
+                if (context.snapshot() != after) add("renaming $subject again leaves other ${context.differencesFrom(after)}")
+                checkNotNull(redone.inverse).copy(isRestoring = true).apply(context)
+                if (context.snapshot() != before) add("undoing renaming $subject again leaves other ${context.differencesFrom(before)}")
+                if (isNotEmpty()) context = everything().withNewNamesNamedAlready()
+            }
+        }
+        assertEquals("", problems.joinToString("\n"))
+    }
+
     /**
      * What each Actor of a Scene is and saves, and the screenplay's page.
      */
@@ -271,8 +322,10 @@ class EveryReferenceTest {
         val inverse = applied.inverse?.copy(isRestoring = true) ?: return listOf("$what has no undo")
         inverse.validate(this)?.let { return listOf("undoing $what is refused: ${it.reason}") }
         inverse.apply(this).failure?.let { return listOf("undoing $what failed: ${it.reason}") }
-        return SNAPSHOT_PARTS.filterIndexed { index, _ -> snapshot()[index] != before[index] }.map { "undoing $what leaves other $it" }
+        return differencesFrom(before).map { "undoing $what leaves other $it" }
     }
+
+    private fun CommandContext.differencesFrom(before: List<Any>) = SNAPSHOT_PARTS.filterIndexed { index, _ -> snapshot()[index] != before[index] }
 
     @Test
     fun theProjectIsGeneratedAgainAfterItsRenamesAndTheirUndo() = runTest(timeout = TIMEOUT) {

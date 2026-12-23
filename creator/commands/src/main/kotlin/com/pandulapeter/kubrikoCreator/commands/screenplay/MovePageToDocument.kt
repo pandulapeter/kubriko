@@ -40,14 +40,16 @@ internal object MovePageToDocument : WriteCommand<MovePageToDocument.Input> {
 
     override fun validate(context: CommandContext, input: Input) = context.validatePage(input.page) ?: context.validateFreeDocumentPath(input.document)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
+
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)
+
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied = withContext(context.ioDispatcher) {
         if (context.documents.fileOf(input.document).exists()) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.document))
         if (!context.documents.move(PageNaming.pathOf(input.page), input.document)) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_NOT_MOVED, input.page))
         context.screenplay.refresh()
-        context.withMentionsFollowed(
-            moves = listOf(PathMove(PageNaming.pathOf(input.page), input.document)),
-            applied = Applied(inverse = Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input(document = input.document, page = input.page))),
-        )
+        val applied = Applied(inverse = Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input(document = input.document, page = input.page)))
+        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(PageNaming.pathOf(input.page), input.document)), applied) else applied
     }
 
     data class Input(

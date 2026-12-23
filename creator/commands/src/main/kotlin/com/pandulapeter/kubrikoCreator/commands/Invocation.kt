@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 /**
  * A [WriteCommand] together with its input, ready to be validated and applied.
  *
- * @param isRestoring Whether it undoes or redoes a change, restoring what was there ([WriteCommand.validateRestoring]),
+ * @param isRestoring Whether it undoes or redoes a change, restoring what was there ([WriteCommand.restore]),
  *   rather than being a new one.
  */
 public data class Invocation<I>(
@@ -43,7 +43,7 @@ public data class Invocation<I>(
 
     internal suspend fun validateCall(context: CommandContext) = command.validateCall(context, input)
 
-    internal suspend fun apply(context: CommandContext) = command.apply(context, input)
+    internal suspend fun apply(context: CommandContext) = if (isRestoring) command.restore(context, input) else command.apply(context, input)
 
     /**
      * What this deletes, if it is a delete ([DeletingCommand]).

@@ -10,28 +10,29 @@
 package com.pandulapeter.kubrikoCreator.commands.resources
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.renamingResources
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
+import java.io.File
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
-import java.io.File
 
 @OptIn(EditorMutation::class)
 public object RenameResource : WriteCommand<RenameResource.Input> {
@@ -59,9 +60,15 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingAudioFoldersMade(input.newPath) { change(context, input) }
+        context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = true) }
 
-    private suspend fun change(context: CommandContext, input: Input): Applied {
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = false) }
+
+    /**
+     * @param isFollowed Whether what uses the file follows it, rather than only the files moving.
+     */
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied {
         val files = withContext(context.ioDispatcher) { context.resourceFilesOnDisk() }
         if (files.isTaken(input.newPath, except = input.path)) return Applied.failed(Rejection(CommandProblem.RESOURCE_TAKEN, input.newPath))
         val moves = withContext(context.ioDispatcher) { context.moveResource(files.at(input.path), input.path, input.newPath) }
@@ -72,13 +79,12 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         }
         if (ResourceKind.of(input.path) == ResourceKind.SPRITE) context.onSpriteImagesChanged()
         context.onFilesChanged()
-        // Restoring, since the resource scan that knows the new name may come after the undo.
-        val movingBack = Invocation(RenameResource, Input(input.newPath, input.path, movesOnly = true), isRestoring = true)
-        if (input.movesOnly) return Applied(inverse = movingBack)
+        val movingBack = Invocation(RenameResource, Input(input.newPath, input.path))
+        if (!isFollowed) return Applied(inverse = movingBack)
         context.reportNamedInCode(input.path, input.newPath)
         val renames = mapOf(input.path to input.newPath)
-        val restoring = listOf(movingBack) + context.followInTypes(renames) + listOfNotNull(context.followInScenes(renames))
-        return context.withMentionsFollowed(moves, Applied(inverse = restoring.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(restoring))))
+        val restoring = context.followInTypes(renamingResources(renames)) + listOfNotNull(context.followInScenes(renames))
+        return context.withMentionsFollowed(moves, Applied(inverse = movingBack.thenRestoring(restoring)))
     }
 
     /**
@@ -103,14 +109,9 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         return moved.map { (from, to) -> PathMove(projectPathOf(from), projectPathOf(to)) }.onEach { movedFiles.record(it.from, it.to) }
     }
 
-    /**
-     * @param movesOnly Whether it moves only the files, leaving what uses them: how undo and redo move them, while the
-     *   steps beside it put back exactly what the rename changed.
-     */
     @Serializable
     public data class Input(
         @SerialName("path") val path: String,
         @SerialName("newPath") val newPath: String,
-        @Transient val movesOnly: Boolean = false,
     )
 }

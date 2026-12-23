@@ -9,9 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
+import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 
 /**
  * Runs [change], which changes types there before and after it, and is undone by putting each back as it was: an inverse
@@ -36,7 +43,40 @@ internal suspend fun keepingScenes(change: suspend (replaced: MutableMap<String,
     if (applied.failure != null || replaced.isEmpty()) return applied
     val restoring = Invocation(ReplaceScenes, ReplaceScenes.Input(replaced))
     return applied.copy(
-        inverse = applied.inverse?.let { Invocation(CompositeCommand, CompositeCommand.Input(listOf(restoring, it.copy(isRestoring = true)))) } ?: restoring,
+        inverse = applied.inverse?.let { Invocation(CompositeCommand, CompositeCommand.Input(listOf(restoring, it.copy(isRestoring = true)), mainIndex = 1)) } ?: restoring,
         isUnchanged = false,
     )
 }
+
+/**
+ * Makes the types and custom Events name what [renaming] says.
+ *
+ * @return What puts back those it changed as they were.
+ */
+@EditorMutation
+internal fun CommandContext.followInTypes(renaming: NameTransform): List<Invocation<*>> {
+    val blockTypes = blockTypes ?: return emptyList()
+    val previous = typesWithProject().filter { definition ->
+        val renamed = definition.withNames(renaming)
+        (renamed != definition).also { hasChanged -> if (hasChanged) blockTypes.put(renamed) }
+    }
+    val previousEvents = blockTypes.customEvents.value.filter { event ->
+        val renamed = event.withNames(renaming)
+        (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
+    }
+    return replacing(previous, previousEvents)
+}
+
+/**
+ * What puts [types] and [customEvents] back as they are given.
+ */
+internal fun replacing(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>): List<Invocation<*>> = listOfNotNull(
+    types.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },
+    customEvents.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it)) },
+)
+
+/**
+ * [this], which moves something back, with [restoring] after it, which puts back what followed the move.
+ */
+internal fun Invocation<*>.thenRestoring(restoring: List<Invocation<*>>): Invocation<*> =
+    if (restoring.isEmpty()) this else Invocation(CompositeCommand, CompositeCommand.Input(listOf(this) + restoring))

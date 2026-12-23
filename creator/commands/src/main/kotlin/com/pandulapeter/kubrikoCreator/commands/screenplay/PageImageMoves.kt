@@ -19,29 +19,32 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * Moves the page [page]'s own images ([PageImages.ownImagesOf]) next to [newPage], renamed after it, as the page itself
- * was moved; one whose new name another file has, or that can't be moved, stays where it is, and its links still find it.
+ * How the page [page]'s own images ([PageImages.ownImagesOf]) move when it is moved to [newPage]: next to it, renamed after
+ * it. Reads the disk.
+ */
+internal fun CommandContext.pageImageMoves(page: String, newPage: String): List<PathMove> =
+    runCatching { PageImages.ownImagesOf(project.rootDirectory, page) }.getOrDefault(emptyList()).map { PathMove(it, PageImages.movedImagePathOf(it, page, newPage)) }
+
+/**
+ * Makes [moves] of a page's images once the page itself was moved; one whose new name another file has, or that can't be
+ * moved, stays where it is, and its links still find it.
  *
  * @return The moves made.
  */
 @EditorMutation
-internal fun CommandContext.movePageImages(page: String, newPage: String): List<PathMove> {
-    val root = project.rootDirectory
-    val images = runCatching { PageImages.ownImagesOf(root, page) }.getOrDefault(emptyList())
-    return images.mapNotNull { path ->
-        val newPath = PageImages.movedImagePathOf(path, page, newPage)
-        val source = File(root, path)
-        val target = File(root, newPath)
-        // The page has moved already, so an image that can't be moved is left where it is rather than failing the move.
-        val isMoved = runCatching {
-            val isTaken = target.exists() && !Files.isSameFile(source.toPath(), target.toPath())
-            newPath != path && !isTaken && source.moveWithoutReplacing(target)
-        }.getOrDefault(false)
-        if (!isMoved) return@mapNotNull null
+internal fun CommandContext.movePageImages(moves: List<PathMove>): List<PathMove> = moves.filter { move ->
+    val source = File(project.rootDirectory, move.from)
+    val target = File(project.rootDirectory, move.to)
+    // The page has moved already, so an image that can't be moved is left where it is rather than failing the move.
+    val isMoved = runCatching {
+        val isTaken = target.exists() && !Files.isSameFile(source.toPath(), target.toPath())
+        move.from != move.to && !isTaken && source.moveWithoutReplacing(target)
+    }.getOrDefault(false)
+    if (isMoved) {
         scenes.ownWrites.record(source)
         scenes.ownWrites.record(target)
-        PathMove(path, newPath)
     }
+    isMoved
 }
 
 /**

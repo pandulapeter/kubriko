@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 /**
  * Moves a folder into another under a new name, which moving and renaming it one after the other would do through a path
@@ -43,19 +42,17 @@ public object RelocateFolder : WriteCommand<RelocateFolder.Input> {
             ?: context.validateFolderRelocation(input.group, input.path, input.newPath)
     }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.relocateFolder(input.group, input.path, input.newPath, input.movesOnly) { movesOnly ->
-            Invocation(RelocateFolder, Input(input.group, input.newPath, input.path, movesOnly))
-        }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
 
-    /**
-     * @param movesOnly Whether an audio folder's files only move, leaving what uses them ([RenameFolder.Input]).
-     */
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)
+
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean) =
+        context.relocateFolder(input.group, input.path, input.newPath, isFollowed, movingBack = Invocation(RelocateFolder, Input(input.group, input.newPath, input.path)))
+
     @Serializable
     public data class Input(
         @SerialName("group") val group: FolderGroup,
         @SerialName("path") val path: String,
         @SerialName("newPath") val newPath: String,
-        @Transient val movesOnly: Boolean = false,
     )
 }

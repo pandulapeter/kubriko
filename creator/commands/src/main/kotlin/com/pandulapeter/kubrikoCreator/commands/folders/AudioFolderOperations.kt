@@ -12,12 +12,13 @@ package com.pandulapeter.kubrikoCreator.commands.folders
 import com.pandulapeter.kubrikoCreator.actors.AudioFolders
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.renamingResources
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.resources.followInScenes
-import com.pandulapeter.kubrikoCreator.commands.resources.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
 import com.pandulapeter.kubrikoCreator.commands.resources.moveBack
 import com.pandulapeter.kubrikoCreator.commands.resources.reportNamedInCode
@@ -133,7 +134,7 @@ internal fun CommandContext.knownAudioFilesWithin(path: String): List<String> = 
  */
 internal fun CommandContext.holdsAudioOnDisk(path: String): Boolean = resourceFilesOnDisk().any { isAudioWithin(it.path, path) }
 
-private fun isAudioWithin(resourcePath: String, folder: String): Boolean {
+internal fun isAudioWithin(resourcePath: String, folder: String): Boolean {
     val kind = ResourceKind.of(resourcePath)
     return (kind == ResourceKind.SOUND || kind == ResourceKind.MUSIC) && FolderPaths.isWithin(ResourceKind.audioFolderOf(resourcePath), folder)
 }
@@ -148,5 +149,5 @@ private fun isAudioWithin(resourcePath: String, folder: String): Boolean {
 internal suspend fun CommandContext.followAudioFiles(renames: Map<String, String>): List<Invocation<*>> {
     if (renames.isEmpty()) return emptyList()
     withKotlinFilesHeld { renames.forEach { (path, newPath) -> reportNamedInCode(path, newPath) } }
-    return followInTypes(renames) + listOfNotNull(followInScenes(renames))
+    return followInTypes(renamingResources(renames)) + listOfNotNull(followInScenes(renames))
 }

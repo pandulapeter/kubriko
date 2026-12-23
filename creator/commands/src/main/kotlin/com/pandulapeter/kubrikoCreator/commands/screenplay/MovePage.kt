@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object MovePage : WriteCommand<MovePage.Input> {
@@ -46,23 +47,32 @@ public object MovePage : WriteCommand<MovePage.Input> {
         ?: context.screenplay.existingName(input.newPage)?.takeIf { !it.equals(input.page, ignoreCase = true) }?.let { Rejection(CommandProblem.PAGE_TAKEN, input.newPage) }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input) }
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
 
-    private suspend fun change(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = false) }
+
+    /**
+     * @param isFollowed Whether the mentions of the page follow it, and its own images with it, rather than only
+     *   [Input.imageMoves] being made.
+     */
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.newPage)?.let { it != input.page } == true) {
             return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.newPage))
         }
         if (!context.screenplay.move(input.page, input.newPage)) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_NOT_MOVED, input.page))
-        val imageMoves = context.movePageImages(input.page, input.newPage)
-        context.withMentionsFollowed(
-            moves = listOf(PathMove(PageNaming.pathOf(input.page), PageNaming.pathOf(input.newPage))) + imageMoves,
-            applied = Applied(inverse = Invocation(MovePage, Input(input.newPage, input.page))),
-        )
+        val imageMoves = context.movePageImages(if (isFollowed) context.pageImageMoves(input.page, input.newPage) else input.imageMoves)
+        val applied = Applied(inverse = Invocation(MovePage, Input(input.newPage, input.page, imageMoves.map { it.reversed() })))
+        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(PageNaming.pathOf(input.page), PageNaming.pathOf(input.newPage))) + imageMoves, applied) else applied
     }
 
+    /**
+     * @param imageMoves The images moving with the page when it is moved back or again, exactly those that moved before.
+     */
     @Serializable
     public data class Input(
         @SerialName("page") val page: String,
         @SerialName("newPage") val newPage: String,
+        @Transient internal val imageMoves: List<PathMove> = emptyList(),
     )
 }

@@ -67,10 +67,12 @@ edit the project's files instead, and exactly the commands with a `description` 
   the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step, while one that
   changed nothing is left out of the rollback and the undo. Like
   `ReplaceTypes` and `ReplaceScenes`, it isn't a tool.
-- **An undo puts back what was replaced** (`keepingTypes`, `keepingScenes`, `ReplaceCustomEvents`) rather than an inverse
-  worked out by hand, which loses what its author didn't think of; only a change merged while typing (`mergeKey`) keeps one
-  of its own. `EveryReferenceTest` renames, deletes, and undoes everything `EveryBlockTypes` names, in every place.
-  `EveryWriteCommandTest` undoes and redoes every command, whose files have to come back byte for byte; a new one joins it.
+- **An undo puts back what was replaced** (`keepingTypes`, `keepingScenes`, `replacing`) rather than an inverse worked
+  out by hand, which loses what its author didn't think of; only a change merged while typing (`mergeKey`) keeps one of
+  its own. A rename or move undone or redone moves only the thing itself (`WriteCommand.restore`), the steps beside it
+  putting back what followed it: following again would take along what named the other name before. `EveryReferenceTest`
+  renames, deletes, and undoes everything `EveryBlockTypes` names, in every place. `EveryWriteCommandTest` undoes and
+  redoes every command, whose files have to come back byte for byte; a new one joins it.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
   or Block exists, the name is free).

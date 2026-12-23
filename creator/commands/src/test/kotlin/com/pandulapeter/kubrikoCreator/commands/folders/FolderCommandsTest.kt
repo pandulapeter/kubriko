@@ -10,9 +10,13 @@
 package com.pandulapeter.kubrikoCreator.commands.folders
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -24,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -72,6 +77,19 @@ class FolderCommandsTest {
         assertEquals(Rejection(NameProblem.FOLDER_CHARACTERS), context.rejection(RenameFolder, RenameFolder.Input(FolderGroup.ACTOR_TYPES, "monsters", "a/b")))
         assertEquals(Rejection(CommandProblem.FOLDER_TOP), context.rejection(RenameFolder, RenameFolder.Input(FolderGroup.ACTOR_TYPES, "", "monsters")))
         assertNull(context.rejection(MoveToFolder, MoveToFolder.Input("Bat", "")))
+    }
+
+    @Test
+    fun undoingTheRenameOfAFolderOfScenesLeavesWhatNamedTheNewNameBeforeIt() = runTest {
+        val user = ActorTypeDefinition(name = "User", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.GoToScene("new/one"), BlockDefinition.GoToScene("old/one")))))
+        val context = commandContext(user)
+        File(context.project.rootDirectory, "src/commonMain/composeResources/files/scenes/old/one.json").apply { parentFile.mkdirs() }.writeText("[]")
+        File(context.project.rootDirectory, "build.gradle.kts").writeText("val gameFirstScene = providers.gradleProperty(\"game.firstScene\")\n")
+        val properties = File(context.project.rootDirectory, "gradle.properties").apply { writeText("game.name=Game\ngame.firstScene=new/one\n") }
+        context.scenes.refresh()
+        fun scenesNamed() = context.blockTypes!!["User"]!!.events.single().blocks.map { ((it as BlockDefinition.GoToScene).scene as SceneValue.Fixed).name }
+        val after = context.assertRoundTrip(Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SCENES, "old", "new"))) { listOf(scenesNamed(), context.scenes.names(), properties.readText()) }
+        assertEquals(listOf(listOf("new/one", "new/one"), listOf("new/one"), "game.name=Game\ngame.firstScene=new/one\n"), after)
     }
 
     @Test

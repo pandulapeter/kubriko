@@ -11,70 +11,61 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.renaming
-import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.followInTypes
+import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.withContext
 
 /**
- * Moves the Scene [oldName] to [newName], with every goToScene Block and the game's first Scene, and says in the console
- * which hand-written Kotlin files still name it.
- *
- * @return Whether the file was moved; if it wasn't, nothing changed.
- */
-@EditorMutation
-internal suspend fun CommandContext.renameScene(oldName: String, newName: String): Boolean = renameScenes(mapOf(oldName to newName)) == null
-
-/**
- * Moves each Scene of [renamed] (each old name with its new one), then the goToScene Blocks and the game's first Scene
- * naming them, and says in the console which hand-written Kotlin files still name them; the types, the settings, and the
- * Kotlin are each gone through once, however many Scenes move. It stops at the first Scene that can't be moved, moving
- * back the ones moved before it, so that nothing changes.
+ * Moves each Scene of [renamed] (each old name with its new one), leaving what names them ([followScenes]). It stops at
+ * the first Scene that can't be moved, moving back the ones moved before it, so that nothing changes.
  *
  * @return The Scene that couldn't be moved, or null if every one was.
  * @throws IOException When a Scene's description couldn't be moved, with nothing changed either.
  */
 @EditorMutation
-internal suspend fun CommandContext.renameScenes(renamed: Map<String, String>): String? {
-    if (renamed.isEmpty()) return null
-    val notMoved = withContext(ioDispatcher) {
-        val moved = ArrayList<String>()
-        fun moveBack() = moved.asReversed().forEach { scenes.move(renamed.getValue(it), it) }
-        for ((oldName, newName) in renamed) {
-            val isMoved = try {
-                scenes.move(oldName, newName)
-            } catch (exception: IOException) {
-                moveBack()
-                throw exception
-            }
-            if (!isMoved) {
-                moveBack()
-                return@withContext oldName
-            }
-            moved += oldName
+internal suspend fun CommandContext.moveScenes(renamed: Map<String, String>): String? = withContext(ioDispatcher) {
+    val moved = ArrayList<String>()
+    fun moveBack() = moved.asReversed().forEach { scenes.move(renamed.getValue(it), it) }
+    for ((oldName, newName) in renamed) {
+        val isMoved = try {
+            scenes.move(oldName, newName)
+        } catch (exception: IOException) {
+            moveBack()
+            throw exception
         }
-        null
-    }
-    if (notMoved != null) return notMoved
-    blockTypes?.let { blockTypes ->
-        typesWithProject().forEach { definition ->
-            val renamedDefinition = definition.withNames(renaming(NamedKind.SCENE, renamed))
-            if (renamedDefinition != definition) blockTypes.put(renamedDefinition)
+        if (!isMoved) {
+            moveBack()
+            return@withContext oldName
         }
-        blockTypes.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.SCENE, renamed)).takeIf { it != event }?.let(blockTypes::putCustomEvent) }
+        moved += oldName
     }
-    followFirstScene(renamed)
+    null
+}
+
+/**
+ * Makes the goToScene Blocks and the game's first Scene naming a Scene of [renamed] (each old name with its new one) name
+ * its new name, and says in the console which hand-written Kotlin files still name the old one; the types, the settings,
+ * and the Kotlin are each gone through once, however many Scenes moved.
+ *
+ * @return What puts back those it changed as they were.
+ */
+@EditorMutation
+internal suspend fun CommandContext.followScenes(renamed: Map<String, String>): List<Invocation<*>> {
+    if (renamed.isEmpty()) return emptyList()
+    val restoring = followInTypes(renaming(NamedKind.SCENE, renamed)) + listOfNotNull(followFirstScene(renamed))
     reportScenesNamedInCode(renamed)
-    return null
+    return restoring
 }
 
 /**
@@ -100,21 +91,25 @@ internal fun quotedTexts(text: String): Set<String> = text.split('"').drop(1).dr
 
 /**
  * Makes the game start from the Scene's new name if it starts from one of [renamed], saying so in the console if it can't.
+ *
+ * @return What makes it start from the old name again, or null if it starts from none of them.
  */
 @EditorMutation
-private suspend fun CommandContext.followFirstScene(renamed: Map<String, String>) {
+private suspend fun CommandContext.followFirstScene(renamed: Map<String, String>): Invocation<*>? {
     var firstScene: String? = null
-    try {
+    return try {
         withContext(ioDispatcher) {
-            val settings = firstSceneSettings(project.rootDirectory) ?: return@withContext
-            val newName = renamed[settings.firstScene] ?: return@withContext
+            val settings = firstSceneSettings(project.rootDirectory) ?: return@withContext null
+            val newName = renamed[settings.firstScene] ?: return@withContext null
             firstScene = settings.firstScene
             editing(listOf(GradlePropertiesFile.NAME)) {
                 GameSettings.write(project.rootDirectory, settings.copy(firstScene = newName), listOf(GameSettings.FIRST_SCENE))
             }
+            Invocation(SetProjectSettings, SetProjectSettings.Input(firstScene = settings.firstScene))
         }
     } catch (exception: IOException) {
         report(ConsoleEntry.Status(CommandProblem.FIRST_SCENE_NOT_FOLLOWED, isError = true, arguments = listOf(firstScene ?: renamed.keys.first(), exception.message ?: exception.toString())))
+        null
     }
 }
 

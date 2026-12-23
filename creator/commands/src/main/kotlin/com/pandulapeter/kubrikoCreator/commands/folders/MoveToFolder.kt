@@ -36,10 +36,14 @@ public object MoveToFolder : WriteCommand<MoveToFolder.Input> {
         ?: context.validateFolder(FolderGroup.of(context.requireType(input.type).kind), input.folder)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.type)
         val moves = context.typeMoves(input.type, newFolder = input.folder)
+        return context.withMentionsFollowed(moves, restore(context, input))
+    }
+
+    override suspend fun restore(context: CommandContext, input: Input): Applied {
+        val definition = context.requireType(input.type)
         context.requireBlockTypes.put(definition.withFolder(input.folder))
-        return context.withMentionsFollowed(moves, Applied(inverse = Invocation(MoveToFolder, input.copy(folder = definition.folder))))
+        return Applied(inverse = Invocation(MoveToFolder, input.copy(folder = definition.folder)))
     }
 
     @Serializable

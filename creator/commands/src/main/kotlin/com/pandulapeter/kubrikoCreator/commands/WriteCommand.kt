@@ -59,6 +59,13 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public suspend fun apply(context: CommandContext, input: I): Applied
 
     /**
+     * Makes the change [input] describes when undoing or redoing one, which [validateRestoring] has accepted. A command that
+     * renames or moves something only moves it then: the steps beside it put back what followed it, while following again
+     * would also change what named the other name before.
+     */
+    public suspend fun restore(context: CommandContext, input: I): Applied = apply(context, input)
+
+    /**
      * Consecutive changes with the same non-null key are undone together, so that typing into one field is a single step.
      */
     public fun mergeKey(input: I): Any? = null

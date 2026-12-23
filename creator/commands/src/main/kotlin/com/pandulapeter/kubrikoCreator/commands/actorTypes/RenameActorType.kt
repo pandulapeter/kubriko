@@ -16,9 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.commands.keepingScenes
-import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
-import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -36,11 +33,14 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
         ?: validateRenamed(input.actorType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.actorType)?.let(::Rejection)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = keepingScenes { replaced ->
-        val moves = context.typeMoves(input.actorType, newName = input.newName)
-        context.renameTypeWithItsSceneEntries(input.actorType, input.newName, replaced)?.let { return@keepingScenes Applied.failed(it) }
-        context.withMentionsFollowed(moves, Applied(inverse = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.actorType, input.newName, movingBack(input))
+
+    override suspend fun restore(context: CommandContext, input: Input): Applied {
+        context.moveType(input.actorType, input.newName)
+        return Applied(inverse = movingBack(input))
     }
+
+    private fun movingBack(input: Input) = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))
 
     @Serializable
     public data class Input(

@@ -13,13 +13,14 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesOnDisk
+import com.pandulapeter.kubrikoCreator.commands.scenes.followScenes
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.validatePageName
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
@@ -45,20 +46,21 @@ private fun CommandContext.validateRelocatedPages(group: FolderGroup, path: Stri
  * Scene's or audio file's name is its path, so what uses it follows, and so do the screenplay's mentions of everything in
  * it, and what shows the folder is told first ([FolderMoves]).
  *
- * @param movesOnly Whether an audio folder's files only move, leaving what uses them (how undo and redo move them).
- * @param back What moves it back from [newPath], moving only an audio folder's files when given true.
+ * @param isFollowed Whether what uses the folder's contents follows, rather than only the folder moving ([com.pandulapeter.kubrikoCreator.commands.WriteCommand.restore]).
+ * @param movingBack What moves it back from [newPath].
  */
 @EditorMutation
 internal suspend fun CommandContext.relocateFolder(
     group: FolderGroup,
     path: String,
     newPath: String,
-    movesOnly: Boolean,
-    back: (movesOnly: Boolean) -> Invocation<*>,
+    isFollowed: Boolean,
+    movingBack: Invocation<*>,
 ): Applied {
     val sceneNames = if (group == FolderGroup.SCENES) withContext(ioDispatcher) { scenes.scanNames() } else null
-    val scenesBefore = sceneNames?.let { sceneFilesWithin(it, path) }.orEmpty()
-    val (audioMoves, audioRenames) = if (group.isAudio) {
+    val sceneFiles = sceneNames?.let { sceneFilesWithin(it, path) }.orEmpty()
+    val sceneRenames = sceneFiles.keys.associateWith { newPath + it.removePrefix(path) }
+    val (audioMoves, audioRenames) = if (group.isAudio && isFollowed) {
         withContext(ioDispatcher) {
             audioFolderMoves(path, newPath) to audioFilesMovedWith(resourceFilesOnDisk().map { it.path }.distinct(), path, newPath)
         }
@@ -66,26 +68,21 @@ internal suspend fun CommandContext.relocateFolder(
         emptyList<PathMove>() to emptyMap()
     }
     folderMoves.onMoving(FolderMove(group, path, newPath))
-    moveFolder(group, path, newPath, sceneNames)?.let { rejection -> return Applied(inverse = null, failure = rejection) }
-    val inverse = if (!group.isAudio) {
-        back(false)
-    } else {
-        // Restoring, since the resource scan that knows the moved files may come after the undo.
-        val restoring = listOf(back(true).copy(isRestoring = true)) + if (movesOnly) emptyList() else followAudioFiles(audioRenames)
-        restoring.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(restoring))
-    }
+    moveFolder(group, path, newPath, sceneRenames)?.let { rejection -> return Applied(inverse = null, failure = rejection) }
+    if (!isFollowed) return Applied(inverse = movingBack)
+    val restoring = followAudioFiles(audioRenames) + followScenes(sceneRenames)
     val moves = when (group) {
         FolderGroup.PAGES -> listOf(PathMove("${PageNaming.FOLDER}/$path", "${PageNaming.FOLDER}/$newPath"))
         FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> checkNotNull(group.kind).let { kind ->
             listOf(PathMove(DefinitionPaths.folderPath(kind, path), DefinitionPaths.folderPath(kind, newPath)))
         }
         FolderGroup.SCENES -> withContext(ioDispatcher) {
-            scenesBefore.map { (scene, file) -> PathMove(file, projectPathOf(scenes.fileOf(newPath + scene.removePrefix(path)))) }
+            sceneFiles.map { (scene, file) -> PathMove(file, projectPathOf(scenes.fileOf(sceneRenames.getValue(scene)))) }
         }
         FolderGroup.SPRITES, FolderGroup.FONTS -> emptyList()
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> audioMoves
     }
-    return withMentionsFollowed(moves, Applied(inverse = inverse))
+    return withMentionsFollowed(moves, Applied(inverse = movingBack.thenRestoring(restoring)))
 }
 
 /**

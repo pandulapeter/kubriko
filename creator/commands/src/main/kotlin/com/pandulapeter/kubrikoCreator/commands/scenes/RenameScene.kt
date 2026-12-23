@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
@@ -49,15 +50,25 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input) }
+        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input, isFollowed = true) }
 
-    private suspend fun change(context: CommandContext, input: Input): Applied {
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input, isFollowed = false) }
+
+    /**
+     * @param isFollowed Whether what names the Scene follows, rather than only its file moving.
+     */
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied {
         val isTaken = withContext(context.ioDispatcher) { context.scenes.scanNames().any { it != input.scene && it.equals(input.newName, ignoreCase = true) } }
         if (isTaken) return Applied.failed(Rejection(CommandProblem.SCENE_NAME_TAKEN))
         val from = withContext(context.ioDispatcher) { context.projectPathOf(context.scenes.fileOf(input.scene)) }
-        if (!context.renameScene(input.scene, input.newName)) return Applied(inverse = null, failure = sceneNotMoved(input.scene))
+        val renamed = mapOf(input.scene to input.newName)
+        if (context.moveScenes(renamed) != null) return Applied(inverse = null, failure = sceneNotMoved(input.scene))
+        val movingBack = Invocation(RenameScene, Input(input.newName, input.scene))
+        if (!isFollowed) return Applied(inverse = movingBack)
+        val restoring = context.followScenes(renamed)
         val to = withContext(context.ioDispatcher) { context.projectPathOf(context.scenes.fileOf(input.newName)) }
-        return context.withMentionsFollowed(listOf(PathMove(from, to)), Applied(inverse = Invocation(RenameScene, Input(input.newName, input.scene))))
+        return context.withMentionsFollowed(listOf(PathMove(from, to)), Applied(inverse = movingBack.thenRestoring(restoring)))
     }
 
     @Serializable

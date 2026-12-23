@@ -42,18 +42,19 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
         ?: context.screenplay.existingName(input.page)?.let { Rejection(CommandProblem.PAGE_TAKEN, input.page) }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input) }
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = true) }
 
-    private suspend fun change(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = false) }
+
+    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.page) != null) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.page))
         val text = context.documents.read(input.document) ?: return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.document))
         validatePageText(text)?.let { return@withContext Applied.failed(it) }
         if (!context.documents.move(input.document, PageNaming.pathOf(input.page))) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_NOT_MOVED, input.document))
         context.screenplay.refresh()
-        context.withMentionsFollowed(
-            moves = listOf(PathMove(input.document, PageNaming.pathOf(input.page))),
-            applied = Applied(inverse = Invocation(MovePageToDocument, MovePageToDocument.Input(page = input.page, document = input.document))),
-        )
+        val applied = Applied(inverse = Invocation(MovePageToDocument, MovePageToDocument.Input(page = input.page, document = input.document)))
+        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(input.document, PageNaming.pathOf(input.page))), applied) else applied
     }
 
     @Serializable

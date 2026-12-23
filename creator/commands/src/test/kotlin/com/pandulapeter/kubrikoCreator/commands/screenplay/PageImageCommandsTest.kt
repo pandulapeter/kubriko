@@ -61,6 +61,17 @@ class PageImageCommandsTest {
     }
 
     @Test
+    fun `undoing a move leaves the images and links the new name had before it`() = runTest {
+        val context = context()
+        context.file("screenplay/den-5.png", "left behind")
+        context.file("screenplay/plans.md", "# Plans\n\nThe [den](den.md) comes [later](README.md).\n")
+        context.screenplay.refresh()
+        val after = context.assertRoundTrip(Invocation(MovePage, MovePage.Input("levels/cave", "den"))) { context.files() }
+        assertEquals("left behind", after["screenplay/den-5.png"])
+        assertEquals("# Plans\n\nThe [den](den.md) comes [later](README.md).\n", after["screenplay/plans.md"])
+    }
+
+    @Test
     fun `an image whose new name is taken stays, and its link still finds it`() = runTest {
         val context = context()
         context.file("screenplay/den-1.png", "someone else's")

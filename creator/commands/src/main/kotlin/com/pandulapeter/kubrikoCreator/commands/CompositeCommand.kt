@@ -26,9 +26,9 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<Input> = NotATool("CompositeCommand")
 
-    override fun commandName(input: Input) = input.parts.first().commandName
+    override fun commandName(input: Input) = input.main.commandName
 
-    override fun target(context: CommandContext, input: Input) = input.parts.first().target(context)
+    override fun target(context: CommandContext, input: Input) = input.main.target(context)
 
     override fun targets(context: CommandContext, input: Input) = input.parts.flatMapTo(LinkedHashSet()) { it.targets(context) }
 
@@ -40,6 +40,8 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override fun validate(context: CommandContext, input: Input) = input.parts.first().validate(context)
 
     override fun validateRestoring(context: CommandContext, input: Input) = input.parts.first().copy(isRestoring = true).validate(context)
+
+    override suspend fun restore(context: CommandContext, input: Input): Applied = apply(context, input.copy(parts = input.parts.map { it.copy(isRestoring = true) }))
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val made = ArrayList<MadePart>(input.parts.size)
@@ -58,7 +60,7 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
                 throw exception
             }
             applied.failure?.let { failure -> return failedRollingBack(context, made, failure) }
-            if (!applied.isUnchanged) made += MadePart(part.commandName, applied.inverse?.copy(isRestoring = true))
+            if (!applied.isUnchanged) made += MadePart(part.commandName, applied.inverse?.copy(isRestoring = true), isMain = part === input.main)
             if (applied.isRewritingFiles) {
                 isRewritingFiles = true
                 rewrittenPaths = applied.rewrittenPaths?.let { paths -> rewrittenPaths?.plus(paths) }
@@ -70,8 +72,13 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
             }
             applied.broughtBack?.let(broughtBack::add)
         }
-        val inverses = made.map { it.inverse }
-        val inverse = if (inverses.isEmpty() || null in inverses) null else inverses.filterNotNull().asReversed().let { reverted -> reverted.singleOrNull() ?: Invocation(CompositeCommand, Input(reverted)) }
+        val undone = made.asReversed()
+        val inverses = undone.mapNotNull { it.inverse }
+        val inverse = if (inverses.isEmpty() || inverses.size < undone.size) {
+            null
+        } else {
+            inverses.singleOrNull() ?: Invocation(CompositeCommand, Input(inverses, mainIndex = undone.indexOfFirst { it.isMain }.coerceAtLeast(0)))
+        }
         return Applied(
             inverse = inverse,
             isUnchanged = made.isEmpty(),
@@ -111,7 +118,7 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     /**
      * A part that changed something ([Applied.isUnchanged] is false), named by [name], and what undoes it, if anything can.
      */
-    private class MadePart(val name: String, val inverse: Invocation<*>?)
+    private class MadePart(val name: String, val inverse: Invocation<*>?, val isMain: Boolean)
 
     private suspend fun undo(context: CommandContext, inverse: Invocation<*>, cause: Exception?): Boolean = try {
         val problem = inverse.validate(context) ?: inverse.apply(context).failure
@@ -122,11 +129,17 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
         false
     }
 
+    /**
+     * @param mainIndex Which of [parts] the change is about, and named after.
+     */
     data class Input(
         val parts: List<Invocation<*>>,
+        val mainIndex: Int = 0,
     ) {
         init {
-            require(parts.isNotEmpty()) { "A composite change has at least one part." }
+            require(mainIndex in parts.indices) { "A composite change is about one of its parts." }
         }
+
+        val main: Invocation<*> get() = parts[mainIndex]
     }
 }

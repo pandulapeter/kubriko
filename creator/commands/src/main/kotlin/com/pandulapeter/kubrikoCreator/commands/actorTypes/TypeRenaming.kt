@@ -12,48 +12,82 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
+import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
+import com.pandulapeter.kubrikoCreator.commands.replacing
+import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
+import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.thenRestoring
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Renames the Actor type or Manager type [oldName] to [newName] with the entries of every Scene whose type ID is its
- * name (an Actor type's Actors, or the values Scenes give a Manager type), the values of Actor type reference
- * Properties the Scenes keep naming it, and the files of its custom Blocks written in Kotlin
- * ([kotlinBodyFilesOfRenamedType]), putting the type's name back when the Scenes or the files can't be written.
+ * Renames the Actor type or Manager type [oldName] to [newName] with everything that names it: the other types and the
+ * custom Events, the entries of every Scene whose type ID is its name (an Actor type's Actors, or the values Scenes give a
+ * Manager type), the values of Actor type reference Properties the Scenes keep naming it, the files of its custom Blocks
+ * written in Kotlin ([kotlinBodyFilesOfRenamedType]), and the pages' mentions. The types are put back as they were when the
+ * Scenes or the files can't be written.
  *
- * @param replacedScenes Gets what each Scene it changes held before, by the Scene's name.
- * @return Why nothing was renamed, when a Kotlin body can't move where its new name says.
+ * @param movingBack What renames it back ([moveType]).
  */
-@OptIn(EditorMutation::class)
-internal suspend fun CommandContext.renameTypeWithItsSceneEntries(oldName: String, newName: String, replacedScenes: MutableMap<String, String>): Rejection? {
+@EditorMutation
+internal suspend fun CommandContext.renameType(oldName: String, newName: String, movingBack: Invocation<*>): Applied {
     val files = when (val outcome = kotlinBodyFilesOfRenamedType(requireType(oldName), newName)) {
-        is KotlinBodyFiles.Refused -> return outcome.rejection
+        is KotlinBodyFiles.Refused -> return Applied.failed(outcome.rejection)
         is KotlinBodyFiles.Changed -> outcome.contents
     }
+    val moves = typeMoves(oldName, newName = newName)
+    val types = typesWithProject()
+    val customEvents = requireBlockTypes.customEvents.value
     requireBlockTypes.rename(oldName, newName)
-    try {
+    fun undoInTypes() {
+        moveType(newName, oldName)
+        putBack(types, customEvents)
+    }
+    val replacedScenes = try {
         val references = actorTypeReferenceProperties(requireBlockTypes.types.value)
-        replacedScenes += withContext(ioDispatcher) { scenes.renameTypeId(oldName, newName, references) }
+        withContext(ioDispatcher) { scenes.renameTypeId(oldName, newName, references) }
     } catch (exception: Exception) {
-        // Exact, since validate refused a taken name: only references this rename made point to the new one.
-        requireBlockTypes.rename(newName, oldName)
+        undoInTypes()
         throw exception
     }
-    if (files.isEmpty()) return null
-    return try {
-        ReplaceFiles.apply(this, ReplaceFiles.Input(files))
-        null
+    val replacedFiles = try {
+        if (files.isEmpty()) null else ReplaceFiles.apply(this, ReplaceFiles.Input(files)).inverse
     } catch (exception: IOException) {
+        undoInTypes()
         withContext(ioDispatcher) { scenes.writeAllTexts(replacedScenes) }
-        requireBlockTypes.rename(newName, oldName)
-        Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, files.keys.last(), exception.message ?: exception.toString())
+        return Applied.failed(Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, files.keys.last(), exception.message ?: exception.toString()))
     }
+    val replacedTypes = types.filter { it != requireType(if (it.name == oldName) newName else it.name).withName(it.name) }
+    val restoring = replacing(replacedTypes, customEvents.filter { it != requireBlockTypes.customEvent(it.name) }) +
+        listOfNotNull(replacedScenes.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceScenes, ReplaceScenes.Input(it)) }, replacedFiles)
+    return withMentionsFollowed(moves, Applied(inverse = movingBack.thenRestoring(restoring)))
+}
+
+/**
+ * Renames only the type itself, leaving everything that names it, or named [newName] before, as it is.
+ */
+@EditorMutation
+internal fun CommandContext.moveType(oldName: String, newName: String) {
+    val types = typesWithProject().map { if (it.name == oldName) it.withName(newName) else it }
+    val customEvents = requireBlockTypes.customEvents.value
+    requireBlockTypes.rename(oldName, newName)
+    putBack(types, customEvents)
+}
+
+@EditorMutation
+private fun CommandContext.putBack(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>) {
+    requireBlockTypes.putAll(types.filter { it != requireType(it.name) })
+    customEvents.filter { it != requireBlockTypes.customEvent(it.name) }.forEach(requireBlockTypes::putCustomEvent)
 }
 
 /**

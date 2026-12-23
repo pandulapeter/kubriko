@@ -11,47 +11,18 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.renamingResources
-import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
-import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
-import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.kotlinUsagesOf
 import com.pandulapeter.kubrikoCreator.context.resourceNaming
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import java.io.IOException
-
-/**
- * Makes the types and custom Events that use each of [renames]' keys (resource paths from `composeResources`) use its value.
- *
- * @return What puts back those it changed as they were.
- */
-@EditorMutation
-internal fun CommandContext.followInTypes(renames: Map<String, String>): List<Invocation<*>> {
-    val blockTypes = blockTypes ?: return emptyList()
-    val previous = typesWithProject().mapNotNull { definition ->
-        definition.withNames(renamingResources(renames)).takeIf { it != definition }?.let { renamed ->
-            blockTypes.put(renamed)
-            definition
-        }
-    }
-    val previousEvents = blockTypes.customEvents.value.filter { event ->
-        val renamed = event.withNames(renamingResources(renames))
-        (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
-    }
-    return listOfNotNull(
-        previous.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },
-        previousEvents.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it)) },
-    )
-}
 
 /**
  * Makes the Scenes naming the sound or music at one of [renames]' keys (as their music, or as a sound or music
