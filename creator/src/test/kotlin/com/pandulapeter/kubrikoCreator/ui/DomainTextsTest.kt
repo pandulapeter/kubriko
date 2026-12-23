@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import com.pandulapeter.kubrikoCreator.actors.ConditionPhrase
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -17,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.resources.SpriteProblem
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
+import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.git.GitStatus
 import com.pandulapeter.kubrikoCreator.project.GameSettingsProblem
 import com.pandulapeter.kubrikoCreator.project.IdentityProblem
@@ -29,10 +31,13 @@ import com.pandulapeter.kubrikoCreator.template.CreationStep
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.testing.creatorSourceRoots
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.components.FieldError
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.error_folder_exists
+import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import kotlin.reflect.KClass
 import kotlin.test.Test
@@ -87,6 +92,32 @@ class DomainTextsTest {
             val string = strings[entry.resource.key]
             assertTrue(string != null, "${entry::class.simpleName}.$entry has no string called ${entry.resource.key}")
             assertEquals(placeholdersOf(string), placeholdersOf(entry.english), "${entry::class.simpleName}.$entry")
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun everyTextIsWordedWithAsManyArgumentsAsItsPlaceholdersForTheUserAndForTheAi() = uiTest {
+        val unworded = mutableMapOf<DomainText, String>()
+        val worded = mutableMapOf<DomainText, String>()
+        fun argumentsOf(text: String) = List(placeholdersOf(text).size) { "<argument ${it + 1}>" }
+        showing {
+            entries.forEach { entry ->
+                val text = stringResource(entry.resource)
+                unworded[entry] = text
+                worded[entry] = entry.text(argumentsOf(text))
+            }
+        }
+        waitForIdle()
+        assertEquals(entries.toSet(), worded.keys)
+        entries.forEach { entry ->
+            val case = "${entry::class.simpleName}.$entry"
+            val arguments = argumentsOf(unworded.getValue(entry))
+            assertEquals(arguments.indices.map { "%${it + 1}\$s" }.toSet(), placeholdersOf(unworded.getValue(entry)), case)
+            listOf(worded.getValue(entry), entry.englishWith(arguments)).forEach { text ->
+                assertTrue(text.isNotBlank() && '%' !in text, "$case: $text")
+                arguments.forEach { assertTrue(it in text, "$case leaves $it out: $text") }
+            }
         }
     }
 
