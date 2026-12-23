@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -127,6 +128,55 @@ class RightClickMenuTest {
         onNodeWithText("Plain").assertDoesNotExist()
         onNodeWithText("Second").assertDoesNotExist()
         assertEquals(listOf("second"), events)
+    }
+
+    @Test
+    fun theKeysGoIntoASubmenuAndOutOfItAndChooseThere() = uiTest(width = 480, height = 320) {
+        val chosen = mutableListOf<String>()
+        lateinit var menu: RightClickMenuState
+        showing {
+            menu = rememberRightClickMenuState()
+            Text(modifier = Modifier.rightClickMenu(menu), text = "Row")
+            RightClickMenu(
+                state = menu,
+                actions = listOf(
+                    ContextAction(label = "Plain") { chosen += "plain" },
+                    ContextAction(
+                        label = "Group",
+                        children = listOf(
+                            ContextAction(label = "Disabled", isEnabled = false) { chosen += "disabled" },
+                            ContextAction(label = "First") { chosen += "first" },
+                            ContextAction(label = "Deeper", children = listOf(ContextAction(label = "Deepest") { chosen += "deepest" })),
+                        ),
+                    ),
+                ),
+            )
+        }
+        fun press(keys: List<Key>) = keys.forEach { key ->
+            onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }
+            waitForIdle()
+        }
+        runOnIdle { menu.openByKey() }
+        waitForIdle()
+        press(listOf(Key.DirectionDown, Key.DirectionRight))
+        onNode(hasText("First") and isFocused()).assertExists()
+        press(listOf(Key.DirectionDown))
+        onNode(hasText("Deeper") and isFocused()).assertExists()
+        saveSnapshot("right-click-menu-submenu-keys")
+        press(listOf(Key.DirectionLeft))
+        onNode(hasText("Deeper") and isFocused()).assertDoesNotExist()
+        press(listOf(Key.Enter))
+        onNode(hasText("First") and isFocused()).assertExists()
+        press(listOf(Key.Escape))
+        onNodeWithText("Plain").assertExists()
+        press(listOf(Key.DirectionRight, Key.Enter))
+        assertEquals(listOf("first"), chosen)
+        onNodeWithText("Plain").assertDoesNotExist()
+        runOnIdle { menu.openByKey() }
+        waitForIdle()
+        press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionDown, Key.DirectionRight, Key.Enter))
+        assertEquals(listOf("first", "deepest"), chosen)
+        onNodeWithText("Plain").assertDoesNotExist()
     }
 
     @Test
