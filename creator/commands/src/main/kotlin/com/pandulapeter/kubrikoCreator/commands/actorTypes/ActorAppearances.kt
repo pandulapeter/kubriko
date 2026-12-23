@@ -10,10 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 
 /**
  * How the Actors of [actorType] look, with what it inherits.
  */
-internal fun CommandContext.appearanceOf(actorType: String): ActorAppearance = ActorTypeFamily(requireBlockTypes.actorTypes.value).appearanceOf(actorType)
+internal fun CommandContext.appearanceOf(actorType: String): ActorAppearance = model.family.appearanceOf(actorType)

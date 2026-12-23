@@ -10,15 +10,9 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.KotlinWord
-import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
-import com.pandulapeter.kubrikoCreator.actors.store.withWordsFollowed
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.audioReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.referencePropertiesByKind
@@ -109,34 +103,13 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = relationsOf(typesWithProject(), sceneTypeCounts())
+internal suspend fun CommandContext.projectRelations() = relationsOf(model.typesWithProjectBlocks, sceneTypeCounts())
 
 /**
  * What refers to what among [types] and the [scenes] placing them.
  */
 internal fun CommandContext.relationsOf(types: List<BlockTypeDefinition>, scenes: Map<String, Map<String, Int>>) =
-    ProjectRelations(types, scenes, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty(), blockTypes?.wordHistory?.value ?: KotlinWordHistory())
-
-/**
- * [typesWithProject] as they are once their Blocks follow the hand-written functions renamed a moment ago ([FollowKotlinWords]).
- */
-internal fun CommandContext.typesWithWordsFollowed(): List<BlockTypeDefinition> = typesWithProject().let { blockTypes?.withWordsFollowed(it) ?: it }
-
-/**
- * The project's custom Events.
- */
-internal fun CommandContext.customEvents(): List<CustomEventDefinition> = blockTypes?.customEvents?.value.orEmpty()
-
-/**
- * Everything a customEvent Event can name: the project's custom Events, and the Events of its hand-written classes.
- */
-internal fun CommandContext.receivableEvents(): List<CustomEventDefinition> = KotlinWord.withEventsOf(blockTypes?.words?.value.orEmpty(), customEvents())
-
-/**
- * The project's types with the stand-in of its custom Blocks among them ([ProjectCustomBlocks.withStandIn]).
- */
-internal fun CommandContext.typesWithProject(): List<BlockTypeDefinition> =
-    blockTypes?.let { ProjectCustomBlocks.withStandIn(it.types.value, it.projectBlocks.value) }.orEmpty()
+    model.let { ProjectRelations(types, scenes, it.customEvents, it.words, it.kotlinParents, it.wordHistory) }
 
 /**
  * Everything that refers to the parts of the open project, with the hand-written Kotlin files only when those can name
@@ -150,7 +123,7 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
  *
  * @param types The project's types, or what a change is about to make of them.
  */
-internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, types: List<BlockTypeDefinition> = typesWithProject()): List<ProjectReferences> {
+internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, types: List<BlockTypeDefinition> = model.typesWithProjectBlocks): List<ProjectReferences> {
     if (subjects.isEmpty()) return emptyList()
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE

@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 
 /**
@@ -56,7 +55,7 @@ internal suspend fun keepingScenes(change: suspend (replaced: MutableMap<String,
 @EditorMutation
 internal fun CommandContext.followInTypes(renaming: NameTransform): List<Invocation<*>> {
     val blockTypes = blockTypes ?: return emptyList()
-    val previous = typesWithProject().filter { definition ->
+    val previous = model.typesWithProjectBlocks.filter { definition ->
         val renamed = definition.withNames(renaming)
         (renamed != definition).also { hasChanged -> if (hasChanged) blockTypes.put(renamed) }
     }

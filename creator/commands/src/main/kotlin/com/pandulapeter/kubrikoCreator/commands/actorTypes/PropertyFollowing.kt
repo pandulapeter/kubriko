@@ -26,7 +26,7 @@ import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
  */
 internal fun CommandContext.placesNamingProperty(owner: String, from: String, to: String): FollowedPlaces {
     val definition = requireBlockTypes[owner] ?: return FollowedPlaces()
-    val family = actorTypeFamily()
+    val family = model.family
     val members = if (definition is ManagerTypeDefinition) setOf(owner) else family.familyOf(owner).toSet()
     if (members.any { member -> requireType(member).properties.any { it.name == from } }) return FollowedPlaces()
     val words = requireBlockTypes.words.value

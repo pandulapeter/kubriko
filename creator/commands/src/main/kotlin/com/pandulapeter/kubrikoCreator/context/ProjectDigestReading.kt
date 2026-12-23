@@ -21,7 +21,7 @@ public suspend fun CommandContext.projectDigest(): ProjectDigest = ProjectDigest
     sceneCounts = sceneTypeCounts(),
     sceneDescriptions = withContext(ioDispatcher) { scenes.descriptions.all() },
     projectBlocks = blockTypes?.projectBlocks?.value.orEmpty(),
-    customEvents = customEvents(),
+    customEvents = model.customEvents,
     words = blockTypes?.words?.value.orEmpty(),
     kotlinParents = blockTypes?.kotlinParents?.value.orEmpty(),
 )

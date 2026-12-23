@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -22,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingMusic
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingSound
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorTypeName
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
@@ -116,7 +114,7 @@ public data class ActorValueChanges(
 internal fun CommandContext.mergePartOf(scene: String, changes: ActorValueChanges, previousState: String): Any? {
     if (changes.properties.isEmpty()) return null
     val actorType = readScene(scene).first { it.id == changes.actorId }.typeId
-    return mergePartOf(changes.properties, SceneDocument.stateObject(previousState).orEmpty(), ActorTypeFamily(requireBlockTypes.actorTypes.value).propertiesOf(actorType))
+    return mergePartOf(changes.properties, SceneDocument.stateObject(previousState).orEmpty(), model.family.propertiesOf(actorType))
 }
 
 /**
@@ -131,7 +129,7 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
         actor.typeId == SceneMarkerCode.NAME -> if (changes.hasOnlyPositionAndName) null else Rejection(CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME)
         (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
-        else -> validatePropertyValues(changes.properties, ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty()).propertiesOf(actor.typeId), actor.typeId)
+        else -> validatePropertyValues(changes.properties, model.family.propertiesOf(actor.typeId), actor.typeId)
     }
 }
 

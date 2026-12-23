@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.game
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
@@ -46,10 +45,8 @@ public object TakeScreenshot : ActionCommand<TakeScreenshot.Input> {
      * The class names of [actorType] and every Actor type inheriting from it, whose Actors stand for it; just its name for
      * a type Kubriko Creator doesn't know, such as one written in Kotlin.
      */
-    private fun classNamesOf(context: CommandContext, actorType: String): List<String> {
-        val actorTypes = context.blockTypes?.actorTypes?.value.orEmpty()
-        return if (actorTypes.any { it.name == actorType }) ActorTypeFamily(actorTypes).familyOf(actorType) else listOf(actorType)
-    }
+    private fun classNamesOf(context: CommandContext, actorType: String): List<String> =
+        context.model.family.takeIf { it.definitionOf(actorType) != null }?.familyOf(actorType) ?: listOf(actorType)
 
     private suspend fun capture(step: GameStep, width: Int, region: ScreenRegion, note: String? = null) = when (step) {
         is GameStep.Done -> GameStep.Done(

@@ -50,7 +50,7 @@ public object DeleteState : DeletingCommand<DeleteState.Input> {
         return context.deleteWithUsages(subject(input), delete = removals.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(removals)))
     }
 
-    private fun removalsOf(context: CommandContext, input: Input) = context.actorTypeFamily().let { family ->
+    private fun removalsOf(context: CommandContext, input: Input) = context.model.family.let { family ->
         family.familyOf(family.rootOf(input.actorType)).filter { input.state in context.requireActorType(it).states }.map { RemoveState.Input(it, input.state) }
     }
 

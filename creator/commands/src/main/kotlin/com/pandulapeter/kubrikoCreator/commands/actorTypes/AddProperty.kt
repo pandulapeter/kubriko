@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.withPropertyInserted
@@ -47,7 +46,7 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
             val definition = context.requireType(input.actorType)
             context.requireBlockTypes.put(definition.withPropertyInserted(input.index ?: definition.properties.size, input.property))
             try {
-                val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType).toSet()
+                val family = context.model.family.familyOf(input.actorType).toSet()
                 replaced += context.changeSceneStates(family) { it.withoutMismatchedValue(input.property.name, PropertyKind.of(input.property)) }
             } catch (exception: Exception) {
                 context.requireBlockTypes.put(definition)

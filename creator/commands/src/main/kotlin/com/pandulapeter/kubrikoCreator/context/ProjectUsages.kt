@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.routineNames
@@ -41,5 +40,5 @@ internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = whe
     is RelationSubject.CustomEvent -> blockTypes?.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
     is RelationSubject.Routine -> blockTypes?.types?.value.orEmpty().let { types -> timerSharersOf(subject.owner, types).any { name -> types.any { it.name == name && subject.name in it.routineNames } } }
-    is RelationSubject.State -> blockTypes?.actorTypes?.value?.let { ActorTypeFamily(it).familyStatesOf(subject.owner) }.orEmpty().contains(subject.name)
+    is RelationSubject.State -> subject.name in model.family.familyStatesOf(subject.owner)
 }

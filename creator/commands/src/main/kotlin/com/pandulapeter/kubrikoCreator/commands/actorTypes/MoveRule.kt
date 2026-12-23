@@ -59,7 +59,7 @@ public object MoveRule : WriteCommand<MoveRule.Input> {
 
     private fun moved(context: CommandContext, input: Input) = RuleList.moved(
         definition = context.requireActorType(input.actorType),
-        family = context.actorTypeFamily(),
+        family = context.model.family,
         eventIndex = input.eventIndex,
         blockIndex = input.blockIndex,
         targetEventIndex = input.targetEventIndex,

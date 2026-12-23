@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -45,7 +44,7 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: run {
         val blockTypes = context.requireBlockTypes
-        val family = ActorTypeFamily(blockTypes.actorTypes.value)
+        val family = context.model.family
         when {
             blockTypes.actorType(input.actorType) == null -> Rejection(CommandProblem.CONVERT_MANAGER_TYPE, input.actorType)
             family.parentOf(input.actorType) != null || family.hasChildren(input.actorType) -> Rejection(CommandProblem.CONVERT_IN_A_FAMILY, input.actorType)

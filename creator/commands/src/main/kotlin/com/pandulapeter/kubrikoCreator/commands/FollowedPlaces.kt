@@ -16,8 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.RestoreMarkdown
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownTargetOf
-import com.pandulapeter.kubrikoCreator.context.customEvents
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -86,10 +84,10 @@ internal data class FollowedPlaces(
  * The project's types, the shared custom Blocks among them, that [change] changes, as it makes them.
  */
 internal fun CommandContext.typesChangedBy(change: (BlockTypeDefinition) -> BlockTypeDefinition): List<BlockTypeDefinition> =
-    typesWithProject().mapNotNull { type -> change(type).takeIf { it != type } }
+    model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
 
 /**
  * The project's custom Events that naming what [renaming] says changes, as it makes them.
  */
 internal fun CommandContext.customEventsChangedBy(renaming: NameTransform): List<CustomEventDefinition> =
-    customEvents().mapNotNull { event -> event.withNames(renaming).takeIf { it != event } }
+    model.customEvents.mapNotNull { event -> event.withNames(renaming).takeIf { it != event } }

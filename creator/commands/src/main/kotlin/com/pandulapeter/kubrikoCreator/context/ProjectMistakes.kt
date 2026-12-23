@@ -59,7 +59,7 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
     ProjectMistake(file.path, place = "", reason)
 }
 
-private fun CommandContext.sentencesTaken() = KotlinSentenceChecks.of(typesWithProject(), blockTypes?.words?.value.orEmpty()).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
+private fun CommandContext.sentencesTaken() = KotlinSentenceChecks.of(model.typesWithProjectBlocks, model.words).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
 
 private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
     val path = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath
@@ -71,10 +71,9 @@ private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name
 }
 
 private fun CommandContext.typeMistakes(): List<ProjectMistake> {
-    val types = typesWithWordsFollowed()
-    if (types.isEmpty()) return emptyList()
-    val scopes = BlockScopes(this)
-    return types.flatMap { mistakesIn(it, scopes) }
+    val project = model.withWordsFollowed()
+    val scopes = BlockScopes(this, project)
+    return project.typesWithProjectBlocks.flatMap { mistakesIn(it, scopes) }
 }
 
 private fun CommandContext.mistakesIn(type: BlockTypeDefinition, scopes: BlockScopes): List<ProjectMistake> = buildList {

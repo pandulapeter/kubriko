@@ -10,14 +10,12 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.store.withWordsFollowed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 
@@ -51,7 +49,7 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
      * The types with such Blocks, as they are once they call the functions by their new names.
      */
     private fun outdated(context: CommandContext): List<BlockTypeDefinition> {
-        val types = context.typesWithProject()
-        return types.zip(context.blockTypes?.withWordsFollowed(types).orEmpty()).filter { (type, followed) -> type != followed }.map { it.second }
+        val project = context.model
+        return project.typesWithProjectBlocks.zip(project.withWordsFollowed().typesWithProjectBlocks).filter { (type, followed) -> type != followed }.map { it.second }
     }
 }

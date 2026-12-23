@@ -19,7 +19,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -33,7 +32,7 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
     init {
         blockTypes?.let { blockTypes ->
             scope.launch {
-                combine(blockTypes.types, blockTypes.projectBlocks, blockTypes.wordHistory) { _, _, _ -> }.collectLatest {
+                blockTypes.model.collectLatest {
                     var wait = SETTLING_TIME_IN_MILLISECONDS
                     while (true) {
                         delay(wait)
@@ -62,14 +61,12 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
      * Follows unless the files still change; whether they didn't.
      */
     private suspend fun followSettled(blockTypes: BlockTypes): Boolean {
-        val before = blockTypes.read()
+        val before = blockTypes.model.value
         blockTypes.awaitWrites()
-        if (!blockTypes.reload() || blockTypes.read() != before) return false
+        if (!blockTypes.reload() || blockTypes.model.value != before) return false
         follow()
         return true
     }
-
-    private fun BlockTypes.read() = listOf(types.value, projectBlocks.value, wordHistory.value)
 
     private suspend fun follow() {
         if (!FollowKotlinWords.isNeeded(commands.context)) return

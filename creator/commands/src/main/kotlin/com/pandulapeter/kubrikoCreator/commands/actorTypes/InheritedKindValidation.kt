@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -22,7 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
  */
 internal fun CommandContext.validateInheritedKind(actorType: String, property: PropertyDefinition): Rejection? {
     validateAgainstKotlinParent(actorType, property)?.let { return it }
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val kind = PropertyKind.of(property)
     val parent = family.parentOf(actorType)
     val inherited = parent?.let { family.propertiesOf(it).firstOrNull { inherited -> inherited.name == property.name } }

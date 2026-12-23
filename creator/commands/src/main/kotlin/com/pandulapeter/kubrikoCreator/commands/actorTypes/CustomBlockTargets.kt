@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCallers
@@ -65,7 +64,7 @@ internal fun CommandContext.validateCustomBlock(typeName: String, name: String):
  */
 internal fun CommandContext.customBlockTarget(typeName: String, name: String): CustomBlockTarget {
     val types = requireBlockTypes.types.value
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val isProjects = typeName == ProjectCustomBlocks.TYPE_NAME ||
         (types.firstOrNull { it.name == typeName } is ActorTypeDefinition && customBlockDeclarersOf(customBlockOwnerOf(typeName, name, types, family), name, types, family).isEmpty())
     if (isProjects) {
@@ -132,7 +131,7 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
     }?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
     if (current == null) return null
     val types = requireBlockTypes.types.value
-    return kotlinUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, ActorTypeFamily(requireBlockTypes.actorTypes.value))
+    return kotlinUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, model.family)
         .firstOrNull()
         ?.let { usage -> Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner, target.name) }
 }

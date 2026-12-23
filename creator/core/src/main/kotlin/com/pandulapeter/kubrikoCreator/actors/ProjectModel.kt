@@ -87,6 +87,19 @@ public data class ProjectModel(
         return copy(types = types.filter { it !== standIn }, definitions = definitions.with(DefinitionKinds.PROJECT_BLOCKS, standIn.events))
     }
 
+    /**
+     * The project once its Blocks call the hand-written functions, and their parameters, what they are called now: this one when
+     * they do already.
+     */
+    public fun withWordsFollowed(): ProjectModel {
+        if (wordHistory.renames.isEmpty() && wordHistory.parameterRenames.isEmpty()) return this
+        val followed = typesWithProjectBlocks.map { type ->
+            val properties = if (type is ActorTypeDefinition) family.propertiesOf(type.name) else type.properties
+            wordHistory.followedIn(type, words, properties.mapTo(HashSet()) { it.name })
+        }
+        return if (followed == typesWithProjectBlocks) this else withTypes(followed)
+    }
+
     public companion object {
 
         /**

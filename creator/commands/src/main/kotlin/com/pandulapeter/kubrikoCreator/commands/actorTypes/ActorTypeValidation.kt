@@ -387,9 +387,8 @@ internal fun CommandContext.validateProperty(property: PropertyDefinition, prope
  * an Actor type's Blocks may use what its parent has.
  */
 internal fun CommandContext.validateContents(definition: BlockTypeDefinition): Rejection? {
-    val types = requireBlockTypes.types.value + definition
-    val projectBlocks = requireBlockTypes.projectBlocks.value
-    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks, customEvents = requireBlockTypes.customEvents.value, words = requireBlockTypes.words.value)
+    val project = model.withType(definition)
+    val scope = scopeOf(definition, project)
     val actorType = definition as? ActorTypeDefinition
     // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
     val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
@@ -405,7 +404,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
             val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
             validateEvent(event, scope, otherNames)
         }
-        ?: actorType?.let { validateFamilyCustomBlocks(ActorTypeFamily(requireBlockTypes.actorTypes.value + it), it.name) }
+        ?: actorType?.let { validateFamilyCustomBlocks(project.family, it.name) }
         ?: actorType?.let { validateInteractor(it, requireBlockTypes.actorTypes.value) }
         ?: (definition as? ManagerTypeDefinition)?.texts?.firstNotNullOfOrNull { validateText(it, scope) ?: it.fontFile?.let(::validateFont) }
 }
@@ -414,7 +413,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
  * Why the type [typeName] can't inherit from [parent]: it doesn't exist, it isn't a hand-written class for a Manager type, it would make a cycle, it has one of the Properties
  * of [family] (the type and its descendants) of another kind, or the hand-written class it is or extends clashes with them.
  */
-internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>, actorTypeFamily: ActorTypeFamily = actorTypeFamily()): Rejection? {
+internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>, actorTypeFamily: ActorTypeFamily = model.family): Rejection? {
     val actorTypes = requireBlockTypes.actorTypes.value
     if (KotlinParent.isNamedBy(parent) || family.first().kind == BlockTypeKind.MANAGER) return validateKotlinParent(parent, family)
     return validateActorType(parent) ?: when {
@@ -474,5 +473,5 @@ internal fun validateText(text: ScreenTextDefinition, scope: BlockScope) = when 
  *   so the rest of the text can still be changed.
  */
 internal fun CommandContext.validateText(managerType: String, text: ScreenTextDefinition, previousFont: String? = null) =
-    validateText(text, BlockScope.of(requireManagerType(managerType), requireBlockTypes.types.value, scenes.names(), audioFiles()))
+    validateText(text, scopeOf(requireManagerType(managerType)))
         ?: text.fontFile?.takeIf { it != previousFont }?.let(::validateFont)

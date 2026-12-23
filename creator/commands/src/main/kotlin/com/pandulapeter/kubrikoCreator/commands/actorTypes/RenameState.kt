@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -63,7 +62,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
 
     private fun CommandContext.placesNamingState(actorType: String, from: String, to: String): FollowedPlaces {
         if (requireBlockTypes.actorType(actorType) == null || from in familyStatesOf(actorType)) return FollowedPlaces()
-        val family = actorTypeFamily()
+        val family = model.family
         val members = family.familyOf(family.rootOf(actorType)).toSet()
         return FollowedPlaces(types = typesChangedBy { it.withStateRenamed(from, to, members) })
     }
@@ -72,9 +71,9 @@ public object RenameState : WriteCommand<RenameState.Input> {
      * Each type the rename changes, as it is and as it becomes.
      */
     private fun renamedOf(context: CommandContext, input: Input): List<Pair<BlockTypeDefinition, BlockTypeDefinition>> {
-        val family = context.actorTypeFamily()
+        val family = context.model.family
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
-        return context.typesWithProject().mapNotNull { definition ->
+        return context.model.typesWithProjectBlocks.mapNotNull { definition ->
             val renamed = definition.withStateRenamed(input.oldName, input.newName, members)
             if (renamed == definition) null else definition to renamed
         }

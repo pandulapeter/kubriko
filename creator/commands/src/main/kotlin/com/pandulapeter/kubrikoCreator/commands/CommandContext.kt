@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.AudioFolderIndex
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
@@ -72,6 +73,11 @@ public class CommandContext(
     public val rejectChanges: () -> Rejection? = { null },
     public val handWrittenActorTypes: HandWrittenActorTypes = HandWrittenActorTypes.None,
 ) {
+    /**
+     * The types and what they share as they are now, empty for a project without block-built types.
+     */
+    internal val model: ProjectModel get() = blockTypes?.model?.value ?: ProjectModel.EMPTY
+
     /**
      * Keeps the project's files as they are before and after each of the assistant's turns, so that one can be undone.
      */

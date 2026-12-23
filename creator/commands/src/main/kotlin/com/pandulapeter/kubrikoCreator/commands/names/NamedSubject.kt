@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.names
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -62,7 +61,7 @@ internal class NamedSubject(
      */
     fun whereItIsDeclared(context: CommandContext): NamedSubject {
         if (kind != NamedSubjectKind.PROPERTY || of == null) return this
-        val declarer = ActorTypeFamily(context.blockTypes?.actorTypes?.value.orEmpty()).takeIf { context.blockTypes?.actorType(of) != null }?.declarerOf(of, name)
+        val declarer = context.model.family.takeIf { context.blockTypes?.actorType(of) != null }?.declarerOf(of, name)
         return if (declarer == null) this else NamedSubject(kind, name, declarer, group)
     }
 

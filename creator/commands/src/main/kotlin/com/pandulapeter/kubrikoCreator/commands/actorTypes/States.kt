@@ -18,18 +18,16 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 
-internal fun CommandContext.actorTypeFamily() = ActorTypeFamily(requireBlockTypes.actorTypes.value)
-
 /**
  * The states of the family of the Actor type [typeName], which no two of its types may name alike.
  */
-internal fun CommandContext.familyStatesOf(typeName: String): List<String> = actorTypeFamily().familyStatesOf(typeName)
+internal fun CommandContext.familyStatesOf(typeName: String): List<String> = model.family.familyStatesOf(typeName)
 
 /**
  * Why [state] isn't one of the states the Actor type [typeName] can be in ([ActorTypeFamily.statesOf]).
  */
 internal fun CommandContext.validateStateOf(typeName: String, state: String): Rejection? {
-    val states = actorTypeFamily().statesOf(typeName)
+    val states = model.family.statesOf(typeName)
     return if (state in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, state, states, typeName, state)
 }
 
@@ -75,15 +73,15 @@ internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): 
  */
 internal fun CommandContext.validateCarryingKept(after: List<ActorTypeDefinition>, typeName: String): Rejection? {
     val changed = after.associateBy { it.name }
-    val typesAfter = requireBlockTypes.types.value.map { changed[it.name] ?: it }
+    val projectAfter = model.withTypes(model.types.map { changed[it.name] ?: it })
+    val familyAfter = projectAfter.family
     val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
-    val family = actorTypeFamily()
+    val family = model.family
     return family.familyOf(family.rootOf(typeName)).firstNotNullOfOrNull { name ->
         val before = requireActorType(name)
         val definitionAfter = changed[name] ?: before
         val scopeBefore = scopeOf(before)
-        val scopeAfter = scopeOf(definitionAfter, typesAfter)
-        val familyAfter = ActorTypeFamily(typesAfter.filterIsInstance<ActorTypeDefinition>())
+        val scopeAfter = scopeOf(definitionAfter, projectAfter)
         before.events.indices.firstNotNullOfOrNull { index ->
             val event = before.events[index]
             val eventAfter = definitionAfter.events.getOrNull(index) ?: return@firstNotNullOfOrNull null

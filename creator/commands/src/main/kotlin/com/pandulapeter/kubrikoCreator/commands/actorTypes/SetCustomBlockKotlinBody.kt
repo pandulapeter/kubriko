@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
@@ -50,7 +49,7 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock) ?: run {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         val declaration = context.declarationOf(target)
-        val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
+        val family = context.model.family
         when {
             !input.isKotlin || declaration.kotlinBody -> null
             target.owner == ProjectCustomBlocks.TYPE_NAME -> Rejection(CommandProblem.PROJECT_BLOCK_KOTLIN_BODY)

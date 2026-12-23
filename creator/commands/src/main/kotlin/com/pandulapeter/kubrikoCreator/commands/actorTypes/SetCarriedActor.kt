@@ -56,7 +56,7 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
      * saying what it carries no longer saying so.
      */
     private fun changed(context: CommandContext, input: Input): List<ActorTypeDefinition> {
-        val family = context.actorTypeFamily()
+        val family = context.model.family
         val declarer = declarerOf(context, input)
         return family.familyOf(family.rootOf(input.actorType)).map(context::requireActorType).mapNotNull { type ->
             val others = type.carriedActors.filter { it.state != input.state }
@@ -69,7 +69,7 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
      * The topmost type of the family of [Input.actorType] declaring [Input.state].
      */
     private fun declarerOf(context: CommandContext, input: Input): String {
-        val family = context.actorTypeFamily()
+        val family = context.model.family
         return family.familyOf(family.rootOf(input.actorType)).firstOrNull { input.state in context.requireActorType(it).states } ?: input.actorType
     }
 

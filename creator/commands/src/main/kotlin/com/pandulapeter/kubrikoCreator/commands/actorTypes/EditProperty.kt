@@ -35,7 +35,6 @@ import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 import kotlinx.serialization.KSerializer
@@ -72,7 +71,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
      * family that renaming changes already has a Property called [newName].
      */
     private fun CommandContext.validateFamilyRename(actorType: String, oldName: String, newName: String): Rejection? {
-        val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+        val family = model.family
         val declarer = family.declarerOf(actorType, oldName)
         if (declarer != null && declarer != actorType) return Rejection(CommandProblem.PROPERTY_INHERITED, oldName, declarer)
         return family.familyOf(actorType).firstNotNullOfOrNull { member ->
@@ -87,7 +86,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
     private fun CommandContext.inheritedProperty(input: Input): PropertyDefinition? {
         val definition = requireType(input.actorType)
         if (definition !is ActorTypeDefinition || definition.properties.any { it.name == input.property }) return null
-        return ActorTypeFamily(requireBlockTypes.actorTypes.value).propertiesOf(definition.name).firstOrNull { it.name == input.property }
+        return model.family.propertiesOf(definition.name).firstOrNull { it.name == input.property }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
@@ -125,13 +124,13 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         }
         change(definition) { it.withPropertyReplaced(input.property, input.newProperty) }
         val sceneTypes = if (definition is ManagerTypeDefinition) {
-            context.typesWithProject().forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
+            context.model.typesWithProjectBlocks.forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
             setOf(definition.name)
         } else {
             renameInDescendants(context, input, ::change).also { members ->
                 val words = context.requireBlockTypes.words.value
                 val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it })
-                context.typesWithProject().forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
+                context.model.typesWithProjectBlocks.forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
             }
         }
         context.requireBlockTypes.putAll(changedTypes.values)
@@ -150,7 +149,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
      * @return The names of the whole family, whose Actors' Scene values follow.
      */
     private fun renameInDescendants(context: CommandContext, input: Input, change: (BlockTypeDefinition, (BlockTypeDefinition) -> BlockTypeDefinition) -> Unit): Set<String> {
-        val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
+        val family = context.model.family
         val kind = PropertyKind.of(input.newProperty)
         family.descendantsOf(input.actorType).forEach { name ->
             change(context.requireActorType(name)) { type ->

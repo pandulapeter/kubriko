@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.folders
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -45,9 +44,8 @@ internal fun CommandContext.contentsOf(folder: RelationSubject.Folder): List<Rel
         FolderGroup.SCENES -> scenes.names().filter { isIn(FolderPaths.parentOf(it)) }.map(RelationSubject::Scene)
         FolderGroup.PAGES -> screenplay.names().filter { isIn(PageNaming.folderOf(it)) }.map(RelationSubject::Page)
         FolderGroup.ACTOR_TYPES -> {
-            val types = blockTypes?.actorTypes?.value.orEmpty()
-            val family = ActorTypeFamily(types)
-            types.filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
+            val family = model.family
+            blockTypes?.actorTypes?.value.orEmpty().filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
         }
         FolderGroup.MANAGER_TYPES -> blockTypes?.managerTypes?.value.orEmpty().filter { isIn(it.folder) }.map { RelationSubject.Type(it.name) }
         FolderGroup.SPRITES, FolderGroup.FONTS -> itemsOf(folder.group).filter { (_, itemFolder) -> isIn(itemFolder) }.map { (path, _) -> RelationSubject.Resource(path) }

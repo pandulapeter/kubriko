@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.resources
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.renamingResources
 import com.pandulapeter.kubrikoCreator.actors.withNames
@@ -81,7 +80,7 @@ internal suspend fun CommandContext.placesNamingResources(renames: Map<String, S
  */
 internal suspend fun CommandContext.reportNamedInCode(path: String, newPath: String) {
     val subject = RelationSubject.Resource(path)
-    val inTypes = kotlinUsagesOf(subject, blockTypes?.types?.value.orEmpty(), ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty())).map { it.place.toString() }
+    val inTypes = kotlinUsagesOf(subject, blockTypes?.types?.value.orEmpty(), model.family).map { it.place.toString() }
     val isNaming = resourceNaming(subject)
     val inFiles = withContext(ioDispatcher) { handWrittenKotlin().filterValues(isNaming).keys.sorted() }
     (inTypes + inFiles).forEach { place -> report(ConsoleEntry.Status(CommandProblem.RESOURCE_NAMED_IN_CODE, isError = true, arguments = listOf(place, path, newPath))) }

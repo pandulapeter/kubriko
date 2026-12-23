@@ -217,7 +217,7 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   Blocks takes both (`KotlinWord.withEventsOf`).
 - **Words are followed** through what each computer last saw of them (`KotlinWordHistory`), and only where one function alone can be
   the renamed one. The Blocks are rewritten a second after the files settled (`FollowKotlinWords`), so what judges the project in
-  between reads them as followed (`typesWithWordsFollowed`).
+  between reads them as followed (`ProjectModel.withWordsFollowed`).
 - **Custom Events** share the custom Blocks' parameter model. One whose receivers would send it again at once is refused
   (`CustomEventGraph`), and so is a Send in a custom Block that an added Event runs (`isRunOffTheFrame`), since one
   function for every caller can't wait for the next frame.

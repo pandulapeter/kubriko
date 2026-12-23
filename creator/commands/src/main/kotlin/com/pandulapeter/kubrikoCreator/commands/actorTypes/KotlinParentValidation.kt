@@ -46,7 +46,7 @@ internal fun CommandContext.validateNotNeeded(typeName: String, property: String
 /**
  * The hand-written class the type [typeName], or the family of an Actor type, extends, if any.
  */
-internal fun CommandContext.kotlinParentOf(typeName: String, family: ActorTypeFamily = actorTypeFamily()): KotlinParent? =
+internal fun CommandContext.kotlinParentOf(typeName: String, family: ActorTypeFamily = model.family): KotlinParent? =
     requireType(typeName).let { type -> kotlinParentNamed(KotlinParent.nameFor(type, family), type.kind) }
 
 /**

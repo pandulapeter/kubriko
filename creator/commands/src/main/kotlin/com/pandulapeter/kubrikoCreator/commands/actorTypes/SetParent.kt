@@ -37,7 +37,7 @@ public object SetParent : WriteCommand<SetParent.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
         val type = context.requireType(input.actorType)
         if (type !is ActorTypeDefinition) return@let context.validateNewParent(type.name, parent, listOf(type))
-        val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType)
+        val family = context.model.family.familyOf(input.actorType)
         context.validateNewParent(input.actorType, parent, family.map(context::requireActorType))
             ?: context.requireBlockTypes.actorTypes.value.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
                 validateFamilyCustomBlocks(ActorTypeFamily(actorTypes), parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateCarryingFirstStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.requireBlockTypes.managerTypes.value)

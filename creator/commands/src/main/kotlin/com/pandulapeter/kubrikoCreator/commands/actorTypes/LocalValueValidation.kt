@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.LocalValues
@@ -62,7 +61,7 @@ internal fun CommandContext.validateLocalValue(typeName: String, eventIndex: Int
  */
 internal fun CommandContext.validateLocalValuesOf(typeName: String, eventIndex: Int, locals: List<PropertyDefinition>): Rejection? {
     val definition = requireType(typeName)
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
     val properties = members.flatMap { requireType(it).properties }
     return validateLocalValues(definition.events[eventIndex].copy(locals = locals), scopeOf(definition).copy(properties = properties))

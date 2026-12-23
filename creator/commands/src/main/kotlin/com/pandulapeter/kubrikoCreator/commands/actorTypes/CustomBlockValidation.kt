@@ -120,7 +120,7 @@ private fun BlockScope.isOwnManager(manager: String?) = manager == null || manag
  */
 internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, parameterName: String): Rejection? {
     val definition = requireType(typeName)
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
     fun List<PropertyDefinition>.names() = any { it.name.equals(parameterName, ignoreCase = true) }
     return members.firstOrNull { member -> requireType(member).customBlocks.any { block -> block.parameters.names() } }
@@ -191,7 +191,7 @@ internal fun CommandContext.familyCustomBlockNames(typeName: String): List<Strin
         val parentNames = requireBlockTypes.actorTypes.value.mapNotNull { it.parent }.distinct().flatMap { parent -> requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == parent }?.allNames.orEmpty() }
         return (projectNames + parentNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
     }
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val isActorType = requireType(typeName) is ActorTypeDefinition
     val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
     val parentNames = kotlinParentOf(typeName)?.allNames.orEmpty()
@@ -203,7 +203,7 @@ internal fun CommandContext.familyCustomBlockNames(typeName: String): List<Strin
  * that name, which the parameter would hide, as [validatePropertyAgainstParameters] says the other way round.
  */
 internal fun CommandContext.validateParameterAgainstFamily(typeName: String, parameterName: String): Rejection? {
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val members = if (requireType(typeName) is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
     return members.firstOrNull { member -> requireType(member).properties.any { it.name.equals(parameterName, ignoreCase = true) } }
         ?.let { Rejection(CommandProblem.PARAMETER_IS_PROPERTY, it, parameterName) }

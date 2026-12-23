@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 
 /**
  * Puts [customEvent] in place of the custom Event [replacedName] (itself, unless it is renamed), and every type, the
@@ -27,7 +26,7 @@ internal suspend fun CommandContext.changeCustomEvent(
     replacedName: String = customEvent.name,
     change: (BlockTypeDefinition) -> BlockTypeDefinition = { it },
 ): Applied {
-    val changed = typesWithProject().mapNotNull { type -> change(type).takeIf { it != type } }
+    val changed = model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
     val parts = listOfNotNull(
         Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = listOf(customEvent), delete = listOf(replacedName).filter { it != customEvent.name })),
         changed.ifEmpty { null }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },

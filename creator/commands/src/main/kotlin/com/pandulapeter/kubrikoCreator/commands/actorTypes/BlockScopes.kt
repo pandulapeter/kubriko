@@ -9,36 +9,25 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
-import com.pandulapeter.kubrikoCreator.actors.CustomEventGraph
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 
 /**
- * What the Blocks of each type of the project can refer to while it is as it was when this was made, or as [types] say it
- * would be, with what the scopes share worked out once: with many types that costs far more than a scope.
+ * What the Blocks of each type of [project] (the open one, as it was when this was made, unless given) can refer to, with the
+ * Scenes and audio files looked up once.
  */
-internal class BlockScopes(context: CommandContext, private val types: List<BlockTypeDefinition> = context.requireBlockTypes.types.value) {
+internal class BlockScopes(context: CommandContext, private val project: ProjectModel = context.model) {
     private val sceneNames = context.scenes.names()
     private val audioFiles = context.audioFiles()
-    private val projectBlocks = context.requireBlockTypes.projectBlocks.value
-    private val customEvents = context.requireBlockTypes.customEvents.value
-    private val words = context.requireBlockTypes.words.value
-    private val typesWithProject = types + ProjectCustomBlocks.standIn(projectBlocks)
+    val family: ActorTypeFamily get() = project.family
 
-    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
-    private val customBlockCalls = CustomBlockCalls(typesWithProject, family)
-    private val customEventGraph = CustomEventGraph(typesWithProject, customBlockCalls)
-
-    fun of(definition: BlockTypeDefinition): BlockScope =
-        BlockScope.of(definition, types, sceneNames, audioFiles, family, projectBlocks, customEvents, words, customBlockCalls, customEventGraph)
+    fun of(definition: BlockTypeDefinition): BlockScope = project.scopeOf(definition, sceneNames, audioFiles)
 }
 
 /**
- * What the Blocks of [definition] can refer to; [BlockScopes] makes many.
+ * What the Blocks of [definition] can refer to in [project]; [BlockScopes] makes many.
  */
-internal fun CommandContext.scopeOf(definition: BlockTypeDefinition, types: List<BlockTypeDefinition> = requireBlockTypes.types.value) = BlockScopes(this, types).of(definition)
+internal fun CommandContext.scopeOf(definition: BlockTypeDefinition, project: ProjectModel = model) = project.scopeOf(definition, scenes.names(), audioFiles())

@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
@@ -35,7 +34,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateArguments
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
-import com.pandulapeter.kubrikoCreator.context.receivableEvents
 
 /**
  * The project's custom Event called [name], which the command has validated to exist.
@@ -80,7 +78,7 @@ internal fun CommandContext.validateCustomEventParameters(event: String?, parame
     val neutral = BlockScope(typeName = event.orEmpty(), actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }, sceneNames = scenes.names(), audioFiles = audioFiles())
     validateParameters(parameters, neutral)?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
-    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
+    val family = model.family
     receivers.forEach { receiver ->
         validateParameters(parameters, scopeOf(receiver))?.let { return it }
         val members = if (receiver is ActorTypeDefinition) family.familyOf(family.rootOf(receiver.name)) else listOf(receiver.name)
@@ -101,9 +99,9 @@ internal fun CommandContext.validateCustomEventParameters(event: String?, parame
  */
 internal fun CommandContext.validatePropertyAgainstCustomEvents(typeName: String, propertyName: String): Rejection? {
     val definition = requireType(typeName)
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val family = model.family
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val customEvents = receivableEvents().associateBy { it.name }
+    val customEvents = model.receivableEvents.associateBy { it.name }
     return members.firstOrNull { member ->
         requireType(member).events.any { event ->
             event.type.isCustomEvent && customEvents[event.customEvent]?.parameters?.any { it.name.equals(propertyName, ignoreCase = true) } == true

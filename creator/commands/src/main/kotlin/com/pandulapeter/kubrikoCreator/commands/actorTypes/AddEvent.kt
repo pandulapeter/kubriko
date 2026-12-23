@@ -80,7 +80,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
      * replaces its parent's as a whole.
      */
     private fun CommandContext.takesPlaceOfParentEvent(definition: BlockTypeDefinition, event: EventDefinition): Boolean {
-        val family = actorTypeFamily()
+        val family = model.family
         val inherited = family.parentOf(definition.name)?.let { family.eventsOf(it) }.orEmpty()
         return inherited.any { event.replaces(it) } &&
             definition.events.none { it.replaces(event) } &&
@@ -113,7 +113,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
      * there is one without an inherited one too, whose place the new one would take.
      */
     private fun CommandContext.startingStateOf(definition: BlockTypeDefinition, type: EventType) = (definition as? ActorTypeDefinition)?.let {
-        val family = actorTypeFamily()
+        val family = model.family
         val states = family.statesOf(it.name)
         val withoutRoutine = if (type.isRoutine) stateWithoutRoutine(states, family.eventsOf(it.name)) ?: stateWithoutRoutine(states, it.events) else null
         withoutRoutine ?: states.firstOrNull()

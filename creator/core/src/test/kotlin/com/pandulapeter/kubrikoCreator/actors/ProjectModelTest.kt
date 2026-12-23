@@ -71,4 +71,18 @@ class ProjectModelTest {
         assertEquals(listOf("Wall"), model.withType(wall.copy(parent = "Ball")).family.childrenOf("Ball"))
         assertEquals(emptyList(), model.family.childrenOf("Ball"))
     }
+
+    @Test
+    fun theBlocksOfTheTypesAndTheProjectFollowARenamedFunction() {
+        fun flee(name: String) = KotlinWord(name, receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Flee")
+        fun calling(name: String) = model
+            .withType(wall.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock(name))))))
+            .withType(standIn.copy(events = listOf(wobble.copy(blocks = listOf(BlockDefinition.CallBlock(name))))))
+        val known = KotlinWordHistory().after(listOf(flee("game.flee")))
+        val renamed = calling("game.flee").copy(words = listOf(flee("game.run")), wordHistory = known.after(listOf(flee("game.run"))))
+        val followed = renamed.withWordsFollowed()
+        assertEquals(calling("game.run").types, followed.types)
+        assertEquals(calling("game.run").projectBlocks, followed.projectBlocks)
+        assertSame(followed, followed.withWordsFollowed())
+    }
 }

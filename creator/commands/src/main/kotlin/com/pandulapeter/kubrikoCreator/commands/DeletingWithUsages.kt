@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
@@ -27,8 +26,6 @@ import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.context.projectReferences
-import com.pandulapeter.kubrikoCreator.context.receivableEvents
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.withContext
@@ -105,7 +102,7 @@ internal suspend fun CommandContext.usagesOfDeleting(subjects: List<RelationSubj
 }
 
 internal fun CommandContext.inheritanceAfterDeleting(subjects: List<RelationSubject>) =
-    InheritanceAfterDeleting(typesWithProject(), subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, receivableEvents())
+    InheritanceAfterDeleting(model.typesWithProjectBlocks, subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, model.receivableEvents)
 
 /**
  * The usages of [subjects], whose [references] these are, outside all of them. What inherits from them is for
@@ -132,7 +129,7 @@ private fun Usage.ownerOrNull(): RelationSubject? = when (val place = place) {
  */
 private fun CommandContext.isStillInherited(subject: RelationSubject): Boolean {
     if (subject !is RelationSubject.Property) return false
-    val family = ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty())
+    val family = model.family
     return family.parentOf(subject.owner)?.let(family::propertiesOf).orEmpty().any { it.name == subject.name }
 }
 

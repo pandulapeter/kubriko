@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.timerNames
 import com.pandulapeter.kubrikoCreator.actors.timerSharersOf
@@ -21,7 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
  * The types sharing the Timers of [typeName] ([timerSharersOf]).
  */
 internal fun CommandContext.timerSharersOf(typeName: String): List<String> =
-    timerSharersOf(typeName, requireBlockTypes.types.value, ActorTypeFamily(requireBlockTypes.actorTypes.value))
+    timerSharersOf(typeName, requireBlockTypes.types.value, model.family)
 
 /**
  * What [change] changes of the types sharing the Timers of [typeName], and so its routines, while there is such a type.

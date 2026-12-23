@@ -37,7 +37,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
-import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.withContext
@@ -83,7 +82,7 @@ private suspend fun CommandContext.renameTypeFollowed(oldName: String, newName: 
         is KotlinBodyFiles.Changed -> outcome.contents
     }
     val moves = typeMoves(oldName, newName = newName)
-    val types = typesWithProject()
+    val types = model.typesWithProjectBlocks
     val customEvents = requireBlockTypes.customEvents.value
     requireBlockTypes.rename(oldName, newName)
     fun undoInTypes() {
@@ -115,7 +114,7 @@ private suspend fun CommandContext.renameTypeFollowed(oldName: String, newName: 
  */
 @EditorMutation
 internal fun CommandContext.moveType(oldName: String, newName: String) {
-    val types = typesWithProject().map { if (it.name == oldName) it.withName(newName) else it }
+    val types = model.typesWithProjectBlocks.map { if (it.name == oldName) it.withName(newName) else it }
     val customEvents = requireBlockTypes.customEvents.value
     requireBlockTypes.rename(oldName, newName)
     putBack(types, customEvents)
