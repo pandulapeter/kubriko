@@ -27,7 +27,7 @@ The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
   holds the user's own words, which a click would replace.
 - The panel lists open and saved conversations together, the one talked in last first (`AssistantChat.lastMessageAt`).
 - The links agents write are paths from the project's root, absolute ones, or `file:` addresses, with either system's
-  separators, and often a line after them (`agentFileOf`), and are followed like a page's (`rememberTranscriptLinks`).
+  separators, and often a line after them (`agentFilesOf`), and are followed like a page's (`rememberTranscriptLinks`).
 - A streamed message reaches the panel many times a second, so nothing there is derived from the whole transcript per
   chunk: the list's keys and what tool calls place (steps, questions) hand back their previous result while it holds
   (`TranscriptStructure.kt`).
