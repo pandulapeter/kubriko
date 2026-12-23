@@ -113,8 +113,19 @@ public class RunApprovals internal constructor(
      */
     private var baselines: Baselines? = null
     private val uncoveredEdits = UncoveredEdits(context.project.rootDirectory, context.checkpoints)
+
+    /**
+     * What comparing the files with the last approval told last ([noteCompared]), and which checkpoint it was that was
+     * compared then ([FileCheckpoint.order]).
+     */
     private var hasAgentChanges = false
+    private var lastCompared = 0L
     private val runningTurns = HashSet<Pair<String, Int>>()
+
+    /**
+     * The tool calls that run with no turn of their conversation running, by the conversation and the call.
+     */
+    private val runningLateCalls = HashSet<Pair<String, String>>()
     private val lock = Any()
     private val ids = AtomicLong()
     private val waiting = ArrayList<Pending>()
@@ -340,47 +351,61 @@ public class RunApprovals internal constructor(
      */
     internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
         runningTurns.removeAll { it.first == conversationId }
+        // What a call that never ended changed was compared by nobody.
+        if (runningLateCalls.removeAll { it.first == conversationId }) hasAgentChanges = true
         declineAll(conversationId)
         publishNeedsApproval()
     }
 
     /**
      * Compares the files at [now] (taken now if null and possible) with the last approval, after they were put back or a
-     * turn ended, so that nothing is left to approve once only the user's changes are left.
+     * turn ended, so that nothing is left to approve once only the user's changes are left. Files compared later already
+     * are compared as they are now instead, since an agent may have changed them in between.
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
         if (!hasBaselines()) return
-        val hasChanges = unapprovedAt(if (now == null) moment() else Moment(now.orNullUnlessComplete(), uncoveredEdits.latest))?.all?.isEmpty() != true
-        synchronized(lock) {
-            hasAgentChanges = hasChanges
-            publishNeedsApproval()
-        }
+        val moment = if (now == null) moment() else Moment(now.orNullUnlessComplete(), uncoveredEdits.latest)
+        val hasChanges = unapprovedAt(moment)?.all?.isEmpty() != true
+        if (!synchronized(lock) { noteCompared(moment, hasChanges) }) recheck()
     }
 
     /**
-     * Notes that an agent works on the files, those at [paths] among them, with no turn running: what it changes waits for
-     * the user's approval from now on, and once the work [isOver] only if it changed anything.
+     * Notes whether the files at [now] hold anything to approve, returning false if they hold nothing, but files at a later
+     * moment were compared already, which may.
      */
-    internal suspend fun onLateWork(paths: Collection<String>, isOver: Boolean) {
+    private fun noteCompared(now: Moment, hasChanges: Boolean): Boolean {
+        val order = now.files?.order ?: lastCompared
+        if (!hasChanges && order < lastCompared) return false
+        lastCompared = maxOf(order, lastCompared)
+        hasAgentChanges = hasChanges
+        publishNeedsApproval()
+        return true
+    }
+
+    /**
+     * Notes that the tool call [callId] of the conversation [conversationId] works on the files, those at [paths] among them,
+     * with no turn running: what it changes waits for the user's approval from now on, and once the call [isOver] only if it
+     * changed anything. Whatever else is compared or approved meanwhile tells nothing of what it still changes.
+     */
+    internal suspend fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         if (!hasBaselines()) return
         uncoveredEdits.note(paths)
-        if (isOver) return recheck()
+        val call = conversationId to callId
+        // Kept until what it changed is compared.
+        if (isOver) recheck()
         synchronized(lock) {
-            hasAgentChanges = true
+            if (isOver) runningLateCalls -= call else runningLateCalls += call
             publishNeedsApproval()
         }
     }
 
     private suspend fun approved(now: Moment, scope: Scope = Scope.RUN) {
-        synchronized(lock) {
+        val isCompared = synchronized(lock) {
             baselines = baselines?.with(now, scope) ?: Baselines(now)
-            if (scope == Scope.RUN) {
-                uncoveredEdits.forgetUntil(now.edit)
-                hasAgentChanges = false
-                publishNeedsApproval()
-            }
+            if (scope == Scope.RUN) uncoveredEdits.forgetUntil(now.edit)
+            scope == Scope.RUN && noteCompared(now, hasChanges = false)
         }
-        if (scope != Scope.RUN) recheck(now.files)
+        if (!isCompared) recheck(now.files.takeIf { scope != Scope.RUN })
     }
 
     /**
@@ -427,6 +452,6 @@ public class RunApprovals internal constructor(
     }
 
     private fun publishNeedsApproval() {
-        _needsApproval.value = runningTurns.isNotEmpty() || hasAgentChanges
+        _needsApproval.value = runningTurns.isNotEmpty() || runningLateCalls.isNotEmpty() || hasAgentChanges
     }
 }

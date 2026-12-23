@@ -43,9 +43,17 @@ internal class RunningToolCalls {
     }
 
     /**
-     * Forgets every call, when the turn they ran in is over: one that was stopped is never said to have ended.
+     * The calls that run now.
      */
-    fun forgetAll() = calls.clear()
+    val ids: Set<ToolCallId> get() = calls.keys.toSet()
+
+    /**
+     * Forgets every call but [ids], those that ran before the turn that is over: one that was stopped is never said to have
+     * ended.
+     */
+    fun forgetAllBut(ids: Set<ToolCallId>) {
+        calls.keys.retainAll(ids)
+    }
 
     /**
      * [toolCall] with what it leaves out as the agent gave it before.

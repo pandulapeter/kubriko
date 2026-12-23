@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * ([FileCheckpoints.release]).
  *
  * @param hashes What each file held, by its path relative to the project's folder.
+ * @param order Tells which of two checkpoints was taken later: the one with the higher number.
  * @param ownWritesGeneration Where Kubriko Creator's own writes were then ([OwnWrites.generation]).
  * @param isForComparing Whether it holds no contents ([forComparing]).
  * @param unread The files and folders that were there but couldn't be read, by path: what they held isn't known, so nothing
@@ -31,6 +32,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
+    public val order: Long,
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
     internal val unread: Set<String> = emptySet(),
@@ -41,7 +43,7 @@ public class FileCheckpoint internal constructor(
      * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
      * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
      */
-    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, ownWritesGeneration, isForComparing = true, unread = unread)
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread)
 
     /**
      * Whether every file could be read, so that [changesUntil] misses none.
@@ -88,6 +90,7 @@ public class FileCheckpoints(
 ) {
     private val known = HashMap<String, Pair<FileStamp, String>>()
     private var isPrepared = false
+    private var takenCount = 0L
 
     /**
      * How many checkpoints not released hold each content, by its hash.
@@ -138,7 +141,7 @@ public class FileCheckpoints(
             holderCounts[hash] = (holderCounts[hash] ?: 0) + 1
             unheld -= hash
         }
-        return FileCheckpoint(hashes, generation, unread = walk.unread)
+        return FileCheckpoint(hashes, order = ++takenCount, generation, unread = walk.unread)
     }
 
     /**

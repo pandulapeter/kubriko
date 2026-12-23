@@ -38,12 +38,13 @@ public interface OpenProjectAccess {
     public fun noteEdits(toolsId: String, revision: Int, paths: List<String>)
 
     /**
-     * Notes that the agent works on the project with no turn running, in a task it left in the background, editing the files at
-     * [paths] itself: what it changes waits for the user before it is run, though no turn's Undo has it.
+     * Notes that the agent's tool call [callId] works on the project with no turn running, in a task the agent left in the
+     * background, editing the files at [paths] itself: what it changes waits for the user before it is run, though no
+     * turn's Undo has it.
      *
-     * @param isOver Whether the work ended, so that nothing waits if it changed nothing.
+     * @param isOver Whether the call ended, so that nothing waits for it if it changed nothing.
      */
-    public suspend fun noteLateWork(paths: List<String>, isOver: Boolean)
+    public suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean)
 
     /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
     public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
@@ -83,7 +84,7 @@ public interface OpenProjectAccess {
 
             override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) = Unit
 
-            override suspend fun noteLateWork(paths: List<String>, isOver: Boolean) = Unit
+            override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) = Unit
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
 
@@ -114,8 +115,8 @@ public interface OpenProjectAccess {
                 executor()?.turns?.noteEdits(toolsId, revision, paths)
             }
 
-            override suspend fun noteLateWork(paths: List<String>, isOver: Boolean) {
-                executor()?.turns?.noteLateWork(paths, isOver)
+            override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
+                executor()?.turns?.noteLateWork(toolsId, callId, paths, isOver)
             }
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = executor()?.turns?.newMistakes(toolsId, revision).orEmpty()

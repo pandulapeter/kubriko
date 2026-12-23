@@ -79,6 +79,8 @@ import kotlin.time.Duration
  * - `crash`: the process ends with exit code 1;
  * - `later`: ends the turn, then sends a message outside any prompt;
  * - `write later`: ends the turn, then reports editing [WRITTEN_FILE], as a task left in the background would;
+ * - `start writing`: ends the turn, then reports beginning to edit [WRITTEN_FILE], and never that it ended;
+ * - `finish writing`: reports that the edit `start writing` began ended;
  * - `tool`: a plan, a tool call of Kubriko Creator's that completes, and a message;
  * - `propose`: a plan of two steps it hasn't started, and a message asking for its approval;
  * - `model`: says which model the conversation uses (`sonnet` or `opus`);
@@ -308,12 +310,20 @@ public class FakeAgent(
                         client.notify(message(LATER))
                     }
                 }
+                "start writing" -> {
+                    val client = currentCoroutineContext().client
+                    channel.agentScope.launch {
+                        delay(50)
+                        client.notify(SessionUpdate.ToolCall(ToolCallId(LATE_CALL), "Edit a file", kind = ToolKind.EDIT, status = ToolCallStatus.IN_PROGRESS, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
+                    }
+                }
+                "finish writing" -> emit(Event.SessionUpdateEvent(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), status = ToolCallStatus.COMPLETED)))
                 "write later" -> {
                     val client = currentCoroutineContext().client
                     channel.agentScope.launch {
                         delay(50)
-                        client.notify(SessionUpdate.ToolCall(ToolCallId("late-1"), "Edit a file", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
-                        client.notify(SessionUpdate.ToolCallUpdate(ToolCallId("late-1"), status = ToolCallStatus.COMPLETED))
+                        client.notify(SessionUpdate.ToolCall(ToolCallId(LATE_CALL), "Edit a file", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
+                        client.notify(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), status = ToolCallStatus.COMPLETED))
                     }
                 }
             }
@@ -325,6 +335,7 @@ public class FakeAgent(
         const val HISTORY = "history"
         const val LATER = "later"
         const val WRITTEN_FILE = "Notes.kt"
+        const val LATE_CALL = "late-1"
         const val MODEL = "model"
         const val REFUSED_MODEL = "refused"
         const val SLOW_MODEL = "slow"

@@ -510,20 +510,59 @@ class RunApprovalsTest {
     fun whatAnAgentChangesOnceItsTurnIsOverIsAskedAboutToo() = runTest {
         val executor = executor()
         executor.turn {}
-        executor.turns.noteLateWork(listOf("src/Game.kt"), isOver = false)
+        executor.noteLateWork("call", listOf("src/Game.kt"), isOver = false)
         assertTrue(executor.runApprovals.needsApproval.value)
         code.writeText("fun main() = println()\n")
-        executor.turns.noteLateWork(listOf("src/Game.kt"), isOver = true)
+        executor.noteLateWork("call", listOf("src/Game.kt"), isOver = true)
         executor.assertAsks()
+    }
+
+    private suspend fun CommandExecutor.noteLateWork(callId: String, paths: List<String> = emptyList(), isOver: Boolean) =
+        turns.noteLateWork(assistant.conversationId, callId, paths, isOver)
+
+    @Test
+    fun oneOfTwoTasksInTheBackgroundEndingLeavesTheOthersChangesToWaitFor() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.noteLateWork("first", isOver = false)
+        executor.noteLateWork("second", isOver = false)
+        executor.noteLateWork("second", isOver = true)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertTrue(executor.runApprovals.needsApproval.value, "what the user allowed isn't what it still changes")
+        executor.noteLateWork("first", isOver = true)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aTaskInTheBackgroundIsForgottenWithItsConversationThoughNotWhatItMayHaveChanged() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.noteLateWork("call", isOver = false)
+        executor.turns.forget(assistant.conversationId)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun filesComparedAgainAsTheyWereEarlierHideNoLaterChange() = runTest {
+        val executor = executor()
+        executor.turn {}
+        val earlier = executor.context.checkpoints.take()
+        code.writeText("fun main() = println()\n")
+        executor.runApprovals.recheck()
+        executor.runApprovals.recheck(earlier)
+        assertTrue(executor.runApprovals.needsApproval.value)
     }
 
     @Test
     fun workAfterATurnThatChangesNothingLeavesNothingToApprove() = runTest {
         val executor = executor()
         executor.turn {}
-        executor.turns.noteLateWork(emptyList(), isOver = false)
+        executor.noteLateWork("call", isOver = false)
         assertTrue(executor.runApprovals.needsApproval.value)
-        executor.turns.noteLateWork(emptyList(), isOver = true)
+        executor.noteLateWork("call", isOver = true)
         assertFalse(executor.runApprovals.needsApproval.value)
     }
 

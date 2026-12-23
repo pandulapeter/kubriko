@@ -314,6 +314,7 @@ public class AcpAgent(
         withContext(NonCancellable) {
             connection.awaitExit()
             connection.shutDown()
+            conversations.forEach { it.onProcessEnded() }
         }
         if (isClosed) return
         crashesInARow = if (connection.startedAt.elapsedNow() < STABLE_UPTIME) crashesInARow + 1 else 1

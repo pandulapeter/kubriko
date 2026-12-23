@@ -65,7 +65,8 @@ internal class ProjectTurns(
 
     /**
      * Shows what the agent reports while no turn of the conversation runs, and has what a task it left in the background
-     * changes wait for the user before it is run. Never returns.
+     * changes wait for the user before it is run, until its tool call ends, also during a later turn or with the agent's
+     * process ([AgentConversation.updates]). Never returns.
      */
     suspend fun followBetweenTurns(conversation: AgentConversation) {
         val calls = RunningToolCalls()
@@ -73,7 +74,8 @@ internal class ProjectTurns(
             transcript.update { it.withUpdate(update) }
             val call = calls.follow(update)?.takeIf { it.mayChangeFiles } ?: return@collect
             val isOver = call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED
-            runIgnoringFailure { project.noteLateWork(call.editedPaths, isOver) }
+            val toolsId = toolsId.value ?: return@collect
+            runIgnoringFailure { project.noteLateWork(toolsId, call.toolCallId.value, call.editedPaths, isOver) }
         }
     }
 

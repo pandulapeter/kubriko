@@ -25,6 +25,7 @@ import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.agentclientprotocol.model.SessionId
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
+import com.agentclientprotocol.model.ToolCallStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -80,8 +81,9 @@ public class AgentConversation internal constructor(
 
     /**
      * What the agent reports: its messages, thoughts, tool calls, and plans, between prompts and from prompts that take no
-     * `onUpdate` of their own. The history an agent replays when the conversation is loaded again after a crash is left
-     * out, since it was reported already.
+     * `onUpdate` of their own. A tool call that began here is followed here to its end, also while a prompt runs, and has
+     * failed once the agent's process ended. The history an agent replays when the conversation is loaded again after a
+     * crash is left out, since it was reported already.
      */
     internal val updates = _updates.asSharedFlow()
     private val _availableCommands = MutableStateFlow(emptyList<AvailableCommand>())
@@ -151,7 +153,8 @@ public class AgentConversation internal constructor(
      *
      * @param onSending Called right before [content] is sent, which it never is if [cancel] comes first.
      * @param onUpdate Takes what the agent reports during the turn, in order and before this returns, in place of [updates],
-     *   each with all that is known of the tool call it is about, if it is about one.
+     *   each with all that is known of the tool call it is about, if it is about one. A call that ran before the turn isn't
+     *   the turn's, so what is said of it stays in [updates].
      * @throws ConversationLostException If the conversation was lost.
      * @throws AgentStartException If the agent couldn't be started, or couldn't open the conversation again.
      */
@@ -164,6 +167,7 @@ public class AgentConversation internal constructor(
         var response: PromptResponse? = null
         val lead = firstPromptLead
         val wasPrompted = isPrompted
+        val earlierCalls = toolCalls.ids
         var hasAnswered = false
         isPrompted = true
         onSending()
@@ -175,7 +179,7 @@ public class AgentConversation internal constructor(
                     is Event.SessionUpdateEvent -> {
                         note(event.update)
                         val toolCall = toolCalls.follow(event.update)
-                        onUpdate?.invoke(event.update, toolCall) ?: _updates.emit(event.update)
+                        if (onUpdate == null || (toolCall != null && toolCall.toolCallId in earlierCalls)) _updates.emit(event.update) else onUpdate(event.update, toolCall)
                     }
                     is Event.PromptResponseEvent -> response = event.response
                 }
@@ -184,7 +188,7 @@ public class AgentConversation internal constructor(
             if (!hasAnswered && exception.isAuthRequired()) isPrompted = wasPrompted
             throw exception
         } finally {
-            toolCalls.forgetAll()
+            toolCalls.forgetAllBut(earlierCalls)
         }
         return checkNotNull(response) { "The agent ended the prompt without a response." }
     }
@@ -231,6 +235,17 @@ public class AgentConversation internal constructor(
      * Ends the conversation. The agent forgets it if it can.
      */
     public suspend fun close(): Unit = agent.close(this)
+
+    /**
+     * Reports the tool calls that still ran when the agent's process ended as failed, which the agent no longer can.
+     */
+    internal suspend fun onProcessEnded() {
+        toolCalls.ids.forEach { id ->
+            val update = SessionUpdate.ToolCallUpdate(id, status = ToolCallStatus.FAILED)
+            toolCalls.follow(update)
+            _updates.emit(update)
+        }
+    }
 
     private fun note(update: SessionUpdate) {
         if (update is SessionUpdate.AvailableCommandsUpdate) _availableCommands.value = update.availableCommands

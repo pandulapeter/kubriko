@@ -99,8 +99,8 @@ class AssistantChatTest {
                     notedEdits += paths
                 }
 
-                override suspend fun noteLateWork(paths: List<String>, isOver: Boolean) {
-                    lateWork += paths to isOver
+                override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
+                    lateWork += Triple(callId, paths, isOver)
                 }
 
                 override suspend fun newMistakes(toolsId: String, revision: Int): List<String> {
@@ -148,7 +148,7 @@ class AssistantChatTest {
     private var mistakesChecked: CompletableDeferred<Unit>? = null
     private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
-    private val lateWork = CopyOnWriteArrayList<Pair<List<String>, Boolean>>()
+    private val lateWork = CopyOnWriteArrayList<Triple<String, List<String>, Boolean>>()
 
     /**
      * How many prompts the agent had been sent when each turn ended.
@@ -702,10 +702,36 @@ class AssistantChatTest {
     fun theFilesATaskLeftInTheBackgroundEditsAreNotedToo() = blockingTest {
         val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
         chat.sendAndWait("write later")
-        withTimeout(10.seconds) { while (lateWork.size < 2) delay(10) }
-        assertEquals(listOf(listOf(FakeAgent.WRITTEN_FILE) to false, listOf(FakeAgent.WRITTEN_FILE) to true), lateWork)
+        awaitLateWork(false, true)
         assertEquals(emptyList<String>(), notedEdits)
         assertEquals(ToolCallStatus.COMPLETED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
+    }
+
+    private suspend fun awaitLateWork(vararg isOver: Boolean) {
+        withTimeout(10.seconds) { while (lateWork.size < isOver.size) delay(10) }
+        assertEquals(isOver.map { Triple(FakeAgent.LATE_CALL, listOf(FakeAgent.WRITTEN_FILE), it) }, lateWork)
+    }
+
+    @Test
+    fun aTaskLeftInTheBackgroundThatEndsDuringTheNextTurnIsNoted() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("start writing")
+        awaitLateWork(false)
+        chat.sendAndWait("finish writing")
+        awaitLateWork(false, true)
+        assertEquals(emptyList<String>(), notedEdits)
+        assertEquals(ToolCallStatus.COMPLETED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
+    }
+
+    @Test
+    fun aTaskLeftInTheBackgroundEndsWithTheAgentsProcess() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("start writing")
+        awaitLateWork(false)
+        chat.sendAndWait("hello")
+        launcher.channels.single().crash(1)
+        awaitLateWork(false, true)
+        assertEquals(ToolCallStatus.FAILED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
     }
 
     @Test

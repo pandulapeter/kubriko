@@ -50,9 +50,13 @@ class RunningToolCallsTest {
 
     @Test
     fun theCallsOfATurnThatIsOverAreForgottenThoughTheyNeverEnded() {
+        val earlier = ToolCallId("call-0")
+        calls.follow(SessionUpdate.ToolCall(earlier, "Run the tests", kind = ToolKind.EXECUTE, status = ToolCallStatus.IN_PROGRESS))
+        val earlierCalls = calls.ids
         calls.follow(SessionUpdate.ToolCall(id, "Write notes.txt", kind = ToolKind.EDIT, status = ToolCallStatus.IN_PROGRESS))
-        calls.forgetAll()
+        calls.forgetAllBut(earlierCalls)
         assertEquals(null, calls.complete(SessionUpdate.ToolCallUpdate(id)).kind)
+        assertEquals(ToolKind.EXECUTE, calls.complete(SessionUpdate.ToolCallUpdate(earlier)).kind)
     }
 
     @Test

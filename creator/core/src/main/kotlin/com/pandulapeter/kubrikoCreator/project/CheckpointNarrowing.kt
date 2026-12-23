@@ -15,6 +15,6 @@ package com.pandulapeter.kubrikoCreator.project
  */
 public fun FileCheckpoints.keepOnly(checkpoint: FileCheckpoint, paths: Set<String>): FileCheckpoint {
     val (kept, others) = checkpoint.hashes.entries.partition { it.key in paths }
-    release(FileCheckpoint(others.associate { it.toPair() }, checkpoint.ownWritesGeneration, checkpoint.isForComparing))
-    return FileCheckpoint(kept.associate { it.toPair() }, checkpoint.ownWritesGeneration, checkpoint.isForComparing, checkpoint.unread)
+    release(FileCheckpoint(others.associate { it.toPair() }, checkpoint.order, checkpoint.ownWritesGeneration, checkpoint.isForComparing))
+    return FileCheckpoint(kept.associate { it.toPair() }, checkpoint.order, checkpoint.ownWritesGeneration, checkpoint.isForComparing, checkpoint.unread)
 }
