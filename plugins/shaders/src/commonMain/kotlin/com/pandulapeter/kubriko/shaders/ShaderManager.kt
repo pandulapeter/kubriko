@@ -43,7 +43,10 @@ sealed class ShaderManager(
      * that is in the scene has no need for this, as it is compiled by being drawn. The uniforms are read as they are at the
      * time, so set the images a shader samples first: another kind of image can take another program.
      *
-     * Needs a viewport that shows the Kubriko instance: without one nothing is ever drawn, and [isPreparing] stays true.
+     * Needs a `KubrikoViewport` that shows the Kubriko instance, so keep that in the composition, under the loading screen rather
+     * than instead of it. Once the instance is initialized, shaders that no viewport was there to draw for a few seconds are dropped,
+     * so that nothing waits for [isPreparing] forever.
+     *
      * Does nothing where [areShadersSupported] is false, nor for a
      * [BlurShader][com.pandulapeter.kubriko.shaders.collection.BlurShader], which has nothing to compile.
      */

@@ -74,8 +74,8 @@ are drawn one after another as a single pixel in the corner of the scene, two fr
 scene-wide effects**, not beside the layers: a program can depend on the format of its target, and those effects put
 the scene in an offscreen one. It also has to be really drawn: no zero alpha, no offset off the screen, no empty clip, and
 opaque content for a `ContentShader` to read, since a platform skips a draw that shows nothing. Uniform values and sizes
-are not part of a program, but the kind of image a shader samples can be. An instance
-without a viewport never composes, so there `isPreparing` stays true for good.
+are not part of a program, but the kind of image a shader samples can be. Nothing is
+drawn without a viewport, so what waits is dropped after a few seconds without one (`giveUpWithoutViewport`), but never while there is one, however slow.
 
 ## Platform support
 - **Android**: SKSL shaders require API 33+ (Android 13 / TIRAMISU). `areShadersSupported = false` on older

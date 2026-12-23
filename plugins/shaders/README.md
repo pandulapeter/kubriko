@@ -75,6 +75,15 @@ A shader is compiled when it is first drawn, which can drop frames. For an effec
 shaderManager.prepare(listOf(rainShader, explosionShader))
 ```
 
+They are drawn into the viewport, so it has to stay under the loading screen rather than be replaced by it:
+
+```kotlin
+Box {
+    KubrikoViewport(kubriko = kubriko)
+    if (shaderManager.isPreparing.collectAsState().value) LoadingScreen()
+}
+```
+
 ### 4. Use Built-in Shaders
 
 The plugin comes with several pre-implemented effects:

@@ -13,6 +13,9 @@ import com.pandulapeter.kubriko.shaders.collection.BlurShader
 import com.pandulapeter.kubriko.shaders.collection.ChromaticAberrationShader
 import com.pandulapeter.kubriko.shaders.collection.RippleShader
 import com.pandulapeter.kubriko.shaders.collection.VignetteShader
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,6 +23,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class ShaderPreparationTest {
 
@@ -123,6 +127,33 @@ class ShaderPreparationTest {
         preparation.enqueue(emptyList())
 
         assertFalse(preparation.isPreparing.value)
+    }
+
+    @Test
+    fun whatNoViewportDrawsIsDroppedAfterAWhile() = runTest {
+        var givenUpCount = 0
+        backgroundScope.launch { preparation.giveUpWithoutViewport { givenUpCount++ } }
+        preparation.enqueue(listOf(first, second))
+
+        advanceTimeBy(1_000)
+        assertTrue(preparation.isPreparing.value)
+        advanceTimeBy(5_000)
+
+        assertFalse(preparation.isPreparing.value)
+        assertNull(preparation.current.value)
+        assertEquals(1, givenUpCount)
+    }
+
+    @Test
+    fun aViewportIsWaitedForHoweverSlowlyItDraws() = runTest {
+        backgroundScope.launch { preparation.giveUpWithoutViewport { fail("Gave up on ${preparation.current.value}") } }
+        preparation.enqueue(listOf(first, second))
+        advanceTimeBy(1_000)
+        preparation.onViewportShown()
+
+        advanceTimeBy(60_000)
+
+        assertEquals(listOf<Shader<*>>(first, second), drawAll())
     }
 
     private fun drawCurrent() = preparation.onDrawn(preparation.current.value!!)

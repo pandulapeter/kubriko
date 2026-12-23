@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.actorsOfType
@@ -21,6 +22,7 @@ import com.pandulapeter.kubriko.shaders.extensions.shader
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 internal class ShaderManagerImpl(
     isLoggingEnabled: Boolean,
@@ -32,6 +34,14 @@ internal class ShaderManagerImpl(
     private val actorManager by manager<ActorManager>()
     private val shaders by autoInitializingLazy {
         actorManager.actorsOfType<Shader<*>>().map { it.distinctShaders().toImmutableList() }.asStateFlowOnMainThread(persistentListOf())
+    }
+
+    override fun onInitialize(kubriko: Kubriko) {
+        scope.launch {
+            preparation.giveUpWithoutViewport {
+                log(message = "The shaders to prepare were dropped, as no viewport shows the game.", details = "Keep the KubrikoViewport in the composition, under the loading screen.")
+            }
+        }
     }
 
     @Composable

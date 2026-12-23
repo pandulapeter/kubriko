@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.shaders
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.withFrameNanos
@@ -26,9 +27,13 @@ import com.pandulapeter.kubriko.shaders.extensions.createRenderEffect
 import com.pandulapeter.kubriko.shaders.extensions.drawGenerativeShader
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 
 /** The shaders waiting to be drawn once as a [preparationPixel], in the order they were asked for. */
@@ -48,6 +53,12 @@ internal class ShaderPreparation {
     val current: StateFlow<Request?> = _current.asStateFlow()
 
     val isPreparing: StateFlow<Boolean> = _isPreparing.asStateFlow()
+
+    private val viewportCount = MutableStateFlow(0)
+
+    fun onViewportShown() = viewportCount.update { it + 1 }
+
+    fun onViewportGone() = viewportCount.update { it - 1 }
 
     /** Queues [shaders] behind the ones already waiting, each instance once. */
     fun enqueue(shaders: Collection<Shader<*>>) {
@@ -69,6 +80,18 @@ internal class ShaderPreparation {
         publish()
     }
 
+    /** Drops what is waiting whenever no viewport was there to draw it for a while, and calls [onGivenUp]. */
+    suspend fun giveUpWithoutViewport(onGivenUp: () -> Unit): Unit = combine(isPreparing, viewportCount) { isPreparing, viewportCount -> isPreparing && viewportCount == 0 }
+        .distinctUntilChanged()
+        .collectLatest { isStuck ->
+            if (isStuck) {
+                delay(GIVE_UP_AFTER_IN_MILLISECONDS)
+                state.value = State(current = null, waiting = persistentListOf())
+                publish()
+                onGivenUp()
+            }
+        }
+
     private fun advanced(waiting: PersistentList<Request>) =
         if (waiting.isEmpty()) State(current = null, waiting = waiting) else State(current = waiting[0], waiting = waiting.removingAt(0))
 
@@ -85,6 +108,10 @@ internal class ShaderPreparation {
 /** Moves [preparation] on once its current shader has been drawn by [preparationPixel]. */
 @Composable
 internal fun ShaderPreparationEffect(preparation: ShaderPreparation) {
+    DisposableEffect(preparation) {
+        preparation.onViewportShown()
+        onDispose(preparation::onViewportGone)
+    }
     val request = preparation.current.collectAsState().value ?: return
     // The first frame may be the one this was composed in, so only the second is sure to follow a draw.
     LaunchedEffect(request) {
@@ -116,3 +143,4 @@ internal fun Modifier.preparationPixel(shader: Shader<*>) = if (shader is Conten
 }
 
 private const val FRAMES_PER_SHADER = 2
+private const val GIVE_UP_AFTER_IN_MILLISECONDS = 3_000L
