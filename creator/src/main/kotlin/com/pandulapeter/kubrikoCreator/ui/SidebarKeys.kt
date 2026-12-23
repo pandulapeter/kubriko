@@ -57,4 +57,9 @@ internal object SidebarKeys {
      * The row of the item or document called [name] in the tree [groupKey].
      */
     fun itemRow(groupKey: String, name: String) = "$groupKey-item-$name"
+
+    /**
+     * The row of the shared custom Blocks in the tree [groupKey] of the Actor types.
+     */
+    fun sharedCustomBlocksRow(groupKey: String) = "$groupKey-project-blocks"
 }

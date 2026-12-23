@@ -86,7 +86,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param documentActions What the documents listed in each band do ([documentRows]); a band offers New document too.
  * @param resourceActions What the sprites, sounds, and music do ([resourceGroupSection]); files of theirs dropped onto
  *   the sidebar are added.
- * @param selection What the center shows: a document, a sprite, or what the Game group opens lights up its row.
+ * @param selection What the center shows, whose row is scrolled to and what it is in opened ([RevealingSelection]): a document,
+ *   a sprite, or what the Game group opens lights up its row.
  * @param virtualFolders The sprites' and fonts' folders, which are Kubriko Creator's own.
  * @param folderExpansion Where what is open is kept for the next session, if anywhere, and what it follows.
  * @param filter What the filter field holds and the request for it to take the focus (Cmd/Ctrl+F), which its caller
@@ -146,10 +147,13 @@ internal fun ProjectSidebar(
         withFrameNanos { }
         walk.settle()
     }
+    val isRestored = expansion.keptChoices != null
+    RevealingSelection(remember(selection, structure, isRestored) { if (isRestored) sidebarRevealOf(selection, structure, isGrouped) else null }, tree, walk)
     val startNew = { item: SidebarNewItem ->
         item.target(modules)?.let { target ->
             filter.query = ""
-            target.openedKeys.forEach(tree::expand)
+            // Not through the tree, which opens nothing while it is filtered, as it still is here.
+            target.openedKeys.forEach(expansion::expand)
             naming.start(target.naming)
             revealedKey = target.revealKey
         }

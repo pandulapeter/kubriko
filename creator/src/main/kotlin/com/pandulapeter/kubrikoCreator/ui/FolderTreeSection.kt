@@ -384,7 +384,7 @@ private fun SidebarListScope.sharedCustomBlocksRow(
     indent: Int,
     isSelected: Boolean,
     actions: FolderTreeActions,
-) = row(key = "$groupKey-project-blocks", parent = headerKey) {
+) = row(key = SidebarKeys.sharedCustomBlocksRow(groupKey), parent = headerKey) {
     SidebarItem(
         modifier = sidebarItemMotion(),
         icon = CustomBlockIcon.BLOCK.drawable,

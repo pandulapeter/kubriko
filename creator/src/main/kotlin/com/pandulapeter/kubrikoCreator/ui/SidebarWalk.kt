@@ -80,6 +80,11 @@ internal class SidebarWalk(
     private var position = 0
 
     /**
+     * The row to scroll to as soon as it is listed, which the keys don't go to.
+     */
+    private var shownNext: String? = null
+
+    /**
      * Whether the list is being given the focus, which it loses for a moment when it takes it back from what is in it.
      */
     private var isTakingFocus = false
@@ -111,6 +116,7 @@ internal class SidebarWalk(
      * Goes to the [awaited] row if it is listed by now, and on to the closest one if the current one is gone.
      */
     fun settle() {
+        scrollToShownNext()
         if (!hasFocus || naming.current != null) return
         val rows = rows.value
         val awaitedRow = awaited?.let { key -> rows.firstOrNull { it.key == key } }
@@ -122,6 +128,23 @@ internal class SidebarWalk(
             current == null -> (rows.firstOrNull { handles[it.key]?.isSelected == true } ?: rows.firstOrNull())?.let(::goTo)
             else -> rows.closestTo(ancestors, position)?.let(::goTo)
         }
+    }
+
+    /**
+     * Scrolls to the row of [key], as little as it takes, once it is listed, leaving the focus and the keys where they are;
+     * with null, no longer to the one before.
+     */
+    fun show(key: String?) {
+        shownNext = key
+        scrollToShownNext()
+    }
+
+    private fun scrollToShownNext() {
+        val key = shownNext ?: return
+        // A row on the screen, as one just clicked is, takes no going through the keys of every row.
+        val index = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.index ?: rows.value.firstOrNull { it.key == key }?.index ?: return
+        shownNext = null
+        scope.launch { listState.keepInView(index) }
     }
 
     fun onFocusChanged(hasFocus: Boolean) {
