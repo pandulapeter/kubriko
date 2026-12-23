@@ -1,0 +1,10 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.tools:scene-editor-noop>
+final const val com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE // com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE|{}IS_SCENE_EDITOR_AVAILABLE[0]
+    final fun <get-IS_SCENE_EDITOR_AVAILABLE>(): kotlin/Boolean // com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE.<get-IS_SCENE_EDITOR_AVAILABLE>|<get-IS_SCENE_EDITOR_AVAILABLE>(){}[0]

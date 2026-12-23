@@ -1,0 +1,189 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:sprites>
+final class com.pandulapeter.kubriko.sprites/AnimatedSprite { // com.pandulapeter.kubriko.sprites/AnimatedSprite|null[0]
+    constructor <init>(kotlin/Function0<androidx.compose.ui.graphics/ImageBitmap?>, androidx.compose.ui.unit/IntSize, kotlin/Int, kotlin/Int, kotlin/Float = ..., com.pandulapeter.kubriko.sprites/SpriteResource.Rotation = ...) // com.pandulapeter.kubriko.sprites/AnimatedSprite.<init>|<init>(kotlin.Function0<androidx.compose.ui.graphics.ImageBitmap?>;androidx.compose.ui.unit.IntSize;kotlin.Int;kotlin.Int;kotlin.Float;com.pandulapeter.kubriko.sprites.SpriteResource.Rotation){}[0]
+
+    final val frameCount // com.pandulapeter.kubriko.sprites/AnimatedSprite.frameCount|{}frameCount[0]
+        final fun <get-frameCount>(): kotlin/Int // com.pandulapeter.kubriko.sprites/AnimatedSprite.frameCount.<get-frameCount>|<get-frameCount>(){}[0]
+    final val isFirstFrame // com.pandulapeter.kubriko.sprites/AnimatedSprite.isFirstFrame|{}isFirstFrame[0]
+        final fun <get-isFirstFrame>(): kotlin/Boolean // com.pandulapeter.kubriko.sprites/AnimatedSprite.isFirstFrame.<get-isFirstFrame>|<get-isFirstFrame>(){}[0]
+    final val isLastFrame // com.pandulapeter.kubriko.sprites/AnimatedSprite.isLastFrame|{}isLastFrame[0]
+        final fun <get-isLastFrame>(): kotlin/Boolean // com.pandulapeter.kubriko.sprites/AnimatedSprite.isLastFrame.<get-isLastFrame>|<get-isLastFrame>(){}[0]
+    final val isLoaded // com.pandulapeter.kubriko.sprites/AnimatedSprite.isLoaded|{}isLoaded[0]
+        final fun <get-isLoaded>(): kotlin/Boolean // com.pandulapeter.kubriko.sprites/AnimatedSprite.isLoaded.<get-isLoaded>|<get-isLoaded>(){}[0]
+
+    final var frameIndex // com.pandulapeter.kubriko.sprites/AnimatedSprite.frameIndex|{}frameIndex[0]
+        final fun <get-frameIndex>(): kotlin/Int // com.pandulapeter.kubriko.sprites/AnimatedSprite.frameIndex.<get-frameIndex>|<get-frameIndex>(){}[0]
+        final fun <set-frameIndex>(kotlin/Int) // com.pandulapeter.kubriko.sprites/AnimatedSprite.frameIndex.<set-frameIndex>|<set-frameIndex>(kotlin.Int){}[0]
+
+    final fun applyTo(com.pandulapeter.kubriko.actor.looks/SpriteLook) // com.pandulapeter.kubriko.sprites/AnimatedSprite.applyTo|applyTo(com.pandulapeter.kubriko.actor.looks.SpriteLook){}[0]
+    final fun draw(androidx.compose.ui.graphics.drawscope/DrawScope, androidx.compose.ui.graphics/ColorFilter? = ..., androidx.compose.ui.graphics/BlendMode = ..., androidx.compose.ui.graphics/FilterQuality = ...) // com.pandulapeter.kubriko.sprites/AnimatedSprite.draw|draw(androidx.compose.ui.graphics.drawscope.DrawScope;androidx.compose.ui.graphics.ColorFilter?;androidx.compose.ui.graphics.BlendMode;androidx.compose.ui.graphics.FilterQuality){}[0]
+    final fun draw(androidx.compose.ui.graphics/Canvas, androidx.compose.ui.graphics/Paint) // com.pandulapeter.kubriko.sprites/AnimatedSprite.draw|draw(androidx.compose.ui.graphics.Canvas;androidx.compose.ui.graphics.Paint){}[0]
+    final fun stepBackwards(kotlin/Int, kotlin/Float = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.sprites/AnimatedSprite.stepBackwards|stepBackwards(kotlin.Int;kotlin.Float;kotlin.Boolean){}[0]
+    final fun stepForward(kotlin/Int, kotlin/Float = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.sprites/AnimatedSprite.stepForward|stepForward(kotlin.Int;kotlin.Float;kotlin.Boolean){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.sprites/AnimatedSprite.Companion|null[0]
+        final fun fromAtlas(kotlin/Function0<com.pandulapeter.kubriko.sprites/SpriteRegion?>, androidx.compose.ui.unit/IntSize, kotlin/Int, kotlin/Int, kotlin/Float = ..., com.pandulapeter.kubriko.sprites/SpriteResource.Rotation = ...): com.pandulapeter.kubriko.sprites/AnimatedSprite // com.pandulapeter.kubriko.sprites/AnimatedSprite.Companion.fromAtlas|fromAtlas(kotlin.Function0<com.pandulapeter.kubriko.sprites.SpriteRegion?>;androidx.compose.ui.unit.IntSize;kotlin.Int;kotlin.Int;kotlin.Float;com.pandulapeter.kubriko.sprites.SpriteResource.Rotation){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.sprites/SpriteAtlas { // com.pandulapeter.kubriko.sprites/SpriteAtlas|null[0]
+    final val isLoaded // com.pandulapeter.kubriko.sprites/SpriteAtlas.isLoaded|{}isLoaded[0]
+        final fun <get-isLoaded>(): kotlin/Boolean // com.pandulapeter.kubriko.sprites/SpriteAtlas.isLoaded.<get-isLoaded>|<get-isLoaded>(){}[0]
+    final val loadingProgress // com.pandulapeter.kubriko.sprites/SpriteAtlas.loadingProgress|{}loadingProgress[0]
+        final fun <get-loadingProgress>(): kotlinx.coroutines.flow/StateFlow<kotlin/Float> // com.pandulapeter.kubriko.sprites/SpriteAtlas.loadingProgress.<get-loadingProgress>|<get-loadingProgress>(){}[0]
+    final val maximumPageSize // com.pandulapeter.kubriko.sprites/SpriteAtlas.maximumPageSize|{}maximumPageSize[0]
+        final fun <get-maximumPageSize>(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteAtlas.maximumPageSize.<get-maximumPageSize>|<get-maximumPageSize>(){}[0]
+    final val paddingInPixels // com.pandulapeter.kubriko.sprites/SpriteAtlas.paddingInPixels|{}paddingInPixels[0]
+        final fun <get-paddingInPixels>(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteAtlas.paddingInPixels.<get-paddingInPixels>|<get-paddingInPixels>(){}[0]
+    final val pages // com.pandulapeter.kubriko.sprites/SpriteAtlas.pages|{}pages[0]
+        final fun <get-pages>(): kotlin.collections/List<androidx.compose.ui.graphics/ImageBitmap> // com.pandulapeter.kubriko.sprites/SpriteAtlas.pages.<get-pages>|<get-pages>(){}[0]
+    final val resources // com.pandulapeter.kubriko.sprites/SpriteAtlas.resources|{}resources[0]
+        final fun <get-resources>(): kotlin.collections/List<com.pandulapeter.kubriko.sprites/SpriteResource> // com.pandulapeter.kubriko.sprites/SpriteAtlas.resources.<get-resources>|<get-resources>(){}[0]
+
+    final fun getRegion(com.pandulapeter.kubriko.sprites/SpriteResource): com.pandulapeter.kubriko.sprites/SpriteRegion? // com.pandulapeter.kubriko.sprites/SpriteAtlas.getRegion|getRegion(com.pandulapeter.kubriko.sprites.SpriteResource){}[0]
+    final fun getRegion(org.jetbrains.compose.resources/DrawableResource): com.pandulapeter.kubriko.sprites/SpriteRegion? // com.pandulapeter.kubriko.sprites/SpriteAtlas.getRegion|getRegion(org.jetbrains.compose.resources.DrawableResource){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.sprites/SpriteAtlas.Companion|null[0]
+        final const val DEFAULT_MAXIMUM_PAGE_SIZE // com.pandulapeter.kubriko.sprites/SpriteAtlas.Companion.DEFAULT_MAXIMUM_PAGE_SIZE|{}DEFAULT_MAXIMUM_PAGE_SIZE[0]
+            final fun <get-DEFAULT_MAXIMUM_PAGE_SIZE>(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteAtlas.Companion.DEFAULT_MAXIMUM_PAGE_SIZE.<get-DEFAULT_MAXIMUM_PAGE_SIZE>|<get-DEFAULT_MAXIMUM_PAGE_SIZE>(){}[0]
+        final const val DEFAULT_PADDING_IN_PIXELS // com.pandulapeter.kubriko.sprites/SpriteAtlas.Companion.DEFAULT_PADDING_IN_PIXELS|{}DEFAULT_PADDING_IN_PIXELS[0]
+            final fun <get-DEFAULT_PADDING_IN_PIXELS>(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteAtlas.Companion.DEFAULT_PADDING_IN_PIXELS.<get-DEFAULT_PADDING_IN_PIXELS>|<get-DEFAULT_PADDING_IN_PIXELS>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.sprites/SpriteRegion { // com.pandulapeter.kubriko.sprites/SpriteRegion|null[0]
+    constructor <init>(androidx.compose.ui.graphics/ImageBitmap, androidx.compose.ui.unit/IntOffset, androidx.compose.ui.unit/IntSize) // com.pandulapeter.kubriko.sprites/SpriteRegion.<init>|<init>(androidx.compose.ui.graphics.ImageBitmap;androidx.compose.ui.unit.IntOffset;androidx.compose.ui.unit.IntSize){}[0]
+
+    final val offset // com.pandulapeter.kubriko.sprites/SpriteRegion.offset|{}offset[0]
+        final fun <get-offset>(): androidx.compose.ui.unit/IntOffset // com.pandulapeter.kubriko.sprites/SpriteRegion.offset.<get-offset>|<get-offset>(){}[0]
+    final val page // com.pandulapeter.kubriko.sprites/SpriteRegion.page|{}page[0]
+        final fun <get-page>(): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.sprites/SpriteRegion.page.<get-page>|<get-page>(){}[0]
+    final val size // com.pandulapeter.kubriko.sprites/SpriteRegion.size|{}size[0]
+        final fun <get-size>(): androidx.compose.ui.unit/IntSize // com.pandulapeter.kubriko.sprites/SpriteRegion.size.<get-size>|<get-size>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.sprites/SpriteRegion.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteRegion.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.sprites/SpriteRegion.toString|toString(){}[0]
+}
+
+final class com.pandulapeter.kubriko.sprites/SpriteResource { // com.pandulapeter.kubriko.sprites/SpriteResource|null[0]
+    constructor <init>(org.jetbrains.compose.resources/DrawableResource, com.pandulapeter.kubriko.sprites/SpriteResource.Rotation = ...) // com.pandulapeter.kubriko.sprites/SpriteResource.<init>|<init>(org.jetbrains.compose.resources.DrawableResource;com.pandulapeter.kubriko.sprites.SpriteResource.Rotation){}[0]
+
+    final val drawableResource // com.pandulapeter.kubriko.sprites/SpriteResource.drawableResource|{}drawableResource[0]
+        final fun <get-drawableResource>(): org.jetbrains.compose.resources/DrawableResource // com.pandulapeter.kubriko.sprites/SpriteResource.drawableResource.<get-drawableResource>|<get-drawableResource>(){}[0]
+    final val rotation // com.pandulapeter.kubriko.sprites/SpriteResource.rotation|{}rotation[0]
+        final fun <get-rotation>(): com.pandulapeter.kubriko.sprites/SpriteResource.Rotation // com.pandulapeter.kubriko.sprites/SpriteResource.rotation.<get-rotation>|<get-rotation>(){}[0]
+
+    final fun component1(): org.jetbrains.compose.resources/DrawableResource // com.pandulapeter.kubriko.sprites/SpriteResource.component1|component1(){}[0]
+    final fun component2(): com.pandulapeter.kubriko.sprites/SpriteResource.Rotation // com.pandulapeter.kubriko.sprites/SpriteResource.component2|component2(){}[0]
+    final fun copy(org.jetbrains.compose.resources/DrawableResource = ..., com.pandulapeter.kubriko.sprites/SpriteResource.Rotation = ...): com.pandulapeter.kubriko.sprites/SpriteResource // com.pandulapeter.kubriko.sprites/SpriteResource.copy|copy(org.jetbrains.compose.resources.DrawableResource;com.pandulapeter.kubriko.sprites.SpriteResource.Rotation){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.sprites/SpriteResource.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.sprites/SpriteResource.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.sprites/SpriteResource.toString|toString(){}[0]
+
+    final enum class Rotation : kotlin/Enum<com.pandulapeter.kubriko.sprites/SpriteResource.Rotation> { // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation|null[0]
+        enum entry DEGREES_180 // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.DEGREES_180|null[0]
+        enum entry DEGREES_270 // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.DEGREES_270|null[0]
+        enum entry DEGREES_90 // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.DEGREES_90|null[0]
+        enum entry NONE // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.NONE|null[0]
+
+        final val entries // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.pandulapeter.kubriko.sprites/SpriteResource.Rotation> // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): com.pandulapeter.kubriko.sprites/SpriteResource.Rotation // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.pandulapeter.kubriko.sprites/SpriteResource.Rotation> // com.pandulapeter.kubriko.sprites/SpriteResource.Rotation.values|values#static(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.sprites/TextureMipChain { // com.pandulapeter.kubriko.sprites/TextureMipChain|null[0]
+    constructor <init>(androidx.compose.ui.graphics/ImageBitmap, kotlin/Int = ...) // com.pandulapeter.kubriko.sprites/TextureMipChain.<init>|<init>(androidx.compose.ui.graphics.ImageBitmap;kotlin.Int){}[0]
+
+    final val base // com.pandulapeter.kubriko.sprites/TextureMipChain.base|{}base[0]
+        final fun <get-base>(): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.sprites/TextureMipChain.base.<get-base>|<get-base>(){}[0]
+    final val levelCount // com.pandulapeter.kubriko.sprites/TextureMipChain.levelCount|{}levelCount[0]
+        final fun <get-levelCount>(): kotlin/Int // com.pandulapeter.kubriko.sprites/TextureMipChain.levelCount.<get-levelCount>|<get-levelCount>(){}[0]
+    final val meanArgb // com.pandulapeter.kubriko.sprites/TextureMipChain.meanArgb|{}meanArgb[0]
+        final fun <get-meanArgb>(): kotlin/Int // com.pandulapeter.kubriko.sprites/TextureMipChain.meanArgb.<get-meanArgb>|<get-meanArgb>(){}[0]
+
+    final fun forScale(kotlin/Float): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.sprites/TextureMipChain.forScale|forScale(kotlin.Float){}[0]
+    final fun level(kotlin/Int): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.sprites/TextureMipChain.level|level(kotlin.Int){}[0]
+    final fun levelIndexForScale(kotlin/Float): kotlin/Int // com.pandulapeter.kubriko.sprites/TextureMipChain.levelIndexForScale|levelIndexForScale(kotlin.Float){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.sprites/TextureMipChain.Companion|null[0]
+        final const val DEFAULT_LEVEL_COUNT // com.pandulapeter.kubriko.sprites/TextureMipChain.Companion.DEFAULT_LEVEL_COUNT|{}DEFAULT_LEVEL_COUNT[0]
+            final fun <get-DEFAULT_LEVEL_COUNT>(): kotlin/Int // com.pandulapeter.kubriko.sprites/TextureMipChain.Companion.DEFAULT_LEVEL_COUNT.<get-DEFAULT_LEVEL_COUNT>|<get-DEFAULT_LEVEL_COUNT>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.sprites/TextureMipChainCache { // com.pandulapeter.kubriko.sprites/TextureMipChainCache|null[0]
+    constructor <init>(kotlin/Int = ...) // com.pandulapeter.kubriko.sprites/TextureMipChainCache.<init>|<init>(kotlin.Int){}[0]
+
+    final fun clear() // com.pandulapeter.kubriko.sprites/TextureMipChainCache.clear|clear(){}[0]
+    final fun get(kotlin/Any, androidx.compose.ui.graphics/ImageBitmap): com.pandulapeter.kubriko.sprites/TextureMipChain // com.pandulapeter.kubriko.sprites/TextureMipChainCache.get|get(kotlin.Any;androidx.compose.ui.graphics.ImageBitmap){}[0]
+    final fun remove(kotlin/Any) // com.pandulapeter.kubriko.sprites/TextureMipChainCache.remove|remove(kotlin.Any){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.sprites/SpriteManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.sprites/SpriteManager|null[0]
+    abstract fun get(com.pandulapeter.kubriko.sprites/SpriteResource): androidx.compose.ui.graphics/ImageBitmap? // com.pandulapeter.kubriko.sprites/SpriteManager.get|get(com.pandulapeter.kubriko.sprites.SpriteResource){}[0]
+    abstract fun get(org.jetbrains.compose.resources/DrawableResource): androidx.compose.ui.graphics/ImageBitmap? // com.pandulapeter.kubriko.sprites/SpriteManager.get|get(org.jetbrains.compose.resources.DrawableResource){}[0]
+    abstract fun getLoadingProgress(kotlin.collections/Collection<org.jetbrains.compose.resources/DrawableResource>): kotlinx.coroutines.flow/Flow<kotlin/Float> // com.pandulapeter.kubriko.sprites/SpriteManager.getLoadingProgress|getLoadingProgress(kotlin.collections.Collection<org.jetbrains.compose.resources.DrawableResource>){}[0]
+    abstract fun getMipChain(com.pandulapeter.kubriko.sprites/SpriteRegion): com.pandulapeter.kubriko.sprites/TextureMipChain? // com.pandulapeter.kubriko.sprites/SpriteManager.getMipChain|getMipChain(com.pandulapeter.kubriko.sprites.SpriteRegion){}[0]
+    abstract fun getMipChain(com.pandulapeter.kubriko.sprites/SpriteResource): com.pandulapeter.kubriko.sprites/TextureMipChain? // com.pandulapeter.kubriko.sprites/SpriteManager.getMipChain|getMipChain(com.pandulapeter.kubriko.sprites.SpriteResource){}[0]
+    abstract fun getMipChain(org.jetbrains.compose.resources/DrawableResource): com.pandulapeter.kubriko.sprites/TextureMipChain? // com.pandulapeter.kubriko.sprites/SpriteManager.getMipChain|getMipChain(org.jetbrains.compose.resources.DrawableResource){}[0]
+    abstract fun getRegion(com.pandulapeter.kubriko.sprites/SpriteResource): com.pandulapeter.kubriko.sprites/SpriteRegion? // com.pandulapeter.kubriko.sprites/SpriteManager.getRegion|getRegion(com.pandulapeter.kubriko.sprites.SpriteResource){}[0]
+    abstract fun getRegion(org.jetbrains.compose.resources/DrawableResource): com.pandulapeter.kubriko.sprites/SpriteRegion? // com.pandulapeter.kubriko.sprites/SpriteManager.getRegion|getRegion(org.jetbrains.compose.resources.DrawableResource){}[0]
+    abstract fun getSpriteLoadingProgress(kotlin.collections/Collection<com.pandulapeter.kubriko.sprites/SpriteResource>): kotlinx.coroutines.flow/Flow<kotlin/Float> // com.pandulapeter.kubriko.sprites/SpriteManager.getSpriteLoadingProgress|getSpriteLoadingProgress(kotlin.collections.Collection<com.pandulapeter.kubriko.sprites.SpriteResource>){}[0]
+    abstract fun loadAtlas(kotlin.collections/Collection<org.jetbrains.compose.resources/DrawableResource>, kotlin/Int = ..., kotlin/Int = ...): com.pandulapeter.kubriko.sprites/SpriteAtlas // com.pandulapeter.kubriko.sprites/SpriteManager.loadAtlas|loadAtlas(kotlin.collections.Collection<org.jetbrains.compose.resources.DrawableResource>;kotlin.Int;kotlin.Int){}[0]
+    abstract fun loadSpriteAtlas(kotlin.collections/Collection<com.pandulapeter.kubriko.sprites/SpriteResource>, kotlin/Int = ..., kotlin/Int = ...): com.pandulapeter.kubriko.sprites/SpriteAtlas // com.pandulapeter.kubriko.sprites/SpriteManager.loadSpriteAtlas|loadSpriteAtlas(kotlin.collections.Collection<com.pandulapeter.kubriko.sprites.SpriteResource>;kotlin.Int;kotlin.Int){}[0]
+    abstract fun preload(kotlin.collections/Collection<org.jetbrains.compose.resources/DrawableResource>) // com.pandulapeter.kubriko.sprites/SpriteManager.preload|preload(kotlin.collections.Collection<org.jetbrains.compose.resources.DrawableResource>){}[0]
+    abstract fun preload(kotlin/Array<out org.jetbrains.compose.resources/DrawableResource>...) // com.pandulapeter.kubriko.sprites/SpriteManager.preload|preload(kotlin.Array<out|org.jetbrains.compose.resources.DrawableResource>...){}[0]
+    abstract fun preloadSprites(kotlin.collections/Collection<com.pandulapeter.kubriko.sprites/SpriteResource>) // com.pandulapeter.kubriko.sprites/SpriteManager.preloadSprites|preloadSprites(kotlin.collections.Collection<com.pandulapeter.kubriko.sprites.SpriteResource>){}[0]
+    abstract fun preloadSprites(kotlin/Array<out com.pandulapeter.kubriko.sprites/SpriteResource>...) // com.pandulapeter.kubriko.sprites/SpriteManager.preloadSprites|preloadSprites(kotlin.Array<out|com.pandulapeter.kubriko.sprites.SpriteResource>...){}[0]
+    abstract fun unload(com.pandulapeter.kubriko.sprites/SpriteResource) // com.pandulapeter.kubriko.sprites/SpriteManager.unload|unload(com.pandulapeter.kubriko.sprites.SpriteResource){}[0]
+    abstract fun unload(org.jetbrains.compose.resources/DrawableResource) // com.pandulapeter.kubriko.sprites/SpriteManager.unload|unload(org.jetbrains.compose.resources.DrawableResource){}[0]
+    abstract fun unloadAtlas(com.pandulapeter.kubriko.sprites/SpriteAtlas) // com.pandulapeter.kubriko.sprites/SpriteManager.unloadAtlas|unloadAtlas(com.pandulapeter.kubriko.sprites.SpriteAtlas){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.sprites/SpriteManager.Companion|null[0]
+        final fun newInstance(kotlin.coroutines/SuspendFunction1<com.pandulapeter.kubriko.sprites/SpriteResource, androidx.compose.ui.graphics/ImageBitmap?>, kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.sprites/SpriteManager // com.pandulapeter.kubriko.sprites/SpriteManager.Companion.newInstance|newInstance(kotlin.coroutines.SuspendFunction1<com.pandulapeter.kubriko.sprites.SpriteResource,androidx.compose.ui.graphics.ImageBitmap?>;kotlin.Boolean;kotlin.String?){}[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.sprites/SpriteManager // com.pandulapeter.kubriko.sprites/SpriteManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop // com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop|#static{}com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop[0]
+final val com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop // com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop|#static{}com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop|#static{}com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop|#static{}com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteManager$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteManager$stableprop|#static{}com_pandulapeter_kubriko_sprites_SpriteManager$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop|#static{}com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteResource$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteResource$stableprop|#static{}com_pandulapeter_kubriko_sprites_SpriteResource$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop|#static{}com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop[0]
+final val com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop|#static{}com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop[0]
+final val kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_array$stableprop // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_array$stableprop|#static{}kubriko_plugins_sprites_generated_resources_Res_array$stableprop[0]
+final val kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop|#static{}kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop[0]
+final val kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_font$stableprop // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_font$stableprop|#static{}kubriko_plugins_sprites_generated_resources_Res_font$stableprop[0]
+final val kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop|#static{}kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop[0]
+final val kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_string$stableprop // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_string$stableprop|#static{}kubriko_plugins_sprites_generated_resources_Res_string$stableprop[0]
+
+final fun (com.pandulapeter.kubriko.actor.looks/SpriteLook).com.pandulapeter.kubriko.sprites/setRegion(com.pandulapeter.kubriko.sprites/SpriteRegion?) // com.pandulapeter.kubriko.sprites/setRegion|setRegion@com.pandulapeter.kubriko.actor.looks.SpriteLook(com.pandulapeter.kubriko.sprites.SpriteRegion?){}[0]
+final fun (org.jetbrains.compose.resources/DrawableResource).com.pandulapeter.kubriko.sprites.helpers/toSpriteResource(com.pandulapeter.kubriko.sprites/SpriteResource.Rotation = ...): com.pandulapeter.kubriko.sprites/SpriteResource // com.pandulapeter.kubriko.sprites.helpers/toSpriteResource|toSpriteResource@org.jetbrains.compose.resources.DrawableResource(com.pandulapeter.kubriko.sprites.SpriteResource.Rotation){}[0]
+final fun com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop_getter|com_pandulapeter_kubriko_sprites_implementation_AtlasState_Loading$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites.implementation/com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop_getter|com_pandulapeter_kubriko_sprites_implementation_AtlasState_Unloaded$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop_getter|com_pandulapeter_kubriko_sprites_AnimatedSprite$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop_getter|com_pandulapeter_kubriko_sprites_SpriteAtlas$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteManager$stableprop_getter|com_pandulapeter_kubriko_sprites_SpriteManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop_getter|com_pandulapeter_kubriko_sprites_SpriteRegion$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteResource$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_SpriteResource$stableprop_getter|com_pandulapeter_kubriko_sprites_SpriteResource$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop_getter|com_pandulapeter_kubriko_sprites_TextureMipChain$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sprites/com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop_getter|com_pandulapeter_kubriko_sprites_TextureMipChainCache$stableprop_getter(){}[0]
+final fun kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_array$stableprop_getter(): kotlin/Int // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_array$stableprop_getter|kubriko_plugins_sprites_generated_resources_Res_array$stableprop_getter(){}[0]
+final fun kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop_getter(): kotlin/Int // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop_getter|kubriko_plugins_sprites_generated_resources_Res_drawable$stableprop_getter(){}[0]
+final fun kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_font$stableprop_getter(): kotlin/Int // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_font$stableprop_getter|kubriko_plugins_sprites_generated_resources_Res_font$stableprop_getter(){}[0]
+final fun kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop_getter(): kotlin/Int // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop_getter|kubriko_plugins_sprites_generated_resources_Res_plurals$stableprop_getter(){}[0]
+final fun kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_string$stableprop_getter(): kotlin/Int // kubriko.plugins.sprites.generated.resources/kubriko_plugins_sprites_generated_resources_Res_string$stableprop_getter|kubriko_plugins_sprites_generated_resources_Res_string$stableprop_getter(){}[0]

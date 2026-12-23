@@ -1,0 +1,68 @@
+public abstract interface class com/pandulapeter/kubriko/keyboardInput/KeyboardInputAware : com/pandulapeter/kubriko/actor/Actor {
+	public fun handleActiveKeys (Lkotlinx/collections/immutable/ImmutableSet;)V
+	public fun onKeyPressed-YVgTNJs (J)V
+	public fun onKeyReleased-YVgTNJs (J)V
+}
+
+public final class com/pandulapeter/kubriko/keyboardInput/KeyboardInputAware$DefaultImpls {
+	public static fun handleActiveKeys (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputAware;Lkotlinx/collections/immutable/ImmutableSet;)V
+	public static fun onAdded (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputAware;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onKeyPressed-YVgTNJs (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputAware;J)V
+	public static fun onKeyReleased-YVgTNJs (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputAware;J)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputAware;)V
+}
+
+public abstract class com/pandulapeter/kubriko/keyboardInput/KeyboardInputManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun isKeyPressed-YVgTNJs (J)Z
+	public abstract fun pressKey-YVgTNJs (J)V
+	public abstract fun releaseKey-YVgTNJs (J)V
+}
+
+public final class com/pandulapeter/kubriko/keyboardInput/KeyboardInputManager$Companion {
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/keyboardInput/KeyboardInputManager;
+}
+
+public final class com/pandulapeter/kubriko/keyboardInput/extensions/KeyExtensionsKt {
+	public static final fun getDirectionState (Ljava/util/Set;)Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final fun getDisplayName-YVgTNJs (J)Ljava/lang/String;
+	public static final fun getHasDown (Ljava/util/Set;)Z
+	public static final fun getHasDownLeft (Ljava/util/Set;)Z
+	public static final fun getHasDownRight (Ljava/util/Set;)Z
+	public static final fun getHasLeft (Ljava/util/Set;)Z
+	public static final fun getHasRight (Ljava/util/Set;)Z
+	public static final fun getHasUp (Ljava/util/Set;)Z
+	public static final fun getHasUpLeft (Ljava/util/Set;)Z
+	public static final fun getHasUpRight (Ljava/util/Set;)Z
+	public static final fun getHasZoomIn (Ljava/util/Set;)Z
+	public static final fun getHasZoomOut (Ljava/util/Set;)Z
+	public static final fun getZoomState (Ljava/util/Set;)Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+}
+
+public final class com/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState : java/lang/Enum {
+	public static final field DOWN Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field DOWN_LEFT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field DOWN_RIGHT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field LEFT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field NONE Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field RIGHT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field UP Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field UP_LEFT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static final field UP_RIGHT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+	public static fun values ()[Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardDirectionState;
+}
+
+public final class com/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState : java/lang/Enum {
+	public static final field NONE Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+	public static final field ZOOM_IN Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+	public static final field ZOOM_OUT Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+	public static fun values ()[Lcom/pandulapeter/kubriko/keyboardInput/extensions/KeyboardZoomState;
+}
+

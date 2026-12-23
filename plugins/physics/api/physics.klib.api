@@ -1,0 +1,189 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:physics>
+abstract interface com.pandulapeter.kubriko.physics.explosions/Explosion { // com.pandulapeter.kubriko.physics.explosions/Explosion|null[0]
+    abstract fun applyBlastImpulse(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/Explosion.applyBlastImpulse|applyBlastImpulse(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    abstract fun setEpicenter(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.explosions/Explosion.setEpicenter|setEpicenter(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    abstract fun update(kotlin.collections/Collection<com.pandulapeter.kubriko.physics/PhysicsBody>) // com.pandulapeter.kubriko.physics.explosions/Explosion.update|update(kotlin.collections.Collection<com.pandulapeter.kubriko.physics.PhysicsBody>){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.physics/JointWrapper : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.physics/JointWrapper|null[0]
+    abstract val physicsJoint // com.pandulapeter.kubriko.physics/JointWrapper.physicsJoint|{}physicsJoint[0]
+        abstract fun <get-physicsJoint>(): com.pandulapeter.kubriko.physics.joints/Joint // com.pandulapeter.kubriko.physics/JointWrapper.physicsJoint.<get-physicsJoint>|<get-physicsJoint>(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.physics/RigidBody : com.pandulapeter.kubriko.collision/Collidable { // com.pandulapeter.kubriko.physics/RigidBody|null[0]
+    abstract val physicsBody // com.pandulapeter.kubriko.physics/RigidBody.physicsBody|{}physicsBody[0]
+        abstract fun <get-physicsBody>(): com.pandulapeter.kubriko.physics/PhysicsBody // com.pandulapeter.kubriko.physics/RigidBody.physicsBody.<get-physicsBody>|<get-physicsBody>(){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.explosions/ParticleExplosion { // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset, kotlin/Int, kotlin/Float) // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;kotlin.Int;kotlin.Float){}[0]
+
+    final val particles // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion.particles|{}particles[0]
+        final fun <get-particles>(): kotlin.collections/MutableList<com.pandulapeter.kubriko.physics/PhysicsBody> // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion.particles.<get-particles>|<get-particles>(){}[0]
+
+    final fun applyBlastImpulse(kotlin/Float) // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion.applyBlastImpulse|applyBlastImpulse(kotlin.Float){}[0]
+    final fun createParticles(com.pandulapeter.kubriko.types/SceneUnit, kotlin/Int, com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/ParticleExplosion.createParticles|createParticles(com.pandulapeter.kubriko.types.SceneUnit;kotlin.Int;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.explosions/ProximityExplosion : com.pandulapeter.kubriko.physics.explosions/Explosion { // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+    final val proximity // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.proximity|{}proximity[0]
+        final fun <get-proximity>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.proximity.<get-proximity>|<get-proximity>(){}[0]
+
+    final fun applyBlastImpulse(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.applyBlastImpulse|applyBlastImpulse(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun setEpicenter(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.setEpicenter|setEpicenter(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun update(kotlin.collections/Collection<com.pandulapeter.kubriko.physics/PhysicsBody>) // com.pandulapeter.kubriko.physics.explosions/ProximityExplosion.update|update(kotlin.collections.Collection<com.pandulapeter.kubriko.physics.PhysicsBody>){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.explosions/RayScatter { // com.pandulapeter.kubriko.physics.explosions/RayScatter|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset, kotlin/Int) // com.pandulapeter.kubriko.physics.explosions/RayScatter.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;kotlin.Int){}[0]
+
+    final var epicenter // com.pandulapeter.kubriko.physics.explosions/RayScatter.epicenter|{}epicenter[0]
+        final fun <get-epicenter>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics.explosions/RayScatter.epicenter.<get-epicenter>|<get-epicenter>(){}[0]
+        final fun <set-epicenter>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.explosions/RayScatter.epicenter.<set-epicenter>|<set-epicenter>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final fun castRays(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/RayScatter.castRays|castRays(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun updateRays(kotlin.collections/Collection<com.pandulapeter.kubriko.physics/PhysicsBody>) // com.pandulapeter.kubriko.physics.explosions/RayScatter.updateRays|updateRays(kotlin.collections.Collection<com.pandulapeter.kubriko.physics.PhysicsBody>){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.explosions/RaycastExplosion : com.pandulapeter.kubriko.physics.explosions/Explosion { // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset, kotlin/Int, com.pandulapeter.kubriko.types/SceneUnit, kotlin.collections/List<com.pandulapeter.kubriko.physics/PhysicsBody>) // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;kotlin.Int;com.pandulapeter.kubriko.types.SceneUnit;kotlin.collections.List<com.pandulapeter.kubriko.physics.PhysicsBody>){}[0]
+
+    final val rayScatter // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.rayScatter|{}rayScatter[0]
+        final fun <get-rayScatter>(): com.pandulapeter.kubriko.physics.explosions/RayScatter // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.rayScatter.<get-rayScatter>|<get-rayScatter>(){}[0]
+
+    final fun applyBlastImpulse(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.applyBlastImpulse|applyBlastImpulse(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun setEpicenter(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.setEpicenter|setEpicenter(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun update(kotlin.collections/Collection<com.pandulapeter.kubriko.physics/PhysicsBody>) // com.pandulapeter.kubriko.physics.explosions/RaycastExplosion.update|update(kotlin.collections.Collection<com.pandulapeter.kubriko.physics.PhysicsBody>){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.joints/JointToBody : com.pandulapeter.kubriko.physics.joints/Joint { // com.pandulapeter.kubriko.physics.joints/JointToBody|null[0]
+    constructor <init>(com.pandulapeter.kubriko.physics/PhysicsBody, com.pandulapeter.kubriko.physics/PhysicsBody, com.pandulapeter.kubriko.types/SceneUnit, kotlin/Float, kotlin/Float, kotlin/Boolean, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.joints/JointToBody.<init>|<init>(com.pandulapeter.kubriko.physics.PhysicsBody;com.pandulapeter.kubriko.physics.PhysicsBody;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Float;kotlin.Float;kotlin.Boolean;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final fun applyTension() // com.pandulapeter.kubriko.physics.joints/JointToBody.applyTension|applyTension(){}[0]
+    final fun calculateTension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/JointToBody.calculateTension|calculateTension(){}[0]
+    final fun rateOfChangeOfExtension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/JointToBody.rateOfChangeOfExtension|rateOfChangeOfExtension(){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics.joints/JointToPoint : com.pandulapeter.kubriko.physics.joints/Joint { // com.pandulapeter.kubriko.physics.joints/JointToPoint|null[0]
+    constructor <init>(com.pandulapeter.kubriko.physics/PhysicsBody, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, kotlin/Float, kotlin/Float, kotlin/Boolean, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.joints/JointToPoint.<init>|<init>(com.pandulapeter.kubriko.physics.PhysicsBody;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Float;kotlin.Float;kotlin.Boolean;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final val pointAttachedTo // com.pandulapeter.kubriko.physics.joints/JointToPoint.pointAttachedTo|{}pointAttachedTo[0]
+        final fun <get-pointAttachedTo>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics.joints/JointToPoint.pointAttachedTo.<get-pointAttachedTo>|<get-pointAttachedTo>(){}[0]
+
+    final fun applyTension() // com.pandulapeter.kubriko.physics.joints/JointToPoint.applyTension|applyTension(){}[0]
+    final fun calculateTension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/JointToPoint.calculateTension|calculateTension(){}[0]
+    final fun rateOfChangeOfExtension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/JointToPoint.rateOfChangeOfExtension|rateOfChangeOfExtension(){}[0]
+}
+
+final class com.pandulapeter.kubriko.physics/PhysicsBody { // com.pandulapeter.kubriko.physics/PhysicsBody|null[0]
+    constructor <init>(com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask, com.pandulapeter.kubriko.types/SceneOffset = ..., kotlin/Float = ..., kotlin/Float = ..., com.pandulapeter.kubriko.types/AngleRadians = ..., com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneOffset = ..., kotlin/Float = ..., com.pandulapeter.kubriko.types/SceneUnit = ..., kotlin/Float = ..., com.pandulapeter.kubriko.types/SceneUnit = ..., kotlin/Float = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.physics/PhysicsBody.<init>|<init>(com.pandulapeter.kubriko.collision.mask.ComplexCollisionMask;com.pandulapeter.kubriko.types.SceneOffset;kotlin.Float;kotlin.Float;com.pandulapeter.kubriko.types.AngleRadians;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;kotlin.Float;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Float;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Float;kotlin.Boolean){}[0]
+
+    final val collisionMask // com.pandulapeter.kubriko.physics/PhysicsBody.collisionMask|{}collisionMask[0]
+        final fun <get-collisionMask>(): com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask // com.pandulapeter.kubriko.physics/PhysicsBody.collisionMask.<get-collisionMask>|<get-collisionMask>(){}[0]
+
+    final var angularVelocity // com.pandulapeter.kubriko.physics/PhysicsBody.angularVelocity|{}angularVelocity[0]
+        final fun <get-angularVelocity>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics/PhysicsBody.angularVelocity.<get-angularVelocity>|<get-angularVelocity>(){}[0]
+        final fun <set-angularVelocity>(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics/PhysicsBody.angularVelocity.<set-angularVelocity>|<set-angularVelocity>(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final var density // com.pandulapeter.kubriko.physics/PhysicsBody.density|{}density[0]
+        final fun <get-density>(): kotlin/Float // com.pandulapeter.kubriko.physics/PhysicsBody.density.<get-density>|<get-density>(){}[0]
+        final fun <set-density>(kotlin/Float) // com.pandulapeter.kubriko.physics/PhysicsBody.density.<set-density>|<set-density>(kotlin.Float){}[0]
+    final var dynamicFriction // com.pandulapeter.kubriko.physics/PhysicsBody.dynamicFriction|{}dynamicFriction[0]
+        final fun <get-dynamicFriction>(): kotlin/Float // com.pandulapeter.kubriko.physics/PhysicsBody.dynamicFriction.<get-dynamicFriction>|<get-dynamicFriction>(){}[0]
+        final fun <set-dynamicFriction>(kotlin/Float) // com.pandulapeter.kubriko.physics/PhysicsBody.dynamicFriction.<set-dynamicFriction>|<set-dynamicFriction>(kotlin.Float){}[0]
+    final var force // com.pandulapeter.kubriko.physics/PhysicsBody.force|{}force[0]
+        final fun <get-force>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics/PhysicsBody.force.<get-force>|<get-force>(){}[0]
+        final fun <set-force>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.force.<set-force>|<set-force>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final var isAffectedByGravity // com.pandulapeter.kubriko.physics/PhysicsBody.isAffectedByGravity|{}isAffectedByGravity[0]
+        final fun <get-isAffectedByGravity>(): kotlin/Boolean // com.pandulapeter.kubriko.physics/PhysicsBody.isAffectedByGravity.<get-isAffectedByGravity>|<get-isAffectedByGravity>(){}[0]
+        final fun <set-isAffectedByGravity>(kotlin/Boolean) // com.pandulapeter.kubriko.physics/PhysicsBody.isAffectedByGravity.<set-isAffectedByGravity>|<set-isAffectedByGravity>(kotlin.Boolean){}[0]
+    final var linearDampening // com.pandulapeter.kubriko.physics/PhysicsBody.linearDampening|{}linearDampening[0]
+        final fun <get-linearDampening>(): kotlin/Float // com.pandulapeter.kubriko.physics/PhysicsBody.linearDampening.<get-linearDampening>|<get-linearDampening>(){}[0]
+        final fun <set-linearDampening>(kotlin/Float) // com.pandulapeter.kubriko.physics/PhysicsBody.linearDampening.<set-linearDampening>|<set-linearDampening>(kotlin.Float){}[0]
+    final var position // com.pandulapeter.kubriko.physics/PhysicsBody.position|{}position[0]
+        final fun <get-position>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics/PhysicsBody.position.<get-position>|<get-position>(){}[0]
+        final fun <set-position>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.position.<set-position>|<set-position>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final var restitution // com.pandulapeter.kubriko.physics/PhysicsBody.restitution|{}restitution[0]
+        final fun <get-restitution>(): kotlin/Float // com.pandulapeter.kubriko.physics/PhysicsBody.restitution.<get-restitution>|<get-restitution>(){}[0]
+        final fun <set-restitution>(kotlin/Float) // com.pandulapeter.kubriko.physics/PhysicsBody.restitution.<set-restitution>|<set-restitution>(kotlin.Float){}[0]
+    final var rotation // com.pandulapeter.kubriko.physics/PhysicsBody.rotation|{}rotation[0]
+        final fun <get-rotation>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.physics/PhysicsBody.rotation.<get-rotation>|<get-rotation>(){}[0]
+        final fun <set-rotation>(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.physics/PhysicsBody.rotation.<set-rotation>|<set-rotation>(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final var staticFriction // com.pandulapeter.kubriko.physics/PhysicsBody.staticFriction|{}staticFriction[0]
+        final fun <get-staticFriction>(): kotlin/Float // com.pandulapeter.kubriko.physics/PhysicsBody.staticFriction.<get-staticFriction>|<get-staticFriction>(){}[0]
+        final fun <set-staticFriction>(kotlin/Float) // com.pandulapeter.kubriko.physics/PhysicsBody.staticFriction.<set-staticFriction>|<set-staticFriction>(kotlin.Float){}[0]
+    final var torque // com.pandulapeter.kubriko.physics/PhysicsBody.torque|{}torque[0]
+        final fun <get-torque>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics/PhysicsBody.torque.<get-torque>|<get-torque>(){}[0]
+        final fun <set-torque>(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.physics/PhysicsBody.torque.<set-torque>|<set-torque>(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final var velocity // com.pandulapeter.kubriko.physics/PhysicsBody.velocity|{}velocity[0]
+        final fun <get-velocity>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics/PhysicsBody.velocity.<get-velocity>|<get-velocity>(){}[0]
+        final fun <set-velocity>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.velocity.<set-velocity>|<set-velocity>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final fun applyForce(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.applyForce|applyForce(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun applyForce(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.applyForce|applyForce(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun applyLinearImpulse(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.applyLinearImpulse|applyLinearImpulse(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun applyLinearImpulse(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics/PhysicsBody.applyLinearImpulse|applyLinearImpulse(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun setStatic() // com.pandulapeter.kubriko.physics/PhysicsBody.setStatic|setStatic(){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.physics.joints/Joint { // com.pandulapeter.kubriko.physics.joints/Joint|null[0]
+    final val canGoSlack // com.pandulapeter.kubriko.physics.joints/Joint.canGoSlack|{}canGoSlack[0]
+        final fun <get-canGoSlack>(): kotlin/Boolean // com.pandulapeter.kubriko.physics.joints/Joint.canGoSlack.<get-canGoSlack>|<get-canGoSlack>(){}[0]
+    final val dampeningConstant // com.pandulapeter.kubriko.physics.joints/Joint.dampeningConstant|{}dampeningConstant[0]
+        final fun <get-dampeningConstant>(): kotlin/Float // com.pandulapeter.kubriko.physics.joints/Joint.dampeningConstant.<get-dampeningConstant>|<get-dampeningConstant>(){}[0]
+    final val naturalLength // com.pandulapeter.kubriko.physics.joints/Joint.naturalLength|{}naturalLength[0]
+        final fun <get-naturalLength>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/Joint.naturalLength.<get-naturalLength>|<get-naturalLength>(){}[0]
+    final val offset // com.pandulapeter.kubriko.physics.joints/Joint.offset|{}offset[0]
+        final fun <get-offset>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics.joints/Joint.offset.<get-offset>|<get-offset>(){}[0]
+    final val physicsBody // com.pandulapeter.kubriko.physics.joints/Joint.physicsBody|{}physicsBody[0]
+        final fun <get-physicsBody>(): com.pandulapeter.kubriko.physics/PhysicsBody // com.pandulapeter.kubriko.physics.joints/Joint.physicsBody.<get-physicsBody>|<get-physicsBody>(){}[0]
+    final val springConstant // com.pandulapeter.kubriko.physics.joints/Joint.springConstant|{}springConstant[0]
+        final fun <get-springConstant>(): kotlin/Float // com.pandulapeter.kubriko.physics.joints/Joint.springConstant.<get-springConstant>|<get-springConstant>(){}[0]
+
+    final var object1AttachmentPoint // com.pandulapeter.kubriko.physics.joints/Joint.object1AttachmentPoint|{}object1AttachmentPoint[0]
+        final fun <get-object1AttachmentPoint>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.physics.joints/Joint.object1AttachmentPoint.<get-object1AttachmentPoint>|<get-object1AttachmentPoint>(){}[0]
+        final fun <set-object1AttachmentPoint>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.physics.joints/Joint.object1AttachmentPoint.<set-object1AttachmentPoint>|<set-object1AttachmentPoint>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    abstract fun applyTension() // com.pandulapeter.kubriko.physics.joints/Joint.applyTension|applyTension(){}[0]
+    abstract fun calculateTension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/Joint.calculateTension|calculateTension(){}[0]
+    abstract fun rateOfChangeOfExtension(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.physics.joints/Joint.rateOfChangeOfExtension|rateOfChangeOfExtension(){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.physics/PhysicsManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.physics/PhysicsManager|null[0]
+    abstract val gravity // com.pandulapeter.kubriko.physics/PhysicsManager.gravity|{}gravity[0]
+        abstract fun <get-gravity>(): kotlinx.coroutines.flow/MutableStateFlow<com.pandulapeter.kubriko.types/SceneOffset> // com.pandulapeter.kubriko.physics/PhysicsManager.gravity.<get-gravity>|<get-gravity>(){}[0]
+    abstract val simulationSpeed // com.pandulapeter.kubriko.physics/PhysicsManager.simulationSpeed|{}simulationSpeed[0]
+        abstract fun <get-simulationSpeed>(): kotlinx.coroutines.flow/MutableStateFlow<kotlin/Float> // com.pandulapeter.kubriko.physics/PhysicsManager.simulationSpeed.<get-simulationSpeed>|<get-simulationSpeed>(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.physics/PhysicsManager.Companion|null[0]
+        final fun newInstance(com.pandulapeter.kubriko.types/SceneOffset = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.physics/PhysicsManager // com.pandulapeter.kubriko.physics/PhysicsManager.Companion.newInstance|newInstance(com.pandulapeter.kubriko.types.SceneOffset;kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop|#static{}com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop[0]
+final val com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop|#static{}com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop[0]
+final val com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop|#static{}com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop[0]
+final val com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop|#static{}com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop[0]
+final val com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_Joint$stableprop // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_Joint$stableprop|#static{}com_pandulapeter_kubriko_physics_joints_Joint$stableprop[0]
+final val com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop|#static{}com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop[0]
+final val com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop|#static{}com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop[0]
+final val com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsBody$stableprop // com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsBody$stableprop|#static{}com_pandulapeter_kubriko_physics_PhysicsBody$stableprop[0]
+final val com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsManager$stableprop // com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsManager$stableprop|#static{}com_pandulapeter_kubriko_physics_PhysicsManager$stableprop[0]
+
+final fun com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop_getter|com_pandulapeter_kubriko_physics_explosions_ParticleExplosion$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop_getter|com_pandulapeter_kubriko_physics_explosions_ProximityExplosion$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop_getter|com_pandulapeter_kubriko_physics_explosions_RayScatter$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.explosions/com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop_getter|com_pandulapeter_kubriko_physics_explosions_RaycastExplosion$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_Joint$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_Joint$stableprop_getter|com_pandulapeter_kubriko_physics_joints_Joint$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop_getter|com_pandulapeter_kubriko_physics_joints_JointToBody$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics.joints/com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop_getter|com_pandulapeter_kubriko_physics_joints_JointToPoint$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsBody$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsBody$stableprop_getter|com_pandulapeter_kubriko_physics_PhysicsBody$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.physics/com_pandulapeter_kubriko_physics_PhysicsManager$stableprop_getter|com_pandulapeter_kubriko_physics_PhysicsManager$stableprop_getter(){}[0]

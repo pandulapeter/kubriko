@@ -1,0 +1,136 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:gamepad-input>
+final enum class com.pandulapeter.kubriko.gamepadInput/GamepadButton : kotlin/Enum<com.pandulapeter.kubriko.gamepadInput/GamepadButton> { // com.pandulapeter.kubriko.gamepadInput/GamepadButton|null[0]
+    enum entry DPAD_DOWN // com.pandulapeter.kubriko.gamepadInput/GamepadButton.DPAD_DOWN|null[0]
+    enum entry DPAD_LEFT // com.pandulapeter.kubriko.gamepadInput/GamepadButton.DPAD_LEFT|null[0]
+    enum entry DPAD_RIGHT // com.pandulapeter.kubriko.gamepadInput/GamepadButton.DPAD_RIGHT|null[0]
+    enum entry DPAD_UP // com.pandulapeter.kubriko.gamepadInput/GamepadButton.DPAD_UP|null[0]
+    enum entry EAST // com.pandulapeter.kubriko.gamepadInput/GamepadButton.EAST|null[0]
+    enum entry GUIDE // com.pandulapeter.kubriko.gamepadInput/GamepadButton.GUIDE|null[0]
+    enum entry LEFT_SHOULDER // com.pandulapeter.kubriko.gamepadInput/GamepadButton.LEFT_SHOULDER|null[0]
+    enum entry LEFT_STICK // com.pandulapeter.kubriko.gamepadInput/GamepadButton.LEFT_STICK|null[0]
+    enum entry LEFT_TRIGGER // com.pandulapeter.kubriko.gamepadInput/GamepadButton.LEFT_TRIGGER|null[0]
+    enum entry NORTH // com.pandulapeter.kubriko.gamepadInput/GamepadButton.NORTH|null[0]
+    enum entry RIGHT_SHOULDER // com.pandulapeter.kubriko.gamepadInput/GamepadButton.RIGHT_SHOULDER|null[0]
+    enum entry RIGHT_STICK // com.pandulapeter.kubriko.gamepadInput/GamepadButton.RIGHT_STICK|null[0]
+    enum entry RIGHT_TRIGGER // com.pandulapeter.kubriko.gamepadInput/GamepadButton.RIGHT_TRIGGER|null[0]
+    enum entry SELECT // com.pandulapeter.kubriko.gamepadInput/GamepadButton.SELECT|null[0]
+    enum entry SOUTH // com.pandulapeter.kubriko.gamepadInput/GamepadButton.SOUTH|null[0]
+    enum entry START // com.pandulapeter.kubriko.gamepadInput/GamepadButton.START|null[0]
+    enum entry WEST // com.pandulapeter.kubriko.gamepadInput/GamepadButton.WEST|null[0]
+
+    final val entries // com.pandulapeter.kubriko.gamepadInput/GamepadButton.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.pandulapeter.kubriko.gamepadInput/GamepadButton> // com.pandulapeter.kubriko.gamepadInput/GamepadButton.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.pandulapeter.kubriko.gamepadInput/GamepadButton // com.pandulapeter.kubriko.gamepadInput/GamepadButton.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.pandulapeter.kubriko.gamepadInput/GamepadButton> // com.pandulapeter.kubriko.gamepadInput/GamepadButton.values|values#static(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.gamepadInput/GamepadInputAware : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware|null[0]
+    open fun handleGamepadState(com.pandulapeter.kubriko.gamepadInput/GamepadState) // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware.handleGamepadState|handleGamepadState(com.pandulapeter.kubriko.gamepadInput.GamepadState){}[0]
+    open fun onGamepadButtonPressed(com.pandulapeter.kubriko.gamepadInput/GamepadState, com.pandulapeter.kubriko.gamepadInput/GamepadButton) // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware.onGamepadButtonPressed|onGamepadButtonPressed(com.pandulapeter.kubriko.gamepadInput.GamepadState;com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+    open fun onGamepadButtonReleased(com.pandulapeter.kubriko.gamepadInput/GamepadState, com.pandulapeter.kubriko.gamepadInput/GamepadButton) // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware.onGamepadButtonReleased|onGamepadButtonReleased(com.pandulapeter.kubriko.gamepadInput.GamepadState;com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+    open fun onGamepadConnected(com.pandulapeter.kubriko.gamepadInput/GamepadState) // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware.onGamepadConnected|onGamepadConnected(com.pandulapeter.kubriko.gamepadInput.GamepadState){}[0]
+    open fun onGamepadDisconnected(com.pandulapeter.kubriko.gamepadInput/GamepadState) // com.pandulapeter.kubriko.gamepadInput/GamepadInputAware.onGamepadDisconnected|onGamepadDisconnected(com.pandulapeter.kubriko.gamepadInput.GamepadState){}[0]
+}
+
+final class com.pandulapeter.kubriko.gamepadInput/GamepadState { // com.pandulapeter.kubriko.gamepadInput/GamepadState|null[0]
+    final val index // com.pandulapeter.kubriko.gamepadInput/GamepadState.index|{}index[0]
+        final fun <get-index>(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/GamepadState.index.<get-index>|<get-index>(){}[0]
+    final val leftStickMagnitude // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickMagnitude|{}leftStickMagnitude[0]
+        final fun <get-leftStickMagnitude>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickMagnitude.<get-leftStickMagnitude>|<get-leftStickMagnitude>(){}[0]
+    final val rightStickMagnitude // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickMagnitude|{}rightStickMagnitude[0]
+        final fun <get-rightStickMagnitude>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickMagnitude.<get-rightStickMagnitude>|<get-rightStickMagnitude>(){}[0]
+
+    final var isConnected // com.pandulapeter.kubriko.gamepadInput/GamepadState.isConnected|{}isConnected[0]
+        final fun <get-isConnected>(): kotlin/Boolean // com.pandulapeter.kubriko.gamepadInput/GamepadState.isConnected.<get-isConnected>|<get-isConnected>(){}[0]
+    final var leftStickX // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickX|{}leftStickX[0]
+        final fun <get-leftStickX>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickX.<get-leftStickX>|<get-leftStickX>(){}[0]
+    final var leftStickY // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickY|{}leftStickY[0]
+        final fun <get-leftStickY>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftStickY.<get-leftStickY>|<get-leftStickY>(){}[0]
+    final var leftTrigger // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftTrigger|{}leftTrigger[0]
+        final fun <get-leftTrigger>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.leftTrigger.<get-leftTrigger>|<get-leftTrigger>(){}[0]
+    final var name // com.pandulapeter.kubriko.gamepadInput/GamepadState.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // com.pandulapeter.kubriko.gamepadInput/GamepadState.name.<get-name>|<get-name>(){}[0]
+    final var rightStickX // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickX|{}rightStickX[0]
+        final fun <get-rightStickX>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickX.<get-rightStickX>|<get-rightStickX>(){}[0]
+    final var rightStickY // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickY|{}rightStickY[0]
+        final fun <get-rightStickY>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightStickY.<get-rightStickY>|<get-rightStickY>(){}[0]
+    final var rightTrigger // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightTrigger|{}rightTrigger[0]
+        final fun <get-rightTrigger>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadState.rightTrigger.<get-rightTrigger>|<get-rightTrigger>(){}[0]
+
+    final fun isPressed(com.pandulapeter.kubriko.gamepadInput/GamepadButton): kotlin/Boolean // com.pandulapeter.kubriko.gamepadInput/GamepadState.isPressed|isPressed(com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+}
+
+final class com.pandulapeter.kubriko.gamepadInput/VirtualGamepad { // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad|null[0]
+    final val index // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.index|{}index[0]
+        final fun <get-index>(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.index.<get-index>|<get-index>(){}[0]
+
+    final var leftStickX // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickX|{}leftStickX[0]
+        final fun <get-leftStickX>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickX.<get-leftStickX>|<get-leftStickX>(){}[0]
+        final fun <set-leftStickX>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickX.<set-leftStickX>|<set-leftStickX>(kotlin.Float){}[0]
+    final var leftStickY // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickY|{}leftStickY[0]
+        final fun <get-leftStickY>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickY.<get-leftStickY>|<get-leftStickY>(){}[0]
+        final fun <set-leftStickY>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftStickY.<set-leftStickY>|<set-leftStickY>(kotlin.Float){}[0]
+    final var leftTrigger // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftTrigger|{}leftTrigger[0]
+        final fun <get-leftTrigger>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftTrigger.<get-leftTrigger>|<get-leftTrigger>(){}[0]
+        final fun <set-leftTrigger>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.leftTrigger.<set-leftTrigger>|<set-leftTrigger>(kotlin.Float){}[0]
+    final var name // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.name|{}name[0]
+        final fun <get-name>(): kotlin/String? // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.name.<get-name>|<get-name>(){}[0]
+        final fun <set-name>(kotlin/String?) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.name.<set-name>|<set-name>(kotlin.String?){}[0]
+    final var rightStickX // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickX|{}rightStickX[0]
+        final fun <get-rightStickX>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickX.<get-rightStickX>|<get-rightStickX>(){}[0]
+        final fun <set-rightStickX>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickX.<set-rightStickX>|<set-rightStickX>(kotlin.Float){}[0]
+    final var rightStickY // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickY|{}rightStickY[0]
+        final fun <get-rightStickY>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickY.<get-rightStickY>|<get-rightStickY>(){}[0]
+        final fun <set-rightStickY>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightStickY.<set-rightStickY>|<set-rightStickY>(kotlin.Float){}[0]
+    final var rightTrigger // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightTrigger|{}rightTrigger[0]
+        final fun <get-rightTrigger>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightTrigger.<get-rightTrigger>|<get-rightTrigger>(){}[0]
+        final fun <set-rightTrigger>(kotlin/Float) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.rightTrigger.<set-rightTrigger>|<set-rightTrigger>(kotlin.Float){}[0]
+
+    final fun isPressed(com.pandulapeter.kubriko.gamepadInput/GamepadButton): kotlin/Boolean // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.isPressed|isPressed(com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+    final fun press(com.pandulapeter.kubriko.gamepadInput/GamepadButton) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.press|press(com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+    final fun release(com.pandulapeter.kubriko.gamepadInput/GamepadButton) // com.pandulapeter.kubriko.gamepadInput/VirtualGamepad.release|release(com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.gamepadInput/GamepadInputManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager|null[0]
+    abstract val connectedGamepadCount // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.connectedGamepadCount|{}connectedGamepadCount[0]
+        abstract fun <get-connectedGamepadCount>(): kotlinx.coroutines.flow/StateFlow<kotlin/Int> // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.connectedGamepadCount.<get-connectedGamepadCount>|<get-connectedGamepadCount>(){}[0]
+    abstract val gamepads // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.gamepads|{}gamepads[0]
+        abstract fun <get-gamepads>(): kotlin.collections/List<com.pandulapeter.kubriko.gamepadInput/GamepadState> // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.gamepads.<get-gamepads>|<get-gamepads>(){}[0]
+
+    abstract var isFocusNavigationEnabled // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.isFocusNavigationEnabled|{}isFocusNavigationEnabled[0]
+        abstract fun <get-isFocusNavigationEnabled>(): kotlin/Boolean // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.isFocusNavigationEnabled.<get-isFocusNavigationEnabled>|<get-isFocusNavigationEnabled>(){}[0]
+        abstract fun <set-isFocusNavigationEnabled>(kotlin/Boolean) // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.isFocusNavigationEnabled.<set-isFocusNavigationEnabled>|<set-isFocusNavigationEnabled>(kotlin.Boolean){}[0]
+
+    abstract fun connectVirtualGamepad(kotlin/Int): com.pandulapeter.kubriko.gamepadInput/VirtualGamepad // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.connectVirtualGamepad|connectVirtualGamepad(kotlin.Int){}[0]
+    abstract fun disconnectVirtualGamepad(kotlin/Int) // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.disconnectVirtualGamepad|disconnectVirtualGamepad(kotlin.Int){}[0]
+    abstract fun isButtonPressed(kotlin/Int, com.pandulapeter.kubriko.gamepadInput/GamepadButton): kotlin/Boolean // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.isButtonPressed|isButtonPressed(kotlin.Int;com.pandulapeter.kubriko.gamepadInput.GamepadButton){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion|null[0]
+        final const val DEFAULT_DEAD_ZONE // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.DEFAULT_DEAD_ZONE|{}DEFAULT_DEAD_ZONE[0]
+            final fun <get-DEFAULT_DEAD_ZONE>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.DEFAULT_DEAD_ZONE.<get-DEFAULT_DEAD_ZONE>|<get-DEFAULT_DEAD_ZONE>(){}[0]
+        final const val DEFAULT_TRIGGER_THRESHOLD // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.DEFAULT_TRIGGER_THRESHOLD|{}DEFAULT_TRIGGER_THRESHOLD[0]
+            final fun <get-DEFAULT_TRIGGER_THRESHOLD>(): kotlin/Float // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.DEFAULT_TRIGGER_THRESHOLD.<get-DEFAULT_TRIGGER_THRESHOLD>|<get-DEFAULT_TRIGGER_THRESHOLD>(){}[0]
+        final const val MAX_GAMEPAD_COUNT // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.MAX_GAMEPAD_COUNT|{}MAX_GAMEPAD_COUNT[0]
+            final fun <get-MAX_GAMEPAD_COUNT>(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.MAX_GAMEPAD_COUNT.<get-MAX_GAMEPAD_COUNT>|<get-MAX_GAMEPAD_COUNT>(){}[0]
+
+        final fun newInstance(kotlin/Float = ..., kotlin/Float = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.gamepadInput/GamepadInputManager // com.pandulapeter.kubriko.gamepadInput/GamepadInputManager.Companion.newInstance|newInstance(kotlin.Float;kotlin.Float;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop|#static{}com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop[0]
+final val com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop|#static{}com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop[0]
+final val com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop|#static{}com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop[0]
+
+final fun (androidx.compose.ui/Modifier).com.pandulapeter.kubriko.gamepadInput/onGamepadActivation(com.pandulapeter.kubriko.gamepadInput/GamepadInputManager, kotlin/Function0<kotlin/Unit>): androidx.compose.ui/Modifier // com.pandulapeter.kubriko.gamepadInput/onGamepadActivation|onGamepadActivation@androidx.compose.ui.Modifier(com.pandulapeter.kubriko.gamepadInput.GamepadInputManager;kotlin.Function0<kotlin.Unit>){}[0]
+final fun com.pandulapeter.kubriko.gamepadInput/GamepadFocusNavigationHost(com.pandulapeter.kubriko.gamepadInput/GamepadInputManager, kotlin/Function0<kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.gamepadInput/GamepadFocusNavigationHost|GamepadFocusNavigationHost(com.pandulapeter.kubriko.gamepadInput.GamepadInputManager;kotlin.Function0<kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop_getter|com_pandulapeter_kubriko_gamepadInput_GamepadInputManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop_getter|com_pandulapeter_kubriko_gamepadInput_GamepadState$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.gamepadInput/com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop_getter|com_pandulapeter_kubriko_gamepadInput_VirtualGamepad$stableprop_getter(){}[0]

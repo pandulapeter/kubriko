@@ -1,0 +1,14 @@
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditor : com/pandulapeter/kubriko/sceneEditor/SceneEditorContract {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/sceneEditor/SceneEditor;
+	public fun Content (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode;Ljava/awt/Frame;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke (Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun show (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;)V
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditorConstantsKt {
+	public static final field IS_SCENE_EDITOR_AVAILABLE Z
+}
+

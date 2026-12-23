@@ -1,0 +1,52 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:audio-playback>
+sealed class com.pandulapeter.kubriko.audioPlayback/MusicManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.audioPlayback/MusicManager|null[0]
+    abstract fun getLoadingProgress(kotlin.collections/Collection<kotlin/String>): kotlinx.coroutines.flow/Flow<kotlin/Float> // com.pandulapeter.kubriko.audioPlayback/MusicManager.getLoadingProgress|getLoadingProgress(kotlin.collections.Collection<kotlin.String>){}[0]
+    abstract fun getLoadingProgress(kotlin/String): kotlinx.coroutines.flow/Flow<kotlin/Float> // com.pandulapeter.kubriko.audioPlayback/MusicManager.getLoadingProgress|getLoadingProgress(kotlin.String){}[0]
+    abstract fun getVolume(kotlin/String): kotlin/Pair<kotlin/Float, kotlin/Float> // com.pandulapeter.kubriko.audioPlayback/MusicManager.getVolume|getVolume(kotlin.String){}[0]
+    abstract fun isPlaying(kotlin/String): kotlin/Boolean // com.pandulapeter.kubriko.audioPlayback/MusicManager.isPlaying|isPlaying(kotlin.String){}[0]
+    abstract fun pause(kotlin/String) // com.pandulapeter.kubriko.audioPlayback/MusicManager.pause|pause(kotlin.String){}[0]
+    abstract fun play(kotlin/String, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.audioPlayback/MusicManager.play|play(kotlin.String;kotlin.Boolean;kotlin.Boolean){}[0]
+    abstract fun preload(kotlin.collections/Collection<kotlin/String>) // com.pandulapeter.kubriko.audioPlayback/MusicManager.preload|preload(kotlin.collections.Collection<kotlin.String>){}[0]
+    abstract fun preload(kotlin/Array<out kotlin/String>...) // com.pandulapeter.kubriko.audioPlayback/MusicManager.preload|preload(kotlin.Array<out|kotlin.String>...){}[0]
+    abstract fun setDefaultVolume(kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.audioPlayback/MusicManager.setDefaultVolume|setDefaultVolume(kotlin.Float;kotlin.Float){}[0]
+    abstract fun setVolume(kotlin/String, kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.audioPlayback/MusicManager.setVolume|setVolume(kotlin.String;kotlin.Float;kotlin.Float){}[0]
+    abstract fun stop(kotlin/String) // com.pandulapeter.kubriko.audioPlayback/MusicManager.stop|stop(kotlin.String){}[0]
+    abstract fun unload(kotlin/String) // com.pandulapeter.kubriko.audioPlayback/MusicManager.unload|unload(kotlin.String){}[0]
+    abstract fun unloadAll() // com.pandulapeter.kubriko.audioPlayback/MusicManager.unloadAll|unloadAll(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.audioPlayback/MusicManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.audioPlayback/MusicManager // com.pandulapeter.kubriko.audioPlayback/MusicManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.audioPlayback/SoundManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.audioPlayback/SoundManager|null[0]
+    abstract fun getLoadingProgress(kotlin.collections/Collection<kotlin/String>): kotlinx.coroutines.flow/Flow<kotlin/Float> // com.pandulapeter.kubriko.audioPlayback/SoundManager.getLoadingProgress|getLoadingProgress(kotlin.collections.Collection<kotlin.String>){}[0]
+    abstract fun play(kotlin/String, kotlin/Float) // com.pandulapeter.kubriko.audioPlayback/SoundManager.play|play(kotlin.String;kotlin.Float){}[0]
+    abstract fun preload(kotlin.collections/Collection<kotlin/String>) // com.pandulapeter.kubriko.audioPlayback/SoundManager.preload|preload(kotlin.collections.Collection<kotlin.String>){}[0]
+    abstract fun preload(kotlin/Array<out kotlin/String>...) // com.pandulapeter.kubriko.audioPlayback/SoundManager.preload|preload(kotlin.Array<out|kotlin.String>...){}[0]
+    abstract fun unload(kotlin/String) // com.pandulapeter.kubriko.audioPlayback/SoundManager.unload|unload(kotlin.String){}[0]
+    final fun play(kotlin/String) // com.pandulapeter.kubriko.audioPlayback/SoundManager.play|play(kotlin.String){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.audioPlayback/SoundManager.Companion|null[0]
+        final fun newInstance(kotlin/Int = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.audioPlayback/SoundManager // com.pandulapeter.kubriko.audioPlayback/SoundManager.Companion.newInstance|newInstance(kotlin.Int;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop|#static{}com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop[0]
+final val com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop|#static{}com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop[0]
+final val com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop|#static{}com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop[0]
+final val com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop // com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop|#static{}com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop[0]
+final val com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop // com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop|#static{}com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop[0]
+
+final fun com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop_getter|com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Failed$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop_getter|com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loaded$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.audioPlayback.implementation/com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop_getter|com_pandulapeter_kubriko_audioPlayback_implementation_AudioCache_Slot_Loading$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop_getter|com_pandulapeter_kubriko_audioPlayback_MusicManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.audioPlayback/com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop_getter|com_pandulapeter_kubriko_audioPlayback_SoundManager$stableprop_getter(){}[0]

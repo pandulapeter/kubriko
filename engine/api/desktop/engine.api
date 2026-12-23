@@ -1,0 +1,1026 @@
+public abstract interface class com/pandulapeter/kubriko/Kubriko {
+	public static final field Companion Lcom/pandulapeter/kubriko/Kubriko$Companion;
+	public abstract fun dispose ()V
+	public abstract fun get (Lkotlin/reflect/KClass;)Lcom/pandulapeter/kubriko/manager/Manager;
+	public abstract fun getInstanceName ()Ljava/lang/String;
+	public abstract fun isLoggingEnabled ()Z
+}
+
+public final class com/pandulapeter/kubriko/Kubriko$Companion {
+	public final fun newInstance ([Lcom/pandulapeter/kubriko/manager/Manager;Lcom/pandulapeter/kubriko/helpers/TickSource;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/Kubriko;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/Kubriko$Companion;[Lcom/pandulapeter/kubriko/manager/Manager;Lcom/pandulapeter/kubriko/helpers/TickSource;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/Kubriko;
+}
+
+public final class com/pandulapeter/kubriko/KubrikoViewportKt {
+	public static final fun KubrikoViewport (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;Landroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;II)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/Actor {
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+}
+
+public final class com/pandulapeter/kubriko/actor/Actor$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/Actor;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/Actor;)V
+}
+
+public final class com/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox {
+	public static final field $stable I
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBottom-s0aKaro ()F
+	public final fun getLeft-s0aKaro ()F
+	public final fun getMax-kOHhsCM ()J
+	public final fun getMaxXRaw ()F
+	public final fun getMaxYRaw ()F
+	public final fun getMin-kOHhsCM ()J
+	public final fun getMinXRaw ()F
+	public final fun getMinYRaw ()F
+	public final fun getRight-s0aKaro ()F
+	public final fun getSize-7p-Qj4M ()J
+	public final fun getTop-s0aKaro ()F
+	public final fun update-PFhUU_8 (JJ)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/body/Body {
+	public abstract fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public abstract fun getAxisAlignedBoundingBox ()Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;
+}
+
+public final class com/pandulapeter/kubriko/actor/body/BoxBody : com/pandulapeter/kubriko/actor/body/PointBody {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JJJJFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJJJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copyAsBoxBody-Kw1Iwr8 (JJJJF)Lcom/pandulapeter/kubriko/actor/body/BoxBody;
+	public static synthetic fun copyAsBoxBody-Kw1Iwr8$default (Lcom/pandulapeter/kubriko/actor/body/BoxBody;JJJJFILjava/lang/Object;)Lcom/pandulapeter/kubriko/actor/body/BoxBody;
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public final fun getPivot-kOHhsCM ()J
+	public final fun getRotation-whLjtzk ()F
+	public final fun getScale-dyy5YRg ()J
+	public final fun getSize-7p-Qj4M ()J
+	public final fun setPivot-xquho0s (J)V
+	public final fun setRotation-LrIttSY (F)V
+	public final fun setScale-m9rhhik (J)V
+	public final fun setSize-LRtkV0E (J)V
+}
+
+public class com/pandulapeter/kubriko/actor/body/PointBody : com/pandulapeter/kubriko/actor/body/Body {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/actor/body/PointBody$Companion;
+	public final fun copyAsPointBody-xquho0s (J)Lcom/pandulapeter/kubriko/actor/body/PointBody;
+	public static synthetic fun copyAsPointBody-xquho0s$default (Lcom/pandulapeter/kubriko/actor/body/PointBody;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/actor/body/PointBody;
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public fun getAxisAlignedBoundingBox ()Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;
+	public final fun getPosition-kOHhsCM ()J
+	protected final fun isAxisAlignedBoundingBoxDirty ()Z
+	protected final fun setAxisAlignedBoundingBoxDirty (Z)V
+	public final fun setPosition-xquho0s (J)V
+	protected fun updateAxisAlignedBoundingBox (Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;)V
+}
+
+public final class com/pandulapeter/kubriko/actor/body/PointBody$Companion {
+	public final fun invoke-xquho0s (J)Lcom/pandulapeter/kubriko/actor/body/PointBody;
+	public static synthetic fun invoke-xquho0s$default (Lcom/pandulapeter/kubriko/actor/body/PointBody$Companion;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/actor/body/PointBody;
+}
+
+public abstract class com/pandulapeter/kubriko/actor/looks/CustomLook : com/pandulapeter/kubriko/actor/looks/Look {
+	public static final field $stable I
+	public fun <init> ()V
+	public abstract fun emit (Lcom/pandulapeter/kubriko/helpers/TriangleBatch;FFF)V
+	public fun getTexture ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public fun getTextureFilterQuality-f-v9h1I ()I
+	public fun getTextureTileMode-3opZhB0 ()I
+	public final fun invalidate ()V
+}
+
+public final class com/pandulapeter/kubriko/actor/looks/EllipseLook : com/pandulapeter/kubriko/actor/looks/Look {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColor-0d7_KjU ()J
+	public final fun setColor-8_81llA (J)V
+}
+
+public abstract class com/pandulapeter/kubriko/actor/looks/Look {
+	public static final field $stable I
+	public final fun getRevision ()I
+}
+
+public final class com/pandulapeter/kubriko/actor/looks/RectangleLook : com/pandulapeter/kubriko/actor/looks/Look {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getColor-0d7_KjU ()J
+	public final fun setColor-8_81llA (J)V
+}
+
+public final class com/pandulapeter/kubriko/actor/looks/SpriteLook : com/pandulapeter/kubriko/actor/looks/Look {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/actor/looks/SpriteLook$Companion;
+	public static final field STAND_IN_SIZE_IN_PIXELS F
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;JJJIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFilterQuality-f-v9h1I ()I
+	public final fun getSrcOffset-nOcc-ac ()J
+	public final fun getSrcSize-YbymL2g ()J
+	public final fun getTexture ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getTint-0d7_KjU ()J
+	public final fun setFilterQuality-vDHp3xo (I)V
+	public final fun setSrcOffset--gyyYBs (J)V
+	public final fun setSrcSize-ozmzZPI (J)V
+	public final fun setTexture (Landroidx/compose/ui/graphics/ImageBitmap;)V
+	public final fun setTint-8_81llA (J)V
+}
+
+public final class com/pandulapeter/kubriko/actor/looks/SpriteLook$Companion {
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Batched : com/pandulapeter/kubriko/actor/traits/Visible {
+	public fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;)V
+	public abstract fun getLook ()Lcom/pandulapeter/kubriko/actor/looks/Look;
+	public fun getShouldClip ()Z
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Batched$DefaultImpls {
+	public static fun draw (Lcom/pandulapeter/kubriko/actor/traits/Batched;Landroidx/compose/ui/graphics/drawscope/DrawScope;)V
+	public static fun getDrawingOrder (Lcom/pandulapeter/kubriko/actor/traits/Batched;)F
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/actor/traits/Batched;)Ljava/lang/Integer;
+	public static fun getShouldClip (Lcom/pandulapeter/kubriko/actor/traits/Batched;)Z
+	public static fun isAlwaysVisible (Lcom/pandulapeter/kubriko/actor/traits/Batched;)Z
+	public static fun isVisible (Lcom/pandulapeter/kubriko/actor/traits/Batched;)Z
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Batched;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Batched;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Disposable : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun dispose ()V
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Disposable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Disposable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Disposable;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Dynamic : com/pandulapeter/kubriko/actor/Actor {
+	public fun isAlwaysActive ()Z
+	public abstract fun update (I)V
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Dynamic$DefaultImpls {
+	public static fun isAlwaysActive (Lcom/pandulapeter/kubriko/actor/traits/Dynamic;)Z
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Dynamic;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Dynamic;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Group : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun getActors ()Ljava/util/List;
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Group$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Group;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Group;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Identifiable : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun getName ()Ljava/lang/String;
+	public abstract fun setName (Ljava/lang/String;)V
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Identifiable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Identifiable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Identifiable;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/LayerAware : com/pandulapeter/kubriko/actor/Actor {
+	public fun getLayerIndex ()Ljava/lang/Integer;
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/LayerAware$DefaultImpls {
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/actor/traits/LayerAware;)Ljava/lang/Integer;
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/LayerAware;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/LayerAware;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Overlay : com/pandulapeter/kubriko/actor/traits/LayerAware {
+	public abstract fun drawToViewport (Landroidx/compose/ui/graphics/drawscope/DrawScope;)V
+	public fun getOverlayDrawingOrder ()F
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Overlay$DefaultImpls {
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/actor/traits/Overlay;)Ljava/lang/Integer;
+	public static fun getOverlayDrawingOrder (Lcom/pandulapeter/kubriko/actor/traits/Overlay;)F
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Overlay;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Overlay;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Positionable : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun getBody ()Lcom/pandulapeter/kubriko/actor/body/PointBody;
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Positionable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Positionable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Positionable;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Unique : com/pandulapeter/kubriko/actor/Actor {
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Unique$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Unique;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Unique;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/actor/traits/Visible : com/pandulapeter/kubriko/actor/traits/LayerAware, com/pandulapeter/kubriko/actor/traits/Positionable {
+	public abstract fun draw (Landroidx/compose/ui/graphics/drawscope/DrawScope;)V
+	public abstract fun getBody ()Lcom/pandulapeter/kubriko/actor/body/BoxBody;
+	public synthetic fun getBody ()Lcom/pandulapeter/kubriko/actor/body/PointBody;
+	public fun getDrawingOrder ()F
+	public fun getShouldClip ()Z
+	public fun isAlwaysVisible ()Z
+	public fun isVisible ()Z
+}
+
+public final class com/pandulapeter/kubriko/actor/traits/Visible$DefaultImpls {
+	public static fun getDrawingOrder (Lcom/pandulapeter/kubriko/actor/traits/Visible;)F
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/actor/traits/Visible;)Ljava/lang/Integer;
+	public static fun getShouldClip (Lcom/pandulapeter/kubriko/actor/traits/Visible;)Z
+	public static fun isAlwaysVisible (Lcom/pandulapeter/kubriko/actor/traits/Visible;)Z
+	public static fun isVisible (Lcom/pandulapeter/kubriko/actor/traits/Visible;)Z
+	public static fun onAdded (Lcom/pandulapeter/kubriko/actor/traits/Visible;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/actor/traits/Visible;)V
+}
+
+public abstract class com/pandulapeter/kubriko/helpers/BackgroundPass {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun abandon ()V
+	public final fun collect ()Z
+	public final fun isBusy ()Z
+	protected abstract fun run (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun start (Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public static synthetic fun start$default (Lcom/pandulapeter/kubriko/helpers/BackgroundPass;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;ILjava/lang/Object;)V
+	protected final fun submit ()V
+	protected final fun yieldIfDue (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/pandulapeter/kubriko/helpers/ManualTickSource : com/pandulapeter/kubriko/helpers/TickSource {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun tick (I)V
+}
+
+public final class com/pandulapeter/kubriko/helpers/RenderWarmUp {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/helpers/RenderWarmUp$Companion;
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addWork (J)V
+	public final fun commitFrame (Z)V
+	public final fun getSettledFrameWorkInMilliseconds ()Ljava/lang/Float;
+	public final fun isMeasuring ()Z
+	public final fun isWarm ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun measure (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public final fun nowInNanoseconds ()J
+}
+
+public final class com/pandulapeter/kubriko/helpers/RenderWarmUp$Companion {
+	public final fun getDEFAULT_IMPERCEPTIBLE_FRAME_WORK-UwyO8pc ()J
+	public final fun getDEFAULT_MAXIMUM_DURATION-UwyO8pc ()J
+}
+
+public final class com/pandulapeter/kubriko/helpers/RetainedDrawing {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun beginRecording (FFFF)Landroidx/compose/ui/graphics/Canvas;
+	public final fun clear ()V
+	public final fun draw (Landroidx/compose/ui/graphics/Canvas;)V
+	public final fun endRecording ()V
+	public final fun isRecorded ()Z
+}
+
+public abstract class com/pandulapeter/kubriko/helpers/TickSource {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/helpers/TickSource$Companion;
+	public fun <init> ()V
+	protected final fun emitTick (I)V
+	protected final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	protected final fun isInitialized ()Z
+	protected final fun isRunning ()Z
+	protected final fun log (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;)V
+	public static synthetic fun log$default (Lcom/pandulapeter/kubriko/helpers/TickSource;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;ILjava/lang/Object;)V
+	protected fun onDispose ()V
+	protected fun onInitialize (Lcom/pandulapeter/kubriko/Kubriko;)V
+	protected fun onStart ()V
+	protected fun onStop ()V
+	public final fun start ()V
+	public final fun stop ()V
+}
+
+public final class com/pandulapeter/kubriko/helpers/TickSource$Companion {
+	public final fun fixedFrequency (I)Lcom/pandulapeter/kubriko/helpers/TickSource;
+	public final fun fixedRate (J)Lcom/pandulapeter/kubriko/helpers/TickSource;
+	public final fun manual ()Lcom/pandulapeter/kubriko/helpers/ManualTickSource;
+	public final fun viewportFrames (Z)Lcom/pandulapeter/kubriko/helpers/TickSource;
+	public static synthetic fun viewportFrames$default (Lcom/pandulapeter/kubriko/helpers/TickSource$Companion;ZILjava/lang/Object;)Lcom/pandulapeter/kubriko/helpers/TickSource;
+}
+
+public final class com/pandulapeter/kubriko/helpers/Timer {
+	public static final field $stable I
+	public fun <init> (JZLkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (JZLkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getOnDone ()Lkotlin/jvm/functions/Function0;
+	public final fun getRemainingTimeInMilliseconds ()J
+	public final fun getShouldTriggerMultipleTimes ()Z
+	public final fun getTimeInMilliseconds ()J
+	public final fun update (I)V
+}
+
+public final class com/pandulapeter/kubriko/helpers/TriangleBatch {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/helpers/TriangleBatch$Companion;
+	public static final field MAX_INDEXED_VERTICES I
+	public fun <init> ()V
+	public final fun addLine (FFFFFIZFIF)V
+	public static synthetic fun addLine$default (Lcom/pandulapeter/kubriko/helpers/TriangleBatch;FFFFFIZFIFILjava/lang/Object;)V
+	public final fun addQuad (FFFFFFFFI)V
+	public final fun addQuad (FFFFFFFFIIII)V
+	public final fun addQuad (IIII)V
+	public final fun addStrokePiece (IIZ)V
+	public final fun addStrokeSection (FFFFFIZF)I
+	public final fun addTexturedQuad (FFFFFFFFFFFFFFFFI)V
+	public final fun addTexturedVertex (FFIFF)I
+	public final fun addTriangle (FFFFFFI)V
+	public final fun addTriangle (FFFFFFIII)V
+	public final fun addTriangle (III)V
+	public final fun addVertex (FFI)I
+	public final fun draw (Landroidx/compose/ui/graphics/Canvas;ZZ)V
+	public static synthetic fun draw$default (Lcom/pandulapeter/kubriko/helpers/TriangleBatch;Landroidx/compose/ui/graphics/Canvas;ZZILjava/lang/Object;)V
+	public final fun flush (Landroidx/compose/ui/graphics/Canvas;ZZ)V
+	public static synthetic fun flush$default (Lcom/pandulapeter/kubriko/helpers/TriangleBatch;Landroidx/compose/ui/graphics/Canvas;ZZILjava/lang/Object;)V
+	public final fun getDefaultU ()F
+	public final fun getDefaultV ()F
+	public final fun getGeneration ()I
+	public final fun getShader ()Landroidx/compose/ui/graphics/Shader;
+	public final fun getTexture ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getTextureFilterQuality-f-v9h1I ()I
+	public final fun getTextureTileMode-3opZhB0 ()I
+	public final fun isEmpty ()Z
+	public final fun reset ()V
+	public final fun setDefaultU (F)V
+	public final fun setDefaultV (F)V
+	public final fun setShader (Landroidx/compose/ui/graphics/Shader;)V
+	public final fun setTexture (Landroidx/compose/ui/graphics/ImageBitmap;)V
+	public final fun setTextureFilterQuality-vDHp3xo (I)V
+	public final fun setTextureTileMode-0vamqd0 (I)V
+	public final fun willOverflow (I)Z
+}
+
+public final class com/pandulapeter/kubriko/helpers/TriangleBatch$Companion {
+}
+
+public final class com/pandulapeter/kubriko/helpers/TriangleBatchSupport {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/helpers/TriangleBatchSupport;
+	public final fun isRuntimeShaderSampledPerVertex (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun isTextureSampledPerVertex (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/pandulapeter/kubriko/helpers/WorkSlicer {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/helpers/WorkSlicer$Companion;
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun yieldIfDue (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/pandulapeter/kubriko/helpers/WorkSlicer$Companion {
+	public final fun getDEFAULT_BUDGET-UwyO8pc ()J
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/AngleDegreesExtensionsKt {
+	public static final fun getCos-jPKeIrg (F)F
+	public static final fun getRad-jPKeIrg (F)F
+	public static final fun getSin-jPKeIrg (F)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/AngleRadiansExtensionsKt {
+	public static final fun getCos-LrIttSY (F)F
+	public static final fun getDeg-LrIttSY (F)F
+	public static final fun getSin-LrIttSY (F)F
+	public static final fun lerp-9PbO_Oc (FFF)F
+	public static final fun rotateTowards-5V8snO0 (FFF)F
+	public static final fun shortestDeltaTo-v4tPl-w (FF)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/AxesAlignedBoundingBoxExtensionsKt {
+	public static final fun isOverlapping (Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;)Z
+	public static final fun isWithinViewportBounds (Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;Lcom/pandulapeter/kubriko/manager/ViewportManager;)Z
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/BodyExtensionsKt {
+	public static final fun transformForViewport (Lcom/pandulapeter/kubriko/actor/body/PointBody;Landroidx/compose/ui/graphics/drawscope/DrawTransform;)V
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/ColorExtensionsKt {
+	public static final fun toHSV-8_81llA (J)Lkotlin/Triple;
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/FloatExtensionsKt {
+	public static final fun getDeg (F)F
+	public static final fun getRad (F)F
+	public static final fun getSceneUnit (F)F
+	public static final fun times-Cnq3wK0 (FF)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/ImageBitmapExtensionsKt {
+	public static final field MEAN_COLOR_SAMPLES_PER_AXIS I
+	public static final fun meanArgb (Landroidx/compose/ui/graphics/ImageBitmap;IIII)I
+	public static synthetic fun meanArgb$default (Landroidx/compose/ui/graphics/ImageBitmap;IIIIILjava/lang/Object;)I
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/ImageBitmapExtensions_skikoKt {
+	public static final fun imageBitmapFromArgb ([IIIZ)Landroidx/compose/ui/graphics/ImageBitmap;
+	public static synthetic fun imageBitmapFromArgb$default ([IIIZILjava/lang/Object;)Landroidx/compose/ui/graphics/ImageBitmap;
+	public static final fun markImmutable (Landroidx/compose/ui/graphics/ImageBitmap;)Landroidx/compose/ui/graphics/ImageBitmap;
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/IntExtensionsKt {
+	public static final fun getDeg (I)F
+	public static final fun getRad (I)F
+	public static final fun getSceneUnit (I)F
+	public static final fun times-Cnq3wK0 (IF)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/LongExtensionsKt {
+	public static final fun getDeg (J)F
+	public static final fun getRad (J)F
+	public static final fun getSceneUnit (J)F
+	public static final fun times-Cnq3wK0 (JF)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/OffsetExtensionsKt {
+	public static final fun div-gYSNStI (JJ)J
+	public static final fun times-gYSNStI (JJ)J
+	public static final fun times-qSpc-fY (JF)J
+	public static final fun toSceneOffset-3MmeM6k (JLcom/pandulapeter/kubriko/manager/ViewportManager;)J
+	public static final fun toSceneOffset-D28X_nM (JJJJ)J
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/PointerIconExtensionsKt {
+	public static final fun getInvisible (Landroidx/compose/ui/input/pointer/PointerIcon$Companion;)Landroidx/compose/ui/input/pointer/PointerIcon;
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/SceneOffsetExtensionsKt {
+	public static final fun angleTowards-PFhUU_8 (JJ)F
+	public static final fun clamp-2ja2bQU (JLcom/pandulapeter/kubriko/types/SceneOffset;Lcom/pandulapeter/kubriko/types/SceneOffset;)J
+	public static synthetic fun clamp-2ja2bQU$default (JLcom/pandulapeter/kubriko/types/SceneOffset;Lcom/pandulapeter/kubriko/types/SceneOffset;ILjava/lang/Object;)J
+	public static final fun clampWithin-Tf0iht4 (JJJ)J
+	public static final fun constrainedWithin-Tf0iht4 (JJJ)J
+	public static final fun cross-5IkjqXM (JF)J
+	public static final fun cross-PFhUU_8 (JJ)F
+	public static final fun directionTowards-PFhUU_8 (JJ)F
+	public static final fun distanceTo-PFhUU_8 (JJ)F
+	public static final fun dot-PFhUU_8 (JJ)F
+	public static final fun getCenter (Ljava/util/List;)J
+	public static final fun isInside-5IkjqXM (JLcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;)Z
+	public static final fun length-xquho0s (J)F
+	public static final fun lerp-iTXaytE (JJF)J
+	public static final fun normal-xquho0s (J)J
+	public static final fun normalized-xquho0s (J)J
+	public static final fun rotateAround-8WH6L1E (JJF)J
+	public static final fun scalar-5IkjqXM (JF)J
+	public static final fun scalar-k1ZXNoI (JF)J
+	public static final fun toOffset-3N93LqM (JJ)J
+	public static final fun toOffset-5IkjqXM (JLcom/pandulapeter/kubriko/manager/ViewportManager;)J
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/SceneSizeExtensionsKt {
+	public static final fun getBottomRight-LRtkV0E (J)J
+	public static final fun getMaxDimension-LRtkV0E (J)F
+	public static final fun getMinDimension-LRtkV0E (J)F
+	public static final fun lerp-dt0F3Kw (JJF)J
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/SceneUnitExtensionsKt {
+	public static final fun abs-YgeRtYM (F)F
+	public static final fun clamp-9MRHIFQ (FLcom/pandulapeter/kubriko/types/SceneUnit;Lcom/pandulapeter/kubriko/types/SceneUnit;)F
+	public static synthetic fun clamp-9MRHIFQ$default (FLcom/pandulapeter/kubriko/types/SceneUnit;Lcom/pandulapeter/kubriko/types/SceneUnit;ILjava/lang/Object;)F
+	public static final fun getAbs-YgeRtYM (F)F
+	public static final fun lerp-a8Scnf8 (FFF)F
+	public static final fun max-K0e5-24 (FF)F
+	public static final fun min-K0e5-24 (FF)F
+}
+
+public final class com/pandulapeter/kubriko/helpers/extensions/SizeExtensionsKt {
+	public static final fun div-YF91Nqs (JJ)J
+	public static final fun minus-8QV6OCk (JJ)J
+	public static final fun minus-RKhfXVo (JJ)J
+	public static final fun toSceneSize-8SpPJbw (JJJ)J
+	public static final fun toSceneSize-TmRCtEA (JLcom/pandulapeter/kubriko/manager/ViewportManager;)J
+	public static final fun toSceneSize-YF91Nqs (JJ)J
+}
+
+public final class com/pandulapeter/kubriko/implementation/InternalViewportKt {
+	public static final fun InternalViewport (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;Landroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class com/pandulapeter/kubriko/implementation/PlatformUtils_desktopKt {
+	public static field windowState Landroidx/compose/ui/window/WindowState;
+	public static final fun getWindowState ()Landroidx/compose/ui/window/WindowState;
+	public static final fun setWindowState (Landroidx/compose/ui/window/WindowState;)V
+}
+
+public abstract class com/pandulapeter/kubriko/manager/ActorManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/manager/ActorManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun actorsOfType (Lkotlin/reflect/KClass;)Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun add (Ljava/util/Collection;)V
+	public abstract fun add ([Lcom/pandulapeter/kubriko/actor/Actor;)V
+	public abstract fun getActiveDynamicActors ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getAllActors ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getVisibleActorsWithinViewport ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun remove (Ljava/util/Collection;)V
+	public abstract fun remove ([Lcom/pandulapeter/kubriko/actor/Actor;)V
+	public abstract fun removeAll ()V
+}
+
+public final class com/pandulapeter/kubriko/manager/ActorManager$Companion {
+	public final fun newInstance-XaPkHYE (Ljava/util/List;ZZLcom/pandulapeter/kubriko/types/SceneUnit;JZZLjava/lang/String;)Lcom/pandulapeter/kubriko/manager/ActorManager;
+	public static synthetic fun newInstance-XaPkHYE$default (Lcom/pandulapeter/kubriko/manager/ActorManager$Companion;Ljava/util/List;ZZLcom/pandulapeter/kubriko/types/SceneUnit;JZZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ActorManager;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	protected fun Composable (Landroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;I)V
+	protected final fun asStateFlow (Lkotlinx/coroutines/flow/Flow;Ljava/lang/Object;)Lkotlinx/coroutines/flow/StateFlow;
+	protected final fun asStateFlowOnMainThread (Lkotlinx/coroutines/flow/Flow;Ljava/lang/Object;)Lkotlinx/coroutines/flow/StateFlow;
+	protected final fun autoInitializingLazy (Lkotlin/jvm/functions/Function0;)Lkotlin/properties/ReadOnlyProperty;
+	protected final fun getScope ()Lkotlinx/coroutines/CoroutineScope;
+	protected final fun isInitialized ()Lkotlinx/coroutines/flow/StateFlow;
+	protected final fun isLoggingEnabled ()Z
+	protected final fun log (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;)V
+	public static synthetic fun log$default (Lcom/pandulapeter/kubriko/manager/Manager;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;ILjava/lang/Object;)V
+	protected final fun manager (Lkotlin/reflect/KClass;)Lkotlin/properties/ReadOnlyProperty;
+	protected fun onDispose ()V
+	protected fun onInitialize (Lcom/pandulapeter/kubriko/Kubriko;)V
+	protected fun onUpdate (I)V
+	protected fun processModifier (Landroidx/compose/ui/Modifier;Ljava/lang/Integer;Landroidx/compose/runtime/State;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+	protected fun processOverlayModifier (Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)Landroidx/compose/ui/Modifier;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/MetadataManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/manager/MetadataManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getActiveRuntimeInMilliseconds ()J
+	public abstract fun getFps ()F
+	public abstract fun getMaximumDisplayRefreshRate ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getPlatform ()Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform;
+	public abstract fun getTotalRuntimeInMilliseconds ()J
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Companion {
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/MetadataManager$Platform {
+	public static final field $stable I
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Android : com/pandulapeter/kubriko/manager/MetadataManager$Platform {
+	public static final field $stable I
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Android;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Android;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Android;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAndroidSdkVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop : com/pandulapeter/kubriko/manager/MetadataManager$Platform {
+	public static final field $stable I
+	public abstract fun getJavaVersion ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Linux : com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Linux;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Linux;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Linux;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getJavaVersion ()Ljava/lang/String;
+	public final fun getLinuxVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$MacOS : com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$MacOS;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$MacOS;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$MacOS;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getJavaVersion ()Ljava/lang/String;
+	public final fun getMacOSVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Windows : com/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Windows;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Windows;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Desktop$Windows;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getJavaVersion ()Ljava/lang/String;
+	public final fun getWindowsVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$IOS : com/pandulapeter/kubriko/manager/MetadataManager$Platform {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$IOS;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$IOS;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$IOS;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIOSVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/MetadataManager$Platform$Web : com/pandulapeter/kubriko/manager/MetadataManager$Platform {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Web;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Web;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/MetadataManager$Platform$Web;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUserAgent ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/StateManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/manager/StateManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun isFocused ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun isRunning ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun updateIsRunning (Z)V
+}
+
+public final class com/pandulapeter/kubriko/manager/StateManager$Companion {
+	public final fun newInstance (ZJZLjava/lang/String;)Lcom/pandulapeter/kubriko/manager/StateManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/manager/StateManager$Companion;ZJZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/StateManager;
+}
+
+public abstract class com/pandulapeter/kubriko/manager/ViewportManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/manager/ViewportManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun addToCameraPosition-k-4lQ0M (J)V
+	public abstract fun getAspectRatioMode ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getBottomRight ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getCameraPosition ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getMaximumScaleFactor ()F
+	public abstract fun getMinimumScaleFactor ()F
+	public abstract fun getRawScaleFactor ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getScaleFactor ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getSize ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getTargetFrameRate ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getTopLeft ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun multiplyScaleFactor (F)V
+	public abstract fun setAspectRatioMode (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode;)V
+	public abstract fun setCameraPosition-xquho0s (J)V
+	public abstract fun setHeadlessSize-uvyYCjk (J)V
+	public abstract fun setScaleFactor (F)V
+	public abstract fun setTargetFrameRate (Lcom/pandulapeter/kubriko/types/TargetFrameRate;)V
+}
+
+public abstract class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Dynamic : com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Dynamic;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitHorizontal : com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-s0aKaro ()F
+	public final fun copy-YgeRtYM (F)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitHorizontal;
+	public static synthetic fun copy-YgeRtYM$default (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitHorizontal;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitHorizontal;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getWidth-s0aKaro ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitVertical : com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-s0aKaro ()F
+	public final fun copy-YgeRtYM (F)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitVertical;
+	public static synthetic fun copy-YgeRtYM$default (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitVertical;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$FitVertical;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHeight-s0aKaro ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Fixed : com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+	public synthetic fun <init> (FFLandroidx/compose/ui/Alignment;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (FFLandroidx/compose/ui/Alignment;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()F
+	public final fun component2-s0aKaro ()F
+	public final fun component3 ()Landroidx/compose/ui/Alignment;
+	public final fun copy-mXD4Fcg (FFLandroidx/compose/ui/Alignment;)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Fixed;
+	public static synthetic fun copy-mXD4Fcg$default (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Fixed;FFLandroidx/compose/ui/Alignment;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Fixed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlignment ()Landroidx/compose/ui/Alignment;
+	public final fun getRatio ()F
+	public final fun getWidth-s0aKaro ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Stretched : com/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode {
+	public static final field $stable I
+	public synthetic fun <init> (JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-7p-Qj4M ()J
+	public final fun copy-LRtkV0E (J)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Stretched;
+	public static synthetic fun copy-LRtkV0E$default (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Stretched;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode$Stretched;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSize-7p-Qj4M ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/manager/ViewportManager$Companion {
+	public final fun newInstance-qKbkXec (Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode;FFFFLcom/pandulapeter/kubriko/types/TargetFrameRate;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/manager/ViewportManager;
+	public static synthetic fun newInstance-qKbkXec$default (Lcom/pandulapeter/kubriko/manager/ViewportManager$Companion;Lcom/pandulapeter/kubriko/manager/ViewportManager$AspectRatioMode;FFFFLcom/pandulapeter/kubriko/types/TargetFrameRate;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/manager/ViewportManager;
+}
+
+public final class com/pandulapeter/kubriko/types/AngleDegrees : java/lang/Comparable {
+	public static final synthetic fun box-impl (F)Lcom/pandulapeter/kubriko/types/AngleDegrees;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-jPKeIrg (F)I
+	public static fun compareTo-jPKeIrg (FF)I
+	public static final fun div-6y1-oVc (FF)F
+	public static final fun div-6y1-oVc (FI)F
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (FLjava/lang/Object;)Z
+	public static final fun equals-impl0 (FF)Z
+	public static final fun getNormalized-impl (F)F
+	public final fun getRaw ()F
+	public fun hashCode ()I
+	public static fun hashCode-impl (F)I
+	public static final fun minus-QPKEd1I (FF)F
+	public static final fun plus-QPKEd1I (FF)F
+	public static final fun rangeTo-jPKeIrg (FF)Lkotlin/ranges/ClosedFloatingPointRange;
+	public static final fun rangeUntil-jPKeIrg (FF)Lkotlin/ranges/OpenEndRange;
+	public static final fun times-6y1-oVc (FF)F
+	public static final fun times-6y1-oVc (FI)F
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (F)Ljava/lang/String;
+	public static final fun unaryMinus-NFD3Wuo (F)F
+	public static final fun unaryPlus-NFD3Wuo (F)F
+	public final synthetic fun unbox-impl ()F
+}
+
+public final class com/pandulapeter/kubriko/types/AngleRadians : java/lang/Comparable {
+	public static final field Companion Lcom/pandulapeter/kubriko/types/AngleRadians$Companion;
+	public static final synthetic fun box-impl (F)Lcom/pandulapeter/kubriko/types/AngleRadians;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-LrIttSY (F)I
+	public static fun compareTo-LrIttSY (FF)I
+	public static final fun div-6p6bWmE (FF)F
+	public static final fun div-6p6bWmE (FI)F
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (FLjava/lang/Object;)Z
+	public static final fun equals-impl0 (FF)Z
+	public static final fun getNormalized-impl (F)F
+	public final fun getRaw ()F
+	public fun hashCode ()I
+	public static fun hashCode-impl (F)I
+	public static final fun minus-jkbJbUE (FF)F
+	public static final fun plus-jkbJbUE (FF)F
+	public static final fun times-6p6bWmE (FF)F
+	public static final fun times-6p6bWmE (FI)F
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (F)Ljava/lang/String;
+	public static final fun unaryMinus-whLjtzk (F)F
+	public static final fun unaryPlus-whLjtzk (F)F
+	public final synthetic fun unbox-impl ()F
+}
+
+public final class com/pandulapeter/kubriko/types/AngleRadians$Companion {
+	public final fun getHalfPi-whLjtzk ()F
+	public final fun getPi-whLjtzk ()F
+	public final fun getTwoPi-whLjtzk ()F
+	public final fun getZero-whLjtzk ()F
+}
+
+public final class com/pandulapeter/kubriko/types/Scale {
+	public static final field Companion Lcom/pandulapeter/kubriko/types/Scale$Companion;
+	public static final synthetic fun box-impl (J)Lcom/pandulapeter/kubriko/types/Scale;
+	public static fun constructor-impl (FF)J
+	public static fun constructor-impl (J)J
+	public static final fun copy-vAI-LCI (JFF)J
+	public static synthetic fun copy-vAI-LCI$default (JFFILjava/lang/Object;)J
+	public static final fun div-Dg_iRT8 (JF)J
+	public static final fun div-Dg_iRT8 (JI)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getCenter-kOHhsCM (J)J
+	public static final fun getHorizontal-impl (J)F
+	public static final fun getVertical-impl (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun minus-Dg_iRT8 (JF)J
+	public static final fun minus-VUbD2vU (JJ)J
+	public static final fun plus-Dg_iRT8 (JF)J
+	public static final fun plus-VUbD2vU (JJ)J
+	public static final fun times-Dg_iRT8 (JF)J
+	public static final fun times-Dg_iRT8 (JI)J
+	public static final fun times-VUbD2vU (JJ)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/pandulapeter/kubriko/types/Scale$Companion {
+	public final fun getUnit-dyy5YRg ()J
+	public final fun getZero-dyy5YRg ()J
+}
+
+public final class com/pandulapeter/kubriko/types/SceneOffset {
+	public static final field Companion Lcom/pandulapeter/kubriko/types/SceneOffset$Companion;
+	public static final synthetic fun box-impl (J)Lcom/pandulapeter/kubriko/types/SceneOffset;
+	public static fun constructor-impl (F)J
+	public static fun constructor-impl (FF)J
+	public static fun constructor-impl (J)J
+	public static final fun div-ifPeO3w (JJ)J
+	public static final fun div-qk6eSsk (JF)J
+	public static final fun div-qk6eSsk (JI)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public final fun getRaw-F1C5BW0 ()J
+	public static final fun getX-s0aKaro (J)F
+	public static final fun getY-s0aKaro (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun minus-Ln5IOqQ (JJ)J
+	public static final fun plus-Ln5IOqQ (JJ)J
+	public static final fun times-ifPeO3w (JJ)J
+	public static final fun times-ihJIGCY (JF)J
+	public static final fun times-qk6eSsk (JF)J
+	public static final fun times-qk6eSsk (JI)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public static final fun unaryMinus-kOHhsCM (J)J
+	public static final fun unaryPlus-kOHhsCM (J)J
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/pandulapeter/kubriko/types/SceneOffset$Companion {
+	public final fun getDown-kOHhsCM ()J
+	public final fun getDownLeft-kOHhsCM ()J
+	public final fun getDownRight-kOHhsCM ()J
+	public final fun getLeft-kOHhsCM ()J
+	public final fun getRight-kOHhsCM ()J
+	public final fun getUp-kOHhsCM ()J
+	public final fun getUpLeft-kOHhsCM ()J
+	public final fun getUpRight-kOHhsCM ()J
+	public final fun getZero-kOHhsCM ()J
+}
+
+public final class com/pandulapeter/kubriko/types/SceneSize {
+	public static final field Companion Lcom/pandulapeter/kubriko/types/SceneSize$Companion;
+	public static final synthetic fun box-impl (J)Lcom/pandulapeter/kubriko/types/SceneSize;
+	public static fun constructor-impl (FF)J
+	public static fun constructor-impl (J)J
+	public static final fun copy-Ye6u5QU (JFF)J
+	public static synthetic fun copy-Ye6u5QU$default (JFFILjava/lang/Object;)J
+	public static final fun div-DGnuUIg (JJ)J
+	public static final fun div-siXnQos (JF)J
+	public static final fun div-siXnQos (JI)J
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (JLjava/lang/Object;)Z
+	public static final fun equals-impl0 (JJ)Z
+	public static final fun getCenter-kOHhsCM (J)J
+	public static final fun getHeight-s0aKaro (J)F
+	public final fun getRaw-NH-jbRc ()J
+	public static final fun getWidth-s0aKaro (J)F
+	public fun hashCode ()I
+	public static fun hashCode-impl (J)I
+	public static final fun minus-4PrIvPU (JJ)J
+	public static final fun plus-4PrIvPU (JJ)J
+	public static final fun times-0khLvJU (JF)J
+	public static final fun times-DGnuUIg (JJ)J
+	public static final fun times-siXnQos (JF)J
+	public static final fun times-siXnQos (JI)J
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (J)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()J
+}
+
+public final class com/pandulapeter/kubriko/types/SceneSize$Companion {
+	public final fun getZero-7p-Qj4M ()J
+}
+
+public final class com/pandulapeter/kubriko/types/SceneUnit : java/lang/Comparable {
+	public static final field Companion Lcom/pandulapeter/kubriko/types/SceneUnit$Companion;
+	public static final synthetic fun box-impl (F)Lcom/pandulapeter/kubriko/types/SceneUnit;
+	public synthetic fun compareTo (Ljava/lang/Object;)I
+	public fun compareTo-YgeRtYM (F)I
+	public static fun compareTo-YgeRtYM (FF)I
+	public static final fun div-m-7_WJo (FF)F
+	public static final fun div-m-7_WJo (FI)F
+	public static final fun div-qWZd9TQ (FF)F
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (FLjava/lang/Object;)Z
+	public static final fun equals-impl0 (FF)Z
+	public final fun getRaw ()F
+	public fun hashCode ()I
+	public static fun hashCode-impl (F)I
+	public static final fun minus-qWZd9TQ (FF)F
+	public static final fun plus-qWZd9TQ (FF)F
+	public static final fun rangeTo-YgeRtYM (FF)Lkotlin/ranges/ClosedFloatingPointRange;
+	public static final fun rangeUntil-YgeRtYM (FF)Lkotlin/ranges/OpenEndRange;
+	public static final fun times-m-7_WJo (FF)F
+	public static final fun times-m-7_WJo (FI)F
+	public static final fun times-qWZd9TQ (FF)F
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (F)Ljava/lang/String;
+	public static final fun unaryMinus-s0aKaro (F)F
+	public static final fun unaryPlus-s0aKaro (F)F
+	public final synthetic fun unbox-impl ()F
+}
+
+public final class com/pandulapeter/kubriko/types/SceneUnit$Companion {
+	public final fun getUnit-s0aKaro ()F
+	public final fun getZero-s0aKaro ()F
+}
+
+public abstract interface class com/pandulapeter/kubriko/types/TargetFrameRate {
+}
+
+public final class com/pandulapeter/kubriko/types/TargetFrameRate$DisplayDefault : com/pandulapeter/kubriko/types/TargetFrameRate {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/types/TargetFrameRate$DisplayDefault;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/types/TargetFrameRate$DisplayDivider : com/pandulapeter/kubriko/types/TargetFrameRate {
+	public static final field $stable I
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/pandulapeter/kubriko/types/TargetFrameRate$DisplayDivider;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/types/TargetFrameRate$DisplayDivider;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/types/TargetFrameRate$DisplayDivider;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDivisor ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/types/TargetFrameRate$Limit : com/pandulapeter/kubriko/types/TargetFrameRate {
+	public static final field $stable I
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/pandulapeter/kubriko/types/TargetFrameRate$Limit;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/types/TargetFrameRate$Limit;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/types/TargetFrameRate$Limit;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFramesPerSecond ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

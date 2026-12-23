@@ -66,7 +66,7 @@ jobs:
       # --continue reports the failures of every module rather than only the first, and a ktlint violation
       # (spotlessCheck) together with them.
       - name: Run unit tests
-        run: bash .github/scripts/gradlew_retrying.sh spotlessCheck desktopTest :creator:allTests :tools:creator-api:checkKotlinAbi --continue --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh spotlessCheck desktopTest :creator:allTests checkKotlinAbi --continue --no-configuration-cache
       - name: Check the web triangle bridge
         run: node engine/src/webMain/checkTriangleBridge.mjs
       - name: Upload test reports

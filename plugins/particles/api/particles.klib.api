@@ -1,0 +1,90 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:particles>
+abstract interface <#A: com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState> com.pandulapeter.kubriko.particles/ParticleEmitter : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.particles/ParticleEmitter|null[0]
+    abstract val particleStateType // com.pandulapeter.kubriko.particles/ParticleEmitter.particleStateType|{}particleStateType[0]
+        abstract fun <get-particleStateType>(): kotlin.reflect/KClass<#A> // com.pandulapeter.kubriko.particles/ParticleEmitter.particleStateType.<get-particleStateType>|<get-particleStateType>(){}[0]
+
+    abstract var particleEmissionMode // com.pandulapeter.kubriko.particles/ParticleEmitter.particleEmissionMode|{}particleEmissionMode[0]
+        abstract fun <get-particleEmissionMode>(): com.pandulapeter.kubriko.particles/ParticleEmitter.Mode // com.pandulapeter.kubriko.particles/ParticleEmitter.particleEmissionMode.<get-particleEmissionMode>|<get-particleEmissionMode>(){}[0]
+        abstract fun <set-particleEmissionMode>(com.pandulapeter.kubriko.particles/ParticleEmitter.Mode) // com.pandulapeter.kubriko.particles/ParticleEmitter.particleEmissionMode.<set-particleEmissionMode>|<set-particleEmissionMode>(com.pandulapeter.kubriko.particles.ParticleEmitter.Mode){}[0]
+
+    abstract fun createParticleState(): #A // com.pandulapeter.kubriko.particles/ParticleEmitter.createParticleState|createParticleState(){}[0]
+    abstract fun reuseParticleState(#A) // com.pandulapeter.kubriko.particles/ParticleEmitter.reuseParticleState|reuseParticleState(1:0){}[0]
+    open fun reuseParticleInternal(com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState) // com.pandulapeter.kubriko.particles/ParticleEmitter.reuseParticleInternal|reuseParticleInternal(com.pandulapeter.kubriko.particles.ParticleEmitter.ParticleState){}[0]
+
+    abstract fun interface EmissionRate { // com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate|null[0]
+        abstract fun invoke(): kotlin/Float // com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate.invoke|invoke(){}[0]
+    }
+
+    abstract class ParticleState { // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState|null[0]
+        constructor <init>() // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.<init>|<init>(){}[0]
+
+        abstract val body // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.body|{}body[0]
+            abstract fun <get-body>(): com.pandulapeter.kubriko.actor.body/BoxBody // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.body.<get-body>|<get-body>(){}[0]
+        open val drawingOrder // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.drawingOrder|{}drawingOrder[0]
+            open fun <get-drawingOrder>(): kotlin/Float // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.drawingOrder.<get-drawingOrder>|<get-drawingOrder>(){}[0]
+
+        abstract fun (androidx.compose.ui.graphics.drawscope/DrawScope).draw() // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.draw|draw@androidx.compose.ui.graphics.drawscope.DrawScope(){}[0]
+        abstract fun update(kotlin/Int): kotlin/Boolean // com.pandulapeter.kubriko.particles/ParticleEmitter.ParticleState.update|update(kotlin.Int){}[0]
+    }
+
+    sealed class Mode { // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode|null[0]
+        final class Burst : com.pandulapeter.kubriko.particles/ParticleEmitter.Mode { // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst|null[0]
+            constructor <init>(kotlin/Int) // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.<init>|<init>(kotlin.Int){}[0]
+
+            final val emissionsPerBurst // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.emissionsPerBurst|{}emissionsPerBurst[0]
+                final fun <get-emissionsPerBurst>(): kotlin/Int // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.emissionsPerBurst.<get-emissionsPerBurst>|<get-emissionsPerBurst>(){}[0]
+
+            final fun component1(): kotlin/Int // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.component1|component1(){}[0]
+            final fun copy(kotlin/Int = ...): com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.copy|copy(kotlin.Int){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Burst.toString|toString(){}[0]
+        }
+
+        final class Continuous : com.pandulapeter.kubriko.particles/ParticleEmitter.Mode { // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous|null[0]
+            constructor <init>(com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate) // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.<init>|<init>(com.pandulapeter.kubriko.particles.ParticleEmitter.EmissionRate){}[0]
+
+            final val getEmissionsPerMillisecond // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.getEmissionsPerMillisecond|{}getEmissionsPerMillisecond[0]
+                final fun <get-getEmissionsPerMillisecond>(): com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.getEmissionsPerMillisecond.<get-getEmissionsPerMillisecond>|<get-getEmissionsPerMillisecond>(){}[0]
+
+            final fun component1(): com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.component1|component1(){}[0]
+            final fun copy(com.pandulapeter.kubriko.particles/ParticleEmitter.EmissionRate = ...): com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.copy|copy(com.pandulapeter.kubriko.particles.ParticleEmitter.EmissionRate){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Continuous.toString|toString(){}[0]
+        }
+
+        final object Inactive : com.pandulapeter.kubriko.particles/ParticleEmitter.Mode { // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Inactive|null[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Inactive.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Inactive.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.particles/ParticleEmitter.Mode.Inactive.toString|toString(){}[0]
+        }
+    }
+}
+
+sealed class com.pandulapeter.kubriko.particles/ParticleManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.particles/ParticleManager|null[0]
+    final object Companion { // com.pandulapeter.kubriko.particles/ParticleManager.Companion|null[0]
+        final fun newInstance(kotlin/Int = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.particles/ParticleManager // com.pandulapeter.kubriko.particles/ParticleManager.Companion.newInstance|newInstance(kotlin.Int;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop[0]
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop[0]
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop[0]
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop[0]
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop[0]
+final val com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleManager$stableprop // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleManager$stableprop|#static{}com_pandulapeter_kubriko_particles_ParticleManager$stableprop[0]
+
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleEmitter_Mode$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Burst$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Continuous$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleEmitter_Mode_Inactive$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleEmitter_ParticleState$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.particles/com_pandulapeter_kubriko_particles_ParticleManager$stableprop_getter|com_pandulapeter_kubriko_particles_ParticleManager$stableprop_getter(){}[0]

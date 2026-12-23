@@ -1,0 +1,105 @@
+public final class com/pandulapeter/kubriko/gamepadInput/GamepadButton : java/lang/Enum {
+	public static final field DPAD_DOWN Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field DPAD_LEFT Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field DPAD_RIGHT Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field DPAD_UP Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field EAST Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field GUIDE Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field LEFT_SHOULDER Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field LEFT_STICK Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field LEFT_TRIGGER Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field NORTH Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field RIGHT_SHOULDER Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field RIGHT_STICK Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field RIGHT_TRIGGER Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field SELECT Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field SOUTH Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field START Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static final field WEST Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+	public static fun values ()[Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;
+}
+
+public final class com/pandulapeter/kubriko/gamepadInput/GamepadFocusNavigationKt {
+	public static final fun GamepadFocusNavigationHost (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+	public static final fun onGamepadActivation (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager;Lkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+}
+
+public abstract interface class com/pandulapeter/kubriko/gamepadInput/GamepadInputAware : com/pandulapeter/kubriko/actor/Actor {
+	public fun handleGamepadState (Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+	public fun onGamepadButtonPressed (Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public fun onGamepadButtonReleased (Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public fun onGamepadConnected (Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+	public fun onGamepadDisconnected (Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+}
+
+public final class com/pandulapeter/kubriko/gamepadInput/GamepadInputAware$DefaultImpls {
+	public static fun handleGamepadState (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+	public static fun onAdded (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onGamepadButtonPressed (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public static fun onGamepadButtonReleased (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public static fun onGamepadConnected (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+	public static fun onGamepadDisconnected (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;Lcom/pandulapeter/kubriko/gamepadInput/GamepadState;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputAware;)V
+}
+
+public abstract class com/pandulapeter/kubriko/gamepadInput/GamepadInputManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager$Companion;
+	public static final field DEFAULT_DEAD_ZONE F
+	public static final field DEFAULT_TRIGGER_THRESHOLD F
+	public static final field MAX_GAMEPAD_COUNT I
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun connectVirtualGamepad (I)Lcom/pandulapeter/kubriko/gamepadInput/VirtualGamepad;
+	public abstract fun disconnectVirtualGamepad (I)V
+	public abstract fun getConnectedGamepadCount ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getGamepads ()Ljava/util/List;
+	public abstract fun isButtonPressed (ILcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)Z
+	public abstract fun isFocusNavigationEnabled ()Z
+	public abstract fun setFocusNavigationEnabled (Z)V
+}
+
+public final class com/pandulapeter/kubriko/gamepadInput/GamepadInputManager$Companion {
+	public final fun newInstance (FFZLjava/lang/String;)Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager$Companion;FFZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/gamepadInput/GamepadInputManager;
+}
+
+public final class com/pandulapeter/kubriko/gamepadInput/GamepadState {
+	public static final field $stable I
+	public final fun getIndex ()I
+	public final fun getLeftStickMagnitude ()F
+	public final fun getLeftStickX ()F
+	public final fun getLeftStickY ()F
+	public final fun getLeftTrigger ()F
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRightStickMagnitude ()F
+	public final fun getRightStickX ()F
+	public final fun getRightStickY ()F
+	public final fun getRightTrigger ()F
+	public final fun isConnected ()Z
+	public final fun isPressed (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)Z
+}
+
+public final class com/pandulapeter/kubriko/gamepadInput/VirtualGamepad {
+	public static final field $stable I
+	public final fun getIndex ()I
+	public final fun getLeftStickX ()F
+	public final fun getLeftStickY ()F
+	public final fun getLeftTrigger ()F
+	public final fun getName ()Ljava/lang/String;
+	public final fun getRightStickX ()F
+	public final fun getRightStickY ()F
+	public final fun getRightTrigger ()F
+	public final fun isPressed (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)Z
+	public final fun press (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public final fun release (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;)V
+	public final fun setLeftStickX (F)V
+	public final fun setLeftStickY (F)V
+	public final fun setLeftTrigger (F)V
+	public final fun setName (Ljava/lang/String;)V
+	public final fun setRightStickX (F)V
+	public final fun setRightStickY (F)V
+	public final fun setRightTrigger (F)V
+}
+

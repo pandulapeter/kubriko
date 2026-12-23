@@ -1,0 +1,154 @@
+public abstract interface class com/pandulapeter/kubriko/serialization/Serializable : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun save ()Lcom/pandulapeter/kubriko/serialization/Serializable$State;
+}
+
+public final class com/pandulapeter/kubriko/serialization/Serializable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/serialization/Serializable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/serialization/Serializable;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/serialization/Serializable$State {
+	public abstract fun restore ()Lcom/pandulapeter/kubriko/serialization/Serializable;
+	public abstract fun serialize ()Ljava/lang/String;
+}
+
+public class com/pandulapeter/kubriko/serialization/SerializableMetadata {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/serialization/SerializableMetadata$Companion;
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/reflect/KClass;)V
+	public final fun getDeserializeState ()Lkotlin/jvm/functions/Function1;
+	public final fun getType ()Lkotlin/reflect/KClass;
+	public final fun getTypeId ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/serialization/SerializableMetadata$Companion {
+	public final fun newSerializationManagerInstance ([Lcom/pandulapeter/kubriko/serialization/SerializableMetadata;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+	public static synthetic fun newSerializationManagerInstance$default (Lcom/pandulapeter/kubriko/serialization/SerializableMetadata$Companion;[Lcom/pandulapeter/kubriko/serialization/SerializableMetadata;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+}
+
+public abstract class com/pandulapeter/kubriko/serialization/SerializationManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/serialization/SerializationManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun deserializeActors (Ljava/lang/String;)Ljava/util/List;
+	public abstract fun getMetadata (Ljava/lang/String;)Lcom/pandulapeter/kubriko/serialization/SerializableMetadata;
+	public abstract fun getRegisteredTypeIds ()Lkotlinx/collections/immutable/ImmutableSet;
+	public abstract fun getTypeId (Lkotlin/reflect/KClass;)Ljava/lang/String;
+	public abstract fun serializeActors (Ljava/util/List;)Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/serialization/SerializationManager$Companion {
+	public final fun newInstance ([Lcom/pandulapeter/kubriko/serialization/SerializableMetadata;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/serialization/SerializationManager$Companion;[Lcom/pandulapeter/kubriko/serialization/SerializableMetadata;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/AngleDegreesSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/AngleDegreesSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-6y1-oVc (Lkotlinx/serialization/encoding/Decoder;)F
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-xhtNbdI (Lkotlinx/serialization/encoding/Encoder;F)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/AngleRadiansSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/AngleRadiansSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-6p6bWmE (Lkotlinx/serialization/encoding/Decoder;)F
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-zYpMOxw (Lkotlinx/serialization/encoding/Encoder;F)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/BoxBodySerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/BoxBodySerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/actor/body/BoxBody;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/actor/body/BoxBody;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/ColorSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/ColorSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-vNxB06k (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-4WTKRHQ (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/OffsetSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/OffsetSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-tuRUvjQ (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-Uv8p0NA (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/PointBodySerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/PointBodySerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/actor/body/PointBody;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/actor/body/PointBody;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/ScaleSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/ScaleSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-Dg_iRT8 (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-RUk78fM (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/SceneOffsetSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/SceneOffsetSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-qk6eSsk (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-kNu7CWI (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/SceneSizeSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/SceneSizeSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-siXnQos (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-6eFElfg (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/SceneUnitSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/SceneUnitSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-m-7_WJo (Lkotlinx/serialization/encoding/Decoder;)F
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-Cnq3wK0 (Lkotlinx/serialization/encoding/Encoder;F)V
+}
+
+public final class com/pandulapeter/kubriko/serialization/typeSerializers/SizeSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/serialization/typeSerializers/SizeSerializer;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize-7Ah8Wj8 (Lkotlinx/serialization/encoding/Decoder;)J
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize-d16Qtg0 (Lkotlinx/serialization/encoding/Encoder;J)V
+}
+

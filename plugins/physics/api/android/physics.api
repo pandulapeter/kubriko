@@ -1,0 +1,135 @@
+public abstract interface class com/pandulapeter/kubriko/physics/JointWrapper : com/pandulapeter/kubriko/actor/Actor {
+	public abstract fun getPhysicsJoint ()Lcom/pandulapeter/kubriko/physics/joints/Joint;
+}
+
+public final class com/pandulapeter/kubriko/physics/JointWrapper$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/physics/JointWrapper;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/physics/JointWrapper;)V
+}
+
+public final class com/pandulapeter/kubriko/physics/PhysicsBody {
+	public static final field $stable I
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/collision/mask/ComplexCollisionMask;JFFFJJFFFFFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/collision/mask/ComplexCollisionMask;JFFFJJFFFFFZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyForce-PFhUU_8 (JJ)V
+	public final fun applyForce-xquho0s (J)V
+	public final fun applyLinearImpulse-PFhUU_8 (JJ)V
+	public final fun applyLinearImpulse-xquho0s (J)V
+	public final fun getAngularVelocity-s0aKaro ()F
+	public final fun getCollisionMask ()Lcom/pandulapeter/kubriko/collision/mask/ComplexCollisionMask;
+	public final fun getDensity ()F
+	public final fun getDynamicFriction ()F
+	public final fun getForce-kOHhsCM ()J
+	public final fun getLinearDampening ()F
+	public final fun getPosition-kOHhsCM ()J
+	public final fun getRestitution ()F
+	public final fun getRotation-whLjtzk ()F
+	public final fun getStaticFriction ()F
+	public final fun getTorque-s0aKaro ()F
+	public final fun getVelocity-kOHhsCM ()J
+	public final fun isAffectedByGravity ()Z
+	public final fun setAffectedByGravity (Z)V
+	public final fun setAngularVelocity-YgeRtYM (F)V
+	public final fun setDensity (F)V
+	public final fun setDynamicFriction (F)V
+	public final fun setForce-xquho0s (J)V
+	public final fun setLinearDampening (F)V
+	public final fun setPosition-xquho0s (J)V
+	public final fun setRestitution (F)V
+	public final fun setRotation-LrIttSY (F)V
+	public final fun setStatic ()V
+	public final fun setStaticFriction (F)V
+	public final fun setTorque-YgeRtYM (F)V
+	public final fun setVelocity-xquho0s (J)V
+}
+
+public abstract class com/pandulapeter/kubriko/physics/PhysicsManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/physics/PhysicsManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getGravity ()Lkotlinx/coroutines/flow/MutableStateFlow;
+	public abstract fun getSimulationSpeed ()Lkotlinx/coroutines/flow/MutableStateFlow;
+}
+
+public final class com/pandulapeter/kubriko/physics/PhysicsManager$Companion {
+	public final fun newInstance-Y32vJbA (JFFZLjava/lang/String;)Lcom/pandulapeter/kubriko/physics/PhysicsManager;
+	public static synthetic fun newInstance-Y32vJbA$default (Lcom/pandulapeter/kubriko/physics/PhysicsManager$Companion;JFFZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/physics/PhysicsManager;
+}
+
+public abstract interface class com/pandulapeter/kubriko/physics/RigidBody : com/pandulapeter/kubriko/collision/Collidable {
+	public abstract fun getPhysicsBody ()Lcom/pandulapeter/kubriko/physics/PhysicsBody;
+}
+
+public final class com/pandulapeter/kubriko/physics/RigidBody$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/physics/RigidBody;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/physics/RigidBody;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/physics/explosions/Explosion {
+	public abstract fun applyBlastImpulse-YgeRtYM (F)V
+	public abstract fun setEpicenter-xquho0s (J)V
+	public abstract fun update (Ljava/util/Collection;)V
+}
+
+public final class com/pandulapeter/kubriko/physics/explosions/ParticleExplosion {
+	public static final field $stable I
+	public synthetic fun <init> (JIFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyBlastImpulse (F)V
+	public final fun createParticles-RTUOlTU (FIF)V
+	public final fun getParticles ()Ljava/util/List;
+}
+
+public final class com/pandulapeter/kubriko/physics/explosions/ProximityExplosion : com/pandulapeter/kubriko/physics/explosions/Explosion {
+	public static final field $stable I
+	public synthetic fun <init> (JFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyBlastImpulse-YgeRtYM (F)V
+	public final fun getProximity-s0aKaro ()F
+	public fun setEpicenter-xquho0s (J)V
+	public fun update (Ljava/util/Collection;)V
+}
+
+public final class com/pandulapeter/kubriko/physics/explosions/RayScatter {
+	public static final field $stable I
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun castRays-YgeRtYM (F)V
+	public final fun getEpicenter-kOHhsCM ()J
+	public final fun setEpicenter-xquho0s (J)V
+	public final fun updateRays (Ljava/util/Collection;)V
+}
+
+public final class com/pandulapeter/kubriko/physics/explosions/RaycastExplosion : com/pandulapeter/kubriko/physics/explosions/Explosion {
+	public static final field $stable I
+	public synthetic fun <init> (JIFLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyBlastImpulse-YgeRtYM (F)V
+	public final fun getRayScatter ()Lcom/pandulapeter/kubriko/physics/explosions/RayScatter;
+	public fun setEpicenter-xquho0s (J)V
+	public fun update (Ljava/util/Collection;)V
+}
+
+public abstract class com/pandulapeter/kubriko/physics/joints/Joint {
+	public static final field $stable I
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/physics/PhysicsBody;FFFZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun applyTension ()V
+	public abstract fun calculateTension-s0aKaro ()F
+	public final fun getObject1AttachmentPoint-kOHhsCM ()J
+	public abstract fun rateOfChangeOfExtension-s0aKaro ()F
+	public final fun setObject1AttachmentPoint-xquho0s (J)V
+}
+
+public final class com/pandulapeter/kubriko/physics/joints/JointToBody : com/pandulapeter/kubriko/physics/joints/Joint {
+	public static final field $stable I
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/physics/PhysicsBody;Lcom/pandulapeter/kubriko/physics/PhysicsBody;FFFZJJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyTension ()V
+	public fun calculateTension-s0aKaro ()F
+	public fun rateOfChangeOfExtension-s0aKaro ()F
+}
+
+public final class com/pandulapeter/kubriko/physics/joints/JointToPoint : com/pandulapeter/kubriko/physics/joints/Joint {
+	public static final field $stable I
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/physics/PhysicsBody;JFFFZJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyTension ()V
+	public fun calculateTension-s0aKaro ()F
+	public final fun getPointAttachedTo-kOHhsCM ()J
+	public fun rateOfChangeOfExtension-s0aKaro ()F
+}
+

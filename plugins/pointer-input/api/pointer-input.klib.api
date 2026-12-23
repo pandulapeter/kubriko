@@ -1,0 +1,82 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:pointer-input>
+abstract interface com.pandulapeter.kubriko.pointerInput/PointerInputAware : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.pointerInput/PointerInputAware|null[0]
+    open fun handleActivePointers(kotlinx.collections.immutable/PersistentMap<androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset>) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.handleActivePointers|handleActivePointers(kotlinx.collections.immutable.PersistentMap<androidx.compose.ui.input.pointer.PointerId,androidx.compose.ui.geometry.Offset>){}[0]
+    open fun onPointerDrag(androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerDrag|onPointerDrag(androidx.compose.ui.geometry.Offset){}[0]
+    open fun onPointerEnteringTheViewport() // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerEnteringTheViewport|onPointerEnteringTheViewport(){}[0]
+    open fun onPointerLeavingTheViewport() // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerLeavingTheViewport|onPointerLeavingTheViewport(){}[0]
+    open fun onPointerOffsetChanged(androidx.compose.ui.input.pointer/PointerId?, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerOffsetChanged|onPointerOffsetChanged(androidx.compose.ui.input.pointer.PointerId?;androidx.compose.ui.geometry.Offset){}[0]
+    open fun onPointerPressed(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerPressed|onPointerPressed(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset){}[0]
+    open fun onPointerPressed(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset, com.pandulapeter.kubriko.pointerInput/PointerButton, com.pandulapeter.kubriko.pointerInput/PointerButtonSet) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerPressed|onPointerPressed(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset;com.pandulapeter.kubriko.pointerInput.PointerButton;com.pandulapeter.kubriko.pointerInput.PointerButtonSet){}[0]
+    open fun onPointerReleased(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerReleased|onPointerReleased(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset){}[0]
+    open fun onPointerReleased(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset, com.pandulapeter.kubriko.pointerInput/PointerButton, com.pandulapeter.kubriko.pointerInput/PointerButtonSet) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerReleased|onPointerReleased(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset;com.pandulapeter.kubriko.pointerInput.PointerButton;com.pandulapeter.kubriko.pointerInput.PointerButtonSet){}[0]
+    open fun onPointerZoom(androidx.compose.ui.geometry/Offset, kotlin/Float) // com.pandulapeter.kubriko.pointerInput/PointerInputAware.onPointerZoom|onPointerZoom(androidx.compose.ui.geometry.Offset;kotlin.Float){}[0]
+}
+
+final value class com.pandulapeter.kubriko.pointerInput/PointerButton { // com.pandulapeter.kubriko.pointerInput/PointerButton|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerButton.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.pointerInput/PointerButton.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.pointerInput/PointerButton.toString|toString(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion|null[0]
+        final val Back // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Back|{}Back[0]
+            final fun <get-Back>(): com.pandulapeter.kubriko.pointerInput/PointerButton // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Back.<get-Back>|<get-Back>(){}[0]
+        final val Forward // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Forward|{}Forward[0]
+            final fun <get-Forward>(): com.pandulapeter.kubriko.pointerInput/PointerButton // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Forward.<get-Forward>|<get-Forward>(){}[0]
+        final val Primary // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Primary|{}Primary[0]
+            final fun <get-Primary>(): com.pandulapeter.kubriko.pointerInput/PointerButton // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Primary.<get-Primary>|<get-Primary>(){}[0]
+        final val Secondary // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Secondary|{}Secondary[0]
+            final fun <get-Secondary>(): com.pandulapeter.kubriko.pointerInput/PointerButton // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Secondary.<get-Secondary>|<get-Secondary>(){}[0]
+        final val Tertiary // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Tertiary|{}Tertiary[0]
+            final fun <get-Tertiary>(): com.pandulapeter.kubriko.pointerInput/PointerButton // com.pandulapeter.kubriko.pointerInput/PointerButton.Companion.Tertiary.<get-Tertiary>|<get-Tertiary>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.pointerInput/PointerButtonSet { // com.pandulapeter.kubriko.pointerInput/PointerButtonSet|null[0]
+    final val isEmpty // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+
+    final fun contains(com.pandulapeter.kubriko.pointerInput/PointerButton): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.contains|contains(com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.hashCode|hashCode(){}[0]
+    final fun isOnly(com.pandulapeter.kubriko.pointerInput/PointerButton): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.isOnly|isOnly(com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    final fun minus(com.pandulapeter.kubriko.pointerInput/PointerButton): com.pandulapeter.kubriko.pointerInput/PointerButtonSet // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.minus|minus(com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    final fun plus(com.pandulapeter.kubriko.pointerInput/PointerButton): com.pandulapeter.kubriko.pointerInput/PointerButtonSet // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.plus|plus(com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.toString|toString(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.Companion|null[0]
+        final val Empty // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.Companion.Empty|{}Empty[0]
+            final fun <get-Empty>(): com.pandulapeter.kubriko.pointerInput/PointerButtonSet // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.Companion.Empty.<get-Empty>|<get-Empty>(){}[0]
+
+        final fun of(com.pandulapeter.kubriko.pointerInput/PointerButton): com.pandulapeter.kubriko.pointerInput/PointerButtonSet // com.pandulapeter.kubriko.pointerInput/PointerButtonSet.Companion.of|of(com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.pointerInput/PointerInputManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.pointerInput/PointerInputManager|null[0]
+    abstract val hoveringPointerPosition // com.pandulapeter.kubriko.pointerInput/PointerInputManager.hoveringPointerPosition|{}hoveringPointerPosition[0]
+        abstract fun <get-hoveringPointerPosition>(): kotlinx.coroutines.flow/StateFlow<androidx.compose.ui.geometry/Offset?> // com.pandulapeter.kubriko.pointerInput/PointerInputManager.hoveringPointerPosition.<get-hoveringPointerPosition>|<get-hoveringPointerPosition>(){}[0]
+    abstract val pressedPointerPositions // com.pandulapeter.kubriko.pointerInput/PointerInputManager.pressedPointerPositions|{}pressedPointerPositions[0]
+        abstract fun <get-pressedPointerPositions>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/PersistentMap<androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset>> // com.pandulapeter.kubriko.pointerInput/PointerInputManager.pressedPointerPositions.<get-pressedPointerPositions>|<get-pressedPointerPositions>(){}[0]
+
+    abstract fun getPressedButtons(androidx.compose.ui.input.pointer/PointerId): com.pandulapeter.kubriko.pointerInput/PointerButtonSet // com.pandulapeter.kubriko.pointerInput/PointerInputManager.getPressedButtons|getPressedButtons(androidx.compose.ui.input.pointer.PointerId){}[0]
+    abstract fun movePointer(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputManager.movePointer|movePointer(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset){}[0]
+    abstract fun pressPointer(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset, com.pandulapeter.kubriko.pointerInput/PointerButton) // com.pandulapeter.kubriko.pointerInput/PointerInputManager.pressPointer|pressPointer(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset;com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    abstract fun releasePointer(androidx.compose.ui.input.pointer/PointerId) // com.pandulapeter.kubriko.pointerInput/PointerInputManager.releasePointer|releasePointer(androidx.compose.ui.input.pointer.PointerId){}[0]
+    abstract fun releasePointer(androidx.compose.ui.input.pointer/PointerId, com.pandulapeter.kubriko.pointerInput/PointerButton) // com.pandulapeter.kubriko.pointerInput/PointerInputManager.releasePointer|releasePointer(androidx.compose.ui.input.pointer.PointerId;com.pandulapeter.kubriko.pointerInput.PointerButton){}[0]
+    abstract fun tryToMoveHoveringPointer(androidx.compose.ui.geometry/Offset): kotlin/Boolean // com.pandulapeter.kubriko.pointerInput/PointerInputManager.tryToMoveHoveringPointer|tryToMoveHoveringPointer(androidx.compose.ui.geometry.Offset){}[0]
+    final fun pressPointer(androidx.compose.ui.input.pointer/PointerId, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.pointerInput/PointerInputManager.pressPointer|pressPointer(androidx.compose.ui.input.pointer.PointerId;androidx.compose.ui.geometry.Offset){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.pointerInput/PointerInputManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.pointerInput/PointerInputManager // com.pandulapeter.kubriko.pointerInput/PointerInputManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.pointerInput/com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop // com.pandulapeter.kubriko.pointerInput/com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop|#static{}com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop[0]
+
+final fun com.pandulapeter.kubriko.pointerInput/com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.pointerInput/com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop_getter|com_pandulapeter_kubriko_pointerInput_PointerInputManager$stableprop_getter(){}[0]

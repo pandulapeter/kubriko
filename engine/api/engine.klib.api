@@ -1,0 +1,1091 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko:engine>
+abstract interface com.pandulapeter.kubriko.actor.traits/Batched : com.pandulapeter.kubriko.actor.traits/Visible { // com.pandulapeter.kubriko.actor.traits/Batched|null[0]
+    abstract val look // com.pandulapeter.kubriko.actor.traits/Batched.look|{}look[0]
+        abstract fun <get-look>(): com.pandulapeter.kubriko.actor.looks/Look // com.pandulapeter.kubriko.actor.traits/Batched.look.<get-look>|<get-look>(){}[0]
+    open val shouldClip // com.pandulapeter.kubriko.actor.traits/Batched.shouldClip|{}shouldClip[0]
+        open fun <get-shouldClip>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.traits/Batched.shouldClip.<get-shouldClip>|<get-shouldClip>(){}[0]
+
+    open fun (androidx.compose.ui.graphics.drawscope/DrawScope).draw() // com.pandulapeter.kubriko.actor.traits/Batched.draw|draw@androidx.compose.ui.graphics.drawscope.DrawScope(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Disposable : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/Disposable|null[0]
+    abstract fun dispose() // com.pandulapeter.kubriko.actor.traits/Disposable.dispose|dispose(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Dynamic : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/Dynamic|null[0]
+    open val isAlwaysActive // com.pandulapeter.kubriko.actor.traits/Dynamic.isAlwaysActive|{}isAlwaysActive[0]
+        open fun <get-isAlwaysActive>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.traits/Dynamic.isAlwaysActive.<get-isAlwaysActive>|<get-isAlwaysActive>(){}[0]
+
+    abstract fun update(kotlin/Int) // com.pandulapeter.kubriko.actor.traits/Dynamic.update|update(kotlin.Int){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Group : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/Group|null[0]
+    abstract val actors // com.pandulapeter.kubriko.actor.traits/Group.actors|{}actors[0]
+        abstract fun <get-actors>(): kotlin.collections/List<com.pandulapeter.kubriko.actor/Actor> // com.pandulapeter.kubriko.actor.traits/Group.actors.<get-actors>|<get-actors>(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Identifiable : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/Identifiable|null[0]
+    abstract var name // com.pandulapeter.kubriko.actor.traits/Identifiable.name|{}name[0]
+        abstract fun <get-name>(): kotlin/String? // com.pandulapeter.kubriko.actor.traits/Identifiable.name.<get-name>|<get-name>(){}[0]
+        abstract fun <set-name>(kotlin/String?) // com.pandulapeter.kubriko.actor.traits/Identifiable.name.<set-name>|<set-name>(kotlin.String?){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/LayerAware : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/LayerAware|null[0]
+    open val layerIndex // com.pandulapeter.kubriko.actor.traits/LayerAware.layerIndex|{}layerIndex[0]
+        open fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.actor.traits/LayerAware.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Overlay : com.pandulapeter.kubriko.actor.traits/LayerAware { // com.pandulapeter.kubriko.actor.traits/Overlay|null[0]
+    open val overlayDrawingOrder // com.pandulapeter.kubriko.actor.traits/Overlay.overlayDrawingOrder|{}overlayDrawingOrder[0]
+        open fun <get-overlayDrawingOrder>(): kotlin/Float // com.pandulapeter.kubriko.actor.traits/Overlay.overlayDrawingOrder.<get-overlayDrawingOrder>|<get-overlayDrawingOrder>(){}[0]
+
+    abstract fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawToViewport() // com.pandulapeter.kubriko.actor.traits/Overlay.drawToViewport|drawToViewport@androidx.compose.ui.graphics.drawscope.DrawScope(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Positionable : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor.traits/Positionable|null[0]
+    abstract val body // com.pandulapeter.kubriko.actor.traits/Positionable.body|{}body[0]
+        abstract fun <get-body>(): com.pandulapeter.kubriko.actor.body/PointBody // com.pandulapeter.kubriko.actor.traits/Positionable.body.<get-body>|<get-body>(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Unique : com.pandulapeter.kubriko.actor/Actor // com.pandulapeter.kubriko.actor.traits/Unique|null[0]
+
+abstract interface com.pandulapeter.kubriko.actor.traits/Visible : com.pandulapeter.kubriko.actor.traits/LayerAware, com.pandulapeter.kubriko.actor.traits/Positionable { // com.pandulapeter.kubriko.actor.traits/Visible|null[0]
+    abstract val body // com.pandulapeter.kubriko.actor.traits/Visible.body|{}body[0]
+        abstract fun <get-body>(): com.pandulapeter.kubriko.actor.body/BoxBody // com.pandulapeter.kubriko.actor.traits/Visible.body.<get-body>|<get-body>(){}[0]
+    open val drawingOrder // com.pandulapeter.kubriko.actor.traits/Visible.drawingOrder|{}drawingOrder[0]
+        open fun <get-drawingOrder>(): kotlin/Float // com.pandulapeter.kubriko.actor.traits/Visible.drawingOrder.<get-drawingOrder>|<get-drawingOrder>(){}[0]
+    open val isAlwaysVisible // com.pandulapeter.kubriko.actor.traits/Visible.isAlwaysVisible|{}isAlwaysVisible[0]
+        open fun <get-isAlwaysVisible>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.traits/Visible.isAlwaysVisible.<get-isAlwaysVisible>|<get-isAlwaysVisible>(){}[0]
+    open val isVisible // com.pandulapeter.kubriko.actor.traits/Visible.isVisible|{}isVisible[0]
+        open fun <get-isVisible>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.traits/Visible.isVisible.<get-isVisible>|<get-isVisible>(){}[0]
+    open val shouldClip // com.pandulapeter.kubriko.actor.traits/Visible.shouldClip|{}shouldClip[0]
+        open fun <get-shouldClip>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.traits/Visible.shouldClip.<get-shouldClip>|<get-shouldClip>(){}[0]
+
+    abstract fun (androidx.compose.ui.graphics.drawscope/DrawScope).draw() // com.pandulapeter.kubriko.actor.traits/Visible.draw|draw@androidx.compose.ui.graphics.drawscope.DrawScope(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.actor/Actor|null[0]
+    open fun onAdded(com.pandulapeter.kubriko/Kubriko) // com.pandulapeter.kubriko.actor/Actor.onAdded|onAdded(com.pandulapeter.kubriko.Kubriko){}[0]
+    open fun onRemoved() // com.pandulapeter.kubriko.actor/Actor.onRemoved|onRemoved(){}[0]
+}
+
+sealed interface com.pandulapeter.kubriko.actor.body/Body { // com.pandulapeter.kubriko.actor.body/Body|null[0]
+    abstract val axisAlignedBoundingBox // com.pandulapeter.kubriko.actor.body/Body.axisAlignedBoundingBox|{}axisAlignedBoundingBox[0]
+        abstract fun <get-axisAlignedBoundingBox>(): com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox // com.pandulapeter.kubriko.actor.body/Body.axisAlignedBoundingBox.<get-axisAlignedBoundingBox>|<get-axisAlignedBoundingBox>(){}[0]
+
+    abstract fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.actor.body/Body.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+}
+
+sealed interface com.pandulapeter.kubriko.types/TargetFrameRate { // com.pandulapeter.kubriko.types/TargetFrameRate|null[0]
+    final class DisplayDivider : com.pandulapeter.kubriko.types/TargetFrameRate { // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider|null[0]
+        constructor <init>(kotlin/Int) // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.<init>|<init>(kotlin.Int){}[0]
+
+        final val divisor // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.divisor|{}divisor[0]
+            final fun <get-divisor>(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.divisor.<get-divisor>|<get-divisor>(){}[0]
+
+        final fun component1(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDivider.toString|toString(){}[0]
+    }
+
+    final class Limit : com.pandulapeter.kubriko.types/TargetFrameRate { // com.pandulapeter.kubriko.types/TargetFrameRate.Limit|null[0]
+        constructor <init>(kotlin/Int) // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.<init>|<init>(kotlin.Int){}[0]
+
+        final val framesPerSecond // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.framesPerSecond|{}framesPerSecond[0]
+            final fun <get-framesPerSecond>(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.framesPerSecond.<get-framesPerSecond>|<get-framesPerSecond>(){}[0]
+
+        final fun component1(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.pandulapeter.kubriko.types/TargetFrameRate.Limit // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/TargetFrameRate.Limit.toString|toString(){}[0]
+    }
+
+    final object DisplayDefault : com.pandulapeter.kubriko.types/TargetFrameRate { // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDefault|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDefault.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDefault.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/TargetFrameRate.DisplayDefault.toString|toString(){}[0]
+    }
+}
+
+sealed interface com.pandulapeter.kubriko/Kubriko { // com.pandulapeter.kubriko/Kubriko|null[0]
+    abstract val instanceName // com.pandulapeter.kubriko/Kubriko.instanceName|{}instanceName[0]
+        abstract fun <get-instanceName>(): kotlin/String // com.pandulapeter.kubriko/Kubriko.instanceName.<get-instanceName>|<get-instanceName>(){}[0]
+    abstract val isLoggingEnabled // com.pandulapeter.kubriko/Kubriko.isLoggingEnabled|{}isLoggingEnabled[0]
+        abstract fun <get-isLoggingEnabled>(): kotlin/Boolean // com.pandulapeter.kubriko/Kubriko.isLoggingEnabled.<get-isLoggingEnabled>|<get-isLoggingEnabled>(){}[0]
+
+    abstract fun <#A1: com.pandulapeter.kubriko.manager/Manager> get(kotlin.reflect/KClass<#A1>): #A1 // com.pandulapeter.kubriko/Kubriko.get|get(kotlin.reflect.KClass<0:0>){0§<com.pandulapeter.kubriko.manager.Manager>}[0]
+    abstract fun dispose() // com.pandulapeter.kubriko/Kubriko.dispose|dispose(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko/Kubriko.Companion|null[0]
+        final fun newInstance(kotlin/Array<out com.pandulapeter.kubriko.manager/Manager>..., com.pandulapeter.kubriko.helpers/TickSource = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko/Kubriko // com.pandulapeter.kubriko/Kubriko.Companion.newInstance|newInstance(kotlin.Array<out|com.pandulapeter.kubriko.manager.Manager>...;com.pandulapeter.kubriko.helpers.TickSource;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+abstract class com.pandulapeter.kubriko.actor.looks/CustomLook : com.pandulapeter.kubriko.actor.looks/Look { // com.pandulapeter.kubriko.actor.looks/CustomLook|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.actor.looks/CustomLook.<init>|<init>(){}[0]
+
+    open val texture // com.pandulapeter.kubriko.actor.looks/CustomLook.texture|{}texture[0]
+        open fun <get-texture>(): androidx.compose.ui.graphics/ImageBitmap? // com.pandulapeter.kubriko.actor.looks/CustomLook.texture.<get-texture>|<get-texture>(){}[0]
+    open val textureFilterQuality // com.pandulapeter.kubriko.actor.looks/CustomLook.textureFilterQuality|{}textureFilterQuality[0]
+        open fun <get-textureFilterQuality>(): androidx.compose.ui.graphics/FilterQuality // com.pandulapeter.kubriko.actor.looks/CustomLook.textureFilterQuality.<get-textureFilterQuality>|<get-textureFilterQuality>(){}[0]
+    open val textureTileMode // com.pandulapeter.kubriko.actor.looks/CustomLook.textureTileMode|{}textureTileMode[0]
+        open fun <get-textureTileMode>(): androidx.compose.ui.graphics/TileMode // com.pandulapeter.kubriko.actor.looks/CustomLook.textureTileMode.<get-textureTileMode>|<get-textureTileMode>(){}[0]
+
+    abstract fun emit(com.pandulapeter.kubriko.helpers/TriangleBatch, kotlin/Float, kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.actor.looks/CustomLook.emit|emit(com.pandulapeter.kubriko.helpers.TriangleBatch;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun invalidate() // com.pandulapeter.kubriko.actor.looks/CustomLook.invalidate|invalidate(){}[0]
+}
+
+abstract class com.pandulapeter.kubriko.helpers/BackgroundPass { // com.pandulapeter.kubriko.helpers/BackgroundPass|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.helpers/BackgroundPass.<init>|<init>(){}[0]
+
+    final var isBusy // com.pandulapeter.kubriko.helpers/BackgroundPass.isBusy|{}isBusy[0]
+        final fun <get-isBusy>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/BackgroundPass.isBusy.<get-isBusy>|<get-isBusy>(){}[0]
+
+    abstract suspend fun run() // com.pandulapeter.kubriko.helpers/BackgroundPass.run|run(){}[0]
+    final fun abandon() // com.pandulapeter.kubriko.helpers/BackgroundPass.abandon|abandon(){}[0]
+    final fun collect(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/BackgroundPass.collect|collect(){}[0]
+    final fun start(kotlinx.coroutines/CoroutineScope, kotlinx.coroutines/CoroutineDispatcher = ...) // com.pandulapeter.kubriko.helpers/BackgroundPass.start|start(kotlinx.coroutines.CoroutineScope;kotlinx.coroutines.CoroutineDispatcher){}[0]
+    final fun submit() // com.pandulapeter.kubriko.helpers/BackgroundPass.submit|submit(){}[0]
+    final suspend fun yieldIfDue() // com.pandulapeter.kubriko.helpers/BackgroundPass.yieldIfDue|yieldIfDue(){}[0]
+}
+
+abstract class com.pandulapeter.kubriko.helpers/TickSource { // com.pandulapeter.kubriko.helpers/TickSource|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.helpers/TickSource.<init>|<init>(){}[0]
+
+    final val isRunning // com.pandulapeter.kubriko.helpers/TickSource.isRunning|{}isRunning[0]
+        final fun <get-isRunning>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TickSource.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
+    final val scope // com.pandulapeter.kubriko.helpers/TickSource.scope|{}scope[0]
+        final fun <get-scope>(): kotlinx.coroutines/CoroutineScope // com.pandulapeter.kubriko.helpers/TickSource.scope.<get-scope>|<get-scope>(){}[0]
+
+    final var isInitialized // com.pandulapeter.kubriko.helpers/TickSource.isInitialized|{}isInitialized[0]
+        final fun <get-isInitialized>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TickSource.isInitialized.<get-isInitialized>|<get-isInitialized>(){}[0]
+
+    final fun emitTick(kotlin/Int) // com.pandulapeter.kubriko.helpers/TickSource.emitTick|emitTick(kotlin.Int){}[0]
+    final fun log(kotlin/String, kotlin/String? = ..., com.pandulapeter.kubriko.logger/Logger.Importance = ...) // com.pandulapeter.kubriko.helpers/TickSource.log|log(kotlin.String;kotlin.String?;com.pandulapeter.kubriko.logger.Logger.Importance){}[0]
+    final fun start() // com.pandulapeter.kubriko.helpers/TickSource.start|start(){}[0]
+    final fun stop() // com.pandulapeter.kubriko.helpers/TickSource.stop|stop(){}[0]
+    open fun onDispose() // com.pandulapeter.kubriko.helpers/TickSource.onDispose|onDispose(){}[0]
+    open fun onInitialize(com.pandulapeter.kubriko/Kubriko) // com.pandulapeter.kubriko.helpers/TickSource.onInitialize|onInitialize(com.pandulapeter.kubriko.Kubriko){}[0]
+    open fun onStart() // com.pandulapeter.kubriko.helpers/TickSource.onStart|onStart(){}[0]
+    open fun onStop() // com.pandulapeter.kubriko.helpers/TickSource.onStop|onStop(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.helpers/TickSource.Companion|null[0]
+        final fun fixedFrequency(kotlin/Int): com.pandulapeter.kubriko.helpers/TickSource // com.pandulapeter.kubriko.helpers/TickSource.Companion.fixedFrequency|fixedFrequency(kotlin.Int){}[0]
+        final fun fixedRate(kotlin/Long): com.pandulapeter.kubriko.helpers/TickSource // com.pandulapeter.kubriko.helpers/TickSource.Companion.fixedRate|fixedRate(kotlin.Long){}[0]
+        final fun manual(): com.pandulapeter.kubriko.helpers/ManualTickSource // com.pandulapeter.kubriko.helpers/TickSource.Companion.manual|manual(){}[0]
+        final fun viewportFrames(kotlin/Boolean = ...): com.pandulapeter.kubriko.helpers/TickSource // com.pandulapeter.kubriko.helpers/TickSource.Companion.viewportFrames|viewportFrames(kotlin.Boolean){}[0]
+    }
+}
+
+abstract class com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.manager/Manager|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/String? = ..., kotlin/String? = ...) // com.pandulapeter.kubriko.manager/Manager.<init>|<init>(kotlin.Boolean;kotlin.String?;kotlin.String?){}[0]
+
+    final val isInitialized // com.pandulapeter.kubriko.manager/Manager.isInitialized|{}isInitialized[0]
+        final fun <get-isInitialized>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // com.pandulapeter.kubriko.manager/Manager.isInitialized.<get-isInitialized>|<get-isInitialized>(){}[0]
+    final val isLoggingEnabled // com.pandulapeter.kubriko.manager/Manager.isLoggingEnabled|{}isLoggingEnabled[0]
+        final fun <get-isLoggingEnabled>(): kotlin/Boolean // com.pandulapeter.kubriko.manager/Manager.isLoggingEnabled.<get-isLoggingEnabled>|<get-isLoggingEnabled>(){}[0]
+    final val scope // com.pandulapeter.kubriko.manager/Manager.scope|{}scope[0]
+        final fun <get-scope>(): kotlinx.coroutines/CoroutineScope // com.pandulapeter.kubriko.manager/Manager.scope.<get-scope>|<get-scope>(){}[0]
+
+    final fun <#A1: com.pandulapeter.kubriko.manager/Manager> manager(kotlin.reflect/KClass<#A1>): kotlin.properties/ReadOnlyProperty<com.pandulapeter.kubriko.manager/Manager, #A1> // com.pandulapeter.kubriko.manager/Manager.manager|manager(kotlin.reflect.KClass<0:0>){0§<com.pandulapeter.kubriko.manager.Manager>}[0]
+    final fun <#A1: kotlin/Any?> (kotlinx.coroutines.flow/Flow<#A1>).asStateFlow(#A1): kotlinx.coroutines.flow/StateFlow<#A1> // com.pandulapeter.kubriko.manager/Manager.asStateFlow|asStateFlow@kotlinx.coroutines.flow.Flow<0:0>(0:0){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> (kotlinx.coroutines.flow/Flow<#A1>).asStateFlowOnMainThread(#A1): kotlinx.coroutines.flow/StateFlow<#A1> // com.pandulapeter.kubriko.manager/Manager.asStateFlowOnMainThread|asStateFlowOnMainThread@kotlinx.coroutines.flow.Flow<0:0>(0:0){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> autoInitializingLazy(kotlin/Function0<#A1>): kotlin.properties/ReadOnlyProperty<com.pandulapeter.kubriko.manager/Manager, #A1> // com.pandulapeter.kubriko.manager/Manager.autoInitializingLazy|autoInitializingLazy(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+    final fun log(kotlin/String, kotlin/String? = ..., com.pandulapeter.kubriko.logger/Logger.Importance = ...) // com.pandulapeter.kubriko.manager/Manager.log|log(kotlin.String;kotlin.String?;com.pandulapeter.kubriko.logger.Logger.Importance){}[0]
+    final inline fun <#A1: reified com.pandulapeter.kubriko.manager/Manager> manager(): kotlin.properties/ReadOnlyProperty<com.pandulapeter.kubriko.manager/Manager, #A1> // com.pandulapeter.kubriko.manager/Manager.manager|manager(){0§<com.pandulapeter.kubriko.manager.Manager>}[0]
+    open fun Composable(androidx.compose.foundation.layout/WindowInsets, androidx.compose.runtime/Composer?, kotlin/Int) // com.pandulapeter.kubriko.manager/Manager.Composable|Composable(androidx.compose.foundation.layout.WindowInsets;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun onDispose() // com.pandulapeter.kubriko.manager/Manager.onDispose|onDispose(){}[0]
+    open fun onInitialize(com.pandulapeter.kubriko/Kubriko) // com.pandulapeter.kubriko.manager/Manager.onInitialize|onInitialize(com.pandulapeter.kubriko.Kubriko){}[0]
+    open fun onUpdate(kotlin/Int) // com.pandulapeter.kubriko.manager/Manager.onUpdate|onUpdate(kotlin.Int){}[0]
+    open fun processModifier(androidx.compose.ui/Modifier, kotlin/Int?, androidx.compose.runtime/State<kotlin/Long>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // com.pandulapeter.kubriko.manager/Manager.processModifier|processModifier(androidx.compose.ui.Modifier;kotlin.Int?;androidx.compose.runtime.State<kotlin.Long>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    open fun processOverlayModifier(androidx.compose.ui/Modifier, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.ui/Modifier // com.pandulapeter.kubriko.manager/Manager.processOverlayModifier|processOverlayModifier(androidx.compose.ui.Modifier;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox { // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final val bottom // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.bottom|{}bottom[0]
+        final fun <get-bottom>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final val left // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.left|{}left[0]
+        final fun <get-left>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.left.<get-left>|<get-left>(){}[0]
+    final val max // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.max|{}max[0]
+        final fun <get-max>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.max.<get-max>|<get-max>(){}[0]
+    final val min // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.min|{}min[0]
+        final fun <get-min>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.min.<get-min>|<get-min>(){}[0]
+    final val right // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.right|{}right[0]
+        final fun <get-right>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.right.<get-right>|<get-right>(){}[0]
+    final val size // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.size|{}size[0]
+        final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.size.<get-size>|<get-size>(){}[0]
+    final val top // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.top|{}top[0]
+        final fun <get-top>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.top.<get-top>|<get-top>(){}[0]
+
+    final var maxXRaw // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.maxXRaw|{}maxXRaw[0]
+        final fun <get-maxXRaw>(): kotlin/Float // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.maxXRaw.<get-maxXRaw>|<get-maxXRaw>(){}[0]
+    final var maxYRaw // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.maxYRaw|{}maxYRaw[0]
+        final fun <get-maxYRaw>(): kotlin/Float // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.maxYRaw.<get-maxYRaw>|<get-maxYRaw>(){}[0]
+    final var minXRaw // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.minXRaw|{}minXRaw[0]
+        final fun <get-minXRaw>(): kotlin/Float // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.minXRaw.<get-minXRaw>|<get-minXRaw>(){}[0]
+    final var minYRaw // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.minYRaw|{}minYRaw[0]
+        final fun <get-minYRaw>(): kotlin/Float // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.minYRaw.<get-minYRaw>|<get-minYRaw>(){}[0]
+
+    final fun update(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox.update|update(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+}
+
+final class com.pandulapeter.kubriko.actor.body/BoxBody : com.pandulapeter.kubriko.actor.body/PointBody { // com.pandulapeter.kubriko.actor.body/BoxBody|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneSize = ..., com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/Scale = ..., com.pandulapeter.kubriko.types/AngleRadians = ...) // com.pandulapeter.kubriko.actor.body/BoxBody.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneSize;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.Scale;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+
+    final var pivot // com.pandulapeter.kubriko.actor.body/BoxBody.pivot|{}pivot[0]
+        final fun <get-pivot>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.actor.body/BoxBody.pivot.<get-pivot>|<get-pivot>(){}[0]
+        final fun <set-pivot>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.actor.body/BoxBody.pivot.<set-pivot>|<set-pivot>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final var rotation // com.pandulapeter.kubriko.actor.body/BoxBody.rotation|{}rotation[0]
+        final fun <get-rotation>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.actor.body/BoxBody.rotation.<get-rotation>|<get-rotation>(){}[0]
+        final fun <set-rotation>(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.actor.body/BoxBody.rotation.<set-rotation>|<set-rotation>(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final var scale // com.pandulapeter.kubriko.actor.body/BoxBody.scale|{}scale[0]
+        final fun <get-scale>(): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.actor.body/BoxBody.scale.<get-scale>|<get-scale>(){}[0]
+        final fun <set-scale>(com.pandulapeter.kubriko.types/Scale) // com.pandulapeter.kubriko.actor.body/BoxBody.scale.<set-scale>|<set-scale>(com.pandulapeter.kubriko.types.Scale){}[0]
+    final var size // com.pandulapeter.kubriko.actor.body/BoxBody.size|{}size[0]
+        final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.actor.body/BoxBody.size.<get-size>|<get-size>(){}[0]
+        final fun <set-size>(com.pandulapeter.kubriko.types/SceneSize) // com.pandulapeter.kubriko.actor.body/BoxBody.size.<set-size>|<set-size>(com.pandulapeter.kubriko.types.SceneSize){}[0]
+
+    final fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.actor.body/BoxBody.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+    final fun copyAsBoxBody(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneSize = ..., com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/Scale = ..., com.pandulapeter.kubriko.types/AngleRadians = ...): com.pandulapeter.kubriko.actor.body/BoxBody // com.pandulapeter.kubriko.actor.body/BoxBody.copyAsBoxBody|copyAsBoxBody(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneSize;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.Scale;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+}
+
+final class com.pandulapeter.kubriko.actor.looks/EllipseLook : com.pandulapeter.kubriko.actor.looks/Look { // com.pandulapeter.kubriko.actor.looks/EllipseLook|null[0]
+    constructor <init>(androidx.compose.ui.graphics/Color = ...) // com.pandulapeter.kubriko.actor.looks/EllipseLook.<init>|<init>(androidx.compose.ui.graphics.Color){}[0]
+
+    final var color // com.pandulapeter.kubriko.actor.looks/EllipseLook.color|{}color[0]
+        final fun <get-color>(): androidx.compose.ui.graphics/Color // com.pandulapeter.kubriko.actor.looks/EllipseLook.color.<get-color>|<get-color>(){}[0]
+        final fun <set-color>(androidx.compose.ui.graphics/Color) // com.pandulapeter.kubriko.actor.looks/EllipseLook.color.<set-color>|<set-color>(androidx.compose.ui.graphics.Color){}[0]
+}
+
+final class com.pandulapeter.kubriko.actor.looks/RectangleLook : com.pandulapeter.kubriko.actor.looks/Look { // com.pandulapeter.kubriko.actor.looks/RectangleLook|null[0]
+    constructor <init>(androidx.compose.ui.graphics/Color = ...) // com.pandulapeter.kubriko.actor.looks/RectangleLook.<init>|<init>(androidx.compose.ui.graphics.Color){}[0]
+
+    final var color // com.pandulapeter.kubriko.actor.looks/RectangleLook.color|{}color[0]
+        final fun <get-color>(): androidx.compose.ui.graphics/Color // com.pandulapeter.kubriko.actor.looks/RectangleLook.color.<get-color>|<get-color>(){}[0]
+        final fun <set-color>(androidx.compose.ui.graphics/Color) // com.pandulapeter.kubriko.actor.looks/RectangleLook.color.<set-color>|<set-color>(androidx.compose.ui.graphics.Color){}[0]
+}
+
+final class com.pandulapeter.kubriko.actor.looks/SpriteLook : com.pandulapeter.kubriko.actor.looks/Look { // com.pandulapeter.kubriko.actor.looks/SpriteLook|null[0]
+    constructor <init>(androidx.compose.ui.graphics/ImageBitmap?, androidx.compose.ui.unit/IntOffset = ..., androidx.compose.ui.unit/IntSize = ..., androidx.compose.ui.graphics/Color = ..., androidx.compose.ui.graphics/FilterQuality = ...) // com.pandulapeter.kubriko.actor.looks/SpriteLook.<init>|<init>(androidx.compose.ui.graphics.ImageBitmap?;androidx.compose.ui.unit.IntOffset;androidx.compose.ui.unit.IntSize;androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.FilterQuality){}[0]
+
+    final var filterQuality // com.pandulapeter.kubriko.actor.looks/SpriteLook.filterQuality|{}filterQuality[0]
+        final fun <get-filterQuality>(): androidx.compose.ui.graphics/FilterQuality // com.pandulapeter.kubriko.actor.looks/SpriteLook.filterQuality.<get-filterQuality>|<get-filterQuality>(){}[0]
+        final fun <set-filterQuality>(androidx.compose.ui.graphics/FilterQuality) // com.pandulapeter.kubriko.actor.looks/SpriteLook.filterQuality.<set-filterQuality>|<set-filterQuality>(androidx.compose.ui.graphics.FilterQuality){}[0]
+    final var srcOffset // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcOffset|{}srcOffset[0]
+        final fun <get-srcOffset>(): androidx.compose.ui.unit/IntOffset // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcOffset.<get-srcOffset>|<get-srcOffset>(){}[0]
+        final fun <set-srcOffset>(androidx.compose.ui.unit/IntOffset) // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcOffset.<set-srcOffset>|<set-srcOffset>(androidx.compose.ui.unit.IntOffset){}[0]
+    final var srcSize // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcSize|{}srcSize[0]
+        final fun <get-srcSize>(): androidx.compose.ui.unit/IntSize // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcSize.<get-srcSize>|<get-srcSize>(){}[0]
+        final fun <set-srcSize>(androidx.compose.ui.unit/IntSize) // com.pandulapeter.kubriko.actor.looks/SpriteLook.srcSize.<set-srcSize>|<set-srcSize>(androidx.compose.ui.unit.IntSize){}[0]
+    final var texture // com.pandulapeter.kubriko.actor.looks/SpriteLook.texture|{}texture[0]
+        final fun <get-texture>(): androidx.compose.ui.graphics/ImageBitmap? // com.pandulapeter.kubriko.actor.looks/SpriteLook.texture.<get-texture>|<get-texture>(){}[0]
+        final fun <set-texture>(androidx.compose.ui.graphics/ImageBitmap?) // com.pandulapeter.kubriko.actor.looks/SpriteLook.texture.<set-texture>|<set-texture>(androidx.compose.ui.graphics.ImageBitmap?){}[0]
+    final var tint // com.pandulapeter.kubriko.actor.looks/SpriteLook.tint|{}tint[0]
+        final fun <get-tint>(): androidx.compose.ui.graphics/Color // com.pandulapeter.kubriko.actor.looks/SpriteLook.tint.<get-tint>|<get-tint>(){}[0]
+        final fun <set-tint>(androidx.compose.ui.graphics/Color) // com.pandulapeter.kubriko.actor.looks/SpriteLook.tint.<set-tint>|<set-tint>(androidx.compose.ui.graphics.Color){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.actor.looks/SpriteLook.Companion|null[0]
+        final const val STAND_IN_SIZE_IN_PIXELS // com.pandulapeter.kubriko.actor.looks/SpriteLook.Companion.STAND_IN_SIZE_IN_PIXELS|{}STAND_IN_SIZE_IN_PIXELS[0]
+            final fun <get-STAND_IN_SIZE_IN_PIXELS>(): kotlin/Float // com.pandulapeter.kubriko.actor.looks/SpriteLook.Companion.STAND_IN_SIZE_IN_PIXELS.<get-STAND_IN_SIZE_IN_PIXELS>|<get-STAND_IN_SIZE_IN_PIXELS>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.helpers/ManualTickSource : com.pandulapeter.kubriko.helpers/TickSource { // com.pandulapeter.kubriko.helpers/ManualTickSource|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.helpers/ManualTickSource.<init>|<init>(){}[0]
+
+    final fun tick(kotlin/Int) // com.pandulapeter.kubriko.helpers/ManualTickSource.tick|tick(kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.helpers/RenderWarmUp { // com.pandulapeter.kubriko.helpers/RenderWarmUp|null[0]
+    constructor <init>(kotlin.time/Duration = ..., kotlin.time/Duration = ...) // com.pandulapeter.kubriko.helpers/RenderWarmUp.<init>|<init>(kotlin.time.Duration;kotlin.time.Duration){}[0]
+
+    final val isMeasuring // com.pandulapeter.kubriko.helpers/RenderWarmUp.isMeasuring|{}isMeasuring[0]
+        final fun <get-isMeasuring>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/RenderWarmUp.isMeasuring.<get-isMeasuring>|<get-isMeasuring>(){}[0]
+    final val isWarm // com.pandulapeter.kubriko.helpers/RenderWarmUp.isWarm|{}isWarm[0]
+        final fun <get-isWarm>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // com.pandulapeter.kubriko.helpers/RenderWarmUp.isWarm.<get-isWarm>|<get-isWarm>(){}[0]
+
+    final var settledFrameWorkInMilliseconds // com.pandulapeter.kubriko.helpers/RenderWarmUp.settledFrameWorkInMilliseconds|{}settledFrameWorkInMilliseconds[0]
+        final fun <get-settledFrameWorkInMilliseconds>(): kotlin/Float? // com.pandulapeter.kubriko.helpers/RenderWarmUp.settledFrameWorkInMilliseconds.<get-settledFrameWorkInMilliseconds>|<get-settledFrameWorkInMilliseconds>(){}[0]
+
+    final fun addWork(kotlin/Long) // com.pandulapeter.kubriko.helpers/RenderWarmUp.addWork|addWork(kotlin.Long){}[0]
+    final fun commitFrame(kotlin/Boolean) // com.pandulapeter.kubriko.helpers/RenderWarmUp.commitFrame|commitFrame(kotlin.Boolean){}[0]
+    final fun nowInNanoseconds(): kotlin/Long // com.pandulapeter.kubriko.helpers/RenderWarmUp.nowInNanoseconds|nowInNanoseconds(){}[0]
+    final inline fun <#A1: kotlin/Any?> measure(kotlin/Function0<#A1>): #A1 // com.pandulapeter.kubriko.helpers/RenderWarmUp.measure|measure(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.helpers/RenderWarmUp.Companion|null[0]
+        final val DEFAULT_IMPERCEPTIBLE_FRAME_WORK // com.pandulapeter.kubriko.helpers/RenderWarmUp.Companion.DEFAULT_IMPERCEPTIBLE_FRAME_WORK|{}DEFAULT_IMPERCEPTIBLE_FRAME_WORK[0]
+            final fun <get-DEFAULT_IMPERCEPTIBLE_FRAME_WORK>(): kotlin.time/Duration // com.pandulapeter.kubriko.helpers/RenderWarmUp.Companion.DEFAULT_IMPERCEPTIBLE_FRAME_WORK.<get-DEFAULT_IMPERCEPTIBLE_FRAME_WORK>|<get-DEFAULT_IMPERCEPTIBLE_FRAME_WORK>(){}[0]
+        final val DEFAULT_MAXIMUM_DURATION // com.pandulapeter.kubriko.helpers/RenderWarmUp.Companion.DEFAULT_MAXIMUM_DURATION|{}DEFAULT_MAXIMUM_DURATION[0]
+            final fun <get-DEFAULT_MAXIMUM_DURATION>(): kotlin.time/Duration // com.pandulapeter.kubriko.helpers/RenderWarmUp.Companion.DEFAULT_MAXIMUM_DURATION.<get-DEFAULT_MAXIMUM_DURATION>|<get-DEFAULT_MAXIMUM_DURATION>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.helpers/RetainedDrawing { // com.pandulapeter.kubriko.helpers/RetainedDrawing|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.helpers/RetainedDrawing.<init>|<init>(){}[0]
+
+    final var isRecorded // com.pandulapeter.kubriko.helpers/RetainedDrawing.isRecorded|{}isRecorded[0]
+        final fun <get-isRecorded>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/RetainedDrawing.isRecorded.<get-isRecorded>|<get-isRecorded>(){}[0]
+
+    final fun beginRecording(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float): androidx.compose.ui.graphics/Canvas // com.pandulapeter.kubriko.helpers/RetainedDrawing.beginRecording|beginRecording(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun clear() // com.pandulapeter.kubriko.helpers/RetainedDrawing.clear|clear(){}[0]
+    final fun draw(androidx.compose.ui.graphics/Canvas) // com.pandulapeter.kubriko.helpers/RetainedDrawing.draw|draw(androidx.compose.ui.graphics.Canvas){}[0]
+    final fun endRecording() // com.pandulapeter.kubriko.helpers/RetainedDrawing.endRecording|endRecording(){}[0]
+}
+
+final class com.pandulapeter.kubriko.helpers/Timer { // com.pandulapeter.kubriko.helpers/Timer|null[0]
+    constructor <init>(kotlin/Long, kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>) // com.pandulapeter.kubriko.helpers/Timer.<init>|<init>(kotlin.Long;kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
+
+    final val onDone // com.pandulapeter.kubriko.helpers/Timer.onDone|{}onDone[0]
+        final fun <get-onDone>(): kotlin/Function0<kotlin/Unit> // com.pandulapeter.kubriko.helpers/Timer.onDone.<get-onDone>|<get-onDone>(){}[0]
+    final val shouldTriggerMultipleTimes // com.pandulapeter.kubriko.helpers/Timer.shouldTriggerMultipleTimes|{}shouldTriggerMultipleTimes[0]
+        final fun <get-shouldTriggerMultipleTimes>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/Timer.shouldTriggerMultipleTimes.<get-shouldTriggerMultipleTimes>|<get-shouldTriggerMultipleTimes>(){}[0]
+    final val timeInMilliseconds // com.pandulapeter.kubriko.helpers/Timer.timeInMilliseconds|{}timeInMilliseconds[0]
+        final fun <get-timeInMilliseconds>(): kotlin/Long // com.pandulapeter.kubriko.helpers/Timer.timeInMilliseconds.<get-timeInMilliseconds>|<get-timeInMilliseconds>(){}[0]
+
+    final var remainingTimeInMilliseconds // com.pandulapeter.kubriko.helpers/Timer.remainingTimeInMilliseconds|{}remainingTimeInMilliseconds[0]
+        final fun <get-remainingTimeInMilliseconds>(): kotlin/Long // com.pandulapeter.kubriko.helpers/Timer.remainingTimeInMilliseconds.<get-remainingTimeInMilliseconds>|<get-remainingTimeInMilliseconds>(){}[0]
+
+    final fun update(kotlin/Int) // com.pandulapeter.kubriko.helpers/Timer.update|update(kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.helpers/TriangleBatch { // com.pandulapeter.kubriko.helpers/TriangleBatch|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.helpers/TriangleBatch.<init>|<init>(){}[0]
+
+    final val isEmpty // com.pandulapeter.kubriko.helpers/TriangleBatch.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TriangleBatch.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+
+    final var defaultU // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultU|{}defaultU[0]
+        final fun <get-defaultU>(): kotlin/Float // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultU.<get-defaultU>|<get-defaultU>(){}[0]
+        final fun <set-defaultU>(kotlin/Float) // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultU.<set-defaultU>|<set-defaultU>(kotlin.Float){}[0]
+    final var defaultV // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultV|{}defaultV[0]
+        final fun <get-defaultV>(): kotlin/Float // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultV.<get-defaultV>|<get-defaultV>(){}[0]
+        final fun <set-defaultV>(kotlin/Float) // com.pandulapeter.kubriko.helpers/TriangleBatch.defaultV.<set-defaultV>|<set-defaultV>(kotlin.Float){}[0]
+    final var generation // com.pandulapeter.kubriko.helpers/TriangleBatch.generation|{}generation[0]
+        final fun <get-generation>(): kotlin/Int // com.pandulapeter.kubriko.helpers/TriangleBatch.generation.<get-generation>|<get-generation>(){}[0]
+    final var shader // com.pandulapeter.kubriko.helpers/TriangleBatch.shader|{}shader[0]
+        final fun <get-shader>(): androidx.compose.ui.graphics/Shader? // com.pandulapeter.kubriko.helpers/TriangleBatch.shader.<get-shader>|<get-shader>(){}[0]
+        final fun <set-shader>(androidx.compose.ui.graphics/Shader?) // com.pandulapeter.kubriko.helpers/TriangleBatch.shader.<set-shader>|<set-shader>(androidx.compose.ui.graphics.Shader?){}[0]
+    final var texture // com.pandulapeter.kubriko.helpers/TriangleBatch.texture|{}texture[0]
+        final fun <get-texture>(): androidx.compose.ui.graphics/ImageBitmap? // com.pandulapeter.kubriko.helpers/TriangleBatch.texture.<get-texture>|<get-texture>(){}[0]
+        final fun <set-texture>(androidx.compose.ui.graphics/ImageBitmap?) // com.pandulapeter.kubriko.helpers/TriangleBatch.texture.<set-texture>|<set-texture>(androidx.compose.ui.graphics.ImageBitmap?){}[0]
+    final var textureFilterQuality // com.pandulapeter.kubriko.helpers/TriangleBatch.textureFilterQuality|{}textureFilterQuality[0]
+        final fun <get-textureFilterQuality>(): androidx.compose.ui.graphics/FilterQuality // com.pandulapeter.kubriko.helpers/TriangleBatch.textureFilterQuality.<get-textureFilterQuality>|<get-textureFilterQuality>(){}[0]
+        final fun <set-textureFilterQuality>(androidx.compose.ui.graphics/FilterQuality) // com.pandulapeter.kubriko.helpers/TriangleBatch.textureFilterQuality.<set-textureFilterQuality>|<set-textureFilterQuality>(androidx.compose.ui.graphics.FilterQuality){}[0]
+    final var textureTileMode // com.pandulapeter.kubriko.helpers/TriangleBatch.textureTileMode|{}textureTileMode[0]
+        final fun <get-textureTileMode>(): androidx.compose.ui.graphics/TileMode // com.pandulapeter.kubriko.helpers/TriangleBatch.textureTileMode.<get-textureTileMode>|<get-textureTileMode>(){}[0]
+        final fun <set-textureTileMode>(androidx.compose.ui.graphics/TileMode) // com.pandulapeter.kubriko.helpers/TriangleBatch.textureTileMode.<set-textureTileMode>|<set-textureTileMode>(androidx.compose.ui.graphics.TileMode){}[0]
+
+    final fun addLine(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Boolean = ..., kotlin/Float = ..., kotlin/Int = ..., kotlin/Float = ...) // com.pandulapeter.kubriko.helpers/TriangleBatch.addLine|addLine(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Boolean;kotlin.Float;kotlin.Int;kotlin.Float){}[0]
+    final fun addQuad(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addQuad|addQuad(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int){}[0]
+    final fun addQuad(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addQuad|addQuad(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun addQuad(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addQuad|addQuad(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun addStrokePiece(kotlin/Int, kotlin/Int, kotlin/Boolean) // com.pandulapeter.kubriko.helpers/TriangleBatch.addStrokePiece|addStrokePiece(kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+    final fun addStrokeSection(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Boolean, kotlin/Float): kotlin/Int // com.pandulapeter.kubriko.helpers/TriangleBatch.addStrokeSection|addStrokeSection(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Boolean;kotlin.Float){}[0]
+    final fun addTexturedQuad(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addTexturedQuad|addTexturedQuad(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int){}[0]
+    final fun addTexturedVertex(kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Float, kotlin/Float): kotlin/Int // com.pandulapeter.kubriko.helpers/TriangleBatch.addTexturedVertex|addTexturedVertex(kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Float;kotlin.Float){}[0]
+    final fun addTriangle(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addTriangle|addTriangle(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int){}[0]
+    final fun addTriangle(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Int, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addTriangle|addTriangle(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun addTriangle(kotlin/Int, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.helpers/TriangleBatch.addTriangle|addTriangle(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun addVertex(kotlin/Float, kotlin/Float, kotlin/Int): kotlin/Int // com.pandulapeter.kubriko.helpers/TriangleBatch.addVertex|addVertex(kotlin.Float;kotlin.Float;kotlin.Int){}[0]
+    final fun draw(androidx.compose.ui.graphics/Canvas, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.helpers/TriangleBatch.draw|draw(androidx.compose.ui.graphics.Canvas;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun flush(androidx.compose.ui.graphics/Canvas, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.helpers/TriangleBatch.flush|flush(androidx.compose.ui.graphics.Canvas;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun reset() // com.pandulapeter.kubriko.helpers/TriangleBatch.reset|reset(){}[0]
+    final fun willOverflow(kotlin/Int): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TriangleBatch.willOverflow|willOverflow(kotlin.Int){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.helpers/TriangleBatch.Companion|null[0]
+        final const val MAX_INDEXED_VERTICES // com.pandulapeter.kubriko.helpers/TriangleBatch.Companion.MAX_INDEXED_VERTICES|{}MAX_INDEXED_VERTICES[0]
+            final fun <get-MAX_INDEXED_VERTICES>(): kotlin/Int // com.pandulapeter.kubriko.helpers/TriangleBatch.Companion.MAX_INDEXED_VERTICES.<get-MAX_INDEXED_VERTICES>|<get-MAX_INDEXED_VERTICES>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.helpers/WorkSlicer { // com.pandulapeter.kubriko.helpers/WorkSlicer|null[0]
+    constructor <init>(kotlin.time/Duration = ...) // com.pandulapeter.kubriko.helpers/WorkSlicer.<init>|<init>(kotlin.time.Duration){}[0]
+
+    final suspend fun yieldIfDue() // com.pandulapeter.kubriko.helpers/WorkSlicer.yieldIfDue|yieldIfDue(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.helpers/WorkSlicer.Companion|null[0]
+        final val DEFAULT_BUDGET // com.pandulapeter.kubriko.helpers/WorkSlicer.Companion.DEFAULT_BUDGET|{}DEFAULT_BUDGET[0]
+            final fun <get-DEFAULT_BUDGET>(): kotlin.time/Duration // com.pandulapeter.kubriko.helpers/WorkSlicer.Companion.DEFAULT_BUDGET.<get-DEFAULT_BUDGET>|<get-DEFAULT_BUDGET>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.types/AngleDegrees : kotlin/Comparable<com.pandulapeter.kubriko.types/AngleDegrees> { // com.pandulapeter.kubriko.types/AngleDegrees|null[0]
+    final val normalized // com.pandulapeter.kubriko.types/AngleDegrees.normalized|{}normalized[0]
+        final fun <get-normalized>(): kotlin/Float // com.pandulapeter.kubriko.types/AngleDegrees.normalized.<get-normalized>|<get-normalized>(){}[0]
+    final val raw // com.pandulapeter.kubriko.types/AngleDegrees.raw|{}raw[0]
+        final fun <get-raw>(): kotlin/Float // com.pandulapeter.kubriko.types/AngleDegrees.raw.<get-raw>|<get-raw>(){}[0]
+
+    final fun compareTo(com.pandulapeter.kubriko.types/AngleDegrees): kotlin/Int // com.pandulapeter.kubriko.types/AngleDegrees.compareTo|compareTo(com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/AngleDegrees.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/AngleDegrees.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/AngleDegrees): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.minus|minus(com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/AngleDegrees): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.plus|plus(com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+    final fun rangeTo(com.pandulapeter.kubriko.types/AngleDegrees): kotlin.ranges/ClosedFloatingPointRange<kotlin/Float> // com.pandulapeter.kubriko.types/AngleDegrees.rangeTo|rangeTo(com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+    final fun rangeUntil(com.pandulapeter.kubriko.types/AngleDegrees): kotlin.ranges/OpenEndRange<kotlin/Float> // com.pandulapeter.kubriko.types/AngleDegrees.rangeUntil|rangeUntil(com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/AngleDegrees.toString|toString(){}[0]
+    final fun unaryMinus(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.unaryMinus|unaryMinus(){}[0]
+    final fun unaryPlus(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.types/AngleDegrees.unaryPlus|unaryPlus(){}[0]
+}
+
+final value class com.pandulapeter.kubriko.types/AngleRadians : kotlin/Comparable<com.pandulapeter.kubriko.types/AngleRadians> { // com.pandulapeter.kubriko.types/AngleRadians|null[0]
+    final val normalized // com.pandulapeter.kubriko.types/AngleRadians.normalized|{}normalized[0]
+        final fun <get-normalized>(): kotlin/Float // com.pandulapeter.kubriko.types/AngleRadians.normalized.<get-normalized>|<get-normalized>(){}[0]
+    final val raw // com.pandulapeter.kubriko.types/AngleRadians.raw|{}raw[0]
+        final fun <get-raw>(): kotlin/Float // com.pandulapeter.kubriko.types/AngleRadians.raw.<get-raw>|<get-raw>(){}[0]
+
+    final fun compareTo(com.pandulapeter.kubriko.types/AngleRadians): kotlin/Int // com.pandulapeter.kubriko.types/AngleRadians.compareTo|compareTo(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/AngleRadians.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/AngleRadians.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/AngleRadians): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.minus|minus(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/AngleRadians): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.plus|plus(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/AngleRadians.toString|toString(){}[0]
+    final fun unaryMinus(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.unaryMinus|unaryMinus(){}[0]
+    final fun unaryPlus(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.unaryPlus|unaryPlus(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.types/AngleRadians.Companion|null[0]
+        final val HalfPi // com.pandulapeter.kubriko.types/AngleRadians.Companion.HalfPi|{}HalfPi[0]
+            final fun <get-HalfPi>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.Companion.HalfPi.<get-HalfPi>|<get-HalfPi>(){}[0]
+        final val Pi // com.pandulapeter.kubriko.types/AngleRadians.Companion.Pi|{}Pi[0]
+            final fun <get-Pi>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.Companion.Pi.<get-Pi>|<get-Pi>(){}[0]
+        final val TwoPi // com.pandulapeter.kubriko.types/AngleRadians.Companion.TwoPi|{}TwoPi[0]
+            final fun <get-TwoPi>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.Companion.TwoPi.<get-TwoPi>|<get-TwoPi>(){}[0]
+        final val Zero // com.pandulapeter.kubriko.types/AngleRadians.Companion.Zero|{}Zero[0]
+            final fun <get-Zero>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.types/AngleRadians.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.types/Scale { // com.pandulapeter.kubriko.types/Scale|null[0]
+    constructor <init>(androidx.compose.ui.geometry/Size) // com.pandulapeter.kubriko.types/Scale.<init>|<init>(androidx.compose.ui.geometry.Size){}[0]
+    constructor <init>(kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.types/Scale.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+    final val center // com.pandulapeter.kubriko.types/Scale.center|{}center[0]
+        final fun <get-center>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/Scale.center.<get-center>|<get-center>(){}[0]
+    final val horizontal // com.pandulapeter.kubriko.types/Scale.horizontal|{}horizontal[0]
+        final fun <get-horizontal>(): kotlin/Float // com.pandulapeter.kubriko.types/Scale.horizontal.<get-horizontal>|<get-horizontal>(){}[0]
+    final val vertical // com.pandulapeter.kubriko.types/Scale.vertical|{}vertical[0]
+        final fun <get-vertical>(): kotlin/Float // com.pandulapeter.kubriko.types/Scale.vertical.<get-vertical>|<get-vertical>(){}[0]
+
+    final fun copy(kotlin/Float = ..., kotlin/Float = ...): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.copy|copy(kotlin.Float;kotlin.Float){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/Scale.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/Scale.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.minus|minus(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun minus(kotlin/Float): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.minus|minus(kotlin.Float){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.plus|plus(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun plus(kotlin/Float): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.plus|plus(kotlin.Float){}[0]
+    final fun times(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.times|times(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/Scale.toString|toString(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.types/Scale.Companion|null[0]
+        final val Unit // com.pandulapeter.kubriko.types/Scale.Companion.Unit|{}Unit[0]
+            final fun <get-Unit>(): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.Companion.Unit.<get-Unit>|<get-Unit>(){}[0]
+        final val Zero // com.pandulapeter.kubriko.types/Scale.Companion.Zero|{}Zero[0]
+            final fun <get-Zero>(): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.types/Scale.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.types/SceneOffset { // com.pandulapeter.kubriko.types/SceneOffset|null[0]
+    constructor <init>(androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.types/SceneOffset.<init>|<init>(androidx.compose.ui.geometry.Offset){}[0]
+    constructor <init>(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.types/SceneOffset.<init>|<init>(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.types/SceneOffset.<init>|<init>(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+    final val raw // com.pandulapeter.kubriko.types/SceneOffset.raw|{}raw[0]
+        final fun <get-raw>(): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.types/SceneOffset.raw.<get-raw>|<get-raw>(){}[0]
+    final val x // com.pandulapeter.kubriko.types/SceneOffset.x|{}x[0]
+        final fun <get-x>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneOffset.x.<get-x>|<get-x>(){}[0]
+    final val y // com.pandulapeter.kubriko.types/SceneOffset.y|{}y[0]
+        final fun <get-y>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneOffset.y.<get-y>|<get-y>(){}[0]
+
+    final fun div(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.div|div(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/SceneOffset.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/SceneOffset.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.minus|minus(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.plus|plus(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun times(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.times|times(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.times|times(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/SceneOffset.toString|toString(){}[0]
+    final fun unaryMinus(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.unaryMinus|unaryMinus(){}[0]
+    final fun unaryPlus(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.unaryPlus|unaryPlus(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.types/SceneOffset.Companion|null[0]
+        final val Down // com.pandulapeter.kubriko.types/SceneOffset.Companion.Down|{}Down[0]
+            final fun <get-Down>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.Down.<get-Down>|<get-Down>(){}[0]
+        final val DownLeft // com.pandulapeter.kubriko.types/SceneOffset.Companion.DownLeft|{}DownLeft[0]
+            final fun <get-DownLeft>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.DownLeft.<get-DownLeft>|<get-DownLeft>(){}[0]
+        final val DownRight // com.pandulapeter.kubriko.types/SceneOffset.Companion.DownRight|{}DownRight[0]
+            final fun <get-DownRight>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.DownRight.<get-DownRight>|<get-DownRight>(){}[0]
+        final val Left // com.pandulapeter.kubriko.types/SceneOffset.Companion.Left|{}Left[0]
+            final fun <get-Left>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.Left.<get-Left>|<get-Left>(){}[0]
+        final val Right // com.pandulapeter.kubriko.types/SceneOffset.Companion.Right|{}Right[0]
+            final fun <get-Right>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.Right.<get-Right>|<get-Right>(){}[0]
+        final val Up // com.pandulapeter.kubriko.types/SceneOffset.Companion.Up|{}Up[0]
+            final fun <get-Up>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.Up.<get-Up>|<get-Up>(){}[0]
+        final val UpLeft // com.pandulapeter.kubriko.types/SceneOffset.Companion.UpLeft|{}UpLeft[0]
+            final fun <get-UpLeft>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.UpLeft.<get-UpLeft>|<get-UpLeft>(){}[0]
+        final val UpRight // com.pandulapeter.kubriko.types/SceneOffset.Companion.UpRight|{}UpRight[0]
+            final fun <get-UpRight>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.UpRight.<get-UpRight>|<get-UpRight>(){}[0]
+        final val Zero // com.pandulapeter.kubriko.types/SceneOffset.Companion.Zero|{}Zero[0]
+            final fun <get-Zero>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneOffset.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.types/SceneSize { // com.pandulapeter.kubriko.types/SceneSize|null[0]
+    constructor <init>(androidx.compose.ui.geometry/Size) // com.pandulapeter.kubriko.types/SceneSize.<init>|<init>(androidx.compose.ui.geometry.Size){}[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.types/SceneSize.<init>|<init>(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+    final val center // com.pandulapeter.kubriko.types/SceneSize.center|{}center[0]
+        final fun <get-center>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.types/SceneSize.center.<get-center>|<get-center>(){}[0]
+    final val height // com.pandulapeter.kubriko.types/SceneSize.height|{}height[0]
+        final fun <get-height>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneSize.height.<get-height>|<get-height>(){}[0]
+    final val raw // com.pandulapeter.kubriko.types/SceneSize.raw|{}raw[0]
+        final fun <get-raw>(): androidx.compose.ui.geometry/Size // com.pandulapeter.kubriko.types/SceneSize.raw.<get-raw>|<get-raw>(){}[0]
+    final val width // com.pandulapeter.kubriko.types/SceneSize.width|{}width[0]
+        final fun <get-width>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneSize.width.<get-width>|<get-width>(){}[0]
+
+    final fun copy(com.pandulapeter.kubriko.types/SceneUnit = ..., com.pandulapeter.kubriko.types/SceneUnit = ...): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.copy|copy(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun div(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.div|div(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/SceneSize.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/SceneSize.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/SceneSize): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.minus|minus(com.pandulapeter.kubriko.types.SceneSize){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/SceneSize): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.plus|plus(com.pandulapeter.kubriko.types.SceneSize){}[0]
+    final fun times(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.times|times(com.pandulapeter.kubriko.types.Scale){}[0]
+    final fun times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.times|times(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/SceneSize.toString|toString(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.types/SceneSize.Companion|null[0]
+        final val Zero // com.pandulapeter.kubriko.types/SceneSize.Companion.Zero|{}Zero[0]
+            final fun <get-Zero>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.types/SceneSize.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+    }
+}
+
+final value class com.pandulapeter.kubriko.types/SceneUnit : kotlin/Comparable<com.pandulapeter.kubriko.types/SceneUnit> { // com.pandulapeter.kubriko.types/SceneUnit|null[0]
+    final val raw // com.pandulapeter.kubriko.types/SceneUnit.raw|{}raw[0]
+        final fun <get-raw>(): kotlin/Float // com.pandulapeter.kubriko.types/SceneUnit.raw.<get-raw>|<get-raw>(){}[0]
+
+    final fun compareTo(com.pandulapeter.kubriko.types/SceneUnit): kotlin/Int // com.pandulapeter.kubriko.types/SceneUnit.compareTo|compareTo(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun div(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.div|div(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun div(kotlin/Float): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.div|div(kotlin.Float){}[0]
+    final fun div(kotlin/Int): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.div|div(kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.types/SceneUnit.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.types/SceneUnit.hashCode|hashCode(){}[0]
+    final fun minus(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.minus|minus(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun plus(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.plus|plus(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun rangeTo(com.pandulapeter.kubriko.types/SceneUnit): kotlin.ranges/ClosedFloatingPointRange<kotlin/Float> // com.pandulapeter.kubriko.types/SceneUnit.rangeTo|rangeTo(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun rangeUntil(com.pandulapeter.kubriko.types/SceneUnit): kotlin.ranges/OpenEndRange<kotlin/Float> // com.pandulapeter.kubriko.types/SceneUnit.rangeUntil|rangeUntil(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.times|times(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun times(kotlin/Float): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.times|times(kotlin.Float){}[0]
+    final fun times(kotlin/Int): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.times|times(kotlin.Int){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.types/SceneUnit.toString|toString(){}[0]
+    final fun unaryMinus(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.unaryMinus|unaryMinus(){}[0]
+    final fun unaryPlus(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.unaryPlus|unaryPlus(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.types/SceneUnit.Companion|null[0]
+        final val Unit // com.pandulapeter.kubriko.types/SceneUnit.Companion.Unit|{}Unit[0]
+            final fun <get-Unit>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.Companion.Unit.<get-Unit>|<get-Unit>(){}[0]
+        final val Zero // com.pandulapeter.kubriko.types/SceneUnit.Companion.Zero|{}Zero[0]
+            final fun <get-Zero>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.types/SceneUnit.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
+    }
+}
+
+open class com.pandulapeter.kubriko.actor.body/PointBody : com.pandulapeter.kubriko.actor.body/Body { // com.pandulapeter.kubriko.actor.body/PointBody|null[0]
+    open val axisAlignedBoundingBox // com.pandulapeter.kubriko.actor.body/PointBody.axisAlignedBoundingBox|{}axisAlignedBoundingBox[0]
+        open fun <get-axisAlignedBoundingBox>(): com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox // com.pandulapeter.kubriko.actor.body/PointBody.axisAlignedBoundingBox.<get-axisAlignedBoundingBox>|<get-axisAlignedBoundingBox>(){}[0]
+
+    final var isAxisAlignedBoundingBoxDirty // com.pandulapeter.kubriko.actor.body/PointBody.isAxisAlignedBoundingBoxDirty|{}isAxisAlignedBoundingBoxDirty[0]
+        final fun <get-isAxisAlignedBoundingBoxDirty>(): kotlin/Boolean // com.pandulapeter.kubriko.actor.body/PointBody.isAxisAlignedBoundingBoxDirty.<get-isAxisAlignedBoundingBoxDirty>|<get-isAxisAlignedBoundingBoxDirty>(){}[0]
+        final fun <set-isAxisAlignedBoundingBoxDirty>(kotlin/Boolean) // com.pandulapeter.kubriko.actor.body/PointBody.isAxisAlignedBoundingBoxDirty.<set-isAxisAlignedBoundingBoxDirty>|<set-isAxisAlignedBoundingBoxDirty>(kotlin.Boolean){}[0]
+    final var position // com.pandulapeter.kubriko.actor.body/PointBody.position|{}position[0]
+        final fun <get-position>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.actor.body/PointBody.position.<get-position>|<get-position>(){}[0]
+        final fun <set-position>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.actor.body/PointBody.position.<set-position>|<set-position>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final fun copyAsPointBody(com.pandulapeter.kubriko.types/SceneOffset = ...): com.pandulapeter.kubriko.actor.body/PointBody // com.pandulapeter.kubriko.actor.body/PointBody.copyAsPointBody|copyAsPointBody(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    open fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.actor.body/PointBody.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+    open fun updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox) // com.pandulapeter.kubriko.actor.body/PointBody.updateAxisAlignedBoundingBox|updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.actor.body/PointBody.Companion|null[0]
+        final fun invoke(com.pandulapeter.kubriko.types/SceneOffset = ...): com.pandulapeter.kubriko.actor.body/PointBody // com.pandulapeter.kubriko.actor.body/PointBody.Companion.invoke|invoke(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.actor.looks/Look { // com.pandulapeter.kubriko.actor.looks/Look|null[0]
+    final var revision // com.pandulapeter.kubriko.actor.looks/Look.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/Look.revision.<get-revision>|<get-revision>(){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.manager/ActorManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.manager/ActorManager|null[0]
+    abstract val activeDynamicActors // com.pandulapeter.kubriko.manager/ActorManager.activeDynamicActors|{}activeDynamicActors[0]
+        abstract fun <get-activeDynamicActors>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<com.pandulapeter.kubriko.actor.traits/Dynamic>> // com.pandulapeter.kubriko.manager/ActorManager.activeDynamicActors.<get-activeDynamicActors>|<get-activeDynamicActors>(){}[0]
+    abstract val allActors // com.pandulapeter.kubriko.manager/ActorManager.allActors|{}allActors[0]
+        abstract fun <get-allActors>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<com.pandulapeter.kubriko.actor/Actor>> // com.pandulapeter.kubriko.manager/ActorManager.allActors.<get-allActors>|<get-allActors>(){}[0]
+    abstract val visibleActorsWithinViewport // com.pandulapeter.kubriko.manager/ActorManager.visibleActorsWithinViewport|{}visibleActorsWithinViewport[0]
+        abstract fun <get-visibleActorsWithinViewport>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<com.pandulapeter.kubriko.actor.traits/Visible>> // com.pandulapeter.kubriko.manager/ActorManager.visibleActorsWithinViewport.<get-visibleActorsWithinViewport>|<get-visibleActorsWithinViewport>(){}[0]
+
+    abstract fun <#A1: kotlin/Any> actorsOfType(kotlin.reflect/KClass<#A1>): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<#A1>> // com.pandulapeter.kubriko.manager/ActorManager.actorsOfType|actorsOfType(kotlin.reflect.KClass<0:0>){0§<kotlin.Any>}[0]
+    abstract fun add(kotlin.collections/Collection<com.pandulapeter.kubriko.actor/Actor>) // com.pandulapeter.kubriko.manager/ActorManager.add|add(kotlin.collections.Collection<com.pandulapeter.kubriko.actor.Actor>){}[0]
+    abstract fun add(kotlin/Array<out com.pandulapeter.kubriko.actor/Actor>...) // com.pandulapeter.kubriko.manager/ActorManager.add|add(kotlin.Array<out|com.pandulapeter.kubriko.actor.Actor>...){}[0]
+    abstract fun remove(kotlin.collections/Collection<com.pandulapeter.kubriko.actor/Actor>) // com.pandulapeter.kubriko.manager/ActorManager.remove|remove(kotlin.collections.Collection<com.pandulapeter.kubriko.actor.Actor>){}[0]
+    abstract fun remove(kotlin/Array<out com.pandulapeter.kubriko.actor/Actor>...) // com.pandulapeter.kubriko.manager/ActorManager.remove|remove(kotlin.Array<out|com.pandulapeter.kubriko.actor.Actor>...){}[0]
+    abstract fun removeAll() // com.pandulapeter.kubriko.manager/ActorManager.removeAll|removeAll(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.manager/ActorManager.Companion|null[0]
+        final fun newInstance(kotlin.collections/List<com.pandulapeter.kubriko.actor/Actor> = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., com.pandulapeter.kubriko.types/SceneUnit? = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.manager/ActorManager // com.pandulapeter.kubriko.manager/ActorManager.Companion.newInstance|newInstance(kotlin.collections.List<com.pandulapeter.kubriko.actor.Actor>;kotlin.Boolean;kotlin.Boolean;com.pandulapeter.kubriko.types.SceneUnit?;kotlin.Long;kotlin.Boolean;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.manager/MetadataManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.manager/MetadataManager|null[0]
+    abstract val activeRuntimeInMilliseconds // com.pandulapeter.kubriko.manager/MetadataManager.activeRuntimeInMilliseconds|{}activeRuntimeInMilliseconds[0]
+        abstract fun <get-activeRuntimeInMilliseconds>(): kotlin/Long // com.pandulapeter.kubriko.manager/MetadataManager.activeRuntimeInMilliseconds.<get-activeRuntimeInMilliseconds>|<get-activeRuntimeInMilliseconds>(){}[0]
+    abstract val fps // com.pandulapeter.kubriko.manager/MetadataManager.fps|{}fps[0]
+        abstract fun <get-fps>(): kotlin/Float // com.pandulapeter.kubriko.manager/MetadataManager.fps.<get-fps>|<get-fps>(){}[0]
+    abstract val maximumDisplayRefreshRate // com.pandulapeter.kubriko.manager/MetadataManager.maximumDisplayRefreshRate|{}maximumDisplayRefreshRate[0]
+        abstract fun <get-maximumDisplayRefreshRate>(): kotlinx.coroutines.flow/StateFlow<kotlin/Float?> // com.pandulapeter.kubriko.manager/MetadataManager.maximumDisplayRefreshRate.<get-maximumDisplayRefreshRate>|<get-maximumDisplayRefreshRate>(){}[0]
+    abstract val platform // com.pandulapeter.kubriko.manager/MetadataManager.platform|{}platform[0]
+        abstract fun <get-platform>(): com.pandulapeter.kubriko.manager/MetadataManager.Platform // com.pandulapeter.kubriko.manager/MetadataManager.platform.<get-platform>|<get-platform>(){}[0]
+    abstract val totalRuntimeInMilliseconds // com.pandulapeter.kubriko.manager/MetadataManager.totalRuntimeInMilliseconds|{}totalRuntimeInMilliseconds[0]
+        abstract fun <get-totalRuntimeInMilliseconds>(): kotlin/Long // com.pandulapeter.kubriko.manager/MetadataManager.totalRuntimeInMilliseconds.<get-totalRuntimeInMilliseconds>|<get-totalRuntimeInMilliseconds>(){}[0]
+
+    sealed class Platform { // com.pandulapeter.kubriko.manager/MetadataManager.Platform|null[0]
+        final class Android : com.pandulapeter.kubriko.manager/MetadataManager.Platform { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android|null[0]
+            constructor <init>(kotlin/Int) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.<init>|<init>(kotlin.Int){}[0]
+
+            final val androidSdkVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.androidSdkVersion|{}androidSdkVersion[0]
+                final fun <get-androidSdkVersion>(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.androidSdkVersion.<get-androidSdkVersion>|<get-androidSdkVersion>(){}[0]
+
+            final fun component1(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.component1|component1(){}[0]
+            final fun copy(kotlin/Int = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.copy|copy(kotlin.Int){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Android.toString|toString(){}[0]
+        }
+
+        final class IOS : com.pandulapeter.kubriko.manager/MetadataManager.Platform { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS|null[0]
+            constructor <init>(kotlin/String) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.<init>|<init>(kotlin.String){}[0]
+
+            final val iOSVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.iOSVersion|{}iOSVersion[0]
+                final fun <get-iOSVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.iOSVersion.<get-iOSVersion>|<get-iOSVersion>(){}[0]
+
+            final fun component1(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.component1|component1(){}[0]
+            final fun copy(kotlin/String = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.copy|copy(kotlin.String){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.IOS.toString|toString(){}[0]
+        }
+
+        final class Web : com.pandulapeter.kubriko.manager/MetadataManager.Platform { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web|null[0]
+            constructor <init>(kotlin/String) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.<init>|<init>(kotlin.String){}[0]
+
+            final val userAgent // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.userAgent|{}userAgent[0]
+                final fun <get-userAgent>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.userAgent.<get-userAgent>|<get-userAgent>(){}[0]
+
+            final fun component1(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.component1|component1(){}[0]
+            final fun copy(kotlin/String = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.copy|copy(kotlin.String){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Web.toString|toString(){}[0]
+        }
+
+        sealed class Desktop : com.pandulapeter.kubriko.manager/MetadataManager.Platform { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop|null[0]
+            abstract val javaVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.javaVersion|{}javaVersion[0]
+                abstract fun <get-javaVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.javaVersion.<get-javaVersion>|<get-javaVersion>(){}[0]
+
+            final class Linux : com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux|null[0]
+                constructor <init>(kotlin/String, kotlin/String) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+                final val javaVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.javaVersion|{}javaVersion[0]
+                    final fun <get-javaVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.javaVersion.<get-javaVersion>|<get-javaVersion>(){}[0]
+                final val linuxVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.linuxVersion|{}linuxVersion[0]
+                    final fun <get-linuxVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.linuxVersion.<get-linuxVersion>|<get-linuxVersion>(){}[0]
+
+                final fun component1(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.component1|component1(){}[0]
+                final fun component2(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.component2|component2(){}[0]
+                final fun copy(kotlin/String = ..., kotlin/String = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.copy|copy(kotlin.String;kotlin.String){}[0]
+                final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.equals|equals(kotlin.Any?){}[0]
+                final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.hashCode|hashCode(){}[0]
+                final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Linux.toString|toString(){}[0]
+            }
+
+            final class MacOS : com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS|null[0]
+                constructor <init>(kotlin/String, kotlin/String) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+                final val javaVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.javaVersion|{}javaVersion[0]
+                    final fun <get-javaVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.javaVersion.<get-javaVersion>|<get-javaVersion>(){}[0]
+                final val macOSVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.macOSVersion|{}macOSVersion[0]
+                    final fun <get-macOSVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.macOSVersion.<get-macOSVersion>|<get-macOSVersion>(){}[0]
+
+                final fun component1(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.component1|component1(){}[0]
+                final fun component2(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.component2|component2(){}[0]
+                final fun copy(kotlin/String = ..., kotlin/String = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.copy|copy(kotlin.String;kotlin.String){}[0]
+                final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.equals|equals(kotlin.Any?){}[0]
+                final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.hashCode|hashCode(){}[0]
+                final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.MacOS.toString|toString(){}[0]
+            }
+
+            final class Windows : com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop { // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows|null[0]
+                constructor <init>(kotlin/String, kotlin/String) // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+                final val javaVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.javaVersion|{}javaVersion[0]
+                    final fun <get-javaVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.javaVersion.<get-javaVersion>|<get-javaVersion>(){}[0]
+                final val windowsVersion // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.windowsVersion|{}windowsVersion[0]
+                    final fun <get-windowsVersion>(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.windowsVersion.<get-windowsVersion>|<get-windowsVersion>(){}[0]
+
+                final fun component1(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.component1|component1(){}[0]
+                final fun component2(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.component2|component2(){}[0]
+                final fun copy(kotlin/String = ..., kotlin/String = ...): com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.copy|copy(kotlin.String;kotlin.String){}[0]
+                final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.equals|equals(kotlin.Any?){}[0]
+                final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.hashCode|hashCode(){}[0]
+                final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/MetadataManager.Platform.Desktop.Windows.toString|toString(){}[0]
+            }
+        }
+    }
+
+    final object Companion { // com.pandulapeter.kubriko.manager/MetadataManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.manager/MetadataManager // com.pandulapeter.kubriko.manager/MetadataManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.manager/StateManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.manager/StateManager|null[0]
+    abstract val isFocused // com.pandulapeter.kubriko.manager/StateManager.isFocused|{}isFocused[0]
+        abstract fun <get-isFocused>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // com.pandulapeter.kubriko.manager/StateManager.isFocused.<get-isFocused>|<get-isFocused>(){}[0]
+    abstract val isRunning // com.pandulapeter.kubriko.manager/StateManager.isRunning|{}isRunning[0]
+        abstract fun <get-isRunning>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // com.pandulapeter.kubriko.manager/StateManager.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
+
+    abstract fun updateIsRunning(kotlin/Boolean) // com.pandulapeter.kubriko.manager/StateManager.updateIsRunning|updateIsRunning(kotlin.Boolean){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.manager/StateManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.manager/StateManager // com.pandulapeter.kubriko.manager/StateManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.Long;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.manager/ViewportManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.manager/ViewportManager|null[0]
+    abstract val aspectRatioMode // com.pandulapeter.kubriko.manager/ViewportManager.aspectRatioMode|{}aspectRatioMode[0]
+        abstract fun <get-aspectRatioMode>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode> // com.pandulapeter.kubriko.manager/ViewportManager.aspectRatioMode.<get-aspectRatioMode>|<get-aspectRatioMode>(){}[0]
+    abstract val bottomRight // com.pandulapeter.kubriko.manager/ViewportManager.bottomRight|{}bottomRight[0]
+        abstract fun <get-bottomRight>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/SceneOffset> // com.pandulapeter.kubriko.manager/ViewportManager.bottomRight.<get-bottomRight>|<get-bottomRight>(){}[0]
+    abstract val cameraPosition // com.pandulapeter.kubriko.manager/ViewportManager.cameraPosition|{}cameraPosition[0]
+        abstract fun <get-cameraPosition>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/SceneOffset> // com.pandulapeter.kubriko.manager/ViewportManager.cameraPosition.<get-cameraPosition>|<get-cameraPosition>(){}[0]
+    abstract val maximumScaleFactor // com.pandulapeter.kubriko.manager/ViewportManager.maximumScaleFactor|{}maximumScaleFactor[0]
+        abstract fun <get-maximumScaleFactor>(): kotlin/Float // com.pandulapeter.kubriko.manager/ViewportManager.maximumScaleFactor.<get-maximumScaleFactor>|<get-maximumScaleFactor>(){}[0]
+    abstract val minimumScaleFactor // com.pandulapeter.kubriko.manager/ViewportManager.minimumScaleFactor|{}minimumScaleFactor[0]
+        abstract fun <get-minimumScaleFactor>(): kotlin/Float // com.pandulapeter.kubriko.manager/ViewportManager.minimumScaleFactor.<get-minimumScaleFactor>|<get-minimumScaleFactor>(){}[0]
+    abstract val rawScaleFactor // com.pandulapeter.kubriko.manager/ViewportManager.rawScaleFactor|{}rawScaleFactor[0]
+        abstract fun <get-rawScaleFactor>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/Scale> // com.pandulapeter.kubriko.manager/ViewportManager.rawScaleFactor.<get-rawScaleFactor>|<get-rawScaleFactor>(){}[0]
+    abstract val scaleFactor // com.pandulapeter.kubriko.manager/ViewportManager.scaleFactor|{}scaleFactor[0]
+        abstract fun <get-scaleFactor>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/Scale> // com.pandulapeter.kubriko.manager/ViewportManager.scaleFactor.<get-scaleFactor>|<get-scaleFactor>(){}[0]
+    abstract val size // com.pandulapeter.kubriko.manager/ViewportManager.size|{}size[0]
+        abstract fun <get-size>(): kotlinx.coroutines.flow/StateFlow<androidx.compose.ui.geometry/Size> // com.pandulapeter.kubriko.manager/ViewportManager.size.<get-size>|<get-size>(){}[0]
+    abstract val targetFrameRate // com.pandulapeter.kubriko.manager/ViewportManager.targetFrameRate|{}targetFrameRate[0]
+        abstract fun <get-targetFrameRate>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/TargetFrameRate> // com.pandulapeter.kubriko.manager/ViewportManager.targetFrameRate.<get-targetFrameRate>|<get-targetFrameRate>(){}[0]
+    abstract val topLeft // com.pandulapeter.kubriko.manager/ViewportManager.topLeft|{}topLeft[0]
+        abstract fun <get-topLeft>(): kotlinx.coroutines.flow/StateFlow<com.pandulapeter.kubriko.types/SceneOffset> // com.pandulapeter.kubriko.manager/ViewportManager.topLeft.<get-topLeft>|<get-topLeft>(){}[0]
+
+    abstract fun addToCameraPosition(androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.manager/ViewportManager.addToCameraPosition|addToCameraPosition(androidx.compose.ui.geometry.Offset){}[0]
+    abstract fun multiplyScaleFactor(kotlin/Float) // com.pandulapeter.kubriko.manager/ViewportManager.multiplyScaleFactor|multiplyScaleFactor(kotlin.Float){}[0]
+    abstract fun setAspectRatioMode(com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode) // com.pandulapeter.kubriko.manager/ViewportManager.setAspectRatioMode|setAspectRatioMode(com.pandulapeter.kubriko.manager.ViewportManager.AspectRatioMode){}[0]
+    abstract fun setCameraPosition(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.manager/ViewportManager.setCameraPosition|setCameraPosition(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    abstract fun setHeadlessSize(androidx.compose.ui.geometry/Size) // com.pandulapeter.kubriko.manager/ViewportManager.setHeadlessSize|setHeadlessSize(androidx.compose.ui.geometry.Size){}[0]
+    abstract fun setScaleFactor(kotlin/Float) // com.pandulapeter.kubriko.manager/ViewportManager.setScaleFactor|setScaleFactor(kotlin.Float){}[0]
+    abstract fun setTargetFrameRate(com.pandulapeter.kubriko.types/TargetFrameRate) // com.pandulapeter.kubriko.manager/ViewportManager.setTargetFrameRate|setTargetFrameRate(com.pandulapeter.kubriko.types.TargetFrameRate){}[0]
+
+    sealed class AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode|null[0]
+        final class FitHorizontal : com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal|null[0]
+            constructor <init>(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.<init>|<init>(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+            final val width // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.width|{}width[0]
+                final fun <get-width>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.width.<get-width>|<get-width>(){}[0]
+
+            final fun component1(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.component1|component1(){}[0]
+            final fun copy(com.pandulapeter.kubriko.types/SceneUnit = ...): com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.copy|copy(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitHorizontal.toString|toString(){}[0]
+        }
+
+        final class FitVertical : com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical|null[0]
+            constructor <init>(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.<init>|<init>(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+            final val height // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.height|{}height[0]
+                final fun <get-height>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.height.<get-height>|<get-height>(){}[0]
+
+            final fun component1(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.component1|component1(){}[0]
+            final fun copy(com.pandulapeter.kubriko.types/SceneUnit = ...): com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.copy|copy(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.FitVertical.toString|toString(){}[0]
+        }
+
+        final class Fixed : com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed|null[0]
+            constructor <init>(kotlin/Float, com.pandulapeter.kubriko.types/SceneUnit, androidx.compose.ui/Alignment = ...) // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.<init>|<init>(kotlin.Float;com.pandulapeter.kubriko.types.SceneUnit;androidx.compose.ui.Alignment){}[0]
+
+            final val alignment // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.alignment|{}alignment[0]
+                final fun <get-alignment>(): androidx.compose.ui/Alignment // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.alignment.<get-alignment>|<get-alignment>(){}[0]
+            final val ratio // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.ratio|{}ratio[0]
+                final fun <get-ratio>(): kotlin/Float // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.ratio.<get-ratio>|<get-ratio>(){}[0]
+            final val width // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.width|{}width[0]
+                final fun <get-width>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.width.<get-width>|<get-width>(){}[0]
+
+            final fun component1(): kotlin/Float // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.component1|component1(){}[0]
+            final fun component2(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.component2|component2(){}[0]
+            final fun component3(): androidx.compose.ui/Alignment // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.component3|component3(){}[0]
+            final fun copy(kotlin/Float = ..., com.pandulapeter.kubriko.types/SceneUnit = ..., androidx.compose.ui/Alignment = ...): com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.copy|copy(kotlin.Float;com.pandulapeter.kubriko.types.SceneUnit;androidx.compose.ui.Alignment){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Fixed.toString|toString(){}[0]
+        }
+
+        final class Stretched : com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched|null[0]
+            constructor <init>(com.pandulapeter.kubriko.types/SceneSize) // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.<init>|<init>(com.pandulapeter.kubriko.types.SceneSize){}[0]
+
+            final val size // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.size|{}size[0]
+                final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.size.<get-size>|<get-size>(){}[0]
+
+            final fun component1(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.component1|component1(){}[0]
+            final fun copy(com.pandulapeter.kubriko.types/SceneSize = ...): com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.copy|copy(com.pandulapeter.kubriko.types.SceneSize){}[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Stretched.toString|toString(){}[0]
+        }
+
+        final object Dynamic : com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode { // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Dynamic|null[0]
+            final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Dynamic.equals|equals(kotlin.Any?){}[0]
+            final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Dynamic.hashCode|hashCode(){}[0]
+            final fun toString(): kotlin/String // com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode.Dynamic.toString|toString(){}[0]
+        }
+    }
+
+    final object Companion { // com.pandulapeter.kubriko.manager/ViewportManager.Companion|null[0]
+        final fun newInstance(com.pandulapeter.kubriko.manager/ViewportManager.AspectRatioMode = ..., kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., com.pandulapeter.kubriko.types/SceneUnit = ..., com.pandulapeter.kubriko.types/TargetFrameRate = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.manager/ViewportManager // com.pandulapeter.kubriko.manager/ViewportManager.Companion.newInstance|newInstance(com.pandulapeter.kubriko.manager.ViewportManager.AspectRatioMode;kotlin.Float;kotlin.Float;kotlin.Float;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.TargetFrameRate;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final object com.pandulapeter.kubriko.helpers/TriangleBatchSupport { // com.pandulapeter.kubriko.helpers/TriangleBatchSupport|null[0]
+    final suspend fun isRuntimeShaderSampledPerVertex(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TriangleBatchSupport.isRuntimeShaderSampledPerVertex|isRuntimeShaderSampledPerVertex(){}[0]
+    final suspend fun isTextureSampledPerVertex(): kotlin/Boolean // com.pandulapeter.kubriko.helpers/TriangleBatchSupport.isTextureSampledPerVertex|isTextureSampledPerVertex(){}[0]
+}
+
+final const val com.pandulapeter.kubriko.helpers.extensions/MEAN_COLOR_SAMPLES_PER_AXIS // com.pandulapeter.kubriko.helpers.extensions/MEAN_COLOR_SAMPLES_PER_AXIS|{}MEAN_COLOR_SAMPLES_PER_AXIS[0]
+    final fun <get-MEAN_COLOR_SAMPLES_PER_AXIS>(): kotlin/Int // com.pandulapeter.kubriko.helpers.extensions/MEAN_COLOR_SAMPLES_PER_AXIS.<get-MEAN_COLOR_SAMPLES_PER_AXIS>|<get-MEAN_COLOR_SAMPLES_PER_AXIS>(){}[0]
+
+final val com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop|#static{}com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop[0]
+final val com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_BoxBody$stableprop // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_BoxBody$stableprop|#static{}com_pandulapeter_kubriko_actor_body_BoxBody$stableprop[0]
+final val com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_PointBody$stableprop // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_PointBody$stableprop|#static{}com_pandulapeter_kubriko_actor_body_PointBody$stableprop[0]
+final val com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop|#static{}com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop[0]
+final val com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop|#static{}com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop[0]
+final val com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_Look$stableprop // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_Look$stableprop|#static{}com_pandulapeter_kubriko_actor_looks_Look$stableprop[0]
+final val com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop|#static{}com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop[0]
+final val com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop|#static{}com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop[0]
+final val com.pandulapeter.kubriko.helpers.extensions/Invisible // com.pandulapeter.kubriko.helpers.extensions/Invisible|@androidx.compose.ui.input.pointer.PointerIcon.Companion{}Invisible[0]
+    final fun (androidx.compose.ui.input.pointer/PointerIcon.Companion).<get-Invisible>(): androidx.compose.ui.input.pointer/PointerIcon // com.pandulapeter.kubriko.helpers.extensions/Invisible.<get-Invisible>|<get-Invisible>@androidx.compose.ui.input.pointer.PointerIcon.Companion(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/abs // com.pandulapeter.kubriko.helpers.extensions/abs|@com.pandulapeter.kubriko.types.SceneUnit{}abs[0]
+    final fun (com.pandulapeter.kubriko.types/SceneUnit).<get-abs>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/abs.<get-abs>|<get-abs>@com.pandulapeter.kubriko.types.SceneUnit(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/bottomRight // com.pandulapeter.kubriko.helpers.extensions/bottomRight|@com.pandulapeter.kubriko.types.SceneSize{}bottomRight[0]
+    final fun (com.pandulapeter.kubriko.types/SceneSize).<get-bottomRight>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/bottomRight.<get-bottomRight>|<get-bottomRight>@com.pandulapeter.kubriko.types.SceneSize(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/center // com.pandulapeter.kubriko.helpers.extensions/center|@kotlin.collections.List<com.pandulapeter.kubriko.types.SceneOffset>{}center[0]
+    final fun (kotlin.collections/List<com.pandulapeter.kubriko.types/SceneOffset>).<get-center>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/center.<get-center>|<get-center>@kotlin.collections.List<com.pandulapeter.kubriko.types.SceneOffset>(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/cos // com.pandulapeter.kubriko.helpers.extensions/cos|@com.pandulapeter.kubriko.types.AngleDegrees{}cos[0]
+    final fun (com.pandulapeter.kubriko.types/AngleDegrees).<get-cos>(): kotlin/Float // com.pandulapeter.kubriko.helpers.extensions/cos.<get-cos>|<get-cos>@com.pandulapeter.kubriko.types.AngleDegrees(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/cos // com.pandulapeter.kubriko.helpers.extensions/cos|@com.pandulapeter.kubriko.types.AngleRadians{}cos[0]
+    final fun (com.pandulapeter.kubriko.types/AngleRadians).<get-cos>(): kotlin/Float // com.pandulapeter.kubriko.helpers.extensions/cos.<get-cos>|<get-cos>@com.pandulapeter.kubriko.types.AngleRadians(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/deg // com.pandulapeter.kubriko.helpers.extensions/deg|@com.pandulapeter.kubriko.types.AngleRadians{}deg[0]
+    final fun (com.pandulapeter.kubriko.types/AngleRadians).<get-deg>(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.helpers.extensions/deg.<get-deg>|<get-deg>@com.pandulapeter.kubriko.types.AngleRadians(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/deg // com.pandulapeter.kubriko.helpers.extensions/deg|@kotlin.Float{}deg[0]
+    final fun (kotlin/Float).<get-deg>(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.helpers.extensions/deg.<get-deg>|<get-deg>@kotlin.Float(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/deg // com.pandulapeter.kubriko.helpers.extensions/deg|@kotlin.Int{}deg[0]
+    final fun (kotlin/Int).<get-deg>(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.helpers.extensions/deg.<get-deg>|<get-deg>@kotlin.Int(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/deg // com.pandulapeter.kubriko.helpers.extensions/deg|@kotlin.Long{}deg[0]
+    final fun (kotlin/Long).<get-deg>(): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.helpers.extensions/deg.<get-deg>|<get-deg>@kotlin.Long(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/maxDimension // com.pandulapeter.kubriko.helpers.extensions/maxDimension|@com.pandulapeter.kubriko.types.SceneSize{}maxDimension[0]
+    final fun (com.pandulapeter.kubriko.types/SceneSize).<get-maxDimension>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/maxDimension.<get-maxDimension>|<get-maxDimension>@com.pandulapeter.kubriko.types.SceneSize(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/minDimension // com.pandulapeter.kubriko.helpers.extensions/minDimension|@com.pandulapeter.kubriko.types.SceneSize{}minDimension[0]
+    final fun (com.pandulapeter.kubriko.types/SceneSize).<get-minDimension>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/minDimension.<get-minDimension>|<get-minDimension>@com.pandulapeter.kubriko.types.SceneSize(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/rad // com.pandulapeter.kubriko.helpers.extensions/rad|@com.pandulapeter.kubriko.types.AngleDegrees{}rad[0]
+    final fun (com.pandulapeter.kubriko.types/AngleDegrees).<get-rad>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/rad.<get-rad>|<get-rad>@com.pandulapeter.kubriko.types.AngleDegrees(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/rad // com.pandulapeter.kubriko.helpers.extensions/rad|@kotlin.Float{}rad[0]
+    final fun (kotlin/Float).<get-rad>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/rad.<get-rad>|<get-rad>@kotlin.Float(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/rad // com.pandulapeter.kubriko.helpers.extensions/rad|@kotlin.Int{}rad[0]
+    final fun (kotlin/Int).<get-rad>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/rad.<get-rad>|<get-rad>@kotlin.Int(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/rad // com.pandulapeter.kubriko.helpers.extensions/rad|@kotlin.Long{}rad[0]
+    final fun (kotlin/Long).<get-rad>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/rad.<get-rad>|<get-rad>@kotlin.Long(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/sceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit|@kotlin.Float{}sceneUnit[0]
+    final fun (kotlin/Float).<get-sceneUnit>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit.<get-sceneUnit>|<get-sceneUnit>@kotlin.Float(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/sceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit|@kotlin.Int{}sceneUnit[0]
+    final fun (kotlin/Int).<get-sceneUnit>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit.<get-sceneUnit>|<get-sceneUnit>@kotlin.Int(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/sceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit|@kotlin.Long{}sceneUnit[0]
+    final fun (kotlin/Long).<get-sceneUnit>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/sceneUnit.<get-sceneUnit>|<get-sceneUnit>@kotlin.Long(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/sin // com.pandulapeter.kubriko.helpers.extensions/sin|@com.pandulapeter.kubriko.types.AngleDegrees{}sin[0]
+    final fun (com.pandulapeter.kubriko.types/AngleDegrees).<get-sin>(): kotlin/Float // com.pandulapeter.kubriko.helpers.extensions/sin.<get-sin>|<get-sin>@com.pandulapeter.kubriko.types.AngleDegrees(){}[0]
+final val com.pandulapeter.kubriko.helpers.extensions/sin // com.pandulapeter.kubriko.helpers.extensions/sin|@com.pandulapeter.kubriko.types.AngleRadians{}sin[0]
+    final fun (com.pandulapeter.kubriko.types/AngleRadians).<get-sin>(): kotlin/Float // com.pandulapeter.kubriko.helpers.extensions/sin.<get-sin>|<get-sin>@com.pandulapeter.kubriko.types.AngleRadians(){}[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop|#static{}com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop|#static{}com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop|#static{}com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop|#static{}com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop|#static{}com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickSource$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickSource$stableprop|#static{}com_pandulapeter_kubriko_helpers_TickSource$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_Timer$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_Timer$stableprop|#static{}com_pandulapeter_kubriko_helpers_Timer$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop|#static{}com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop|#static{}com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop[0]
+final val com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop|#static{}com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop|#static{}com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop|#static{}com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop|#static{}com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop|#static{}com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorManager$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorManager$stableprop|#static{}com_pandulapeter_kubriko_manager_ActorManager$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_Manager$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_Manager$stableprop|#static{}com_pandulapeter_kubriko_manager_Manager$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop|#static{}com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_StateManager$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_StateManager$stableprop|#static{}com_pandulapeter_kubriko_manager_StateManager$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop[0]
+final val com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop|#static{}com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop[0]
+final val com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop|#static{}com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop[0]
+final val com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop|#static{}com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop[0]
+final val com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop|#static{}com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop[0]
+
+final fun (androidx.compose.ui.geometry/Offset).com.pandulapeter.kubriko.helpers.extensions/div(com.pandulapeter.kubriko.types/Scale): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.helpers.extensions/div|div@androidx.compose.ui.geometry.Offset(com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.geometry/Offset).com.pandulapeter.kubriko.helpers.extensions/times(com.pandulapeter.kubriko.types/Scale): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.helpers.extensions/times|times@androidx.compose.ui.geometry.Offset(com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.geometry/Offset).com.pandulapeter.kubriko.helpers.extensions/times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/times|times@androidx.compose.ui.geometry.Offset(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (androidx.compose.ui.geometry/Offset).com.pandulapeter.kubriko.helpers.extensions/toSceneOffset(com.pandulapeter.kubriko.manager/ViewportManager): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/toSceneOffset|toSceneOffset@androidx.compose.ui.geometry.Offset(com.pandulapeter.kubriko.manager.ViewportManager){}[0]
+final fun (androidx.compose.ui.geometry/Offset).com.pandulapeter.kubriko.helpers.extensions/toSceneOffset(com.pandulapeter.kubriko.types/SceneOffset, androidx.compose.ui.geometry/Size, com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/toSceneOffset|toSceneOffset@androidx.compose.ui.geometry.Offset(com.pandulapeter.kubriko.types.SceneOffset;androidx.compose.ui.geometry.Size;com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/div(com.pandulapeter.kubriko.types/Scale): androidx.compose.ui.geometry/Size // com.pandulapeter.kubriko.helpers.extensions/div|div@androidx.compose.ui.geometry.Size(com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/minus(androidx.compose.ui.geometry/Offset): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.helpers.extensions/minus|minus@androidx.compose.ui.geometry.Size(androidx.compose.ui.geometry.Offset){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/minus(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/minus|minus@androidx.compose.ui.geometry.Size(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/toSceneSize(androidx.compose.ui.geometry/Size, com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.helpers.extensions/toSceneSize|toSceneSize@androidx.compose.ui.geometry.Size(androidx.compose.ui.geometry.Size;com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/toSceneSize(com.pandulapeter.kubriko.manager/ViewportManager): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.helpers.extensions/toSceneSize|toSceneSize@androidx.compose.ui.geometry.Size(com.pandulapeter.kubriko.manager.ViewportManager){}[0]
+final fun (androidx.compose.ui.geometry/Size).com.pandulapeter.kubriko.helpers.extensions/toSceneSize(com.pandulapeter.kubriko.types/Scale): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.helpers.extensions/toSceneSize|toSceneSize@androidx.compose.ui.geometry.Size(com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (androidx.compose.ui.graphics/Color).com.pandulapeter.kubriko.helpers.extensions/toHSV(): kotlin/Triple<kotlin/Float, kotlin/Float, kotlin/Float> // com.pandulapeter.kubriko.helpers.extensions/toHSV|toHSV@androidx.compose.ui.graphics.Color(){}[0]
+final fun (androidx.compose.ui.graphics/ImageBitmap).com.pandulapeter.kubriko.helpers.extensions/markImmutable(): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.helpers.extensions/markImmutable|markImmutable@androidx.compose.ui.graphics.ImageBitmap(){}[0]
+final fun (androidx.compose.ui.graphics/ImageBitmap).com.pandulapeter.kubriko.helpers.extensions/meanArgb(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): kotlin/Int // com.pandulapeter.kubriko.helpers.extensions/meanArgb|meanArgb@androidx.compose.ui.graphics.ImageBitmap(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+final fun (com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox).com.pandulapeter.kubriko.helpers.extensions/isOverlapping(com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox): kotlin/Boolean // com.pandulapeter.kubriko.helpers.extensions/isOverlapping|isOverlapping@com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox){}[0]
+final fun (com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox).com.pandulapeter.kubriko.helpers.extensions/isWithinViewportBounds(com.pandulapeter.kubriko.manager/ViewportManager): kotlin/Boolean // com.pandulapeter.kubriko.helpers.extensions/isWithinViewportBounds|isWithinViewportBounds@com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox(com.pandulapeter.kubriko.manager.ViewportManager){}[0]
+final fun (com.pandulapeter.kubriko.actor.body/PointBody).com.pandulapeter.kubriko.helpers.extensions/transformForViewport(androidx.compose.ui.graphics.drawscope/DrawTransform) // com.pandulapeter.kubriko.helpers.extensions/transformForViewport|transformForViewport@com.pandulapeter.kubriko.actor.body.PointBody(androidx.compose.ui.graphics.drawscope.DrawTransform){}[0]
+final fun (com.pandulapeter.kubriko.types/AngleRadians).com.pandulapeter.kubriko.helpers.extensions/rotateTowards(com.pandulapeter.kubriko.types/AngleRadians, com.pandulapeter.kubriko.types/AngleRadians): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/rotateTowards|rotateTowards@com.pandulapeter.kubriko.types.AngleRadians(com.pandulapeter.kubriko.types.AngleRadians;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+final fun (com.pandulapeter.kubriko.types/AngleRadians).com.pandulapeter.kubriko.helpers.extensions/shortestDeltaTo(com.pandulapeter.kubriko.types/AngleRadians): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/shortestDeltaTo|shortestDeltaTo@com.pandulapeter.kubriko.types.AngleRadians(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/angleTowards(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/angleTowards|angleTowards@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/clamp(com.pandulapeter.kubriko.types/SceneOffset? = ..., com.pandulapeter.kubriko.types/SceneOffset? = ...): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/clamp|clamp@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset?;com.pandulapeter.kubriko.types.SceneOffset?){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/clampWithin(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/clampWithin|clampWithin@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/constrainedWithin(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/constrainedWithin|constrainedWithin@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/cross(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/cross|cross@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/cross(kotlin/Float): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/cross|cross@com.pandulapeter.kubriko.types.SceneOffset(kotlin.Float){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/directionTowards(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/directionTowards|directionTowards@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/distanceTo(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/distanceTo|distanceTo@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/dot(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/dot|dot@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/isInside(com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox): kotlin/Boolean // com.pandulapeter.kubriko.helpers.extensions/isInside|isInside@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/length(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/length|length@com.pandulapeter.kubriko.types.SceneOffset(){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/normal(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/normal|normal@com.pandulapeter.kubriko.types.SceneOffset(){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/normalized(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/normalized|normalized@com.pandulapeter.kubriko.types.SceneOffset(){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/rotateAround(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/AngleRadians): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/rotateAround|rotateAround@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/scalar(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/scalar|scalar@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/scalar(kotlin/Float): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/scalar|scalar@com.pandulapeter.kubriko.types.SceneOffset(kotlin.Float){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/toOffset(com.pandulapeter.kubriko.manager/ViewportManager): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.helpers.extensions/toOffset|toOffset@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.manager.ViewportManager){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.helpers.extensions/toOffset(com.pandulapeter.kubriko.types/Scale): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.helpers.extensions/toOffset|toOffset@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.types.Scale){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneUnit).com.pandulapeter.kubriko.helpers.extensions/clamp(com.pandulapeter.kubriko.types/SceneUnit? = ..., com.pandulapeter.kubriko.types/SceneUnit? = ...): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/clamp|clamp@com.pandulapeter.kubriko.types.SceneUnit(com.pandulapeter.kubriko.types.SceneUnit?;com.pandulapeter.kubriko.types.SceneUnit?){}[0]
+final fun (kotlin/Float).com.pandulapeter.kubriko.helpers.extensions/times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/times|times@kotlin.Float(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (kotlin/Int).com.pandulapeter.kubriko.helpers.extensions/times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/times|times@kotlin.Int(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (kotlin/Long).com.pandulapeter.kubriko.helpers.extensions/times(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/times|times@kotlin.Long(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop_getter|com_pandulapeter_kubriko_actor_body_AxisAlignedBoundingBox$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_BoxBody$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_BoxBody$stableprop_getter|com_pandulapeter_kubriko_actor_body_BoxBody$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_PointBody$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.body/com_pandulapeter_kubriko_actor_body_PointBody$stableprop_getter|com_pandulapeter_kubriko_actor_body_PointBody$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop_getter|com_pandulapeter_kubriko_actor_looks_CustomLook$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop_getter|com_pandulapeter_kubriko_actor_looks_EllipseLook$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_Look$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_Look$stableprop_getter|com_pandulapeter_kubriko_actor_looks_Look$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop_getter|com_pandulapeter_kubriko_actor_looks_RectangleLook$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.actor.looks/com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop_getter|com_pandulapeter_kubriko_actor_looks_SpriteLook$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/abs(com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/abs|abs(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/imageBitmapFromArgb(kotlin/IntArray, kotlin/Int, kotlin/Int, kotlin/Boolean = ...): androidx.compose.ui.graphics/ImageBitmap // com.pandulapeter.kubriko.helpers.extensions/imageBitmapFromArgb|imageBitmapFromArgb(kotlin.IntArray;kotlin.Int;kotlin.Int;kotlin.Boolean){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/lerp(com.pandulapeter.kubriko.types/AngleRadians, com.pandulapeter.kubriko.types/AngleRadians, kotlin/Float): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.helpers.extensions/lerp|lerp(com.pandulapeter.kubriko.types.AngleRadians;com.pandulapeter.kubriko.types.AngleRadians;kotlin.Float){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/lerp(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, kotlin/Float): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.helpers.extensions/lerp|lerp(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;kotlin.Float){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/lerp(com.pandulapeter.kubriko.types/SceneSize, com.pandulapeter.kubriko.types/SceneSize, kotlin/Float): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.helpers.extensions/lerp|lerp(com.pandulapeter.kubriko.types.SceneSize;com.pandulapeter.kubriko.types.SceneSize;kotlin.Float){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/lerp(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit, kotlin/Float): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/lerp|lerp(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Float){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/max(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/max|max(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun com.pandulapeter.kubriko.helpers.extensions/min(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.helpers.extensions/min|min(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop_getter|com_pandulapeter_kubriko_helpers_BackgroundPass$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop_getter|com_pandulapeter_kubriko_helpers_ManualTickSource$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop_getter|com_pandulapeter_kubriko_helpers_RenderWarmUp$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop_getter|com_pandulapeter_kubriko_helpers_RetainedDrawing$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop_getter|com_pandulapeter_kubriko_helpers_TickClock_Monotonic$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickSource$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TickSource$stableprop_getter|com_pandulapeter_kubriko_helpers_TickSource$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_Timer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_Timer$stableprop_getter|com_pandulapeter_kubriko_helpers_Timer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop_getter|com_pandulapeter_kubriko_helpers_TriangleBatch$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop_getter|com_pandulapeter_kubriko_helpers_TriangleBatchSupport$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.helpers/com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop_getter|com_pandulapeter_kubriko_helpers_WorkSlicer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.implementation/InternalViewport(androidx.compose.ui/Modifier?, com.pandulapeter.kubriko/Kubriko, androidx.compose.foundation.layout/WindowInsets, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko.implementation/InternalViewport|InternalViewport(androidx.compose.ui.Modifier?;com.pandulapeter.kubriko.Kubriko;androidx.compose.foundation.layout.WindowInsets;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop_getter|com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Add$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop_getter|com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Remove$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop_getter|com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_RemoveAll$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop_getter|com_pandulapeter_kubriko_manager_ActorBatchProcessor_Operation_Track$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ActorManager$stableprop_getter|com_pandulapeter_kubriko_manager_ActorManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_Manager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_Manager$stableprop_getter|com_pandulapeter_kubriko_manager_Manager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Android$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Linux$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_MacOS$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Desktop_Windows$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_IOS$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop_getter|com_pandulapeter_kubriko_manager_MetadataManager_Platform_Web$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_StateManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_StateManager$stableprop_getter|com_pandulapeter_kubriko_manager_StateManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Dynamic$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitHorizontal$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_FitVertical$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Fixed$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.manager/com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop_getter|com_pandulapeter_kubriko_manager_ViewportManager_AspectRatioMode_Stretched$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop_getter|com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDefault$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop_getter|com_pandulapeter_kubriko_types_TargetFrameRate_DisplayDivider$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.types/com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop_getter|com_pandulapeter_kubriko_types_TargetFrameRate_Limit$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko/KubrikoViewport(androidx.compose.ui/Modifier?, com.pandulapeter.kubriko/Kubriko, androidx.compose.foundation.layout/WindowInsets?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // com.pandulapeter.kubriko/KubrikoViewport|KubrikoViewport(androidx.compose.ui.Modifier?;com.pandulapeter.kubriko.Kubriko;androidx.compose.foundation.layout.WindowInsets?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final inline fun <#A: reified com.pandulapeter.kubriko.manager/Manager> (com.pandulapeter.kubriko/Kubriko).com.pandulapeter.kubriko.helpers.extensions/get(): #A // com.pandulapeter.kubriko.helpers.extensions/get|get@com.pandulapeter.kubriko.Kubriko(){0§<com.pandulapeter.kubriko.manager.Manager>}[0]
+final inline fun <#A: reified kotlin/Any> (com.pandulapeter.kubriko.manager/ActorManager).com.pandulapeter.kubriko.manager/actorsOfType(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<#A>> // com.pandulapeter.kubriko.manager/actorsOfType|actorsOfType@com.pandulapeter.kubriko.manager.ActorManager(){0§<kotlin.Any>}[0]
+
+// Targets: [wasmJs]
+final fun (org.w3c.dom/Window).com.pandulapeter.kubriko.implementation/isRunningOnAndroid(): kotlin/Boolean // com.pandulapeter.kubriko.implementation/isRunningOnAndroid|isRunningOnAndroid@org.w3c.dom.Window(){}[0]
+
+// Targets: [wasmJs]
+final fun (org.w3c.dom/Window).com.pandulapeter.kubriko.implementation/isRunningOnIpad(): kotlin/Boolean // com.pandulapeter.kubriko.implementation/isRunningOnIpad|isRunningOnIpad@org.w3c.dom.Window(){}[0]
+
+// Targets: [wasmJs]
+final fun (org.w3c.dom/Window).com.pandulapeter.kubriko.implementation/isRunningOnIphone(): kotlin/Boolean // com.pandulapeter.kubriko.implementation/isRunningOnIphone|isRunningOnIphone@org.w3c.dom.Window(){}[0]

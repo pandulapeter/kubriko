@@ -1,0 +1,46 @@
+public final class com/pandulapeter/kubriko/gameTesting/AllocationsKt {
+	public static final fun measureAllocatedBytesPerRun (IILkotlin/jvm/functions/Function0;)D
+	public static synthetic fun measureAllocatedBytesPerRun$default (IILkotlin/jvm/functions/Function0;ILjava/lang/Object;)D
+}
+
+public final class com/pandulapeter/kubriko/gameTesting/GameTest {
+	public final fun add ([Lcom/pandulapeter/kubriko/actor/Actor;)V
+	public final fun advanceBy (J)V
+	public final fun advanceFrames (I)V
+	public static synthetic fun advanceFrames$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;IILjava/lang/Object;)V
+	public final fun advanceUntil (JLkotlin/jvm/functions/Function0;)J
+	public static synthetic fun advanceUntil$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;JLkotlin/jvm/functions/Function0;ILjava/lang/Object;)J
+	public final fun allActors ()Ljava/util/List;
+	public final fun gamepad (I)Lcom/pandulapeter/kubriko/gamepadInput/VirtualGamepad;
+	public static synthetic fun gamepad$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/gamepadInput/VirtualGamepad;
+	public final fun getFrameDurationInMilliseconds ()I
+	public final fun getGameTimeInMilliseconds ()J
+	public final fun getKubriko ()Lcom/pandulapeter/kubriko/Kubriko;
+	public final fun hold-odU-Sow (JJ)V
+	public final fun loadScene (Ljava/lang/String;)V
+	public final fun measureAllocatedBytesPerFrame (II)D
+	public static synthetic fun measureAllocatedBytesPerFrame$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;IIILjava/lang/Object;)D
+	public final fun movePointer-xtHZ60I (JJ)V
+	public static synthetic fun movePointer-xtHZ60I$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;JJILjava/lang/Object;)V
+	public final fun press (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;I)V
+	public static synthetic fun press$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;IILjava/lang/Object;)V
+	public final fun press-YVgTNJs (J)V
+	public final fun pressPointer-NHBRnvA (JIJ)V
+	public static synthetic fun pressPointer-NHBRnvA$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;JIJILjava/lang/Object;)V
+	public final fun pressPointer-xtHZ60I (JJ)V
+	public static synthetic fun pressPointer-xtHZ60I$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;JJILjava/lang/Object;)V
+	public final fun release (Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;I)V
+	public static synthetic fun release$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;Lcom/pandulapeter/kubriko/gamepadInput/GamepadButton;IILjava/lang/Object;)V
+	public final fun release-YVgTNJs (J)V
+	public final fun releasePointer-0FcD4WY (J)V
+	public static synthetic fun releasePointer-0FcD4WY$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;JILjava/lang/Object;)V
+	public final fun releasePointer-DtrlTg4 (IJ)V
+	public static synthetic fun releasePointer-DtrlTg4$default (Lcom/pandulapeter/kubriko/gameTesting/GameTest;IJILjava/lang/Object;)V
+	public final fun remove ([Lcom/pandulapeter/kubriko/actor/Actor;)V
+}
+
+public final class com/pandulapeter/kubriko/gameTesting/GameTestsKt {
+	public static final fun gameTest-eZhPAX0 ([Lcom/pandulapeter/kubriko/manager/Manager;JIJLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun gameTest-eZhPAX0$default ([Lcom/pandulapeter/kubriko/manager/Manager;JIJLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+

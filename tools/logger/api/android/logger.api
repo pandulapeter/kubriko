@@ -1,0 +1,41 @@
+public final class com/pandulapeter/kubriko/logger/Logger {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/logger/Logger;
+	public final fun clearLogs ()V
+	public final fun getEntryLimit ()I
+	public final fun getLatestEntry ()Lkotlinx/coroutines/flow/SharedFlow;
+	public final fun getLogs ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun log (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;)V
+	public static synthetic fun log$default (Lcom/pandulapeter/kubriko/logger/Logger;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/logger/Logger$Importance;ILjava/lang/Object;)V
+	public final fun setEntryLimit (I)V
+}
+
+public final class com/pandulapeter/kubriko/logger/Logger$Entry {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLcom/pandulapeter/kubriko/logger/Logger$Importance;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLcom/pandulapeter/kubriko/logger/Logger$Importance;)Lcom/pandulapeter/kubriko/logger/Logger$Entry;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/logger/Logger$Entry;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLcom/pandulapeter/kubriko/logger/Logger$Importance;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/logger/Logger$Entry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetails ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getImportance ()Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getTimestamp ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/logger/Logger$Importance : java/lang/Enum {
+	public static final field HIGH Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public static final field LOW Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public static final field MEDIUM Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+	public static fun values ()[Lcom/pandulapeter/kubriko/logger/Logger$Importance;
+}
+

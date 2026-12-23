@@ -1,0 +1,4 @@
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditorConstantsKt {
+	public static final field IS_SCENE_EDITOR_AVAILABLE Z
+}
+

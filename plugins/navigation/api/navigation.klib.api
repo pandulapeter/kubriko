@@ -1,0 +1,85 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:navigation>
+abstract fun interface com.pandulapeter.kubriko.navigation/NavigationGround { // com.pandulapeter.kubriko.navigation/NavigationGround|null[0]
+    abstract fun roomAt(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.navigation/NavigationGround.roomAt|roomAt(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.navigation/NavigationObstacle : com.pandulapeter.kubriko.collision/Collidable { // com.pandulapeter.kubriko.navigation/NavigationObstacle|null[0]
+    open val isNavigationObstacle // com.pandulapeter.kubriko.navigation/NavigationObstacle.isNavigationObstacle|{}isNavigationObstacle[0]
+        open fun <get-isNavigationObstacle>(): kotlin/Boolean // com.pandulapeter.kubriko.navigation/NavigationObstacle.isNavigationObstacle.<get-isNavigationObstacle>|<get-isNavigationObstacle>(){}[0]
+}
+
+final class com.pandulapeter.kubriko.navigation/NavigationPath { // com.pandulapeter.kubriko.navigation/NavigationPath|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.navigation/NavigationPath.<init>|<init>(){}[0]
+
+    final var count // com.pandulapeter.kubriko.navigation/NavigationPath.count|{}count[0]
+        final fun <get-count>(): kotlin/Int // com.pandulapeter.kubriko.navigation/NavigationPath.count.<get-count>|<get-count>(){}[0]
+    final var isComplete // com.pandulapeter.kubriko.navigation/NavigationPath.isComplete|{}isComplete[0]
+        final fun <get-isComplete>(): kotlin/Boolean // com.pandulapeter.kubriko.navigation/NavigationPath.isComplete.<get-isComplete>|<get-isComplete>(){}[0]
+    final var reachesDestination // com.pandulapeter.kubriko.navigation/NavigationPath.reachesDestination|{}reachesDestination[0]
+        final fun <get-reachesDestination>(): kotlin/Boolean // com.pandulapeter.kubriko.navigation/NavigationPath.reachesDestination.<get-reachesDestination>|<get-reachesDestination>(){}[0]
+    final var revision // com.pandulapeter.kubriko.navigation/NavigationPath.revision|{}revision[0]
+        final fun <get-revision>(): kotlin/Int // com.pandulapeter.kubriko.navigation/NavigationPath.revision.<get-revision>|<get-revision>(){}[0]
+
+    final fun clear() // com.pandulapeter.kubriko.navigation/NavigationPath.clear|clear(){}[0]
+    final fun pointAt(kotlin/Int): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.navigation/NavigationPath.pointAt|pointAt(kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.navigation/Navigator { // com.pandulapeter.kubriko.navigation/Navigator|null[0]
+    final val end // com.pandulapeter.kubriko.navigation/Navigator.end|{}end[0]
+        final fun <get-end>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.navigation/Navigator.end.<get-end>|<get-end>(){}[0]
+    final val path // com.pandulapeter.kubriko.navigation/Navigator.path|{}path[0]
+        final fun <get-path>(): com.pandulapeter.kubriko.navigation/NavigationPath // com.pandulapeter.kubriko.navigation/Navigator.path.<get-path>|<get-path>(){}[0]
+
+    final var hasArrived // com.pandulapeter.kubriko.navigation/Navigator.hasArrived|{}hasArrived[0]
+        final fun <get-hasArrived>(): kotlin/Boolean // com.pandulapeter.kubriko.navigation/Navigator.hasArrived.<get-hasArrived>|<get-hasArrived>(){}[0]
+    final var radius // com.pandulapeter.kubriko.navigation/Navigator.radius|{}radius[0]
+        final fun <get-radius>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.navigation/Navigator.radius.<get-radius>|<get-radius>(){}[0]
+    final var reach // com.pandulapeter.kubriko.navigation/Navigator.reach|{}reach[0]
+        final fun <get-reach>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.navigation/Navigator.reach.<get-reach>|<get-reach>(){}[0]
+
+    final fun confineTo(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.navigation/Navigator.confineTo|confineTo(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun reset() // com.pandulapeter.kubriko.navigation/Navigator.reset|reset(){}[0]
+    final fun resize(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit = ...) // com.pandulapeter.kubriko.navigation/Navigator.resize|resize(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun update(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, kotlin/Int): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.navigation/Navigator.update|update(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.navigation/PathFinder { // com.pandulapeter.kubriko.navigation/PathFinder|null[0]
+    constructor <init>(com.pandulapeter.kubriko.collision/SpatialHashGrid, com.pandulapeter.kubriko.navigation/NavigationGround? = ...) // com.pandulapeter.kubriko.navigation/PathFinder.<init>|<init>(com.pandulapeter.kubriko.collision.SpatialHashGrid;com.pandulapeter.kubriko.navigation.NavigationGround?){}[0]
+
+    final fun cancelSearch() // com.pandulapeter.kubriko.navigation/PathFinder.cancelSearch|cancelSearch(){}[0]
+    final fun confineTo(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.navigation/PathFinder.confineTo|confineTo(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun continueSearch(kotlin/Int): kotlin/Boolean // com.pandulapeter.kubriko.navigation/PathFinder.continueSearch|continueSearch(kotlin.Int){}[0]
+    final fun findPath(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.navigation/NavigationPath, com.pandulapeter.kubriko.collision.mask/CollisionMask? = ...): kotlin/Boolean // com.pandulapeter.kubriko.navigation/PathFinder.findPath|findPath(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.navigation.NavigationPath;com.pandulapeter.kubriko.collision.mask.CollisionMask?){}[0]
+    final fun isFree(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.collision.mask/CollisionMask? = ...): kotlin/Boolean // com.pandulapeter.kubriko.navigation/PathFinder.isFree|isFree(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.collision.mask.CollisionMask?){}[0]
+    final fun isLineFree(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.collision.mask/CollisionMask? = ...): kotlin/Boolean // com.pandulapeter.kubriko.navigation/PathFinder.isLineFree|isLineFree(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.collision.mask.CollisionMask?){}[0]
+    final fun onChanged(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.navigation/PathFinder.onChanged|onChanged(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun onEverythingChanged() // com.pandulapeter.kubriko.navigation/PathFinder.onEverythingChanged|onEverythingChanged(){}[0]
+    final fun startSearch(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.navigation/NavigationPath, com.pandulapeter.kubriko.collision.mask/CollisionMask? = ...): kotlin/Boolean // com.pandulapeter.kubriko.navigation/PathFinder.startSearch|startSearch(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.navigation.NavigationPath;com.pandulapeter.kubriko.collision.mask.CollisionMask?){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.navigation/NavigationManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.navigation/NavigationManager|null[0]
+    abstract fun isFree(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.navigation/NavigationObstacle? = ...): kotlin/Boolean // com.pandulapeter.kubriko.navigation/NavigationManager.isFree|isFree(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.navigation.NavigationObstacle?){}[0]
+    abstract fun newNavigator(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.navigation/NavigationObstacle? = ..., com.pandulapeter.kubriko.types/SceneUnit = ...): com.pandulapeter.kubriko.navigation/Navigator // com.pandulapeter.kubriko.navigation/NavigationManager.newNavigator|newNavigator(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.navigation.NavigationObstacle?;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    abstract fun onGroundChanged(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.navigation/NavigationManager.onGroundChanged|onGroundChanged(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.navigation/NavigationManager.Companion|null[0]
+        final fun newInstance(com.pandulapeter.kubriko.navigation/NavigationGround? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.navigation/NavigationManager // com.pandulapeter.kubriko.navigation/NavigationManager.Companion.newInstance|newInstance(com.pandulapeter.kubriko.navigation.NavigationGround?;kotlin.Int;kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationManager$stableprop // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationManager$stableprop|#static{}com_pandulapeter_kubriko_navigation_NavigationManager$stableprop[0]
+final val com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationPath$stableprop // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationPath$stableprop|#static{}com_pandulapeter_kubriko_navigation_NavigationPath$stableprop[0]
+final val com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_Navigator$stableprop // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_Navigator$stableprop|#static{}com_pandulapeter_kubriko_navigation_Navigator$stableprop[0]
+final val com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_PathFinder$stableprop // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_PathFinder$stableprop|#static{}com_pandulapeter_kubriko_navigation_PathFinder$stableprop[0]
+
+final fun com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationManager$stableprop_getter|com_pandulapeter_kubriko_navigation_NavigationManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationPath$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_NavigationPath$stableprop_getter|com_pandulapeter_kubriko_navigation_NavigationPath$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_Navigator$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_Navigator$stableprop_getter|com_pandulapeter_kubriko_navigation_Navigator$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_PathFinder$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.navigation/com_pandulapeter_kubriko_navigation_PathFinder$stableprop_getter|com_pandulapeter_kubriko_navigation_PathFinder$stableprop_getter(){}[0]

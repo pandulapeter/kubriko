@@ -1,0 +1,341 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:shaders>
+abstract interface <#A: com.pandulapeter.kubriko.shaders/Shader.State> com.pandulapeter.kubriko.shaders/ContentShader : com.pandulapeter.kubriko.shaders/Shader<#A> { // com.pandulapeter.kubriko.shaders/ContentShader|null[0]
+    final object Companion { // com.pandulapeter.kubriko.shaders/ContentShader.Companion|null[0]
+        final const val CONTENT // com.pandulapeter.kubriko.shaders/ContentShader.Companion.CONTENT|{}CONTENT[0]
+            final fun <get-CONTENT>(): kotlin/String // com.pandulapeter.kubriko.shaders/ContentShader.Companion.CONTENT.<get-CONTENT>|<get-CONTENT>(){}[0]
+    }
+}
+
+abstract interface <#A: com.pandulapeter.kubriko.shaders/Shader.State> com.pandulapeter.kubriko.shaders/Shader : com.pandulapeter.kubriko.actor.traits/LayerAware { // com.pandulapeter.kubriko.shaders/Shader|null[0]
+    abstract val shaderCache // com.pandulapeter.kubriko.shaders/Shader.shaderCache|{}shaderCache[0]
+        abstract fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders/Shader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    abstract val shaderCode // com.pandulapeter.kubriko.shaders/Shader.shaderCode|{}shaderCode[0]
+        abstract fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders/Shader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+    abstract val shaderState // com.pandulapeter.kubriko.shaders/Shader.shaderState|{}shaderState[0]
+        abstract fun <get-shaderState>(): #A // com.pandulapeter.kubriko.shaders/Shader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+    open val layerIndex // com.pandulapeter.kubriko.shaders/Shader.layerIndex|{}layerIndex[0]
+        open fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders/Shader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+
+    abstract interface State { // com.pandulapeter.kubriko.shaders/Shader.State|null[0]
+        open val dirtinessToken // com.pandulapeter.kubriko.shaders/Shader.State.dirtinessToken|{}dirtinessToken[0]
+            open fun <get-dirtinessToken>(): kotlin/Int // com.pandulapeter.kubriko.shaders/Shader.State.dirtinessToken.<get-dirtinessToken>|<get-dirtinessToken>(){}[0]
+        open val drawBounds // com.pandulapeter.kubriko.shaders/Shader.State.drawBounds|{}drawBounds[0]
+            open fun <get-drawBounds>(): com.pandulapeter.kubriko.shaders/ShaderBounds? // com.pandulapeter.kubriko.shaders/Shader.State.drawBounds.<get-drawBounds>|<get-drawBounds>(){}[0]
+
+        open fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders/Shader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+
+        final object Companion { // com.pandulapeter.kubriko.shaders/Shader.State.Companion|null[0]
+            final const val DIRTINESS_UNKNOWN // com.pandulapeter.kubriko.shaders/Shader.State.Companion.DIRTINESS_UNKNOWN|{}DIRTINESS_UNKNOWN[0]
+                final fun <get-DIRTINESS_UNKNOWN>(): kotlin/Int // com.pandulapeter.kubriko.shaders/Shader.State.Companion.DIRTINESS_UNKNOWN.<get-DIRTINESS_UNKNOWN>|<get-DIRTINESS_UNKNOWN>(){}[0]
+        }
+    }
+
+    final class Cache { // com.pandulapeter.kubriko.shaders/Shader.Cache|null[0]
+        constructor <init>() // com.pandulapeter.kubriko.shaders/Shader.Cache.<init>|<init>(){}[0]
+    }
+
+    final object Companion { // com.pandulapeter.kubriko.shaders/Shader.Companion|null[0]
+        final const val RESOLUTION // com.pandulapeter.kubriko.shaders/Shader.Companion.RESOLUTION|{}RESOLUTION[0]
+            final fun <get-RESOLUTION>(): kotlin/String // com.pandulapeter.kubriko.shaders/Shader.Companion.RESOLUTION.<get-RESOLUTION>|<get-RESOLUTION>(){}[0]
+    }
+}
+
+abstract interface com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider { // com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider|null[0]
+    abstract fun uniform(kotlin/String, androidx.compose.ui.graphics/ImageBitmap) // com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider.uniform|uniform(kotlin.String;androidx.compose.ui.graphics.ImageBitmap){}[0]
+    abstract fun uniform(kotlin/String, kotlin/Float) // com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider.uniform|uniform(kotlin.String;kotlin.Float){}[0]
+    abstract fun uniform(kotlin/String, kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider.uniform|uniform(kotlin.String;kotlin.Float;kotlin.Float){}[0]
+    abstract fun uniform(kotlin/String, kotlin/Int) // com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider.uniform|uniform(kotlin.String;kotlin.Int){}[0]
+}
+
+final class com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader : com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State> { // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.ChromaticAberrationShader.State;kotlin.Int?){}[0]
+
+    final val layerIndex // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+
+    final var shaderState // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderState|{}shaderState[0]
+        final fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+        final fun <set-shaderState>(com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State) // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.shaderState.<set-shaderState>|<set-shaderState>(com.pandulapeter.kubriko.shaders.collection.ChromaticAberrationShader.State){}[0]
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State|null[0]
+        constructor <init>(kotlin/Float = ...) // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.<init>|<init>(kotlin.Float){}[0]
+
+        final val intensity // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.intensity|{}intensity[0]
+            final fun <get-intensity>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.intensity.<get-intensity>|<get-intensity>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.component1|component1(){}[0]
+        final fun copy(kotlin/Float = ...): com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.copy|copy(kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/ChromaticAberrationShader.Companion|null[0]
+}
+
+final class com.pandulapeter.kubriko.shaders.collection/ComicShader : com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/ComicShader.State> { // com.pandulapeter.kubriko.shaders.collection/ComicShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/ComicShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/ComicShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.ComicShader.State;kotlin.Int?){}[0]
+
+    final val layerIndex // com.pandulapeter.kubriko.shaders.collection/ComicShader.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/ComicShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+
+    final var shaderState // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderState|{}shaderState[0]
+        final fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/ComicShader.State // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+        final fun <set-shaderState>(com.pandulapeter.kubriko.shaders.collection/ComicShader.State) // com.pandulapeter.kubriko.shaders.collection/ComicShader.shaderState.<set-shaderState>|<set-shaderState>(com.pandulapeter.kubriko.shaders.collection.ComicShader.State){}[0]
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/ComicShader.State|null[0]
+        constructor <init>(androidx.compose.ui.geometry/Offset = ..., kotlin/Float = ..., kotlin/Float = ...) // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.<init>|<init>(androidx.compose.ui.geometry.Offset;kotlin.Float;kotlin.Float){}[0]
+
+        final val dotMinDiameter // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.dotMinDiameter|{}dotMinDiameter[0]
+            final fun <get-dotMinDiameter>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.dotMinDiameter.<get-dotMinDiameter>|<get-dotMinDiameter>(){}[0]
+        final val focusPoint // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.focusPoint|{}focusPoint[0]
+            final fun <get-focusPoint>(): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.focusPoint.<get-focusPoint>|<get-focusPoint>(){}[0]
+        final val tileSize // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.tileSize|{}tileSize[0]
+            final fun <get-tileSize>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.tileSize.<get-tileSize>|<get-tileSize>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.component2|component2(){}[0]
+        final fun component3(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.component3|component3(){}[0]
+        final fun copy(androidx.compose.ui.geometry/Offset = ..., kotlin/Float = ..., kotlin/Float = ...): com.pandulapeter.kubriko.shaders.collection/ComicShader.State // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.copy|copy(androidx.compose.ui.geometry.Offset;kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/ComicShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/ComicShader.Companion|null[0]
+}
+
+final class com.pandulapeter.kubriko.shaders.collection/RippleShader : com.pandulapeter.kubriko.actor.traits/Dynamic, com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/RippleShader.State> { // com.pandulapeter.kubriko.shaders.collection/RippleShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/RippleShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/RippleShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.RippleShader.State;kotlin.Int?){}[0]
+
+    final val layerIndex // com.pandulapeter.kubriko.shaders.collection/RippleShader.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/RippleShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+
+    final var shaderState // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderState|{}shaderState[0]
+        final fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/RippleShader.State // com.pandulapeter.kubriko.shaders.collection/RippleShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+
+    final fun onAdded(com.pandulapeter.kubriko/Kubriko) // com.pandulapeter.kubriko.shaders.collection/RippleShader.onAdded|onAdded(com.pandulapeter.kubriko.Kubriko){}[0]
+    final fun update(kotlin/Int) // com.pandulapeter.kubriko.shaders.collection/RippleShader.update|update(kotlin.Int){}[0]
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/RippleShader.State|null[0]
+        constructor <init>(kotlin/Float = ..., kotlin/Float = ...) // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+        final val speed // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.speed|{}speed[0]
+            final fun <get-speed>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.speed.<get-speed>|<get-speed>(){}[0]
+        final val time // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.time|{}time[0]
+            final fun <get-time>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.time.<get-time>|<get-time>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.component2|component2(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ...): com.pandulapeter.kubriko.shaders.collection/RippleShader.State // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.copy|copy(kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/RippleShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/RippleShader.Companion|null[0]
+}
+
+final class com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader : com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State> { // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.SmoothPixelationShader.State;kotlin.Int?){}[0]
+
+    final val layerIndex // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+
+    final var shaderState // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderState|{}shaderState[0]
+        final fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+        final fun <set-shaderState>(com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State) // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.shaderState.<set-shaderState>|<set-shaderState>(com.pandulapeter.kubriko.shaders.collection.SmoothPixelationShader.State){}[0]
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State|null[0]
+        constructor <init>(kotlin/Float = ...) // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.<init>|<init>(kotlin.Float){}[0]
+
+        final val pixelSize // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.pixelSize|{}pixelSize[0]
+            final fun <get-pixelSize>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.pixelSize.<get-pixelSize>|<get-pixelSize>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.component1|component1(){}[0]
+        final fun copy(kotlin/Float = ...): com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.copy|copy(kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/SmoothPixelationShader.Companion|null[0]
+}
+
+final class com.pandulapeter.kubriko.shaders.collection/VignetteShader : com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/VignetteShader.State> { // com.pandulapeter.kubriko.shaders.collection/VignetteShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/VignetteShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/VignetteShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.VignetteShader.State;kotlin.Int?){}[0]
+
+    final val layerIndex // com.pandulapeter.kubriko.shaders.collection/VignetteShader.layerIndex|{}layerIndex[0]
+        final fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/VignetteShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+
+    final var shaderState // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderState|{}shaderState[0]
+        final fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/VignetteShader.State // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+        final fun <set-shaderState>(com.pandulapeter.kubriko.shaders.collection/VignetteShader.State) // com.pandulapeter.kubriko.shaders.collection/VignetteShader.shaderState.<set-shaderState>|<set-shaderState>(com.pandulapeter.kubriko.shaders.collection.VignetteShader.State){}[0]
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State|null[0]
+        constructor <init>(kotlin/Float = ..., kotlin/Float = ...) // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.<init>|<init>(kotlin.Float;kotlin.Float){}[0]
+
+        final val decayFactor // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.decayFactor|{}decayFactor[0]
+            final fun <get-decayFactor>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.decayFactor.<get-decayFactor>|<get-decayFactor>(){}[0]
+        final val intensity // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.intensity|{}intensity[0]
+            final fun <get-intensity>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.intensity.<get-intensity>|<get-intensity>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.component2|component2(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ...): com.pandulapeter.kubriko.shaders.collection/VignetteShader.State // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.copy|copy(kotlin.Float;kotlin.Float){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/VignetteShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/VignetteShader.Companion|null[0]
+}
+
+final class com.pandulapeter.kubriko.shaders/ShaderBounds { // com.pandulapeter.kubriko.shaders/ShaderBounds|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.shaders/ShaderBounds.<init>|<init>(){}[0]
+
+    final val isEmpty // com.pandulapeter.kubriko.shaders/ShaderBounds.isEmpty|{}isEmpty[0]
+        final fun <get-isEmpty>(): kotlin/Boolean // com.pandulapeter.kubriko.shaders/ShaderBounds.isEmpty.<get-isEmpty>|<get-isEmpty>(){}[0]
+
+    final var bottom // com.pandulapeter.kubriko.shaders/ShaderBounds.bottom|{}bottom[0]
+        final fun <get-bottom>(): kotlin/Float // com.pandulapeter.kubriko.shaders/ShaderBounds.bottom.<get-bottom>|<get-bottom>(){}[0]
+    final var left // com.pandulapeter.kubriko.shaders/ShaderBounds.left|{}left[0]
+        final fun <get-left>(): kotlin/Float // com.pandulapeter.kubriko.shaders/ShaderBounds.left.<get-left>|<get-left>(){}[0]
+    final var right // com.pandulapeter.kubriko.shaders/ShaderBounds.right|{}right[0]
+        final fun <get-right>(): kotlin/Float // com.pandulapeter.kubriko.shaders/ShaderBounds.right.<get-right>|<get-right>(){}[0]
+    final var top // com.pandulapeter.kubriko.shaders/ShaderBounds.top|{}top[0]
+        final fun <get-top>(): kotlin/Float // com.pandulapeter.kubriko.shaders/ShaderBounds.top.<get-top>|<get-top>(){}[0]
+
+    final fun set(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float) // com.pandulapeter.kubriko.shaders/ShaderBounds.set|set(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
+    final fun setEmpty() // com.pandulapeter.kubriko.shaders/ShaderBounds.setEmpty|setEmpty(){}[0]
+}
+
+open class com.pandulapeter.kubriko.shaders.collection/BlurShader : com.pandulapeter.kubriko.shaders/ContentShader<com.pandulapeter.kubriko.shaders.collection/BlurShader.State> { // com.pandulapeter.kubriko.shaders.collection/BlurShader|null[0]
+    constructor <init>(com.pandulapeter.kubriko.shaders.collection/BlurShader.State = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.shaders.collection/BlurShader.<init>|<init>(com.pandulapeter.kubriko.shaders.collection.BlurShader.State;kotlin.Int?){}[0]
+
+    final val shaderCache // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderCache|{}shaderCache[0]
+        final fun <get-shaderCache>(): com.pandulapeter.kubriko.shaders/Shader.Cache // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderCache.<get-shaderCache>|<get-shaderCache>(){}[0]
+    final val shaderCode // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderCode|{}shaderCode[0]
+        final fun <get-shaderCode>(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderCode.<get-shaderCode>|<get-shaderCode>(){}[0]
+    open val layerIndex // com.pandulapeter.kubriko.shaders.collection/BlurShader.layerIndex|{}layerIndex[0]
+        open fun <get-layerIndex>(): kotlin/Int? // com.pandulapeter.kubriko.shaders.collection/BlurShader.layerIndex.<get-layerIndex>|<get-layerIndex>(){}[0]
+
+    open var shaderState // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderState|{}shaderState[0]
+        open fun <get-shaderState>(): com.pandulapeter.kubriko.shaders.collection/BlurShader.State // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderState.<get-shaderState>|<get-shaderState>(){}[0]
+        open fun <set-shaderState>(com.pandulapeter.kubriko.shaders.collection/BlurShader.State) // com.pandulapeter.kubriko.shaders.collection/BlurShader.shaderState.<set-shaderState>|<set-shaderState>(com.pandulapeter.kubriko.shaders.collection.BlurShader.State){}[0]
+
+    final enum class Mode : kotlin/Enum<com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode> { // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode|null[0]
+        enum entry CLAMP // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.CLAMP|null[0]
+        enum entry DECAL // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.DECAL|null[0]
+        enum entry MIRROR // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.MIRROR|null[0]
+        enum entry REPEAT // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.REPEAT|null[0]
+
+        final val entries // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode> // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode> // com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode.values|values#static(){}[0]
+    }
+
+    final class State : com.pandulapeter.kubriko.shaders/Shader.State { // com.pandulapeter.kubriko.shaders.collection/BlurShader.State|null[0]
+        constructor <init>(kotlin/Float = ..., kotlin/Float = ..., com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode = ...) // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.<init>|<init>(kotlin.Float;kotlin.Float;com.pandulapeter.kubriko.shaders.collection.BlurShader.Mode){}[0]
+
+        final val blurHorizontal // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.blurHorizontal|{}blurHorizontal[0]
+            final fun <get-blurHorizontal>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.blurHorizontal.<get-blurHorizontal>|<get-blurHorizontal>(){}[0]
+        final val blurVertical // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.blurVertical|{}blurVertical[0]
+            final fun <get-blurVertical>(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.blurVertical.<get-blurVertical>|<get-blurVertical>(){}[0]
+        final val mode // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.mode|{}mode[0]
+            final fun <get-mode>(): com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.mode.<get-mode>|<get-mode>(){}[0]
+
+        final fun (com.pandulapeter.kubriko.shaders.extensions/ShaderUniformProvider).applyUniforms() // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.applyUniforms|applyUniforms@com.pandulapeter.kubriko.shaders.extensions.ShaderUniformProvider(){}[0]
+        final fun component1(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.component1|component1(){}[0]
+        final fun component2(): kotlin/Float // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.component2|component2(){}[0]
+        final fun component3(): com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.component3|component3(){}[0]
+        final fun copy(kotlin/Float = ..., kotlin/Float = ..., com.pandulapeter.kubriko.shaders.collection/BlurShader.Mode = ...): com.pandulapeter.kubriko.shaders.collection/BlurShader.State // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.copy|copy(kotlin.Float;kotlin.Float;com.pandulapeter.kubriko.shaders.collection.BlurShader.Mode){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.shaders.collection/BlurShader.State.toString|toString(){}[0]
+    }
+
+    final object Companion // com.pandulapeter.kubriko.shaders.collection/BlurShader.Companion|null[0]
+}
+
+sealed class com.pandulapeter.kubriko.shaders/ShaderManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.shaders/ShaderManager|null[0]
+    abstract val areShadersSupported // com.pandulapeter.kubriko.shaders/ShaderManager.areShadersSupported|{}areShadersSupported[0]
+        abstract fun <get-areShadersSupported>(): kotlin/Boolean // com.pandulapeter.kubriko.shaders/ShaderManager.areShadersSupported.<get-areShadersSupported>|<get-areShadersSupported>(){}[0]
+    abstract val isPreparing // com.pandulapeter.kubriko.shaders/ShaderManager.isPreparing|{}isPreparing[0]
+        abstract fun <get-isPreparing>(): kotlinx.coroutines.flow/StateFlow<kotlin/Boolean> // com.pandulapeter.kubriko.shaders/ShaderManager.isPreparing.<get-isPreparing>|<get-isPreparing>(){}[0]
+
+    abstract fun prepare(kotlin.collections/Collection<com.pandulapeter.kubriko.shaders/Shader<*>>) // com.pandulapeter.kubriko.shaders/ShaderManager.prepare|prepare(kotlin.collections.Collection<com.pandulapeter.kubriko.shaders.Shader<*>>){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.shaders/ShaderManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.shaders/ShaderManager // com.pandulapeter.kubriko.shaders/ShaderManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop[0]
+final val com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop|#static{}com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop[0]
+final val com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop|#static{}com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop[0]
+final val com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderManager$stableprop // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderManager$stableprop|#static{}com_pandulapeter_kubriko_shaders_ShaderManager$stableprop[0]
+final val com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop|#static{}com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop[0]
+final val com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop|#static{}com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop[0]
+
+final fun <#A: com.pandulapeter.kubriko.shaders/Shader.State> (androidx.compose.ui/Modifier).com.pandulapeter.kubriko.shaders.extensions/shader(com.pandulapeter.kubriko.shaders/Shader<#A>, androidx.compose.runtime/State<kotlin/Long>): androidx.compose.ui/Modifier // com.pandulapeter.kubriko.shaders.extensions/shader|shader@androidx.compose.ui.Modifier(com.pandulapeter.kubriko.shaders.Shader<0:0>;androidx.compose.runtime.State<kotlin.Long>){0§<com.pandulapeter.kubriko.shaders.Shader.State>}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_BlurShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_BlurShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_ChromaticAberrationShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_ComicShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_ComicShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_RippleShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_RippleShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_SmoothPixelationShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_VignetteShader$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders.collection/com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop_getter|com_pandulapeter_kubriko_shaders_collection_VignetteShader_State$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop_getter|com_pandulapeter_kubriko_shaders_ShaderBounds$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderManager$stableprop_getter|com_pandulapeter_kubriko_shaders_ShaderManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop_getter|com_pandulapeter_kubriko_shaders_ShaderPreparation_Request$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.shaders/com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop_getter|com_pandulapeter_kubriko_shaders_Shader_Cache$stableprop_getter(){}[0]

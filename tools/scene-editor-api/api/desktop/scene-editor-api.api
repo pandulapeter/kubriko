@@ -1,0 +1,66 @@
+public abstract interface class com/pandulapeter/kubriko/sceneEditor/Editable : com/pandulapeter/kubriko/actor/traits/Positionable, com/pandulapeter/kubriko/serialization/Serializable {
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/Editable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/sceneEditor/Editable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/sceneEditor/Editable;)V
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/EditableMetadata : com/pandulapeter/kubriko/serialization/SerializableMetadata {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion;
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/reflect/KClass;)V
+	public final fun getInstantiate ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion {
+	public final fun newSerializationManagerInstance ([Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+	public static synthetic fun newSerializationManagerInstance$default (Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion;[Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+}
+
+public abstract interface annotation class com/pandulapeter/kubriko/sceneEditor/Exposed : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public abstract interface class com/pandulapeter/kubriko/sceneEditor/SceneEditorContract {
+	public fun Content (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode;Ljava/awt/Frame;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke (Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun show (Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;)V
+	public static synthetic fun show$default (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorContract;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditorContract$DefaultImpls {
+	public static fun Content (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorContract;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode;Ljava/awt/Frame;Lkotlin/jvm/functions/Function0;Landroidx/compose/ui/Modifier;Landroidx/compose/runtime/Composer;I)V
+	public static fun invoke (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorContract;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static fun invoke (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorContract;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
+	public static synthetic fun show$default (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorContract;Ljava/lang/String;Ljava/lang/String;Lcom/pandulapeter/kubriko/serialization/SerializationManager;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)V
+}
+
+public abstract class com/pandulapeter/kubriko/sceneEditor/SceneEditorMode {
+	public static final field $stable I
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Connected : com/pandulapeter/kubriko/sceneEditor/SceneEditorMode {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Connected;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Connected;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Connected;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnSceneJsonChanged ()Lkotlin/jvm/functions/Function1;
+	public final fun getSceneJson ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Normal : com/pandulapeter/kubriko/sceneEditor/SceneEditorMode {
+	public static final field $stable I
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/sceneEditor/SceneEditorMode$Normal;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

@@ -1,0 +1,24 @@
+public abstract interface class com/pandulapeter/kubriko/debugMenu/DebugMenuContract {
+	public fun Horizontal (Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;I)V
+	public fun Horizontal-aoAMqTM (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;FLandroidx/compose/runtime/Composer;I)V
+	public fun OverlayOnly (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Alignment;Landroidx/compose/runtime/Composer;I)V
+	public fun OverlayOnly (Lcom/pandulapeter/kubriko/Kubriko;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Alignment;Landroidx/compose/runtime/Composer;I)V
+	public fun Vertical (Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;I)V
+	public fun Vertical-aoAMqTM (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;FLandroidx/compose/runtime/Composer;I)V
+	public fun invoke (Lcom/pandulapeter/kubriko/Kubriko;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public fun invoke-D-yJdWM (Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/WindowInsets;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;FFLandroidx/compose/runtime/Composer;I)V
+	public abstract fun isVisible ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun toggleVisibility ()V
+}
+
+public final class com/pandulapeter/kubriko/debugMenu/DebugMenuContract$DefaultImpls {
+	public static fun Horizontal (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;I)V
+	public static fun Horizontal-aoAMqTM (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;FLandroidx/compose/runtime/Composer;I)V
+	public static fun OverlayOnly (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Alignment;Landroidx/compose/runtime/Composer;I)V
+	public static fun OverlayOnly (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Lcom/pandulapeter/kubriko/Kubriko;Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Alignment;Landroidx/compose/runtime/Composer;I)V
+	public static fun Vertical (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Landroidx/compose/runtime/Composer;I)V
+	public static fun Vertical-aoAMqTM (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;FLandroidx/compose/runtime/Composer;I)V
+	public static fun invoke (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Lcom/pandulapeter/kubriko/Kubriko;ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public static fun invoke-D-yJdWM (Lcom/pandulapeter/kubriko/debugMenu/DebugMenuContract;Landroidx/compose/ui/Modifier;Landroidx/compose/foundation/layout/WindowInsets;Lcom/pandulapeter/kubriko/Kubriko;ZLandroidx/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function2;FFLandroidx/compose/runtime/Composer;I)V
+}
+

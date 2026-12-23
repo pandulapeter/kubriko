@@ -1,0 +1,74 @@
+public abstract interface class com/pandulapeter/kubriko/navigation/NavigationGround {
+	public abstract fun roomAt-b6W4PEQ (J)F
+}
+
+public abstract class com/pandulapeter/kubriko/navigation/NavigationManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/navigation/NavigationManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun isFree-qgrJ6tk (JFLcom/pandulapeter/kubriko/navigation/NavigationObstacle;)Z
+	public static synthetic fun isFree-qgrJ6tk$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager;JFLcom/pandulapeter/kubriko/navigation/NavigationObstacle;ILjava/lang/Object;)Z
+	public abstract fun newNavigator-RTUOlTU (FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;F)Lcom/pandulapeter/kubriko/navigation/Navigator;
+	public static synthetic fun newNavigator-RTUOlTU$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager;FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/navigation/Navigator;
+	public abstract fun onGroundChanged-PFhUU_8 (JJ)V
+}
+
+public final class com/pandulapeter/kubriko/navigation/NavigationManager$Companion {
+	public final fun newInstance (Lcom/pandulapeter/kubriko/navigation/NavigationGround;IZLjava/lang/String;)Lcom/pandulapeter/kubriko/navigation/NavigationManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager$Companion;Lcom/pandulapeter/kubriko/navigation/NavigationGround;IZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/navigation/NavigationManager;
+}
+
+public abstract interface class com/pandulapeter/kubriko/navigation/NavigationObstacle : com/pandulapeter/kubriko/collision/Collidable {
+	public fun isNavigationObstacle ()Z
+}
+
+public final class com/pandulapeter/kubriko/navigation/NavigationObstacle$DefaultImpls {
+	public static fun isNavigationObstacle (Lcom/pandulapeter/kubriko/navigation/NavigationObstacle;)Z
+	public static fun onAdded (Lcom/pandulapeter/kubriko/navigation/NavigationObstacle;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/navigation/NavigationObstacle;)V
+}
+
+public final class com/pandulapeter/kubriko/navigation/NavigationPath {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun getCount ()I
+	public final fun getReachesDestination ()Z
+	public final fun getRevision ()I
+	public final fun isComplete ()Z
+	public final fun pointAt-qk6eSsk (I)J
+}
+
+public final class com/pandulapeter/kubriko/navigation/Navigator {
+	public static final field $stable I
+	public final fun confineTo-PFhUU_8 (JJ)V
+	public final fun getEnd-kOHhsCM ()J
+	public final fun getHasArrived ()Z
+	public final fun getPath ()Lcom/pandulapeter/kubriko/navigation/NavigationPath;
+	public final fun getRadius-s0aKaro ()F
+	public final fun getReach-s0aKaro ()F
+	public final fun reset ()V
+	public final fun resize-K0e5-24 (FF)V
+	public static synthetic fun resize-K0e5-24$default (Lcom/pandulapeter/kubriko/navigation/Navigator;FFILjava/lang/Object;)V
+	public final fun update-X4VPwqs (JJFI)J
+}
+
+public final class com/pandulapeter/kubriko/navigation/PathFinder {
+	public static final field $stable I
+	public fun <init> (Lcom/pandulapeter/kubriko/collision/SpatialHashGrid;Lcom/pandulapeter/kubriko/navigation/NavigationGround;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/collision/SpatialHashGrid;Lcom/pandulapeter/kubriko/navigation/NavigationGround;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun cancelSearch ()V
+	public final fun confineTo-PFhUU_8 (JJ)V
+	public final fun continueSearch (I)Z
+	public final fun findPath-WUK5hOo (JJFLcom/pandulapeter/kubriko/navigation/NavigationPath;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+	public static synthetic fun findPath-WUK5hOo$default (Lcom/pandulapeter/kubriko/navigation/PathFinder;JJFLcom/pandulapeter/kubriko/navigation/NavigationPath;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;ILjava/lang/Object;)Z
+	public final fun isFree-qgrJ6tk (JFLcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+	public static synthetic fun isFree-qgrJ6tk$default (Lcom/pandulapeter/kubriko/navigation/PathFinder;JFLcom/pandulapeter/kubriko/collision/mask/CollisionMask;ILjava/lang/Object;)Z
+	public final fun isLineFree-VGSGg9k (JJFLcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+	public static synthetic fun isLineFree-VGSGg9k$default (Lcom/pandulapeter/kubriko/navigation/PathFinder;JJFLcom/pandulapeter/kubriko/collision/mask/CollisionMask;ILjava/lang/Object;)Z
+	public final fun onChanged-PFhUU_8 (JJ)V
+	public final fun onEverythingChanged ()V
+	public final fun startSearch-WUK5hOo (JJFLcom/pandulapeter/kubriko/navigation/NavigationPath;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+	public static synthetic fun startSearch-WUK5hOo$default (Lcom/pandulapeter/kubriko/navigation/PathFinder;JJFLcom/pandulapeter/kubriko/navigation/NavigationPath;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;ILjava/lang/Object;)Z
+}
+

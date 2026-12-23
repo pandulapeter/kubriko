@@ -1,0 +1,148 @@
+public final class com/pandulapeter/kubriko/sprites/AnimatedSprite {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sprites/AnimatedSprite$Companion;
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JIIFLcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JIIFLcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun applyTo (Lcom/pandulapeter/kubriko/actor/looks/SpriteLook;)V
+	public final fun draw (Landroidx/compose/ui/graphics/Canvas;Landroidx/compose/ui/graphics/Paint;)V
+	public final fun draw-WkPz53o (Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/graphics/ColorFilter;II)V
+	public static synthetic fun draw-WkPz53o$default (Lcom/pandulapeter/kubriko/sprites/AnimatedSprite;Landroidx/compose/ui/graphics/drawscope/DrawScope;Landroidx/compose/ui/graphics/ColorFilter;IIILjava/lang/Object;)V
+	public final fun getFrameCount ()I
+	public final fun getFrameIndex ()I
+	public final fun isFirstFrame ()Z
+	public final fun isLastFrame ()Z
+	public final fun isLoaded ()Z
+	public final fun setFrameIndex (I)V
+	public final fun stepBackwards (IFZ)V
+	public static synthetic fun stepBackwards$default (Lcom/pandulapeter/kubriko/sprites/AnimatedSprite;IFZILjava/lang/Object;)V
+	public final fun stepForward (IFZ)V
+	public static synthetic fun stepForward$default (Lcom/pandulapeter/kubriko/sprites/AnimatedSprite;IFZILjava/lang/Object;)V
+}
+
+public final class com/pandulapeter/kubriko/sprites/AnimatedSprite$Companion {
+	public final fun fromAtlas-XZDtTMs (Lkotlin/jvm/functions/Function0;JIIFLcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;)Lcom/pandulapeter/kubriko/sprites/AnimatedSprite;
+	public static synthetic fun fromAtlas-XZDtTMs$default (Lcom/pandulapeter/kubriko/sprites/AnimatedSprite$Companion;Lkotlin/jvm/functions/Function0;JIIFLcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/AnimatedSprite;
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteAtlas {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sprites/SpriteAtlas$Companion;
+	public static final field DEFAULT_MAXIMUM_PAGE_SIZE I
+	public static final field DEFAULT_PADDING_IN_PIXELS I
+	public final fun getLoadingProgress ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getMaximumPageSize ()I
+	public final fun getPaddingInPixels ()I
+	public final fun getPages ()Ljava/util/List;
+	public final fun getRegion (Lcom/pandulapeter/kubriko/sprites/SpriteResource;)Lcom/pandulapeter/kubriko/sprites/SpriteRegion;
+	public final fun getRegion (Lorg/jetbrains/compose/resources/DrawableResource;)Lcom/pandulapeter/kubriko/sprites/SpriteRegion;
+	public final fun getResources ()Ljava/util/List;
+	public final fun isLoaded ()Z
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteAtlas$Companion {
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteLookExtensionsKt {
+	public static final fun setRegion (Lcom/pandulapeter/kubriko/actor/looks/SpriteLook;Lcom/pandulapeter/kubriko/sprites/SpriteRegion;)V
+}
+
+public abstract class com/pandulapeter/kubriko/sprites/SpriteManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sprites/SpriteManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun get (Lcom/pandulapeter/kubriko/sprites/SpriteResource;)Landroidx/compose/ui/graphics/ImageBitmap;
+	public abstract fun get (Lorg/jetbrains/compose/resources/DrawableResource;)Landroidx/compose/ui/graphics/ImageBitmap;
+	public abstract fun getLoadingProgress (Ljava/util/Collection;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getMipChain (Lcom/pandulapeter/kubriko/sprites/SpriteRegion;)Lcom/pandulapeter/kubriko/sprites/TextureMipChain;
+	public abstract fun getMipChain (Lcom/pandulapeter/kubriko/sprites/SpriteResource;)Lcom/pandulapeter/kubriko/sprites/TextureMipChain;
+	public abstract fun getMipChain (Lorg/jetbrains/compose/resources/DrawableResource;)Lcom/pandulapeter/kubriko/sprites/TextureMipChain;
+	public abstract fun getRegion (Lcom/pandulapeter/kubriko/sprites/SpriteResource;)Lcom/pandulapeter/kubriko/sprites/SpriteRegion;
+	public abstract fun getRegion (Lorg/jetbrains/compose/resources/DrawableResource;)Lcom/pandulapeter/kubriko/sprites/SpriteRegion;
+	public abstract fun getSpriteLoadingProgress (Ljava/util/Collection;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun loadAtlas (Ljava/util/Collection;II)Lcom/pandulapeter/kubriko/sprites/SpriteAtlas;
+	public static synthetic fun loadAtlas$default (Lcom/pandulapeter/kubriko/sprites/SpriteManager;Ljava/util/Collection;IIILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteAtlas;
+	public abstract fun loadSpriteAtlas (Ljava/util/Collection;II)Lcom/pandulapeter/kubriko/sprites/SpriteAtlas;
+	public static synthetic fun loadSpriteAtlas$default (Lcom/pandulapeter/kubriko/sprites/SpriteManager;Ljava/util/Collection;IIILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteAtlas;
+	public abstract fun preload (Ljava/util/Collection;)V
+	public abstract fun preload ([Lorg/jetbrains/compose/resources/DrawableResource;)V
+	public abstract fun preloadSprites (Ljava/util/Collection;)V
+	public abstract fun preloadSprites ([Lcom/pandulapeter/kubriko/sprites/SpriteResource;)V
+	public abstract fun unload (Lcom/pandulapeter/kubriko/sprites/SpriteResource;)V
+	public abstract fun unload (Lorg/jetbrains/compose/resources/DrawableResource;)V
+	public abstract fun unloadAtlas (Lcom/pandulapeter/kubriko/sprites/SpriteAtlas;)V
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteManager$Companion {
+	public final fun newInstance (Lkotlin/jvm/functions/Function2;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/sprites/SpriteManager;
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/sprites/SpriteManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/sprites/SpriteManager$Companion;Lkotlin/jvm/functions/Function2;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/sprites/SpriteManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteManager;
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteRegion {
+	public static final field $stable I
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOffset-nOcc-ac ()J
+	public final fun getPage ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getSize-YbymL2g ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteResource {
+	public static final field $stable I
+	public fun <init> (Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;)V
+	public synthetic fun <init> (Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lorg/jetbrains/compose/resources/DrawableResource;
+	public final fun component2 ()Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public final fun copy (Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;)Lcom/pandulapeter/kubriko/sprites/SpriteResource;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/sprites/SpriteResource;Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteResource;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDrawableResource ()Lorg/jetbrains/compose/resources/DrawableResource;
+	public final fun getRotation ()Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/sprites/SpriteResource$Rotation : java/lang/Enum {
+	public static final field DEGREES_180 Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public static final field DEGREES_270 Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public static final field DEGREES_90 Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public static final field NONE Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+	public static fun values ()[Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;
+}
+
+public final class com/pandulapeter/kubriko/sprites/TextureMipChain {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sprites/TextureMipChain$Companion;
+	public static final field DEFAULT_LEVEL_COUNT I
+	public fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;I)V
+	public synthetic fun <init> (Landroidx/compose/ui/graphics/ImageBitmap;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun forScale (F)Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getBase ()Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun getLevelCount ()I
+	public final fun getMeanArgb ()I
+	public final fun level (I)Landroidx/compose/ui/graphics/ImageBitmap;
+	public final fun levelIndexForScale (F)I
+}
+
+public final class com/pandulapeter/kubriko/sprites/TextureMipChain$Companion {
+}
+
+public final class com/pandulapeter/kubriko/sprites/TextureMipChainCache {
+	public static final field $stable I
+	public fun <init> (I)V
+	public synthetic fun <init> (IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clear ()V
+	public final fun get (Ljava/lang/Object;Landroidx/compose/ui/graphics/ImageBitmap;)Lcom/pandulapeter/kubriko/sprites/TextureMipChain;
+	public final fun remove (Ljava/lang/Object;)V
+}
+
+public final class com/pandulapeter/kubriko/sprites/helpers/DrawableResourceExtensionsKt {
+	public static final fun toSpriteResource (Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;)Lcom/pandulapeter/kubriko/sprites/SpriteResource;
+	public static synthetic fun toSpriteResource$default (Lorg/jetbrains/compose/resources/DrawableResource;Lcom/pandulapeter/kubriko/sprites/SpriteResource$Rotation;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/sprites/SpriteResource;
+}
+

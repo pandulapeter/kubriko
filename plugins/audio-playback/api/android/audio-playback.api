@@ -1,0 +1,42 @@
+public abstract class com/pandulapeter/kubriko/audioPlayback/MusicManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/audioPlayback/MusicManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getLoadingProgress (Ljava/lang/String;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getLoadingProgress (Ljava/util/Collection;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun getVolume (Ljava/lang/String;)Lkotlin/Pair;
+	public abstract fun isPlaying (Ljava/lang/String;)Z
+	public abstract fun pause (Ljava/lang/String;)V
+	public abstract fun play (Ljava/lang/String;ZZ)V
+	public static synthetic fun play$default (Lcom/pandulapeter/kubriko/audioPlayback/MusicManager;Ljava/lang/String;ZZILjava/lang/Object;)V
+	public abstract fun preload (Ljava/util/Collection;)V
+	public abstract fun preload ([Ljava/lang/String;)V
+	public abstract fun setDefaultVolume (FF)V
+	public abstract fun setVolume (Ljava/lang/String;FF)V
+	public abstract fun stop (Ljava/lang/String;)V
+	public abstract fun unload (Ljava/lang/String;)V
+	public abstract fun unloadAll ()V
+}
+
+public final class com/pandulapeter/kubriko/audioPlayback/MusicManager$Companion {
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/audioPlayback/MusicManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/audioPlayback/MusicManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/audioPlayback/MusicManager;
+}
+
+public abstract class com/pandulapeter/kubriko/audioPlayback/SoundManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/audioPlayback/SoundManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getLoadingProgress (Ljava/util/Collection;)Lkotlinx/coroutines/flow/Flow;
+	public final fun play (Ljava/lang/String;)V
+	public abstract fun play (Ljava/lang/String;F)V
+	public abstract fun preload (Ljava/util/Collection;)V
+	public abstract fun preload ([Ljava/lang/String;)V
+	public abstract fun unload (Ljava/lang/String;)V
+}
+
+public final class com/pandulapeter/kubriko/audioPlayback/SoundManager$Companion {
+	public final fun newInstance (IZLjava/lang/String;)Lcom/pandulapeter/kubriko/audioPlayback/SoundManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/audioPlayback/SoundManager$Companion;IZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/audioPlayback/SoundManager;
+}
+

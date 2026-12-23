@@ -1,0 +1,92 @@
+public final class com/pandulapeter/kubriko/pointerInput/PointerButton {
+	public static final field Companion Lcom/pandulapeter/kubriko/pointerInput/PointerButton$Companion;
+	public static final synthetic fun box-impl (I)Lcom/pandulapeter/kubriko/pointerInput/PointerButton;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/pandulapeter/kubriko/pointerInput/PointerButton$Companion {
+	public final fun getBack-Mn0qfnk ()I
+	public final fun getForward-Mn0qfnk ()I
+	public final fun getPrimary-Mn0qfnk ()I
+	public final fun getSecondary-Mn0qfnk ()I
+	public final fun getTertiary-Mn0qfnk ()I
+}
+
+public final class com/pandulapeter/kubriko/pointerInput/PointerButtonSet {
+	public static final field Companion Lcom/pandulapeter/kubriko/pointerInput/PointerButtonSet$Companion;
+	public static final synthetic fun box-impl (I)Lcom/pandulapeter/kubriko/pointerInput/PointerButtonSet;
+	public static final fun contains-UJm5OsM (II)Z
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (ILjava/lang/Object;)Z
+	public static final fun equals-impl0 (II)Z
+	public fun hashCode ()I
+	public static fun hashCode-impl (I)I
+	public static final fun isEmpty-impl (I)Z
+	public static final fun isOnly-UJm5OsM (II)Z
+	public static final fun minus-VieUnmA (II)I
+	public static final fun plus-VieUnmA (II)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (I)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()I
+}
+
+public final class com/pandulapeter/kubriko/pointerInput/PointerButtonSet$Companion {
+	public final fun getEmpty-rvzYWZs ()I
+	public final fun of-VieUnmA (I)I
+}
+
+public abstract interface class com/pandulapeter/kubriko/pointerInput/PointerInputAware : com/pandulapeter/kubriko/actor/Actor {
+	public fun handleActivePointers (Lkotlinx/collections/immutable/PersistentMap;)V
+	public fun onPointerDrag-k-4lQ0M (J)V
+	public fun onPointerEnteringTheViewport ()V
+	public fun onPointerLeavingTheViewport ()V
+	public fun onPointerOffsetChanged-Sc33QpU (Landroidx/compose/ui/input/pointer/PointerId;J)V
+	public fun onPointerPressed-hBXxXQE (JJII)V
+	public fun onPointerPressed-xGFQYZ0 (JJ)V
+	public fun onPointerReleased-hBXxXQE (JJII)V
+	public fun onPointerReleased-xGFQYZ0 (JJ)V
+	public fun onPointerZoom-3MmeM6k (JF)V
+}
+
+public final class com/pandulapeter/kubriko/pointerInput/PointerInputAware$DefaultImpls {
+	public static fun handleActivePointers (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;Lkotlinx/collections/immutable/PersistentMap;)V
+	public static fun onAdded (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onPointerDrag-k-4lQ0M (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;J)V
+	public static fun onPointerEnteringTheViewport (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;)V
+	public static fun onPointerLeavingTheViewport (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;)V
+	public static fun onPointerOffsetChanged-Sc33QpU (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;Landroidx/compose/ui/input/pointer/PointerId;J)V
+	public static fun onPointerPressed-hBXxXQE (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;JJII)V
+	public static fun onPointerPressed-xGFQYZ0 (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;JJ)V
+	public static fun onPointerReleased-hBXxXQE (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;JJII)V
+	public static fun onPointerReleased-xGFQYZ0 (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;JJ)V
+	public static fun onPointerZoom-3MmeM6k (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;JF)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/pointerInput/PointerInputAware;)V
+}
+
+public abstract class com/pandulapeter/kubriko/pointerInput/PointerInputManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/pointerInput/PointerInputManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getHoveringPointerPosition ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getPressedButtons-F3ICUps (J)I
+	public abstract fun getPressedPointerPositions ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun movePointer-xGFQYZ0 (JJ)V
+	public abstract fun pressPointer-l6tz1FQ (JJI)V
+	public final fun pressPointer-xGFQYZ0 (JJ)V
+	public abstract fun releasePointer-0FcD4WY (J)V
+	public abstract fun releasePointer-nsCh924 (JI)V
+	public abstract fun tryToMoveHoveringPointer-k-4lQ0M (J)Z
+}
+
+public final class com/pandulapeter/kubriko/pointerInput/PointerInputManager$Companion {
+	public final fun newInstance (ZZLjava/lang/String;)Lcom/pandulapeter/kubriko/pointerInput/PointerInputManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/pointerInput/PointerInputManager$Companion;ZZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/pointerInput/PointerInputManager;
+}
+

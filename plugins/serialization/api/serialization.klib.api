@@ -1,0 +1,164 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:serialization>
+abstract interface <#A: com.pandulapeter.kubriko.serialization/Serializable<#A>> com.pandulapeter.kubriko.serialization/Serializable : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.serialization/Serializable|null[0]
+    abstract fun save(): com.pandulapeter.kubriko.serialization/Serializable.State<#A> // com.pandulapeter.kubriko.serialization/Serializable.save|save(){}[0]
+
+    abstract interface <#A1: com.pandulapeter.kubriko.serialization/Serializable<#A1>> State { // com.pandulapeter.kubriko.serialization/Serializable.State|null[0]
+        abstract fun restore(): #A1 // com.pandulapeter.kubriko.serialization/Serializable.State.restore|restore(){}[0]
+        abstract fun serialize(): kotlin/String // com.pandulapeter.kubriko.serialization/Serializable.State.serialize|serialize(){}[0]
+    }
+}
+
+open class <#A: com.pandulapeter.kubriko.serialization/Serializable<#A>> com.pandulapeter.kubriko.serialization/SerializableMetadata { // com.pandulapeter.kubriko.serialization/SerializableMetadata|null[0]
+    constructor <init>(kotlin/String, kotlin/Function1<kotlin/String, com.pandulapeter.kubriko.serialization/Serializable.State<#A>>, kotlin.reflect/KClass<#A>) // com.pandulapeter.kubriko.serialization/SerializableMetadata.<init>|<init>(kotlin.String;kotlin.Function1<kotlin.String,com.pandulapeter.kubriko.serialization.Serializable.State<1:0>>;kotlin.reflect.KClass<1:0>){}[0]
+
+    final val deserializeState // com.pandulapeter.kubriko.serialization/SerializableMetadata.deserializeState|{}deserializeState[0]
+        final fun <get-deserializeState>(): kotlin/Function1<kotlin/String, com.pandulapeter.kubriko.serialization/Serializable.State<#A>> // com.pandulapeter.kubriko.serialization/SerializableMetadata.deserializeState.<get-deserializeState>|<get-deserializeState>(){}[0]
+    final val type // com.pandulapeter.kubriko.serialization/SerializableMetadata.type|{}type[0]
+        final fun <get-type>(): kotlin.reflect/KClass<#A> // com.pandulapeter.kubriko.serialization/SerializableMetadata.type.<get-type>|<get-type>(){}[0]
+    final val typeId // com.pandulapeter.kubriko.serialization/SerializableMetadata.typeId|{}typeId[0]
+        final fun <get-typeId>(): kotlin/String // com.pandulapeter.kubriko.serialization/SerializableMetadata.typeId.<get-typeId>|<get-typeId>(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.serialization/SerializableMetadata.Companion|null[0]
+        final fun newSerializationManagerInstance(kotlin/Array<out com.pandulapeter.kubriko.serialization/SerializableMetadata<*>>..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.serialization/SerializationManager<com.pandulapeter.kubriko.serialization/SerializableMetadata<*>, com.pandulapeter.kubriko.serialization/Serializable<*>> // com.pandulapeter.kubriko.serialization/SerializableMetadata.Companion.newSerializationManagerInstance|newSerializationManagerInstance(kotlin.Array<out|com.pandulapeter.kubriko.serialization.SerializableMetadata<*>>...;kotlin.Boolean;kotlin.String?){}[0]
+        final inline fun <#A2: reified com.pandulapeter.kubriko.serialization/Serializable<#A2>> invoke(kotlin/String, noinline kotlin/Function1<kotlin/String, com.pandulapeter.kubriko.serialization/Serializable.State<#A2>>): com.pandulapeter.kubriko.serialization/SerializableMetadata<#A2> // com.pandulapeter.kubriko.serialization/SerializableMetadata.Companion.invoke|invoke(kotlin.String;kotlin.Function1<kotlin.String,com.pandulapeter.kubriko.serialization.Serializable.State<0:0>>){0§<com.pandulapeter.kubriko.serialization.Serializable<0:0>>}[0]
+    }
+}
+
+sealed class <#A: com.pandulapeter.kubriko.serialization/SerializableMetadata<out #B>, #B: out com.pandulapeter.kubriko.serialization/Serializable<out #B>> com.pandulapeter.kubriko.serialization/SerializationManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.serialization/SerializationManager|null[0]
+    abstract val registeredTypeIds // com.pandulapeter.kubriko.serialization/SerializationManager.registeredTypeIds|{}registeredTypeIds[0]
+        abstract fun <get-registeredTypeIds>(): kotlinx.collections.immutable/ImmutableSet<kotlin/String> // com.pandulapeter.kubriko.serialization/SerializationManager.registeredTypeIds.<get-registeredTypeIds>|<get-registeredTypeIds>(){}[0]
+
+    abstract fun deserializeActors(kotlin/String): kotlin.collections/List<#B> // com.pandulapeter.kubriko.serialization/SerializationManager.deserializeActors|deserializeActors(kotlin.String){}[0]
+    abstract fun getMetadata(kotlin/String): #A? // com.pandulapeter.kubriko.serialization/SerializationManager.getMetadata|getMetadata(kotlin.String){}[0]
+    abstract fun getTypeId(kotlin.reflect/KClass<out #B>): kotlin/String? // com.pandulapeter.kubriko.serialization/SerializationManager.getTypeId|getTypeId(kotlin.reflect.KClass<out|1:1>){}[0]
+    abstract fun serializeActors(kotlin.collections/List<#B>): kotlin/String // com.pandulapeter.kubriko.serialization/SerializationManager.serializeActors|serializeActors(kotlin.collections.List<1:1>){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.serialization/SerializationManager.Companion|null[0]
+        final fun <#A2: com.pandulapeter.kubriko.serialization/SerializableMetadata<out #B2>, #B2: com.pandulapeter.kubriko.serialization/Serializable<out #B2>> newInstance(kotlin/Array<out #A2>..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.serialization/SerializationManager<#A2, #B2> // com.pandulapeter.kubriko.serialization/SerializationManager.Companion.newInstance|newInstance(kotlin.Array<out|0:0>...;kotlin.Boolean;kotlin.String?){0§<com.pandulapeter.kubriko.serialization.SerializableMetadata<out|0:1>>;1§<com.pandulapeter.kubriko.serialization.Serializable<out|0:1>>}[0]
+    }
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/AngleDegrees> { // com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/AngleDegrees // com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/AngleDegrees) // com.pandulapeter.kubriko.serialization.typeSerializers/AngleDegreesSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.AngleDegrees){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/AngleRadians> { // com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.serialization.typeSerializers/AngleRadiansSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.actor.body/BoxBody> { // com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.actor.body/BoxBody // com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.actor.body/BoxBody) // com.pandulapeter.kubriko.serialization.typeSerializers/BoxBodySerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.actor.body.BoxBody){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer : kotlinx.serialization/KSerializer<androidx.compose.ui.graphics/Color> { // com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): androidx.compose.ui.graphics/Color // com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, androidx.compose.ui.graphics/Color) // com.pandulapeter.kubriko.serialization.typeSerializers/ColorSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;androidx.compose.ui.graphics.Color){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer : kotlinx.serialization/KSerializer<androidx.compose.ui.geometry/Offset> { // com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): androidx.compose.ui.geometry/Offset // com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, androidx.compose.ui.geometry/Offset) // com.pandulapeter.kubriko.serialization.typeSerializers/OffsetSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;androidx.compose.ui.geometry.Offset){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.actor.body/PointBody> { // com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.actor.body/PointBody // com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.actor.body/PointBody) // com.pandulapeter.kubriko.serialization.typeSerializers/PointBodySerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.actor.body.PointBody){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/Scale> { // com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/Scale // com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/Scale) // com.pandulapeter.kubriko.serialization.typeSerializers/ScaleSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.Scale){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/SceneOffset> { // com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.serialization.typeSerializers/SceneOffsetSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/SceneSize> { // com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/SceneSize) // com.pandulapeter.kubriko.serialization.typeSerializers/SceneSizeSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.SceneSize){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer : kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.types/SceneUnit> { // com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.serialization.typeSerializers/SceneUnitSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+}
+
+final object com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer : kotlinx.serialization/KSerializer<androidx.compose.ui.geometry/Size> { // com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer|null[0]
+    final val descriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): androidx.compose.ui.geometry/Size // com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, androidx.compose.ui.geometry/Size) // com.pandulapeter.kubriko.serialization.typeSerializers/SizeSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;androidx.compose.ui.geometry.Size){}[0]
+}
+
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop[0]
+final val com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop|#static{}com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop[0]
+final val com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManager$stableprop // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManager$stableprop|#static{}com_pandulapeter_kubriko_serialization_SerializationManager$stableprop[0]
+final val com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop|#static{}com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop[0]
+
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_AngleDegreesSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_AngleRadiansSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_BoxBodySerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_ColorSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_OffsetSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_PointBodySerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_ScaleSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_SceneOffsetSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_SceneSizeSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_SceneUnitSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization.typeSerializers/com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop_getter|com_pandulapeter_kubriko_serialization_typeSerializers_SizeSerializer$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop_getter|com_pandulapeter_kubriko_serialization_SerializableMetadata$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManager$stableprop_getter|com_pandulapeter_kubriko_serialization_SerializationManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.serialization/com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop_getter|com_pandulapeter_kubriko_serialization_SerializationManagerImpl_ActorStateWrapper_$serializer$stableprop_getter(){}[0]

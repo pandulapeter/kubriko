@@ -1,0 +1,494 @@
+public final class com/pandulapeter/kubriko/creatorSession/CreatorSessionLauncherKt {
+	public static final fun main ([Ljava/lang/String;)V
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/ImageRegion {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion$Companion;
+	public fun <init> (FFFF)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()F
+	public final fun copy (FFFF)Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;FFFFILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/ImageRegion$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/ImageRegion$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/KeyHold {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold$Companion;
+	public fun <init> (Ljava/util/List;J)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()J
+	public final fun copy (Ljava/util/List;J)Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold;Ljava/util/List;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationInMilliseconds ()J
+	public final fun getKeys ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/KeyHold$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/KeyHold;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/KeyHold$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$Companion;
+	public abstract fun getId ()I
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn$Companion;
+	public fun <init> (IJ)V
+	public final fun component1 ()I
+	public final fun component2 ()J
+	public final fun copy (IJ)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn;IJILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getTimeoutInMilliseconds ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$AwaitActorsDrawn$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$BringToFront$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors$Companion;
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors;IILjava/util/List;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActorTypes ()Ljava/util/List;
+	public fun getId ()I
+	public final fun getMaximumWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureActors$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen$Companion;
+	public fun <init> (II)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun copy (II)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen;IIILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getMaximumWidth ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$CaptureScreen$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps$Companion;
+	public fun <init> (ILjava/util/List;Ljava/lang/Integer;)V
+	public synthetic fun <init> (ILjava/util/List;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun copy (ILjava/util/List;Ljava/lang/Integer;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps;ILjava/util/List;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getId ()I
+	public final fun getScreenshotWidth ()Ljava/lang/Integer;
+	public final fun getSteps ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeySteps$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys : com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys$Companion;
+	public fun <init> (ILjava/util/List;J)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()J
+	public final fun copy (ILjava/util/List;J)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys;ILjava/util/List;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDurationInMilliseconds ()J
+	public fun getId ()I
+	public final fun getKeys ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionCommand$PressKeys$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Companion;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured$Companion;
+	public fun <init> (ILjava/lang/String;Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;
+	public final fun copy (ILjava/lang/String;Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured;ILjava/lang/String;Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()I
+	public final fun getPng ()Ljava/lang/String;
+	public final fun getRegion ()Lcom/pandulapeter/kubriko/creatorSession/protocol/ImageRegion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$ActorsCaptured$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone$Companion;
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone;IILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandDone$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed$Companion;
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed;ILjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()I
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$CommandFailed$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure;Ljava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Failure$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello$Companion;
+	public fun <init> (ILcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;)V
+	public final fun component1 ()I
+	public final fun component2 ()Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+	public final fun copy (ILcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello;ILcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMode ()Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+	public final fun getProtocolVersion ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Hello$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetails ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getImportance ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getTimestamp ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Log$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot : com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot$Companion;
+	public fun <init> (ILjava/lang/String;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (ILjava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot;ILjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()I
+	public final fun getPng ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMessage$Screenshot$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMode : java/lang/Enum {
+	public static final field Companion Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode$Companion;
+	public static final field EDIT Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+	public static final field PLAY Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+	public static fun values ()[Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMode;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionMode$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/pandulapeter/kubriko/creatorSession/protocol/SessionProtocol {
+	public static final field INSTANCE Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionProtocol;
+	public static final field PORT_PROPERTY Ljava/lang/String;
+	public static final field VERSION I
+	public final fun decode (Ljava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage;
+	public final fun decodeCommand (Ljava/lang/String;)Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand;
+	public final fun encode (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionMessage;)Ljava/lang/String;
+	public final fun encodeCommand (Lcom/pandulapeter/kubriko/creatorSession/protocol/SessionCommand;)Ljava/lang/String;
+}
+

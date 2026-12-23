@@ -1,0 +1,33 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.tools:scene-editor-api>
+open annotation class com.pandulapeter.kubriko.sceneEditor/Exposed : kotlin/Annotation { // com.pandulapeter.kubriko.sceneEditor/Exposed|null[0]
+    constructor <init>(kotlin/String) // com.pandulapeter.kubriko.sceneEditor/Exposed.<init>|<init>(kotlin.String){}[0]
+
+    final val name // com.pandulapeter.kubriko.sceneEditor/Exposed.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.pandulapeter.kubriko.sceneEditor/Exposed.name.<get-name>|<get-name>(){}[0]
+}
+
+abstract interface <#A: com.pandulapeter.kubriko.sceneEditor/Editable<#A>> com.pandulapeter.kubriko.sceneEditor/Editable : com.pandulapeter.kubriko.actor.traits/Positionable, com.pandulapeter.kubriko.serialization/Serializable<#A> // com.pandulapeter.kubriko.sceneEditor/Editable|null[0]
+
+final class <#A: com.pandulapeter.kubriko.sceneEditor/Editable<#A>> com.pandulapeter.kubriko.sceneEditor/EditableMetadata : com.pandulapeter.kubriko.serialization/SerializableMetadata<#A> { // com.pandulapeter.kubriko.sceneEditor/EditableMetadata|null[0]
+    constructor <init>(kotlin/String, kotlin/Function1<kotlin/String, com.pandulapeter.kubriko.serialization/Serializable.State<#A>>, kotlin/Function1<com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.serialization/Serializable.State<#A>>, kotlin.reflect/KClass<#A>) // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.<init>|<init>(kotlin.String;kotlin.Function1<kotlin.String,com.pandulapeter.kubriko.serialization.Serializable.State<1:0>>;kotlin.Function1<com.pandulapeter.kubriko.types.SceneOffset,com.pandulapeter.kubriko.serialization.Serializable.State<1:0>>;kotlin.reflect.KClass<1:0>){}[0]
+
+    final val instantiate // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.instantiate|{}instantiate[0]
+        final fun <get-instantiate>(): kotlin/Function1<com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.serialization/Serializable.State<#A>> // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.instantiate.<get-instantiate>|<get-instantiate>(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.Companion|null[0]
+        final fun newSerializationManagerInstance(kotlin/Array<out com.pandulapeter.kubriko.sceneEditor/EditableMetadata<*>>..., kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.serialization/SerializationManager<com.pandulapeter.kubriko.sceneEditor/EditableMetadata<*>, com.pandulapeter.kubriko.sceneEditor/Editable<*>> // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.Companion.newSerializationManagerInstance|newSerializationManagerInstance(kotlin.Array<out|com.pandulapeter.kubriko.sceneEditor.EditableMetadata<*>>...;kotlin.Boolean;kotlin.String?){}[0]
+        final inline fun <#A2: reified com.pandulapeter.kubriko.sceneEditor/Editable<#A2>, #B2: reified com.pandulapeter.kubriko.serialization/Serializable.State<#A2>> create(kotlin/String, kotlinx.serialization.json/Json = ..., noinline kotlin/Function1<com.pandulapeter.kubriko.types/SceneOffset, #B2>): com.pandulapeter.kubriko.sceneEditor/EditableMetadata<#A2> // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.Companion.create|create(kotlin.String;kotlinx.serialization.json.Json;kotlin.Function1<com.pandulapeter.kubriko.types.SceneOffset,0:1>){0§<com.pandulapeter.kubriko.sceneEditor.Editable<0:0>>;1§<com.pandulapeter.kubriko.serialization.Serializable.State<0:0>>}[0]
+        final inline fun <#A2: reified com.pandulapeter.kubriko.sceneEditor/Editable<#A2>> invoke(kotlin/String, noinline kotlin/Function1<kotlin/String, com.pandulapeter.kubriko.serialization/Serializable.State<#A2>>, noinline kotlin/Function1<com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.serialization/Serializable.State<#A2>>): com.pandulapeter.kubriko.sceneEditor/EditableMetadata<#A2> // com.pandulapeter.kubriko.sceneEditor/EditableMetadata.Companion.invoke|invoke(kotlin.String;kotlin.Function1<kotlin.String,com.pandulapeter.kubriko.serialization.Serializable.State<0:0>>;kotlin.Function1<com.pandulapeter.kubriko.types.SceneOffset,com.pandulapeter.kubriko.serialization.Serializable.State<0:0>>){0§<com.pandulapeter.kubriko.sceneEditor.Editable<0:0>>}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.sceneEditor/com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop // com.pandulapeter.kubriko.sceneEditor/com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop|#static{}com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop[0]
+
+final fun com.pandulapeter.kubriko.sceneEditor/com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.sceneEditor/com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop_getter|com_pandulapeter_kubriko_sceneEditor_EditableMetadata$stableprop_getter(){}[0]

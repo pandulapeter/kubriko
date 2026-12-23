@@ -1,0 +1,24 @@
+public abstract interface class com/pandulapeter/kubriko/sceneEditor/Editable : com/pandulapeter/kubriko/actor/traits/Positionable, com/pandulapeter/kubriko/serialization/Serializable {
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/Editable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/sceneEditor/Editable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/sceneEditor/Editable;)V
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/EditableMetadata : com/pandulapeter/kubriko/serialization/SerializableMetadata {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion;
+	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/reflect/KClass;)V
+	public final fun getInstantiate ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion {
+	public final fun newSerializationManagerInstance ([Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+	public static synthetic fun newSerializationManagerInstance$default (Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata$Companion;[Lcom/pandulapeter/kubriko/sceneEditor/EditableMetadata;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+}
+
+public abstract interface annotation class com/pandulapeter/kubriko/sceneEditor/Exposed : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+

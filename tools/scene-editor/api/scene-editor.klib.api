@@ -1,0 +1,22 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.tools:scene-editor>
+final const val com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE // com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE|{}IS_SCENE_EDITOR_AVAILABLE[0]
+    final fun <get-IS_SCENE_EDITOR_AVAILABLE>(): kotlin/Boolean // com.pandulapeter.kubriko.sceneEditor/IS_SCENE_EDITOR_AVAILABLE.<get-IS_SCENE_EDITOR_AVAILABLE>|<get-IS_SCENE_EDITOR_AVAILABLE>(){}[0]
+
+final val kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_array$stableprop // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_array$stableprop|#static{}kubriko_tools_scene_editor_generated_resources_Res_array$stableprop[0]
+final val kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop|#static{}kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop[0]
+final val kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_font$stableprop // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_font$stableprop|#static{}kubriko_tools_scene_editor_generated_resources_Res_font$stableprop[0]
+final val kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop|#static{}kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop[0]
+final val kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_string$stableprop // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_string$stableprop|#static{}kubriko_tools_scene_editor_generated_resources_Res_string$stableprop[0]
+
+final fun kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_array$stableprop_getter(): kotlin/Int // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_array$stableprop_getter|kubriko_tools_scene_editor_generated_resources_Res_array$stableprop_getter(){}[0]
+final fun kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop_getter(): kotlin/Int // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop_getter|kubriko_tools_scene_editor_generated_resources_Res_drawable$stableprop_getter(){}[0]
+final fun kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_font$stableprop_getter(): kotlin/Int // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_font$stableprop_getter|kubriko_tools_scene_editor_generated_resources_Res_font$stableprop_getter(){}[0]
+final fun kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop_getter(): kotlin/Int // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop_getter|kubriko_tools_scene_editor_generated_resources_Res_plurals$stableprop_getter(){}[0]
+final fun kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_string$stableprop_getter(): kotlin/Int // kubriko.tools.scene_editor.generated.resources/kubriko_tools_scene_editor_generated_resources_Res_string$stableprop_getter|kubriko_tools_scene_editor_generated_resources_Res_string$stableprop_getter(){}[0]

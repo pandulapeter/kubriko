@@ -1,0 +1,230 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:collision>
+abstract interface com.pandulapeter.kubriko.collision/Collidable : com.pandulapeter.kubriko.actor.traits/Positionable { // com.pandulapeter.kubriko.collision/Collidable|null[0]
+    abstract val collisionMask // com.pandulapeter.kubriko.collision/Collidable.collisionMask|{}collisionMask[0]
+        abstract fun <get-collisionMask>(): com.pandulapeter.kubriko.collision.mask/CollisionMask // com.pandulapeter.kubriko.collision/Collidable.collisionMask.<get-collisionMask>|<get-collisionMask>(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.collision/CollisionDetector : com.pandulapeter.kubriko.collision/Collidable { // com.pandulapeter.kubriko.collision/CollisionDetector|null[0]
+    abstract val collidableTypes // com.pandulapeter.kubriko.collision/CollisionDetector.collidableTypes|{}collidableTypes[0]
+        abstract fun <get-collidableTypes>(): kotlin.collections/List<kotlin.reflect/KClass<out com.pandulapeter.kubriko.collision/Collidable>> // com.pandulapeter.kubriko.collision/CollisionDetector.collidableTypes.<get-collidableTypes>|<get-collidableTypes>(){}[0]
+
+    abstract fun onCollisionDetected(kotlin.collections/List<com.pandulapeter.kubriko.collision/Collidable>) // com.pandulapeter.kubriko.collision/CollisionDetector.onCollisionDetected|onCollisionDetected(kotlin.collections.List<com.pandulapeter.kubriko.collision.Collidable>){}[0]
+}
+
+sealed interface com.pandulapeter.kubriko.collision.mask/CollisionMask { // com.pandulapeter.kubriko.collision.mask/CollisionMask|null[0]
+    abstract val axisAlignedBoundingBox // com.pandulapeter.kubriko.collision.mask/CollisionMask.axisAlignedBoundingBox|{}axisAlignedBoundingBox[0]
+        abstract fun <get-axisAlignedBoundingBox>(): com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox // com.pandulapeter.kubriko.collision.mask/CollisionMask.axisAlignedBoundingBox.<get-axisAlignedBoundingBox>|<get-axisAlignedBoundingBox>(){}[0]
+
+    abstract var position // com.pandulapeter.kubriko.collision.mask/CollisionMask.position|{}position[0]
+        abstract fun <get-position>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.mask/CollisionMask.position.<get-position>|<get-position>(){}[0]
+        abstract fun <set-position>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.collision.mask/CollisionMask.position.<set-position>|<set-position>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    abstract fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.collision.mask/CollisionMask.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+}
+
+sealed interface com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask : com.pandulapeter.kubriko.collision.mask/CollisionMask { // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask|null[0]
+    abstract val shapeRevision // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask.shapeRevision|{}shapeRevision[0]
+        abstract fun <get-shapeRevision>(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask.shapeRevision.<get-shapeRevision>|<get-shapeRevision>(){}[0]
+    abstract val size // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask.size|{}size[0]
+        abstract fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask.size.<get-size>|<get-size>(){}[0]
+
+    abstract fun isSceneOffsetInside(com.pandulapeter.kubriko.types/SceneOffset): kotlin/Boolean // com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask.isSceneOffsetInside|isSceneOffsetInside(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision.implementation/RotationMatrix { // com.pandulapeter.kubriko.collision.implementation/RotationMatrix|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.<init>|<init>(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneOffset = ...) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final var row1 // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row1|{}row1[0]
+        final fun <get-row1>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row1.<get-row1>|<get-row1>(){}[0]
+        final fun <set-row1>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row1.<set-row1>|<set-row1>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final var row2 // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row2|{}row2[0]
+        final fun <get-row2>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row2.<get-row2>|<get-row2>(){}[0]
+        final fun <set-row2>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.row2.<set-row2>|<set-row2>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    final fun component1(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.component1|component1(){}[0]
+    final fun component2(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.component2|component2(){}[0]
+    final fun copy(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneOffset = ...): com.pandulapeter.kubriko.collision.implementation/RotationMatrix // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.copy|copy(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.hashCode|hashCode(){}[0]
+    final fun set(com.pandulapeter.kubriko.collision.implementation/RotationMatrix) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.set|set(com.pandulapeter.kubriko.collision.implementation.RotationMatrix){}[0]
+    final fun set(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.set|set(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final fun times(com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.times|times(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.toString|toString(){}[0]
+    final fun transpose(): com.pandulapeter.kubriko.collision.implementation/RotationMatrix // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.transpose|transpose(){}[0]
+    final fun transposeInto(com.pandulapeter.kubriko.collision.implementation/RotationMatrix) // com.pandulapeter.kubriko.collision.implementation/RotationMatrix.transposeInto|transposeInto(com.pandulapeter.kubriko.collision.implementation.RotationMatrix){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision.mask/BoxCollisionMask : com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask { // com.pandulapeter.kubriko.collision.mask/BoxCollisionMask|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneSize = ..., com.pandulapeter.kubriko.types/AngleRadians = ...) // com.pandulapeter.kubriko.collision.mask/BoxCollisionMask.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneSize;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+
+    final var size // com.pandulapeter.kubriko.collision.mask/BoxCollisionMask.size|{}size[0]
+        final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.collision.mask/BoxCollisionMask.size.<get-size>|<get-size>(){}[0]
+        final fun <set-size>(com.pandulapeter.kubriko.types/SceneSize) // com.pandulapeter.kubriko.collision.mask/BoxCollisionMask.size.<set-size>|<set-size>(com.pandulapeter.kubriko.types.SceneSize){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision.mask/CircleCollisionMask : com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask, com.pandulapeter.kubriko.collision.mask/PointCollisionMask { // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneUnit = ...) // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+
+    final val size // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.size|{}size[0]
+        final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.size.<get-size>|<get-size>(){}[0]
+
+    final var radius // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.radius|{}radius[0]
+        final fun <get-radius>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.radius.<get-radius>|<get-radius>(){}[0]
+        final fun <set-radius>(com.pandulapeter.kubriko.types/SceneUnit) // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.radius.<set-radius>|<set-radius>(com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final var shapeRevision // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.shapeRevision|{}shapeRevision[0]
+        final fun <get-shapeRevision>(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.shapeRevision.<get-shapeRevision>|<get-shapeRevision>(){}[0]
+
+    final fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+    final fun isSceneOffsetInside(com.pandulapeter.kubriko.types/SceneOffset): kotlin/Boolean // com.pandulapeter.kubriko.collision.mask/CircleCollisionMask.isSceneOffsetInside|isSceneOffsetInside(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask : com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask { // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask|null[0]
+    constructor <init>(com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/SceneSize = ..., com.pandulapeter.kubriko.types/AngleRadians = ...) // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.<init>|<init>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneSize;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+
+    final var size // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.size|{}size[0]
+        final fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.size.<get-size>|<get-size>(){}[0]
+        final fun <set-size>(com.pandulapeter.kubriko.types/SceneSize) // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.size.<set-size>|<set-size>(com.pandulapeter.kubriko.types.SceneSize){}[0]
+
+    final fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.Companion|null[0]
+        final const val VERTEX_COUNT // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.Companion.VERTEX_COUNT|{}VERTEX_COUNT[0]
+            final fun <get-VERTEX_COUNT>(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/EllipseCollisionMask.Companion.VERTEX_COUNT.<get-VERTEX_COUNT>|<get-VERTEX_COUNT>(){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.collision/CollisionResult { // com.pandulapeter.kubriko.collision/CollisionResult|null[0]
+    final var contact // com.pandulapeter.kubriko.collision/CollisionResult.contact|{}contact[0]
+        final fun <get-contact>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision/CollisionResult.contact.<get-contact>|<get-contact>(){}[0]
+    final var contactNormal // com.pandulapeter.kubriko.collision/CollisionResult.contactNormal|{}contactNormal[0]
+        final fun <get-contactNormal>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision/CollisionResult.contactNormal.<get-contactNormal>|<get-contactNormal>(){}[0]
+    final var penetration // com.pandulapeter.kubriko.collision/CollisionResult.penetration|{}penetration[0]
+        final fun <get-penetration>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.collision/CollisionResult.penetration.<get-penetration>|<get-penetration>(){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision/RaycastHit { // com.pandulapeter.kubriko.collision/RaycastHit|null[0]
+    final val distance // com.pandulapeter.kubriko.collision/RaycastHit.distance|{}distance[0]
+        final fun <get-distance>(): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.collision/RaycastHit.distance.<get-distance>|<get-distance>(){}[0]
+    final val mask // com.pandulapeter.kubriko.collision/RaycastHit.mask|{}mask[0]
+        final fun <get-mask>(): com.pandulapeter.kubriko.collision.mask/CollisionMask // com.pandulapeter.kubriko.collision/RaycastHit.mask.<get-mask>|<get-mask>(){}[0]
+    final val normal // com.pandulapeter.kubriko.collision/RaycastHit.normal|{}normal[0]
+        final fun <get-normal>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision/RaycastHit.normal.<get-normal>|<get-normal>(){}[0]
+    final val point // com.pandulapeter.kubriko.collision/RaycastHit.point|{}point[0]
+        final fun <get-point>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision/RaycastHit.point.<get-point>|<get-point>(){}[0]
+}
+
+final class com.pandulapeter.kubriko.collision/SpatialHashGrid { // com.pandulapeter.kubriko.collision/SpatialHashGrid|null[0]
+    constructor <init>() // com.pandulapeter.kubriko.collision/SpatialHashGrid.<init>|<init>(){}[0]
+
+    final val candidateIndices // com.pandulapeter.kubriko.collision/SpatialHashGrid.candidateIndices|{}candidateIndices[0]
+        final fun <get-candidateIndices>(): kotlin/IntArray // com.pandulapeter.kubriko.collision/SpatialHashGrid.candidateIndices.<get-candidateIndices>|<get-candidateIndices>(){}[0]
+    final val maskCount // com.pandulapeter.kubriko.collision/SpatialHashGrid.maskCount|{}maskCount[0]
+        final fun <get-maskCount>(): kotlin/Int // com.pandulapeter.kubriko.collision/SpatialHashGrid.maskCount.<get-maskCount>|<get-maskCount>(){}[0]
+
+    final fun add(com.pandulapeter.kubriko.collision.mask/CollisionMask): kotlin/Int // com.pandulapeter.kubriko.collision/SpatialHashGrid.add|add(com.pandulapeter.kubriko.collision.mask.CollisionMask){}[0]
+    final fun clear() // com.pandulapeter.kubriko.collision/SpatialHashGrid.clear|clear(){}[0]
+    final fun findCandidates(com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit, com.pandulapeter.kubriko.types/SceneUnit): kotlin/Int // com.pandulapeter.kubriko.collision/SpatialHashGrid.findCandidates|findCandidates(com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+    final fun maskAt(kotlin/Int): com.pandulapeter.kubriko.collision.mask/CollisionMask // com.pandulapeter.kubriko.collision/SpatialHashGrid.maskAt|maskAt(kotlin.Int){}[0]
+    final fun rebuild() // com.pandulapeter.kubriko.collision/SpatialHashGrid.rebuild|rebuild(){}[0]
+}
+
+open class com.pandulapeter.kubriko.collision.mask/PointCollisionMask : com.pandulapeter.kubriko.collision.mask/CollisionMask { // com.pandulapeter.kubriko.collision.mask/PointCollisionMask|null[0]
+    open val axisAlignedBoundingBox // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.axisAlignedBoundingBox|{}axisAlignedBoundingBox[0]
+        open fun <get-axisAlignedBoundingBox>(): com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.axisAlignedBoundingBox.<get-axisAlignedBoundingBox>|<get-axisAlignedBoundingBox>(){}[0]
+
+    final var isAxisAlignedBoundingBoxDirty // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.isAxisAlignedBoundingBoxDirty|{}isAxisAlignedBoundingBoxDirty[0]
+        final fun <get-isAxisAlignedBoundingBoxDirty>(): kotlin/Boolean // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.isAxisAlignedBoundingBoxDirty.<get-isAxisAlignedBoundingBoxDirty>|<get-isAxisAlignedBoundingBoxDirty>(){}[0]
+        final fun <set-isAxisAlignedBoundingBoxDirty>(kotlin/Boolean) // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.isAxisAlignedBoundingBoxDirty.<set-isAxisAlignedBoundingBoxDirty>|<set-isAxisAlignedBoundingBoxDirty>(kotlin.Boolean){}[0]
+    open var position // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.position|{}position[0]
+        open fun <get-position>(): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.position.<get-position>|<get-position>(){}[0]
+        open fun <set-position>(com.pandulapeter.kubriko.types/SceneOffset) // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.position.<set-position>|<set-position>(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+
+    open fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+    open fun updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox) // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.updateAxisAlignedBoundingBox|updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.Companion|null[0]
+        final fun invoke(com.pandulapeter.kubriko.types/SceneOffset = ...): com.pandulapeter.kubriko.collision.mask/PointCollisionMask // com.pandulapeter.kubriko.collision.mask/PointCollisionMask.Companion.invoke|invoke(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    }
+}
+
+open class com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask : com.pandulapeter.kubriko.collision.mask/ComplexCollisionMask, com.pandulapeter.kubriko.collision.mask/PointCollisionMask { // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask|null[0]
+    final val vertices // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.vertices|{}vertices[0]
+        final fun <get-vertices>(): kotlin.collections/List<com.pandulapeter.kubriko.types/SceneOffset> // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.vertices.<get-vertices>|<get-vertices>(){}[0]
+    open val size // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.size|{}size[0]
+        open fun <get-size>(): com.pandulapeter.kubriko.types/SceneSize // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.size.<get-size>|<get-size>(){}[0]
+
+    final var rotation // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.rotation|{}rotation[0]
+        final fun <get-rotation>(): com.pandulapeter.kubriko.types/AngleRadians // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.rotation.<get-rotation>|<get-rotation>(){}[0]
+        final fun <set-rotation>(com.pandulapeter.kubriko.types/AngleRadians) // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.rotation.<set-rotation>|<set-rotation>(com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    final var rotationMatrix // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.rotationMatrix|{}rotationMatrix[0]
+        final fun <get-rotationMatrix>(): com.pandulapeter.kubriko.collision.implementation/RotationMatrix // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.rotationMatrix.<get-rotationMatrix>|<get-rotationMatrix>(){}[0]
+    final var shapeRevision // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.shapeRevision|{}shapeRevision[0]
+        final fun <get-shapeRevision>(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.shapeRevision.<get-shapeRevision>|<get-shapeRevision>(){}[0]
+    final var vertexCount // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.vertexCount|{}vertexCount[0]
+        final fun <get-vertexCount>(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.vertexCount.<get-vertexCount>|<get-vertexCount>(){}[0]
+
+    final fun vertexAt(kotlin/Int): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.vertexAt|vertexAt(kotlin.Int){}[0]
+    open fun (androidx.compose.ui.graphics.drawscope/DrawScope).drawDebugBounds(androidx.compose.ui.graphics/Color, androidx.compose.ui.graphics.drawscope/DrawStyle) // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.drawDebugBounds|drawDebugBounds@androidx.compose.ui.graphics.drawscope.DrawScope(androidx.compose.ui.graphics.Color;androidx.compose.ui.graphics.drawscope.DrawStyle){}[0]
+    open fun isSceneOffsetInside(com.pandulapeter.kubriko.types/SceneOffset): kotlin/Boolean // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.isSceneOffsetInside|isSceneOffsetInside(com.pandulapeter.kubriko.types.SceneOffset){}[0]
+    open fun updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body/AxisAlignedBoundingBox) // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.updateAxisAlignedBoundingBox|updateAxisAlignedBoundingBox(com.pandulapeter.kubriko.actor.body.AxisAlignedBoundingBox){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.Companion|null[0]
+        final fun invoke(kotlin.collections/List<com.pandulapeter.kubriko.types/SceneOffset> = ..., com.pandulapeter.kubriko.types/SceneOffset = ..., com.pandulapeter.kubriko.types/AngleRadians = ...): com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask // com.pandulapeter.kubriko.collision.mask/PolygonCollisionMask.Companion.invoke|invoke(kotlin.collections.List<com.pandulapeter.kubriko.types.SceneOffset>;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.AngleRadians){}[0]
+    }
+}
+
+sealed class com.pandulapeter.kubriko.collision/CollisionManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.collision/CollisionManager|null[0]
+    abstract val collidables // com.pandulapeter.kubriko.collision/CollisionManager.collidables|{}collidables[0]
+        abstract fun <get-collidables>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<com.pandulapeter.kubriko.collision/Collidable>> // com.pandulapeter.kubriko.collision/CollisionManager.collidables.<get-collidables>|<get-collidables>(){}[0]
+    abstract val collisionDetectors // com.pandulapeter.kubriko.collision/CollisionManager.collisionDetectors|{}collisionDetectors[0]
+        abstract fun <get-collisionDetectors>(): kotlinx.coroutines.flow/StateFlow<kotlinx.collections.immutable/ImmutableList<com.pandulapeter.kubriko.collision/CollisionDetector>> // com.pandulapeter.kubriko.collision/CollisionManager.collisionDetectors.<get-collisionDetectors>|<get-collisionDetectors>(){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.collision/CollisionManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.collision/CollisionManager // com.pandulapeter.kubriko.collision/CollisionManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.collision.implementation/com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop // com.pandulapeter.kubriko.collision.implementation/com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop|#static{}com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop[0]
+final val com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop|#static{}com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop[0]
+final val com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop|#static{}com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop[0]
+final val com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop|#static{}com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop[0]
+final val com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop|#static{}com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop[0]
+final val com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop|#static{}com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop[0]
+final val com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionManager$stableprop // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionManager$stableprop|#static{}com_pandulapeter_kubriko_collision_CollisionManager$stableprop[0]
+final val com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionResult$stableprop // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionResult$stableprop|#static{}com_pandulapeter_kubriko_collision_CollisionResult$stableprop[0]
+final val com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_RaycastHit$stableprop // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_RaycastHit$stableprop|#static{}com_pandulapeter_kubriko_collision_RaycastHit$stableprop[0]
+final val com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop|#static{}com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop[0]
+
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/collidesWithAny(kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>): kotlin/Boolean // com.pandulapeter.kubriko.collision.extensions/collidesWithAny|collidesWithAny@com.pandulapeter.kubriko.collision.mask.CollisionMask(kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/collisionResultWith(com.pandulapeter.kubriko.collision.mask/CollisionMask, kotlin/Boolean): com.pandulapeter.kubriko.collision/CollisionResult? // com.pandulapeter.kubriko.collision.extensions/collisionResultWith|collisionResultWith@com.pandulapeter.kubriko.collision.mask.CollisionMask(com.pandulapeter.kubriko.collision.mask.CollisionMask;kotlin.Boolean){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/collisionResultWith(com.pandulapeter.kubriko.collision.mask/CollisionMask, kotlin/Boolean, com.pandulapeter.kubriko.collision/CollisionResult?): com.pandulapeter.kubriko.collision/CollisionResult? // com.pandulapeter.kubriko.collision.extensions/collisionResultWith|collisionResultWith@com.pandulapeter.kubriko.collision.mask.CollisionMask(com.pandulapeter.kubriko.collision.mask.CollisionMask;kotlin.Boolean;com.pandulapeter.kubriko.collision.CollisionResult?){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/deepestCollisionWith(kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>): com.pandulapeter.kubriko.collision/CollisionResult? // com.pandulapeter.kubriko.collision.extensions/deepestCollisionWith|deepestCollisionWith@com.pandulapeter.kubriko.collision.mask.CollisionMask(kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/depenetrationFrom(kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.extensions/depenetrationFrom|depenetrationFrom@com.pandulapeter.kubriko.collision.mask.CollisionMask(kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/firstCollisionWith(kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>): com.pandulapeter.kubriko.collision/CollisionResult? // com.pandulapeter.kubriko.collision.extensions/firstCollisionWith|firstCollisionWith@com.pandulapeter.kubriko.collision.mask.CollisionMask(kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/hasCollisionWith(com.pandulapeter.kubriko.collision.mask/CollisionMask): kotlin/Boolean // com.pandulapeter.kubriko.collision.extensions/hasCollisionWith|hasCollisionWith@com.pandulapeter.kubriko.collision.mask.CollisionMask(com.pandulapeter.kubriko.collision.mask.CollisionMask){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/raycast(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.collision/RaycastHit? // com.pandulapeter.kubriko.collision.extensions/raycast|raycast@com.pandulapeter.kubriko.collision.mask.CollisionMask(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (com.pandulapeter.kubriko.collision.mask/CollisionMask).com.pandulapeter.kubriko.collision.extensions/slidingMovement(com.pandulapeter.kubriko.types/SceneOffset, kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>, kotlin/Int = ...): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.extensions/slidingMovement|slidingMovement@com.pandulapeter.kubriko.collision.mask.CollisionMask(com.pandulapeter.kubriko.types.SceneOffset;kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>;kotlin.Int){}[0]
+final fun (com.pandulapeter.kubriko.collision/Collidable).com.pandulapeter.kubriko.collision.extensions/isCollidingWith(com.pandulapeter.kubriko.collision/Collidable): kotlin/Boolean // com.pandulapeter.kubriko.collision.extensions/isCollidingWith|isCollidingWith@com.pandulapeter.kubriko.collision.Collidable(com.pandulapeter.kubriko.collision.Collidable){}[0]
+final fun (com.pandulapeter.kubriko.collision/Collidable).com.pandulapeter.kubriko.collision.extensions/slidingMovement(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.collision/CollisionManager, kotlin/Int = ..., kotlin/Function1<com.pandulapeter.kubriko.collision/Collidable, kotlin/Boolean> = ...): com.pandulapeter.kubriko.types/SceneOffset // com.pandulapeter.kubriko.collision.extensions/slidingMovement|slidingMovement@com.pandulapeter.kubriko.collision.Collidable(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.collision.CollisionManager;kotlin.Int;kotlin.Function1<com.pandulapeter.kubriko.collision.Collidable,kotlin.Boolean>){}[0]
+final fun (com.pandulapeter.kubriko.types/SceneOffset).com.pandulapeter.kubriko.collision.extensions/isCollidingWith(com.pandulapeter.kubriko.collision.mask/CollisionMask): kotlin/Boolean // com.pandulapeter.kubriko.collision.extensions/isCollidingWith|isCollidingWith@com.pandulapeter.kubriko.types.SceneOffset(com.pandulapeter.kubriko.collision.mask.CollisionMask){}[0]
+final fun (kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>).com.pandulapeter.kubriko.collision.extensions/raycast(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.collision/RaycastHit? // com.pandulapeter.kubriko.collision.extensions/raycast|raycast@kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>).com.pandulapeter.kubriko.collision.extensions/raycastDistance(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneUnit): com.pandulapeter.kubriko.types/SceneUnit // com.pandulapeter.kubriko.collision.extensions/raycastDistance|raycastDistance@kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneUnit){}[0]
+final fun (kotlin.collections/List<com.pandulapeter.kubriko.collision.mask/CollisionMask>).com.pandulapeter.kubriko.collision.extensions/segmentCast(com.pandulapeter.kubriko.types/SceneOffset, com.pandulapeter.kubriko.types/SceneOffset): com.pandulapeter.kubriko.collision/RaycastHit? // com.pandulapeter.kubriko.collision.extensions/segmentCast|segmentCast@kotlin.collections.List<com.pandulapeter.kubriko.collision.mask.CollisionMask>(com.pandulapeter.kubriko.types.SceneOffset;com.pandulapeter.kubriko.types.SceneOffset){}[0]
+final fun com.pandulapeter.kubriko.collision.implementation/com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.implementation/com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop_getter|com_pandulapeter_kubriko_collision_implementation_RotationMatrix$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop_getter|com_pandulapeter_kubriko_collision_mask_BoxCollisionMask$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop_getter|com_pandulapeter_kubriko_collision_mask_CircleCollisionMask$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop_getter|com_pandulapeter_kubriko_collision_mask_EllipseCollisionMask$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop_getter|com_pandulapeter_kubriko_collision_mask_PointCollisionMask$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision.mask/com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop_getter|com_pandulapeter_kubriko_collision_mask_PolygonCollisionMask$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionManager$stableprop_getter|com_pandulapeter_kubriko_collision_CollisionManager$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionResult$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_CollisionResult$stableprop_getter|com_pandulapeter_kubriko_collision_CollisionResult$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_RaycastHit$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_RaycastHit$stableprop_getter|com_pandulapeter_kubriko_collision_RaycastHit$stableprop_getter(){}[0]
+final fun com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.collision/com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop_getter|com_pandulapeter_kubriko_collision_SpatialHashGrid$stableprop_getter(){}[0]

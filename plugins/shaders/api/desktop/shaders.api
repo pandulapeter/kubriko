@@ -1,0 +1,333 @@
+public abstract interface class com/pandulapeter/kubriko/shaders/ContentShader : com/pandulapeter/kubriko/shaders/Shader {
+	public static final field CONTENT Ljava/lang/String;
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/ContentShader$Companion;
+}
+
+public final class com/pandulapeter/kubriko/shaders/ContentShader$Companion {
+	public static final field CONTENT Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/ContentShader$DefaultImpls {
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/shaders/ContentShader;)Ljava/lang/Integer;
+	public static fun onAdded (Lcom/pandulapeter/kubriko/shaders/ContentShader;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/shaders/ContentShader;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/shaders/Shader : com/pandulapeter/kubriko/actor/traits/LayerAware {
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/Shader$Companion;
+	public static final field RESOLUTION Ljava/lang/String;
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public abstract fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public abstract fun getShaderCode ()Ljava/lang/String;
+	public abstract fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+}
+
+public final class com/pandulapeter/kubriko/shaders/Shader$Cache {
+	public static final field $stable I
+	public fun <init> ()V
+}
+
+public final class com/pandulapeter/kubriko/shaders/Shader$Companion {
+	public static final field RESOLUTION Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/Shader$DefaultImpls {
+	public static fun getLayerIndex (Lcom/pandulapeter/kubriko/shaders/Shader;)Ljava/lang/Integer;
+	public static fun onAdded (Lcom/pandulapeter/kubriko/shaders/Shader;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/shaders/Shader;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/Shader$State$Companion;
+	public static final field DIRTINESS_UNKNOWN I
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+}
+
+public final class com/pandulapeter/kubriko/shaders/Shader$State$Companion {
+	public static final field DIRTINESS_UNKNOWN I
+}
+
+public final class com/pandulapeter/kubriko/shaders/Shader$State$DefaultImpls {
+	public static fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/Shader$State;Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public static fun getDirtinessToken (Lcom/pandulapeter/kubriko/shaders/Shader$State;)I
+	public static fun getDrawBounds (Lcom/pandulapeter/kubriko/shaders/Shader$State;)Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+}
+
+public final class com/pandulapeter/kubriko/shaders/ShaderBounds {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun getBottom ()F
+	public final fun getLeft ()F
+	public final fun getRight ()F
+	public final fun getTop ()F
+	public final fun isEmpty ()Z
+	public final fun set (FFFF)V
+	public final fun setEmpty ()V
+}
+
+public abstract class com/pandulapeter/kubriko/shaders/ShaderManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/ShaderManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getAreShadersSupported ()Z
+	public abstract fun isPreparing ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun prepare (Ljava/util/Collection;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/ShaderManager$Companion {
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/shaders/ShaderManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/shaders/ShaderManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/ShaderManager;
+}
+
+public class com/pandulapeter/kubriko/shaders/collection/BlurShader : com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public final fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public final fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun setShaderState (Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/BlurShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/BlurShader$Mode : java/lang/Enum {
+	public static final field CLAMP Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public static final field DECAL Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public static final field MIRROR Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public static final field REPEAT Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public static fun values ()[Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/BlurShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (FFLcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;)V
+	public synthetic fun <init> (FFLcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public final fun copy (FFLcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;)Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;FFLcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlurHorizontal ()F
+	public final fun getBlurVertical ()F
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getMode ()Lcom/pandulapeter/kubriko/shaders/collection/BlurShader$Mode;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader : com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun setShaderState (Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1 ()F
+	public final fun copy (F)Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/ChromaticAberrationShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getIntensity ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ComicShader : com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun setShaderState (Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ComicShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/ComicShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JFFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1-F1C5BW0 ()J
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun copy-9KIMszo (JFF)Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;
+	public static synthetic fun copy-9KIMszo$default (Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;JFFILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/ComicShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDirtinessToken ()I
+	public final fun getDotMinDiameter ()F
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getFocusPoint-F1C5BW0 ()J
+	public final fun getTileSize ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/RippleShader : com/pandulapeter/kubriko/actor/traits/Dynamic, com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;
+	public fun isAlwaysActive ()Z
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun update (I)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/RippleShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/RippleShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;FFILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/RippleShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getSpeed ()F
+	public final fun getTime ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader : com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun setShaderState (Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (F)V
+	public synthetic fun <init> (FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1 ()F
+	public final fun copy (F)Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/SmoothPixelationShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getPixelSize ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/VignetteShader : com/pandulapeter/kubriko/shaders/ContentShader {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;Ljava/lang/Integer;)V
+	public synthetic fun <init> (Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getLayerIndex ()Ljava/lang/Integer;
+	public fun getShaderCache ()Lcom/pandulapeter/kubriko/shaders/Shader$Cache;
+	public fun getShaderCode ()Ljava/lang/String;
+	public synthetic fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/Shader$State;
+	public fun getShaderState ()Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;
+	public fun onAdded (Lcom/pandulapeter/kubriko/Kubriko;)V
+	public fun onRemoved ()V
+	public fun setShaderState (Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;)V
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/VignetteShader$Companion {
+}
+
+public final class com/pandulapeter/kubriko/shaders/collection/VignetteShader$State : com/pandulapeter/kubriko/shaders/Shader$State {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (FF)V
+	public synthetic fun <init> (FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyUniforms (Lcom/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider;)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun copy (FF)Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;
+	public static synthetic fun copy$default (Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;FFILjava/lang/Object;)Lcom/pandulapeter/kubriko/shaders/collection/VignetteShader$State;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDecayFactor ()F
+	public fun getDirtinessToken ()I
+	public fun getDrawBounds ()Lcom/pandulapeter/kubriko/shaders/ShaderBounds;
+	public final fun getIntensity ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/pandulapeter/kubriko/shaders/extensions/ModifierExtensionsKt {
+	public static final fun shader (Landroidx/compose/ui/Modifier;Lcom/pandulapeter/kubriko/shaders/Shader;Landroidx/compose/runtime/State;)Landroidx/compose/ui/Modifier;
+}
+
+public abstract interface class com/pandulapeter/kubriko/shaders/extensions/ShaderUniformProvider {
+	public abstract fun uniform (Ljava/lang/String;F)V
+	public abstract fun uniform (Ljava/lang/String;FF)V
+	public abstract fun uniform (Ljava/lang/String;I)V
+	public abstract fun uniform (Ljava/lang/String;Landroidx/compose/ui/graphics/ImageBitmap;)V
+}
+

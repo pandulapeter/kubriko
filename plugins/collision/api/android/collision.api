@@ -1,0 +1,198 @@
+public abstract interface class com/pandulapeter/kubriko/collision/Collidable : com/pandulapeter/kubriko/actor/traits/Positionable {
+	public abstract fun getCollisionMask ()Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;
+}
+
+public final class com/pandulapeter/kubriko/collision/Collidable$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/collision/Collidable;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/collision/Collidable;)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/collision/CollisionDetector : com/pandulapeter/kubriko/collision/Collidable {
+	public abstract fun getCollidableTypes ()Ljava/util/List;
+	public abstract fun onCollisionDetected (Ljava/util/List;)V
+}
+
+public final class com/pandulapeter/kubriko/collision/CollisionDetector$DefaultImpls {
+	public static fun onAdded (Lcom/pandulapeter/kubriko/collision/CollisionDetector;Lcom/pandulapeter/kubriko/Kubriko;)V
+	public static fun onRemoved (Lcom/pandulapeter/kubriko/collision/CollisionDetector;)V
+}
+
+public abstract class com/pandulapeter/kubriko/collision/CollisionManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/collision/CollisionManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun getCollidables ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getCollisionDetectors ()Lkotlinx/coroutines/flow/StateFlow;
+}
+
+public final class com/pandulapeter/kubriko/collision/CollisionManager$Companion {
+	public final fun newInstance (ZLjava/lang/String;)Lcom/pandulapeter/kubriko/collision/CollisionManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/collision/CollisionManager$Companion;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/collision/CollisionManager;
+}
+
+public final class com/pandulapeter/kubriko/collision/CollisionResult {
+	public static final field $stable I
+	public final fun getContact-kOHhsCM ()J
+	public final fun getContactNormal-kOHhsCM ()J
+	public final fun getPenetration-s0aKaro ()F
+}
+
+public final class com/pandulapeter/kubriko/collision/RaycastHit {
+	public static final field $stable I
+	public final fun getDistance-s0aKaro ()F
+	public final fun getMask ()Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;
+	public final fun getNormal-kOHhsCM ()J
+	public final fun getPoint-kOHhsCM ()J
+}
+
+public final class com/pandulapeter/kubriko/collision/SpatialHashGrid {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun add (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;)I
+	public final fun clear ()V
+	public final fun findCandidates-xAAHXjs (FFFF)I
+	public final fun getCandidateIndices ()[I
+	public final fun getMaskCount ()I
+	public final fun maskAt (I)Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;
+	public final fun rebuild ()V
+}
+
+public final class com/pandulapeter/kubriko/collision/extensions/CollisionMaskExtensionsKt {
+	public static final fun collidesWithAny (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Ljava/util/List;)Z
+	public static final fun collisionResultWith (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Z)Lcom/pandulapeter/kubriko/collision/CollisionResult;
+	public static final fun collisionResultWith (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;ZLcom/pandulapeter/kubriko/collision/CollisionResult;)Lcom/pandulapeter/kubriko/collision/CollisionResult;
+	public static final fun deepestCollisionWith (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Ljava/util/List;)Lcom/pandulapeter/kubriko/collision/CollisionResult;
+	public static final fun depenetrationFrom (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Ljava/util/List;)J
+	public static final fun firstCollisionWith (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Ljava/util/List;)Lcom/pandulapeter/kubriko/collision/CollisionResult;
+	public static final fun hasCollisionWith (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+	public static final fun isCollidingWith (Lcom/pandulapeter/kubriko/collision/Collidable;Lcom/pandulapeter/kubriko/collision/Collidable;)Z
+	public static final fun slidingMovement-99h4vUA (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;JLjava/util/List;I)J
+	public static synthetic fun slidingMovement-99h4vUA$default (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;JLjava/util/List;IILjava/lang/Object;)J
+	public static final fun slidingMovement-cSYedrU (Lcom/pandulapeter/kubriko/collision/Collidable;JLcom/pandulapeter/kubriko/collision/CollisionManager;ILkotlin/jvm/functions/Function1;)J
+	public static synthetic fun slidingMovement-cSYedrU$default (Lcom/pandulapeter/kubriko/collision/Collidable;JLcom/pandulapeter/kubriko/collision/CollisionManager;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)J
+}
+
+public final class com/pandulapeter/kubriko/collision/extensions/RaycastExtensionsKt {
+	public static final fun raycast--HpqMAU (Lcom/pandulapeter/kubriko/collision/mask/CollisionMask;JJF)Lcom/pandulapeter/kubriko/collision/RaycastHit;
+	public static final fun raycast--HpqMAU (Ljava/util/List;JJF)Lcom/pandulapeter/kubriko/collision/RaycastHit;
+	public static final fun raycastDistance--HpqMAU (Ljava/util/List;JJF)F
+	public static final fun segmentCast-gb6s9fU (Ljava/util/List;JJ)Lcom/pandulapeter/kubriko/collision/RaycastHit;
+}
+
+public final class com/pandulapeter/kubriko/collision/extensions/SceneOffsetExtensionsKt {
+	public static final fun isCollidingWith-5IkjqXM (JLcom/pandulapeter/kubriko/collision/mask/CollisionMask;)Z
+}
+
+public final class com/pandulapeter/kubriko/collision/implementation/RotationMatrix {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-kOHhsCM ()J
+	public final fun component2-kOHhsCM ()J
+	public final fun copy-PFhUU_8 (JJ)Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;
+	public static synthetic fun copy-PFhUU_8$default (Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;JJILjava/lang/Object;)Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRow1-kOHhsCM ()J
+	public final fun getRow2-kOHhsCM ()J
+	public fun hashCode ()I
+	public final fun set (Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;)V
+	public final fun set-LrIttSY (F)V
+	public final fun setRow1-xquho0s (J)V
+	public final fun setRow2-xquho0s (J)V
+	public final fun times-Ln5IOqQ (J)J
+	public fun toString ()Ljava/lang/String;
+	public final fun transpose ()Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;
+	public final fun transposeInto (Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;)V
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/BoxCollisionMask : com/pandulapeter/kubriko/collision/mask/PolygonCollisionMask {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JJFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getSize-7p-Qj4M ()J
+	public fun setSize-LRtkV0E (J)V
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/CircleCollisionMask : com/pandulapeter/kubriko/collision/mask/PointCollisionMask, com/pandulapeter/kubriko/collision/mask/ComplexCollisionMask {
+	public static final field $stable I
+	public fun <init> ()V
+	public synthetic fun <init> (JFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public final fun getRadius-s0aKaro ()F
+	public fun getShapeRevision ()I
+	public fun getSize-7p-Qj4M ()J
+	public fun isSceneOffsetInside-xquho0s (J)Z
+	public final fun setRadius-YgeRtYM (F)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/collision/mask/CollisionMask {
+	public abstract fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public abstract fun getAxisAlignedBoundingBox ()Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;
+	public abstract fun getPosition-kOHhsCM ()J
+	public abstract fun setPosition-xquho0s (J)V
+}
+
+public abstract interface class com/pandulapeter/kubriko/collision/mask/ComplexCollisionMask : com/pandulapeter/kubriko/collision/mask/CollisionMask {
+	public abstract fun getShapeRevision ()I
+	public abstract fun getSize-7p-Qj4M ()J
+	public abstract fun isSceneOffsetInside-xquho0s (J)Z
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/EllipseCollisionMask : com/pandulapeter/kubriko/collision/mask/PolygonCollisionMask {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/collision/mask/EllipseCollisionMask$Companion;
+	public static final field VERTEX_COUNT I
+	public fun <init> ()V
+	public synthetic fun <init> (JJFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JJFLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public fun getSize-7p-Qj4M ()J
+	public fun setSize-LRtkV0E (J)V
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/EllipseCollisionMask$Companion {
+}
+
+public class com/pandulapeter/kubriko/collision/mask/PointCollisionMask : com/pandulapeter/kubriko/collision/mask/CollisionMask {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/collision/mask/PointCollisionMask$Companion;
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public fun getAxisAlignedBoundingBox ()Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;
+	public fun getPosition-kOHhsCM ()J
+	protected final fun isAxisAlignedBoundingBoxDirty ()Z
+	protected final fun setAxisAlignedBoundingBoxDirty (Z)V
+	public fun setPosition-xquho0s (J)V
+	protected fun updateAxisAlignedBoundingBox (Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;)V
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/PointCollisionMask$Companion {
+	public final fun invoke-xquho0s (J)Lcom/pandulapeter/kubriko/collision/mask/PointCollisionMask;
+	public static synthetic fun invoke-xquho0s$default (Lcom/pandulapeter/kubriko/collision/mask/PointCollisionMask$Companion;JILjava/lang/Object;)Lcom/pandulapeter/kubriko/collision/mask/PointCollisionMask;
+}
+
+public class com/pandulapeter/kubriko/collision/mask/PolygonCollisionMask : com/pandulapeter/kubriko/collision/mask/PointCollisionMask, com/pandulapeter/kubriko/collision/mask/ComplexCollisionMask {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/collision/mask/PolygonCollisionMask$Companion;
+	public synthetic fun <init> (Ljava/util/List;JFILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun drawDebugBounds-bw27NRU (Landroidx/compose/ui/graphics/drawscope/DrawScope;JLandroidx/compose/ui/graphics/drawscope/DrawStyle;)V
+	public final fun getRotation-whLjtzk ()F
+	public final fun getRotationMatrix ()Lcom/pandulapeter/kubriko/collision/implementation/RotationMatrix;
+	public final fun getShapeRevision ()I
+	public fun getSize-7p-Qj4M ()J
+	public final fun getVertexCount ()I
+	public final fun getVertices ()Ljava/util/List;
+	public fun isSceneOffsetInside-xquho0s (J)Z
+	public final fun setRotation-LrIttSY (F)V
+	protected fun updateAxisAlignedBoundingBox (Lcom/pandulapeter/kubriko/actor/body/AxisAlignedBoundingBox;)V
+	public final fun vertexAt-qk6eSsk (I)J
+}
+
+public final class com/pandulapeter/kubriko/collision/mask/PolygonCollisionMask$Companion {
+	public final fun invoke-Xzxpl_w (Ljava/util/List;JF)Lcom/pandulapeter/kubriko/collision/mask/PolygonCollisionMask;
+	public static synthetic fun invoke-Xzxpl_w$default (Lcom/pandulapeter/kubriko/collision/mask/PolygonCollisionMask$Companion;Ljava/util/List;JFILjava/lang/Object;)Lcom/pandulapeter/kubriko/collision/mask/PolygonCollisionMask;
+}
+

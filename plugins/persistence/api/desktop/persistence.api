@@ -1,0 +1,24 @@
+public abstract class com/pandulapeter/kubriko/persistence/PersistenceManager : com/pandulapeter/kubriko/manager/Manager {
+	public static final field $stable I
+	public static final field Companion Lcom/pandulapeter/kubriko/persistence/PersistenceManager$Companion;
+	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public abstract fun boolean (Ljava/lang/String;Z)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public static synthetic fun boolean$default (Lcom/pandulapeter/kubriko/persistence/PersistenceManager;Ljava/lang/String;ZILjava/lang/Object;)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public abstract fun float (Ljava/lang/String;F)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public static synthetic fun float$default (Lcom/pandulapeter/kubriko/persistence/PersistenceManager;Ljava/lang/String;FILjava/lang/Object;)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public abstract fun generic (Ljava/lang/String;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public abstract fun int (Ljava/lang/String;I)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public static synthetic fun int$default (Lcom/pandulapeter/kubriko/persistence/PersistenceManager;Ljava/lang/String;IILjava/lang/Object;)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public abstract fun string (Ljava/lang/String;Ljava/lang/String;)Lkotlinx/coroutines/flow/MutableStateFlow;
+	public static synthetic fun string$default (Lcom/pandulapeter/kubriko/persistence/PersistenceManager;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lkotlinx/coroutines/flow/MutableStateFlow;
+}
+
+public final class com/pandulapeter/kubriko/persistence/PersistenceManager$Companion {
+	public final fun newInstance (Ljava/lang/String;ZLjava/lang/String;)Lcom/pandulapeter/kubriko/persistence/PersistenceManager;
+	public static synthetic fun newInstance$default (Lcom/pandulapeter/kubriko/persistence/PersistenceManager$Companion;Ljava/lang/String;ZLjava/lang/String;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/persistence/PersistenceManager;
+}
+
+public final class com/pandulapeter/kubriko/persistence/PersistenceManagerExtensionsKt {
+	public static final fun enumEntryNamed ([Ljava/lang/Enum;Ljava/lang/String;Ljava/lang/Enum;)Ljava/lang/Enum;
+}
+

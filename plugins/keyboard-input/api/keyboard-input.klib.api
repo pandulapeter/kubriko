@@ -1,0 +1,86 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <Kubriko.plugins:keyboard-input>
+final enum class com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState : kotlin/Enum<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState> { // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState|null[0]
+    enum entry DOWN // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.DOWN|null[0]
+    enum entry DOWN_LEFT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.DOWN_LEFT|null[0]
+    enum entry DOWN_RIGHT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.DOWN_RIGHT|null[0]
+    enum entry LEFT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.LEFT|null[0]
+    enum entry NONE // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.NONE|null[0]
+    enum entry RIGHT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.RIGHT|null[0]
+    enum entry UP // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.UP|null[0]
+    enum entry UP_LEFT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.UP_LEFT|null[0]
+    enum entry UP_RIGHT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.UP_RIGHT|null[0]
+
+    final val entries // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState> // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState> // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState.values|values#static(){}[0]
+}
+
+final enum class com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState : kotlin/Enum<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState> { // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState|null[0]
+    enum entry NONE // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.NONE|null[0]
+    enum entry ZOOM_IN // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.ZOOM_IN|null[0]
+    enum entry ZOOM_OUT // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.ZOOM_OUT|null[0]
+
+    final val entries // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState> // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState> // com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState.values|values#static(){}[0]
+}
+
+abstract interface com.pandulapeter.kubriko.keyboardInput/KeyboardInputAware : com.pandulapeter.kubriko.actor/Actor { // com.pandulapeter.kubriko.keyboardInput/KeyboardInputAware|null[0]
+    open fun handleActiveKeys(kotlinx.collections.immutable/ImmutableSet<androidx.compose.ui.input.key/Key>) // com.pandulapeter.kubriko.keyboardInput/KeyboardInputAware.handleActiveKeys|handleActiveKeys(kotlinx.collections.immutable.ImmutableSet<androidx.compose.ui.input.key.Key>){}[0]
+    open fun onKeyPressed(androidx.compose.ui.input.key/Key) // com.pandulapeter.kubriko.keyboardInput/KeyboardInputAware.onKeyPressed|onKeyPressed(androidx.compose.ui.input.key.Key){}[0]
+    open fun onKeyReleased(androidx.compose.ui.input.key/Key) // com.pandulapeter.kubriko.keyboardInput/KeyboardInputAware.onKeyReleased|onKeyReleased(androidx.compose.ui.input.key.Key){}[0]
+}
+
+sealed class com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager : com.pandulapeter.kubriko.manager/Manager { // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager|null[0]
+    abstract fun isKeyPressed(androidx.compose.ui.input.key/Key): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager.isKeyPressed|isKeyPressed(androidx.compose.ui.input.key.Key){}[0]
+    abstract fun pressKey(androidx.compose.ui.input.key/Key) // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager.pressKey|pressKey(androidx.compose.ui.input.key.Key){}[0]
+    abstract fun releaseKey(androidx.compose.ui.input.key/Key) // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager.releaseKey|releaseKey(androidx.compose.ui.input.key.Key){}[0]
+
+    final object Companion { // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager.Companion|null[0]
+        final fun newInstance(kotlin/Boolean = ..., kotlin/String? = ...): com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager // com.pandulapeter.kubriko.keyboardInput/KeyboardInputManager.Companion.newInstance|newInstance(kotlin.Boolean;kotlin.String?){}[0]
+    }
+}
+
+final val com.pandulapeter.kubriko.keyboardInput.extensions/directionState // com.pandulapeter.kubriko.keyboardInput.extensions/directionState|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}directionState[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-directionState>(): com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardDirectionState // com.pandulapeter.kubriko.keyboardInput.extensions/directionState.<get-directionState>|<get-directionState>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/displayName // com.pandulapeter.kubriko.keyboardInput.extensions/displayName|@androidx.compose.ui.input.key.Key{}displayName[0]
+    final fun (androidx.compose.ui.input.key/Key).<get-displayName>(): kotlin/String // com.pandulapeter.kubriko.keyboardInput.extensions/displayName.<get-displayName>|<get-displayName>@androidx.compose.ui.input.key.Key(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasDown // com.pandulapeter.kubriko.keyboardInput.extensions/hasDown|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasDown[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasDown>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasDown.<get-hasDown>|<get-hasDown>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasDownLeft // com.pandulapeter.kubriko.keyboardInput.extensions/hasDownLeft|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasDownLeft[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasDownLeft>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasDownLeft.<get-hasDownLeft>|<get-hasDownLeft>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasDownRight // com.pandulapeter.kubriko.keyboardInput.extensions/hasDownRight|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasDownRight[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasDownRight>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasDownRight.<get-hasDownRight>|<get-hasDownRight>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasLeft // com.pandulapeter.kubriko.keyboardInput.extensions/hasLeft|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasLeft[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasLeft>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasLeft.<get-hasLeft>|<get-hasLeft>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasRight // com.pandulapeter.kubriko.keyboardInput.extensions/hasRight|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasRight[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasRight>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasRight.<get-hasRight>|<get-hasRight>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasUp // com.pandulapeter.kubriko.keyboardInput.extensions/hasUp|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasUp[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasUp>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasUp.<get-hasUp>|<get-hasUp>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasUpLeft // com.pandulapeter.kubriko.keyboardInput.extensions/hasUpLeft|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasUpLeft[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasUpLeft>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasUpLeft.<get-hasUpLeft>|<get-hasUpLeft>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasUpRight // com.pandulapeter.kubriko.keyboardInput.extensions/hasUpRight|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasUpRight[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasUpRight>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasUpRight.<get-hasUpRight>|<get-hasUpRight>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomIn // com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomIn|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasZoomIn[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasZoomIn>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomIn.<get-hasZoomIn>|<get-hasZoomIn>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomOut // com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomOut|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}hasZoomOut[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-hasZoomOut>(): kotlin/Boolean // com.pandulapeter.kubriko.keyboardInput.extensions/hasZoomOut.<get-hasZoomOut>|<get-hasZoomOut>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput.extensions/zoomState // com.pandulapeter.kubriko.keyboardInput.extensions/zoomState|@kotlin.collections.Set<androidx.compose.ui.input.key.Key>{}zoomState[0]
+    final fun (kotlin.collections/Set<androidx.compose.ui.input.key/Key>).<get-zoomState>(): com.pandulapeter.kubriko.keyboardInput.extensions/KeyboardZoomState // com.pandulapeter.kubriko.keyboardInput.extensions/zoomState.<get-zoomState>|<get-zoomState>@kotlin.collections.Set<androidx.compose.ui.input.key.Key>(){}[0]
+final val com.pandulapeter.kubriko.keyboardInput/com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop // com.pandulapeter.kubriko.keyboardInput/com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop|#static{}com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop[0]
+
+final fun com.pandulapeter.kubriko.keyboardInput/com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop_getter(): kotlin/Int // com.pandulapeter.kubriko.keyboardInput/com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop_getter|com_pandulapeter_kubriko_keyboardInput_KeyboardInputManager$stableprop_getter(){}[0]
+
+// Targets: [wasmJs]
+final fun com.pandulapeter.kubriko.keyboardInput.implementation/mapKeyboardEventCodeToKey(kotlin/String): androidx.compose.ui.input.key/Key // com.pandulapeter.kubriko.keyboardInput.implementation/mapKeyboardEventCodeToKey|mapKeyboardEventCodeToKey(kotlin.String){}[0]
