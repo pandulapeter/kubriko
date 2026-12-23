@@ -169,6 +169,22 @@ class PathFinderTest {
     }
 
     @Test
+    fun aFarEndBehindAWideWallIsNotWalkedAwayFrom() {
+        assertTrue(find(box(100f, -1_000f, 120f, 1_000f), from = 0f to 0f, to = 6_000f to 0f))
+
+        assertTrue(path.points.minOf { it.x.raw } >= -1f, "${path.points}")
+        assertTrue(path.points.last().x.raw > 1_000f, "${path.points}")
+    }
+
+    @Test
+    fun aFarEndBehindAWallWiderThanASearchIsWalkedTowardsItsEdge() {
+        assertTrue(find(box(100f, -5_000f, 120f, 5_000f), from = 0f to 0f, to = 6_000f to 0f))
+
+        assertFalse(path.isComplete)
+        assertTrue(path.length > 300f, "${path.points}")
+    }
+
+    @Test
     fun theGroundIsWalkedAround() {
         // A lake with a bridge over it.
         val lake = NavigationGround { place ->

@@ -17,8 +17,8 @@ import kotlin.math.min
  * It looks at a window of cells around both ends, so however far the end is, a search costs no more than the whole window.
  *
  * It ends at the cell the end can be walked straight to from. Where nobody fits at the end, or no way leads there, that is the
- * cell nearest to it of those that can be reached, and where the end is outside the window, the cell on the window's border that
- * the shortest way there is likely to go through.
+ * cell nearest to it of those that can be reached. Where the end is outside the window, it is the cell that the shortest way there is
+ * likely to go through on one of the window's sides that face it, or on another if none of those can be reached.
  */
 internal class RouteSearch(private val surroundings: Surroundings) {
     private lateinit var layer: CellLayer
@@ -40,6 +40,12 @@ internal class RouteSearch(private val surroundings: Surroundings) {
     private var endX = 0f
     private var endY = 0f
     private var isEndInWindow = false
+
+    /**
+     * The column and the row on the window's border that face the end, or [NONE] where it is between the two of them.
+     */
+    private var facingColumn = NONE
+    private var facingRow = NONE
     private var isEndFree = false
 
     /**
@@ -49,6 +55,11 @@ internal class RouteSearch(private val surroundings: Surroundings) {
 
     private var bestCell = 0
     private var bestDistance = 0f
+
+    /**
+     * The first cell reached on the window's border that one fits in, or [NONE], whichever side it is on.
+     */
+    private var borderCell = NONE
     private var hasTouchedBorder = false
     private var isEndReached = false
     private var isEndAsNearAsPossible = false
@@ -79,13 +90,16 @@ internal class RouteSearch(private val surroundings: Surroundings) {
         val toCellY = layer.cellOf(toY)
         windowX = windowStart(fromCellX, toCellX)
         windowY = windowStart(fromCellY, toCellY)
-        isEndInWindow = toCellX - windowX in 0 until WINDOW_SIZE && toCellY - windowY in 0 until WINDOW_SIZE
+        facingColumn = facingSide(toCellX, windowX)
+        facingRow = facingSide(toCellY, windowY)
+        isEndInWindow = facingColumn == NONE && facingRow == NONE
         startCell = (fromCellY - windowY) * WINDOW_SIZE + fromCellX - windowX
         startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
         isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
         nearestFreeDistance = if (isEndFree || !isEndInWindow) Float.POSITIVE_INFINITY else findNearestFreeDistance(toCellX, toCellY)
         bestCell = startCell
         bestDistance = distanceBetween(fromX, fromY, toX, toY)
+        borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
         isEndAsNearAsPossible = false
@@ -99,6 +113,12 @@ internal class RouteSearch(private val surroundings: Surroundings) {
         to.toLong() - from in -FARTHEST_IN_WINDOW..FARTHEST_IN_WINDOW -> from + (to - from) / 2 - WINDOW_SIZE / 2
         to > from -> from - WINDOW_MARGIN
         else -> from + WINDOW_MARGIN + 1 - WINDOW_SIZE
+    }
+
+    private fun facingSide(end: Int, windowStart: Int) = when {
+        end < windowStart -> 0
+        end >= windowStart + WINDOW_SIZE -> WINDOW_SIZE - 1
+        else -> NONE
     }
 
     /**
@@ -153,6 +173,7 @@ internal class RouteSearch(private val surroundings: Surroundings) {
             visitNeighbors(cell, x, y, room)
         }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
+        if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
         return left
     }
 
@@ -179,8 +200,11 @@ internal class RouteSearch(private val surroundings: Surroundings) {
         if (column == 0 || row == 0 || column == WINDOW_SIZE - 1 || row == WINDOW_SIZE - 1) {
             hasTouchedBorder = true
             if (!isEndInWindow && isFree) {
-                bestCell = cell
-                return true
+                if (borderCell == NONE) borderCell = cell
+                if (column == facingColumn || row == facingRow) {
+                    bestCell = cell
+                    return true
+                }
             }
         }
         return false
@@ -325,6 +349,7 @@ internal class RouteSearch(private val surroundings: Surroundings) {
 
     companion object {
         const val NOT_OVER = -1
+        private const val NONE = -1
 
         private const val WINDOW_SIZE = 192
         private const val WINDOW_MARGIN = 24
