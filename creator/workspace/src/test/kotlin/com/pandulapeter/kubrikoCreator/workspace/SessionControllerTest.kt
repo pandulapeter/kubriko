@@ -522,6 +522,29 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aFirstBuildIsToldOnceThatIsKnownThoughTheBuildAlreadyRuns() = runTest {
+        val isFirst = CompletableDeferred<Boolean>()
+        var isBuilding = false
+        val controller = createController(isFirstBuild = { isFirst.await() })
+        controller.play(firstScene = null) {
+            isBuilding = true
+            awaitCancellation()
+        }
+        assertTrue(isBuilding)
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        isFirst.complete(true)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, isFirstBuild = true), controller.state.value)
+    }
+
+    @Test
+    fun aSessionIsOverThoughWhetherItsBuildWasTheFirstWasNeverKnown() = runTest {
+        val controller = createController(isFirstBuild = { awaitCancellation() })
+        controller.play(firstScene = null) { GameLaunchPreparation.Failed }
+        assertEquals(SessionState.Idle, controller.state.value)
+        assertFalse(checkNotNull(controller.job).isActive)
+    }
+
+    @Test
     fun aBuiltGameIsToldToStartOnceItMayUntilItIsUp() = runTest {
         val isBuilt = CompletableDeferred<Unit>()
         val answer = CompletableDeferred<Boolean>()

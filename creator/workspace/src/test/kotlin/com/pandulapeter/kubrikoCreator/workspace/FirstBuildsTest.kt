@@ -11,17 +11,22 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FirstBuildsTest {
     private val root = testDirectory()
-    private var gameModule: String? = ":app:desktop"
-    private val firstBuilds = FirstBuilds(root, { gameModule }, Dispatchers.IO)
+    private val gameModule = CompletableDeferred(":app:desktop")
+    private val firstBuilds = FirstBuilds(root, { gameModule.await() }, Dispatchers.IO)
 
     private fun isFirstFor(target: PlayTarget) = runBlocking { firstBuilds.isFirstFor(target) }
 
@@ -52,9 +57,14 @@ class FirstBuildsTest {
     }
 
     @Test
-    fun aGameWhoseModuleIsNotKnownYetIsNotSaidToBuildForTheFirstTime() {
-        gameModule = null
-        assertFalse(isFirstFor(PlayTarget.WEB))
-        assertFalse(isFirstFor(PlayTarget.DESKTOP))
+    fun aGameWhoseModuleIsNotKnownYetIsToldOnceItIs() = runBlocking {
+        val module = CompletableDeferred<String>()
+        val firstBuilds = FirstBuilds(root, { module.await() }, Dispatchers.IO)
+        assertTrue(firstBuilds.isFirstFor(PlayTarget(id = "android:R58M12345", kind = PlayTarget.Kind.ANDROID, name = "Pixel 7")), "Android's app is always in the same place")
+        val answers = listOf(PlayTarget.DESKTOP, PlayTarget.WEB).map { target -> async(start = CoroutineStart.UNDISPATCHED) { firstBuilds.isFirstFor(target) } }
+        assertTrue(answers.none { it.isCompleted })
+        File(root, "app/desktop/build/classes/kotlin/main").mkdirs()
+        module.complete(":app:desktop")
+        assertEquals(listOf(false, true), answers.awaitAll())
     }
 }

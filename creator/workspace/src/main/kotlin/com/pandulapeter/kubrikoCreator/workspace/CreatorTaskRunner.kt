@@ -21,6 +21,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -162,7 +164,12 @@ internal class CreatorTaskRunner(
     /**
      * The Gradle path of the game's module, or null while Gradle hasn't named it.
      */
-    fun knownGameModulePath(): String? = gameModule.modules.value?.chosen
+    private fun knownGameModulePath(): String? = gameModule.modules.value?.chosen
+
+    /**
+     * The Gradle path of the game's module, once Gradle has named it for whatever needs it, without asking for it.
+     */
+    suspend fun awaitKnownGameModulePath(): String = gameModule.modules.filterNotNull().first().chosen
 
     /**
      * Compiles one generated file next to the project's code, without a word in the console, so that Kotlin's compile

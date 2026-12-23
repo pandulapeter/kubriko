@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * game (the preparation [play] is given), and [runGame] starts it, without Gradle.
  *
  * @param runGame Plays the game with the given system properties until it ends, and stops it when cancelled.
- * @param isFirstBuild Whether the game hasn't been built for a target before.
+ * @param isFirstBuild Whether the game hasn't been built for a target before, which may take until the build runs to know.
  * @param onEnding Called when a session is stopped or replaced, and as each one ends, before the next one starts.
  */
 internal class SessionController(
@@ -168,7 +168,9 @@ internal class SessionController(
         job?.cancel()
         onEnding()
         job = scope.launch {
-            if (isFirstBuild(target)) updateStarting(session) { it.copy(isFirstBuild = true) }
+            val firstBuildCheck = launch(start = CoroutineStart.UNDISPATCHED) {
+                if (isFirstBuild(target)) updateStarting(session) { it.copy(isFirstBuild = true) }
+            }
             sessionLock.withLock {
                 try {
                     if (run(session)) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))
@@ -179,6 +181,8 @@ internal class SessionController(
                     if (currentSession === session) leaveSession()
                 }
             }
+            // It may still wait for a game module the build didn't find either, which would keep the session's job going.
+            firstBuildCheck.cancel()
         }
     }
 

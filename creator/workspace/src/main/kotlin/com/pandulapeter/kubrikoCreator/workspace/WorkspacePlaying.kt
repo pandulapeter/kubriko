@@ -50,7 +50,7 @@ public class WorkspacePlaying internal constructor(
         console = console,
         scope = scope,
         runGame = processes.runGame,
-        isFirstBuild = FirstBuilds(rootDirectory, tasks::knownGameModulePath, ioDispatcher)::isFirstFor,
+        isFirstBuild = FirstBuilds(rootDirectory, tasks::awaitKnownGameModulePath, ioDispatcher)::isFirstFor,
         onEnding = heldChange::clear,
     )
 
