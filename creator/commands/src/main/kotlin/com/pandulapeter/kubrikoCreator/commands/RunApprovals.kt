@@ -194,7 +194,7 @@ public class RunApprovals internal constructor(
     /**
      * Whether what runs has to be compared with what the user last allowed ([unapprovedChanges]): while something may wait
      * for them ([needsApproval]), and while a task an agent left in the background went silent, which nothing else would
-     * ever tell apart from one that ended. Otherwise what changed is the user's own, whatever they edited it with.
+     * ever tell apart from one that ended, however often the user allowed what it changed so far. Otherwise what changed is the user's own, whatever they edited it with.
      */
     public val mustCompare: Boolean get() = needsApproval.value || work.isAnyLateCallSilent
 
@@ -421,7 +421,6 @@ public class RunApprovals internal constructor(
      */
     private suspend fun approved(now: Moment, scope: Scope = Scope.RUN) {
         val isCompared = synchronized(lock) {
-            if (scope == Scope.RUN && hasAgentChanges) work.forgetSilentLateCalls()
             baselines = now.approved().let { baselines?.with(it, scope) ?: Baselines(it) }
             if (scope == Scope.RUN) uncoveredEdits.forgetUntil(now.edit)
             scope == Scope.RUN && noteCompared(now, hasChanges = now.files == null)

@@ -27,7 +27,7 @@ internal class AgentWork {
 
     /**
      * The tool calls that were dropped from [runningLateCalls] without having ended, by the conversation and the call, which
-     * may still change files.
+     * may still change files until they are said to have ended, or their conversation is forgotten ([forget]).
      */
     private val silentLateCalls = HashSet<Pair<String, String>>()
 
@@ -102,12 +102,6 @@ internal class AgentWork {
         reportedEdits++
         count++
     }
-
-    /**
-     * Forgets the calls that went silent, once the user allowed what was found changed while they were.
-     */
-    @Synchronized
-    fun forgetSilentLateCalls() = silentLateCalls.clear()
 
     /**
      * Forgets the conversation [conversationId], returning whether one of its tool calls still ran, or may have.

@@ -941,7 +941,14 @@ class RunApprovalsTest {
         assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
         assertTrue(executor.runApprovals.needsApproval.value, "what was found waits for the user")
         executor.runApprovals.approveCurrent()
-        assertFalse(executor.runApprovals.mustCompare)
+        assertFalse(executor.runApprovals.needsApproval.value)
+        code.writeText("fun main() = print(1)\n")
+        assertTrue(executor.runApprovals.mustCompare, "it may go on writing, however often it was allowed")
+        assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
+        executor.runApprovals.approveCurrent()
+        executor.noteLateWork("call", isOver = true)
+        executor.runApprovals.needsApproval.first { !it }
+        assertFalse(executor.runApprovals.mustCompare, "it ended")
     }
 
     @Test
