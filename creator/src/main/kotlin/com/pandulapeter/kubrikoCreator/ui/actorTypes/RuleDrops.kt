@@ -25,7 +25,7 @@ internal data class RuleDrop(
 
 /**
  * Where each of [rules] (every listed rule of [definition], in order) can be dropped, each answer worked out once, since a
- * drag asks on every frame and each row's menu asks for the nearest places up and down.
+ * drag asks on every frame.
  */
 internal class RuleDrops(
     private val rules: List<ListedRule>,
@@ -52,12 +52,16 @@ internal class RuleDrops(
     }
 
     /**
-     * The nearest place above the rule at [index] it can go, which may be past a section holding several rules.
+     * The nearest places above and below the rule at [index] it can go, which may be past a section holding several rules.
+     * Asks about every gap between, so only for a menu that is open.
      */
-    fun up(index: Int): RuleDrop? = (index - 1 downTo 0).firstNotNullOfOrNull { of(index, it) }
-
-    /**
-     * The nearest place below the rule at [index] it can go.
-     */
-    fun down(index: Int): RuleDrop? = (index + 2..rules.size).firstNotNullOfOrNull { of(index, it) }
+    fun nearestOf(index: Int) = NearestRuleDrops(
+        up = (index - 1 downTo 0).firstNotNullOfOrNull { of(index, it) },
+        down = (index + 2..rules.size).firstNotNullOfOrNull { of(index, it) },
+    )
 }
+
+/**
+ * Where a rule's Move up and Move down put it, each null when there is no such place.
+ */
+internal class NearestRuleDrops(val up: RuleDrop?, val down: RuleDrop?)

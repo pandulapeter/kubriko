@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -89,6 +90,34 @@ class RulesUiTest {
         onAllNodesWithContentDescription("More options")[0].performClick()
         onNodeWithText("Move down").performClick()
         assertEquals(listOf(1 to RuleDrop(0, 6, isAfter = true)), moves, "Past the night's section, which holds two rules.")
+    }
+
+    @Test
+    fun anOpenMenuStaysWithItsRuleWhileOneIsAddedAboveIt() = uiTest(width = 420, height = 360) {
+        fun dogSwitchingTo(vararg states: String) = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("wandering", "sleeping", "fleeing"),
+            events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = states.map { BlockDefinition.SwitchState(it) })),
+        )
+        var shown by mutableStateOf(dogSwitchingTo("sleeping", "wandering"))
+        val moves = mutableListOf<Pair<Int, RuleDrop>>()
+        showing {
+            RulesSection(
+                groups = RuleList.of(shown, null),
+                definition = shown,
+                parent = null,
+                selectedEventIndex = null,
+                onRuleSelected = {},
+                onMoved = { rule, drop -> moves += rule.blockIndex to drop },
+                scrollState = rememberLazyListState(),
+            )
+        }
+        onAllNodesWithContentDescription("More options")[1].performClick()
+        onNodeWithText("Move down").assertIsNotEnabled()
+        shown = dogSwitchingTo("fleeing", "sleeping", "wandering")
+        waitForIdle()
+        onNodeWithText("Move up").performClick()
+        assertEquals(listOf(2 to RuleDrop(0, 1, isAfter = false)), moves)
     }
 
     @Test
