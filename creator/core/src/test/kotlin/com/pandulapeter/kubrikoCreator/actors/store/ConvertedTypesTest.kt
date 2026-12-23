@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
@@ -113,6 +114,19 @@ class ConvertedTypesTest {
         store.regenerateAll()
         assertContains(File(source, "Spark.kt").readText(), "import com.example.game.generated.GeneratedSolids\n")
         assertTrue(File(generated, "GeneratedSolids.kt").isFile)
+    }
+
+    @Test
+    fun aConvertedTypeThatGoesAroundOthersStillHasWhatTakesItAround() {
+        val store = store().withSparkAndWall()
+        val walking = spark.copy(isSolid = true, events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        store.save(walking)
+        store.regenerateAll()
+        store.convertToCode(walking)
+        store.regenerateAll()
+        assertContains(File(source, "Spark.kt").readText(), "import com.example.game.generated.GeneratedNavigation\n")
+        assertTrue(File(generated, "GeneratedNavigation.kt").isFile)
+        assertContains(File(generated, "KubrikoWiring.kt").readText(), "NavigationManager.newInstance()")
     }
 
     @Test

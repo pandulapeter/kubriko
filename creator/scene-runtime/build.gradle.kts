@@ -27,6 +27,7 @@ dependencies {
     implementation(projects.plugins.collision)
     implementation(projects.plugins.gamepadInput)
     implementation(projects.plugins.keyboardInput)
+    implementation(projects.plugins.navigation)
     implementation(projects.plugins.particles)
     implementation(projects.plugins.persistence)
     implementation(projects.plugins.physics)

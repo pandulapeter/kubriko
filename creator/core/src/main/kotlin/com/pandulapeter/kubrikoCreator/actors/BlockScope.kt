@@ -39,6 +39,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param eventType The kind of Event whose Blocks these are ([forEvent]), or null where they are no one Event's.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
+ * @param goesAround Whether the Actor type's class walks solid Actors around the others (any member's, in a family).
  * @param family How the project's Actor types inherit from each other, which says what Properties the other Actor has, or
  *   null where nothing reads one.
  * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
@@ -63,6 +64,7 @@ public data class BlockScope(
     val stateNames: List<String> = emptyList(),
     val carriedActors: Map<String, CarriedActor> = emptyMap(),
     val isAnimated: Boolean = false,
+    val goesAround: Boolean = false,
     val customBlocks: List<CustomBlockSignature> = emptyList(),
     val customBlockCalls: CustomBlockCalls? = null,
     val customBlock: CustomBlockCalls.Key? = null,

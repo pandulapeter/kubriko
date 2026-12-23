@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
@@ -340,6 +341,7 @@ public class BlockTypeStore private constructor(
         val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted
         val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
             .copy(createdByGame = generation.kotlin.createdPluginManagers)
+            .let { if (NavigationCode.isIn(generation.kubrikoVersion)) it else it.copy(navigatingActorTypeNames = emptySet()) }
         val families = GeneratedFamilies(
             actorTypes = actorTypes + generation.converted,
             managerTypes = managerTypes,
@@ -350,6 +352,7 @@ public class BlockTypeStore private constructor(
             customEvents = customEvents,
             words = generation.kotlin.words,
             kotlinParents = generation.kotlin.parents,
+            navigatingActorTypeNames = pluginManagers.navigatingActorTypeNames,
         )
         generatedDirectory.mkdirs()
         typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, families))
@@ -387,6 +390,7 @@ public class BlockTypeStore private constructor(
             pluginManagers = pluginManagers,
             kotlinManagers = generation.kotlin.managers,
             kubrikoVersion = generation.kubrikoVersion,
+            keepsNavigation = generation.kotlin.usesNavigation,
         )
         neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)

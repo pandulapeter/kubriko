@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
@@ -81,6 +82,21 @@ class PluginUseTest {
     }
 
     @Test
+    fun aTypeThatGoesSomewhereUsesNavigationOnceIfAnActorOfItsFamilyIsSolid() {
+        val walks = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo(), MovingBlock.Patrol())))
+        val walker = ActorTypeDefinition(name = "Walker", events = walks)
+        assertEquals(emptyList(), PluginUse.of(listOf(walker, ActorTypeDefinition(name = "Wall"))))
+        val types = listOf(walker, ActorTypeDefinition(name = "Guard", parent = "Walker", isSolid = true))
+        assertEquals(
+            listOf(PluginUse(KubrikoArtifact.NAVIGATION, PluginReason.GOES_AROUND, "Walker"), PluginUse(KubrikoArtifact.COLLISION, PluginReason.SOLID, "Guard")),
+            PluginUse.of(types),
+        )
+        assertTrue(PluginManagers.of(types).usesNavigation)
+        assertTrue("com.pandulapeter.kubriko.navigation.NavigationManager" in PluginManagers.of(types).managerNames)
+        assertFalse(PluginManagers.of(listOf(ActorTypeDefinition(name = "Wall", isSolid = true))).usesNavigation)
+    }
+
+    @Test
     fun whatNeedsNoPluginIsntAUse() {
         val paddle = ActorTypeDefinition(
             name = "Paddle",
@@ -117,7 +133,7 @@ class PluginUseTest {
     @Test
     fun theIntegrationProjectUsesEveryPluginTheGeneratedCodeCanNeed() {
         assertEquals(
-            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.GAMEPAD_INPUT, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.SPRITES),
+            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.GAMEPAD_INPUT, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.NAVIGATION, KubrikoArtifact.SPRITES),
             PluginUse.of(EveryBlockTypes.all).mapTo(HashSet()) { it.artifact },
         )
     }

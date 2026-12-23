@@ -31,7 +31,8 @@ class SolidCodeTest {
 
     private fun generate(definition: ActorTypeDefinition, vararg others: ActorTypeDefinition): String {
         val types = listOf(definition) + others
-        return ActorTypeCodeGenerator.generateActorType(definition, "com.example.game", types.map { it.name }, actorTypes = types)
+        val families = GeneratedFamilies(types, emptyList(), emptySet(), ActorTypeFamily(types), navigatingActorTypeNames = PluginManagers.of(types).navigatingActorTypeNames)
+        return ActorTypeCodeGenerator.generateActorType(definition, "com.example.game", types.map { it.name }, actorTypes = types, families = families)
     }
 
     private fun canMove(definition: ActorTypeDefinition, vararg others: ActorTypeDefinition, managers: List<ManagerTypeDefinition> = emptyList(), kotlinParents: List<KotlinParent> = emptyList()): Boolean {
@@ -74,6 +75,35 @@ class SolidCodeTest {
 
     @Test
     fun whatIsNotSolidHasNothingOfIt() = assertFalse("olid" in generate(wall.copy(isSolid = false)))
+
+    @Test
+    fun oneThatWalksSomewhereIsAnObstacleOfOthersAndGoesAroundThem() {
+        val walker = wall.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        val code = generate(walker)
+        assertContains(code, "GeneratedNamedActor, GeneratedNavigation.Obstacle {\n")
+        assertContains(code, "        _navigation.enter(kubriko)\n")
+        assertContains(code, "        val next = _navigation.next(this, x, y, speed, deltaTimeInMilliseconds)\n")
+        assertFalse("stayInside" in code, code)
+        assertContains(generate(walker.copy(staysInsideScene = true)), "        _navigation.stayInside(leftEdge, topEdge, rightEdge, bottomEdge)\n")
+        // What it goes around needs nothing but to be one.
+        val gate = generate(ActorTypeDefinition(name = "Gate", isSolid = true), walker)
+        assertContains(gate, "GeneratedNavigation.Obstacle {\n")
+        assertFalse("_navigation" in gate, gate)
+    }
+
+    @Test
+    fun whatIsNotSolidOrHasNoPlaceToGetToMovesStraight() {
+        val fleeing = wall.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "flee", blocks = listOf(MovingBlock.KeepAway()))))
+        val ghost = ActorTypeDefinition(name = "Ghost", events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        listOf(generate(fleeing), generate(ghost, wall)).forEach { assertFalse("avigation" in it, it) }
+    }
+
+    @Test
+    fun onlyTheMembersOfAFamilyThatStayInsideTheSceneKeepTheirWaysInside() {
+        val walker = ActorTypeDefinition(name = "Walker", isSolid = true, events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        val code = generate(walker, ActorTypeDefinition(name = "Keeper", parent = "Walker", staysInsideScene = true))
+        assertContains(code, "        if (staysInsideScene) _navigation.stayInside(leftEdge, topEdge, rightEdge, bottomEdge)\n")
+    }
 
     @Test
     fun aHandWrittenParentCanMoveItsActorsAsItUpdatesOrHearsInput() {

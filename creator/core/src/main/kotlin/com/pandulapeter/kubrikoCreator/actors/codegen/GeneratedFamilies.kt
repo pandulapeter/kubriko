@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param actorTypes Every Actor type of the project.
  * @param managerTypes Every Manager type of the project, whose Properties the Blocks may use.
  * @param collidableActorTypeNames The Actor types that get a collision mask ([PluginManagers.collidableActorTypeNames]).
+ * @param navigatingActorTypeNames The Actor types whose Blocks walk solid Actors around the others ([PluginManagers.navigatingActorTypeNames]).
  * @param family The families of [actorTypes].
  * @param spriteSheets How the project's sprites are cut into frames, by their names.
  * @param customEvents The project's custom Events, which the Blocks may send and the Actor types may receive.
@@ -44,6 +45,7 @@ internal class GeneratedFamilies(
     val customEvents: List<CustomEventDefinition> = emptyList(),
     val words: List<KotlinWord> = emptyList(),
     private val kotlinParents: List<KotlinParent> = emptyList(),
+    val navigatingActorTypeNames: Set<String> = emptySet(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
     private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
@@ -92,7 +94,8 @@ internal class GeneratedFamilies(
         val members = family.familyOf(root).mapNotNull(byName::get)
         val appearances = members.map { family.appearanceOf(it.name) }
         val isAnimated = appearances.any { spriteSheets.sheetOf(it) != null }
-        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
+        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words)
+            .mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated, goesAround = members.any { it.name in navigatingActorTypeNames }) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },

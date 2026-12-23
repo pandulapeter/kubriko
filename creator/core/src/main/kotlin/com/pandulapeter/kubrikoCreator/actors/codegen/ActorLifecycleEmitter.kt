@@ -44,6 +44,7 @@ internal class ActorLifecycleEmitter(
             appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
         }
         if (features.isSolid) appendLine(SolidCode.ENTER_LINE)
+        if (features.goesAround) appendLine(NavigationCode.ENTER_LINE)
         appendCall(features.kotlinParent, "onAdded", "kubriko")
         if (features.keepsStart) appendLine(MovingCode.START_LINE)
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_STARTED_FIELD}")

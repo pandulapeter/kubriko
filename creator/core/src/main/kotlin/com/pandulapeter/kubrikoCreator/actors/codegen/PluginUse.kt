@@ -66,6 +66,9 @@ public data class PluginUse(
                     event.blocks.forEachIndexed { blockIndex, block ->
                         if (GeneratedCode.isGenerated(block, event.type, definition.kind)) {
                             useOf(block, definition.name) { scopes[blockIndex] }?.let(uses::add)
+                            if (NavigationCode.goesAround(block) && sharedFamily.familyOf(definition.name).any(sharedFamily::isSolid)) {
+                                uses += PluginUse(KubrikoArtifact.NAVIGATION, PluginReason.GOES_AROUND, definition.name)
+                            }
                             block.checkedCondition?.leaves?.forEach { condition -> useOf(condition, definition.name)?.let(uses::add) }
                         }
                     }

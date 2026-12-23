@@ -84,6 +84,7 @@ public object ActorTypeCodeGenerator {
             managerTypes = managerTypes,
             baseClassNames = family.namesWithChildren,
             isAnimated = spriteSheets.sheetOf(appearance) != null,
+            goesAround = name in families.navigatingActorTypeNames,
             customBlocks = customBlocksCalledBy(definition, family) + KotlinWord.signaturesCalledBy(definition, family, families.words),
             customEvents = families.customEvents.associateBy { it.name },
             family = family,

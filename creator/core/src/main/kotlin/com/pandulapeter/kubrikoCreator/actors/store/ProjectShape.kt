@@ -41,6 +41,7 @@ internal data class ProjectShape(
     val timedFamilies: Set<String>,
     val watches: List<ActorWatch>,
     val actedOn: Map<String, Set<ActedOnTypes.Act>>,
+    val navigatingActorTypeNames: Set<String>,
 ) {
     companion object {
 
@@ -69,6 +70,7 @@ internal data class ProjectShape(
             timedFamilies = families.timedFamilies,
             watches = families.watches,
             actedOn = receivable.filterIsInstance<ActorTypeDefinition>().associate { it.name to families.actedOn.actsOn(it.name) },
+            navigatingActorTypeNames = families.navigatingActorTypeNames,
         )
 
         private fun withoutBlocks(definition: BlockTypeDefinition) = definition.withEvents(

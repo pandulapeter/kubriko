@@ -28,6 +28,7 @@ dependencies {
     api(projects.plugins.collision)
     api(projects.plugins.gamepadInput)
     api(projects.plugins.keyboardInput)
+    api(projects.plugins.navigation)
     api(projects.plugins.particles)
     api(projects.plugins.persistence)
     api(projects.plugins.physics)

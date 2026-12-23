@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
@@ -69,6 +70,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             parents = parents,
             managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { manager -> creations.any { it.creates(manager) } && creations.none { it.hidesCreationOf(manager) } }.sorted(),
             createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
+            usesNavigation = known.any { it.usesNavigation && it.creations.packageName != generatedPackage },
         )
     }
 
@@ -118,6 +120,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val creations = KotlinCreations(text, enums)
         val classes = KotlinClass.allIn(text, path)
         val classNames = KotlinSurroundings.classNamesIn(text)
+        val usesNavigation = NavigationCode.NAME in text
         private val text = text.takeIf(KotlinWordReader::mayHaveWords)
         private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null
 

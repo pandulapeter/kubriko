@@ -213,20 +213,6 @@ class SolidActorsTest {
     }
 
     @Test
-    fun aWalkToAPlaceBehindASolidActorWaitsThereUntilTheWayIsFree() = playableGameTest {
-        val boulder = place(Boulder.metadata, x = 100f)
-        val pilgrim = place(Pilgrim.metadata)
-        pilgrim.order = 3f
-        advanceFrames(100)
-        assertEquals(100f - SIZE, pilgrim.x, TOLERANCE)
-        assertEquals(0f, pilgrim.arrivals)
-        assertNoFrameAllocates()
-        remove(boulder)
-        advanceUntil { pilgrim.arrivals == 1f }
-        assertEquals(WALK_X, pilgrim.x, TOLERANCE)
-    }
-
-    @Test
     fun aTurnedBoulderStopsAndSlidesByItsOwnShape() = playableGameTest {
         add(Boulder.State(body = BoxBody(initialSize = SceneSize(SIZE.sceneUnit, SIZE.sceneUnit), initialRotation = 45f.deg.rad)).restore())
         val bear = place(Bear.metadata, x = -200f, y = -10f)

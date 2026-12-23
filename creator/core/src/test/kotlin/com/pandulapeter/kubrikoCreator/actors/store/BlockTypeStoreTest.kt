@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -516,6 +517,38 @@ class BlockTypeStoreTest {
         assertContains(File(generated, "KubrikoWiring.kt").readText(), "CollisionManager.newInstance()")
         store.saveAndRegenerate(ball)
         assertFalse(solids.exists())
+    }
+
+    @Test
+    fun whatTakesSolidActorsAroundOthersIsWrittenWhileOneWalksSomewhere() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val navigation = File(generated, "GeneratedNavigation.kt")
+        val walking = ball.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        store.saveAndRegenerate(walking)
+        assertFalse(navigation.exists())
+        store.saveAndRegenerate(walking.copy(isSolid = true))
+        assertContains(navigation.readText(), "package com.example.game.generated\n")
+        assertContains(File(generated, "KubrikoWiring.kt").readText(), "NavigationManager.newInstance()")
+        assertContains(File(generated, "Ball.kt").readText(), "GeneratedNavigation.Obstacle")
+        store.saveAndRegenerate(ball.copy(isSolid = true))
+        assertFalse(navigation.exists())
+        assertFalse("NavigationManager" in File(generated, "KubrikoWiring.kt").readText())
+    }
+
+    @Test
+    fun solidActorsWalkStraightInAProjectWhoseKubrikoHasNoNavigation() {
+        optIn()
+        val catalog = File(root, "gradle/libs.versions.toml").apply { parentFile.mkdirs() }
+        val store = BlockTypeStore.open(root)!!
+        val walking = ball.copy(isSolid = true, events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
+        catalog.writeText("[versions]\nkubriko = \"0.9.0\"\n")
+        store.saveAndRegenerate(walking)
+        assertFalse(File(generated, "GeneratedNavigation.kt").exists())
+        assertFalse(generated.walk().any { it.isFile && "avigation" in it.readText() })
+        catalog.writeText("[versions]\nkubriko = \"0.10.0\"\n")
+        store.regenerateAll()
+        assertTrue(File(generated, "GeneratedNavigation.kt").isFile)
     }
 
     @Test

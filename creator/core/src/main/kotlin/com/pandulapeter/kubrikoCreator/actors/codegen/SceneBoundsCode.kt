@@ -64,9 +64,9 @@ internal object SceneBoundsCode {
      * when it starts reaching past an edge, and [leftSceneCall] once it is wholly outside after having been inside, which
      * an Actor that stays inside never is, even when a frame moves it wholly outside before it is pushed back.
      * An Actor that stays inside is pushed back every time, so for it the edge Event runs on every frame it reaches past
-     * an edge, as it always did, its first one too.
+     * an edge, as it always did, its first one too. One that [goesAround] others looks for its ways inside too.
      */
-    fun StringBuilder.appendBoundsHandling(containment: SceneContainment, edgeCall: String?, leftSceneCall: String?) {
+    fun StringBuilder.appendBoundsHandling(containment: SceneContainment, edgeCall: String?, leftSceneCall: String?, goesAround: Boolean) {
         val readsEdges = edgeCall != null || containment != SceneContainment.NONE
         appendLine("        val box = body.axisAlignedBoundingBox")
         // The settings are read once, so a Scene that finishes loading meanwhile can't mix its bounds with the screen's,
@@ -76,6 +76,9 @@ internal object SceneBoundsCode {
         appendLine("        val rightEdge = if (sceneSettings == null) viewportManager.bottomRight.value.x else sceneSettings.bottomRight.x")
         appendLine("        val topEdge = if (sceneSettings == null) viewportManager.topLeft.value.y else sceneSettings.topLeft.y")
         appendLine("        val bottomEdge = if (sceneSettings == null) viewportManager.bottomRight.value.y else sceneSettings.bottomRight.y")
+        if (goesAround && containment != SceneContainment.NONE) {
+            appendLine("        ${if (containment == SceneContainment.SOME) "if ($STAYS_INSIDE_FIELD) " else ""}${NavigationCode.stayInside("leftEdge", "topEdge", "rightEdge", "bottomEdge")}")
+        }
         if (readsEdges) {
             // Strict, so an Actor resting where a push left it doesn't reach past the edge again.
             appendLine("        val isTouchingLeftEdge = box.min.x < leftEdge")

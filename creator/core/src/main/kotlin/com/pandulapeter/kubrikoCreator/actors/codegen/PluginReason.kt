@@ -24,6 +24,11 @@ public enum class PluginReason {
     SOLID,
 
     /**
+     * A Block walking a solid Actor to a place around the others.
+     */
+    GOES_AROUND,
+
+    /**
      * An Event reacting to a key: pressed, released, or held.
      */
     KEY_EVENT,

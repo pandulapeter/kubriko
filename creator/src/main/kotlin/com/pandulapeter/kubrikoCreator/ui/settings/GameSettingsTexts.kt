@@ -21,6 +21,7 @@ import kubriko.creator.generated.resources.library_creator_api
 import kubriko.creator.generated.resources.library_engine
 import kubriko.creator.generated.resources.library_gamepad_input
 import kubriko.creator.generated.resources.library_keyboard_input
+import kubriko.creator.generated.resources.library_navigation
 import kubriko.creator.generated.resources.library_particles
 import kubriko.creator.generated.resources.library_persistence
 import kubriko.creator.generated.resources.library_physics
@@ -40,6 +41,7 @@ import kubriko.creator.generated.resources.project_settings_aspect_ratio_fixed_d
 import kubriko.creator.generated.resources.project_settings_aspect_ratio_stretched
 import kubriko.creator.generated.resources.project_settings_aspect_ratio_stretched_description
 import kubriko.creator.generated.resources.project_settings_use_collision
+import kubriko.creator.generated.resources.project_settings_use_goes_around
 import kubriko.creator.generated.resources.project_settings_use_interacts_by_button
 import kubriko.creator.generated.resources.project_settings_use_interacts_by_key
 import kubriko.creator.generated.resources.project_settings_use_key
@@ -65,6 +67,7 @@ internal val KubrikoArtifact.title: StringResource
         KubrikoArtifact.COLLISION -> Res.string.library_collision
         KubrikoArtifact.GAMEPAD_INPUT -> Res.string.library_gamepad_input
         KubrikoArtifact.KEYBOARD_INPUT -> Res.string.library_keyboard_input
+        KubrikoArtifact.NAVIGATION -> Res.string.library_navigation
         KubrikoArtifact.PARTICLES -> Res.string.library_particles
         KubrikoArtifact.PERSISTENCE -> Res.string.library_persistence
         KubrikoArtifact.PHYSICS -> Res.string.library_physics
@@ -101,6 +104,7 @@ internal val PluginUse.text: StringResource
     get() = when (reason) {
         PluginReason.COLLISION_EVENT -> Res.string.project_settings_use_collision
         PluginReason.SOLID -> Res.string.project_settings_use_solid
+        PluginReason.GOES_AROUND -> Res.string.project_settings_use_goes_around
         PluginReason.KEY_EVENT -> Res.string.project_settings_use_key
         PluginReason.KEY_HELD_CONDITION -> Res.string.project_settings_use_key_held
         PluginReason.MOVES_WITH_KEYS -> Res.string.project_settings_use_moves_with_keys

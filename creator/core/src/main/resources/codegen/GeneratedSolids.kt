@@ -76,13 +76,13 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         /**
          * The Actors that stopped the last step, or that it was pushed out of, whose collision Events are still to run.
          */
-        internal val hits = ArrayList<Solid>(2)
+        internal val hits = ArrayList<Solid>(8)
 
         /**
          * The Actors whose own steps ran the collision Events with this one since its last step, so its next one doesn't
          * run them again on the same frame.
          */
-        internal val received = ArrayList<Solid>(2)
+        internal val received = ArrayList<Solid>(8)
 
         /**
          * The bounds of its collision mask as [grid] has them.
@@ -111,6 +111,11 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
             val movement = velocity * seconds
             return if (actor._isInTheWay) solids.step(actor, movement, seconds) else movement
         }
+
+        /**
+         * Whether [actor], whose Body this is, would be no deeper than [depth] in any other if it were [offset] from where it is.
+         */
+        fun isFreeAt(actor: Solid, offset: SceneOffset, depth: Float) = solids.isFreeAt(actor, offset, max(depth, TOUCHING_DEPTH))
 
         /**
          * Runs the collision Events of [actor] and of the [hits] of its last step that it only touches, once its update is over and its
@@ -188,6 +193,17 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         return step
     }
 
+    private fun isFreeAt(actor: Solid, offset: SceneOffset, depth: Float): Boolean {
+        val mask = actor.collisionMask
+        val start = mask.position
+        mask.position = start + offset
+        findObstacles(actor, reach = drift)
+        val isFree = !isInObstacle(mask, depth)
+        mask.position = start
+        obstacles.clear()
+        return isFree
+    }
+
     private fun refresh(body: Body) {
         val current = lists.of<Solid>("GeneratedSolids.Solid")
         if (current !== solids) {
@@ -261,7 +277,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
             val before = mask.position
             if (!slide(actor, mask, part)) continue
             isStopped = true
-            if (deepestAmongObstacles(mask, TOUCHING_DEPTH) != null) mask.position = before
+            if (isInObstacle(mask, TOUCHING_DEPTH)) mask.position = before
             if (lengthOf(mask.position - before) < length / partCount * STUCK_SHARE) break
         }
         return if (isStopped) mask.position - start else wanted
@@ -275,7 +291,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         for (count in 0 until MAXIMUM_SLIDE_COUNT) {
             val start = mask.position
             mask.position = start + left
-            if (deepestAmongObstacles(mask, SETTLED_DEPTH) == null) return count > 0
+            if (!isInObstacle(mask, SETTLED_DEPTH)) return count > 0
             val share = returnToFirstContact(mask, start, left)
             left = settle(actor, mask, left) * (1f - share)
             if (lengthOf(left) <= SETTLED_DEPTH) break
@@ -291,10 +307,10 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         var free = 0f
         var reached = 1f
         for (count in 0 until MAXIMUM_HALVING_COUNT) {
-            if (deepestAmongObstacles(mask, FIRST_CONTACT_DEPTH) == null) break
+            if (!isInObstacle(mask, FIRST_CONTACT_DEPTH)) break
             val middle = (free + reached) / 2
             mask.position = start + movement * middle
-            if (deepestAmongObstacles(mask, SETTLED_DEPTH) == null) {
+            if (!isInObstacle(mask, SETTLED_DEPTH)) {
                 free = middle
                 mask.position = start + movement * reached
             } else {
@@ -354,6 +370,17 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
      * How fast two Actors [depth] deep in each other are pushed apart, in scene units per second.
      */
     private fun separationSpeed(depth: Float) = depth * SEPARATIONS_PER_SECOND + SLOWEST_SEPARATION
+
+    /**
+     * Whether [mask] is deeper than [depth] in any obstacle.
+     */
+    private fun isInObstacle(mask: CollisionMask, depth: Float): Boolean {
+        for (index in obstacles.indices) {
+            val contact = contactOf(mask, obstacles[index].collisionMask) ?: continue
+            if (contact.penetration.raw > depth) return true
+        }
+        return false
+    }
 
     private var deepestObstacle = 0
 
@@ -424,6 +451,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
 
         const val SHORTEST_PART = 0.5f
         const val MAXIMUM_PART_COUNT = 1_000f
+
         const val MAXIMUM_SLIDE_COUNT = 4
         const val MAXIMUM_PUSH_COUNT = 4
 

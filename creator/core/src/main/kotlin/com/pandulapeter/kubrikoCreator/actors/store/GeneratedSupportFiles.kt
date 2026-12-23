@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
@@ -39,7 +40,7 @@ internal class GeneratedSupportFiles(
 
     /**
      * Writes every support file of the game made of [receivable], the types as their code is generated, each unless it
-     * was changed by hand and isn't in [overwriting].
+     * was changed by hand and isn't in [overwriting]; [keepsNavigation] if the user's own Kotlin needs [NavigationCode]'s.
      */
     fun write(
         packageName: String,
@@ -53,12 +54,14 @@ internal class GeneratedSupportFiles(
         pluginManagers: PluginManagers,
         kotlinManagers: List<String>,
         kubrikoVersion: String?,
+        keepsNavigation: Boolean,
     ) {
         fun write(name: String, text: String?) = generatedCode.writeUnlessChangedByHand(name, text, isOverwriting = name in overwriting)
         write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren))
         write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }
         write(SolidCode.NAME, if (pluginManagers.usesSolids) SolidCode.generate(packageName) else null)
+        write(NavigationCode.NAME, if (pluginManagers.usesNavigation || keepsNavigation) NavigationCode.generate(packageName) else null)
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))

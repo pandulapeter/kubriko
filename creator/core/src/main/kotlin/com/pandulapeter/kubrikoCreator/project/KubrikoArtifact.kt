@@ -28,6 +28,7 @@ public enum class KubrikoArtifact(
     COLLISION("plugin-collision", "collision", "collision"),
     GAMEPAD_INPUT("plugin-gamepad-input", "gamepadInput", "gamepadInput"),
     KEYBOARD_INPUT("plugin-keyboard-input", "keyboardInput", "keyboardInput"),
+    NAVIGATION("plugin-navigation", "navigation", "navigation"),
     PARTICLES("plugin-particles", "particles", "particles"),
     PERSISTENCE("plugin-persistence", "persistence", "persistence"),
     PHYSICS("plugin-physics", "physics", "physics"),

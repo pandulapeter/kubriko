@@ -171,6 +171,7 @@ internal class ActorClassEmitter(
         appendCollisionMembers()
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
         if (features.isSolid) with(SolidCode) { appendMembers(role.isFamily, features.movesSolids) }
+        if (features.goesAround) with(NavigationCode) { appendMembers(visibility) }
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
@@ -261,7 +262,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SolidCode.INTERFACE.takeIf { features.isSolid })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, features.solidInterface.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -373,6 +374,7 @@ internal class ActorClassEmitter(
                 containment = features.containment,
                 edgeCall = if (features.firesEdgeEvent) checkNotNull(callOf(features.edgeEvents)) else null,
                 leftSceneCall = if (features.firesLeftSceneEvent) checkNotNull(callOf(features.leftSceneEvents)) else null,
+                goesAround = features.goesAround,
             )
         }
         appendMaskUpdate()

@@ -95,5 +95,6 @@ class GeneratedTypeCodeTest {
         timedFamilies = emptySet(),
         watches = emptyList(),
         actedOn = emptyMap(),
+        navigatingActorTypeNames = emptySet(),
     )
 }

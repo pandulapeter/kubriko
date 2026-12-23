@@ -52,6 +52,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   it: solid Actors only ever touch, so `onCollisionDetected` leaves a pair that does to it, or an Event would run twice a
   frame, and `finish` one that still overlaps to the plugin. Only a type something moves (`SolidCode.canMove`) is pushed out of an overlap, so a new Block that moves its Actor
   belongs there. The file needs the collision plugin, so only a project with a solid type has it.
+- **Going around solid Actors** (`NavigationCode`, `GeneratedNavigation`) is what a moving Block with a place to get to does in a
+  solid type, and in a family with one, whose members that aren't solid go straight. Keeping away has no such place. The navigation
+  plugin sees each Actor as a circle, so at the end of its way, where only the Actor's own shape may fit, it goes straight, until
+  it gets no nearer. The Actor's Manager is looked up on its first walk, since the Scene editor has none, and only a project with
+  such a type on a Kubriko that has the plugin gets the file.
 - **Families** are Kotlin inheritance: an abstract `<Name>Base` with each Event an `open` hook, and a final class per
   type that keeps its state and look, since Kubriko registers `T : Editable<T>`, which a subclass can't implement again.
   The base is written by the same `ActorClassEmitter` as a type without one.

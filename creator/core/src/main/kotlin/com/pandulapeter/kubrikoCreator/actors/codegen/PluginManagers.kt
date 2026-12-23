@@ -34,6 +34,8 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param collidableActorTypeNames The Actor types that are solid or take part in a collision Event, on either side of it:
  *   only these get a collision mask.
  * @param usesSolids Whether any Actor type is solid, so the game has [SolidCode]'s file.
+ * @param navigatingActorTypeNames The Actor types with a Block walking solid Actors to a place around the others
+ *   ([NavigationCode]), which makes every solid Actor of the game one they go around.
  * @param usesKeyboard Whether any type has an Event reacting to a key, checks whether a key is held, or has a hand-written parent
  *   hearing keys.
  * @param usesPointer Whether any type has a hand-written parent hearing the pointer.
@@ -50,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 internal data class PluginManagers(
     val collidableActorTypeNames: Set<String> = emptySet(),
     val usesSolids: Boolean = false,
+    val navigatingActorTypeNames: Set<String> = emptySet(),
     val usesKeyboard: Boolean = false,
     val usesPointer: Boolean = false,
     val usesGamepad: Boolean = false,
@@ -61,6 +64,7 @@ internal data class PluginManagers(
     val createdByGame: Set<String> = emptySet(),
 ) {
     val usesCollisions get() = collidableActorTypeNames.isNotEmpty()
+    val usesNavigation get() = navigatingActorTypeNames.isNotEmpty()
     val usesSprites get() = sprites.isNotEmpty()
 
     /**
@@ -69,6 +73,7 @@ internal data class PluginManagers(
     val managerNames
         get() = listOfNotNull(
             "CollisionManager".takeIf { usesCollisions },
+            NavigationCode.MANAGER.takeIf { usesNavigation },
             InputTrait.KEYBOARD.managerName.takeIf { usesKeyboard },
             InputTrait.POINTER.qualifiedManagerName.takeIf { usesPointer },
             InputTrait.GAMEPAD.qualifiedManagerName.takeIf { usesGamepad },
@@ -104,7 +109,8 @@ internal data class PluginManagers(
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
             val solidActorTypeNames = actorTypeNames.filter(family::isSolid)
-            val pluginsInUse = PluginUse.of(definitions, family = family, customEvents = customEvents).mapTo(HashSet()) { it.artifact }
+            val uses = PluginUse.of(definitions, family = family, customEvents = customEvents)
+            val pluginsInUse = uses.mapTo(HashSet()) { it.artifact }
             val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
             val blocks = definitions.flatMap { definition ->
                 definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, family)) }
@@ -114,6 +120,7 @@ internal data class PluginManagers(
             return PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames + solidActorTypeNames,
                 usesSolids = solidActorTypeNames.isNotEmpty(),
+                navigatingActorTypeNames = uses.filter { it.artifact == KubrikoArtifact.NAVIGATION }.mapTo(HashSet()) { it.owner },
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,
                 usesGamepad = KubrikoArtifact.GAMEPAD_INPUT in pluginsInUse || InputTrait.GAMEPAD.trait in inputTraits,

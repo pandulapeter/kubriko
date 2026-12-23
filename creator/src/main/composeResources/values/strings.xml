@@ -1883,6 +1883,7 @@
     <string name="project_settings_library_more">And %1$s more.</string>
     <string name="project_settings_use_collision">%1$s collides with %2$s</string>
     <string name="project_settings_use_solid">%1$s is solid</string>
+    <string name="project_settings_use_goes_around">%1$s goes around solid Actors</string>
     <string name="project_settings_use_key">%1$s reacts to the key %2$s</string>
     <string name="project_settings_use_key_held">%1$s checks whether %2$s is held</string>
     <string name="project_settings_use_interacts_by_key">%1$s interacts by %2$s</string>
@@ -1900,6 +1901,7 @@
     <string name="library_collision">Collision</string>
     <string name="library_gamepad_input">Gamepad input</string>
     <string name="library_keyboard_input">Keyboard input</string>
+    <string name="library_navigation">Navigation</string>
     <string name="library_particles">Particles</string>
     <string name="library_persistence">Persistence</string>
     <string name="library_physics">Physics</string>

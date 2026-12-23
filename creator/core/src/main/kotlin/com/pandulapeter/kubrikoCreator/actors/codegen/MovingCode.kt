@@ -43,6 +43,11 @@ internal object MovingCode {
     private const val TARGET = "_target"
     private const val FULL_TURN = "6.2831855f"
     private const val INDENT = BlockCodeGenerator.INDENT
+
+    /**
+     * How many points a wander chooses among at most to find one the Actor fits at.
+     */
+    private const val WANDER_TRIES = 8
     const val NAME = GeneratedNames.MOVEMENT
 
     /**
@@ -189,16 +194,22 @@ internal object MovingCode {
         val toX = toXField(prefix, "$index")
         val toY = toYField(prefix, "$index")
         val pause = pauseField(prefix, "$index")
+        fun choosing(x: String, y: String) = listOf(
+            "val _reach = $NAME.reachWithin(${NumberValueCode.float(block.distance, scope)}, ${NumberValueCode.RANDOM}.nextFloat())",
+            "val _angle = ${NumberValueCode.RANDOM}.nextFloat() * $FULL_TURN",
+            "$toX = $x + kotlin.math.cos(_angle) * _reach",
+            "$toY = $y + kotlin.math.sin(_angle) * _reach",
+        ).let { lines ->
+            // One where nothing solid is, unless none of a few is.
+            if (scope.goesAround) listOf("var _tries = 0", "do {") + lines.map { INDENT + it } + "} while (++_tries < $WANDER_TRIES && !${NavigationCode.fitsAt(toX, toY)})" else lines
+        }
         fun lines(x: String, y: String) = listOf(
             "if ($pause > 0) {",
             "$INDENT$pause -= $deltaTime",
             "${INDENT}if ($pause > 0) return",
             "}",
             "if ($toX.isNaN()) {",
-            "${INDENT}val _reach = $NAME.reachWithin(${NumberValueCode.float(block.distance, scope)}, ${NumberValueCode.RANDOM}.nextFloat())",
-            "${INDENT}val _angle = ${NumberValueCode.RANDOM}.nextFloat() * $FULL_TURN",
-            "$INDENT$toX = $x + kotlin.math.cos(_angle) * _reach",
-            "$INDENT$toY = $y + kotlin.math.sin(_angle) * _reach",
+        ) + choosing(x, y).map { INDENT + it } + listOf(
             "}",
             "if ($WALK_FUNCTION($toX, $toY, ${NumberValueCode.float(block.speed, scope)}, $deltaTime)) {",
             "$INDENT$toX = Float.NaN",
@@ -344,8 +355,8 @@ internal object MovingCode {
             appendLine("     */")
             appendLine("    $visibility var $LOST_ACTOR_FIELD = false")
         }
-        if (walks) appendWalkFunction(visibility)
-        if (keepsDistance) appendKeepDistanceFunction(visibility)
+        if (walks) appendWalkFunction(visibility, features.goesAround)
+        if (keepsDistance) appendKeepDistanceFunction(visibility, features.goesAround)
         if (features.turns) appendTurnFunction(visibility)
     }
 
@@ -361,30 +372,43 @@ internal object MovingCode {
         appendLine("    }")
     }
 
-    private fun StringBuilder.appendWalkFunction(visibility: String) {
+    private fun StringBuilder.appendWalkFunction(visibility: String, goesAround: Boolean) {
         appendLine()
         appendLine("    /**")
         appendLine("     * Moves the Actor towards [x] and [y] at [speed] on this frame, landing there rather than passing it, and stops it")
-        appendLine("     * once it is there: whether it is.")
+        appendLine("     * once it is there${if (goesAround) ", or as near as solid Actors let it get" else ""}: whether it is.")
         appendLine("     */")
         appendLine("    $visibility fun $WALK_FUNCTION(x: Float, y: Float, speed: Float, deltaTimeInMilliseconds: Int): Boolean {")
         appendLine("        $HAS_WALKED_FIELD = true")
-        appendLine("        val isThere = $NAME.isThere(body.position, x, y)")
-        appendLine("        velocity = if (isThere) SceneOffset.Zero else $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds)")
+        if (goesAround) {
+            appendLine("        val next = ${NavigationCode.nextOf("x", "y")}")
+            appendLine("        val isThere = $NAME.isThere(body.position, x, y) || ${NavigationCode.IS_AT_END}")
+        } else {
+            appendLine("        val isThere = $NAME.isThere(body.position, x, y)")
+        }
+        val (towardsX, towardsY) = if (goesAround) "next.x.raw" to "next.y.raw" else "x" to "y"
+        appendLine("        velocity = if (isThere) SceneOffset.Zero else $NAME.velocityTowards(body.position, $towardsX, $towardsY, speed, deltaTimeInMilliseconds)")
         appendLine("        $IS_WALKING_FIELD = !isThere")
         appendLine("        return isThere")
         appendLine("    }")
     }
 
-    private fun StringBuilder.appendKeepDistanceFunction(visibility: String) {
+    private fun StringBuilder.appendKeepDistanceFunction(visibility: String, goesAround: Boolean) {
         appendLine()
         appendLine("    /**")
         appendLine("     * Moves the Actor to [distance] from [x] and [y] at [speed] on this frame, towards the place while it is farther, or")
         appendLine("     * away from it while it is nearer if [isAway], and leaves its velocity alone while it is there.")
         appendLine("     */")
         appendLine("    $visibility fun $KEEP_DISTANCE_FUNCTION(x: Float, y: Float, distance: Float, speed: Float, deltaTimeInMilliseconds: Int, isAway: Boolean) {")
-        appendLine("        val walkVelocity = $NAME.velocityToDistance(body.position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)")
+        appendLine("        ${if (goesAround) "var" else "val"} walkVelocity = $NAME.velocityToDistance(body.position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)")
         appendLine("        if (walkVelocity == SceneOffset.Zero) return")
+        if (goesAround) {
+            appendLine("        if (!isAway) {")
+            appendLine("            val next = ${NavigationCode.nextOf("x", "y")}")
+            appendLine("            if (${NavigationCode.IS_AT_END}) return")
+            appendLine("            if (next.x.raw != x || next.y.raw != y) walkVelocity = $NAME.velocityTowards(body.position, next.x.raw, next.y.raw, speed, deltaTimeInMilliseconds)")
+            appendLine("        }")
+        }
         appendLine("        $HAS_WALKED_FIELD = true")
         appendLine("        velocity = walkVelocity")
         appendLine("        $IS_WALKING_FIELD = true")
