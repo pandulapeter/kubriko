@@ -53,12 +53,14 @@ import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.emptyListDescription
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
+import kubriko.creator.generated.resources.blocks_empty_description
 import kubriko.creator.generated.resources.event_blocks_empty
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,6 +108,7 @@ internal fun BlockList(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .emptyListDescription(if (blocks.isEmpty()) stringResource(Res.string.blocks_empty_description) else null)
             .listFocus(list.focus, list::onKeyEvent)
             .pointerInput(list) { detectTapGestures { list.onEmptySpaceClicked() } }
             .lazyListDropTarget(dragState, listState, blocks.size, BLOCK_CONTENT_TYPE, ITEMS_ABOVE_BLOCKS),

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -243,6 +244,7 @@ class BlockListKeyboardTest {
 
     @Test
     fun anEmptyEventTakesBlocksFromItsMenu() = editing { edited ->
+        onNodeWithContentDescription("Blocks, none yet. Paste adds copied ones here.").assertExists()
         onNodeWithText("No Blocks yet", substring = true).performMouseInput { rightClick() }
         waitForIdle()
         onNodeWithText("No Blocks have been copied.").assertExists()

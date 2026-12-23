@@ -22,6 +22,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /**
  * The focus of a list that holds it for all of its rows ([listFocus]), as one Tab stop.
@@ -69,3 +71,9 @@ internal fun Modifier.listFocus(focus: ListFocus, onKey: (KeyEvent) -> Boolean):
         .onKeyEvent(onKey)
         .focusable()
 }
+
+/**
+ * Says [description] to screen readers when they reach a list that holds the focus while it has no rows to name, or nothing for
+ * null.
+ */
+internal fun Modifier.emptyListDescription(description: String?): Modifier = if (description == null) this else semantics { contentDescription = description }

@@ -49,11 +49,13 @@ import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.emptyListDescription
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.actor_type_inherited_events
+import kubriko.creator.generated.resources.events_empty_description
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_event
 import org.jetbrains.compose.resources.stringResource
@@ -129,7 +131,7 @@ internal fun EventList(
         }
         val draggedKey = rememberLastDraggedKey(dragState.dragged)
         val gap = dragState.gap
-        Column(modifier = Modifier.listFocus(state.focus, state::onKeyEvent)) {
+        Column(modifier = Modifier.emptyListDescription(if (events.isEmpty()) stringResource(Res.string.events_empty_description, stringResource(labels.title)) else null).listFocus(state.focus, state::onKeyEvent)) {
             if (events.isEmpty()) NoEvents(state, addableEvents, labels, onAdded)
             Box {
                 LazyColumn(

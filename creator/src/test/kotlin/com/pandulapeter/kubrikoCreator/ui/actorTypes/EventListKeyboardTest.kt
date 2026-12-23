@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -202,6 +203,7 @@ class EventListKeyboardTest {
     @Test
     fun aTypeWithoutEventsTakesOneFromTheKeysWhichGoOnInTheList() = editing { edited ->
         tabIntoEmptyList()
+        onNodeWithContentDescription("none yet. Paste adds a copied one here.", substring = true).assertExists()
         saveSnapshot("event-list-empty-focused")
         press(Key.V, shortcutKey)
         onNodeWithText("No Event has been copied.").assertExists()
