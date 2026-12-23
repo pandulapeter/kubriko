@@ -30,7 +30,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The turns of the assistant's conversations, each undone by putting the files it changed back, whichever way the agent
- * changed them. A turn is named by its conversation's tool address and the project's revision when it began.
+ * changed them. A turn is named by its conversation's tool address and the project's revision when it began, which no other
+ * turn that can be undone shares, since each made a change that raised it.
  *
  * @param changes Held while files are kept or put back, so no change is made meanwhile.
  * @param inFlight Counts an undo as a change in flight, which a closing workspace waits for, and refuses one once it closes.
@@ -243,6 +244,8 @@ public class AssistantTurns internal constructor(
         changed.filter { it !in known && !isGenerated(it) }.map(context::targetOfPath).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
         turn.changes = changeLog.since(revision).filter { it.step == null && it.origin?.conversationId == conversationId }
+        // Only others changed files, or generated code did, so there is nothing to undo, and the next turn may begin at this revision too.
+        if (turn.changes.isEmpty()) drop(conversationId to revision)
     }
 
     /**

@@ -536,6 +536,26 @@ class TurnUndoTest {
     }
 
     @Test
+    fun aTurnThatChangedNothingItselfLeavesItsRevisionToTheNext() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("other", revision)
+        executor.turns.begin("conversation", revision)
+        executor.turns.noteEdits("other", revision, listOf("Notes.kt"))
+        notes.writeText("the other's")
+        executor.turns.end("conversation", revision)
+        assertEquals(revision, executor.changeLog.revision)
+        assertNull(executor.turns.undo("conversation", revision))
+        executor.turns.begin("conversation", revision)
+        File(root, "Mine.kt").writeText("new")
+        executor.turns.end("conversation", revision)
+        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertFalse(File(root, "Mine.kt").exists())
+        assertEquals("the other's", notes.readText())
+    }
+
+    @Test
     fun turnsRunningAtOnceKeepToTheirOwnFiles() = runTest {
         val executor = executor()
         val bat = File(root, ".kubriko/actors/Bat.json")
