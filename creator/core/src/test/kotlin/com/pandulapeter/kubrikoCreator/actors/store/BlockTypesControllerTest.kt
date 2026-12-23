@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
@@ -891,8 +892,7 @@ class BlockTypesControllerTest {
             val controller = createController(store, writeDelayInMilliseconds = 100)
             controller.putCustomEvent(CustomEventDefinition("Hit"))
             advance(200)
-            controller.deleteCustomEvent("Hit")
-            controller.putCustomEvent(CustomEventDefinition("HIT"))
+            controller.replaceCustomEvents(put = listOf(CustomEventDefinition("HIT")), delete = listOf("Hit"))
             advance(200)
             assertEquals(listOf("HIT.json"), File(root, DefinitionPaths.CUSTOM_EVENTS_DIRECTORY).list().orEmpty().sorted())
             assertEquals(listOf(CustomEventDefinition("HIT")), store.load().customEvents)
@@ -1179,6 +1179,55 @@ class BlockTypesControllerTest {
         repository.storedProjectBlocks["beta"] = beta
         controller.reload()
         assertEquals(listOf("wobble", "alpha", "beta"), controller.projectBlocks.value.map { it.name })
+    }
+
+    @Test
+    fun renamedCustomBlocksAndCustomEventsLoseTheirOldFilesOnlyOnceTheNewOnesAreWritten() = runTest {
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        val repository = FakeBlockTypeRepository()
+        val controller = createWritingController(repository)
+        controller.putProjectBlock(wobble)
+        controller.putCustomEvent(CustomEventDefinition("Hit"))
+        advance(200)
+        repository.writes.clear()
+        repository.failingNames += listOf("shake", "Hurt")
+        controller.put(checkNotNull(controller[ProjectCustomBlocks.TYPE_NAME]).withEvents(listOf(wobble.copy(name = "shake"))))
+        advance(200)
+        assertEquals(setOf("wobble"), repository.storedProjectBlocks.keys)
+        repository.failingNames -= "shake"
+        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        advance(200)
+        assertEquals(setOf("shake"), repository.storedProjectBlocks.keys)
+        assertEquals(setOf("Hit"), repository.storedCustomEvents.keys)
+        repository.failingNames.clear()
+        advance(10_200)
+        assertEquals(listOf("save block shake", "delete block wobble", "save event Hurt", "delete event Hit", "regenerate"), repository.writes)
+    }
+
+    @Test
+    fun aCustomEventRenamedToTheNameOfAFileThatCannotBeReadKeepsItsOldFile() = runTest {
+        val repository = FakeBlockTypeRepository()
+        val controller = createWritingController(repository)
+        controller.putCustomEvent(CustomEventDefinition("Hit"))
+        advance(200)
+        repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        advance(200)
+        assertEquals(setOf("Hit"), repository.storedCustomEvents.keys)
+        assertEquals(listOf("Hit"), controller.customEvents.value.map { it.name })
+    }
+
+    @Test
+    fun aCustomBlockRenamedOnlyInCaseIsDeletedBeforeItIsWritten() = runTest {
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        val repository = FakeBlockTypeRepository()
+        val controller = createWritingController(repository)
+        controller.putProjectBlock(wobble)
+        advance(200)
+        repository.writes.clear()
+        controller.put(checkNotNull(controller[ProjectCustomBlocks.TYPE_NAME]).withEvents(listOf(wobble.copy(name = "woBble"))))
+        advance(200)
+        assertEquals(listOf("delete block wobble", "save block woBble", "regenerate"), repository.writes)
     }
 
     @Test

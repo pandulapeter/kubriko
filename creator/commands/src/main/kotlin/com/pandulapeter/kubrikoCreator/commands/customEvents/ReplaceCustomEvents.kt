@@ -41,8 +41,7 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
         val blockTypes = context.requireBlockTypes
         val names = input.put.map { it.name } + input.delete
         val previous = names.mapNotNull(blockTypes::customEvent)
-        input.delete.forEach(blockTypes::deleteCustomEvent)
-        input.put.forEach(blockTypes::putCustomEvent)
+        blockTypes.replaceCustomEvents(put = input.put, delete = input.delete)
         val previousNames = previous.map { it.name }
         return Applied(inverse = Invocation(ReplaceCustomEvents, Input(put = previous, delete = input.put.map { it.name }.filter { it !in previousNames })))
     }

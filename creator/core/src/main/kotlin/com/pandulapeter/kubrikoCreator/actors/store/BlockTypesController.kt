@@ -233,10 +233,7 @@ public class BlockTypesController(
     override fun deleteProjectBlock(name: String): Unit = definitions.deleteProjectBlock(name)
 
     @EditorMutation
-    override fun putCustomEvent(event: CustomEventDefinition): Unit = definitions.putCustomEvent(event)
-
-    @EditorMutation
-    override fun deleteCustomEvent(name: String): Unit = definitions.deleteCustomEvent(name)
+    override fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>): Unit = definitions.replaceCustomEvents(put, delete)
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition): Unit = putAll(listOf(definition))
@@ -292,7 +289,7 @@ public class BlockTypesController(
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
         definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
-        if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(definitions::putCustomEvent) }
+        if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(::putCustomEvent) }
         if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newName = newName))
     }
 

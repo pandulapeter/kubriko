@@ -128,13 +128,14 @@ public interface BlockTypes {
      * Adds the custom Event [event], or replaces the one of its name, and writes it.
      */
     @EditorMutation
-    public fun putCustomEvent(event: CustomEventDefinition)
+    public fun putCustomEvent(event: CustomEventDefinition): Unit = replaceCustomEvents(put = listOf(event), delete = emptyList())
 
     /**
-     * Takes the custom Event [name] away, deleting its file.
+     * Takes the custom Events named in [delete] away, deleting their files, and adds [put], as [putCustomEvent] does. A
+     * renamed one is both, so that its old file is deleted only once the new one is written.
      */
     @EditorMutation
-    public fun deleteCustomEvent(name: String)
+    public fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>)
 
     /**
      * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project

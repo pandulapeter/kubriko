@@ -82,8 +82,12 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+    /**
+     * Deletes the project custom Block [name], after it was saved as [newName] if it was renamed.
+     */
+    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(name)
+        override val follows get() = newName?.let(FailedWrite.Subject::ProjectBlock)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
@@ -94,8 +98,12 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+    /**
+     * Deletes the custom Event [name], after it was saved as [newName] if it was renamed.
+     */
+    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(name)
+        override val follows get() = newName?.let(FailedWrite.Subject::CustomEvent)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }

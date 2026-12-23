@@ -17,8 +17,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   type saved again keeps its first save's place, and a delete followed by a save of the same name becomes a replacing
   save (`isReplacing`, the same files as both) in the delete's place. A rename differing only in capital letters moves
   the type's files before its save (`PendingWrite.RenameCase`) rather than deleting the old name after it, since a disk
-  ignoring case takes the two names for one file; custom Events need nothing of the kind, since their old file is
-  deleted before the new one is written. A conversion to code and a batch never overlap
+  ignoring case takes the two names for one file; a custom Block or custom Event renamed so has its old file deleted
+  before the new one is written, and renamed any other way after it, as a type does. A conversion to code and a batch never overlap
   (`writing`), so no batch regenerates the class of a type converted meanwhile.
 - Definition files are written through `DefinitionJson`, which keeps each Block on a line of its own, for short git diffs
   and for the AI to read.

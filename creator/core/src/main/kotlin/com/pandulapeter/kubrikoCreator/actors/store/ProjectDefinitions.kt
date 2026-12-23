@@ -105,16 +105,29 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     }
 
     /**
-     * Makes [blocks] the project custom Blocks, in their order, deleting the files of those gone before writing those
-     * changed, so a name changing only its case keeps its file.
+     * Makes [blocks] the project custom Blocks, in their order.
      */
     fun putProjectBlocks(blocks: List<EventDefinition>) {
         val kept = blocks.filter { it.type.isCustomBlock && it.name != null }
         val before = _projectBlocks.value
         _projectBlocks.value = kept
         val keptNames = kept.mapTo(HashSet()) { it.name }
-        before.mapNotNull { it.name }.filter { it !in keptNames }.forEach { queue(PendingWrite.DeleteProjectBlock(it)) }
-        kept.filter { it !in before }.forEach { queue(PendingWrite.SaveProjectBlock(it)) }
+        queueReplacing(
+            deleted = before.mapNotNull { it.name }.filter { it !in keptNames },
+            saves = kept.filter { it !in before }.associate { checkNotNull(it.name) to PendingWrite.SaveProjectBlock(it) },
+            delete = { name, newName -> PendingWrite.DeleteProjectBlock(name, newName = newName) },
+        )
+    }
+
+    /**
+     * Queues [saves], by the names they concern, and then a [delete] of each of the [deleted] names, so that a renamed
+     * definition's old file goes only once the new one is written: one of each is a rename. One whose name changed only in
+     * capital letters is deleted first instead, since a disk ignoring them would delete what the save wrote.
+     */
+    private fun queueReplacing(deleted: List<String>, saves: Map<String, PendingWrite>, delete: (name: String, newName: String?) -> PendingWrite) {
+        val (recased, gone) = deleted.partition { name -> saves.keys.any { it.equals(name, ignoreCase = true) } }
+        val newName = saves.keys.singleOrNull()
+        (recased.map { delete(it, null) } + saves.values + gone.map { delete(it, newName) }).forEach(queue)
     }
 
     fun deleteProjectBlock(name: String) {
@@ -123,15 +136,16 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     }
 
     /**
-     * Adds [event], or replaces the custom Event of its name, keeping them sorted by name.
+     * Deletes the custom Events named in [delete], and adds [put], each replacing the one of its name, keeping them sorted by
+     * name.
      */
-    fun putCustomEvent(event: CustomEventDefinition) {
-        _customEvents.value = (_customEvents.value.filter { it.name != event.name } + event).sortedBy { it.name }
-        queue(PendingWrite.SaveCustomEvent(event))
-    }
-
-    fun deleteCustomEvent(name: String) {
-        _customEvents.value = _customEvents.value.filter { it.name != name }
-        queue(PendingWrite.DeleteCustomEvent(name))
+    fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>) {
+        val replaced = put.mapTo(HashSet()) { it.name } + delete
+        _customEvents.value = (_customEvents.value.filter { it.name !in replaced } + put).sortedBy { it.name }
+        queueReplacing(
+            deleted = delete,
+            saves = put.associate { it.name to PendingWrite.SaveCustomEvent(it) },
+            delete = { name, newName -> PendingWrite.DeleteCustomEvent(name, newName = newName) },
+        )
     }
 }
