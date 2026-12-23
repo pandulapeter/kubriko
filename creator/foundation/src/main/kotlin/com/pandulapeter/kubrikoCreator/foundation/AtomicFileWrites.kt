@@ -38,10 +38,14 @@ public fun File.writeTextAtomically(text: String, isPrivate: Boolean = false): U
 
 /**
  * Replaces this file's content with [bytes] in one step, as [writeTextAtomically] does with a text.
+ *
+ * @param isDurable Whether the content has to outlive a power loss. Without it, the file isn't forced to the disk, which
+ *   takes most of a small write's time: for copies nobody reads after a restart, which a crash or a full disk still never
+ *   leaves half written.
  */
-public fun File.writeBytesAtomically(bytes: ByteArray, isPrivate: Boolean = false): Unit = writeAtomically(isPrivate) { it.writeBytes(bytes) }
+public fun File.writeBytesAtomically(bytes: ByteArray, isPrivate: Boolean = false, isDurable: Boolean = true): Unit = writeAtomically(isPrivate, isDurable) { it.writeBytes(bytes) }
 
-private fun File.writeAtomically(isPrivate: Boolean, write: (File) -> Unit) {
+private fun File.writeAtomically(isPrivate: Boolean, isDurable: Boolean = true, write: (File) -> Unit) {
     val target = canonicalFile
     target.parentFile?.mkdirs()
     val temporary = File(target.parentFile, ".${target.name}.${UUID.randomUUID().toString().take(8)}$ATOMIC_WRITE_SUFFIX")
@@ -55,7 +59,7 @@ private fun File.writeAtomically(isPrivate: Boolean, write: (File) -> Unit) {
             }
         }
         write(temporary)
-        FileChannel.open(path, StandardOpenOption.WRITE).use { it.force(true) }
+        if (isDurable) FileChannel.open(path, StandardOpenOption.WRITE).use { it.force(true) }
         moveReplacing(path, target.toPath())
     } finally {
         temporary.delete()

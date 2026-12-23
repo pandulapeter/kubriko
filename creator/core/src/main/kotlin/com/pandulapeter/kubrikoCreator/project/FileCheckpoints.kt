@@ -59,11 +59,14 @@ public class FileCheckpoint internal constructor(
  * is held any longer.
  *
  * @param storeDirectory Emptied before the first checkpoint, since those of an earlier session can't be reached any more.
+ * @param writeFile Writes a content to a file in one step, forced to the disk when durable, which only what is put back into
+ *   the project is.
  */
 public class FileCheckpoints(
     private val rootDirectory: File,
     private val storeDirectory: File,
     private val ownWrites: OwnWrites = OwnWrites(),
+    private val writeFile: (file: File, content: ByteArray, isDurable: Boolean) -> Unit = { file, content, isDurable -> file.writeBytesAtomically(content, isDurable = isDurable) },
 ) {
     private val known = HashMap<String, Pair<FileStamp, String>>()
     private var isPrepared = false
@@ -206,7 +209,7 @@ public class FileCheckpoints(
             if (name !in names && file.exists()) names.firstOrNull { it.equals(name, ignoreCase = true) }?.let { rename(File(folder, it), file) }
             folder = file
         }
-        File(rootDirectory, path).writeBytesAtomically(content)
+        writeFile(File(rootDirectory, path), content, true)
     }
 
     /**
@@ -255,7 +258,7 @@ public class FileCheckpoints(
     private fun keep(content: ByteArray): String {
         val hash = contentHashOf(content)
         val file = contentFile(hash)
-        if (!file.exists()) file.writeBytesAtomically(content)
+        if (!file.exists()) writeFile(file, content, false)
         return hash
     }
 

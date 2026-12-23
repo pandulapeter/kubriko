@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import java.io.File
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
@@ -61,6 +62,25 @@ class FileCheckpointsTest {
         assertContentEquals(byteArrayOf(0, -1, 13, 10), file("image.png").readBytes())
         assertFalse(file("new/file.txt").exists())
         assertEquals(emptyList(), before.changesUntil(checkpoints.take()))
+    }
+
+    @Test
+    fun onlyWhatIsPutBackIsForcedToTheDisk() {
+        val writes = mutableListOf<Pair<File, Boolean>>()
+        val checkpoints = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints")) { file, content, isDurable ->
+            writes += file to isDurable
+            file.writeBytesAtomically(content, isDurable = isDurable)
+        }
+        write("a.txt", "a")
+        write("b.txt", "b")
+        val before = checkpoints.take()
+        write("a.txt", "changed")
+        val after = checkpoints.take()
+        assertEquals(listOf(false, false, false), writes.map { it.second })
+        writes.clear()
+        checkpoints.restore(before, after)
+        assertEquals(listOf(file("a.txt") to true), writes)
+        assertEquals("a", file("a.txt").readText())
     }
 
     @Test
