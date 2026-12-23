@@ -44,6 +44,7 @@ import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -89,7 +90,7 @@ class SidebarWalkTest {
                         onDeleteFolder = { _, _, _ -> },
                         onRenameItem = { _, name, newName -> null.also { renamed += name to newName } },
                         onDeleteItem = { _, name -> types = types.filter { it.name != name } },
-                        onDuplicate = { _, name, onCreated ->
+                        onDuplicate = { _: FolderGroup, name: String, onCreated: (String) -> Unit ->
                             types = types.flatMap { if (it.name == name) listOf(it, it.copy(name = "${name}Copy")) else listOf(it) }
                             onCreated("${name}Copy")
                         }.takeIf { offersCopies },
@@ -321,6 +322,15 @@ class SidebarWalkTest {
         onAllNodes(isRoot()).onFirst().performKeyInput { keyUp(Key.Delete) }
         press(Key.Backspace)
         assertEquals(listOf("Bat"), types.map { it.name })
+    }
+
+    @Test
+    fun theDeleteKeyOnARowsButtonDeletesThatRow() = showingTheSidebar {
+        walkTo("Paddle")
+        press(Key.Tab)
+        onNode(hasContentDescription("More options") and isFocused()).assertExists()
+        press(Key.Delete)
+        assertEquals(listOf("Ball", "Bat"), types.map { it.name })
     }
 
     @Test
