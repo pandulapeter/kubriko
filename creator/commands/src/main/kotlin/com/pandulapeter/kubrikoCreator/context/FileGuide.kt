@@ -13,7 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
@@ -69,7 +69,15 @@ public object FileGuide {
     public fun isWritten(rootDirectory: File): Boolean = File(rootDirectory, FOLDER).let { folder -> pages.keys.all { File(folder, it).isFile } }
 
     private val blockDescriptor = BlockDefinition.serializer().descriptor
-    private val definitions = listOf(ActorTypeDefinition.serializer(), ManagerTypeDefinition.serializer(), CustomEventDefinition.serializer()).map { it.descriptor }
+
+    /**
+     * What each file holds, but for what the types hold too (a custom Block's file is an Event), which is a value.
+     */
+    private val definitions = listOf(ActorTypeDefinition.serializer(), ManagerTypeDefinition.serializer()).map { it.descriptor }.let { types ->
+        val foundInTypes = LinkedHashMap<String, SerialDescriptor>()
+        types.forEach { collect(it, foundInTypes) }
+        types + DefinitionKinds.all.map { it.serializer.descriptor }.filter { it.baseName !in foundInTypes }
+    }
 
     private fun types() = buildString {
         appendLine("# Type files").appendLine()

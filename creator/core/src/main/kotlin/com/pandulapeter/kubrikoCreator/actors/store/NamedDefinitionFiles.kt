@@ -9,38 +9,27 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
-import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
-import kotlinx.serialization.KSerializer
 import java.io.File
 import java.io.IOException
 
 /**
- * Project-wide definitions kept one file each in [directoryPath], named after the one it holds: the project's own custom
- * Blocks and its custom Events.
- *
- * @param nameOf The name a definition holds, or null if it isn't one of the kind kept here ([notOfKind] says so).
- * @param isValidName Whether a name can be one of the kind's.
+ * The files of the project-wide definitions of [kind], one each, named after the one it holds.
  */
 internal class NamedDefinitionFiles<T : Any>(
+    private val kind: DefinitionKind<T>,
     private val rootDirectory: File,
     private val ownWrites: OwnWrites,
     private val overwritten: OverwrittenDefinitions,
-    private val directoryPath: String,
-    private val serializer: KSerializer<T>,
-    private val nameOf: (T) -> String?,
-    private val isValidName: (String) -> Boolean,
-    private val notOfKind: String,
 ) {
-    private val directory get() = File(rootDirectory, directoryPath)
+    private val directory get() = File(rootDirectory, kind.directory)
+    private val serializer get() = kind.serializer
+    private val nameOf get() = kind.nameOf
 
     private val known = KnownState<Index<T>>()
 
@@ -116,10 +105,10 @@ internal class NamedDefinitionFiles<T : Any>(
             }
             val name = nameOf(definition)
             val problem = when {
-                name == null -> BlockTypeFileProblem.Unparsable(notOfKind)
+                name == null -> BlockTypeFileProblem.Unparsable(kind.notOfKind)
                 name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(name)
                 NameFlaw.isReservedOnWindows(name) -> BlockTypeFileProblem.NameReservedOnWindows(name)
-                !isValidName(name) -> BlockTypeFileProblem.InvalidName(name)
+                !kind.isValidName(name) -> BlockTypeFileProblem.InvalidName(name)
                 else -> null
             }
             if (problem != null) unreadable += UnreadableBlockTypeFile(path, problem)
@@ -200,36 +189,5 @@ internal class NamedDefinitionFiles<T : Any>(
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
         known.current?.definitions?.remove(file)
-    }
-
-    companion object {
-
-        /**
-         * The files of the project's own custom Blocks, each the Event of one.
-         */
-        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites, overwritten: OverwrittenDefinitions) = NamedDefinitionFiles(
-            rootDirectory = rootDirectory,
-            ownWrites = ownWrites,
-            overwritten = overwritten,
-            directoryPath = DefinitionPaths.PROJECT_BLOCKS_DIRECTORY,
-            serializer = EventDefinition.serializer(),
-            nameOf = { block -> block.name?.takeIf { block.type.isCustomBlock } },
-            isValidName = CustomBlockNaming::isValid,
-            notOfKind = "It isn't a custom Block.",
-        )
-
-        /**
-         * The files of the project's custom Events.
-         */
-        fun customEvents(rootDirectory: File, ownWrites: OwnWrites, overwritten: OverwrittenDefinitions) = NamedDefinitionFiles(
-            rootDirectory = rootDirectory,
-            ownWrites = ownWrites,
-            overwritten = overwritten,
-            directoryPath = DefinitionPaths.CUSTOM_EVENTS_DIRECTORY,
-            serializer = CustomEventDefinition.serializer(),
-            nameOf = CustomEventDefinition::name,
-            isValidName = CustomEventNaming::isValid,
-            notOfKind = "It isn't a custom Event.",
-        )
     }
 }

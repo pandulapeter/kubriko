@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
@@ -36,7 +37,7 @@ internal object InterruptedCaseRenames {
             val generated = File(generatedDirectory, "${file.nameWithoutExtension}.kt")
             if (move(file, name, record) && generated.isFile) move(generated, name, record)
         }
-        listOf(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY, DefinitionPaths.CUSTOM_EVENTS_DIRECTORY).flatMap { filesIn(File(rootDirectory, it)) }.forEach { file ->
+        DefinitionKinds.all.flatMap { filesIn(File(rootDirectory, it.directory)) }.forEach { file ->
             nameToGiveBack(file)?.let { move(file, it, record) }
         }
     }

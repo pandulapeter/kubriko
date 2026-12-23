@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
@@ -24,11 +26,21 @@ private const val SCENES_FOLDER = "/files/scenes/"
  */
 internal fun CommandContext.targetOfPath(path: String): CommandTarget {
     val name = File(path).nameWithoutExtension
+    val definitionKind = DefinitionKinds.all.firstOrNull { it.holds(path) }
     return when {
         BlockTypeKind.entries.any { path.startsWith(DefinitionPaths.folderPath(it, "") + "/") } -> CommandTarget.BlockType(name)
-        path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
-        path.startsWith(DefinitionPaths.CUSTOM_EVENTS_DIRECTORY + "/") -> CommandTarget.CustomEvent(name)
+        definitionKind != null -> targetOf(definitionKind, name)
         SCENES_FOLDER in path && path.endsWith(".json") -> CommandTarget.Scene(SceneStore.nameOf(File(project.rootDirectory, path)))
         else -> PageNaming.nameOf(path)?.let(CommandTarget::Page) ?: CommandTarget.File(path)
     }
+}
+
+/**
+ * What the commands name the definition of [kind] called [name] as. The project custom Blocks are all one target, the type
+ * standing in for them, and a kind without an answer here fails `DefinitionKindsTest`.
+ */
+internal fun targetOf(kind: DefinitionKind<*>, name: String): CommandTarget = when (kind) {
+    DefinitionKinds.PROJECT_BLOCKS -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
+    DefinitionKinds.CUSTOM_EVENTS -> CommandTarget.CustomEvent(name)
+    else -> error("No command target for a definition of the kind $kind.")
 }

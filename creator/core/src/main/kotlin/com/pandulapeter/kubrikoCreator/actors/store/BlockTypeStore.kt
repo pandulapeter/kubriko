@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
@@ -71,10 +72,10 @@ public class BlockTypeStore private constructor(
     private val supportFiles = GeneratedSupportFiles(generatedCode)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val overwritten = OverwrittenDefinitions(rootDirectory)
-    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites, overwritten)
+    private val projectBlockFiles = NamedDefinitionFiles(DefinitionKinds.PROJECT_BLOCKS, rootDirectory, ownWrites, overwritten)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
     private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites, overwritten)
-    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites, overwritten)
+    private val customEventFiles = NamedDefinitionFiles(DefinitionKinds.CUSTOM_EVENTS, rootDirectory, ownWrites, overwritten)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative

@@ -1,0 +1,70 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+/**
+ * What the files of every [DefinitionKind] are held to.
+ */
+class DefinitionKindFilesTest {
+
+    @Test
+    fun aWrittenDefinitionReadsBackAndADeletedOneIsGone() = DefinitionKinds.all.forEach { assertReadsBack(it) }
+
+    private fun <T : Any> assertReadsBack(kind: DefinitionKind<T>) {
+        val root = testDirectory()
+        val files = filesOf(kind, root)
+        val name = DefinitionKindSamples.nameOf(kind)
+        val sample = DefinitionKindSamples.of(kind)
+        files.write(name, sample)
+        assertEquals(listOf(sample), files.read(mutableListOf(), HashMap()), "$kind")
+        files.delete(name)
+        assertEquals(emptyList(), files.read(mutableListOf(), HashMap()), "$kind")
+    }
+
+    @Test
+    fun aFileThatCannotBeUsedIsReportedLeftOutAndNotWrittenOver() = DefinitionKinds.all.forEach { assertUnusableIsLeftOut(it) }
+
+    private fun <T : Any> assertUnusableIsLeftOut(kind: DefinitionKind<T>) {
+        val root = testDirectory()
+        val name = DefinitionKindSamples.nameOf(kind)
+        fun textOf(name: String) = DefinitionJson.encode(kind.serializer, DefinitionKindSamples.of(kind, name))
+        val unusable = mapOf(
+            "broken" to "{",
+            "other" to textOf(name),
+            "not a name" to textOf("not a name"),
+        )
+        unusable.forEach { (fileName, text) -> File(root, kind.pathOf(fileName)).apply { parentFile.mkdirs() }.writeText(text) }
+        val files = filesOf(kind, root)
+        val unreadable = mutableListOf<UnreadableBlockTypeFile>()
+        assertEquals(emptyList(), files.read(unreadable, HashMap()), "$kind")
+        files.onReadTaken()
+        val problems = unreadable.associate { it.name to it.problem }
+        assertEquals(unusable.keys, problems.keys, "$kind")
+        assertEquals(BlockTypeFileProblem.NameMismatch(name), problems["other"], "$kind")
+        assertEquals(BlockTypeFileProblem.InvalidName("not a name"), problems["not a name"], "$kind")
+        unusable.forEach { (fileName, text) ->
+            assertFailsWith<UnreadableDefinitionException>("$kind") { files.write(fileName, DefinitionKindSamples.of(kind, fileName)) }
+            files.delete(fileName)
+            assertEquals(text, File(root, kind.pathOf(fileName)).readText(), "$kind")
+        }
+    }
+
+    private fun <T : Any> filesOf(kind: DefinitionKind<T>, root: File) = NamedDefinitionFiles(kind, root, OwnWrites(), OverwrittenDefinitions(root))
+}

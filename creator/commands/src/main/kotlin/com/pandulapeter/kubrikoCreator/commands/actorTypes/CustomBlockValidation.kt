@@ -18,7 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -177,7 +177,7 @@ internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
  */
 internal fun CommandContext.sharedCustomBlockNames(): List<String> =
     requireBlockTypes.projectBlocks.value.mapNotNull { it.name } +
-        requireBlockTypes.unreadableFiles.value.filter { it.path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") }.map { it.name }
+        requireBlockTypes.unreadableFiles.value.filter { DefinitionKinds.PROJECT_BLOCKS.holds(it.path) }.map { it.name }
 
 /**
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
