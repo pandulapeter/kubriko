@@ -11,6 +11,9 @@ package com.pandulapeter.kubrikoCreator.testing
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import kotlin.test.Test
@@ -55,6 +58,22 @@ internal abstract class BlockTypeRepositoryContract {
         repository.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
         repository.save(ball.withName("BALL").withFolder("toys"))
         assertEquals(listOf(ball.withName("BALL").withFolder("toys")), repository.load().types)
+    }
+
+    @Test
+    fun aCustomBlockOrCustomEventRenamedOnlyInCaseLoadsUnderItsNewNameAlone() {
+        val repository = repository()
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        repository.saveProjectBlock(wobble)
+        repository.saveCustomEvent(CustomEventDefinition("Hit"))
+        repository.renameProjectBlockCase("wobble", "woBble")
+        repository.saveProjectBlock(wobble.copy(name = "woBble"))
+        repository.renameCustomEventCase("Hit", "HIT")
+        repository.saveCustomEvent(CustomEventDefinition("HIT"))
+        val loaded = repository.load()
+        assertEquals(listOf("woBble"), loaded.projectBlocks.map { it.name })
+        assertEquals(listOf("HIT"), loaded.customEvents.map { it.name })
+        assertTrue(loaded.unreadableFiles.isEmpty())
     }
 
     @Test
