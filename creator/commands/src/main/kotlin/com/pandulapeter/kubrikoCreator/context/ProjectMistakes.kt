@@ -18,9 +18,9 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.BlockScopes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEachBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFamilyCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     catchUpWithFiles()
-    return withContext(ioDispatcher) { unreadableFiles() + typesWithWordsFollowed().flatMap(::mistakesIn) + sentencesTaken() + unreadableScenes() }
+    return withContext(ioDispatcher) { unreadableFiles() + typeMistakes() + sentencesTaken() + unreadableScenes() }
 }
 
 private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
@@ -69,18 +69,25 @@ private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name
     }
 }
 
-private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMistake> = buildList {
+private fun CommandContext.typeMistakes(): List<ProjectMistake> {
+    val types = typesWithWordsFollowed()
+    if (types.isEmpty()) return emptyList()
+    val scopes = BlockScopes(this)
+    return types.flatMap { mistakesIn(it, scopes) }
+}
+
+private fun CommandContext.mistakesIn(type: BlockTypeDefinition, scopes: BlockScopes): List<ProjectMistake> = buildList {
     val isShared = type.name == ProjectCustomBlocks.TYPE_NAME
-    val scope = scopeOf(type)
+    val scope = scopes.of(type)
     val path = if (isShared) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type)
     fun check(place: String, rejection: Rejection?) {
         if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments), isNameMissing = rejection.reason.isMissingName))
     }
-    type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type)) ?: validateKotlinProperties(type)) }
+    type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type), scopes.family) ?: validateKotlinProperties(type)) }
     if (type is ActorTypeDefinition && !isShared) {
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
-        check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
+        check("", validateFamilyCustomBlocks(scopes.family, type.name))
         check(" interacts", validateInteractor(type, blockTypes?.actorTypes?.value.orEmpty()))
     }
     type.properties.forEachIndexed { index, property -> check(" properties[$index]", validateProperty(property, type.properties.take(index), type.kind)) }
@@ -89,7 +96,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
         val place = if (isShared) "/${event.name}.json" else " events[$eventIndex]"
         val otherNames = type.events.filterIndexed { index, other -> index != eventIndex && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
         check(place, validateEvent(event.copy(blocks = emptyList()), scope, otherNames) ?: validateOneRoutinePerState(event, type.events.take(eventIndex), type.name))
-        event.blocks.indices.forEach { index -> check("$place${if (isShared) " " else "."}blocks[$index]", validateBlocks(event, listOf(index), scope)) }
+        validateEachBlock(event, scope).forEachIndexed { index, rejection -> check("$place${if (isShared) " " else "."}blocks[$index]", rejection) }
     }
     (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { index, text -> check(" texts[$index]", validateText(text, scope) ?: text.fontFile?.let(::validateFont)) }
 }

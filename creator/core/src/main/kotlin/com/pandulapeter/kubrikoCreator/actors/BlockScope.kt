@@ -305,7 +305,8 @@ public data class BlockScope(
 
         /**
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
-         * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
+         * [family] (passed in when many scopes of one project are made, since building it costs more than the scope, as are
+         * [customBlockCalls] and [customEventGraph], which are of the types with the stand-in of [projectBlocks]), offering an
          * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
          * type the project's [customEvents] and those of its [words] that fit it.
          */
@@ -318,6 +319,8 @@ public data class BlockScope(
             projectBlocks: List<EventDefinition> = emptyList(),
             customEvents: List<CustomEventDefinition> = emptyList(),
             words: List<KotlinWord> = emptyList(),
+            customBlockCalls: CustomBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
+            customEventGraph: CustomEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), customBlockCalls),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val sharers = if (definition is ActorTypeDefinition) timerSharersOf(definition.name, types, family).toSet().let { names -> actorTypes.filter { it.name in names } } else listOf(definition)
@@ -326,13 +329,12 @@ public data class BlockScope(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
                     } + KotlinWord.signaturesCalledBy(definition, family, words),
-                    customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
+                    customBlockCalls = customBlockCalls,
+                    customEventGraph = customEventGraph,
                     customEvents = customEvents.associateBy { it.name },
                     kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
                     timeWords = KotlinWord.takingTime(words),
-                ).let { scope ->
-                    scope.copy(customEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), checkNotNull(scope.customBlockCalls)))
-                }
+                )
         }
 
         /**

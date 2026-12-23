@@ -89,13 +89,6 @@ internal fun CommandContext.requireActorType(name: String) = checkNotNull(blockT
 internal fun CommandContext.requireManagerType(name: String) = checkNotNull(blockTypes?.managerType(name))
 
 /**
- * What the Blocks of [definition] can refer to.
- */
-internal fun CommandContext.scopeOf(definition: BlockTypeDefinition, types: List<BlockTypeDefinition> = requireBlockTypes.types.value) = requireBlockTypes.let { blockTypes ->
-    BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value, words = blockTypes.words.value)
-}
-
-/**
  * Why there is no Actor type or Manager type called [name] to change; the stand-in of the project custom Blocks
  * ([ProjectCustomBlocks.TYPE_NAME]) is one only for a command changing Events and Blocks, which [allowsProject].
  */
@@ -219,6 +212,12 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
  */
 internal fun validateBlocks(event: EventDefinition, indexes: Iterable<Int>, scope: BlockScope): Rejection? =
     scope.forEvent(event).scopesOf(event.blocks).let { scopes -> indexes.firstNotNullOfOrNull { validateBlock(event.blocks[it], event, scopes[it]) } }
+
+/**
+ * What [validateBlocks] says of each of [event]'s Blocks alone.
+ */
+internal fun validateEachBlock(event: EventDefinition, scope: BlockScope): List<Rejection?> =
+    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> event.blocks.mapIndexed { index, block -> validateBlock(block, event, scopes[index]) } }
 
 /**
  * Why [block] can't be in [event], where its [scope] is its own ([scopesOf]). A Block may leave its Property or Actor type
@@ -406,7 +405,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
             val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
             validateEvent(event, scope, otherNames)
         }
-        ?: actorType?.let { validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value + it, it.name) }
+        ?: actorType?.let { validateFamilyCustomBlocks(ActorTypeFamily(requireBlockTypes.actorTypes.value + it), it.name) }
         ?: actorType?.let { validateInteractor(it, requireBlockTypes.actorTypes.value) }
         ?: (definition as? ManagerTypeDefinition)?.texts?.firstNotNullOfOrNull { validateText(it, scope) ?: it.fontFile?.let(::validateFont) }
 }
@@ -415,16 +414,16 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
  * Why the type [typeName] can't inherit from [parent]: it doesn't exist, it isn't a hand-written class for a Manager type, it would make a cycle, it has one of the Properties
  * of [family] (the type and its descendants) of another kind, or the hand-written class it is or extends clashes with them.
  */
-internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>): Rejection? {
+internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>, actorTypeFamily: ActorTypeFamily = actorTypeFamily()): Rejection? {
     val actorTypes = requireBlockTypes.actorTypes.value
     if (KotlinParent.isNamedBy(parent) || family.first().kind == BlockTypeKind.MANAGER) return validateKotlinParent(parent, family)
     return validateActorType(parent) ?: when {
         ActorTypeFamily.isAncestor(typeName, parent, actorTypes.associate { it.name to it.parent }) -> Rejection(CommandProblem.PARENT_CYCLE, parent, typeName)
         else -> {
-            val inherited = ActorTypeFamily(actorTypes).propertiesOf(parent).associateBy { it.name }
+            val inherited = actorTypeFamily.propertiesOf(parent).associateBy { it.name }
             family.flatMap { it.properties }.firstOrNull { property ->
                 inherited[property.name]?.let { PropertyKind.of(it) != PropertyKind.of(property) } == true
-            }?.let { Rejection(CommandProblem.PARENT_PROPERTY_KIND, it.name, parent) } ?: kotlinParentOf(parent)?.let { validateKotlinParent(it.qualifiedName, family) }
+            }?.let { Rejection(CommandProblem.PARENT_PROPERTY_KIND, it.name, parent) } ?: kotlinParentOf(parent, actorTypeFamily)?.let { validateKotlinParent(it.qualifiedName, family) }
         }
     }
 }

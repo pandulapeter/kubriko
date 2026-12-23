@@ -130,12 +130,11 @@ internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, 
 }
 
 /**
- * Why the family [member] belongs to among [actorTypes] (as they would be after a change of parents) can't keep its custom
+ * Why the relatives of [member] in [family] (the Actor types as they would be after a change of parents) can't keep its custom
  * Blocks: one of them has a parameter named like a Property its type has or inherits, or two of one name take other
  * parameters.
  */
-internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, member: String): Rejection? {
-    val family = ActorTypeFamily(actorTypes)
+internal fun validateFamilyCustomBlocks(family: ActorTypeFamily, member: String): Rejection? {
     val members = family.familyOf(family.rootOf(member)).mapNotNull(family::definitionOf)
     if (members.size > 1) members.firstOrNull { definition -> definition.customBlocks.any { it.kotlinBody } }?.let { return Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, it.name) }
     val signatures = HashMap<String, Pair<String, EventDefinition>>()
@@ -163,7 +162,7 @@ internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, m
  * ([validateFamilyCustomBlocks]).
  */
 internal fun CommandContext.validateFamilyCustomBlocksWith(changed: ActorTypeDefinition): Rejection? =
-    validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value.map { if (it.name == changed.name) changed else it }, changed.name)
+    validateFamilyCustomBlocks(ActorTypeFamily(requireBlockTypes.actorTypes.value.map { if (it.name == changed.name) changed else it }), changed.name)
 
 /**
  * Why the types [actorTypes] (as they would be after a change of parents) can't keep their custom Blocks' calls: one
