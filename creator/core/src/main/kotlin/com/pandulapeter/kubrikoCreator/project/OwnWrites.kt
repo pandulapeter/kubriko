@@ -153,11 +153,6 @@ public class OwnWrites {
     }
 
     /**
-     * The files [record] and [editing] noted since [generation] was the newest.
-     */
-    public fun writtenSince(generation: Long): Set<File> = writersSince(generation).keys
-
-    /**
      * Who wrote each file [record] and [editing] noted since [generation] was the newest: [CREATOR] for Creator's background work.
      */
     public fun writersSince(generation: Long): Map<File, Set<String>> = buildMap {

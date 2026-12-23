@@ -34,12 +34,6 @@ public fun routinesReachedBy(types: List<BlockTypeDefinition>, family: ActorType
 }
 
 /**
- * The routine a Block starts or stops, if it is one of those.
- */
-public val BlockDefinition.routineName: String?
-    get() = (this as? RoutineBlock)?.routine
-
-/**
  * Every routine Event and Start or Stop routine Block that names the routine [oldName] names [newName] instead, and so does
  * the Kotlin using its generated members ([RoutineNaming.generatedNamesOf]). An [oldName] that isn't a routine's name (a
  * file edited by hand, or "" for a routine Event naming none) only names its Events, since no Block or Kotlin can use it.

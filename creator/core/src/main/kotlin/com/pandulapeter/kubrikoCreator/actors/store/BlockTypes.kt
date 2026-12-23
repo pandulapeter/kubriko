@@ -126,11 +126,6 @@ public interface BlockTypes {
     public val handWrittenTypeIds: List<String>
 
     /**
-     * The project custom Block called [name], if there is one.
-     */
-    public fun projectBlock(name: String): EventDefinition? = projectBlocks.value.firstOrNull { it.name == name }
-
-    /**
      * The project's custom Events ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]), sorted by name.
      */
     public val customEvents: StateFlow<List<CustomEventDefinition>> get() = definitions(DefinitionKinds.CUSTOM_EVENTS)

@@ -50,7 +50,7 @@ class OwnWritesTest {
             mapOf(agents to setOf("conversation"), shared to setOf(OwnWrites.USER, "conversation"), background to setOf(OwnWrites.CREATOR)).mapKeys { it.key.absoluteFile },
             ownWrites.writersSince(since),
         )
-        assertEquals(setOf(early, agents, shared, background).map { it.absoluteFile }.toSet(), ownWrites.writtenSince(0))
+        assertEquals(setOf(early, agents, shared, background).map { it.absoluteFile }.toSet(), ownWrites.writersSince(0).keys)
     }
 
     @Test

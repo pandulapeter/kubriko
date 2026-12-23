@@ -78,7 +78,7 @@ class FormatFixturesTest {
         EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
         EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         val paths = knownTypes.map(DefinitionPaths::definitionPath) +
-            EveryBlockTypes.projectBlocks.map { DefinitionPaths.projectBlockPath(checkNotNull(it.name)) } +
+            EveryBlockTypes.projectBlocks.map { DefinitionKinds.PROJECT_BLOCKS.pathOf(checkNotNull(it.name)) } +
             EveryBlockTypes.customEvents.map { DefinitionPaths.customEventPath(it.name) }
         if (System.getenv("KUBRIKO_CREATOR_UPDATE_GOLDEN") == "true") {
             paths.forEach { File(project, it).copyTo(File(fixture, it), overwrite = true) }

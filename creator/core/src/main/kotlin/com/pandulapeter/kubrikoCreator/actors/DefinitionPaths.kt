@@ -28,11 +28,6 @@ public object DefinitionPaths {
     public const val PROJECT_BLOCKS_DIRECTORY: String = "$CREATOR_DIRECTORY/${ProjectCustomBlocks.FOLDER}"
 
     /**
-     * Where the project custom Block [name] is saved, relative to the project's folder.
-     */
-    public fun projectBlockPath(name: String): String = DefinitionKinds.PROJECT_BLOCKS.pathOf(name)
-
-    /**
      * Where the project's custom Events ([CustomEvents]) are kept, one file each, relative to the project's folder.
      */
     public const val CUSTOM_EVENTS_DIRECTORY: String = "$CREATOR_DIRECTORY/${CustomEvents.FOLDER}"

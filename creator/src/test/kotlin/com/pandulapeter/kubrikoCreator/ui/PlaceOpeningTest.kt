@@ -163,7 +163,7 @@ class PlaceOpeningTest {
         assertOpens("src/commonMain/kotlin/com/example/game/generated/Ball.kt", WorkspaceSelection.BlockType("Ball"))
         assertOpens(DefinitionPaths.definitionPath(ActorTypeDefinition(name = "Ball")), WorkspaceSelection.BlockType("Ball"))
         assertOpens(DefinitionPaths.definitionPath(ManagerTypeDefinition(name = "Score")), WorkspaceSelection.BlockType("Score"))
-        assertOpens(DefinitionPaths.projectBlockPath("bounce"), WorkspaceSelection.BlockType(ProjectCustomBlocks.TYPE_NAME))
+        assertOpens(DefinitionKinds.PROJECT_BLOCKS.pathOf("bounce"), WorkspaceSelection.BlockType(ProjectCustomBlocks.TYPE_NAME))
         assertOpens(DefinitionPaths.customEventPath("Hit"), WorkspaceSelection.CustomEvents)
         assertEquals(RevealedPlace.CustomEvent("Hit"), selection.revealed.value?.place)
         assertOpens(scenePath, WorkspaceSelection.Scene("level"))

@@ -13,7 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -91,7 +91,7 @@ class ProjectCustomBlockCommandsTest {
         RenameCustomBlock.apply(context, RenameCustomBlock.Input(project, "spin", "twirl"))
         assertEquals("twirl", context.callOf("Enemy").block)
         AddParameter.apply(context, AddParameter.Input("Enemy", "twirl", PropertyDefinition.Toggle("isFast")))
-        assertEquals(listOf("turns", "isFast"), context.blockTypes!!.projectBlock("twirl")!!.parameters.map { it.name }, "Changed through a caller, it is the project's that changes.")
+        assertEquals(listOf("turns", "isFast"), context.blockTypes!!.projectBlocks.value.single { it.name == "twirl" }.parameters.map { it.name }, "Changed through a caller, it is the project's that changes.")
         val deleted = context.assertRoundTrip(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(project, "twirl"))) { context.blockTypes!!.projectBlocks.value to context.blockTypes!!["Enemy"] }
         assertEquals(emptyList(), deleted.first)
         assertEquals(emptyList(), deleted.second!!.events.single().blocks, "Its calls go with it.")
@@ -124,7 +124,7 @@ class ProjectCustomBlockCommandsTest {
     @Test
     fun theNameOfAFileThatCantBeReadStaysTaken() = runTest {
         val repository = FakeBlockTypeRepository(listOf(enemy)).apply {
-            unreadableFiles = listOf(UnreadableBlockTypeFile(DefinitionPaths.projectBlockPath("shake"), BlockTypeFileProblem.Unparsable("Broken.")))
+            unreadableFiles = listOf(UnreadableBlockTypeFile(DefinitionKinds.PROJECT_BLOCKS.pathOf("shake"), BlockTypeFileProblem.Unparsable("Broken.")))
         }
         val context = commandContext(blockTypes = blockTypesController(repository = repository))
         assertNotNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "shake")))

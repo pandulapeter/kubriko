@@ -127,7 +127,7 @@ public suspend fun <T> CommandContext.assertWritesAreItsOwn(change: suspend () -
     val changed = before.changesUntil(checkpoints.take())
     assertNotEquals(emptyList(), changed, "Nothing changed.")
     val root = project.rootDirectory.absoluteFile
-    val written = scenes.ownWrites.writtenSince(before.ownWritesGeneration).map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
+    val written = scenes.ownWrites.writersSince(before.ownWritesGeneration).keys.map { it.relativeTo(root).invariantSeparatorsPath }.toSet()
     assertEquals(emptyList(), changed.filter { it !in written || !scenes.ownWrites.isAsLastWritten(File(root, it)) })
     return result
 }
