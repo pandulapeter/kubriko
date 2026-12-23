@@ -295,7 +295,7 @@ private fun AiToggle(
         AssistantAttention.WORKING -> stringResource(Res.string.assistant_attention_working)
         AssistantAttention.NEEDS_ANSWER -> stringResource(Res.string.assistant_attention_needs_answer)
     }
-    val toggle = @Composable {
+    WithTooltip(label = description) {
         PanelToggle(
             isOpen = isOpen,
             onClick = onClick,
@@ -318,7 +318,6 @@ private fun AiToggle(
             )
         }
     }
-    if (description == null) toggle() else WithTooltip(label = description, content = toggle)
 }
 
 @Composable
@@ -346,7 +345,7 @@ private fun VersionControlToggle(
 ) {
     val branch = (gitState.collectAsState().value as? GitState.Ready)?.branch
     val description = branch?.let { stringResource(Res.string.version_control_on_branch, it) }
-    val toggle = @Composable {
+    WithTooltip(label = description) {
         PanelToggle(
             isOpen = isOpen,
             onClick = onClick,
@@ -364,7 +363,6 @@ private fun VersionControlToggle(
             )
         }
     }
-    if (description == null) toggle() else WithTooltip(label = description, content = toggle)
 }
 
 @Composable

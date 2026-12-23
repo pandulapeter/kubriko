@@ -247,4 +247,22 @@ class WorkspaceToolbarTest {
         onSetUpMoreDevices = {},
         onOpenSettings = {},
     )
+
+    @Test
+    fun aToggleKeepsTheFocusWhenItsTooltipComesAndGoes() = uiTest(width = 1200, height = 80) {
+        var attention by mutableStateOf(AssistantAttention.NONE)
+        var gitState by mutableStateOf<GitState>(GitState.NoRepository)
+        showing { Toolbar(SessionState.Idle, assistantAttention = attention, gitState = gitState) }
+        onNodeWithText("AI").requestFocus()
+        attention = AssistantAttention.NEEDS_ANSWER
+        waitForIdle()
+        onNodeWithText("AI").assertIsFocused()
+        attention = AssistantAttention.NONE
+        waitForIdle()
+        onNodeWithText("AI").assertIsFocused()
+        onNodeWithText("Version control").requestFocus()
+        gitState = GitState.Ready(branch = "main", changes = emptyList(), history = emptyList())
+        waitForIdle()
+        onNodeWithText("main").assertIsFocused()
+    }
 }
