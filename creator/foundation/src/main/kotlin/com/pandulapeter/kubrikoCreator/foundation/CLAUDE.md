@@ -30,5 +30,6 @@ Files, the settings folder, typed texts, and small helpers without a project. Us
   `ui/texts`. A sentence put together from several is a `Phrase` of them, never a string built where it is shown.
 - `openInBrowser` and `openInSystemEditor` for everything the system opens, off the main thread: whatever keeps it from
   opening is an `IOException`, and Linux falls back to `xdg-open`. Only web and mail addresses go to the browser, since
-  the system runs some of what others point at.
+  the system runs some of what others point at, and a symbolic link to a file of another kind isn't opened, since callers
+  judge a file by its name.
 - `@EditorMutation` marks every controller and store function that changes the project, so only a command can call it.

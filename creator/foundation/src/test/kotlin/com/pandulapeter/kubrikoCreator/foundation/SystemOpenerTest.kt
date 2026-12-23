@@ -10,9 +10,11 @@
 package com.pandulapeter.kubrikoCreator.foundation
 
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeNoException
 import java.io.File
 import java.io.IOException
 import java.net.URI
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -80,5 +82,26 @@ class SystemOpenerTest {
             listOf("desktop https://kubriko.com/a%7Cb%7Bc%7D%5E%22d%22?q=caf%C3%A9%20100%25&r=%20#%5B1%5D", "desktop https://kubriko.com/?a[]=1"),
             handedOver,
         )
+    }
+
+    @Test
+    fun aLinkToAFileOfAnotherKindIsNotOpened() {
+        val directory = Files.createTempDirectory("links").toFile()
+        try {
+            val program = File(directory, "program.command").apply { writeText("") }
+            val sameKind = File(directory, "same.json")
+            val anotherKind = File(directory, "another.json")
+            try {
+                Files.createSymbolicLink(sameKind.toPath(), file.toPath())
+                Files.createSymbolicLink(anotherKind.toPath(), program.toPath())
+            } catch (exception: IOException) {
+                assumeNoException("Links need a permission on Windows.", exception)
+            }
+            opener().open(sameKind)
+            assertFailsWith<IOException> { opener().open(anotherKind) }
+            assertEquals(listOf("desktop $sameKind"), handedOver)
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 }

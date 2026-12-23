@@ -26,7 +26,8 @@ public fun openInBrowser(address: String): Unit = SystemOpener().browse(address)
 /**
  * Opens [file] in the app the system opens its kind of file with. Blocks.
  *
- * @throws IOException Whatever keeps it from opening: the system having nothing for it, or [file] being gone.
+ * @throws IOException Whatever keeps it from opening: the system having nothing for it, or [file] being gone, or a symbolic
+ *   link to a file of another kind, since what is opened was judged by its name.
  */
 public fun openInSystemEditor(file: File): Unit = SystemOpener().open(file)
 
@@ -70,6 +71,10 @@ internal class SystemOpener(
 
     fun open(file: File) {
         if (!file.exists()) throw IOException("There is no file at ${file.path}")
+        val target = file.canonicalFile
+        if (file.extension.isNotEmpty() && !file.extension.equals(target.extension, ignoreCase = true)) {
+            throw IOException("${file.path} is a link to ${target.path}, a file of another kind")
+        }
         handOver(file, file.absolutePath, openFile)
     }
 
