@@ -44,9 +44,10 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
 - A Marker draws nothing in the game, so the canvas's overlay draws it (`drawSceneMarkers`) at one size with its name,
   over every layer, and a click picks it within a few pixels whatever the zoom (`SceneView.actorIdAt`). It is offered
   last among what can be placed, and its inspector shows only its name and position.
-- The Scene's edges and what the game shows first are lines of the overlay (`SceneEdges`), never Actors. A Scene without
-  settings has no edges of its own, so none are drawn for it, and what the game shows is drawn as the window a desktop
-  game opens shows it wherever that depends on the window. An empty Scene opens zoomed to show them.
+- The Scene's edges, the dimming outside them, the cross at 0, 0, and what the game shows first are the overlay's
+  (`SceneEdges`), never Actors. A Scene without settings has no edges of its own, so none are drawn for it, and what the
+  game shows is drawn as the window a desktop game opens shows it wherever that depends on the window. An empty Scene
+  opens zoomed to show them.
 - What replaces a live Scene preview fades in (`fadeInOnChange`) rather than crossfading, which would keep two previews
   running.
 - A picture of the Scene is recorded only for the frame after one is asked for, on the thread that draws, since a layer
