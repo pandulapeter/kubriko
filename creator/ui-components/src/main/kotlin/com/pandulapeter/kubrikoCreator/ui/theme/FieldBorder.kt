@@ -14,14 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
 /**
- * The border of a field: an error's color whatever else is going on, and otherwise a line quiet enough for a panel full
- * of fields, stronger under the pointer.
+ * The border of a field: an error's color whatever else is going on, the brand's while it is focused, and otherwise a line
+ * quiet enough for a panel full of fields, stronger under the pointer.
  */
 internal fun ColorScheme.fieldBorder(
     isError: Boolean = false,
+    isFocused: Boolean = false,
     isHovered: Boolean = false,
 ): Color = when {
     isError -> error
+    isFocused -> primary
     isHovered -> outline
     surface.luminance() < 0.5f -> Color(0xFF5A5C67)
     else -> Color(0xFFA9A9BA)

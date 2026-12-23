@@ -105,12 +105,14 @@ class ContrastTest {
     }
 
     @Test
-    fun fieldsCanBeFoundAndStandOutUnderThePointer() = inBothThemes { theme, _ ->
+    fun fieldsCanBeFoundAndStandOutUnderThePointerAndTheKeys() = inBothThemes { theme, _ ->
         val behindFields = surfaces - "surfaceBright" - "surfaceVariant" - "surfaceContainerHighest"
         check(1.75f, fieldBorder(), behindFields, "$theme field")
         check(2f, fieldBorder(), panels - "surfaceBright", "$theme field")
         check(3f, fieldBorder(isHovered = true), surfaces - "secondaryContainer", "$theme hovered field")
-        check(3f, fieldBorder(isError = true), surfaces, "$theme field in error")
+        check(3f, fieldBorder(isFocused = true), surfaces, "$theme focused field")
+        check(3f, fieldBorder(isFocused = true, isError = true), surfaces, "$theme field in error")
+        assertEquals(error, fieldBorder(isFocused = true, isError = true))
     }
 
     @Test

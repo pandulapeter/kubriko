@@ -12,16 +12,20 @@ package com.pandulapeter.kubrikoCreator.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -39,10 +44,31 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class CompactTextFieldTest {
+
+    @Test
+    fun aFieldsBorderIsInTheBrandColorWhileItIsFocusedAndInTheErrorColorWhileItsTextIsWrong() = uiTest {
+        var isError by mutableStateOf(false)
+        var colors by mutableStateOf<ColorScheme?>(null)
+        showing {
+            colors = MaterialTheme.colorScheme
+            CompactTextField(modifier = Modifier.testTag("field").width(100.dp), value = "300", onValueChange = {}, isError = isError)
+        }
+        fun border() = onNodeWithTag("field").captureToImage().let { image -> image.toPixelMap()[0, image.height / 2] }
+        val atRest = border()
+        onNodeWithTag("field").requestFocus()
+        waitForIdle()
+        assertEquals(colors?.primary, border())
+        saveSnapshot("compact-text-field-focused")
+        assertNotEquals(atRest, border())
+        isError = true
+        waitForIdle()
+        assertEquals(colors?.error, border())
+    }
 
     @Test
     fun aFieldOfAGivenTextWidthGrowsWithItsLabelSoTheTextKeepsItsRoom() = uiTest {

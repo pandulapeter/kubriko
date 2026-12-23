@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -55,7 +56,8 @@ import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_close
 
 /**
  * A desktop-sized text field: one line high, with an optional [label] inside it on the left and an optional
- * [placeholder] while it is empty. [isError] draws its outline in the error color. Multiple lines wrap, unless
+ * [placeholder] while it is empty. Its outline is in the error color while [isError], and else in the brand color while it
+ * is focused. Multiple lines wrap, unless
  * [isWrapping] is false, as for code, when they scroll sideways instead. [isSecret] shows the text as dots, as for a key.
  * However narrow the field, the label leaves the text at least [MINIMUM_TEXT_WIDTH], ending in an ellipsis instead.
  * [isClearable] gives it a button at its end, shown while it holds text, that empties it, as for a search; its room is
@@ -112,8 +114,10 @@ public fun CompactTextField(
     inputTransformation: InputTransformation? = null,
 ) {
     val onClear = remember(state, isClearable) { if (isClearable) state::clearText else null }
+    val interactionSource = remember { MutableInteractionSource() }
     val decorator = TextFieldDecorator { innerTextField ->
         Decoration(
+            interactionSource = interactionSource,
             isEmpty = state.text.isEmpty(),
             label = label,
             placeholder = placeholder,
@@ -135,6 +139,7 @@ public fun CompactTextField(
             inputTransformation = inputTransformation,
             textStyle = shownTextStyle,
             cursorBrush = cursorBrush,
+            interactionSource = interactionSource,
             decorator = decorator,
             textObfuscationMode = TextObfuscationMode.Hidden,
         )
@@ -146,6 +151,7 @@ public fun CompactTextField(
             lineLimits = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
             textStyle = shownTextStyle,
             cursorBrush = cursorBrush,
+            interactionSource = interactionSource,
             decorator = decorator,
         )
     }
@@ -153,6 +159,7 @@ public fun CompactTextField(
 
 @Composable
 private fun Decoration(
+    interactionSource: MutableInteractionSource,
     isEmpty: Boolean,
     label: String?,
     placeholder: String?,
@@ -165,13 +172,14 @@ private fun Decoration(
     innerTextField: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val isFocused by interactionSource.collectIsFocusedAsState()
     val hover = remember { MutableInteractionSource() }
     val isHovered by hover.collectIsHoveredAsState()
     Layout(
         modifier = Modifier
             .heightIn(min = 32.dp)
             .hoverable(hover)
-            .border(1.dp, colors.fieldBorder(isError, isHovered), MaterialTheme.shapes.small)
+            .border(if (isFocused) 1.5.dp else 1.dp, colors.fieldBorder(isError, isFocused, isHovered), MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         content = {
             if (label != null) {
