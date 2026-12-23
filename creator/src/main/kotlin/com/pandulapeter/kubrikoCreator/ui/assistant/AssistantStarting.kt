@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentDownload
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.assistant_downloading
 import kubriko.creator.generated.resources.assistant_downloading_of
 import kubriko.creator.generated.resources.assistant_starting
@@ -31,11 +33,13 @@ import kubriko.creator.generated.resources.assistant_starting_download
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What the panel shows while the agent starts: the download of its archive on its first start, with how far it got.
+ * What the panel shows while the agent starts: the download of its archive on its first start, with how far it got and a
+ * way out of it.
  */
 @Composable
 internal fun AssistantStarting(
     download: AgentDownload?,
+    onCancelDownload: () -> Unit,
 ) = Column(
     modifier = Modifier.padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,6 +76,9 @@ internal fun AssistantStarting(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        OutlinedButton(onClick = onCancelDownload) {
+            Text(stringResource(Res.string.action_cancel))
+        }
     }
 }
 

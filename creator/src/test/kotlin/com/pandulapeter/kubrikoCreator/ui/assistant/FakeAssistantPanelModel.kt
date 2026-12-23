@@ -130,6 +130,10 @@ internal class FakeAssistantPanelModel(
         calls += "installNode"
     }
 
+    override fun cancelDownload() {
+        calls += "cancelDownload"
+    }
+
     override fun setVariables(method: SignInMethod, values: Map<String, String>) {
         calls += "setVariables"
     }

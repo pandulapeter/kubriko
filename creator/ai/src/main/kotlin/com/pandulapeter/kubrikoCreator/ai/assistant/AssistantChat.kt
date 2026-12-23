@@ -157,6 +157,7 @@ public class AssistantChat(
     private var conversation: AgentConversation? = null
     private var seenRevision = 0
     private var isClosed = false
+    private var connecting: Job? = null
 
     @Volatile
     private var isStopRequested = false
@@ -167,6 +168,15 @@ public class AssistantChat(
 
     init {
         connect()
+    }
+
+    /**
+     * Gives up starting the conversation, whose agent is still being downloaded; it can be started again.
+     */
+    internal fun cancelStart() {
+        if (_state.value != ChatState.Starting) return
+        connecting?.cancel()
+        _state.value = ChatState.Failed(FailureReason.DOWNLOAD_CANCELLED)
     }
 
     /**
@@ -432,7 +442,7 @@ public class AssistantChat(
 
     private fun connect() {
         _state.value = ChatState.Starting
-        scope.launch {
+        connecting = scope.launch {
             val started = try {
                 start(permissions.handler) { update -> _transcript.update { it.withUpdate(update) } }
             } catch (exception: Exception) {

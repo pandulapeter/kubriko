@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -318,6 +319,7 @@ public class AssistantController(
     }
 
     override val canInstallNode: Boolean get() = commands.canInstallNode
+    private var nodeInstallation: Job? = null
     private val _nodeInstallFailure = MutableStateFlow<String?>(null)
 
     override val nodeInstallFailure: StateFlow<String?> = _nodeInstallFailure.asStateFlow()
@@ -325,7 +327,7 @@ public class AssistantController(
     override fun installNode() {
         if (!host.isOn) return
         _nodeInstallFailure.value = null
-        scope.launch {
+        nodeInstallation = scope.launch {
             try {
                 commands.installNode()
                 chats.value.forEach { it.retry() }
@@ -333,6 +335,11 @@ public class AssistantController(
                 _nodeInstallFailure.value = exception.message.orEmpty()
             }
         }
+    }
+
+    override fun cancelDownload() {
+        nodeInstallation?.cancel()
+        chats.value.forEach { it.cancelStart() }
     }
 
     override fun closeVariablesForm(): Unit = signIns.closeVariablesForm()

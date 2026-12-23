@@ -243,6 +243,11 @@ public interface AssistantPanelModel {
     public fun installNode()
 
     /**
+     * Cancels the [download], leaving the conversations it was for to be tried again.
+     */
+    public fun cancelDownload()
+
+    /**
      * Gives the agent chosen the [values] of [method]'s variables, kept in the operating system's secret store, which
      * starts it again (ending every conversation) and a new conversation.
      */

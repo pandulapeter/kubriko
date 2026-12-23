@@ -439,6 +439,29 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun aCancelledDownloadLeavesTheConversationToBeTriedAgain() = blockingTest {
+        val registry = registry(ANTIGRAVITY)
+        registry.refresh()
+        AssistantSettingsStore(File(settingsDirectory, "assistant.json")).save(AssistantSettings(agentId = "antigravity-acp"))
+        val downloads = CopyOnWriteArrayList<Thread>()
+        val installer = BinaryAgentInstaller(File(settingsDirectory, "tools"), download = { _, _, onProgress ->
+            downloads += Thread.currentThread()
+            onProgress(1, 2)
+            Thread.sleep(60_000)
+        })
+        val controller = controller(registry, installer)
+        val chat = controller.startChat()
+        controller.download.first { it != null }
+        onMain { controller.cancelDownload() }
+        assertEquals(ChatState.Failed(FailureReason.DOWNLOAD_CANCELLED), chat.state.value)
+        controller.download.first { it == null }
+        onMain { chat.retry() }
+        controller.download.first { it != null }
+        assertEquals(2, downloads.size)
+        onMain { controller.cancelDownload() }
+    }
+
+    @Test
     fun aShellThatDoesntAnswerIsntTakenForAMissingNode() = blockingTest {
         runner.isShellHanging = true
         val chat = controller().startChat()

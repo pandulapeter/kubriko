@@ -29,6 +29,11 @@ public enum class FailureReason {
     SHELL_NOT_ANSWERING,
 
     /**
+     * The user cancelled the download the agent needs to start.
+     */
+    DOWNLOAD_CANCELLED,
+
+    /**
      * The agent's process couldn't be started, or ended before answering.
      */
     AGENT_NOT_STARTED,

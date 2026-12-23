@@ -21,13 +21,14 @@ import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
 import java.security.MessageDigest
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 
 /**
  * Downloads and unpacks the agents the registry distributes as archives, one folder per agent and version under
  * [directory], so that each version is downloaded once. Installing a version removes the agent's older ones. Every call
- * blocks.
+ * blocks, and leaves nothing half done when its thread is interrupted.
  *
  * @param download Saves what is at a URL into a file, reporting the bytes saved so far and the total, if known.
  * @param untar Unpacks a tar archive (compressed or not) into a folder with the system's `tar`, returning its exit code.
@@ -64,7 +65,7 @@ public class BinaryAgentInstaller(
             if (!program.isFile) throw IOException("${distribution.command} isn't in the download of ${agent.name}.")
             if (!isWindows) program.setExecutable(true)
             marker.writeText(distribution.url)
-        } catch (exception: IOException) {
+        } catch (exception: Exception) {
             versionDirectory.deleteRecursively()
             throw exception
         } finally {
@@ -130,6 +131,7 @@ public class BinaryAgentInstaller(
     public companion object {
         private const val INSTALLED_MARKER = ".installed"
         private const val UNTAR_TIMEOUT_IN_MINUTES = 5L
+        private val stallTimeout = Duration.ofSeconds(60)
         private const val PROGRESS_STEP_IN_BYTES = 256 * 1024L
         private val tarSuffixes = listOf(".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar")
         private val unsafeCharacters = Regex("[^A-Za-z0-9._-]")
@@ -162,9 +164,14 @@ public class BinaryAgentInstaller(
             return digest.digest().joinToString("") { "%02x".format(it) }
         }
 
-        private fun httpDownload(url: String, target: File, onProgress: (downloaded: Long, total: Long?) -> Unit) {
-            val response = HttpDownloads.get(url, HttpResponse.BodyHandlers.ofInputStream())
-            response.body().use { input ->
+        private fun httpDownload(url: String, target: File, onProgress: (downloaded: Long, total: Long?) -> Unit) = httpDownload(url, target, stallTimeout, onProgress)
+
+        /**
+         * Saves what is at [url] into [target], failing once nothing of it arrives for [stallTimeout].
+         */
+        internal fun httpDownload(url: String, target: File, stallTimeout: Duration, onProgress: (downloaded: Long, total: Long?) -> Unit) {
+            val response = HttpDownloads.get(url, HttpResponse.BodyHandlers.ofInputStream(), stallTimeout)
+            StallGuardedStream(response.body(), stallTimeout).use { input ->
                 val total = response.headers().firstValueAsLong("Content-Length").let { if (it.isPresent && it.asLong > 0) it.asLong else null }
                 target.outputStream().buffered().use { output -> copyReporting(input, output, total, onProgress) }
             }
@@ -190,11 +197,11 @@ public class BinaryAgentInstaller(
 
         private fun systemUntar(archive: File, into: File): Int {
             val process = ProcessBuilder("tar", "-xf", archive.absolutePath, "-C", into.absolutePath).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
-            if (!process.waitFor(UNTAR_TIMEOUT_IN_MINUTES, TimeUnit.MINUTES)) {
+            try {
+                return if (process.waitFor(UNTAR_TIMEOUT_IN_MINUTES, TimeUnit.MINUTES)) process.exitValue() else -1
+            } finally {
                 process.destroyForcibly()
-                return -1
             }
-            return process.exitValue()
         }
     }
 }

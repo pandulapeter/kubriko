@@ -12,8 +12,11 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
 import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -62,7 +65,7 @@ internal class AgentCommands(
     suspend fun installNode() {
         val runtime = node ?: return
         try {
-            withContext(ioDispatcher) { runtime.install { downloaded, total -> _download.value = AgentDownload(NODE_NAME, downloaded, total) } }
+            interruptibly { runtime.install { downloaded, total -> _download.value = AgentDownload(NODE_NAME, downloaded, total) } }
         } finally {
             _download.value = null
         }
@@ -90,7 +93,7 @@ internal class AgentCommands(
      */
     private suspend fun binaryCommand(agent: RegistryAgent, distribution: AgentDistribution.Binary, environment: Map<String, String>): AgentCommand {
         val program = try {
-            withContext(ioDispatcher) { installer?.install(agent, distribution) { downloaded, total -> _download.value = AgentDownload(agent.name, downloaded, total) } }
+            interruptibly { installer?.install(agent, distribution) { downloaded, total -> _download.value = AgentDownload(agent.name, downloaded, total) } }
         } catch (exception: IOException) {
             throw AgentStartException(exitCode = null, errorOutput = listOfNotNull(exception.message), cause = exception)
         } finally {
@@ -101,6 +104,16 @@ internal class AgentCommands(
             arguments = distribution.arguments,
             environment = RegistryAgent.withFolderOnPath(program, distribution.environment + environment),
         )
+    }
+
+    /**
+     * Runs [block], which blocks, so that cancelling its caller interrupts it rather than waiting for a download to end.
+     */
+    private suspend fun <T> interruptibly(block: () -> T): T = try {
+        runInterruptible(ioDispatcher, block)
+    } catch (exception: IOException) {
+        currentCoroutineContext().ensureActive()
+        throw exception
     }
 
     private companion object {

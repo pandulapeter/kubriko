@@ -163,6 +163,7 @@ private fun AssistantPanelContent(
                 chat = current,
                 draft = drafts.of(current),
                 download = model.download.collectAsState().value,
+                onCancelDownload = model::cancelDownload,
                 attention = attention,
                 onAttentionSent = drafts::forgetProblem,
                 captureScreenshot = captureScreenshot,
@@ -270,6 +271,7 @@ private fun ChatContent(
     onAttentionSent: () -> Unit,
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     download: AgentDownload?,
+    onCancelDownload: () -> Unit,
     isBilledToApiKey: Boolean,
     onOpenLog: (() -> Unit)?,
     aiSteps: List<AiStep>,
@@ -321,7 +323,7 @@ private fun ChatContent(
                 onJumped = onJumped,
             )
             state is ChatState.Ready -> Hint(draft, composerFocus)
-            state is ChatState.Starting || download != null -> AssistantStarting(download)
+            state is ChatState.Starting || download != null -> AssistantStarting(download, onCancelDownload)
         }
         ChatFailure(
             state = state,

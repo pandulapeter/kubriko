@@ -123,18 +123,21 @@ class AssistantPanelPartsTest {
     }
 
     @Test
-    fun aDownloadShowsHowFarItGot() = uiTest {
+    fun aDownloadShowsHowFarItGotAndCanBeCancelled() = uiTest {
+        var cancelled = 0
         showing {
             CompositionLocalProvider(LocalAgent provides antigravity) {
                 Column {
-                    AssistantStarting(AgentDownload("Google Antigravity", 42_000_000, 120_000_000))
-                    AssistantStarting(null)
+                    AssistantStarting(AgentDownload("Google Antigravity", 42_000_000, 120_000_000), onCancelDownload = { cancelled++ })
+                    AssistantStarting(null, onCancelDownload = { cancelled++ })
                 }
             }
         }
         onNodeWithText("Downloading Google Antigravity… ${megabytes(42_000_000)} of ${megabytes(120_000_000)} MB").assertExists()
         onNodeWithText("Starting Google Antigravity… The first time, it is downloaded, which can take a minute.").assertExists()
         saveSnapshot("starting")
+        onNodeWithText("Cancel").performClick()
+        assertEquals(1, cancelled)
     }
 
     @Test
