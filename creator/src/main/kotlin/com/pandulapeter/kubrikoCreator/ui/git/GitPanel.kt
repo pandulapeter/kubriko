@@ -132,7 +132,7 @@ private fun Repository(
             )
         }
         if (state.changes.isNotEmpty()) {
-            if (areScreenplayRemindersShown && isScreenplayReminderDue(state.changes)) {
+            if (areScreenplayRemindersShown && remember(state.changes) { isScreenplayReminderDue(state.changes) }) {
                 ScreenplayReminder(modifier = Modifier.padding(top = 8.dp))
             }
             CommitForm(
