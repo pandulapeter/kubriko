@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,16 +24,28 @@ import androidx.compose.ui.layout.positionInRoot
 
 /**
  * Lets the element be dragged as [dragged] into a folder or the open Scene, reporting the pointer to [state] in root
- * coordinates.
+ * coordinates. Its row stays composed while it is dragged, so that the list can be scrolled to a folder out of view, and the
+ * drag ends with the row when that goes.
  */
 @Composable
 internal fun Modifier.sidebarDragSource(state: SidebarDragState, dragged: SidebarDragState.Dragged): Modifier {
     var origin by remember { mutableStateOf(Offset.Zero) }
-    return onGloballyPositioned { origin = it.positionInRoot() }.pointerInput(state, dragged) {
+    val currentDragged by rememberUpdatedState(dragged)
+    val pin = rememberDragPin(onLost = state::cancel)
+    return onGloballyPositioned { origin = it.positionInRoot() }.pointerInput(state) {
         detectDragGestures(
-            onDragStart = { state.start(dragged, origin + it) },
-            onDragEnd = state::end,
-            onDragCancel = state::cancel,
+            onDragStart = {
+                pin.hold()
+                state.start(currentDragged, origin + it)
+            },
+            onDragEnd = {
+                pin.release()
+                state.end()
+            },
+            onDragCancel = {
+                pin.release()
+                state.cancel()
+            },
             onDrag = { change, _ ->
                 change.consume()
                 state.moveTo(origin + change.position)
