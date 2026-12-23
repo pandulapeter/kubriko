@@ -34,6 +34,8 @@ public object DeleteScene : DeletingCommand<DeleteScene.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = sceneTargets(input.scene)
+
     override fun validate(context: CommandContext, input: Input): Rejection? = if (context.scenes.exists(input.scene)) null else context.missingScene(input.scene)
 
     override fun retainedBytes(input: Input): Long = 0

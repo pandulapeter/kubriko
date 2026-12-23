@@ -168,6 +168,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
@@ -255,6 +256,8 @@ class EveryWriteCommandTest {
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
             context.scenes.write("main", sceneActors)
             context.scenes.write("other", "[ ]")
+            context.scenes.descriptions.set("main", "The first one.")
+            context.scenes.descriptions.set("other", "The next one.")
             context.spriteFolders.refresh()
             context.spriteFolders.setSheet("ship", SpriteSheet(frameWidth = 2, frameHeight = 1, frameCount = 2, framesPerRow = 2))
             context.screenplay.refresh()
@@ -517,8 +520,9 @@ class EveryWriteCommandTest {
         blockTypes.customEvents.value.forEach { put(CommandTarget.CustomEvent(it.name), it) }
         project.rootDirectory.walkTopDown().filter { it.isFile }.forEach { file ->
             val path = file.relativeTo(project.rootDirectory).invariantSeparatorsPath
-            if (path !in MADE_FOR_THE_USER) put(targetOfPath(path), file.readBytes().toList())
+            if (path !in MADE_FOR_THE_USER && path != SceneDescriptions.FILE) put(targetOfPath(path), file.readBytes().toList())
         }
+        scenes.descriptions.all().forEach { (scene, description) -> put(CommandTarget.SceneDescription(scene), description) }
     }
 
     @Test

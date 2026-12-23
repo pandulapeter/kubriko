@@ -21,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -35,10 +34,10 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = input.type?.let { CommandTarget.BlockType(it) } ?: input.scene?.let { CommandTarget.Scene(it) }
 
     /**
-     * The descriptions of the Scenes are in one file of their own.
+     * A Scene's description isn't in the Scene's own file, so changing it changes nothing else of the Scene.
      */
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
-        listOfNotNull(target(context, input), CommandTarget.File(SceneDescriptions.FILE).takeIf { input.scene != null }).toSet()
+        setOfNotNull(input.type?.let { CommandTarget.BlockType(it) }, input.scene?.let { CommandTarget.SceneDescription(it) })
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         (input.type == null) == (input.scene == null) -> Rejection(CommandProblem.RELATIONS_SUBJECT)

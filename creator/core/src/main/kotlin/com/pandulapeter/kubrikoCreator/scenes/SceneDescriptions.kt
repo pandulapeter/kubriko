@@ -55,6 +55,17 @@ public class SceneDescriptions internal constructor(
      */
     public fun all(): Map<String, String> = synchronized(lock) { read().also { _current.value = it } }
 
+    /**
+     * [all], or null while the file can't be read, for telling a description that is gone from one that can't be seen.
+     */
+    public fun allOrNull(): Map<String, String>? = synchronized(lock) {
+        when (val read = store.read()) {
+            is JsonFileStore.Read.Found -> read.value.descriptions
+            JsonFileStore.Read.Missing -> emptyMap()
+            is JsonFileStore.Read.Unreadable -> null
+        }
+    }
+
     private fun read(): Map<String, String> = store.read().valueOrNull()?.descriptions.orEmpty()
 
     public fun of(scene: String): String? = all()[scene]

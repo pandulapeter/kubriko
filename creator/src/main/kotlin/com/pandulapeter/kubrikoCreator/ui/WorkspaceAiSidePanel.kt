@@ -109,6 +109,7 @@ internal fun WorkspaceAiSidePanel(
             when (val target = step.target) {
                 is CommandTarget.BlockType -> onTypeSelected(target.name)
                 is CommandTarget.Scene -> onSceneSelected(target.name)
+                is CommandTarget.SceneDescription -> onSceneSelected(target.name)
                 is CommandTarget.Page -> onPageSelected(target.name)
                 is CommandTarget.Document -> onDocumentSelected(target.path)
                 is CommandTarget.CustomEvent -> onCustomEventSelected(target.name)

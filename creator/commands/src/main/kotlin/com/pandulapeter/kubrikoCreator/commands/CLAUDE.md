@@ -45,7 +45,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   different conversations, or of an AI client and the user, never merge. A step that no longer validates, or whose type,
   Scene, page, or file changed outside Kubriko Creator since (each step keeps a hash of what it touches, every file it
   writes or moves named in its `targets`; only what every other file follows, the template and build files, is
-  `CommandTarget.Project`, which has none; a Scene that can't be read right now isn't compared), is dropped, with the
+  `CommandTarget.Project`, which has none, and a Scene's description is a target of its own, so that changing one of the
+  file they share refuses no step about another; a Scene that can't be read right now isn't compared), is dropped, with the
   older steps that touch what it touches, whose hashes it would otherwise fail. A change that holds the lock is never
   cut short (`NonCancellable`): a cancelled caller ends cancelled once it is made whole, and a closing workspace
   (`closeAndAwaitIdle`) refuses new changes and waits for those requested before, and only then cancels its scope. What

@@ -23,6 +23,7 @@ import kotlinx.serialization.json.put
 internal fun CommandTarget.notation(): String = when (this) {
     is CommandTarget.BlockType -> RelationPlace.Type(name, eventIndex, blockIndex).toString()
     is CommandTarget.Scene -> RelationSubject.Scene(name).toString()
+    is CommandTarget.SceneDescription -> RelationSubject.Scene(name).toString()
     is CommandTarget.Page -> "page $name"
     is CommandTarget.Document -> "document $path"
     is CommandTarget.File -> path

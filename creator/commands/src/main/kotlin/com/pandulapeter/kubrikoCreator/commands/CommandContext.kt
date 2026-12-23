@@ -261,20 +261,22 @@ public class CommandContext(
     }
 
     /**
-     * A hash of the content of each type, Scene, page, and file in [targets], by its target without Event or Block indices, for telling
-     * whether it changed since. A deleted type, Scene, or file hashes as 0, so one that is still deleted matches. A Scene that
-     * exists but can't be read right now (the running game holds it open on Windows) gets null, and so does every other
-     * kind of target: a null hash isn't compared.
+     * A hash of the content of each type, Scene, Scene description, page, and file in [targets], by its target without Event
+     * or Block indices, for telling whether it changed since. A deleted type, Scene, or file hashes as 0, so one that is
+     * still deleted matches. A Scene that exists but can't be read right now (the running game holds it open on Windows)
+     * gets null, and so does every other kind of target: a null hash isn't compared.
      */
     internal suspend fun contentHashesOf(targets: Collection<CommandTarget>): Map<CommandTarget, Int?> {
         val hashes = LinkedHashMap<CommandTarget, Int?>()
         val sceneNames = ArrayList<String>()
+        val describedScenes = ArrayList<String>()
         val pageNames = ArrayList<String>()
         val filesByTarget = LinkedHashMap<CommandTarget, File>()
         targets.forEach { target ->
             when (target) {
                 is CommandTarget.BlockType -> hashes[CommandTarget.BlockType(target.name)] = blockTypes?.let { it[target.name].hashCode() }
                 is CommandTarget.Scene -> sceneNames += target.name
+                is CommandTarget.SceneDescription -> describedScenes += target.name
                 is CommandTarget.Page -> pageNames += target.name
                 is CommandTarget.Document -> filesByTarget[target] = documents.fileOf(target.path)
                 is CommandTarget.File -> filesByTarget[target] = File(project.rootDirectory, target.path)
@@ -292,6 +294,10 @@ public class CommandContext(
             withContext(ioDispatcher) {
                 sceneNames.forEach { name -> hashes[CommandTarget.Scene(name)] = if (scenes.fileOf(name).isFile) scenes.read(name)?.hashCode() else 0 }
             }
+        }
+        if (describedScenes.isNotEmpty()) {
+            val descriptions = withContext(ioDispatcher) { scenes.descriptions.allOrNull() }
+            describedScenes.forEach { name -> hashes[CommandTarget.SceneDescription(name)] = descriptions?.let { it[name]?.hashCode() ?: 0 } }
         }
         return hashes
     }

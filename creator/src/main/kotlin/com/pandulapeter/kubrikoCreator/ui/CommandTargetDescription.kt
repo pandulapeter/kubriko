@@ -38,6 +38,7 @@ internal fun CommandTarget.description(): String = when (this) {
         }
     }
     is CommandTarget.Scene -> stringResource(Res.string.ai_target_scene, name)
+    is CommandTarget.SceneDescription -> stringResource(Res.string.ai_target_scene, name)
     is CommandTarget.Page -> stringResource(Res.string.ai_target_page, name)
     is CommandTarget.Document -> stringResource(Res.string.ai_target_document, path)
     is CommandTarget.File -> path

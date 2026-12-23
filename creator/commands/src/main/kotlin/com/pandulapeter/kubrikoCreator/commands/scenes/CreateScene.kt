@@ -35,6 +35,8 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = sceneTargets(input.scene)
+
     override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input)
         ?: if (!SceneDocument.isValid(input.content)) Rejection(CommandProblem.SCENE_CONTENT_INVALID) else null
 

@@ -32,6 +32,7 @@ internal fun List<AiStep>.newestChange() = lastOrNull { it.changesProject }
 internal fun AiStep.selectionToFollow(): WorkspaceSelection? = when (val target = target?.takeIf { changesProject }) {
     is CommandTarget.BlockType -> WorkspaceSelection.BlockType(target.name)
     is CommandTarget.Scene -> WorkspaceSelection.Scene(target.name)
+    is CommandTarget.SceneDescription -> WorkspaceSelection.Scene(target.name)
     is CommandTarget.Page -> WorkspaceSelection.Page(target.name)
     is CommandTarget.Document -> WorkspaceSelection.Document(target.path)
     is CommandTarget.CustomEvent -> WorkspaceSelection.CustomEvents
@@ -64,6 +65,7 @@ internal fun AiStep.highlightInScene(sceneName: String?, flashKey: Any? = this.f
 internal fun AiStep.sidebarName() = when (val target = target) {
     is CommandTarget.BlockType -> target.name
     is CommandTarget.Scene -> target.name
+    is CommandTarget.SceneDescription -> target.name
     is CommandTarget.Page -> target.name
     is CommandTarget.Document -> target.path
     is CommandTarget.CustomEvent -> null
@@ -75,7 +77,8 @@ internal fun AiStep.sidebarName() = when (val target = target) {
  * custom Event.
  */
 internal fun AiStep.canBeShown() = target.let {
-    it is CommandTarget.BlockType || it is CommandTarget.Scene || it is CommandTarget.Page || it is CommandTarget.Document || it is CommandTarget.CustomEvent
+    it is CommandTarget.BlockType || it is CommandTarget.Scene || it is CommandTarget.SceneDescription || it is CommandTarget.Page || it is CommandTarget.Document ||
+        it is CommandTarget.CustomEvent
 }
 
 /**

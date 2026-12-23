@@ -37,6 +37,14 @@ public sealed interface CommandTarget {
     ) : CommandTarget
 
     /**
+     * The description of the Scene called [name], a target of its own since the descriptions of every Scene share one file: a
+     * change to another Scene's is no change to this one.
+     */
+    public data class SceneDescription(
+        val name: String,
+    ) : CommandTarget
+
+    /**
      * A page of the screenplay, by its name (`hero`, `levels/cave`).
      */
     public data class Page(

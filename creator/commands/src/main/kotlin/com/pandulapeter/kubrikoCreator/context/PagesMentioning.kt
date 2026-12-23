@@ -24,10 +24,13 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 internal fun CommandContext.mentionPathsOf(targets: Collection<CommandTarget>): Set<String> = targets.mapNotNullTo(LinkedHashSet()) { target ->
     when (target) {
         is CommandTarget.BlockType -> blockTypes?.get(target.name)?.let(DefinitionPaths::definitionPath)
-        is CommandTarget.Scene -> scenes.fileOf(target.name).takeIf { it.isFile }?.let(::projectPathOf)
+        is CommandTarget.Scene -> scenePathOf(target.name)
+        is CommandTarget.SceneDescription -> scenePathOf(target.name)
         else -> null
     }
 }
+
+private fun CommandContext.scenePathOf(name: String): String? = scenes.fileOf(name).takeIf { it.isFile }?.let(::projectPathOf)
 
 /**
  * The file a page links to to mention [subject], a path from the project's root, if it exists and can be mentioned. Reads

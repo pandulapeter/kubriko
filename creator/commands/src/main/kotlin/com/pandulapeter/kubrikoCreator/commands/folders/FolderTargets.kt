@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.resources.folderEntryTargets
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesOnDisk
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceTargets
+import com.pandulapeter.kubrikoCreator.commands.scenes.sceneTargets
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
@@ -50,7 +51,7 @@ internal fun CommandContext.folderTargets(group: FolderGroup, path: String, newP
         contentsOf(RelationSubject.Folder(group, place)).forEach { subject ->
             when (subject) {
                 is RelationSubject.Type -> targets += CommandTarget.BlockType(subject.name)
-                is RelationSubject.Scene -> namesOf(subject.name).mapTo(targets, CommandTarget::Scene)
+                is RelationSubject.Scene -> targets += sceneTargets(*namesOf(subject.name).toTypedArray())
                 is RelationSubject.Page -> namesOf(subject.name).mapTo(targets, CommandTarget::Page)
                 is RelationSubject.Resource -> if (group.hasVirtualFolders) {
                     val folder = virtualFoldersOf(group).state.value.folderOf[ResourceKind.nameOf(subject.path)].orEmpty()
