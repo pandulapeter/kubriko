@@ -49,10 +49,13 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/tests.yml
+    with:
+      full: true
 
   publish:
     name: Release build and publish
     needs: [ version, tests ]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.tests.outputs.passed == 'true' }}
     # Kotlin/Native builds the iOS klibs on Linux as well, byte for byte the same as on a Mac but for the source paths,
     # and macOS runners can queue for long enough to cancel the job.
     runs-on: ubuntu-latest

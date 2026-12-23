@@ -15,12 +15,22 @@ on:
     branches: [ main ]
     paths-ignore: [ 'documentation/**', '**.md' ]
   workflow_dispatch:
-  # For the publishing workflows, which run the unit tests before anything is released.
-  workflow_call:
     inputs:
-      unit_tests_only:
+      full:
+        description: 'Run everything the nightly run does, rather than what a push does'
         type: boolean
         default: true
+  # For the publishing workflows. The library's release asks for everything the nightly run does, on the very commit it is
+  # made from, and the Showcase's for what a push does.
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: false
+    outputs:
+      passed:
+        description: "'true' when everything that ran passed, counting a job that got a runner only on a later try"
+        value: ${{ jobs.verdict.outputs.passed }}
   schedule:
     - cron: '17 3 * * *'
 
@@ -99,8 +109,7 @@ jobs:
 
   stress-tests:
     name: Stress tests
-    # A called workflow sees its caller's event, so a release dispatched by hand would run these too without the input.
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only
+    if: github.event_name == 'schedule' || inputs.full
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -125,7 +134,7 @@ jobs:
     # enough to cancel the job. Only the nightly run needs macOS, whose generated projects' iOS builds need Xcode.
     # desktopTest compiles the desktop target alone, so this is what catches a module that doesn't build or package for
     # another platform before a release does.
-    runs-on: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ (github.event_name == 'schedule' || inputs.full) && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 120
     steps: &publish-check
       - name: Check out repository
@@ -140,7 +149,7 @@ jobs:
       # can't prove, and plays the starter's web build in the runner's headless Chrome as Kubriko Creator serves it. It
       # downloads every dependency of a generated project, so it runs nightly, not on every change.
       - name: Compile Kubriko Creator's generated projects
-        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only
+        if: github.event_name == 'schedule' || inputs.full
         run: bash .github/scripts/gradlew_retrying.sh :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' :creator:commands:test --tests '*VillageBuildIntegrationTest*' --rerun --no-configuration-cache
         env:
           KUBRIKO_CREATOR_INTEGRATION: 'true'
@@ -160,7 +169,7 @@ jobs:
   publish-check-unacquired:
     name: Ask whether the published artifacts check got a runner
     needs: publish-check
-    if: ${{ !cancelled() && needs.publish-check.result != 'success' && needs.publish-check.result != 'skipped' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only }}
+    if: ${{ !cancelled() && needs.publish-check.result != 'success' && needs.publish-check.result != 'skipped' && (github.event_name == 'schedule' || inputs.full) }}
     permissions:
       actions: read
       contents: read
@@ -201,7 +210,7 @@ jobs:
     name: Kubriko Creator end to end
     # Starts the real Kubriko Creator on a Breakout fixture and builds and plays it against this repository's libraries,
     # which no unit test can. Each scenario builds a game with Gradle, so it runs nightly, not on every change.
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only
+    if: github.event_name == 'schedule' || inputs.full
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -230,3 +239,26 @@ jobs:
             creator/build/end-to-end/
             creator/build/reports/tests/
           if-no-files-found: ignore
+
+  # A macOS job GitHub found no runner for still fails the run that called this, whatever its later tries did, so a caller that
+  # may go on in spite of that asks this instead.
+  verdict:
+    name: Sum up
+    needs: [unit-tests, creator-windows, stress-tests, publish-check, publish-check-again, publish-check-third, creator-end-to-end]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.sum.outputs.passed }}
+    steps:
+      - name: Check out the scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - name: Sum up
+        id: sum
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          IS_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
+        run: |
+          python3 .github/scripts/tests_verdict.py --needs "$NEEDS" --full "$IS_FULL" --either publish-check,publish-check-again,publish-check-third \
+            --full-only stress-tests,creator-end-to-end | tee -a "$GITHUB_OUTPUT"
