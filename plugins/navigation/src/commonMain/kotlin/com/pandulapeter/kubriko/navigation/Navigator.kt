@@ -70,7 +70,7 @@ class Navigator internal constructor(
     private var plannedY = 0f
 
     /**
-     * Whether a new path is needed, and whether the manager has this in its queue.
+     * Whether the manager stopped looking for a path that is still needed, and whether it has this in its queue.
      */
     private var isPlanNeeded = false
     private var isQueued = false
@@ -81,6 +81,11 @@ class Navigator internal constructor(
     internal var lastTick = NEVER
         private set
     private var seenChangeCount = 0
+
+    /**
+     * How many changes there were as the manager started looking for the way.
+     */
+    private var plannedChangeCount = 0
 
     private var nearestToNext = Float.POSITIVE_INFINITY
     private var heldUpFor = 0
@@ -200,8 +205,8 @@ class Navigator internal constructor(
     }
 
     private fun requestPlan() {
-        isPlanNeeded = true
         if (isQueued) return
+        isPlanNeeded = false
         isQueued = true
         manager.enqueue(this)
     }
@@ -302,9 +307,7 @@ class Navigator internal constructor(
     internal fun onPlanning() {
         plannedX = destinationX
         plannedY = destinationY
-        seenChangeCount = manager.changes.count
-        isPlanNeeded = false
-        shouldRetry = false
+        plannedChangeCount = manager.changes.count
     }
 
     /**
@@ -322,16 +325,26 @@ class Navigator internal constructor(
         isQueued = false
         val previousDistance = distanceFromEnd()
         path.copyFrom(found)
+        // What changed meanwhile was only looked at for the way before, and the search may have been past it already.
+        seenChangeCount = plannedChangeCount
+        shouldRetry = false
         if (previousDistance - distanceFromEnd() > range) heldUpCount = 0
         next = if (path.count > 1) 1 else 0
         nearestToNext = Float.POSITIVE_INFINITY
         if (!path.reachesDestination) retryIn = RETRY_AFTER_IN_MILLISECONDS
-        // It went on while the search did, so it may be past the first places already.
-        var count = 0
-        while (next < path.count - 1 && count < MAXIMUM_SKIP_COUNT && manager.isLineFree(this, path.xs[next + 1], path.ys[next + 1])) {
-            next++
-            count++
-        }
+        if (path.count > 1 && (path.xs[0] != x || path.ys[0] != y)) joinPath()
+    }
+
+    /**
+     * Makes the path start from where the actor is, if it can walk straight onto it, since it went on while the search did and may be
+     * past its first places already.
+     */
+    private fun joinPath() {
+        if (!manager.isLineFree(this, path.xs[1], path.ys[1])) return
+        var joinedAt = 1
+        while (joinedAt < path.count - 1 && joinedAt <= MAXIMUM_SKIP_COUNT && manager.isLineFree(this, path.xs[joinedAt + 1], path.ys[joinedAt + 1])) joinedAt++
+        path.removeFirst(joinedAt - 1)
+        path.set(0, x, y)
     }
 
     private fun distanceFromEnd() = (path.count - 1).let { last ->

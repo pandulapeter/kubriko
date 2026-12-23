@@ -228,6 +228,43 @@ class NavigatorTest {
     }
 
     @Test
+    fun aDoorThatClosesWhileTheWayIsLookedForIsNoticed() {
+        val doorway = box(190f, -40f, 200f, 40f)
+        // Closing it after any number of ticks catches the search before, at, and past the door, which a detour comes after.
+        for (tickCount in 1..25) {
+            scene(NavigationManager.newInstance(maximumCellsPerTick = 20)) {
+                val door = Wall(doorway, isNavigationObstacle = false)
+                val walker = Walker(manager, at(0f, 60f), at(150f, 60f), speed = 1f)
+                add(door, Wall(box(190f, -400f, 200f, -40f)), Wall(box(190f, 40f, 200f, 400f)), Wall(box(250f, -200f, 260f, 200f)), walker)
+                tick(100)
+                assertEquals(2, walker.navigator.path.count)
+                walker.destination = at(290f, 60f)
+                tick(16 * tickCount)
+
+                door.isNavigationObstacle = true
+
+                tick(4_000)
+                assertTrue(walker.navigator.path.nearestTo(doorway) >= 19.89f, "Closed after $tickCount ticks: ${walker.navigator.path.points}")
+            }
+        }
+    }
+
+    @Test
+    fun aWayIsLookedForOnceWhileNothingChanges() {
+        scene(NavigationManager.newInstance(maximumCellsPerTick = 20)) {
+            val walker = Walker(manager, at(0f, 0f), at(400f, 0f), speed = 400f)
+            // Around the first wall the walker sees past the first places of its way before that is found.
+            add(Wall(box(200f, -300f, 220f, 40f)), walker)
+            assertTrue(tickUntil(4_000) { walker.navigator.path.count > 0 })
+            val revision = walker.navigator.path.revision
+
+            assertTrue(tickUntil(4_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+            assertEquals(revision, walker.navigator.path.revision)
+        }
+    }
+
+    @Test
     fun oneThatStopsAskingLetsTheOthersThrough() {
         val limited = NavigationManager.newInstance(maximumCellsPerTick = 20)
         scene(limited) {

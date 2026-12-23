@@ -84,6 +84,12 @@ class NavigationPath {
         ys[index] = y
     }
 
+    internal fun removeFirst(removedCount: Int) {
+        xs.copyInto(xs, startIndex = removedCount, endIndex = count)
+        ys.copyInto(ys, startIndex = removedCount, endIndex = count)
+        count -= removedCount
+    }
+
     /**
      * Keeps only the first [newCount] places.
      */
