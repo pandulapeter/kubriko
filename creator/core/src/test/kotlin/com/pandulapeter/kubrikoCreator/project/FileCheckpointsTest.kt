@@ -159,6 +159,7 @@ class FileCheckpointsTest {
     @Test
     fun aFileOnlyComparedBeforeIsKeptByTheNextCheckpoint() {
         write("a.txt", "a")
+        assertTrue(file("a.txt").setLastModified(System.currentTimeMillis() - 60_000))
         val compared = checkpoints.takeForComparing()
         val before = checkpoints.take()
         assertEquals(emptyList(), compared.changesUntil(before))

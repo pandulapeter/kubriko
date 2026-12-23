@@ -47,8 +47,13 @@ class FamilyValidationTest {
 
     @Test
     fun aSecondMistakeOfAKindATypeAlreadyMakesIsRefused() = runTest {
-        val context = commandContext(animal, ActorTypeDefinition(name = "Lion", states = listOf("idle", "iDle", "fLeeing")))
-        assertEquals(Rejection(CommandProblem.STATE_SPELLED_TWICE, "fleeing", "fLeeing"), SetParent.validate(context, SetParent.Input("Lion", "Animal")))
+        listOf(
+            listOf("idle", "iDle", "fLeeing"),
+            listOf("iDle", "idle", "fLeeing"),
+        ).forEach { states ->
+            val context = commandContext(animal, ActorTypeDefinition(name = "Lion", states = states))
+            assertEquals(Rejection(CommandProblem.STATE_SPELLED_TWICE, "fleeing", "fLeeing"), SetParent.validate(context, SetParent.Input("Lion", "Animal")), "$states")
+        }
     }
 
     @Test

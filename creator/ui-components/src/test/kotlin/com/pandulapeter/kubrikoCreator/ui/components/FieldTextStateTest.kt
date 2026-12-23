@@ -21,6 +21,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextRange
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlinx.coroutines.awaitCancellation
@@ -42,6 +43,20 @@ class FieldTextStateTest {
         waitForIdle()
         assertEquals("an", state.text.toString())
         isComposing = false
+        waitForIdle()
+        assertEquals("a", state.text.toString())
+    }
+
+    @Test
+    fun whatIsTypedStaysWhileItWaitsAndIsPutBackOnceItIsRefused() = uiTest {
+        lateinit var settle: (Boolean) -> Unit
+        lateinit var state: TextFieldState
+        showing { state = rememberFieldTextState(value = "a", onValueChange = { settle = FieldEdits.holding() }) }
+        waitForIdle()
+        runOnIdle { state.edit { append("n") } }
+        waitForIdle()
+        assertEquals("an", state.text.toString())
+        runOnIdle { settle(false) }
         waitForIdle()
         assertEquals("a", state.text.toString())
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -123,7 +124,7 @@ class RefusedEditNotesTest {
         uiTest(width = 400, height = 400) {
             repeat(12) { refuse("text$it", typed = "typed$it") }
             showing(theme) { Notes() }
-            assertTrue(onNodeWithText("The list").getBoundsInRoot().top < 169.dp)
+            assertTrue(onNodeWithText("The list").getUnclippedBoundsInRoot().top < 169.dp)
             assertTrue(onNodeWithText("What you typed: typed11").getBoundsInRoot().top < onNodeWithText("What you typed: typed10").getBoundsInRoot().top, "the newest first")
             saveSnapshot("refused-edits-many-$name")
         }

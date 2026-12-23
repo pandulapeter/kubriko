@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -712,6 +713,19 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun whatATaskInTheBackgroundChangedWaitsUntilItIsCompared() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.noteLateWork("call", isOver = false)
+        val gate = CompletableDeferred<Unit>()
+        executor.dispatch(gatedChange(gate))
+        executor.noteLateWork("call", isOver = true)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        gate.complete(Unit)
+        executor.runApprovals.needsApproval.first { !it }
+    }
+
+    @Test
     fun aTaskInTheBackgroundWhoseChangesCouldNotBeComparedLeavesThemToApprove() = runTest {
         val executor = executor()
         executor.turn {}
@@ -918,6 +932,13 @@ class RunApprovalsTest {
         }
         assertEquals(UnapprovedChanges.UNKNOWN, executor.runApprovals.unapprovedChanges(), "nobody saw the files the user allowed")
         assertTrue(executor.runApprovals.needsApproval.value)
+        try {
+            root.setReadable(false)
+            executor.runApprovals.approveCurrent()
+        } finally {
+            root.setReadable(true)
+        }
+        assertTrue(executor.runApprovals.needsApproval.value, "nor those of the user's own run")
         executor.runApprovals.approveCurrent()
         assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
         assertFalse(executor.runApprovals.needsApproval.value)
