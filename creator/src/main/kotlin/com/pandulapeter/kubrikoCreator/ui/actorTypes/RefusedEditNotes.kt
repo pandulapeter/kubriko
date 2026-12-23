@@ -37,6 +37,9 @@ import kubriko.creator.generated.resources.block_category_custom
 import kubriko.creator.generated.resources.edit_refused
 import kubriko.creator.generated.resources.edit_refused_after_ai
 import kubriko.creator.generated.resources.edit_refused_after_undo
+import kubriko.creator.generated.resources.edit_refused_beside
+import kubriko.creator.generated.resources.edit_refused_beside_after_ai
+import kubriko.creator.generated.resources.edit_refused_beside_after_undo
 import kubriko.creator.generated.resources.edit_refused_gone
 import kubriko.creator.generated.resources.edit_refused_show_all
 import kubriko.creator.generated.resources.edit_refused_show_less
@@ -52,16 +55,13 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun RefusedEditNotes(edits: List<RefusedEdit>, typeName: String, onDismiss: (RefusedEdit) -> Unit) = edits.forEach { edit ->
-    key(edit) {
+    key(edit.subject) {
         EditorNote(
+            message = edit.text(typeName),
             identity = edit,
             onClose = { onDismiss(edit) },
             isKept = edit.typed != null,
         ) {
-            Text(
-                text = edit.text(typeName),
-                style = MaterialTheme.typography.bodySmall,
-            )
             if (edit.typed != null) TypedText(edit.typed)
         }
     }
@@ -119,9 +119,20 @@ private fun TypedText(typed: String) {
 
 @Composable
 private fun AskedAndRefused.reasonText(): String {
-    if (rejection.reason != CommandProblem.CHANGED_MEANWHILE) return rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
-    val change = changedBy ?: return stringResource(Res.string.edit_refused_gone)
-    return stringResource(if (change.step != null) Res.string.edit_refused_after_undo else Res.string.edit_refused_after_ai)
+    val isByUndo = changedBy?.step != null
+    return when (rejection.reason) {
+        CommandProblem.CHANGED_MEANWHILE -> when {
+            changedBy == null -> stringResource(Res.string.edit_refused_gone)
+            isByUndo -> stringResource(Res.string.edit_refused_after_undo)
+            else -> stringResource(Res.string.edit_refused_after_ai)
+        }
+        CommandProblem.CHANGED_BESIDE -> when {
+            changedBy == null -> stringResource(Res.string.edit_refused_beside)
+            isByUndo -> stringResource(Res.string.edit_refused_beside_after_undo)
+            else -> stringResource(Res.string.edit_refused_beside_after_ai)
+        }
+        else -> rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
+    }
 }
 
 private const val COLLAPSED_LINE_COUNT = 3

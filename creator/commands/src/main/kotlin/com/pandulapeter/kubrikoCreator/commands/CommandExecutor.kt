@@ -165,8 +165,11 @@ public class CommandExecutor(
                     .also { settleField(it.getOrNull() is CommandOutcome.Success) }
                     .onFailure { onFailure() }
                     .getOrThrow()
-                if (outcome is CommandOutcome.Rejected) {
-                    invocation.asked?.let { asked -> asked.onRefused(AskedAndRefused(invocation.commandName, outcome.rejection, changeLog.newestOfOthers(asked.shown.name, since = revision))) }
+                invocation.asked?.let { asked ->
+                    when (outcome) {
+                        is CommandOutcome.Success -> asked.onMade()
+                        is CommandOutcome.Rejected -> asked.onRefused(AskedAndRefused(invocation.commandName, outcome.rejection, changeLog.newestOfOthers(asked.shown.name, since = revision)))
+                    }
                 }
                 outcome.report(onSuccess, onFailure)
             }

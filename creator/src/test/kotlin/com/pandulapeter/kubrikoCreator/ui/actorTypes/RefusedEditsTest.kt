@@ -10,11 +10,17 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.commands.AskedAndRefused
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -39,8 +45,24 @@ class RefusedEditsTest {
         edits.add(edit("second", "x"))
         edits.add(edit("first", "ab"))
         edits.add(edit("first", "c", EditorArea.DETAILS))
-        assertEquals(listOf<String?>("ab", "x"), typedIn(EditorArea.BLOCKS), "the newest first")
+        assertEquals(listOf<String?>("x", "ab"), typedIn(EditorArea.BLOCKS), "the newest first, each where it was first refused")
         assertEquals(listOf<String?>("c"), typedIn(EditorArea.DETAILS))
+    }
+
+    @Test
+    fun oneGoesOnceTheSameIsAskedForAgainAndMade() {
+        val shown = BlockDefinition.AddActor(x = NumberValue.Fixed(1f), isRelative = true)
+        val edited = EditedType(ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(shown)))))
+        fun actions() = BlockTypeEditorActions(edited.current, edited.commands::dispatch, edited.commands::dispatchIfValid, edits)
+        val gate = CompletableDeferred<Unit>()
+        edited.changeByAi(gate, Invocation(EditBlock, EditBlock.Input("Ball", 0, 0, shown.copy(isRelative = false))))
+        actions().editBlock(0, 0, shown.copy(x = NumberValue.Fixed(9f)))
+        gate.complete(Unit)
+        val refused = edits.of(edited.current, EditorArea.BLOCKS).single().refused
+        assertEquals(CommandProblem.CHANGED_BESIDE, refused.rejection.reason)
+        assertEquals(true, refused.changedBy?.isByAi)
+        actions().editBlock(0, 0, shown.copy(x = NumberValue.Fixed(9f), isRelative = false))
+        assertEquals(emptyList(), edits.of(edited.current, EditorArea.BLOCKS))
     }
 
     @Test

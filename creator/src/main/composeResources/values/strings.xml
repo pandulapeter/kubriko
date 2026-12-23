@@ -2305,6 +2305,9 @@
     <string name="edit_refused_gone">It has been changed or removed since.</string>
     <string name="edit_refused_after_ai">An AI agent changed or removed it first.</string>
     <string name="edit_refused_after_undo">An undo or a redo changed or removed it first.</string>
+    <string name="edit_refused_beside">A setting it depends on has been changed since.</string>
+    <string name="edit_refused_beside_after_ai">An AI agent changed a setting it depends on first.</string>
+    <string name="edit_refused_beside_after_undo">An undo or a redo changed a setting it depends on first.</string>
     <string name="edit_refused_show_all">Show all you typed</string>
     <string name="edit_refused_show_less">Show less</string>
     <string name="edit_refused_typed">What you typed: %1$s</string>

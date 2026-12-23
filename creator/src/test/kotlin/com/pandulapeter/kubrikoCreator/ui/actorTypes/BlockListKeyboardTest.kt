@@ -18,7 +18,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
@@ -218,7 +218,9 @@ class BlockListKeyboardTest {
             assertEquals(listOf<BlockDefinition>(a), edited.blocks)
             onNodeWithText(" in Ball. An AI agent changed or removed it first.", substring = true).assertExists()
             val typed = hasText("What you typed: be")
-            onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and hasAnyDescendant(typed)).assertExists()
+            val isSaid = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+            onNode(isSaid and hasText("An AI agent changed or removed it first.", substring = true)).assertExists()
+            onNode(typed and !isSaid and !hasAnyAncestor(isSaid)).assertExists()
             saveSnapshot("refused-edit-notes-$name")
             onNodeWithContentDescription("Close").performClick()
             waitForIdle()

@@ -33,8 +33,8 @@ The editor of Actor types and Manager types.
   something only in the definition it was composed from, so a row hands both on together (`Asked`), and the change is made to
   the same thing wherever an AI's change moved it meanwhile. One refused only then shows where it was asked for, or once its type
   is shown again (`RefusedEdits`, the project's).
-- What a list has to say of what was asked of it is an `EditorNote` in its `EditorNotes`: it stays until it is closed if it quotes
-  what was typed, and goes after a while otherwise.
+- What a list has to say of what was asked of it is an `EditorNote` in its `EditorNotes`: it stays if it quotes what was typed,
+  until it is closed or the same field's next edit is made, and goes after a while otherwise.
 - The Events are one Tab stop too (`EventListState`), also while there are none, whose place is the Event shown; Right and Left lead between them and
   the Blocks (`EditorLists`). Remove pressed right after someone else's change selected another Event does nothing once.
   A copy is added by `InsertEvent`, which has every field of an Event, unlike `AddEvent`.

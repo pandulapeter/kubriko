@@ -18,11 +18,13 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
  *
  * @param shown The type as it was shown, which the indexes in the change's input are of.
  * @param field What tells the field it was typed into apart from the others, or null if it was chosen.
+ * @param onMade Told when the change is made.
  * @param onRefused Told when the change isn't made after all, for the place that asked to say so.
  */
 public data class Asked(
     val shown: BlockTypeDefinition,
     val field: Any? = null,
+    val onMade: () -> Unit = {},
     val onRefused: (AskedAndRefused) -> Unit = {},
 )
 

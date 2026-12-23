@@ -10,8 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.ui.rememberLast
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
@@ -27,14 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
     val shown = rememberLast(refused)
     AnimatedVisibility(visible = refused != null) {
-        EditorNote(identity = shown, onClose = onDone) {
-            if (shown != null) {
-                Text(
-                    text = shown.text(),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
+        if (shown != null) EditorNote(message = shown.text(), identity = shown, onClose = onDone)
     }
 }
 

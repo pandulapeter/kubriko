@@ -34,10 +34,21 @@ internal class RefusedEdits {
      * Keeps [edit], in the place of the one before it about the same thing: each letter typed is refused on its own.
      */
     fun add(edit: RefusedEdit) {
-        edits.removeAll { it.isAboutSame(edit) }
+        val index = edits.indexOfFirst { it.isIn(edit.shown, edit.area) && it.subject == edit.subject }
+        if (index >= 0) {
+            edits[index] = edit
+            return
+        }
         edits += edit
         val kept = edits.filter { it.isIn(edit.shown, edit.area) }
         if (kept.size > MAXIMUM_COUNT) edits.remove(kept.firstOrNull { it.typed == null } ?: kept.first())
+    }
+
+    /**
+     * Forgets what was asked for before about [subject] in [area] of [type], since something else was made of it now.
+     */
+    fun onMade(type: BlockTypeDefinition, area: EditorArea, subject: EditSubject) {
+        edits.removeAll { it.isIn(type, area) && it.subject == subject }
     }
 
     fun dismiss(edit: RefusedEdit) {
@@ -81,6 +92,15 @@ internal sealed interface EditedThing {
 }
 
 /**
+ * What a change is about, which another one asked for in its place is too.
+ *
+ * @param commandName The change, as its command is called.
+ * @param thing The key of the [EditedThing] it changes, or null if that is the type itself.
+ * @param field What tells the field it was typed into apart from the others, or null if it was chosen.
+ */
+internal data class EditSubject(val commandName: String, val thing: Any?, val field: Any?)
+
+/**
  * A change asked for in [area] of the type [shown] that was [refused].
  *
  * @param thing What of the type it was to change, or null if that is the type itself.
@@ -92,11 +112,10 @@ internal class RefusedEdit(
     val shown: BlockTypeDefinition,
     val refused: AskedAndRefused,
     val thing: EditedThing? = null,
-    private val field: Any? = null,
+    field: Any? = null,
     val typed: String? = null,
 ) {
-    fun isIn(type: BlockTypeDefinition, area: EditorArea) = this.area == area && FollowedType.isSame(shown, type)
+    val subject = EditSubject(refused.commandName, thing?.key, field)
 
-    fun isAboutSame(other: RefusedEdit) =
-        other.isIn(shown, area) && other.refused.commandName == refused.commandName && other.thing?.key == thing?.key && other.field === field
+    fun isIn(type: BlockTypeDefinition, area: EditorArea) = this.area == area && FollowedType.isSame(shown, type)
 }

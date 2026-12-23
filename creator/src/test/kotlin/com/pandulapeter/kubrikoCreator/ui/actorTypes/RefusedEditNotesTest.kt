@@ -59,8 +59,8 @@ class RefusedEditNotesTest {
     private val edits = RefusedEdits()
     private val clipboard = FakeTextClipboard()
 
-    private fun refuse(name: String, typed: String?) =
-        edits.add(RefusedEdit(EditorArea.BLOCKS, ball, AskedAndRefused(if (typed == null) MoveBlock.name else EditBlock.name, Rejection(CommandProblem.CHANGED_MEANWHILE, "Ball"), changedBy = null), EditedThing.Named(name), typed = typed))
+    private fun refuse(name: String, typed: String?, problem: CommandProblem = CommandProblem.CHANGED_MEANWHILE) =
+        edits.add(RefusedEdit(EditorArea.BLOCKS, ball, AskedAndRefused(if (typed == null) MoveBlock.name else EditBlock.name, Rejection(problem, "Ball"), changedBy = null), EditedThing.Named(name), typed = typed))
 
     @Composable
     private fun Notes() = CompositionLocalProvider(LocalTextClipboard provides clipboard) {
@@ -83,6 +83,21 @@ class RefusedEditNotesTest {
         onNodeWithContentDescription("Close").performClick()
         waitForIdle()
         onNodeWithText("What you typed: abc").assertDoesNotExist()
+    }
+
+    @Test
+    fun oneRefusedAgainStaysOpenAndSaysWhatIsTypedNow() = uiTest(width = 400, height = 400) {
+        val long = List(60) { "word$it" }.joinToString(" ")
+        refuse("second", typed = "x", problem = CommandProblem.CHANGED_BESIDE)
+        refuse("first", typed = long)
+        showing { Notes() }
+        onNodeWithText("A setting it depends on has been changed since.", substring = true).assertExists()
+        onNodeWithContentDescription("Show all you typed").performClick()
+        waitForIdle()
+        refuse("first", typed = "$long more")
+        waitForIdle()
+        onNodeWithText("What you typed: $long more").assertExists()
+        onNodeWithContentDescription("Show less").assertExists()
     }
 
     @Test
