@@ -94,6 +94,15 @@ class DeletingWithUsagesTest {
     }
 
     @Test
+    fun aSceneLosingADeletedTypesActorsKeepsItsLineBreaks() = runTest {
+        val context = commandContext(ball, brick)
+        context.writeScene("level", "[\r\n" + sceneText.drop(1))
+        DeleteActorType.apply(context, DeleteActorType.Input("Brick"))
+        val text = context.scenes.read("level")!!
+        assertEquals(SceneDocument.format(SceneDocument.parse(text)).replace("\n", "\r\n"), text)
+    }
+
+    @Test
     fun theResultAndTheConfirmationListEveryUsageWithWhatHappensToIt() = runTest {
         val context = commandContext(ball, brick)
         context.writeScene("level", sceneText)

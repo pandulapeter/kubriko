@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.audioReferenceProperties
+import com.pandulapeter.kubrikoCreator.commands.scenes.sceneTextOf
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 
@@ -42,6 +43,6 @@ internal fun CommandContext.scenesWithAudioReplaced(sceneNames: Collection<Strin
                 SceneDocument.withReferencesReplaced(actor.state, names, renames)?.let { actor.copy(state = it) } ?: actor
             }
         }
-        if (changed == actors) null else name to SceneDocument.format(changed)
+        if (changed == actors) null else name to sceneTextOf(name, changed)
     }.toMap()
 }

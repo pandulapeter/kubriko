@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferencePro
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.folders.folderUsagesOf
 import com.pandulapeter.kubrikoCreator.commands.resources.scenesWithAudioReplaced
+import com.pandulapeter.kubrikoCreator.commands.scenes.sceneTextOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.KeepPageImages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.UnlinkMentions
 import com.pandulapeter.kubrikoCreator.context.InheritanceAfterDeleting
@@ -149,7 +150,8 @@ private suspend fun CommandContext.scenesWithout(subjects: List<RelationSubject>
         val references = actorTypeReferenceProperties(types)
         val cleared = typeNames.associateWith { "" }
         scenesChanged.associateWith { scene ->
-            SceneDocument.format(
+            sceneTextOf(
+                scene,
                 checkNotNull(scenes.actors(scene)).filter { it.typeId !in typeNames }.map { actor ->
                     val names = references[actor.typeId] ?: return@map actor
                     SceneDocument.withReferencesReplaced(actor.state, names, cleared)?.let { actor.copy(state = it) } ?: actor

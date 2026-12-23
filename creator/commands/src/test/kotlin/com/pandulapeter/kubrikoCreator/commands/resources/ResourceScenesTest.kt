@@ -37,4 +37,13 @@ class ResourceScenesTest {
         assertEquals(setOf("main"), context.scenesWithAudioReplaced(listOf("main"), "files/theme.mp3", "files/tune.mp3").keys)
         assertEquals(1, sceneReads)
     }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aSceneGivenAnotherMusicKeepsItsLineBreaks() = runTest {
+        val context = commandContext()
+        val withTheme = SceneDocument.format(listOf(SceneActorEntry(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsState.withChanges(music = "files/theme.mp3"), "settings"))).replace("\n", "\r\n")
+        context.scenes.write("main", withTheme)
+        assertEquals(mapOf("main" to withTheme.replace("theme", "tune")), context.scenesWithAudioReplaced(listOf("main"), "files/theme.mp3", "files/tune.mp3"))
+    }
 }
