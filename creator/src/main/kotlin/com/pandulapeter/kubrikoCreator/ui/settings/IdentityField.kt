@@ -47,7 +47,7 @@ internal enum class IdentityField(
     /**
      * What typing [text] into this field changes, or why it can't be, with the message's arguments.
      */
-    fun changeOf(identity: GameIdentity, text: String): IdentityFieldChange {
+    fun changeOf(text: String): IdentityFieldChange {
         val input = when (this) {
             NAME -> SetProjectSettings.Input(name = text)
             VERSION_NAME -> SetProjectSettings.Input(versionName = text.trim())
@@ -56,7 +56,7 @@ internal enum class IdentityField(
             VENDOR -> SetProjectSettings.Input(vendor = text)
             DESCRIPTION -> SetProjectSettings.Input(description = text)
         }
-        return input.appliedTo(identity).validate()?.let { (reason, arguments) -> IdentityFieldChange.Invalid(reason, arguments) }
+        return input.identityProblem()?.let { (reason, arguments) -> IdentityFieldChange.Invalid(reason, arguments) }
             ?: IdentityFieldChange.Valid(input)
     }
 

@@ -43,9 +43,12 @@ public data class GameIdentity(
     }
 
     /**
-     * [text] (a `gradle.properties`) holding this identity, with every other line as it was.
+     * [text] (a `gradle.properties`) holding what [keys] name of this identity, with every other line as it was.
      */
-    public fun writtenTo(text: String): String = valuesByKey().entries.fold(text) { result, (key, value) -> GradleProperties.withValue(result, key, value) }
+    public fun writtenTo(text: String, keys: Collection<String> = ALL_KEYS): String = valuesByKey()
+        .filterKeys { it in keys }
+        .entries
+        .fold(text) { result, (key, value) -> GradleProperties.withValue(result, key, value) }
 
     private fun valuesByKey() = linkedMapOf(
         NAME to name,
@@ -65,6 +68,7 @@ public data class GameIdentity(
         public const val APPLICATION_ID: String = "game.applicationId"
         public const val VENDOR: String = "game.vendor"
         public const val DESCRIPTION: String = "game.description"
+        public val ALL_KEYS: List<String> = listOf(NAME, VERSION_NAME, VERSION_NUMBER, APPLICATION_ID, VENDOR, DESCRIPTION)
         public const val GRADLE_PROPERTIES_FILE: String = GradlePropertiesFile.NAME
         public const val BUILD_FILE: String = "build.gradle.kts"
         public const val DEFAULT_VERSION_NAME: String = "1.0.0"
@@ -113,7 +117,7 @@ public data class GameIdentity(
         }
 
         @EditorMutation
-        public fun write(rootDirectory: File, identity: GameIdentity): Unit = GradlePropertiesFile.update(rootDirectory, identity::writtenTo)
+        public fun write(rootDirectory: File, identity: GameIdentity): Unit = GradlePropertiesFile.update(rootDirectory) { identity.writtenTo(it) }
 
         internal fun isReadByBuild(rootDirectory: File) = File(rootDirectory, BUILD_FILE).takeIf { it.isFile }?.readText()?.let { NAME in it } == true
     }

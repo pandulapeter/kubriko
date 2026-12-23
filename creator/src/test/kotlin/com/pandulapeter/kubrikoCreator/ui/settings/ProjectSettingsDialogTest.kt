@@ -272,9 +272,9 @@ class ProjectSettingsDialogTest {
 
     @Test
     fun aVersionNumberThatIsNotANumberIsInvalid() {
-        val change = IdentityField.VERSION_NUMBER.changeOf(identity, "four")
+        val change = IdentityField.VERSION_NUMBER.changeOf("four")
         assertEquals(IdentityProblem.VERSION_NUMBER_INVALID, (change as IdentityFieldChange.Invalid).reason)
-        assertEquals(IdentityFieldChange.Valid(SetProjectSettings.Input(versionNumber = 4)), IdentityField.VERSION_NUMBER.changeOf(identity, " 4 "))
+        assertEquals(IdentityFieldChange.Valid(SetProjectSettings.Input(versionNumber = 4)), IdentityField.VERSION_NUMBER.changeOf(" 4 "))
         assertEquals("3", IdentityField.VERSION_NUMBER.valueOf(identity))
     }
 }

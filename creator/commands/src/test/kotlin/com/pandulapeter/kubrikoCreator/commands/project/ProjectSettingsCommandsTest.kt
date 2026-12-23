@@ -35,6 +35,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
@@ -145,5 +146,31 @@ class ProjectSettingsCommandsTest {
         assertNotEquals(SetProjectSettings.mergeKey(SetProjectSettings.Input(name = "A")), SetProjectSettings.mergeKey(SetProjectSettings.Input(vendor = "A")))
         assertEquals(SetProjectSettings.mergeKey(SetProjectSettings.Input(viewportWidth = 1f)), SetProjectSettings.mergeKey(SetProjectSettings.Input(viewportWidth = 12f)))
         assertNotEquals(SetProjectSettings.mergeKey(SetProjectSettings.Input(viewportWidth = 1f)), SetProjectSettings.mergeKey(SetProjectSettings.Input(viewportHeight = 1f)))
+    }
+
+    @Test
+    fun aValueBrokenByHandKeepsNoOtherFromChangingAndComesBackWhenItsFixIsUndone() = runTest {
+        projectReadingItsIdentity()
+        properties.writeText(identity.copy(name = "", versionName = "1.0.0.0").writtenTo("org.gradle.caching=true\n"))
+        val broken = properties.readText()
+        val executor = CommandExecutor(commandContext(rootDirectory = root), testScope())
+        listOf(SetProjectSettings.Input(versionName = "1.1.0"), SetProjectSettings.Input(name = "Breakout"))
+            .forEach { assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, it))) }
+        val fixed = properties.readText()
+        assertEquals(identity.copy(name = "Breakout", versionName = "1.1.0"), GameIdentity.of(fixed))
+        repeat(2) { assertIs<CommandOutcome.Success>(executor.step(isUndo = true)) }
+        assertEquals(broken, properties.readText())
+        repeat(2) { assertIs<CommandOutcome.Success>(executor.step(isUndo = false)) }
+        assertEquals(fixed, properties.readText())
+    }
+
+    @Test
+    fun aChangeWritesNoLineForWhatItDoesntChange() = runTest {
+        projectReadingItsIdentity()
+        val rest = "game.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.mygame\n"
+        properties.writeText("game.name=Game\n$rest")
+        val context = commandContext(rootDirectory = root)
+        val after = context.assertRoundTrip(Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Breakout"))) { properties.readText() }
+        assertEquals("game.name=Breakout\n$rest", after)
     }
 }

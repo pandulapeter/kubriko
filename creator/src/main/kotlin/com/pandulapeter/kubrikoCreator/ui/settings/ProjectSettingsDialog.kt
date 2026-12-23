@@ -185,7 +185,7 @@ private fun IdentityTextField(
     LaunchedEffect(value, isFocused) {
         if (!isFocused) text = value
     }
-    val change = field.changeOf(identity, text)
+    val change = field.changeOf(text)
     val isChanged = text != value
     CompactTextField(
         modifier = Modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused },
@@ -193,7 +193,7 @@ private fun IdentityTextField(
         onValueChange = { typed ->
             val line = typed.replace('\n', ' ')
             text = line
-            (field.changeOf(identity, line) as? IdentityFieldChange.Valid)?.takeIf { line != value }?.let { onChange(it.input) }
+            (field.changeOf(line) as? IdentityFieldChange.Valid)?.takeIf { line != value }?.let { onChange(it.input) }
         },
         label = stringResource(field.label),
         isError = isChanged && change is IdentityFieldChange.Invalid,

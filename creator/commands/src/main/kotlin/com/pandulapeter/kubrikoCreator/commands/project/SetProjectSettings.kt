@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
+import com.pandulapeter.kubrikoCreator.project.IdentityProblem
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -56,21 +57,28 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = false)
+
+    /**
+     * Brings back a value whatever it is, since the user may have written one into the file that Kubriko Creator wouldn't take.
+     */
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = true)
+
+    private suspend fun change(context: CommandContext, input: Input, isRestoring: Boolean): Applied = withContext(context.ioDispatcher) {
         val root = context.project.rootDirectory
         val identity = if (input.namesIdentity()) GameIdentity.read(root) ?: return@withContext Applied.failed(CommandProblem.PROJECT_SETTINGS_UNAVAILABLE) else null
         val reading = if (input.namesGame()) GameSettings.read(root) ?: return@withContext Applied.failed(CommandProblem.GAME_SETTINGS_UNAVAILABLE) else null
         val game = reading?.settings
         val changedIdentity = identity?.let(input::appliedTo)
         val changedGame = game?.let(input::appliedTo)
-        changedIdentity?.validate()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
+        if (!isRestoring) input.identityProblem()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
         changedGame?.validate()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
         val targets = context.buildFiles.targets
         val applicationId = changedIdentity?.applicationId?.takeIf { it != identity.applicationId }
         applicationId?.let { targets?.refusalOfApplicationId(it) }?.let { return@withContext Applied.failed(Rejection(it.problem, it.arguments)) }
         context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
             GradlePropertiesFile.update(root) { text ->
-                val withIdentity = changedIdentity?.writtenTo(text) ?: text
+                val withIdentity = changedIdentity?.writtenTo(text, input.identityKeys()) ?: text
                 val sizeKeys = input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
                 changedGame?.writtenTo(withIdentity, input.gameKeys() + sizeKeys) ?: withIdentity
             }
@@ -113,6 +121,12 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
         )
 
         /**
+         * Why what this changes of the game's identity can't be so, with the arguments of the message, or null if it can.
+         * What it leaves alone isn't looked at: a value broken by hand would otherwise keep every other one from changing.
+         */
+        public fun identityProblem(): Pair<IdentityProblem, List<String>>? = appliedTo(validIdentity).validate()
+
+        /**
          * What sets the settings this changes back to their values in [identity] and [settings].
          */
         internal fun revertedTo(identity: GameIdentity?, settings: GameSettings?) = Input(
@@ -129,9 +143,21 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
             frameRate = frameRate?.let { settings?.frameRate },
         )
 
-        internal fun namesIdentity() = listOf(name, versionName, versionNumber, applicationId, vendor, description).any { it != null }
+        internal fun namesIdentity() = identityKeys().isNotEmpty()
 
         internal fun namesGame() = gameKeys().isNotEmpty()
+
+        /**
+         * The `gradle.properties` keys of the game's identity this changes.
+         */
+        internal fun identityKeys() = listOfNotNull(
+            name?.let { GameIdentity.NAME },
+            versionName?.let { GameIdentity.VERSION_NAME },
+            versionNumber?.let { GameIdentity.VERSION_NUMBER },
+            applicationId?.let { GameIdentity.APPLICATION_ID },
+            vendor?.let { GameIdentity.VENDOR },
+            description?.let { GameIdentity.DESCRIPTION },
+        )
 
         /**
          * The `gradle.properties` keys of the game's settings this changes.
@@ -144,13 +170,11 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
             frameRate?.let { GameSettings.FRAME_RATE },
         )
 
-        internal fun namedSettings() = listOfNotNull(
-            name?.let { "name" },
-            versionName?.let { "versionName" },
-            versionNumber?.let { "versionNumber" },
-            applicationId?.let { "applicationId" },
-            vendor?.let { "vendor" },
-            description?.let { "description" },
-        ) + gameKeys()
+        internal fun namedSettings() = identityKeys() + gameKeys()
     }
 }
+
+/**
+ * An identity with nothing wrong in it, for telling what is wrong with a change of one alone.
+ */
+private val validIdentity = GameIdentity(name = "Game", versionName = "1.0.0", versionNumber = 1, applicationId = "com.example.game", vendor = "", description = "")
