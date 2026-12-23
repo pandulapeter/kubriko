@@ -12,8 +12,8 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
+import java.io.File
 
 /**
  * Plays the game anywhere but the desktop, and finds where: the browser once the web target is on, Android's devices

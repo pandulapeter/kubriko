@@ -42,12 +42,12 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.DescriptionWriter
 import com.pandulapeter.kubrikoCreator.ui.LocalDescriptionWriter
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalTestApi::class)
 class GitPanelTest {

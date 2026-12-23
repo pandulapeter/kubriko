@@ -32,12 +32,12 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
 import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
+import kotlinx.coroutines.flow.emptyFlow
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.emptyFlow
 
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceCenterTest {
