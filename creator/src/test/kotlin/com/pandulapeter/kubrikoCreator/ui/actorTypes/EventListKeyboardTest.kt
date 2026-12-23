@@ -119,7 +119,7 @@ class EventListKeyboardTest {
         gate.complete(Unit)
         waitForIdle()
         assertEquals(listOf(gamma), edited.events)
-        onNodeWithText("wasn't done in Ball. What it was about is no longer there.", substring = true).assertExists()
+        onNodeWithText(" in Ball. It has been changed or removed since.", substring = true).assertExists()
         edited.commands.dispatch(Invocation(InsertEvent, InsertEvent.Input("Ball", 1, alpha)))
         waitForIdle()
         onNodeWithText("in gamma").assertExists()

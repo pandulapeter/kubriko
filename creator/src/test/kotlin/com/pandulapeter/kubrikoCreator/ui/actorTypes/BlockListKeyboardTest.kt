@@ -216,7 +216,7 @@ class BlockListKeyboardTest {
             gate.complete(Unit)
             waitForIdle()
             assertEquals(listOf<BlockDefinition>(a), edited.blocks)
-            onNodeWithText("wasn't done in Ball. An AI agent removed or replaced what it was about first.", substring = true).assertExists()
+            onNodeWithText(" in Ball. An AI agent changed or removed it first.", substring = true).assertExists()
             val typed = hasText("What you typed: be")
             onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and hasAnyDescendant(typed)).assertExists()
             saveSnapshot("refused-edit-notes-$name")

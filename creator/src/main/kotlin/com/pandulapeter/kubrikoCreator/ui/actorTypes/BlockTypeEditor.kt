@@ -95,7 +95,7 @@ internal fun BlockTypeEditor(
     val eventIndex = eventSelection.shownIndex(definition.events, eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
     ReportShownEvent(definition.name, eventIndex, event?.type, onEventShown)
-    val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid, remember(identity) { RefusedEdits() })
+    val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid, LocalRefusedEdits.current ?: remember(identity) { RefusedEdits() })
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
     var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
     val propertyKeys = rememberPropertyKeys(identity, definition.properties)
@@ -144,7 +144,7 @@ internal fun BlockTypeEditor(
                         onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
                         onInserted = { copied, index -> actions.insertAndSelect(copied, index, eventSelection, eventKeys) },
-                        notes = { RefusedEditNotes(actions.refusedEdits, EditorArea.EVENTS) },
+                        notes = { RefusedEditNotes(actions.refusedIn(EditorArea.EVENTS), actions.name, actions.refusedEdits::dismiss) },
                         lists = lists,
                         highlight = highlight,
                     )
@@ -264,7 +264,7 @@ private fun ShownEventBlocks(
     listIdentity = identity to shown?.key,
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
     lists = lists,
-    notes = { RefusedEditNotes(actions.refusedEdits, EditorArea.BLOCKS) },
+    notes = { RefusedEditNotes(actions.refusedIn(EditorArea.BLOCKS), actions.name, actions.refusedEdits::dismiss) },
     eventSection = { event ->
         if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
         if (event.type == EventType.DECIDE_STATE) shown?.index?.let { RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }

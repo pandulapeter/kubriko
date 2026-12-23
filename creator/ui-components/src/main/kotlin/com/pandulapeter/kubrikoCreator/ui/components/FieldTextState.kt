@@ -44,7 +44,7 @@ internal fun rememberFieldTextState(
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collectLatest { text ->
             if (text != currentValue || edits.isWaiting) {
-                edits.asking { TypedEdits.typing { currentOnValueChange(text) } }
+                edits.asking { TypedEdits.typing(text, field = state) { currentOnValueChange(text) } }
                 awaitNewValue()
                 showValue()
             }

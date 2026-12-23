@@ -47,11 +47,11 @@ class TypedEditsTest {
 
     @Test
     fun whatIsTypedIntoAFieldIsReportedAsTyped() = uiTest {
-        val reports = mutableListOf<Pair<Float, Boolean>>()
-        showing { NumberField(label = "Width", value = 1f, onValueChange = { reports += it to TypedEdits.isTyping }) }
-        onNode(hasSetTextAction()).performTextInput("2")
+        val reports = mutableListOf<Pair<Float, String?>>()
+        showing { NumberField(label = "Width", value = 1f, onValueChange = { reports += it to TypedEdits.current?.text }) }
+        onNode(hasSetTextAction()).performTextInput("2,0")
         waitForIdle()
-        assertEquals(listOf(12f to true), reports)
+        assertEquals(12f to "12,0", reports.last())
         assertFalse(TypedEdits.isTyping)
     }
 }

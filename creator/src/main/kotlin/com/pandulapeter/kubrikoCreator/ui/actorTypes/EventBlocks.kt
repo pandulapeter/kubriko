@@ -85,7 +85,7 @@ internal fun EventBlocks(
     modifier = modifier,
 ) {
     if (event == null) {
-        notes()
+        EditorNotes(notes = notes)
         Text(
             modifier = Modifier.padding(16.dp),
             text = stringResource(Res.string.event_none_selected),
@@ -151,8 +151,10 @@ internal fun EventBlocks(
             animationSpec = CreatorMotion.short(),
         )
         HorizontalDivider(color = dividerColor)
-        notes()
-        ListNote(list.note, onDone = list::dismissNote)
+        EditorNotes {
+            ListNote(list.note, onDone = list::dismissNote)
+            notes()
+        }
         BlockList(
             blocks = event.blocks,
             listState = listState,

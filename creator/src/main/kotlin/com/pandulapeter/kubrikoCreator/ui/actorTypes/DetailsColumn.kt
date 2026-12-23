@@ -48,7 +48,7 @@ internal fun DetailsColumn(
     highlight: ActorTypeHighlight?,
     shownEvent: ShownEvent,
 ) = Column(modifier = modifier) {
-    RefusedEditNotes(actions.refusedEdits, EditorArea.DETAILS)
+    EditorNotes { RefusedEditNotes(actions.refusedIn(EditorArea.DETAILS), actions.name, actions.refusedEdits::dismiss) }
     PropertiesColumn(
         modifier = Modifier.weight(1f),
         definition = definition,

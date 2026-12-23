@@ -12,12 +12,15 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalRefusedEdits
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.RefusedEdits
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalRunApprovals
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
@@ -72,6 +75,7 @@ internal fun WorkspaceLocals(
         LocalGameSettings provides gameSettings,
         LocalWorkspaceStart provides rememberWorkspaceStart(types, currentResources, layout.collectAsState().value, gameSettings, selection, uiState.newItemRequest),
         LocalOpenEdits provides selection.openEdits,
+        LocalRefusedEdits provides remember(commands) { RefusedEdits() },
         LocalNewActorSprites provides rememberNewActorSprites(commands, selection, uiState.spriteEditor),
         *kotlinLocals(currentResources, blockTypes, rootDirectory, onUnexpectedProblem),
         content = content,

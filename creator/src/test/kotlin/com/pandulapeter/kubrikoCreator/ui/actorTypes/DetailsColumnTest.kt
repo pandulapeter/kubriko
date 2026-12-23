@@ -60,9 +60,9 @@ class DetailsColumnTest {
     fun whatWasTypedIntoAPropertyThatIsGoneStaysAboveThem() = uiTest(width = 300, height = 700) {
         val undo = ChangeRecord(revision = 2, commandName = RemoveProperty.name, target = null, step = ChangeRecord.Step.UNDO)
         val refused = AskedAndRefused(EditProperty.name, Rejection(CommandProblem.CHANGED_MEANWHILE, "Ball"), changedBy = undo)
-        val edits = RefusedEdits().apply { add(RefusedEdit(EditorArea.DETAILS, "Ball", refused, about = "hp", typed = "125")) }
+        val edits = RefusedEdits().apply { add(RefusedEdit(EditorArea.DETAILS, ball, refused, EditedThing.Named("hp"), typed = "125")) }
         showing { Details(edits) }
-        onNodeWithText("\"Edit Property\" wasn't done in Ball. An undo or a redo removed or replaced what it was about first.").assertExists()
+        onNodeWithText("\"Edit Property\" wasn't done to \"hp\" in Ball. An undo or a redo changed or removed it first.").assertExists()
         assertTrue(onNodeWithText("What you typed: 125").getBoundsInRoot().bottom <= onNodeWithText("Appearance").getBoundsInRoot().top)
         saveSnapshot("details-column-refused-edit")
     }

@@ -125,7 +125,7 @@ class BlockRangeActionsTest {
             assertIs<BlockRangeOutcome.Done>(change.ask(actions.rangeActions(0), blocks))
             gate.complete(Unit)
             assertEquals(change.left ?: ahead, edited.current.events.single().blocks, "Change $index")
-            assertEquals(if (change.left == null) 1 else 0, actions.refusedEdits.of(EditorArea.BLOCKS).size, "Change $index is refused where it was asked for")
+            assertEquals(if (change.left == null) 1 else 0, actions.refusedEdits.of(edited.current, EditorArea.BLOCKS).size, "Change $index is refused where it was asked for")
         }
     }
 

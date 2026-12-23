@@ -36,7 +36,10 @@ import kotlinx.serialization.json.jsonObject
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockTypeDefinition) {
-    private val name = definition.name
+    /**
+     * What the type shown is called now.
+     */
+    var name = definition.name
     private val testScope = TestScope(UnconfinedTestDispatcher())
     private val context = testScope.commandContext(definition, *others)
     private val blockTypes = context.blockTypes!!

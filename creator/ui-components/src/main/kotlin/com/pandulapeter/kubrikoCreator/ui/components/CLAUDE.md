@@ -23,5 +23,7 @@ sit below the commands.
 - What a text field reports counts as typed (`TypedEdits`) only while its `onValueChange` runs, which is how an edit typed into
   a value merges with the one before it while each choice is a step to undo: hand the change on at once, never from an
   effect or a coroutine, or every letter becomes a step.
+- A field keeps what is typed into it while the command that makes it waits for its turn, and takes the value it is given again only
+  if that is refused (`FieldEdits`): build one on `rememberFieldTextState` or `rememberFieldDraft`, never on its value alone.
 - A panel's background reaches its divider: a `PanelSplitter` is a one-pixel line with its grip laid over both
   neighbours.

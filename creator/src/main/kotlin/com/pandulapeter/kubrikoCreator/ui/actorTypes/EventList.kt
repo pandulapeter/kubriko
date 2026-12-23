@@ -111,8 +111,10 @@ internal fun EventList(
     ) {
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) }
     }
-    notes()
-    ListNote(state.note, onDone = state::dismissNote)
+    EditorNotes {
+        ListNote(state.note, onDone = state::dismissNote)
+        notes()
+    }
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
         val currentKeys by rememberUpdatedState(keys)

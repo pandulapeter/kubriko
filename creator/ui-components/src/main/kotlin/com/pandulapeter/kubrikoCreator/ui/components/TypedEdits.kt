@@ -17,22 +17,35 @@ package com.pandulapeter.kubrikoCreator.ui.components
  * reported later (from an effect, a coroutine, or after a delay) reads as a choice. Used on the main thread.
  */
 public object TypedEdits {
-    private var depth = 0
+    private var edit: TypedEdit? = null
+
+    /**
+     * What is typed into the field that is reporting it, or null while none is.
+     */
+    public val current: TypedEdit? get() = edit
 
     /**
      * Whether a field is reporting what was typed into it.
      */
-    public val isTyping: Boolean get() = depth > 0
+    public val isTyping: Boolean get() = edit != null
 
     /**
-     * Runs [report], which reports an edit typed into a field, and returns what it does.
+     * Runs [report], which reports an edit typed into a field that holds [text] now, and returns what it does.
+     *
+     * @param field What tells the field apart from others for as long as it is shown.
      */
-    public fun <T> typing(report: () -> T): T {
-        depth++
+    public fun <T> typing(text: String = "", field: Any? = null, report: () -> T): T {
+        val outer = edit
+        edit = TypedEdit(text, field)
         try {
             return report()
         } finally {
-            depth--
+            edit = outer
         }
     }
 }
+
+/**
+ * All a field ([field]) holds now that something was typed into it ([text]), the way it was typed.
+ */
+public class TypedEdit internal constructor(public val text: String, public val field: Any?)

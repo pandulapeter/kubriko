@@ -13,29 +13,21 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import com.pandulapeter.kubrikoCreator.ui.rememberLast
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
-import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.paste_refused
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Why what the keys or a menu asked of a list couldn't be done ([refused]), above the list for a while, after which
- * [onDone] is called. Screen readers say it as it appears.
+ * Why what the keys or a menu asked of a list couldn't be done ([refused]), until [onDone] is called, once it has been there
+ * for a while or is closed.
  */
 @Composable
 internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
-    LaunchedEffect(refused) {
-        if (refused != null) {
-            delay(NOTE_DURATION_IN_MILLISECONDS)
-            onDone()
-        }
-    }
     val shown = rememberLast(refused)
     AnimatedVisibility(visible = refused != null) {
-        EditorNote {
+        EditorNote(identity = shown, onClose = onDone) {
             if (shown != null) {
                 Text(
                     text = shown.text(),
@@ -54,5 +46,3 @@ private fun RefusedChange.text() = when (this) {
         if (isPaste) stringResource(Res.string.paste_refused, reason) else reason
     }
 }
-
-private const val NOTE_DURATION_IN_MILLISECONDS = 6_000L
