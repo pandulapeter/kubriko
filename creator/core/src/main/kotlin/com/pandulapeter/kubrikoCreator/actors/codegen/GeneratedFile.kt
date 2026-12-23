@@ -28,11 +28,11 @@ internal object GeneratedFile {
 
     /**
      * The file a resource among `codegen/` holds word for word, [name] (Kotlin that names nothing of the project's, which
-     * Creator's own tests compile and run), moved to the generated package of [packageName].
+     * Creator's own tests compile and run), moved to the generated package of [packageName], after [change].
      */
-    fun fromResource(name: String, packageName: String): String {
+    fun fromResource(name: String, packageName: String, change: (String) -> String = { it }): String {
         val source = checkNotNull(GeneratedFile::class.java.getResource("/codegen/$name.kt")) { "$name.kt isn't among the resources." }.readText()
-        val body = source.replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n')
+        val body = source.replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n').let(change)
         return withHeader("", "package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}\n$body")
     }
 

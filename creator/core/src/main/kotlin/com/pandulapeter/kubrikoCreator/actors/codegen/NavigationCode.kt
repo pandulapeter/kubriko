@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
  */
 internal object NavigationCode {
     const val NAME = GeneratedNames.NAVIGATION
-    const val OBSTACLE = "$NAME.Obstacle"
     const val MANAGER = "com.pandulapeter.kubriko.navigation.NavigationManager"
     private const val FIELD = "_navigation"
     const val ENTER_LINE = "        $FIELD.enter(kubriko)"

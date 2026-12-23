@@ -16,7 +16,7 @@ package com.pandulapeter.kubrikoCreator.actors
 object GoingAroundTypes {
 
     /**
-     * From order 1 on, walks to `goalX` and `goalY`, counting its `arrivals`; from order 2 on, follows the nearest arrow; from
+     * From order 1 on, walks to `goalX` and `goalY` at `speed`, counting its `arrivals`; from order 2 on, follows the nearest arrow; from
      * order 3 on, wanders around where it started; from order 4 on, patrols between the goal and where it started; and from
      * order 5 on, keeps away from the nearest arrow.
      */
@@ -26,13 +26,13 @@ object GoingAroundTypes {
         width = SolidTypes.SIZE,
         height = SolidTypes.SIZE,
         isSolid = true,
-        properties = numbers("order", "goalX", "goalY", "arrivals"),
+        properties = numbers("order", "goalX", "goalY", "arrivals") + PropertyDefinition.Number("speed", initialValue = 300f),
         events = listOf(
             EventDefinition(
                 EventType.EVERY_FRAME,
                 blocks = listOf("walk", "follow", "wander", "patrol", "flee").flatMapIndexed { index, routine -> order(index + 1, RoutineBlock.StartRoutine(routine)) },
             ),
-            routine("walk", MovingBlock.WalkTo(goal, speed), BlockDefinition.ChangeNumber("arrivals")),
+            routine("walk", MovingBlock.WalkTo(goal, NumberValue.Property("speed")), BlockDefinition.ChangeNumber("arrivals")),
             routine("follow", MovingBlock.Follow(PlaceValue.Nearest("Arrow"), NumberValue.Fixed(FOLLOWING_DISTANCE), speed)),
             routine("wander", MovingBlock.Wander(PlaceValue.Start, NumberValue.Fixed(WANDERING_DISTANCE), speed, pauseSeconds = NumberValue.Fixed(0.1f))),
             routine("patrol", MovingBlock.Patrol(listOf(goal, PlaceValue.Start), speed)),

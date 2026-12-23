@@ -60,8 +60,9 @@ internal class GeneratedSupportFiles(
         write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren))
         write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }
-        write(SolidCode.NAME, if (pluginManagers.usesSolids) SolidCode.generate(packageName) else null)
-        write(NavigationCode.NAME, if (pluginManagers.usesNavigation || keepsNavigation) NavigationCode.generate(packageName) else null)
+        val goesAround = pluginManagers.usesNavigation || keepsNavigation
+        write(SolidCode.NAME, if (pluginManagers.usesSolids) SolidCode.generate(packageName, goesAround) else null)
+        write(NavigationCode.NAME, if (goesAround) NavigationCode.generate(packageName) else null)
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))

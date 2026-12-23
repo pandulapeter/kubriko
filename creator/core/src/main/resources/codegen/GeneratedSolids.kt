@@ -38,7 +38,8 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
      */
     interface Solid :
         Actor,
-        Collidable {
+        com.pandulapeter.kubriko.navigation.NavigationObstacle {
+        override val isNavigationObstacle: Boolean get() = _isInTheWay
 
         /**
          * What it keeps for being solid.

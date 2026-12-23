@@ -196,6 +196,43 @@ class GoingAroundTest {
     }
 
     @Test
+    fun aPatrolLeavesASlotOnlyItsOwnShapeFitsIntoForAPlaceBehindAWall() = playableGameTest {
+        slot()
+        wall(80f, -60f, 100f, 60f)
+        val courier = longCourier().walkingTo(280f, 0f, order = 4f)
+        repeat(2) {
+            advanceUntil { courier.distanceTo(280f, 0f) < 0.1f }
+            advanceUntil { courier.distanceTo(0f, 0f) < 0.1f }
+        }
+    }
+
+    @Test
+    fun aFollowerGoesOnThroughASlotOnlyItsOwnShapeFitsIntoOnceItIsOpen() = playableGameTest {
+        slot()
+        val door = wall(200f, -21f, 220f, 21f)
+        place(Arrow.metadata, x = 350f)
+        val courier = longCourier().ordered(2f)
+        advanceBy(4_000)
+        assertTrue(courier.x < 165f, "It is at ${courier.x}, ${courier.y}.")
+        remove(door)
+        advanceBy(4_000)
+        assertAt(350f - FOLLOWING_DISTANCE, 0f, courier, tolerance = 0.5f)
+    }
+
+    @Test
+    fun oneWhoseSpeedIsZeroForAWhileIsNotThere() = playableGameTest {
+        slot()
+        val courier = longCourier().walkingTo(350f, 0f)
+        advanceUntil { courier.x > 200f }
+        courier.speed = 0f
+        advanceBy(1_000)
+        assertEquals(0f, courier.arrivals)
+        courier.speed = 300f
+        advanceUntil { courier.arrivals == 1f }
+        assertAt(350f, 0f, courier)
+    }
+
+    @Test
     fun oneThatGrewGoesAroundByItsNewSize() = playableGameTest {
         room(gap = 60f)
         val pilgrim = place(Pilgrim.metadata, x = -50f)
@@ -217,6 +254,17 @@ class GoingAroundTest {
         wall(-200f, 200f, INSIDE + 40f, 240f)
         wall(-240f, -240f, -200f, 240f)
     }
+
+    /**
+     * A way in from x 200 on, just high enough for the [longCourier].
+     */
+    private fun GameTest.slot() {
+        wall(200f, -200f, 600f, -21f)
+        wall(200f, 21f, 600f, 200f)
+    }
+
+    private fun GameTest.longCourier() =
+        Courier.State(body = BoxBody(initialSize = SceneSize(80f.sceneUnit, 40f.sceneUnit))).restore().also { add(it) }
 
     private fun GameTest.wall(left: Float, top: Float, right: Float, bottom: Float): Boulder {
         val body = BoxBody(

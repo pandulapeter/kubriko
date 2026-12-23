@@ -56,7 +56,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   solid type, and in a family with one, whose members that aren't solid go straight. Keeping away has no such place. The navigation
   plugin sees each Actor as a circle, so at the end of its way, where only the Actor's own shape may fit, it goes straight, until
   it gets no nearer. The Actor's Manager is looked up on its first walk, since the Scene editor has none, and only a project with
-  such a type on a Kubriko that has the plugin gets the file.
+  such a type on a Kubriko that has the plugin gets the file. `GeneratedSolids.Solid` itself is the
+  plugin's obstacle once anything goes around, so classes converted to code before that are gone around too.
 - **Families** are Kotlin inheritance: an abstract `<Name>Base` with each Event an `open` hook, and a final class per
   type that keeps its state and look, since Kubriko registers `T : Editable<T>`, which a subclass can't implement again.
   The base is written by the same `ActorClassEmitter` as a type without one.

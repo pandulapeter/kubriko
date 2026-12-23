@@ -80,14 +80,14 @@ class SolidCodeTest {
     fun oneThatWalksSomewhereIsAnObstacleOfOthersAndGoesAroundThem() {
         val walker = wall.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))
         val code = generate(walker)
-        assertContains(code, "GeneratedNamedActor, GeneratedNavigation.Obstacle {\n")
+        assertContains(code, "GeneratedNamedActor, GeneratedSolids.Solid {\n")
         assertContains(code, "        _navigation.enter(kubriko)\n")
         assertContains(code, "        val next = _navigation.next(this, x, y, speed, deltaTimeInMilliseconds)\n")
         assertFalse("stayInside" in code, code)
         assertContains(generate(walker.copy(staysInsideScene = true)), "        _navigation.stayInside(leftEdge, topEdge, rightEdge, bottomEdge)\n")
-        // What it goes around needs nothing but to be one.
+        // What it goes around needs nothing for it.
         val gate = generate(ActorTypeDefinition(name = "Gate", isSolid = true), walker)
-        assertContains(gate, "GeneratedNavigation.Obstacle {\n")
+        assertContains(gate, "GeneratedSolids.Solid {\n")
         assertFalse("_navigation" in gate, gate)
     }
 

@@ -255,11 +255,6 @@ internal class ActorTypeFeatures(
      * Whether the moving Blocks take the Actors that are solid around the others ([NavigationCode]).
      */
     val goesAround = scope.goesAround && (walks || keepsDistance)
-
-    /**
-     * What makes the solid ones solid, and in the way of those that go around.
-     */
-    val solidInterface = if (project.navigatingActorTypeNames.isEmpty()) SolidCode.INTERFACE else NavigationCode.OBSTACLE
     val turns = BlockNeed.TURNING in needs
     val keepsStart = BlockNeed.START_PLACE in needs
     val tracksLostActor = BlockNeed.LOST_ACTOR in needs

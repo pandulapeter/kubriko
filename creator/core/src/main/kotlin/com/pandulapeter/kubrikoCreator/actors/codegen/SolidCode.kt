@@ -92,7 +92,21 @@ internal object SolidCode {
     }
 
     /**
-     * The class's file, in the generated package of [packageName].
+     * The class's file, in the generated package of [packageName]. Every solid Actor is in the way of those that go around if any
+     * [goesAround], those of types converted to code before one did too; otherwise the project may not have the plugin for it.
      */
-    fun generate(packageName: String) = GeneratedFile.fromResource(NAME, packageName)
+    fun generate(packageName: String, goesAround: Boolean) = GeneratedFile.fromResource(NAME, packageName) { text ->
+        if (goesAround) text else OBSTACLE_LINES.entries.fold(text) { changed, (line, replacement) ->
+            check(line in changed) { "$NAME.kt has no line \"${line.trim()}\"." }
+            changed.replace(line, replacement)
+        }
+    }
+
+    /**
+     * The lines only a project with the navigation plugin can have, with what the others get for them.
+     */
+    private val OBSTACLE_LINES = mapOf(
+        "        com.pandulapeter.kubriko.navigation.NavigationObstacle {\n" to "        Collidable {\n",
+        "        override val isNavigationObstacle: Boolean get() = _isInTheWay\n" to "",
+    )
 }

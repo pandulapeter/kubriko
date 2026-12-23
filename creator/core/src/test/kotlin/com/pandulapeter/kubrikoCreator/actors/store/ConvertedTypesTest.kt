@@ -130,6 +130,22 @@ class ConvertedTypesTest {
     }
 
     @Test
+    fun aSolidTypeConvertedBeforeAnythingWentAroundOthersIsGoneAroundToo() {
+        val store = store().withSparkAndWall()
+        val solid = spark.copy(isSolid = true)
+        store.save(solid)
+        store.regenerateAll()
+        store.convertToCode(solid)
+        store.regenerateAll()
+        val solids = File(generated, "GeneratedSolids.kt")
+        assertFalse("avigation" in solids.readText())
+        store.save(ActorTypeDefinition(name = "Walker", isSolid = true, events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo())))))
+        store.regenerateAll()
+        assertContains(File(source, "Spark.kt").readText(), "GeneratedSolids.Solid")
+        assertContains(solids.readText().substringAfter("interface Solid :").substringBefore("}"), "NavigationObstacle")
+    }
+
+    @Test
     fun aFileWhereTheClassGoesIsNeverWrittenOverAndNothingChanges() {
         val store = store().withSparkAndWall()
         File(source, "Spark.kt").writeText("class Spark")
