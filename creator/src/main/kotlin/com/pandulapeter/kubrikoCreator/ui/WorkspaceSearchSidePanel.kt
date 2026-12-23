@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
@@ -48,11 +49,12 @@ internal fun WorkspaceSearchSidePanel(
     val subject = uiState.usagesSubject
     val revision = Triple(commands.history.collectAsState().value, commands.context.blockTypes?.types?.collectAsState()?.value, outsideChanges.collectAsState().value)
     val scope = rememberCoroutineScope()
+    val systemOpening = LocalSystemOpening.current
     SearchPanel(
         modifier = Modifier.sidePanel(width.widthIn(row)),
         usagesSubject = subject,
         usages = rememberUsages(subject, revision, commands::findUsages),
-        onUsageSelected = { usage -> scope.launch { selection.goTo(usage, commands.context.scenes, rootDirectory, uiState::showProjectSettings) } },
+        onUsageSelected = { usage -> scope.launch { selection.goTo(usage, commands.context.scenes, rootDirectory, systemOpening::openFile, uiState::showProjectSettings) } },
         query = uiState.searchQuery,
         onQueryChange = uiState::changeSearchQuery,
         texts = if (subject == null) rememberTextSearch(uiState.searchQuery, revision) { query -> commands.searchTexts(query, TEXT_HIT_LIMIT) } else TextSearchState.Idle,

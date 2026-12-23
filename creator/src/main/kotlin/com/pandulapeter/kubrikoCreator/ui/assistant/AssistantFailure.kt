@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.FailureReason
 import com.pandulapeter.kubrikoCreator.ui.components.FailureDetails
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_download_node
 import kubriko.creator.generated.resources.action_install_node
@@ -49,6 +49,7 @@ internal fun AssistantFailure(
     modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
+    val systemOpening = LocalSystemOpening.current
     Text(
         text = state.reason.description(),
         style = MaterialTheme.typography.bodyMedium,
@@ -62,12 +63,12 @@ internal fun AssistantFailure(
             }
         }
         nodeInstallFailure?.let { FailureDetails(it) }
-        TextButton(onClick = { openInBrowser(NODE_DOWNLOAD_URL) }) {
+        TextButton(onClick = { systemOpening.openAddress(NODE_DOWNLOAD_URL) }) {
             Text(stringResource(Res.string.action_install_node))
         }
     }
     if (state.reason == FailureReason.UV_MISSING) {
-        TextButton(onClick = { openInBrowser(UV_INSTALL_URL) }) {
+        TextButton(onClick = { systemOpening.openAddress(UV_INSTALL_URL) }) {
             Text(stringResource(Res.string.action_install_uv))
         }
     }

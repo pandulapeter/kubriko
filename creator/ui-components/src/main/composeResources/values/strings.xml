@@ -32,4 +32,8 @@
     <string name="progress_elapsed_seconds">%1$d s</string>
     <string name="progress_elapsed_minutes">%1$d min %2$d s</string>
     <string name="action_save">Save</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_close">Close</string>
+    <string name="unopened_title">This couldn't be opened</string>
+    <string name="unopened_message">Your computer has no app that opens it, or it isn't there anymore. You can copy where it is and open it yourself:</string>
 </resources>

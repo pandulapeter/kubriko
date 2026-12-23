@@ -46,9 +46,9 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.MarkdownText
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.fileDropTarget
@@ -150,12 +150,13 @@ internal fun PageEditor(
             }
         }
     }
+    val systemOpening = LocalSystemOpening.current
     links?.pendingAddress?.let { address ->
         AddressConfirmation(
             address = address,
             onOpen = {
                 links.pendingAddress = null
-                runCatching { openInBrowser(address) }
+                systemOpening.openAddress(address)
             },
             onDismiss = { links.pendingAddress = null },
         )

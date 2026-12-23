@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientStatus
 import com.pandulapeter.kubrikoCreator.ui.components.FailureDetails
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_connect
 import kubriko.creator.generated.resources.action_disconnect
@@ -61,6 +61,7 @@ internal fun AiClientRow(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    val systemOpening = LocalSystemOpening.current
     Column(
         modifier = Modifier.weight(1f),
     ) {
@@ -98,10 +99,10 @@ internal fun AiClientRow(
             modifier = Modifier.size(16.dp),
             strokeWidth = 2.dp,
         )
-        AiClientStatus.NotInstalled -> OutlinedButton(onClick = { openInBrowser(installUrl) }) {
+        AiClientStatus.NotInstalled -> OutlinedButton(onClick = { systemOpening.openAddress(installUrl) }) {
             Text(stringResource(Res.string.action_install))
         }
-        is AiClientStatus.NeedsProgram -> OutlinedButton(onClick = { openInBrowser(status.program.installUrl) }) {
+        is AiClientStatus.NeedsProgram -> OutlinedButton(onClick = { systemOpening.openAddress(status.program.installUrl) }) {
             Text(stringResource(Res.string.action_install))
         }
         AiClientStatus.Connected -> OutlinedButton(onClick = onDisconnect) {

@@ -45,12 +45,12 @@ import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
@@ -142,7 +142,8 @@ internal fun SceneEditorPane(
     if (isSettingsShown) {
         SceneSettingsDialogOf(view = view, sceneName = state.sceneName, music = audioFiles?.music, onCommand = onCommand, onDismiss = { isSettingsShown = false })
     }
-    state.problem?.let { problem -> InvalidSceneNotice(problem = problem, onOpenFile = { openInSystemEditor(state.scene.file) }) }
+    val systemOpening = LocalSystemOpening.current
+    state.problem?.let { problem -> InvalidSceneNotice(problem = problem, onOpenFile = { systemOpening.openFile(state.scene.file) }) }
     SceneEditorBody(
         state = state,
         view = view,

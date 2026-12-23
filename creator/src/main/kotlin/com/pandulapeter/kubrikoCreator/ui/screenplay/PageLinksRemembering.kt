@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.Dispatchers
@@ -37,16 +38,19 @@ internal fun rememberPageLinks(
     text: String?,
     blockTypes: List<BlockTypeDefinition>,
     resources: Map<ResourceGroup, List<ProjectResource>>,
-): PageLinksState? = rememberPageLinks(
-    rootDirectory = context.project.rootDirectory,
-    selection = selection,
-    text = text,
-    blockTypes = blockTypes,
-    resources = resources,
-    pageNames = context.screenplay.current.collectAsState().value,
-    documentsRevision = context.documents.structureRevision.collectAsState().value,
-    onOpen = { selectionController.open(it, context.project.rootDirectory) },
-)
+): PageLinksState? {
+    val systemOpening = LocalSystemOpening.current
+    return rememberPageLinks(
+        rootDirectory = context.project.rootDirectory,
+        selection = selection,
+        text = text,
+        blockTypes = blockTypes,
+        resources = resources,
+        pageNames = context.screenplay.current.collectAsState().value,
+        documentsRevision = context.documents.structureRevision.collectAsState().value,
+        onOpen = { selectionController.open(it, context.project.rootDirectory, systemOpening::openFile) },
+    )
+}
 
 /**
  * The links of [text], the page or document [selection] shows, read off the main thread again whenever the text or

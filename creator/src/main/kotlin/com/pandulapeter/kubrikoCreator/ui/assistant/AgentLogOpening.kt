@@ -9,10 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
+import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 
 /**
- * Opens the agents' log in the system's editor once there is one, or null where agents keep none.
+ * Opens the agents' log in the system's app for it, or null where agents keep none.
  */
-internal fun AssistantPanelModel.agentLogOpening(): (() -> Unit)? = errorLogFile?.let { file -> { if (file.isFile) openInSystemEditor(file) } }
+@Composable
+internal fun AssistantPanelModel.agentLogOpening(): (() -> Unit)? {
+    val systemOpening = LocalSystemOpening.current
+    return errorLogFile?.let { file -> { systemOpening.openFile(file) } }
+}

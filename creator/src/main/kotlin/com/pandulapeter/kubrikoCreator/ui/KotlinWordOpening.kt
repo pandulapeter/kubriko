@@ -18,9 +18,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
+import com.pandulapeter.kubrikoCreator.foundation.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

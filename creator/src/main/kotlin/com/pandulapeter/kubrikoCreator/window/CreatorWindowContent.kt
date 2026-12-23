@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.ui.LocalAppActions
 import com.pandulapeter.kubrikoCreator.ui.LocalFileChoosing
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.LocalOpenDialogs
+import com.pandulapeter.kubrikoCreator.ui.components.ProvideSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
 import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
 
@@ -55,7 +56,7 @@ internal fun FrameWindowScope.CreatorWindowContent(
                         LocalOpenDialogs provides actions.openDialogs,
                         LocalFileChoosing provides fileChoosing,
                     ) {
-                        ProvideTrackpadPinches(window.rootPane, content)
+                        ProvideTrackpadPinches(window.rootPane) { ProvideSystemOpening(content = content) }
                     }
                 }
             }

@@ -16,7 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
+import com.pandulapeter.kubrikoCreator.foundation.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow

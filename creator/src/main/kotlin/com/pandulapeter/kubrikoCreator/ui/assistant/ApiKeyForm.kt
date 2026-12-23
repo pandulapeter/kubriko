@@ -28,7 +28,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.action_get_api_key
@@ -51,6 +51,7 @@ internal fun ApiKeyForm(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) = AssistantCard(modifier) {
+    val systemOpening = LocalSystemOpening.current
     var key by remember { mutableStateOf("") }
     val save = { if (key.isNotBlank()) onSave(key) }
     Text(
@@ -85,7 +86,7 @@ internal fun ApiKeyForm(
         TextButton(onClick = onCancel) {
             Text(stringResource(Res.string.action_cancel))
         }
-        TextButton(onClick = { openInBrowser(API_KEYS_URL) }) {
+        TextButton(onClick = { systemOpening.openAddress(API_KEYS_URL) }) {
             Text(stringResource(Res.string.action_get_api_key))
         }
     }

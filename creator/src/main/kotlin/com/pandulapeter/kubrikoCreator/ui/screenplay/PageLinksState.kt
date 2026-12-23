@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.screenplay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pandulapeter.kubrikoCreator.foundation.isWebAddress
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -111,12 +112,6 @@ internal fun mentionLooksOf(rootDirectory: File, pagePath: String, text: String)
     .associate { (destination, path) -> destination to MentionLook(Mention.of(path), File(rootDirectory, path).exists()) }
 
 /**
- * Whether [destination] is a web or mail address, which the system opens after it is shown. Other schemes (`file:`, a
- * drive letter) aren't, since the system runs some of what they point at.
- */
-internal fun isWebAddress(destination: String): Boolean = webAddress.containsMatchIn(destination)
-
-/**
  * Whether [mention], a file Kubriko Creator has no view of, may be opened in the app the system opens its kind of file
  * with: only images, sounds, and text, since a page may come from anyone and the system runs some files it opens.
  */
@@ -127,5 +122,4 @@ internal fun canOpenOutside(mention: Mention): Boolean = when (mention) {
 }
 
 private val imageExtensions = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
-private val webAddress = Regex("^(https?://|mailto:)", RegexOption.IGNORE_CASE)
 private val openableExtensions = imageExtensions + setOf("txt", "json", "properties", "toml", "xml", "yaml", "yml", "csv", "wav", "mp3", "ogg", "kt", "kts", "gradle")

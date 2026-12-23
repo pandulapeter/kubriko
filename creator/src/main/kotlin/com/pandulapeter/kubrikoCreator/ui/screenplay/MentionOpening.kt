@@ -10,16 +10,15 @@
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import java.io.File
 
 /**
  * Shows what [mention] names: its type, Scene, page, or document in the workspace's center, or a file Kubriko Creator has
- * no view of in the system's app for it, if that is safe ([canOpenOutside]).
+ * no view of in the system's app for it ([openFile]), if that is safe ([canOpenOutside]).
  */
-internal fun SelectionController.open(mention: Mention, rootDirectory: File) {
+internal fun SelectionController.open(mention: Mention, rootDirectory: File, openFile: (File) -> Unit) {
     when (mention) {
         is Mention.ActorType -> selectType(mention.name)
         is Mention.ManagerType -> selectType(mention.name)
@@ -27,7 +26,7 @@ internal fun SelectionController.open(mention: Mention, rootDirectory: File) {
         is Mention.Page -> openPage(mention.name)
         is Mention.Document -> openDocument(mention.path)
         is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> if (canOpenOutside(mention)) {
-            runCatching { openInSystemEditor(File(rootDirectory, mention.path)) }
+            openFile(File(rootDirectory, mention.path))
         }
     }
 }

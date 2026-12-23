@@ -36,7 +36,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.SignInSession
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_close
 import kubriko.creator.generated.resources.action_continue_in_terminal
@@ -109,13 +109,14 @@ private fun SignInTerminalActions(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    val systemOpening = LocalSystemOpening.current
     if (systemTerminal != null && isContinuingFirst) {
         Button(onClick = onContinueInSystemTerminal, enabled = !systemTerminal.isOpening) {
             Text(stringResource(Res.string.action_continue_in_terminal))
         }
     }
     link?.let {
-        Button(onClick = { openInBrowser(link) }) {
+        Button(onClick = { systemOpening.openAddress(link) }) {
             Text(stringResource(Res.string.action_open_sign_in_page))
         }
     }

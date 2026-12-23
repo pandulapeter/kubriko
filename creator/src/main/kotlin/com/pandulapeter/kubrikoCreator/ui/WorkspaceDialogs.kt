@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettings
 import com.pandulapeter.kubrikoCreator.workspace.IosDeviceType
 import com.pandulapeter.kubrikoCreator.workspace.IosRuntime
@@ -116,6 +117,7 @@ internal fun WorkspaceDialogs(
         )
     }
     val scope = rememberCoroutineScope()
+    val systemOpening = LocalSystemOpening.current
     uiState.pendingDelete?.let { pending ->
         PendingDeleteConfirmation(
             pending = pending,
@@ -126,7 +128,7 @@ internal fun WorkspaceDialogs(
             },
             onUsageSelected = { usage ->
                 uiState.finishDeleting()
-                scope.launch { selection.goTo(usage, scenes, rootDirectory, uiState::showProjectSettings) }
+                scope.launch { selection.goTo(usage, scenes, rootDirectory, systemOpening::openFile, uiState::showProjectSettings) }
             },
             onDismiss = uiState::finishDeleting,
         )
@@ -157,7 +159,7 @@ internal fun WorkspaceDialogs(
             items = rememberQuickOpenItems(blockTypes, resources, pageNames, customEvents),
             onOpen = { target ->
                 uiState.hideQuickOpen()
-                selection.open(target, rootDirectory)
+                selection.open(target, rootDirectory, systemOpening::openFile)
             },
             onDismiss = uiState::hideQuickOpen,
         )

@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.SignInMethod
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
-import com.pandulapeter.kubrikoCreator.ui.components.openInBrowser
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.action_save
@@ -48,6 +48,7 @@ internal fun SignInVariablesForm(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) = AssistantCard(modifier) {
+    val systemOpening = LocalSystemOpening.current
     val values = remember(method) { mutableStateMapOf<String, String>() }
     val variables = method.variables.orEmpty()
     val isComplete = canSaveVariables(variables, values)
@@ -85,7 +86,7 @@ internal fun SignInVariablesForm(
             Text(stringResource(Res.string.action_cancel))
         }
         method.link?.let { link ->
-            TextButton(onClick = { openInBrowser(link) }) {
+            TextButton(onClick = { systemOpening.openAddress(link) }) {
                 Text(stringResource(Res.string.assistant_variables_link))
             }
         }

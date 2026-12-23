@@ -21,15 +21,16 @@ import java.io.File
  * else as a page's link to it opens (sounds, music, Kotlin files, and other images in the system's app for them).
  *
  * @param rootDirectory The project's folder, which [target]'s paths start from.
+ * @param openFile Opens a file in the system's app for it.
  */
-internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: File) {
+internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: File, openFile: (File) -> Unit) {
     when (target) {
         is QuickOpenTarget.Property -> selectType(target.type, RevealedPlace.InType(target.type, property = target.name))
         is QuickOpenTarget.CustomBlock -> selectType(target.type, RevealedPlace.InType(target.type, eventIndex = target.eventIndex))
         is QuickOpenTarget.CustomEvent -> openCustomEvents(target.name)
         is QuickOpenTarget.File -> when (val mention = target.mention) {
-            is Mention.Sprite -> ResourceKind.pathFromComposeResources(mention.path)?.takeIf { ResourceKind.of(it) == ResourceKind.SPRITE }?.let(::openSprite) ?: open(mention, rootDirectory)
-            else -> open(mention, rootDirectory)
+            is Mention.Sprite -> ResourceKind.pathFromComposeResources(mention.path)?.takeIf { ResourceKind.of(it) == ResourceKind.SPRITE }?.let(::openSprite) ?: open(mention, rootDirectory, openFile)
+            else -> open(mention, rootDirectory, openFile)
         }
     }
 }

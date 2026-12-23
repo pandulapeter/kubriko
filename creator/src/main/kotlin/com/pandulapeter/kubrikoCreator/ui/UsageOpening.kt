@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
-import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.Dispatchers
@@ -55,8 +54,9 @@ internal fun SelectionController.open(place: UsagePlace, actorIds: List<String> 
  * settings through [onOpenGameSettings]. Reads the Scene off the main thread.
  *
  * @param rootDirectory The project's folder, which a Kotlin file's path starts from.
+ * @param openFile Opens a file in the system's app for it.
  */
-internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, rootDirectory: File, onOpenGameSettings: () -> Unit) {
+internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, rootDirectory: File, openFile: (File) -> Unit, onOpenGameSettings: () -> Unit) {
     val scene = ((usage.place as? UsagePlace.InModel)?.place as? RelationPlace.Scene)?.name
     val subject = usage.subject
     val actorIds = if (scene != null && subject is RelationSubject.Type) {
@@ -66,7 +66,7 @@ internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, 
     }
     if (open(usage, actorIds)) return
     when (val place = usage.place) {
-        is UsagePlace.KotlinFile -> withContext(Dispatchers.IO) { runCatching { openInSystemEditor(File(rootDirectory, place.path)) } }
+        is UsagePlace.KotlinFile -> openFile(File(rootDirectory, place.path))
         UsagePlace.GameSettings -> onOpenGameSettings()
         is UsagePlace.InModel, is UsagePlace.Markdown, is UsagePlace.ResourceFile -> Unit
     }

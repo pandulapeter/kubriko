@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
-import java.awt.Desktop
+import com.pandulapeter.kubrikoCreator.foundation.openInBrowser
 import java.io.IOException
 import java.net.URI
 
@@ -26,22 +26,14 @@ internal object SystemBrowser {
     const val NOWHERE = "none"
 
     /**
-     * Opens [address] in the system's browser (through `xdg-open` where Java can't), returning whether it could.
+     * Opens [address] in the system's browser, returning whether it could.
      */
     fun open(address: URI): Boolean {
         if (System.getProperty(PROPERTY) == NOWHERE) return true
         return try {
-            when {
-                Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE) -> Desktop.getDesktop().browse(address)
-                System.getProperty("os.name").startsWith("Linux") -> ProcessBuilder("xdg-open", address.toString()).start()
-                else -> return false
-            }
+            openInBrowser(address.toString())
             true
         } catch (_: IOException) {
-            false
-        } catch (_: UnsupportedOperationException) {
-            false
-        } catch (_: SecurityException) {
             false
         }
     }
