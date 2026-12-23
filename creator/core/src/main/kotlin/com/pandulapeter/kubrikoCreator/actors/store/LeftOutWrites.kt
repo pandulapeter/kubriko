@@ -11,9 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withCustomEventRenamed
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
@@ -51,15 +49,10 @@ internal object LeftOutWrites {
         else -> false
     }
 
-    private fun PendingWrite.SaveDefinition<*>.isDefinitionNaming(subject: FailedWrite.Subject): Boolean {
-        val block = definition as? EventDefinition
-        // The Kotlin of a custom Block may name things too, as a type's does.
-        if (block != null) return ProjectCustomBlocks.standIn(listOf(block)).isNaming(subject)
-        return when (subject) {
-            is FailedWrite.Subject.Type -> isChangedBy(renaming(NamedKind.TYPE, subject.name, otherThan(subject.name)))
-            is FailedWrite.Subject.Definition -> isChangedBy(renaming(subject.kind.namedAs, subject.name, otherThan(subject.name)))
-            is FailedWrite.Subject.Folder, FailedWrite.Subject.GeneratedCode -> false
-        }
+    private fun PendingWrite.SaveDefinition<*>.isDefinitionNaming(subject: FailedWrite.Subject): Boolean = standIn?.isNaming(subject) ?: when (subject) {
+        is FailedWrite.Subject.Type -> isChangedBy(renaming(NamedKind.TYPE, subject.name, otherThan(subject.name)))
+        is FailedWrite.Subject.Definition -> isChangedBy(renaming(subject.kind.namedAs, subject.name, otherThan(subject.name)))
+        is FailedWrite.Subject.Folder, FailedWrite.Subject.GeneratedCode -> false
     }
 
     private fun BlockTypeDefinition.isNaming(subject: FailedWrite.Subject): Boolean = when (subject) {

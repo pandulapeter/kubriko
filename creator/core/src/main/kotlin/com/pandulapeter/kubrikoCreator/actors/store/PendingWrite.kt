@@ -100,6 +100,11 @@ internal sealed interface PendingWrite {
         override val subject get() = FailedWrite.Subject.Definition(kind, name)
         override val definitionPath get() = kind.pathOf(name)
 
+        /**
+         * The type standing in for [definition] while what it names is looked for, if its kind has one.
+         */
+        val standIn get() = kind.standInOf(definition)
+
         override fun definitionText() = DefinitionJson.encode(kind.serializer, definition)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)

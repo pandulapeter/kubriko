@@ -21,6 +21,8 @@ import kotlinx.serialization.KSerializer
  * @param isValidName Whether a name can be one of the kind's.
  * @param namedAs What the name of one is where something else names it.
  * @param withNames One with every name it uses replaced by what a [NameTransform] makes of it.
+ * @param standInOf The type standing in for one while its names are looked for, whose Kotlin names things too, or null when
+ *   [withNames] reaches all it names.
  * @param keepsShownOrder Whether they stay in the order they were added and moved in, which a reload keeps for those that
  *   stay, rather than sorted by name.
  * @param sharesNamesWithTypes Whether a type can't have the name of one, nor one a type's.
@@ -37,6 +39,7 @@ public class DefinitionKind<T : Any> internal constructor(
     internal val notOfKind: String,
     internal val namedAs: NamedKind,
     internal val withNames: (T, NameTransform) -> T,
+    internal val standInOf: (T) -> BlockTypeDefinition?,
     internal val keepsShownOrder: Boolean,
     internal val sharesNamesWithTypes: Boolean,
     internal val isReadByTypeCode: Boolean,
