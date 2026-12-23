@@ -17,7 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.customEventsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
@@ -89,7 +89,7 @@ internal suspend fun CommandContext.placesNamingScenes(renamed: Map<String, Stri
         }
         FollowedPlaces(
             types = typesChangedBy { it.withNames(renaming) },
-            customEvents = customEventsChangedBy(renaming),
+            definitions = definitionsChangedBy(renaming),
             markdown = markdownFollowing(renamed.map { (from, to) -> PathMove(projectPathOf(scenes.movedFileOf(to, from)), projectPathOf(scenes.fileOf(to))) }),
             firstScene = firstScene?.let(renamed::get),
         )

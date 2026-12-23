@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test

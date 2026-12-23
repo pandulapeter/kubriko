@@ -17,7 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
-import com.pandulapeter.kubrikoCreator.commands.customEventsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -66,7 +66,7 @@ internal suspend fun CommandContext.placesNamingResources(renames: Map<String, S
     return withContext(ioDispatcher) {
         FollowedPlaces(
             types = typesChangedBy { it.withNames(renaming) },
-            customEvents = customEventsChangedBy(renaming),
+            definitions = definitionsChangedBy(renaming),
             scenes = if (audioRenames.isEmpty()) emptyMap() else scenesWithAudioReplaced(scenes.scanNames(), audioRenames),
             markdown = markdownFollowing(moves),
         )

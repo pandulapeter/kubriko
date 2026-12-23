@@ -10,9 +10,8 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.NameTransform
-import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.RestoreMarkdown
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownTargetOf
@@ -23,6 +22,7 @@ import kotlinx.coroutines.withContext
 /**
  * Everything that names something by another name, each as it is once it names it by the right one.
  *
+ * @param definitions The project-wide definitions, but for the project custom Blocks, which are among [types].
  * @param scenes The whole text of each Scene, by its name.
  * @param markdown The whole text of each page and document, by its path from the project's root.
  * @param firstScene The Scene the game starts from, if that changes.
@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
  */
 internal data class FollowedPlaces(
     val types: List<BlockTypeDefinition> = emptyList(),
-    val customEvents: List<CustomEventDefinition> = emptyList(),
+    val definitions: DefinitionSets = DefinitionSets.EMPTY,
     val scenes: Map<String, String> = emptyMap(),
     val markdown: Map<String, String> = emptyMap(),
     val firstScene: String? = null,
@@ -43,7 +43,7 @@ internal data class FollowedPlaces(
     val targets: Set<CommandTarget>
         get() = buildSet {
             types.mapTo(this) { CommandTarget.BlockType(it.name) }
-            customEvents.mapTo(this) { CommandTarget.CustomEvent(it.name) }
+            addAll(definitions.mapNames(::targetOf))
             scenes.keys.mapTo(this) { CommandTarget.Scene(it) }
             markdown.keys.mapTo(this, ::markdownTargetOf)
             if (firstScene != null) add(settings)
@@ -60,7 +60,7 @@ internal data class FollowedPlaces(
 
     fun without(left: Set<CommandTarget>): FollowedPlaces = FollowedPlaces(
         types = types.filter { CommandTarget.BlockType(it.name) !in left },
-        customEvents = customEvents.filter { CommandTarget.CustomEvent(it.name) !in left },
+        definitions = definitions.filter { kind, name -> targetOf(kind, name) !in left },
         scenes = scenes.filterKeys { CommandTarget.Scene(it) !in left },
         markdown = markdown.filterKeys { markdownTargetOf(it) !in left },
         firstScene = firstScene.takeIf { settings !in left },
@@ -69,7 +69,7 @@ internal data class FollowedPlaces(
     /**
      * What makes each of these so.
      */
-    fun asParts(): List<Invocation<*>> = replacing(types, customEvents) + listOfNotNull(
+    fun asParts(): List<Invocation<*>> = replacing(types, definitions) + listOfNotNull(
         scenes.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceScenes, ReplaceScenes.Input(it)) },
         markdown.takeIf { it.isNotEmpty() }?.let { Invocation(RestoreMarkdown, RestoreMarkdown.Input(it)) },
         firstScene?.let { Invocation(SetProjectSettings, SetProjectSettings.Input(firstScene = it), isRestoring = true) },
@@ -87,7 +87,7 @@ internal fun CommandContext.typesChangedBy(change: (BlockTypeDefinition) -> Bloc
     model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
 
 /**
- * The project's custom Events that naming what [renaming] says changes, as it makes them.
+ * The project-wide definitions beside the types that naming what [renaming] says changes, as it makes them.
  */
-internal fun CommandContext.customEventsChangedBy(renaming: NameTransform): List<CustomEventDefinition> =
-    model.customEvents.mapNotNull { event -> event.withNames(renaming).takeIf { it != event } }
+internal fun CommandContext.definitionsChangedBy(renaming: NameTransform): DefinitionSets =
+    model.definitionsBesideTypes.let { it.withNames(renaming) - it }

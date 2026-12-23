@@ -11,10 +11,13 @@ package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.ReplaceDefinitions
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 
 /**
@@ -28,7 +31,13 @@ internal suspend fun CommandContext.changeCustomEvent(
 ): Applied {
     val changed = model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
     val parts = listOfNotNull(
-        Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = listOf(customEvent), delete = listOf(replacedName).filter { it != customEvent.name })),
+        Invocation(
+            ReplaceDefinitions,
+            ReplaceDefinitions.Input(
+                put = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, listOf(customEvent)),
+                delete = mapOf(DefinitionKinds.CUSTOM_EVENTS to listOf(replacedName).filter { it != customEvent.name }),
+            ),
+        ),
         changed.ifEmpty { null }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },
     )
     return parts.singleOrNull()?.apply(this) ?: CompositeCommand.apply(this, CompositeCommand.Input(parts))

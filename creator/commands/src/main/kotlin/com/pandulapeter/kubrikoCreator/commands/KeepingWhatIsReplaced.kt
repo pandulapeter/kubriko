@@ -10,13 +10,15 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.NameTransform
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
-import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 
 /**
@@ -48,7 +50,7 @@ internal suspend fun keepingScenes(change: suspend (replaced: MutableMap<String,
 }
 
 /**
- * Makes the types and custom Events name what [renaming] says.
+ * Makes the types and the project-wide definitions name what [renaming] says.
  *
  * @return What puts back those it changed as they were.
  */
@@ -59,19 +61,27 @@ internal fun CommandContext.followInTypes(renaming: NameTransform): List<Invocat
         val renamed = definition.withNames(renaming)
         (renamed != definition).also { hasChanged -> if (hasChanged) blockTypes.put(renamed) }
     }
-    val previousEvents = blockTypes.customEvents.value.filter { event ->
-        val renamed = event.withNames(renaming)
-        (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
-    }
-    return replacing(previous, previousEvents)
+    val definitions = model.definitionsBesideTypes
+    val renamed = definitions.withNames(renaming)
+    blockTypes.putDefinitions(renamed - definitions)
+    return replacing(previous, definitions - renamed)
 }
 
 /**
- * What puts [types] and [customEvents] back as they are given.
+ * Puts [definitions] in place of those of their names, whatever their kinds.
  */
-internal fun replacing(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>): List<Invocation<*>> = listOfNotNull(
+@EditorMutation
+internal fun BlockTypes.putDefinitions(definitions: DefinitionSets) {
+    fun <T : Any> put(kind: DefinitionKind<T>) = definitions[kind].takeIf { it.isNotEmpty() }?.let { replaceDefinitions(kind, put = it) }
+    DefinitionKinds.all.forEach { put(it) }
+}
+
+/**
+ * What puts [types] and [definitions] back as they are given.
+ */
+internal fun replacing(types: List<BlockTypeDefinition>, definitions: DefinitionSets): List<Invocation<*>> = listOfNotNull(
     types.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },
-    customEvents.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it)) },
+    definitions.takeIf { it != DefinitionSets.EMPTY }?.let { Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = it)) },
 )
 
 /**

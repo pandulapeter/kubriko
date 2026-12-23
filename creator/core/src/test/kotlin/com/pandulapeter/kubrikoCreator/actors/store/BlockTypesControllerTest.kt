@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -662,7 +663,7 @@ class BlockTypesControllerTest {
         val repository = FakeBlockTypeRepository(listOf(receiver)).apply { storedCustomEvents["Hit"] = CustomEventDefinition("Hit") }
         val controller = createWritingController(repository)
         repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
-        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        controller.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
         controller.put(ball.copy(events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hurt"))))
         advance(200)
         assertEquals(emptyList(), repository.writes)
@@ -1011,7 +1012,7 @@ class BlockTypesControllerTest {
             val controller = createController(store, writeDelayInMilliseconds = 100)
             controller.putCustomEvent(CustomEventDefinition("Hit"))
             advance(200)
-            controller.replaceCustomEvents(put = listOf(CustomEventDefinition("HIT")), delete = listOf("Hit"))
+            controller.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("HIT")), delete = listOf("Hit"))
             advance(200)
             assertEquals(listOf("HIT.json"), File(root, DefinitionPaths.CUSTOM_EVENTS_DIRECTORY).list().orEmpty().sorted())
             assertEquals(listOf(CustomEventDefinition("HIT")), store.load().customEvents)
@@ -1314,7 +1315,7 @@ class BlockTypesControllerTest {
         advance(200)
         assertEquals(setOf("wobble"), repository.storedProjectBlocks.keys)
         repository.failingNames -= "shake"
-        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        controller.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
         advance(200)
         assertEquals(setOf("shake"), repository.storedProjectBlocks.keys)
         assertEquals(setOf("Hit"), repository.storedCustomEvents.keys)
@@ -1330,7 +1331,7 @@ class BlockTypesControllerTest {
         controller.putCustomEvent(CustomEventDefinition("Hit"))
         advance(200)
         repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
-        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        controller.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
         advance(200)
         assertEquals(setOf("Hit"), repository.storedCustomEvents.keys)
         assertEquals(listOf("Hit"), controller.customEvents.value.map { it.name })
@@ -1341,7 +1342,7 @@ class BlockTypesControllerTest {
         val repository = FakeBlockTypeRepository().apply { storedCustomEvents["Hit"] = CustomEventDefinition("Hit") }
         val controller = createWritingController(repository)
         repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
-        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt"), CustomEventDefinition("Won")), delete = listOf("Hit"))
+        controller.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("Hurt"), CustomEventDefinition("Won")), delete = listOf("Hit"))
         advance(200)
         assertEquals(setOf("Hit", "Won"), repository.storedCustomEvents.keys)
         assertEquals(listOf("Hit", "Won"), controller.customEvents.value.map { it.name })

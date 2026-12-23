@@ -45,6 +45,12 @@ public data class ProjectModel(
     public val typesWithProjectBlocks: List<BlockTypeDefinition> by lazy { ProjectCustomBlocks.withStandIn(types, projectBlocks) }
 
     /**
+     * The definitions of every kind but the project custom Blocks, which [typesWithProjectBlocks] holds: together they are
+     * all that can name something of the project.
+     */
+    public val definitionsBesideTypes: DefinitionSets get() = definitions.with(DefinitionKinds.PROJECT_BLOCKS, emptyList())
+
+    /**
      * [types] as their code is generated: each Actor type declaring the project custom Blocks it calls ([ProjectCustomBlocks.mergedInto]).
      */
     public val typesAsGenerated: List<BlockTypeDefinition> by lazy { ProjectCustomBlocks.mergedInto(types, projectBlocks) }

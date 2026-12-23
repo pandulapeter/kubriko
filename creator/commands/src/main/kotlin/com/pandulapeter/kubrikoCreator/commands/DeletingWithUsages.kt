@@ -10,8 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
-import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.folders.folderUsagesOf
 import com.pandulapeter.kubrikoCreator.commands.resources.scenesWithAudioReplaced
 import com.pandulapeter.kubrikoCreator.commands.scenes.sceneTextOf
@@ -66,7 +67,7 @@ internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubj
         val cleanedUp = references.firstOrNull()?.typesAfterDeleting(usages).orEmpty().associateBy { it.name }
         val changedTypes = inheritance.heirsAfter.filter { it.name !in cleanedUp } + cleanedUp.values
         changedTypes.takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceTypes, ReplaceTypes.Input(it))) }
-        references.firstOrNull()?.customEventsAfterDeleting(usages).orEmpty().takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it))) }
+        references.firstOrNull()?.customEventsAfterDeleting(usages).orEmpty().takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, it)))) }
         addAll(deletes)
         pagesWith(UsageEffect.MENTION_TO_TEXT).takeIf { it.isNotEmpty() }?.let { add(Invocation(UnlinkMentions, UnlinkMentions.Input(it))) }
         pagesWith(UsageEffect.IMAGE_COPIED).takeIf { it.isNotEmpty() }?.let { showing ->

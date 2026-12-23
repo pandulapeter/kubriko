@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.context.projectReferences
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test

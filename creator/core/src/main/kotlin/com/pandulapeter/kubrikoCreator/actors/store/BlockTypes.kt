@@ -135,18 +135,6 @@ public interface BlockTypes {
     public fun customEvent(name: String): CustomEventDefinition? = customEvents.value.firstOrNull { it.name == name }
 
     /**
-     * Adds the custom Event [event], or replaces the one of its name, and writes it.
-     */
-    @EditorMutation
-    public fun putCustomEvent(event: CustomEventDefinition): Unit = replaceCustomEvents(put = listOf(event), delete = emptyList())
-
-    /**
-     * Takes the custom Events named in [delete] away, and adds [put], as [replaceDefinitions] does.
-     */
-    @EditorMutation
-    public fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>): Unit = replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put, delete)
-
-    /**
      * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project
      * custom Blocks ([ProjectCustomBlocks.standIn]), which [put] writes back.
      */

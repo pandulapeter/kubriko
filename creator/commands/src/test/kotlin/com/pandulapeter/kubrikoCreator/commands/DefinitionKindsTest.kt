@@ -9,11 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.moveType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.context.DigestText
 import com.pandulapeter.kubrikoCreator.context.FileGuide
@@ -24,6 +28,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
@@ -32,6 +37,7 @@ import kotlin.test.assertNotNull
  */
 @OptIn(EditorMutation::class, ExperimentalSerializationApi::class)
 class DefinitionKindsTest {
+    private val ball = ActorTypeDefinition(name = "Ball")
 
     @Test
     fun aFileOfEachKindIsNamedAsTheCommandsNameIt() = runTest {
@@ -60,6 +66,57 @@ class DefinitionKindsTest {
             context.followInTypes(renaming(NamedKind.TYPE, "Ball", "Disc"))
             assertEquals<List<Any>>(listOf(DefinitionKindSamples.of(kind, actorType = "Disc")), context.requireBlockTypes.definitions(kind).value, "$kind")
         }
+    }
+
+    @Test
+    fun theDefinitionsOfEachKindArePutBackOnceARenameIsUndone() = runTest {
+        DefinitionKinds.all.forEach { kind ->
+            val context = commandContext(ball)
+            context.putSampleOf(kind, actorType = "Ball")
+            val before = context.model.definitions
+            val executor = CommandExecutor(context, testScope())
+            assertIs<CommandOutcome.Success>(executor.execute(Invocation(RenameActorType, RenameActorType.Input("Ball", "Disc"))))
+            val renamed = context.model.definitions
+            assertEquals<List<Any>>(listOf(DefinitionKindSamples.of(kind, actorType = "Disc")), renamed[kind], "$kind")
+            assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+            assertEquals(before, context.model.definitions, "$kind")
+            assertIs<CommandOutcome.Success>(executor.step(isUndo = false))
+            assertEquals(renamed, context.model.definitions, "$kind")
+        }
+    }
+
+    @Test
+    fun movingATypeLeavesTheDefinitionsOfEachKindAsTheyAre() = runTest {
+        DefinitionKinds.all.forEach { kind ->
+            val context = commandContext(ball)
+            context.putSampleOf(kind, actorType = "Ball")
+            val before = context.model.definitions
+            context.moveType("Ball", "Disc")
+            assertEquals(listOf("Disc"), context.model.types.map { it.name }, "$kind")
+            assertEquals(before, context.model.definitions, "$kind")
+        }
+    }
+
+    @Test
+    fun replacingTheDefinitionsOfEachKindIsUndone() = runTest {
+        DefinitionKinds.all.forEach { kind ->
+            val context = commandContext()
+            context.putSampleOf(kind, actorType = "Ball")
+            val before = context.model.definitions
+            val replacing = replacementOf(kind)
+            val undo = assertNotNull(ReplaceDefinitions.apply(context, replacing).inverse)
+            assertEquals(replacing.put, context.model.definitions, "$kind")
+            undo.apply(context)
+            assertEquals(before, context.model.definitions, "$kind")
+        }
+    }
+
+    /**
+     * What takes the sample of [kind] away and adds another of the kind.
+     */
+    private fun <T : Any> replacementOf(kind: DefinitionKind<T>): ReplaceDefinitions.Input {
+        val name = DefinitionKindSamples.nameOf(kind)
+        return ReplaceDefinitions.Input(put = DefinitionSets.EMPTY.with(kind, listOf(DefinitionKindSamples.of(kind, "${name}Again"))), delete = mapOf(kind to listOf(name)))
     }
 
     @Test

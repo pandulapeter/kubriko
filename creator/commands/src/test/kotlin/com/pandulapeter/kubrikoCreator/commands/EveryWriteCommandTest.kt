@@ -19,6 +19,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
@@ -88,7 +90,6 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
-import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
@@ -177,6 +178,7 @@ import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
@@ -406,7 +408,7 @@ class EveryWriteCommandTest {
         Invocation(RestoreActor, RestoreActor.Input("main", 1, "Brick", "{}")),
         Invocation(RestoreActors, RestoreActors.Input("main", listOf(RestoreActors.Restored(1, "Brick", "{}"), RestoreActors.Restored(3, "Enemy", "{}")))),
         Invocation(ReplaceTypes, ReplaceTypes.Input(listOf(enemy, game).map { it.withDescription("Changed.") })),
-        Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = listOf(CustomEventDefinition("Hit"), CustomEventDefinition("Lose")), delete = listOf("Win"))),
+        Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, listOf(CustomEventDefinition("Hit"), CustomEventDefinition("Lose"))), delete = mapOf(DefinitionKinds.CUSTOM_EVENTS to listOf("Win")))),
         Invocation(ReplaceScenes, ReplaceScenes.Input(mapOf("main" to "[]", "other" to "[]"))),
         Invocation(ReplaceFiles, ReplaceFiles.Input(mapOf("notes.md" to null, "more.txt" to byteArrayOf(1), SpritePalette.FILE to byteArrayOf(2)))),
         Invocation(RestoreMarkdown, RestoreMarkdown.Input(mapOf(CAVE_PAGE to "# Cave\n", "notes.md" to "# Notes\n"))),
