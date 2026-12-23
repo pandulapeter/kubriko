@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.navigation
 
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.navigation.implementation.CellLayer
+import com.pandulapeter.kubriko.navigation.implementation.WalkingArea
 import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.navigation.implementation.distanceToBounds
 import com.pandulapeter.kubriko.navigation.implementation.distanceToSegment
@@ -92,6 +93,15 @@ class Navigator internal constructor(
     private var plannedX = 0f
     private var plannedY = 0f
     private var plannedRadius = radius.raw
+
+    /**
+     * What the actor keeps within, and whether that changed since the manager last started looking for the way.
+     */
+    private var minX = Float.NEGATIVE_INFINITY
+    private var minY = Float.NEGATIVE_INFINITY
+    private var maxX = Float.POSITIVE_INFINITY
+    private var maxY = Float.POSITIVE_INFINITY
+    private var hasAreaChanged = false
 
     /**
      * Whether the manager stopped looking for a path that is still needed, and whether it has this in its queue.
@@ -231,6 +241,44 @@ class Navigator internal constructor(
     }
 
     /**
+     * Keeps the actor's ways within an area, such as the scene's bounds, with all of its [radius]. A destination outside it is
+     * one that can't be reached, and an actor that is outside goes in. Nothing limits them until this is called.
+     *
+     * It may be called on every frame, with an area that keeps changing: the way is looked for again at once if it leads outside,
+     * and otherwise after a while, in case there is a better one.
+     *
+     * @param topLeft The corner of the area with the lowest coordinates, in scene units.
+     * @param bottomRight The corner of the area with the highest coordinates.
+     */
+    fun confineTo(topLeft: SceneOffset, bottomRight: SceneOffset) {
+        if (topLeft.x.raw == minX && topLeft.y.raw == minY && bottomRight.x.raw == maxX && bottomRight.y.raw == maxY) return
+        require(topLeft.x.raw <= bottomRight.x.raw && topLeft.y.raw <= bottomRight.y.raw) { "The area from $topLeft to $bottomRight has its corners the wrong way around." }
+        minX = topLeft.x.raw
+        minY = topLeft.y.raw
+        maxX = bottomRight.x.raw
+        maxY = bottomRight.y.raw
+        hasAreaChanged = true
+        if (path.count == 0) return
+        if (leadsOutside()) tryAgain() else retryLater()
+    }
+
+    private fun leadsOutside(): Boolean {
+        // A place a little outside is one that was on the edge of an area that has hardly changed.
+        val margin = range - tolerance
+        for (index in next until path.count) {
+            val x = path.xs[index]
+            val y = path.ys[index]
+            if (x < minX + margin || y < minY + margin || x > maxX - margin || y > maxY - margin) return true
+        }
+        return false
+    }
+
+    private fun retryLater() {
+        shouldRetry = true
+        if (retryIn <= 0) retryIn = RETRY_AFTER_IN_MILLISECONDS
+    }
+
+    /**
      * Forgets the way, so that the next [update] looks for one anew.
      */
     fun reset() {
@@ -351,7 +399,9 @@ class Navigator internal constructor(
     /**
      * Called as the manager starts looking for the way.
      */
-    internal fun onPlanning() {
+    internal fun onPlanning(area: WalkingArea) {
+        area.set(minX, minY, maxX, maxY, range)
+        hasAreaChanged = false
         plannedX = destinationX
         plannedY = destinationY
         plannedRadius = range
@@ -382,6 +432,7 @@ class Navigator internal constructor(
         next = if (path.count > 1) 1 else 0
         nearestToNext = Float.POSITIVE_INFINITY
         if (!path.reachesDestination) retryIn = RETRY_AFTER_IN_MILLISECONDS
+        if (hasAreaChanged) retryLater()
         if (path.count > 1 && (path.xs[0] != x || path.ys[0] != y)) joinPath()
     }
 

@@ -105,8 +105,11 @@ class NavigationPath {
     internal fun copyFrom(other: NavigationPath) {
         clear()
         if (xs.size < other.count) {
-            xs = FloatArray(other.xs.size)
-            ys = FloatArray(other.ys.size)
+            // The other's own capacity is that of the longest path of anyone, and this is one of many.
+            var capacity = xs.size
+            while (capacity < other.count) capacity *= 2
+            xs = FloatArray(capacity)
+            ys = FloatArray(capacity)
         }
         other.xs.copyInto(xs, endIndex = other.count)
         other.ys.copyInto(ys, endIndex = other.count)
@@ -116,6 +119,6 @@ class NavigationPath {
     }
 
     private companion object {
-        const val INITIAL_CAPACITY = 32
+        const val INITIAL_CAPACITY = 128
     }
 }

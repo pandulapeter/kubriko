@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.navigation.implementation.CellLayer
 import com.pandulapeter.kubriko.navigation.implementation.RouteSearch
 import com.pandulapeter.kubriko.navigation.implementation.Surroundings
+import com.pandulapeter.kubriko.navigation.implementation.WalkingArea
 import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
@@ -38,7 +39,13 @@ class PathFinder(
     ground: NavigationGround? = null,
 ) {
     private val surroundings = Surroundings(obstacles, ground)
-    private val search = RouteSearch(surroundings)
+
+    /**
+     * Where the way [begin] starts to look for may lead.
+     */
+    internal val area = WalkingArea()
+    private val search = RouteSearch(surroundings, area)
+    private var isDestinationInArea = true
 
     /**
      * The layers of the radii searched for last, the latest first.
@@ -65,6 +72,7 @@ class PathFinder(
         path: NavigationPath,
         walker: CollisionMask? = null,
     ): Boolean {
+        area.setUnlimited()
         if (begin(from.x.raw, from.y.raw, to.x.raw, to.y.raw, radius.raw, walker, path)) return path.count > 1
         do {
             val result = search.advance(Int.MAX_VALUE)
@@ -137,17 +145,20 @@ class PathFinder(
         require(radius > 0f && radius.isFinite()) { "A walker's radius has to be more than zero, not $radius." }
         path.clear()
         if (!isFinite(fromX, fromY) || !isFinite(toX, toY) || !isWithinReach(fromX, fromY, radius)) return true
-        if (isLineFree(fromX, fromY, toX, toY, radius, walker)) {
+        val endX = area.nearestX(toX)
+        val endY = area.nearestY(toY)
+        isDestinationInArea = endX == toX && endY == toY
+        if (isLineFree(fromX, fromY, endX, endY, radius, walker)) {
             path.add(fromX, fromY)
-            if (fromX != toX || fromY != toY) path.add(toX, toY)
-            path.reachesDestination = true
+            if (fromX != endX || fromY != endY) path.add(endX, endY)
+            path.reachesDestination = isDestinationInArea
             path.isComplete = true
             return true
         }
         val layer = layerOf(radius)
         forgetAround(walker)
         surroundings.excluded = walker
-        search.begin(layer, fromX, fromY, toX, toY)
+        search.begin(layer, fromX, fromY, endX, endY)
         return false
     }
 
@@ -162,6 +173,7 @@ class PathFinder(
      */
     internal fun finish(path: NavigationPath): Int {
         search.trace(path)
+        if (!isDestinationInArea) path.reachesDestination = false
         val cellCount = path.count
         pullTaut(path)
         endSearch()

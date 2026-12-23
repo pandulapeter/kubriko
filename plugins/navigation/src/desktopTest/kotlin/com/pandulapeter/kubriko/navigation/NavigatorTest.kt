@@ -43,6 +43,91 @@ class NavigatorTest {
     }
 
     @Test
+    fun itKeepsWithinItsArea() = scene {
+        // The way under the wall is the shorter one, but leaves the area.
+        val wall = box(200f, -300f, 220f, 100f)
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = listOf(wall))
+        walker.navigator.confineTo(at(-100f, -400f), at(500f, 130f))
+        add(Wall(wall), walker)
+        var lowest = 0f
+
+        assertTrue(tickUntil(6_000) { walker.navigator.hasArrived.also { lowest = maxOf(lowest, walker.position.y.raw) } }, "It is at ${walker.position}")
+
+        assertEquals(at(400f, 0f), walker.position)
+        assertTrue(lowest <= 110.1f, "It went down to $lowest")
+    }
+
+    @Test
+    fun itGoesAlongTheEdgeOfItsAreaWhereItJustFits() = scene {
+        listOf(140.2f to true, 139.5f to false).forEach { (edge, fits) ->
+            val wall = box(200f, -300f, 220f, 100f)
+            val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = listOf(wall))
+            walker.navigator.confineTo(at(-100f, -300f), at(500f, edge))
+            val obstacle = Wall(wall)
+            add(obstacle, walker)
+
+            assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+            assertEquals(fits, walker.position == at(400f, 0f), "With the edge at $edge, it is at ${walker.position}")
+            remove(obstacle, walker)
+        }
+    }
+
+    @Test
+    fun itEndsAtTheEdgeOfItsAreaNearestToADestinationOutside() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(400f, 50f))
+        walker.navigator.confineTo(at(-100f, -100f), at(200f, 100f))
+        add(walker)
+
+        assertTrue(tickUntil(4_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertTrue(distance(walker.position, at(180f, 50f)) < 0.2f, "It is at ${walker.position}")
+        assertTrue(distance(walker.navigator.end, at(180f, 50f)) < 0.2f, "It ends at ${walker.navigator.end}")
+    }
+
+    @Test
+    fun itFollowsAnAreaThatMovesOnEveryFrame() = scene {
+        val wall = box(200f, -300f, 220f, 100f)
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = listOf(wall))
+        add(Wall(wall), walker)
+        var left = -400f
+
+        val hasArrived = tickUntil(6_000) {
+            left += 1f
+            walker.navigator.confineTo(at(left, -400f), at(left + 900f, 400f))
+            walker.navigator.hasArrived
+        }
+
+        assertTrue(hasArrived, "It is at ${walker.position}")
+        assertEquals(at(400f, 0f), walker.position)
+    }
+
+    @Test
+    fun itGoesOnOnceItsAreaGrows() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
+        walker.navigator.confineTo(at(-100f, -100f), at(200f, 100f))
+        add(walker)
+        tickUntil(4_000) { walker.navigator.hasArrived }
+
+        walker.navigator.confineTo(at(-100f, -100f), at(500f, 100f))
+
+        assertTrue(tickUntil(4_000) { distance(walker.position, at(400f, 0f)) < 0.1f }, "It is at ${walker.position}")
+        assertFailsWith<IllegalArgumentException> { walker.navigator.confineTo(at(0f, 0f), at(-1f, 0f)) }
+    }
+
+    @Test
+    fun oneOutsideItsAreaGoesIn() = scene {
+        val wall = box(100f, -100f, 120f, 60f)
+        val walker = Walker(manager, at(-300f, 0f), at(300f, 0f), walls = listOf(wall))
+        walker.navigator.confineTo(at(0f, -100f), at(400f, 200f))
+        add(Wall(wall), walker)
+
+        assertTrue(tickUntil(6_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(at(300f, 0f), walker.position)
+    }
+
+    @Test
     fun oneThatShrinksFitsThroughAGapItDidNotBefore() = scene {
         val walls = arrayOf(Wall(box(200f, -2_500f, 220f, -15f)), Wall(box(200f, 15f, 220f, 2_500f)), Wall(box(-300f, -2_500f, 220f, -2_480f)), Wall(box(-300f, 2_480f, 220f, 2_500f)), Wall(box(-300f, -2_500f, -280f, 2_500f)))
         val walker = Walker(manager, at(0f, 0f), at(400f, 0f))

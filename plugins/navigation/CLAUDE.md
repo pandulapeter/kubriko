@@ -41,5 +41,7 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   no progress by itself: only getting away from there, or a change that opens a way, clears the count.
 - A walker that isn't round (`reach`) is searched for as a circle and sets off for the next place `slack` early, since its corners stop
   it beside an arc's points, where it would count as held up at every corner.
+- **A walker's area** (`confineTo`, `WalkingArea`) is only looked at by the search, never by a `CellLayer`, which walkers of other areas
+  share. A rectangle has no way out between two places in it, so places are checked and lines aren't.
 - `maximumCellsPerTick` is the only limit on a tick's cost, so whatever is added to a search has to count towards it.
 - `NavigationBenchmarkTest` prints the cost of a crowd with `KUBRIKO_STRESS=1`; compare before and after changing the search.

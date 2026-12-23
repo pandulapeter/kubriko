@@ -105,7 +105,7 @@ internal class NavigationManagerImpl(
                 navigator.onLeft()
                 continue
             }
-            navigator.onPlanning()
+            navigator.onPlanning(pathFinder.area)
             val isOver = pathFinder.begin(
                 fromX = navigator.x,
                 fromY = navigator.y,

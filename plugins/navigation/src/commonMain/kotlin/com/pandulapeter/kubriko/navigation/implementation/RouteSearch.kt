@@ -20,7 +20,10 @@ import kotlin.math.min
  * cell nearest to it of those that can be reached. Where the end is outside the window, it is the cell that the shortest way there is
  * likely to go through on one of the window's sides that face it, or on another if none of those can be reached.
  */
-internal class RouteSearch(private val surroundings: Surroundings) {
+internal class RouteSearch(
+    private val surroundings: Surroundings,
+    private val area: WalkingArea,
+) {
     private lateinit var layer: CellLayer
     private val queue = CellQueue()
 
@@ -89,8 +92,9 @@ internal class RouteSearch(private val surroundings: Surroundings) {
         startY = fromY
         endX = toX
         endY = toY
-        val fromCellX = layer.cellOf(fromX)
-        val fromCellY = layer.cellOf(fromY)
+        // One that is outside its area sets off for the nearest cell in it.
+        val fromCellX = layer.cellOf(area.nearestX(fromX))
+        val fromCellY = layer.cellOf(area.nearestY(fromY))
         val toCellX = layer.cellOf(toX)
         val toCellY = layer.cellOf(toY)
         windowX = windowStart(fromCellX, toCellX)
@@ -139,10 +143,8 @@ internal class RouteSearch(private val surroundings: Surroundings) {
             // The first and last columns of the square whole, and only the ends of those between.
             val step = if (x == -ring || x == ring) 1 else ring * 2
             for (y in -ring..ring step step) {
-                val index = layer.indexOf(toCellX + x, toCellY + y)
-                if (layer.rooms[index] >= layer.fittingRoom) {
-                    nearestFreeDistance = min(nearestFreeDistance, distanceBetween(layer.xs[index], layer.ys[index], endX, endY))
-                }
+                loadCell(toCellX + x, toCellY + y)
+                if (cellRoom >= layer.fittingRoom) nearestFreeDistance = min(nearestFreeDistance, distanceBetween(cellX, cellY, endX, endY))
                 count++
             }
         }
@@ -156,11 +158,22 @@ internal class RouteSearch(private val surroundings: Surroundings) {
             cellY = startY
             cellRoom = startRoom
         } else {
-            val index = layer.indexOf(windowX + cell % WINDOW_SIZE, windowY + cell / WINDOW_SIZE)
-            cellX = layer.xs[index]
-            cellY = layer.ys[index]
-            cellRoom = layer.rooms[index]
+            loadCell(windowX + cell % WINDOW_SIZE, windowY + cell / WINDOW_SIZE)
         }
+    }
+
+    private fun loadCell(column: Int, row: Int) {
+        val index = layer.indexOf(column, row)
+        cellX = layer.xs[index]
+        cellY = layer.ys[index]
+        cellRoom = layer.rooms[index]
+        val distanceOutside = area.distanceOutside(cellX, cellY)
+        if (distanceOutside == 0f) return
+        // The cells along the edge stand on it, so that a passage between it and something is found by its real width. The layer
+        // knows nothing of it, being shared with walkers of other areas.
+        cellX = area.nearestX(cellX)
+        cellY = area.nearestY(cellY)
+        cellRoom = if (distanceOutside > layer.cellSize) Float.NEGATIVE_INFINITY else surroundings.roomAt(cellX, cellY, farthestRoom = layer.radius)
     }
 
     /**
@@ -283,7 +296,7 @@ internal class RouteSearch(private val surroundings: Surroundings) {
      */
     private fun findBend(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
         surroundings.findPlace((ax + bx) / 2, (ay + by) / 2, layer.radius, reach = layer.cellSize / 2, farthestRoom = layer.radius)
-        return surroundings.placeRoom >= layer.fittingRoom
+        return surroundings.placeRoom >= layer.fittingRoom && area.distanceOutside(surroundings.placeX, surroundings.placeY) <= CellLayer.toleranceOf(layer.radius)
     }
 
     /**
@@ -344,7 +357,7 @@ internal class RouteSearch(private val surroundings: Surroundings) {
                 val nextX = x + STEP_X[direction] * step
                 val nextY = y + STEP_Y[direction] * step
                 val nextDistance = distanceBetween(nextX, nextY, endX, endY)
-                if (nextDistance < nearest && surroundings.isClear(cellX, cellY, nextX, nextY, room, groundStep)) {
+                if (nextDistance < nearest && area.distanceOutside(nextX, nextY) == 0f && surroundings.isClear(cellX, cellY, nextX, nextY, room, groundStep)) {
                     nearestX = nextX
                     nearestY = nextY
                     nearest = nextDistance

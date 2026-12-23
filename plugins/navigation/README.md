@@ -72,6 +72,7 @@ class Villager(private val destination: SceneOffset) : Actor, Dynamic {
 
 - `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets.
 - `navigator.path` is the whole way, for drawing it.
+- An actor that has to stay in an area, such as the scene's bounds, says so with `Navigator.confineTo(topLeft, bottomRight)`, which may change on every frame.
 - An actor that is a `NavigationObstacle` itself passes `walker = this` to `newNavigator`, so that it isn't in its own way.
 - An actor that grows or shrinks calls `navigator.resize(radius)`.
 - `NavigationManager.isFree(position, radius)` tells whether an actor fits somewhere before it is sent there. Call it from an update, not from `onAdded`, which runs on another thread.
