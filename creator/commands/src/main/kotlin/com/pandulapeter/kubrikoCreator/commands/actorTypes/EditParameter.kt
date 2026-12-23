@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -29,7 +30,6 @@ import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
-import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -59,14 +59,12 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
         }
     }
 
-    /**
-     * What was changed in the parameter shown goes onto it as it is now, unless that is one of another kind.
-     */
-    override fun followed(input: Input, type: FollowedType): Input? {
-        val shown = type.shownParameter(input.customBlock, input.parameter)
-        val now = type.nowParameter(input.customBlock, input.parameter)
-        val value = if (shown == null || now == null) input.newParameter else withChangesOf(PropertyDefinition.serializer(), shown, input.newParameter, now, type.isChangedByOthers) ?: return null
-        return input.copy(actorType = type.now.name, newParameter = value)
+    override fun followed(input: Input, type: FollowedType): Input = input.copy(actorType = type.now.name)
+
+    override fun edit(input: Input, found: Input, type: FollowedType): FollowedEdit<Input, *>? {
+        val shown = type.shownParameter(input.customBlock, input.parameter) ?: return null
+        val now = type.nowParameter(input.customBlock, input.parameter) ?: return null
+        return FollowedEdit(PropertyDefinition.serializer(), key = input.customBlock to input.parameter, shown, input.newParameter, now) { found.copy(newParameter = it) }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

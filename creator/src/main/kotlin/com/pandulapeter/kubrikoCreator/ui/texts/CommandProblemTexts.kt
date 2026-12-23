@@ -29,6 +29,7 @@ import kubriko.creator.generated.resources.error_command_block_section_unended_n
 import kubriko.creator.generated.resources.error_command_carried_actor_used
 import kubriko.creator.generated.resources.error_command_change_missing
 import kubriko.creator.generated.resources.error_command_change_partly_undone
+import kubriko.creator.generated.resources.error_command_changed_beside
 import kubriko.creator.generated.resources.error_command_changed_meanwhile
 import kubriko.creator.generated.resources.error_command_changed_outside
 import kubriko.creator.generated.resources.error_command_changes_not_written
@@ -204,6 +205,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.BLOCKS_NOTHING_TO_REPLACE -> Res.string.error_blocks_nothing_to_replace
     CommandProblem.CHANGE_PARTLY_UNDONE -> Res.string.error_command_change_partly_undone
     CommandProblem.CHANGE_MISSING -> Res.string.error_command_change_missing
+    CommandProblem.CHANGED_BESIDE -> Res.string.error_command_changed_beside
     CommandProblem.CHANGED_MEANWHILE -> Res.string.error_command_changed_meanwhile
     CommandProblem.CHANGED_OUTSIDE -> Res.string.error_command_changed_outside
     CommandProblem.CHANGES_NOT_WRITTEN -> Res.string.error_command_changes_not_written

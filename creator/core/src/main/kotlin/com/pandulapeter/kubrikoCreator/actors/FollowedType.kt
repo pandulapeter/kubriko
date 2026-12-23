@@ -16,13 +16,7 @@ package com.pandulapeter.kubrikoCreator.actors
 public class FollowedType private constructor(
     private val shown: BlockTypeDefinition,
     public val now: BlockTypeDefinition,
-    private val isChangedByOthersIn: (now: BlockTypeDefinition) -> Boolean,
 ) {
-    /**
-     * Whether someone else than the user, who asked for something while the type was as shown, may have changed it since.
-     */
-    public val isChangedByOthers: Boolean get() = isChangedByOthersIn(now)
-
     private val events = FollowedList(shown.events, now.events) { events -> events.map { it.places.own } }
 
     /**
@@ -176,14 +170,14 @@ public class FollowedType private constructor(
          * one its Events or texts are in, whatever it is called by then, or the type of its name if none are in any. Null when it
          * is gone.
          */
-        public fun of(shown: BlockTypeDefinition, types: List<BlockTypeDefinition>, projectBlocks: List<EventDefinition>, isChangedByOthers: (now: BlockTypeDefinition) -> Boolean = { true }): FollowedType? {
+        public fun of(shown: BlockTypeDefinition, types: List<BlockTypeDefinition>, projectBlocks: List<EventDefinition>): FollowedType? {
             val now = if (shown.name == ProjectCustomBlocks.TYPE_NAME) {
                 ProjectCustomBlocks.standIn(projectBlocks)
             } else {
                 val named = types.firstOrNull { it.name == shown.name }
                 named?.takeIf { it === shown || it.sharesPlacesWith(shown) } ?: types.firstOrNull { it.sharesPlacesWith(shown) } ?: named
             }
-            return now?.let { FollowedType(shown, it, isChangedByOthers) }
+            return now?.let { FollowedType(shown, it) }
         }
 
         /**

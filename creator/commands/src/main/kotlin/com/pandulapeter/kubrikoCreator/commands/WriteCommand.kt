@@ -45,6 +45,12 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public fun followed(input: I, type: FollowedType): I? = input
 
     /**
+     * What [input] edits, if it gives a whole value for one that was shown, so that only what it changed of that is changed:
+     * [found] is the input [followed] made of it. Null for one that gives no such value, or when there is none to put it onto.
+     */
+    public fun edit(input: I, found: I, type: FollowedType): FollowedEdit<I, *>? = null
+
+    /**
      * Why [input] can't be applied to the project as it is now, or null if it can.
      */
     public fun validate(context: CommandContext, input: I): Rejection?

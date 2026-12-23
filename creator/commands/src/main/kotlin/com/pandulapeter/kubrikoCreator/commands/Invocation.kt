@@ -45,30 +45,34 @@ public data class Invocation<I>(
 
     internal fun validate(context: CommandContext): Rejection? {
         if (isRestoring) return command.validateRestoring(context, input)
-        val followed = followed(context) ?: return changedMeanwhile()
-        return command.validate(context, followed.input)
+        return when (val followed = followed(context)) {
+            is Followed.To -> command.validate(context, followed.invocation.input)
+            is Followed.Refused -> followed.rejection
+        }
     }
 
     /**
-     * This about what it was [asked] for, where that is now, or null when it is gone. A type that is gone is left for the
-     * command to refuse.
+     * This about what it was [asked] for, where that is now, unless it is gone or was changed in a way this can't be put
+     * together with. A type that is gone is left for the command to refuse.
      */
-    internal fun followed(context: CommandContext): Invocation<I>? {
-        val shown = asked?.shown?.takeIf { !isRestoring } ?: return this
-        val blockTypes = context.blockTypes ?: return this
-        val type = FollowedType.of(shown, blockTypes.types.value, blockTypes.projectBlocks.value) { now -> !context.userEdits.areAllBetween(shown, now) } ?: return this
-        return followed(type)
+    internal fun followed(context: CommandContext): Followed<I> {
+        val asked = asked?.takeIf { !isRestoring } ?: return Followed.To(this)
+        val blockTypes = context.blockTypes ?: return Followed.To(this)
+        val type = FollowedType.of(asked.shown, blockTypes.types.value, blockTypes.projectBlocks.value) ?: return Followed.To(this)
+        val found = followed(type) ?: return Followed.Refused(Rejection(CommandProblem.CHANGED_MEANWHILE, asked.shown.name))
+        val edit = command.edit(input, found.input, type) ?: return Followed.To(found)
+        return merged(context.userEdits.rebased(edit, asked), asked)
+    }
+
+    private fun <T : Any> merged(edit: FollowedEdit<I, T>, asked: Asked): Followed<I> {
+        val merged = withChangesOf(edit.serializer, edit.shown, edit.changed, edit.now)
+        return if (merged.problem == null) Followed.To(copy(input = edit.input(merged.value)), edit) else Followed.Refused(Rejection(merged.problem, asked.shown.name))
     }
 
     /**
      * This about what it names where that is now in [type], or null when it is gone.
      */
     internal fun followed(type: FollowedType): Invocation<I>? = command.followed(input, type)?.let { copy(input = it) }
-
-    /**
-     * Why this can't be made once what it was [asked] for is gone.
-     */
-    internal fun changedMeanwhile() = Rejection(CommandProblem.CHANGED_MEANWHILE, asked?.shown?.name.orEmpty())
 
     /**
      * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it.

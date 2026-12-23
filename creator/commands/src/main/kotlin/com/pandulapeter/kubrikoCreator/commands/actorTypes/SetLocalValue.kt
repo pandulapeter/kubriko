@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.eventKey
 import com.pandulapeter.kubrikoCreator.actors.isOwnValueCheckedOrNamedInKotlin
 import com.pandulapeter.kubrikoCreator.actors.withLocalValueInserted
 import com.pandulapeter.kubrikoCreator.actors.withLocalValueRemoved
@@ -20,11 +21,11 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
-import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -52,15 +53,16 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
         }
     }
 
-    /**
-     * What was changed in the local value shown goes onto it as it is now, unless that is one of another kind.
-     */
     override fun followed(input: Input, type: FollowedType): Input? {
         val eventIndex = type.event(input.eventIndex) ?: return null
-        val shown = input.local?.let { type.shownLocal(input.eventIndex, it) }
-        val now = type.now.events.getOrNull(eventIndex)?.locals?.firstOrNull { it.name == input.local }
-        val value = if (input.value == null || shown == null || now == null) input.value else withChangesOf(PropertyDefinition.serializer(), shown, input.value, now, type.isChangedByOthers) ?: return null
-        return input.copy(actorType = type.now.name, eventIndex = eventIndex, value = value, index = input.index?.let { type.localGap(input.eventIndex, it) ?: return null })
+        return input.copy(actorType = type.now.name, eventIndex = eventIndex, index = input.index?.let { type.localGap(input.eventIndex, it) ?: return null })
+    }
+
+    override fun edit(input: Input, found: Input, type: FollowedType): FollowedEdit<Input, *>? {
+        if (input.local == null || input.value == null) return null
+        val shown = type.shownLocal(input.eventIndex, input.local) ?: return null
+        val now = type.now.events.getOrNull(found.eventIndex)?.locals?.firstOrNull { it.name == input.local } ?: return null
+        return FollowedEdit(PropertyDefinition.serializer(), key = type.now.eventKey(found.eventIndex)?.let { it to input.local }, shown, input.value, now) { found.copy(value = it) }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

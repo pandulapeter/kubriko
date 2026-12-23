@@ -128,7 +128,7 @@ internal class BlockTypeEditorActions(
     ): Invocation<I> {
         val field = TypedEdits.current?.field
         return copy(
-            asked = Asked(definition) { refused ->
+            asked = Asked(definition, field) { refused ->
                 refusedEdits.add(RefusedEdit(area, definition, refused, thing, field, typed?.ifBlank { null }))
                 onRefused()
             },

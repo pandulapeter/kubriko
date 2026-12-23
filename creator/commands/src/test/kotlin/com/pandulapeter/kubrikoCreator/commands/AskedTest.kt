@@ -311,26 +311,94 @@ class AskedTest {
 
     private val added = BlockDefinition.AddActor(x = NumberValue.Fixed(1f), isRelative = true)
 
+    /**
+     * What is left of the Event of [shown] at the end once an AI made [byAi] and then what the user asked for meanwhile
+     * ([queued], each of its own field) had their turns.
+     */
+    private fun afterAi(shown: ActorTypeDefinition, byAi: EditBlock.Input, vararg queued: Pair<Any?, Invocation<*>>): EventDefinition {
+        lateinit var result: BlockTypeDefinition
+        refused.clear()
+        runTest {
+            val context = commandContext(shown)
+            val executor = CommandExecutor(context, testScope())
+            val gate = CompletableDeferred<Unit>()
+            executor.dispatch(gatedChange(gate))
+            testScope().launch { executor.call(EditBlock.name, Json.encodeToJsonElement(EditBlock.inputSerializer, byAi).jsonObject) }
+            runCurrent()
+            queued.forEach { (field, edit) -> executor.dispatch(edit.copy(asked = Asked(context.blockTypes!!.get("Ball")!!, field) { refused += it })) }
+            gate.complete(Unit)
+            runCurrent()
+            result = context.blockTypes!!.get("Ball")!!
+        }
+        return result.events.last()
+    }
+
+    private fun afterAnAiChangedAnotherEvent(block: BlockDefinition, vararg queued: Pair<Any?, Invocation<*>>) =
+        afterAi(ball(key(KeyChoice.A, a), everyFrame(block)), EditBlock.Input("Ball", 0, 0, b), *queued)
+
+    private fun moved(x: Float = 1f, isRelative: Boolean = true) = editing(0, added.copy(x = NumberValue.Fixed(x), isRelative = isRelative), event = 1)
+
     @Test
-    fun theUsersOwnChangesOfFieldsThatBelongTogetherGoTogether() {
-        val left = after(ball(everyFrame(added)), listOf(adding(new, 0)), editing(0, added.copy(isRelative = false)), editing(0, added.copy(x = NumberValue.Fixed(9f))))
-        assertEquals<BlockTypeDefinition>(ball(everyFrame(new, added.copy(x = NumberValue.Fixed(9f), isRelative = false))), left)
+    fun theUsersOwnChangesOfFieldsThatBelongTogetherGoTogetherWhateverAnAiChangedElsewhere() {
+        assertEquals(everyFrame(added.copy(x = NumberValue.Fixed(9f), isRelative = false)), afterAnAiChangedAnotherEvent(added, null to moved(isRelative = false), "x" to moved(x = 9f)))
         assertNoneRefused()
     }
 
     @Test
-    fun aFieldMeantForWhatAnAiChangedIsRefused() = runTest {
-        val context = commandContext(ball(everyFrame(added)))
+    fun whatIsTypedBackToWhatWasShownIsPutBackAndNothingElse() {
+        val typed = arrayOf(null to moved(isRelative = false), "x" to moved(x = 12f), "x" to moved(x = 123f), "x" to moved())
+        assertEquals(everyFrame(added.copy(isRelative = false)), afterAnAiChangedAnotherEvent(added, *typed))
+        assertNoneRefused()
+    }
+
+    @Test
+    fun choosingWhatIsShownAlreadyTakesNoOtherChoiceBack() {
+        assertEquals(everyFrame(added.copy(isRelative = false)), afterAnAiChangedAnotherEvent(added, null to moved(isRelative = false), null to moved()))
+        assertNoneRefused()
+    }
+
+    @Test
+    fun everyItemAddedToAListIsKept() = runTest {
+        val names = PropertyDefinition.TextList("names", listOf("a"))
+        val context = commandContext(ball(everyFrame(a)).copy(properties = listOf(names)))
         val executor = CommandExecutor(context, testScope())
         val gate = CompletableDeferred<Unit>()
-        val byAi = EditBlock.Input("Ball", 0, 0, added.copy(isRelative = false))
         executor.dispatch(gatedChange(gate))
-        testScope().launch { executor.call(EditBlock.name, Json.encodeToJsonElement(EditBlock.inputSerializer, byAi).jsonObject) }
+        testScope().launch { executor.call(EditBlock.name, Json.encodeToJsonElement(EditBlock.inputSerializer, EditBlock.Input("Ball", 0, 0, b)).jsonObject) }
         runCurrent()
-        executor.dispatch(editing(0, added.copy(x = NumberValue.Fixed(9f))).copy(asked = Asked(context.blockTypes!!.get("Ball")!!) { refused += it }))
+        val asked = Asked(context.blockTypes!!.get("Ball")!!) { refused += it }
+        val lists = listOf(listOf("a", "b"), listOf("a", "b", "c"), listOf("b", "c"))
+        lists.forEach { executor.dispatch(Invocation(EditProperty, EditProperty.Input("Ball", "names", names.copy(initialValue = it)), asked = asked)) }
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf(everyFrame(added.copy(isRelative = false))), context.blockTypes!!.get("Ball")!!.events)
-        assertGone()
+        assertNoneRefused()
+        assertEquals(listOf<PropertyDefinition>(names.copy(initialValue = listOf("b", "c"))), context.blockTypes!!.get("Ball")!!.properties)
+    }
+
+    @Test
+    fun whatIsAskedForOnceSomeOfItShowsIsAboutTheRestToo() = runTest {
+        val context = commandContext(ball(everyFrame(added)))
+        val executor = CommandExecutor(context, testScope())
+        fun ask(block: BlockDefinition) = executor.dispatch(editing(0, block).copy(asked = Asked(context.blockTypes!!.get("Ball")!!) { refused += it }))
+        val gates = List(2) { CompletableDeferred<Unit>() }
+        executor.dispatch(gatedChange(gates[0]))
+        ask(added.copy(y = NumberValue.Fixed(3f)))
+        executor.dispatch(gatedChange(gates[1]))
+        ask(added.copy(isRelative = false))
+        gates[0].complete(Unit)
+        runCurrent()
+        assertEquals(listOf(everyFrame(added.copy(y = NumberValue.Fixed(3f)))), context.blockTypes!!.get("Ball")!!.events)
+        ask(added.copy(y = NumberValue.Fixed(3f), x = NumberValue.Fixed(9f)))
+        gates[1].complete(Unit)
+        runCurrent()
+        assertNoneRefused()
+        assertEquals(listOf(everyFrame(added.copy(y = NumberValue.Fixed(3f), x = NumberValue.Fixed(9f), isRelative = false))), context.blockTypes!!.get("Ball")!!.events)
+    }
+
+    @Test
+    fun aFieldMeantForWhatAnAiChangedIsRefused() {
+        val byAi = EditBlock.Input("Ball", 0, 0, added.copy(isRelative = false))
+        assertEquals(everyFrame(added.copy(isRelative = false)), afterAi(ball(everyFrame(added)), byAi, "x" to editing(0, added.copy(x = NumberValue.Fixed(9f)))))
+        assertEquals(listOf(Rejection(CommandProblem.CHANGED_BESIDE, "Ball")), refused.map { it.rejection })
     }
 }

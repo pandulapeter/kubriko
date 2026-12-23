@@ -33,19 +33,25 @@ internal fun <T> changedFieldsOf(serializer: KSerializer<T>, previous: T, change
 }
 
 /**
- * [now] with what [changed] made different of the value [shown], which may have been changed since by someone else: every other
- * field stays as it is now, and so does every other item of a list. What was changed on both sides is as [changed] has it. Null
- * when that would put together what nobody meant: [now] is of another kind than the value shown was, or, if others made the
- * difference and not just the user before this ([isChangedByOthers]), one side changed a field that means nothing without one
- * the other did ([fieldsTogether]), or both what is in a list whose items can't be told apart any longer.
+ * [value], unless there is a [problem] with it: it would put together what nobody meant.
  */
-internal fun <T : Any> withChangesOf(serializer: KSerializer<T>, shown: T, changed: T, now: T, isChangedByOthers: Boolean = true): T? {
-    if (now == shown || now == changed) return changed
-    if (now::class != shown::class) return null
+internal data class Merged<T>(val value: T, val problem: CommandProblem? = null)
+
+/**
+ * [now] with what [changed] made different of the value [shown], which may have been changed since by someone else: every other
+ * field stays as it is now, and so does every other item of a list. What was changed on both sides is as [changed] has it. The
+ * problem is [CommandProblem.CHANGED_BESIDE] when one side changed a field that means nothing without one the other did
+ * ([fieldsTogether]), and [CommandProblem.CHANGED_MEANWHILE] when what was changed isn't there any longer: [now] is of another
+ * kind than the value shown, or the items of a list can't be told apart.
+ */
+internal fun <T : Any> withChangesOf(serializer: KSerializer<T>, shown: T, changed: T, now: T): Merged<T> {
+    if (changed == shown) return Merged(now)
+    if (now == shown || now == changed) return Merged(changed)
+    if (now::class != shown::class) return Merged(changed, CommandProblem.CHANGED_MEANWHILE)
     fun json(value: T) = WITH_DEFAULTS.encodeToJsonElement(serializer, value)
-    val merge = ChangeMerge(isChangedByOthers)
+    val merge = ChangeMerge()
     val merged = merge.valueOf(serializer.descriptor, json(shown), json(changed), json(now))
-    return if (merge.isRefused) null else WITH_DEFAULTS.decodeFromJsonElement(serializer, checkNotNull(merged))
+    return Merged(WITH_DEFAULTS.decodeFromJsonElement(serializer, checkNotNull(merged)), merge.problem)
 }
 
 /**
@@ -53,8 +59,8 @@ internal fun <T : Any> withChangesOf(serializer: KSerializer<T>, shown: T, chang
  * belong together, and is null where there is none to say it.
  */
 @OptIn(ExperimentalSerializationApi::class)
-private class ChangeMerge(private val isChangedByOthers: Boolean) {
-    var isRefused = false
+private class ChangeMerge {
+    var problem: CommandProblem? = null
         private set
 
     fun valueOf(descriptor: SerialDescriptor?, shown: JsonElement?, changed: JsonElement?, now: JsonElement?): JsonElement? = when {
@@ -70,23 +76,27 @@ private class ChangeMerge(private val isChangedByOthers: Boolean) {
         val isMixed = descriptor?.fieldsTogether.orEmpty().any { group ->
             group.any { changed[it] != shown[it] && changed[it] != now[it] } && group.any { changed[it] == shown[it] && now[it] != shown[it] }
         }
-        if (isMixed && isChangedByOthers) isRefused = true
+        if (isMixed) problem = CommandProblem.CHANGED_BESIDE
         return JsonObject((now.keys + changed.keys).mapNotNull { key -> valueOf(descriptor?.fieldOf(key), shown[key], changed[key], now[key])?.let { key to it } }.toMap())
     }
 
     /**
-     * The arguments of a call are told apart by the parameters they are for, and the items of any other list by where they are, while
-     * there are as many as before.
+     * The arguments of a call are told apart by the parameters they are for, and the items of any other list by where they are.
      */
     private fun mergedList(item: SerialDescriptor?, shown: JsonArray, changed: JsonArray, now: JsonArray): JsonElement {
         val byParameter = listOf(shown, changed, now).map { it.byParameter() ?: return mergedItems(item, shown, changed, now) }
         val (before, wanted, current) = byParameter
+        if (before.keys.any { it !in current && it in wanted && wanted[it] != before[it] }) problem = CommandProblem.CHANGED_MEANWHILE
         return JsonArray((current.keys + wanted.keys).mapNotNull { valueOf(item, before[it], wanted[it], current[it]) })
     }
 
+    /**
+     * Nobody can tell which item is which once there are more or fewer, or one of them is somewhere else.
+     */
     private fun mergedItems(item: SerialDescriptor?, shown: JsonArray, changed: JsonArray, now: JsonArray): JsonElement {
-        if (shown.size == changed.size && shown.size == now.size) return JsonArray(shown.indices.mapNotNull { valueOf(item, shown[it], changed[it], now[it]) })
-        if (isChangedByOthers) isRefused = true
+        val isInPlace = shown.size == now.size && now.indices.none { now[it] != shown[it] && now[it] in shown }
+        if (isInPlace && shown.size == changed.size) return JsonArray(shown.indices.mapNotNull { valueOf(item, shown[it], changed[it], now[it]) })
+        problem = CommandProblem.CHANGED_MEANWHILE
         return changed
     }
 

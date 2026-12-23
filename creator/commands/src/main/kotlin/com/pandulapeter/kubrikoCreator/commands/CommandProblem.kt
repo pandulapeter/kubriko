@@ -38,6 +38,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     COMPOSABLE_NAME_INVALID("%1\$s can't be a Composable's name: a function's name, in full with its package for set_composable (com.example.game.ui.HudUi), of letters, numbers, and underscores, and not one Windows keeps for a device, such as con."),
     CHANGE_PARTLY_UNDONE("The change failed partway, and what %1\$s had already changed couldn't be put back, so it stays, with no step to undo it."),
     CHANGE_MISSING("%1\$s hasn't changed since the last commit."),
+    CHANGED_BESIDE("Nothing was done, since a setting in %1\$s that this change depends on was changed meanwhile."),
     CHANGED_MEANWHILE("Nothing was done, since what was to be changed in %1\$s is no longer there."),
     CHANGED_OUTSIDE("That step can't be undone or redone any more, since %1\$s was changed outside Kubriko Creator."),
     CHANGES_NOT_WRITTEN("Kubriko Creator couldn't write %1\$s yet (%2\$s), so version control was left alone. It keeps trying; try again once the console says it could."),

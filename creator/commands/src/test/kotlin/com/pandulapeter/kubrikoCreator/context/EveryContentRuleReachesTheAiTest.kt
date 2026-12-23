@@ -205,7 +205,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.ALREADY_UNDER_VERSION_CONTROL, CommandProblem.AUDIO_FOLDER_RESERVED, CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS,
         CommandProblem.BLOCK_SECTION_UNENDED_NOT_LAST, CommandProblem.BLOCKS_NOTHING_TO_REPLACE, CommandProblem.COMPOSABLE_FILE_TAKEN,
         CommandProblem.COMPOSABLE_NOT_WRITTEN, CommandProblem.COMPOSABLE_NAME_INVALID, CommandProblem.CHANGE_PARTLY_UNDONE,
-        CommandProblem.CHANGE_MISSING, CommandProblem.CHANGED_MEANWHILE, CommandProblem.CHANGED_OUTSIDE, CommandProblem.CHANGES_NOT_WRITTEN,
+        CommandProblem.CHANGE_MISSING, CommandProblem.CHANGED_BESIDE, CommandProblem.CHANGED_MEANWHILE, CommandProblem.CHANGED_OUTSIDE, CommandProblem.CHANGES_NOT_WRITTEN,
         CommandProblem.COMMIT_BEING_SIGNED, CommandProblem.COMMIT_CONFLICTS, CommandProblem.COMMIT_MESSAGE_EMPTY, CommandProblem.DOCUMENT_NOT_MOVED, CommandProblem.DOCUMENT_TAKEN,
         CommandProblem.DOCUMENT_TOO_LONG, CommandProblem.DOCUMENT_UNREADABLE, CommandProblem.FAILED, CommandProblem.GENERATED_CODE_NOT_WRITTEN,
         CommandProblem.GENERATED_CODE_PAUSED, CommandProblem.INPUT_INVALID, CommandProblem.NO_ACTOR_TYPES, CommandProblem.NO_REPOSITORY,

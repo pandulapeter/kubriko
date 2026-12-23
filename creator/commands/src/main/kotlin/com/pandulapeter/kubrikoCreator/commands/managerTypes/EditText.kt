@@ -12,10 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.managerTypes
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.textKey
 import com.pandulapeter.kubrikoCreator.actors.withTextReplaced
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -24,7 +26,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
 import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
-import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -43,14 +44,13 @@ public object EditText : WriteCommand<EditText.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateTextIndex(input.managerType, input.index)
 
-    /**
-     * What was changed in the text shown goes onto it as it is now.
-     */
-    override fun followed(input: Input, type: FollowedType): Input? {
-        val index = type.text(input.index) ?: return null
+    override fun followed(input: Input, type: FollowedType): Input? = type.text(input.index)?.let { input.copy(managerType = type.now.name, index = it) }
+
+    override fun edit(input: Input, found: Input, type: FollowedType): FollowedEdit<Input, *>? {
+        val manager = type.now as? ManagerTypeDefinition ?: return null
         val shown = type.shownText(input.index) ?: return null
-        val now = (type.now as? ManagerTypeDefinition)?.texts?.getOrNull(index) ?: return null
-        return input.copy(managerType = type.now.name, index = index, text = withChangesOf(ScreenTextDefinition.serializer(), shown, input.text, now, type.isChangedByOthers) ?: return null)
+        val now = manager.texts.getOrNull(found.index) ?: return null
+        return FollowedEdit(ScreenTextDefinition.serializer(), manager.textKey(found.index), shown, input.text, now) { found.copy(text = it) }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

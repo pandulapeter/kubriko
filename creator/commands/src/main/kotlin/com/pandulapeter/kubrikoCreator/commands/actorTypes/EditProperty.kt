@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -35,7 +36,6 @@ import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
-import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 import kotlinx.serialization.KSerializer
@@ -105,14 +105,12 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         return model.family.propertiesOf(definition.name).firstOrNull { it.name == input.property }
     }
 
-    /**
-     * What was changed in the Property shown goes onto it as it is now, unless that is one of another kind.
-     */
-    override fun followed(input: Input, type: FollowedType): Input? {
-        val shown = type.shownProperty(input.property)
-        val now = type.now.properties.firstOrNull { it.name == input.property }
-        val value = if (shown == null || now == null) input.newProperty else withChangesOf(PropertyDefinition.serializer(), shown, input.newProperty, now, type.isChangedByOthers) ?: return null
-        return input.copy(actorType = type.now.name, newProperty = value)
+    override fun followed(input: Input, type: FollowedType): Input = input.copy(actorType = type.now.name)
+
+    override fun edit(input: Input, found: Input, type: FollowedType): FollowedEdit<Input, *>? {
+        val shown = type.shownProperty(input.property) ?: return null
+        val now = type.now.properties.firstOrNull { it.name == input.property } ?: return null
+        return FollowedEdit(PropertyDefinition.serializer(), key = input.property, shown, input.newProperty, now) { found.copy(newProperty = it) }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

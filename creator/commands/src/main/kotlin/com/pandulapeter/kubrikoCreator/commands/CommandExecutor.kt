@@ -157,6 +157,7 @@ public class CommandExecutor(
     private fun launch(invocation: Invocation<*>, onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) {
         closedRejection()?.let { return CommandOutcome.Rejected(it).report(onSuccess, onFailure) }
         val revision = changeLog.revision
+        invocation.asked?.let { context.userEdits.noteShown(it.shown) }
         val settleField = FieldEdits.holding()
         inFlight.track {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -202,17 +203,22 @@ public class CommandExecutor(
 
     private suspend fun applyChange(asked: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
         (context.rejectChanges() ?: asked.validate(context))?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
-        val invocation = asked.followed(context)?.copy(asked = null) ?: return AppliedChange(CommandOutcome.Rejected(asked.changedMeanwhile()))
+        val followed = when (val outcome = asked.followed(context)) {
+            is Followed.To -> outcome
+            is Followed.Refused -> return AppliedChange(CommandOutcome.Rejected(outcome.rejection))
+        }
+        val invocation = followed.invocation.copy(asked = null)
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
         val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(withContext(context.ioDispatcher) { invocation.targets(context) }) else emptyMap()
         val applied = try {
-            if (isByAi) invocation.apply(context) else context.userEdits.recording(context.blockTypes) { invocation.apply(context) }
+            invocation.apply(context)
         } catch (exception: Exception) {
             return AppliedChange(CommandOutcome.Rejected(failureOf(exception)))
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
+        if (asked.asked != null && followed.edit != null) context.userEdits.add(followed.edit, asked.asked)
         val completion = applied.completion ?: return recorded(invocation, applied, hashesBefore, mentionedBefore, origin, isByAi)
         return AppliedChange(CommandOutcome.Success(applied.result)) {
             val failure = try {
