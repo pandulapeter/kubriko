@@ -29,10 +29,12 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
@@ -101,7 +103,9 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
             context.requireBlockTypes.put(definition.withPropertyReplaced(input.property, input.newProperty))
             Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.property, previous)))
         } else {
-            keepingScenes { replaced -> context.keepingTypes { replaced += rename(context, definition, input) } }
+            context.undoneByFollowing(following(input.property, input.newProperty.name) { from, to -> placesNamingProperty(input.actorType, from, to) }) {
+                keepingScenes { replaced -> context.keepingTypes { replaced += rename(context, definition, input) } }
+            }
         }
         return applied.copy(mergePart = mergePartOf(previous, input.newProperty))
     }

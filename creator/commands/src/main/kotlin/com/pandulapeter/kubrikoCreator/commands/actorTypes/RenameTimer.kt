@@ -20,7 +20,9 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -45,8 +47,13 @@ public object RenameTimer : WriteCommand<RenameTimer.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
-        context.timerSharersOf(input.actorType).map(context::requireType).filter { input.oldName in it.timerNames }.forEach { context.requireBlockTypes.put(it.withTimerRenamed(input.oldName, input.newName)) }
+    override suspend fun apply(context: CommandContext, input: Input): Applied {
+        val following = following(input.oldName, input.newName) { from, to -> placesInTimerSharers(input.actorType) { it.withTimerRenamed(from, to) } }
+        return context.undoneByFollowing(following) {
+            context.keepingTypes {
+                context.timerSharersOf(input.actorType).map(context::requireType).filter { input.oldName in it.timerNames }.forEach { context.requireBlockTypes.put(it.withTimerRenamed(input.oldName, input.newName)) }
+            }
+        }
     }
 
     @Serializable

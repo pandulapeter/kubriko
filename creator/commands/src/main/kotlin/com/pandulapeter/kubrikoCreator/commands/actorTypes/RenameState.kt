@@ -15,11 +15,15 @@ import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -52,8 +56,16 @@ public object RenameState : WriteCommand<RenameState.Input> {
      * Since a Block of another type may name the new name already (a state its family doesn't have, which the health checks
      * report), the types are put back as they were rather than renamed back.
      */
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
-        renamedOf(context, input).forEach { (_, definition) -> context.requireBlockTypes.put(definition) }
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.undoneByFollowing(following(input.oldName, input.newName) { from, to -> placesNamingState(input.actorType, from, to) }) {
+            context.keepingTypes { renamedOf(context, input).forEach { (_, definition) -> context.requireBlockTypes.put(definition) } }
+        }
+
+    private fun CommandContext.placesNamingState(actorType: String, from: String, to: String): FollowedPlaces {
+        if (requireBlockTypes.actorType(actorType) == null || from in familyStatesOf(actorType)) return FollowedPlaces()
+        val family = actorTypeFamily()
+        val members = family.familyOf(family.rootOf(actorType)).toSet()
+        return FollowedPlaces(types = typesChangedBy { it.withStateRenamed(from, to, members) })
     }
 
     /**

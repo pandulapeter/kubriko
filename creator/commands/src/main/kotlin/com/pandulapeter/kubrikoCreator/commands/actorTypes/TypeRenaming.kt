@@ -13,20 +13,33 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
+import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
+import com.pandulapeter.kubrikoCreator.commands.customEventsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.replacing
+import com.pandulapeter.kubrikoCreator.commands.scenes.scenesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.thenRestoring
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -40,7 +53,28 @@ import java.io.IOException
  * @param movingBack What renames it back ([moveType]).
  */
 @EditorMutation
-internal suspend fun CommandContext.renameType(oldName: String, newName: String, movingBack: Invocation<*>): Applied {
+internal suspend fun CommandContext.renameType(oldName: String, newName: String, movingBack: Invocation<*>): Applied =
+    undoneByFollowing(following(oldName, newName) { from, to -> placesNamingType(from, to) }) { renameTypeFollowed(oldName, newName, movingBack) }
+
+/**
+ * What names the type [from], as it is once it names [to], the type's name now.
+ */
+private suspend fun CommandContext.placesNamingType(from: String, to: String): FollowedPlaces {
+    val type = requireBlockTypes[to] ?: return FollowedPlaces()
+    val isManagerType = type is ManagerTypeDefinition
+    val references = actorTypeReferenceProperties(requireBlockTypes.types.value)
+    return withContext(ioDispatcher) {
+        FollowedPlaces(
+            types = typesChangedBy { if (isManagerType) it.withManagerRenamed(from, to) else it.withOtherActorTypeRenamed(from, to) },
+            customEvents = if (isManagerType) emptyList() else customEventsChangedBy(renaming(NamedKind.TYPE, from, to)),
+            scenes = scenesChangedBy { SceneDocument.withTypeRenamed(it, from, to, references) },
+            markdown = markdownFollowing(typeMoves(to, newName = from).map { it.reversed() }),
+        )
+    }
+}
+
+@EditorMutation
+private suspend fun CommandContext.renameTypeFollowed(oldName: String, newName: String, movingBack: Invocation<*>): Applied {
     val files = when (val outcome = kotlinBodyFilesOfRenamedType(requireType(oldName), newName)) {
         is KotlinBodyFiles.Refused -> return Applied.failed(outcome.rejection)
         is KotlinBodyFiles.Changed -> outcome.contents

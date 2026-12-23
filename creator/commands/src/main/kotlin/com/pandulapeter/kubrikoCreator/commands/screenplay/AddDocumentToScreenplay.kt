@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
@@ -44,7 +45,9 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = true) }
+        context.undoneByFollowing(followingMarkdown(input.document, PageNaming.pathOf(input.page))) {
+            context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = true) }
+        }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = false) }

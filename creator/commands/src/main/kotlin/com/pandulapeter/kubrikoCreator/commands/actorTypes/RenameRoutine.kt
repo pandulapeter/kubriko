@@ -17,11 +17,14 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -50,10 +53,18 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
-        context.timerSharersOf(input.actorType).map(context::requireType).forEach { definition ->
-            // A type whose Kotlin alone uses the routine's generated members changes too.
-            definition.withRoutineRenamed(input.oldName, input.newName).takeIf { it != definition }?.let(context.requireBlockTypes::put)
+    override suspend fun apply(context: CommandContext, input: Input): Applied {
+        val following = following(input.oldName, input.newName) { from, to ->
+            // A name that isn't one is only ever fixed, so nothing follows it.
+            if (RoutineNaming.validate(to) == null) placesInTimerSharers(input.actorType) { it.withRoutineRenamed(from, to) } else FollowedPlaces()
+        }
+        return context.undoneByFollowing(following) {
+            context.keepingTypes {
+                context.timerSharersOf(input.actorType).map(context::requireType).forEach { definition ->
+                    // A type whose Kotlin alone uses the routine's generated members changes too.
+                    definition.withRoutineRenamed(input.oldName, input.newName).takeIf { it != definition }?.let(context.requireBlockTypes::put)
+                }
+            }
         }
     }
 

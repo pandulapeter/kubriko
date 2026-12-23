@@ -561,6 +561,6 @@ class EveryWriteCommandTest {
          * The building blocks naming one thing at most, which the steps of the commands here are made of, or which do what one of
          * them does.
          */
-        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles)
+        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles, UndoRename, FollowNames)
     }
 }

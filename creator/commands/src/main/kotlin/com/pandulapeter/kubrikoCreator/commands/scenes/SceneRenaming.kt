@@ -11,17 +11,24 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.customEventsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
+import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
+import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -66,6 +73,27 @@ internal suspend fun CommandContext.followScenes(renamed: Map<String, String>): 
     val restoring = followInTypes(renaming(NamedKind.SCENE, renamed)) + listOfNotNull(followFirstScene(renamed))
     reportScenesNamedInCode(renamed)
     return restoring
+}
+
+/**
+ * What names a Scene as one of [renamed]' keys, as it is once it names its value, what the Scene is called now.
+ */
+internal suspend fun CommandContext.placesNamingScenes(renamed: Map<String, String>): FollowedPlaces {
+    if (renamed.isEmpty()) return FollowedPlaces()
+    val renaming = renaming(NamedKind.SCENE, renamed)
+    return withContext(ioDispatcher) {
+        val firstScene = try {
+            firstSceneSettings(project.rootDirectory)?.firstScene
+        } catch (_: IOException) {
+            null
+        }
+        FollowedPlaces(
+            types = typesChangedBy { it.withNames(renaming) },
+            customEvents = customEventsChangedBy(renaming),
+            markdown = markdownFollowing(renamed.map { (from, to) -> PathMove(projectPathOf(scenes.movedFileOf(to, from)), projectPathOf(scenes.fileOf(to))) }),
+            firstScene = firstScene?.let(renamed::get),
+        )
+    }
 }
 
 /**

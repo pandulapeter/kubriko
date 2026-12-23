@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
@@ -46,7 +47,8 @@ public object MoveDocument : WriteCommand<MoveDocument.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.undoneByFollowing(followingMarkdown(input.document, input.newDocument)) { change(context, input, isFollowed = true) }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)
 

@@ -120,7 +120,7 @@ public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockInde
  * Every place that names the Actor type [oldName], and the Kotlin code naming its class or its base class, names [newName]
  * instead.
  */
-internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
+public fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String): BlockTypeDefinition = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
     KotlinIdentifiers.withRenamed(code, oldName, newName).let { KotlinIdentifiers.withRenamed(it, oldName + BlockTypeNaming.BASE_SUFFIX, newName + BlockTypeNaming.BASE_SUFFIX) }
 }
 
@@ -128,7 +128,7 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
  * Every place that names the Manager type [oldName], and the Kotlin code using it (by its class, or, in another type, by the
  * field the generated code looks it up in), names [newName] instead.
  */
-internal fun BlockTypeDefinition.withManagerRenamed(oldName: String, newName: String) = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
+public fun BlockTypeDefinition.withManagerRenamed(oldName: String, newName: String): BlockTypeDefinition = withNames(renaming(NamedKind.TYPE, oldName, newName)).withKotlinCode { code ->
     KotlinIdentifiers.withRenamed(code, oldName, newName).let { renamed ->
         if (name == oldName) renamed else KotlinIdentifiers.withRenamed(renamed, scope.managerField(oldName), scope.managerField(newName))
     }

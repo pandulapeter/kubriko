@@ -15,15 +15,18 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.thenRestoring
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
@@ -64,7 +67,14 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = true) }
+        context.undoneByFollowing(following(input.path, input.newPath) { from, to -> placesNamingFile(from, to) }) {
+            context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = true) }
+        }
+
+    private suspend fun CommandContext.placesNamingFile(from: String, to: String): FollowedPlaces {
+        val files = withContext(ioDispatcher) { resourceFilesAt(to) }
+        return placesNamingResources(mapOf(from to to), files.map { PathMove(projectPathOf(movedResourceFile(it, to, from)), projectPathOf(it)) })
+    }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
         context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = false) }

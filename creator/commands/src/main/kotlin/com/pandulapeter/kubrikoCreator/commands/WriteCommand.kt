@@ -60,8 +60,9 @@ public interface WriteCommand<I> : EditorCommand<I> {
 
     /**
      * Makes the change [input] describes when undoing or redoing one, which [validateRestoring] has accepted. A command that
-     * renames or moves something only moves it then: the steps beside it put back what followed it, while following again
-     * would also change what named the other name before.
+     * renames or moves something only moves it then: the steps beside it put back what followed it, and what has come to name
+     * it since follows it separately ([undoneByFollowing]), while following again would also change what named the other name
+     * before.
      */
     public suspend fun restore(context: CommandContext, input: I): Applied = apply(context, input)
 

@@ -73,7 +73,9 @@ edit the project's files instead, and exactly the commands with a `description` 
 - **An undo puts back what was replaced** (`keepingTypes`, `keepingScenes`, `replacing`) rather than an inverse worked
   out by hand, which loses what its author didn't think of; only a change merged while typing (`mergeKey`) keeps one of
   its own. A rename or move undone or redone moves only the thing itself (`WriteCommand.restore`), the steps beside it
-  putting back what followed it: following again would take along what named the other name before. `EveryReferenceTest`
+  putting back what followed it: following again would take along what named the other name before. What has come to name
+  it since (an agent's file edit) follows it then, unless it did so before the change (`undoneByFollowing`), which every
+  command renaming or moving something wraps itself in. `EveryReferenceTest`
   renames, deletes, and undoes everything `EveryBlockTypes` names, in every place. `EveryWriteCommandTest` undoes and
   redoes every command, whose files have to come back byte for byte; a new one joins it.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what

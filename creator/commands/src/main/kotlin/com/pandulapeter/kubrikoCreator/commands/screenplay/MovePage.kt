@@ -13,11 +13,14 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.following
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -27,6 +30,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import java.io.File
 
 @OptIn(EditorMutation::class)
 public object MovePage : WriteCommand<MovePage.Input> {
@@ -49,7 +53,19 @@ public object MovePage : WriteCommand<MovePage.Input> {
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
+        context.undoneByFollowing(following(input.page, input.newPage) { from, to -> placesMentioningPage(from, to) }) {
+            context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
+        }
+
+    /**
+     * The pages linking to the page [from], or showing an image of its own, as they are once they name it [to], as it is
+     * called now.
+     */
+    private suspend fun CommandContext.placesMentioningPage(from: String, to: String) = withContext(ioDispatcher) {
+        // An image named after the old page that is there is another one.
+        val images = pageImageMoves(to, from).filterNot { File(project.rootDirectory, it.to).exists() }.map { it.reversed() }
+        FollowedPlaces(markdown = markdownFollowing(listOf(PathMove(PageNaming.pathOf(from), PageNaming.pathOf(to))) + images))
+    }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = false) }

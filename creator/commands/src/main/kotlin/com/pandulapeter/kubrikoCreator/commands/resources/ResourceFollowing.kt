@@ -11,16 +11,23 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.renamingResources
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
+import com.pandulapeter.kubrikoCreator.commands.customEventsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.kotlinUsagesOf
 import com.pandulapeter.kubrikoCreator.context.resourceNaming
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -48,6 +55,23 @@ internal suspend fun CommandContext.followInScenes(renames: Map<String, String>)
         }
     }
     return previous.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceScenes, ReplaceScenes.Input(it)) }
+}
+
+/**
+ * What names a file (from `composeResources`) as one of [renames]' keys, or links to where one of [moves] moved from, as it
+ * is once it names what the file is called now.
+ */
+internal suspend fun CommandContext.placesNamingResources(renames: Map<String, String>, moves: List<PathMove>): FollowedPlaces {
+    val renaming = renamingResources(renames)
+    val audioRenames = renames.filterKeys { ResourceKind.of(it).let { kind -> kind == ResourceKind.MUSIC || kind == ResourceKind.SOUND } }
+    return withContext(ioDispatcher) {
+        FollowedPlaces(
+            types = typesChangedBy { it.withNames(renaming) },
+            customEvents = customEventsChangedBy(renaming),
+            scenes = if (audioRenames.isEmpty()) emptyMap() else scenesWithAudioReplaced(scenes.scanNames(), audioRenames),
+            markdown = markdownFollowing(moves),
+        )
+    }
 }
 
 /**

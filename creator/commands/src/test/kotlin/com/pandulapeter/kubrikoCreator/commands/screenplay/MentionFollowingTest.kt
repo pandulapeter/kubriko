@@ -12,10 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.screenplay
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.UndoRename
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -51,6 +53,11 @@ class MentionFollowingTest {
         scenes.write("main", "[]")
         screenplay.refresh()
     }
+
+    /**
+     * What undoing this rename steps back, before what has come to name the thing since follows it.
+     */
+    private fun Applied.undone() = (inverse!!.input as UndoRename.Input).undo
 
     private fun CommandContext.page(name: String, text: String) = File(project.rootDirectory, "screenplay/$name.md").apply { parentFile.mkdirs() }.writeText(text).also { screenplay.refresh() }
 
@@ -88,7 +95,7 @@ class MentionFollowingTest {
         context.page("README", "[Bat](../.kubriko/actors/enemies/Bat.json)")
         val applied = RenameActorType.apply(context, RenameActorType.Input("Player", "Hero"))
         assertNull(applied.details)
-        assertEquals(RenameActorType, applied.inverse!!.command)
+        assertEquals(RenameActorType, applied.undone().command)
     }
 
     @Test
@@ -196,7 +203,7 @@ class MentionFollowingTest {
             val before = context.files()
             val applied = RenameActorType.apply(context, RenameActorType.Input("Player", "Hero"))
             assertEquals(before, context.files())
-            assertEquals(RenameActorType, applied.inverse!!.command)
+            assertEquals(RenameActorType, applied.undone().command)
             assertEquals(CommandProblem.MENTIONS_NOT_FOLLOWED, reports.filterIsInstance<ConsoleEntry.Status>().single().text)
             assertEquals("Hero", context.blockTypes!!.actorType("Hero")?.name)
         } finally {

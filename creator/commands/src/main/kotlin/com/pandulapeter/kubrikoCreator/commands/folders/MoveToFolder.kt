@@ -12,15 +12,20 @@ package com.pandulapeter.kubrikoCreator.commands.folders
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
+import com.pandulapeter.kubrikoCreator.commands.following
+import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -39,7 +44,15 @@ public object MoveToFolder : WriteCommand<MoveToFolder.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val moves = context.typeMoves(input.type, newFolder = input.folder)
-        return context.withMentionsFollowed(moves, restore(context, input))
+        val following = following(context.requireType(input.type).folder, input.folder) { from, _ -> placesMentioningTypeIn(from, input.type) }
+        return context.undoneByFollowing(following) { context.withMentionsFollowed(moves, restore(context, input)) }
+    }
+
+    /**
+     * The pages mentioning the type [type] in the folder [folder], as they are once they mention it where it is.
+     */
+    private suspend fun CommandContext.placesMentioningTypeIn(folder: String, type: String) = withContext(ioDispatcher) {
+        FollowedPlaces(markdown = markdownFollowing(typeMoves(type, newFolder = folder).map { it.reversed() }))
     }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {

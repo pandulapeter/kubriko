@@ -14,7 +14,10 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
+import com.pandulapeter.kubrikoCreator.commands.Following
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
@@ -55,28 +58,15 @@ internal suspend fun CommandContext.withMentionsFollowed(moves: List<PathMove>, 
  */
 @EditorMutation
 private fun CommandContext.followMentions(moves: List<PathMove>): Map<String, String>? {
-    val reversed = moves.map(PathMove::reversed)
-    val movedDocuments = moves.mapNotNull { move ->
-        move.to.takeIf { it.endsWith(".${PageNaming.EXTENSION}") && pageOf(it) == null && documents.fileOf(it).isFile }
-    }
-    val paths = (screenplay.scanNames().map(PageNaming::pathOf) + movedDocuments).distinct()
-    // A page that holds no move's name can't mention what moved, so it isn't parsed. Letters and digits survive however
-    // a destination is escaped or encoded, so the longest run of them is looked for; a name without one is never skipped.
-    val needles = moves.map { move -> asciiRun.findAll(move.from.substringAfterLast('/').substringBeforeLast('.')).maxByOrNull { it.value.length }?.value }
-        .takeIf { null !in it }?.filterNotNull()
+    val mentions = MovedMentions(this, moves)
     val previous = LinkedHashMap<String, String>()
     val written = LinkedHashMap<String, String>()
-    paths.forEach { path ->
+    mentions.paths.forEach { path ->
         try {
-            val text = readMarkdown(path) ?: return@forEach
-            val oldPath = reversed.applyTo(path) ?: path
-            if (oldPath == path && needles != null && needles.none { it in text }) return@forEach
-            val followed = PageLinks.withMovesFollowed(text, oldPath, moves)
-            if (followed != text) {
-                writeMarkdown(path, followed)
-                previous[oldPath] = text
-                written[path] = text
-            }
+            val followed = mentions.followedAt(path) ?: return@forEach
+            writeMarkdown(path, followed.text)
+            previous[followed.oldPath] = followed.oldText
+            written[path] = followed.oldText
         } catch (exception: Exception) {
             written.forEach { (writtenPath, text) -> runCatching { writeMarkdown(writtenPath, text) } }
             report(ConsoleEntry.Status(CommandProblem.MENTIONS_NOT_FOLLOWED, isError = true, arguments = listOf(path, exception.message ?: exception.toString())))
@@ -84,6 +74,59 @@ private fun CommandContext.followMentions(moves: List<PathMove>): Map<String, St
         }
     }
     return previous
+}
+
+/**
+ * How the links to the page or document at [oldPath] follow it to [newPath] and back.
+ */
+internal fun followingMarkdown(oldPath: String, newPath: String): Following = following(oldPath, newPath) { from, to ->
+    withContext(ioDispatcher) { FollowedPlaces(markdown = markdownFollowing(listOf(PathMove(from, to)))) }
+}
+
+/**
+ * The text each page, and each document that moved itself, has once its links follow [moves], which were made already, by
+ * its path from the project's root; what no move changes is left out. Blocks.
+ */
+internal fun CommandContext.markdownFollowing(moves: List<PathMove>): Map<String, String> {
+    val made = moves.filter { it.from != it.to }.ifEmpty { return emptyMap() }
+    val mentions = MovedMentions(this, made)
+    return mentions.paths.mapNotNull { path -> mentions.followedAt(path)?.let { path to it.text } }.toMap()
+}
+
+/**
+ * What the links of the pages, and of the documents that moved themselves, become once they follow [moves]. Blocks.
+ */
+private class MovedMentions(
+    private val context: CommandContext,
+    private val moves: List<PathMove>,
+) {
+    private val reversed = moves.map(PathMove::reversed)
+
+    /**
+     * The longest run of letters and digits in the name of each thing that moved, which survives however a destination is
+     * escaped or encoded, so that a page holding none can't mention what moved and isn't parsed; null when a name has none.
+     */
+    private val needles = moves.map { move -> asciiRun.findAll(move.from.substringAfterLast('/').substringBeforeLast('.')).maxByOrNull { it.value.length }?.value }
+        .takeIf { null !in it }?.filterNotNull()
+
+    /**
+     * The files whose links may follow, by their paths from the project's root.
+     */
+    val paths: List<String> = (context.screenplay.scanNames().map(PageNaming::pathOf) + moves.mapNotNull { move ->
+        move.to.takeIf { it.endsWith(".${PageNaming.EXTENSION}") && pageOf(it) == null && context.documents.fileOf(it).isFile }
+    }).distinct()
+
+    /**
+     * The file at [path] with its links followed, or null if it can't be read or no link of it changes.
+     */
+    fun followedAt(path: String): Followed? {
+        val text = context.readMarkdown(path) ?: return null
+        val oldPath = reversed.applyTo(path) ?: path
+        if (oldPath == path && needles != null && needles.none { it in text }) return null
+        return PageLinks.withMovesFollowed(text, oldPath, moves).takeIf { it != text }?.let { Followed(oldPath, text, it) }
+    }
+
+    class Followed(val oldPath: String, val oldText: String, val text: String)
 }
 
 /**

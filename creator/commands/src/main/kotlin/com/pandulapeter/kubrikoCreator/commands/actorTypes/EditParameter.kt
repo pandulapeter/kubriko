@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.withArgumentsRenamed
@@ -18,11 +19,15 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -57,15 +62,29 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         val newName = input.newParameter.name
-        return context.changeCustomBlock(target) { type ->
-            var changed = type
-            if (type.name in target.declarers) {
-                changed = changed.withParameterReplaced(input.customBlock, input.parameter, input.newParameter.withName(input.parameter))
-                if (newName != input.parameter) changed = changed.withParameterRenamed(input.customBlock, input.parameter, newName)
+        val change = suspend {
+            context.changeCustomBlock(target) { type ->
+                var changed = type
+                if (type.name in target.declarers) {
+                    changed = changed.withParameterReplaced(input.customBlock, input.parameter, input.newParameter.withName(input.parameter))
+                    if (newName != input.parameter) changed = changed.withParameterRenamed(input.customBlock, input.parameter, newName)
+                }
+                if (type.name in target.callerTypes && newName != input.parameter) changed = changed.withArgumentsRenamed(target.callers, input.parameter, newName)
+                changed
             }
-            if (type.name in target.callerTypes && newName != input.parameter) changed = changed.withArgumentsRenamed(target.callers, input.parameter, newName)
-            changed
         }
+        if (newName == input.parameter) return change()
+        return context.undoneByFollowing(following(input.parameter, newName) { from, to -> placesGivingArgument(target.owner, target.name, from, to) }, change)
+    }
+
+    /**
+     * The types giving the custom Block [customBlock] of [owner] an argument called [from], as they are once they call it
+     * [to], as the parameter is called now.
+     */
+    private fun CommandContext.placesGivingArgument(owner: String, customBlock: String, from: String, to: String): FollowedPlaces {
+        if (owner != ProjectCustomBlocks.TYPE_NAME && requireBlockTypes[owner] == null) return FollowedPlaces()
+        val target = customBlockTarget(owner, customBlock)
+        return FollowedPlaces(types = typesChangedBy { type -> if (type.name in target.callerTypes) type.withArgumentsRenamed(target.callers, from, to) else type })
     }
 
     /**

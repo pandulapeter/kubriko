@@ -163,7 +163,7 @@ public class SceneStore(
     public fun move(oldName: String, newName: String): Boolean {
         ProjectRoot.requirePresent(rootDirectory)
         val source = file(oldName) ?: return false
-        val target = File(rootOf(source) ?: sceneDirectory, "$newName.$EXTENSION")
+        val target = movedFile(source, newName)
         val previous = descriptions.all()
         descriptions.move(oldName, newName)
         ownWrites.noteFound(source)
@@ -184,6 +184,13 @@ public class SceneStore(
      * Where the Scene [name] is, or would be written to.
      */
     public fun fileOf(name: String): File = file(name) ?: File(sceneDirectory, "$name.$EXTENSION")
+
+    /**
+     * Where [move] would put the Scene [name] called [newName].
+     */
+    public fun movedFileOf(name: String, newName: String): File = movedFile(fileOf(name), newName)
+
+    private fun movedFile(file: File, newName: String) = File(rootOf(file) ?: sceneDirectory, "$newName.$EXTENSION")
 
     public fun exists(name: String): Boolean = knownNames?.let { names -> names.binarySearch(name) >= 0 } ?: (file(name) != null)
 
@@ -349,12 +356,8 @@ public class SceneStore(
      * @return What each Scene it changed held before, by the Scene's name ([writeAllTexts] puts it back).
      */
     @EditorMutation
-    public fun renameTypeId(oldTypeId: String, newTypeId: String, references: Map<String, Set<String>> = emptyMap()): Map<String, String> = changeActors { actor ->
-        val typeId = if (actor.typeId == oldTypeId) newTypeId else actor.typeId
-        val names = references[typeId].orEmpty()
-        val state = if (names.isEmpty()) actor.state else SceneDocument.withReferencesReplaced(actor.state, names, oldTypeId, newTypeId) ?: actor.state
-        if (typeId == actor.typeId && state == actor.state) actor else actor.copy(typeId = typeId, state = state)
-    }
+    public fun renameTypeId(oldTypeId: String, newTypeId: String, references: Map<String, Set<String>> = emptyMap()): Map<String, String> =
+        changeActors { actor -> SceneDocument.withTypeRenamed(actor, oldTypeId, newTypeId, references) }
 
     /**
      * Changes the state of every Actor of the [typeIds] types in every Scene with [change], writing them all or none

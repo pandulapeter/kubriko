@@ -16,9 +16,13 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -45,11 +49,13 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.requireCustomEvent(input.customEvent).let { event ->
+    override suspend fun apply(context: CommandContext, input: Input): Applied {
+        val event = context.requireCustomEvent(input.customEvent)
+        val changed = event.copy(parameters = event.parameters.map { if (it.name == input.parameter) input.newParameter else it })
         val newName = input.newParameter.name
-        context.changeCustomEvent(event.copy(parameters = event.parameters.map { if (it.name == input.parameter) input.newParameter else it })) { type ->
-            if (newName == input.parameter) type else type.withCustomEventParameterRenamed(input.customEvent, input.parameter, newName)
-        }
+        if (newName == input.parameter) return context.changeCustomEvent(changed)
+        val following = following(input.parameter, newName) { from, to -> FollowedPlaces(types = typesChangedBy { it.withCustomEventParameterRenamed(input.customEvent, from, to) }) }
+        return context.undoneByFollowing(following) { context.changeCustomEvent(changed) { it.withCustomEventParameterRenamed(input.customEvent, input.parameter, newName) } }
     }
 
     /**

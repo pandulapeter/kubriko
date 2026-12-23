@@ -155,6 +155,17 @@ public object SceneDocument {
         if (replaced.isEmpty()) stateObject else JsonObject(stateObject + replaced)
     }
 
+    /**
+     * [actor] being of the [newTypeId] type if it is of the [oldTypeId] one, and the values of the Properties [references]
+     * names for its type ID (after the rename) that name [oldTypeId] naming [newTypeId].
+     */
+    public fun withTypeRenamed(actor: SceneActorEntry, oldTypeId: String, newTypeId: String, references: Map<String, Set<String>>): SceneActorEntry {
+        val typeId = if (actor.typeId == oldTypeId) newTypeId else actor.typeId
+        val names = references[typeId].orEmpty()
+        val state = if (names.isEmpty()) actor.state else withReferencesReplaced(actor.state, names, oldTypeId, newTypeId) ?: actor.state
+        return if (typeId == actor.typeId && state == actor.state) actor else actor.copy(typeId = typeId, state = state)
+    }
+
     private fun stringAt(state: JsonObject, key: String) = (state[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /**

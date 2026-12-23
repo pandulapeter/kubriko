@@ -14,9 +14,13 @@ import com.pandulapeter.kubrikoCreator.actors.withCustomEventRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.following
+import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -38,10 +42,13 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeCustomEvent(
-        customEvent = context.requireCustomEvent(input.oldName).copy(name = input.newName),
-        replacedName = input.oldName,
-    ) { it.withCustomEventRenamed(input.oldName, input.newName) }
+    override suspend fun apply(context: CommandContext, input: Input): Applied =
+        context.undoneByFollowing(following(input.oldName, input.newName) { from, to -> FollowedPlaces(types = typesChangedBy { it.withCustomEventRenamed(from, to) }) }) {
+            context.changeCustomEvent(
+                customEvent = context.requireCustomEvent(input.oldName).copy(name = input.newName),
+                replacedName = input.oldName,
+            ) { it.withCustomEventRenamed(input.oldName, input.newName) }
+        }
 
     @Serializable
     public data class Input(

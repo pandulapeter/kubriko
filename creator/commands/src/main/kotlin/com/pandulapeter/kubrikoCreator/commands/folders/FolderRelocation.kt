@@ -13,14 +13,20 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.following
+import com.pandulapeter.kubrikoCreator.commands.resources.placesNamingResources
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesOnDisk
 import com.pandulapeter.kubrikoCreator.commands.scenes.followScenes
+import com.pandulapeter.kubrikoCreator.commands.scenes.placesNamingScenes
+import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.validatePageName
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.thenRestoring
+import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
@@ -56,6 +62,45 @@ internal suspend fun CommandContext.relocateFolder(
     newPath: String,
     isFollowed: Boolean,
     movingBack: Invocation<*>,
+): Applied = if (isFollowed) {
+    undoneByFollowing(following(path, newPath) { from, to -> placesNamingFolder(group, from, to) }) { relocate(group, path, newPath, isFollowed = true, movingBack) }
+} else {
+    relocate(group, path, newPath, isFollowed = false, movingBack)
+}
+
+/**
+ * What names something in the folder [from] of [group], as it is once it names it in [to], where the folder is now.
+ */
+private suspend fun CommandContext.placesNamingFolder(group: FolderGroup, from: String, to: String): FollowedPlaces = when (group) {
+    FolderGroup.PAGES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> withContext(ioDispatcher) { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) }
+    FolderGroup.SCENES -> placesNamingScenes(
+        withContext(ioDispatcher) { scenes.scanNames() }.filter { FolderPaths.isWithin(FolderPaths.parentOf(it), to) }.associateBy { from + it.removePrefix(to) },
+    )
+    FolderGroup.SPRITES, FolderGroup.FONTS -> FollowedPlaces()
+    FolderGroup.SOUNDS, FolderGroup.MUSIC -> {
+        val (renames, moves) = withContext(ioDispatcher) {
+            audioFilesMovedWith(resourceFilesOnDisk().map { it.path }.distinct(), to, from) to audioFolderMoves(to, from)
+        }
+        placesNamingResources(renames.entries.associate { (path, oldPath) -> oldPath to path }, moves.map { it.reversed() })
+    }
+}
+
+/**
+ * How the folder at [path] of [group], pages or types, moves to [newPath].
+ */
+private fun folderMove(group: FolderGroup, path: String, newPath: String): PathMove = if (group == FolderGroup.PAGES) {
+    PathMove("${PageNaming.FOLDER}/$path", "${PageNaming.FOLDER}/$newPath")
+} else {
+    checkNotNull(group.kind).let { kind -> PathMove(DefinitionPaths.folderPath(kind, path), DefinitionPaths.folderPath(kind, newPath)) }
+}
+
+@EditorMutation
+private suspend fun CommandContext.relocate(
+    group: FolderGroup,
+    path: String,
+    newPath: String,
+    isFollowed: Boolean,
+    movingBack: Invocation<*>,
 ): Applied {
     val sceneNames = if (group == FolderGroup.SCENES) withContext(ioDispatcher) { scenes.scanNames() } else null
     val sceneFiles = sceneNames?.let { sceneFilesWithin(it, path) }.orEmpty()
@@ -72,10 +117,7 @@ internal suspend fun CommandContext.relocateFolder(
     if (!isFollowed) return Applied(inverse = movingBack)
     val restoring = followAudioFiles(audioRenames) + followScenes(sceneRenames)
     val moves = when (group) {
-        FolderGroup.PAGES -> listOf(PathMove("${PageNaming.FOLDER}/$path", "${PageNaming.FOLDER}/$newPath"))
-        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> checkNotNull(group.kind).let { kind ->
-            listOf(PathMove(DefinitionPaths.folderPath(kind, path), DefinitionPaths.folderPath(kind, newPath)))
-        }
+        FolderGroup.PAGES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> listOf(folderMove(group, path, newPath))
         FolderGroup.SCENES -> withContext(ioDispatcher) {
             sceneFiles.map { (scene, file) -> PathMove(file, projectPathOf(scenes.fileOf(sceneRenames.getValue(scene)))) }
         }
