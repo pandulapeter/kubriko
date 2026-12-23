@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_chevron
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.value_kind_hint
@@ -63,7 +64,7 @@ public fun <T> ValueKindButton(
     val anchor = rememberMenuAnchor(menu)
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val outline = MaterialTheme.colorScheme.outlineVariant
+    val outline = MaterialTheme.colorScheme.fieldBorder(isHovered = isHovered && !isInField)
     WithTooltip(
         label = stringResource(Res.string.value_kind_hint, optionText(selected)),
         modifier = anchor.modifier,

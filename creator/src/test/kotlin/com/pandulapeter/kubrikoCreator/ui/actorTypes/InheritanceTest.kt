@@ -11,12 +11,15 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class InheritanceTest {
     private val enemy = ActorTypeDefinition(
@@ -35,11 +38,21 @@ class InheritanceTest {
             Inheritance(
                 properties = listOf(InheritedProperty(PropertyDefinition.Number("hp", 5f), "Enemy", hasOwnValue = true), InheritedProperty(PropertyDefinition.Text("cry"), "Enemy")),
                 events = listOf(EventDefinition(EventType.ADDED_TO_SCENE)),
+                replacedTriggers = setOf(EventDefinition(EventType.EVERY_FRAME).trigger),
                 parentChoices = listOf("Enemy"),
                 children = listOf("Vampire"),
             ),
             Inheritance.of(bat, types),
         )
+    }
+
+    @Test
+    fun anEventSaysThatItReplacesTheParentsUnlessOneOfItsKindRunsIt() {
+        val everyFrame = EventDefinition(EventType.EVERY_FRAME)
+        val replaced = setOf(everyFrame.trigger)
+        assertTrue(listOf(everyFrame).isInsteadOfParents(everyFrame.trigger, replaced))
+        assertFalse(listOf(everyFrame, everyFrame.copy(blocks = listOf(BlockDefinition.RunParentEvent))).isInsteadOfParents(everyFrame.trigger, replaced))
+        assertFalse(listOf(everyFrame).isInsteadOfParents(everyFrame.trigger, emptySet()))
     }
 
     @Test

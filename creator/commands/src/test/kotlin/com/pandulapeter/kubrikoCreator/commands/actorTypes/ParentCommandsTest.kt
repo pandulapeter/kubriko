@@ -66,6 +66,32 @@ class ParentCommandsTest {
     }
 
     @Test
+    fun anAddedEventRunsTheParentsItReplacesOnce() = runTest {
+        val stop = BlockDefinition.Stop()
+        val parent = enemy.copy(
+            states = listOf("calm", "angry"),
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(stop)),
+                EventDefinition(EventType.STATE_STARTED, state = "calm"),
+                EventDefinition(EventType.STATE_ROUTINE, state = "calm"),
+            ),
+        )
+        suspend fun added(input: AddEvent.Input, child: ActorTypeDefinition = bat): EventDefinition {
+            val context = commandContext(parent, child)
+            return context.assertRoundTrip(Invocation(AddEvent, input)) { context.blockTypes!!.actorType("Bat")!!.events.lastOrNull() }!!
+        }
+        val everyFrame = AddEvent.Input("Bat", EventType.EVERY_FRAME, blocks = listOf(stop), runsParentEvent = true)
+        assertEquals(listOf(BlockDefinition.RunParentEvent, stop), added(everyFrame).blocks)
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.RunParentEvent), added(everyFrame.copy(blocks = listOf(BlockDefinition.RunParentEvent))).blocks)
+        assertEquals(listOf<BlockDefinition>(stop), added(everyFrame.copy(runsParentEvent = false)).blocks)
+        assertEquals(listOf<BlockDefinition>(stop), added(everyFrame, bat.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME)))).blocks, "The parent's is replaced already.")
+        assertEquals(listOf<BlockDefinition>(stop), added(everyFrame.copy(state = "angry")).blocks, "The parent's still runs beside one limited to a state.")
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.RunParentEvent), added(AddEvent.Input("Bat", EventType.STATE_STARTED, runsParentEvent = true)).blocks)
+        assertEquals(EventDefinition(EventType.STATE_ROUTINE, state = "angry"), added(AddEvent.Input("Bat", EventType.STATE_ROUTINE, runsParentEvent = true)), "Not the state the parent has a routine of.")
+        assertEquals(emptyList(), added(AddEvent.Input("Bat", EventType.STATE_ROUTINE, state = "calm", runsParentEvent = true)).blocks, "A routine can't run its parent's.")
+    }
+
+    @Test
     fun aHandWrittenParentBringsThePropertiesItNeedsAndKeepsItsNames() = runTest {
         val walker = KotlinParent("game.Walker", "Walker.kt", properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("pace")), memberNames = setOf("stride"))
         val snail = ActorTypeDefinition(name = "Snail", properties = listOf(PropertyDefinition.Number("stride")))

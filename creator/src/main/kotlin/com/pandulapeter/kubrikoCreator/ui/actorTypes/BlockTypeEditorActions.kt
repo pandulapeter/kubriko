@@ -172,12 +172,17 @@ internal class BlockTypeEditorActions(
 
     fun removeComposable() = dispatch(Invocation(SetComposable, SetComposable.Input(name, "")))
 
-    fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent)), onAdded)
+    /**
+     * Adds an Event of [type], which first runs the parent's if it takes the place of one.
+     */
+    fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent, runsParentEvent = true)), onAdded)
 
     /**
-     * Adds an Event of [type], a custom Block's giving back [result], with [blocks] in it, as one step.
+     * Adds an Event of [type], a custom Block's giving back [result], with [blocks] in it, as one step. If it takes the place
+     * of one of the parent's, it runs that one before them.
      */
-    fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks)), onAdded)
+    fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) =
+        dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks, runsParentEvent = true)), onAdded)
 
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
         Invocation(
@@ -187,11 +192,15 @@ internal class BlockTypeEditorActions(
                 type = event.type,
                 key = event.key,
                 otherActorType = event.otherActorType,
+                customEvent = event.customEvent,
                 timer = event.timer,
                 state = event.state,
+                group = event.group,
+                routine = event.routine,
                 name = event.name,
                 customBlockDescription = event.description,
                 parameters = event.parameters,
+                result = event.result,
                 blocks = listOf(BlockDefinition.RunParentEvent),
             ),
         ),

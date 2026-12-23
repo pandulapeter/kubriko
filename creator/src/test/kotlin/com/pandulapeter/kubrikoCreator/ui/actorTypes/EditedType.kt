@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
@@ -47,7 +48,7 @@ internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockT
             definition = shown,
             scope = BlockScope.of(shown, all),
             sprites = SpriteChoices(),
-            inheritance = Inheritance(),
+            inheritance = if ((shown as? ActorTypeDefinition)?.parent == null) Inheritance() else Inheritance.of(shown, all),
             isChangedByHand = false,
             onCommand = commands::dispatch,
             currentDefinition = { current },

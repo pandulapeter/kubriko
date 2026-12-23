@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -279,11 +280,25 @@ class BlockTypeEditorActionsTest {
     }
 
     @Test
+    fun overridingAnEventKeepsWhatMakesItHappen() {
+        listOf(
+            EventDefinition(EventType.DECIDE_STATE, group = "danger"),
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "explode"),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "strength", result = CustomBlockResult.NUMBER),
+        ).forEach { inherited ->
+            dispatched.clear()
+            actionsOf(ball).overrideEvent(inherited) {}
+            val input = dispatched.single().input as AddEvent.Input
+            assertEquals(inherited, EventDefinition(input.type, group = input.group, customEvent = input.customEvent, name = input.name, result = input.result))
+        }
+    }
+
+    @Test
     fun addingAnEventReportsOnlyItsSuccess() {
         var added = 0
         actionsOf(ball).addEvent(EventType.GAME_STARTED) { added++ }
 
-        assertEquals<List<Invocation<*>>>(listOf(Invocation(AddEvent, AddEvent.Input("Ball", EventType.GAME_STARTED))), dispatched)
+        assertEquals<List<Invocation<*>>>(listOf(Invocation(AddEvent, AddEvent.Input("Ball", EventType.GAME_STARTED, runsParentEvent = true))), dispatched)
         assertEquals(0, added)
         successes.single().invoke()
         assertEquals(1, added)

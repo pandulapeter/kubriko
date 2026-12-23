@@ -37,8 +37,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventTrigger
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -63,6 +65,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
+ * @param replacedTriggers What makes the parent's Events happen that the type's own take the place of, which those that don't
+ *   run the parent's say.
  * @param blockDrop Where the Blocks dragged in the editor are dropped into another Event, or null if they can't be here.
  */
 @Composable
@@ -81,6 +85,7 @@ internal fun EventList(
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
     inheritedEvents: List<EventDefinition> = emptyList(),
+    replacedTriggers: Set<EventTrigger> = emptySet(),
     onOverride: (EventDefinition) -> Unit = {},
     blockDrop: BlockEventDrop? = null,
     labels: EventListLabels = EventListLabels.TYPE,
@@ -145,6 +150,7 @@ internal fun EventList(
                             ?: blockDrop?.flashKeyOf(eventKey)
                             ?: eventKey.takeIf(isRecentlyAdded),
                         blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
+                        isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
                     )
                 }
                 if (inheritedEvents.isNotEmpty()) {
@@ -163,6 +169,13 @@ internal fun EventList(
         }
     }
 }
+
+/**
+ * Whether [this] type's Events with [trigger] take the place of the parent's, one of [replacedTriggers], without any of them
+ * running it.
+ */
+internal fun List<EventDefinition>.isInsteadOfParents(trigger: EventTrigger, replacedTriggers: Set<EventTrigger>): Boolean =
+    trigger in replacedTriggers && none { it.trigger == trigger && BlockDefinition.RunParentEvent in it.blocks }
 
 /**
  * What adds one of [addableEvents], shown as [face]: a list to choose from, or the only one there is at once.

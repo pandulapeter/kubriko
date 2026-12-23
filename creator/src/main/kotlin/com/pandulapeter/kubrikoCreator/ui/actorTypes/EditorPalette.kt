@@ -30,7 +30,8 @@ import com.pandulapeter.kubrikoCreator.actors.waitProblem
  *
  * @param eventKey What tells the Event shown from the others, so that an empty one points out how it gets its Blocks.
  * @param onBlockAdded Told the Event a Block went into and where in it.
- * @param onEventAdded Called when an Event was added for a Block, after the others and with the Block in it.
+ * @param onEventAdded Called when an Event was added for a Block, after the others and with the Block in it, the last
+ *   `blockCount` of its Blocks being the Block and its end, if it has one.
  */
 @Composable
 internal fun EditorPalette(
@@ -44,7 +45,7 @@ internal fun EditorPalette(
     state: PaletteState,
     actions: BlockTypeEditorActions,
     onBlockAdded: (eventIndex: Int, blockIndex: Int) -> Unit,
-    onEventAdded: () -> Unit,
+    onEventAdded: (blockCount: Int) -> Unit,
 ) {
     val event = eventIndex?.let(events::getOrNull)
     val (customBlocks, waitedFor) = remember(scope, event) {
@@ -81,7 +82,7 @@ internal fun EditorPalette(
                     actions.addBlocks(eventIndex, listOf(BlockDefinition.WithActors(scope.likelyOther), found.block, BlockDefinition.End)) { onBlockAdded(eventIndex, event.blocks.size + 1) }
                 }
                 is BlockPlace.Event -> place.indexIn(events, scope, listOf(found.block))?.let { addTo(it, found.block) }
-                    ?: actions.addEventWith(place.type, place.result, found.block.withItsEnd(), onEventAdded)
+                    ?: found.block.withItsEnd().let { blocks -> actions.addEventWith(place.type, place.result, blocks) { onEventAdded(blocks.size) } }
             }
         },
     )

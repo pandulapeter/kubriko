@@ -122,6 +122,27 @@ class BlocksElsewhereTest {
     }
 
     @Test
+    fun anEventAddedForABlockRunsTheParentsItReplacesFirst() {
+        val parent = ActorTypeDefinition("Thing", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))))
+        editing(ball.copy(parent = "Thing"), others = arrayOf(parent)) { edited ->
+            search("keys")
+            click("Move with keys")
+            assertEquals(listOf(BlockDefinition.RunParentEvent, BlockDefinition.MoveWithKeys()), edited.current.events.last().blocks)
+            assertEquals(1, edited.undoableSteps)
+            onNodeWithText("Replaces the parent's").assertDoesNotExist()
+            saveSnapshot("block-palette-elsewhere-added-to-child")
+        }
+        val replacing = ball.copy(parent = "Thing", events = listOf(added, EventDefinition(EventType.EVERY_FRAME)))
+        editing(replacing, others = arrayOf(parent)) { edited ->
+            onNodeWithText("Replaces the parent's").assertExists()
+            saveSnapshot("event-list-replacing-the-parents")
+            search("keys")
+            click("Move with keys")
+            assertEquals(listOf<BlockDefinition>(BlockDefinition.MoveWithKeys()), edited.current.events.last().blocks, "An Event the type has stays as it was made.")
+        }
+    }
+
+    @Test
     fun aClickAddsToTheEventTheTypeHas() = editing(ball.copy(events = listOf(added, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop())))), ThemeChoice.LIGHT) { edited ->
         search("keys")
         saveSnapshot("block-palette-elsewhere-light")

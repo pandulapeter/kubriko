@@ -56,7 +56,7 @@ internal fun validateRoutineBlock(block: BlockDefinition, scope: BlockScope): Re
 }
 
 /**
- * The first of [states] that none of [events] is the routine of, for a new routine, or the first state if each has one.
+ * The first of [states] that none of [events] is the routine of, for a new routine, or null if each has one.
  */
 internal fun stateWithoutRoutine(states: List<String>, events: List<EventDefinition>): String? =
-    states.firstOrNull { state -> events.none { it.type == EventType.STATE_ROUTINE && it.state == state } } ?: states.firstOrNull()
+    states.firstOrNull { state -> events.none { it.type == EventType.STATE_ROUTINE && it.state == state } }

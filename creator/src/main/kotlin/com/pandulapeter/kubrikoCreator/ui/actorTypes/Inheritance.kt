@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventTrigger
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
@@ -21,11 +22,13 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
  * What a type's editor shows about inheritance: the Properties an Actor type gets from its parent, the Events it does and
  * doesn't replace, the types and classes it can have as a parent, and the ones that have it as theirs.
  *
+ * @param replacedTriggers What makes the parent's Events happen that the type has Events of its own for.
  * @param kotlinParent The hand-written class it, or an Actor type's family, extends.
  */
 internal data class Inheritance(
     val properties: List<InheritedProperty> = emptyList(),
     val events: List<EventDefinition> = emptyList(),
+    val replacedTriggers: Set<EventTrigger> = emptySet(),
     val parentChoices: List<String> = emptyList(),
     val children: List<String> = emptyList(),
     val appearance: ActorAppearance = ActorAppearance(),
@@ -55,6 +58,7 @@ internal data class Inheritance(
             val descendants = family.descendantsOf(definition.name).toSet()
             val byName = actorTypes.associateBy { it.name }
             val inheritedEvents = family.parentOf(definition.name)?.let { family.eventsOf(it, byName::get) }.orEmpty()
+            val (replaced, kept) = with(ActorTypeFamily) { inheritedEvents.partition { inherited -> definition.events.any { it.replaces(inherited) } } }
             val ancestors = family.ancestorsOf(definition.name)
             return Inheritance(
                 properties = family.parentOf(definition.name)?.let(family::propertiesOf).orEmpty().mapNotNull { inherited ->
@@ -63,7 +67,8 @@ internal data class Inheritance(
                     val owner = ancestors.first { ancestor -> byName[ancestor]?.properties?.any { it.name == inherited.name } == true }
                     InheritedProperty(property = own ?: inherited, owner = owner, hasOwnValue = own != null)
                 },
-                events = with(ActorTypeFamily) { inheritedEvents.filter { inherited -> definition.events.none { it.replaces(inherited) } } },
+                events = kept,
+                replacedTriggers = replaced.mapTo(LinkedHashSet()) { it.trigger },
                 parentChoices = actorTypes.map { it.name }.filter { it != definition.name && it !in descendants },
                 children = actorTypes.filter { it.parent == definition.name }.map { it.name }.sorted(),
                 appearance = family.parentOf(definition.name)?.let { family.appearanceOf(it, byName::get) } ?: ActorAppearance(),

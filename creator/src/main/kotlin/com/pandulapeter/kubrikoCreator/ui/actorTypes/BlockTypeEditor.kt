@@ -95,9 +95,7 @@ internal fun BlockTypeEditor(
     val eventKeys = remember(eventSelection, definition.events) { eventSelection.keysOf(definition.events) }
     val eventIndex = eventSelection.shownIndex(eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
-    val currentOnEventShown by rememberUpdatedState(onEventShown)
-    LaunchedEffect(name, eventIndex, event?.type) { currentOnEventShown(eventIndex, event?.type) }
-    DisposableEffect(Unit) { onDispose { currentOnEventShown(null, null) } }
+    ReportShownEvent(name, eventIndex, event?.type, onEventShown)
     val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
     var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
@@ -113,14 +111,7 @@ internal fun BlockTypeEditor(
         if (isProject) {
             ProjectCustomBlocksHeader()
         } else {
-            TypeDetails(
-                definition = definition,
-                inheritance = inheritance,
-                isChangedByHand = isChangedByHand,
-                flashKey = highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null },
-                onTypeSelected = onTypeSelected,
-                actions = actions,
-            )
+            TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions)
         }
         HorizontalDivider()
         BoxWithConstraints(
@@ -143,6 +134,7 @@ internal fun BlockTypeEditor(
                         isRecentlyAdded = eventSelection::isRecentlyAdded,
                         listIdentity = identity,
                         inheritedEvents = inheritance.events,
+                        replacedTriggers = inheritance.replacedTriggers,
                         onOverride = { event -> actions.overrideEvent(event, selectAddedEvent) },
                         blockDrop = blockDrop,
                         labels = eventListLabels,
@@ -183,13 +175,27 @@ internal fun BlockTypeEditor(
                             eventSelection.select(eventKeys[index])
                             addedBlock = AddedBlock(eventKeys[index], blockIndex)
                         },
-                        onEventAdded = { currentDefinition()?.let { eventSelection.selectAdded(it.events) }?.let { addedBlock = AddedBlock(it, 0) } },
+                        onEventAdded = { blockCount ->
+                            currentDefinition()?.events?.let { events ->
+                                eventSelection.selectAdded(events)?.let { addedBlock = AddedBlock(it, events.last().blocks.size - blockCount) }
+                            }
+                        },
                     )
                 },
             )
         }
     }
     DragPreview(blockDrop.dragState)
+}
+
+/**
+ * Tells [onEventShown] which Event of the type [typeName] is shown, and that none is once the editor closes.
+ */
+@Composable
+private fun ReportShownEvent(typeName: String, index: Int?, type: EventType?, onEventShown: (index: Int?, type: EventType?) -> Unit) {
+    val currentOnEventShown by rememberUpdatedState(onEventShown)
+    LaunchedEffect(typeName, index, type) { currentOnEventShown(index, type) }
+    DisposableEffect(Unit) { onDispose { currentOnEventShown(null, null) } }
 }
 
 /**

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily.Companion.replaces
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
@@ -21,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -46,9 +48,8 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         // A project custom Block may not share a name with any Actor type's, which the type's scope can't tell.
         ?: input.name?.takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }?.let { CustomBlockNaming.validate(it, context.familyCustomBlockNames(ProjectCustomBlocks.TYPE_NAME))?.let(::Rejection) }
         ?: context.requireType(input.actorType).let { definition ->
-            val scope = context.scopeOf(definition)
-            val event = input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition, input.type), scope.routineNames)
-            validateEvent(event, scope)
+            val event = context.newEventOf(definition, input)
+            validateEvent(event, context.scopeOf(definition))
                 ?: validateOneRoutinePerState(event, definition.events, definition.name)
                 ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
         }
@@ -60,8 +61,30 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size
-        val event = input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition, input.type), context.scopeOf(definition).routineNames)
+        val event = context.newEventOf(definition, input)
         return context.keepingTypes { context.requireBlockTypes.put(definition.withEventInserted(eventIndex, event)) }
+    }
+
+    /**
+     * The Event [input] adds to [definition], running first what it replaces of the parent's if it should
+     * ([Input.runsParentEvent]).
+     */
+    private fun CommandContext.newEventOf(definition: BlockTypeDefinition, input: Input): EventDefinition {
+        val event = input.eventIn(familyCustomBlockNames(definition.name), startingStateOf(definition, input.type), scopeOf(definition).routineNames)
+        val isParentEventMissing = input.runsParentEvent && BlockDefinition.RunParentEvent !in event.blocks && takesPlaceOfParentEvent(definition, event)
+        return if (isParentEventMissing) event.copy(blocks = listOf(BlockDefinition.RunParentEvent) + event.blocks) else event
+    }
+
+    /**
+     * Whether [event] would be the first of [definition]'s to replace a parent's Event, and can run that one: a routine
+     * replaces its parent's as a whole.
+     */
+    private fun CommandContext.takesPlaceOfParentEvent(definition: BlockTypeDefinition, event: EventDefinition): Boolean {
+        val family = actorTypeFamily()
+        val inherited = family.parentOf(definition.name)?.let { family.eventsOf(it) }.orEmpty()
+        return inherited.any { event.replaces(it) } &&
+            definition.events.none { it.replaces(event) } &&
+            BlockDefinition.RunParentEvent.isAvailableIn(event.type, definition.kind, hasOther = false)
     }
 
     /**
@@ -86,13 +109,20 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     )
 
     /**
-     * The state a new Event of [type] is about unless it names one: the first, or for a routine the first without one.
+     * The state a new Event of [type] is about unless it names one: the first, or for a routine the first without one, if
+     * there is one without an inherited one too, whose place the new one would take.
      */
     private fun CommandContext.startingStateOf(definition: BlockTypeDefinition, type: EventType) = (definition as? ActorTypeDefinition)?.let {
-        val states = actorTypeFamily().statesOf(it.name)
-        if (type.isRoutine) stateWithoutRoutine(states, it.events) else states.firstOrNull()
+        val family = actorTypeFamily()
+        val states = family.statesOf(it.name)
+        val withoutRoutine = if (type.isRoutine) stateWithoutRoutine(states, family.eventsOf(it.name)) ?: stateWithoutRoutine(states, it.events) else null
+        withoutRoutine ?: states.firstOrNull()
     }
 
+    /**
+     * @param runsParentEvent Whether the Event starts by running the parent's if it takes the place of one, as everything the
+     *   user adds does, so that nothing the parent's does is lost without a word.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
@@ -110,5 +140,6 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("result") val result: CustomBlockResult? = null,
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
         @SerialName("index") val index: Int? = null,
+        @SerialName("runsParentEvent") val runsParentEvent: Boolean = false,
     )
 }

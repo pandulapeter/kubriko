@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_remove_event
+import kubriko.creator.generated.resources.event_instead_of_parents
 import kubriko.creator.generated.resources.ic_close
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param isDropBelow Whether a dragged Event would land right after this one (the last), which a line below it shows.
  * @param blockDropLook How it shows a Block dragged in the editor: outlined while it would go into this Event, faded while
  *   this Event can't take it.
+ * @param isInsteadOfParents Whether what the parent does at that moment is left out, which it says.
  */
 @Composable
 internal fun EventListItem(
@@ -71,6 +73,7 @@ internal fun EventListItem(
     flashKey: Any?,
     modifier: Modifier = Modifier,
     blockDropLook: BlockDropLook = BlockDropLook.NONE,
+    isInsteadOfParents: Boolean = false,
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -106,7 +109,7 @@ internal fun EventListItem(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            event.detailIn(scope)?.let { detail ->
+            listOfNotNull(event.detailIn(scope), if (isInsteadOfParents) stringResource(Res.string.event_instead_of_parents) else null).forEach { detail ->
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,

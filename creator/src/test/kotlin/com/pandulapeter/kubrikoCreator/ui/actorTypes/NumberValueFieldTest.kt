@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
@@ -63,8 +64,8 @@ class NumberValueFieldTest {
     fun theKindButtonIsAListInsideTheFieldThatEnterOpens() = uiTest(width = 640, height = 360) {
         showing(ThemeChoice.LIGHT) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NumberValueField(Res.string.block_parameter_x, NumberValue.Fixed(200f), scope, onValueChange = {})
-                NumberValueField(Res.string.block_parameter_y, NumberValue.Property("speed"), scope, onValueChange = {})
+                NumberValueField(Res.string.block_parameter_x, NumberValue.Fixed(200f), scope, NumberRole.X, onValueChange = {})
+                NumberValueField(Res.string.block_parameter_y, NumberValue.Property("speed"), scope, NumberRole.Y, onValueChange = {})
                 TextValueField(TextValue.Fixed("Hello"), scope, fieldWidth = 160.dp) {}
                 ToggleValueField(ToggleValue.Fixed(true), scope, onValueChange = {}) { Text("On") }
             }
