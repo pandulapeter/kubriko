@@ -111,6 +111,7 @@ internal fun SceneHeader(
         onClick = onSnappingToggled,
         tint = if (isSnapping) MaterialTheme.colorScheme.primary else LocalContentColor.current,
     )
+    SceneEdgesButton()
     HeaderDivider()
     IconActionButton(icon = Res.drawable.ic_zoom_out, label = Res.string.action_zoom_out, onClick = { onZoom(1f / ZOOM_STEP) })
     IconActionButton(icon = Res.drawable.ic_zoom_in, label = Res.string.action_zoom_in, onClick = { onZoom(ZOOM_STEP) })

@@ -35,7 +35,9 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
 import com.pandulapeter.kubrikoCreator.ui.components.fadeInOnChange
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiConnectionSettings
+import com.pandulapeter.kubrikoCreator.ui.scenes.LocalSceneEdgesSetting
 import com.pandulapeter.kubrikoCreator.ui.scenes.LocalSceneGrid
+import com.pandulapeter.kubrikoCreator.ui.scenes.SceneEdgesSetting
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneGrid
 import com.pandulapeter.kubrikoCreator.ui.settings.AssistantSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
@@ -117,6 +119,7 @@ internal fun AppContent(
             CompositionLocalProvider(
                 LocalAiActivitySettings provides aiActivitySettings,
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
+                LocalSceneEdgesSetting provides SceneEdgesSetting(settings.isShowingSceneEdges, creatorSettings::setShowingSceneEdges),
                 LocalOpenCreatorSettings provides settingsOpening,
             ) {
                 Box(

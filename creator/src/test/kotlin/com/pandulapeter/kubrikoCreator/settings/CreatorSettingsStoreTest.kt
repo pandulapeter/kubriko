@@ -146,4 +146,12 @@ class CreatorSettingsStoreTest {
         assertEquals(32, store.load().sceneGridSize)
         assertEquals(false, store.load().isSnappingToGrid)
     }
+
+    @Test
+    fun theScenesEdgesAreShownUntilTheyAreHidden() {
+        assertEquals(true, store.load().isShowingSceneEdges)
+        file.parentFile.mkdirs()
+        file.writeText("""{"isShowingSceneEdges":false}""")
+        assertEquals(false, store.load().isShowingSceneEdges)
+    }
 }

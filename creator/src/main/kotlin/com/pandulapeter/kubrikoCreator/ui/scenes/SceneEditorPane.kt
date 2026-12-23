@@ -114,6 +114,8 @@ internal fun SceneEditorPane(
         selection.keepOnly(view::isPickable)
     }
     val loadRevision by view.loadRevision.collectAsState()
+    val edges = rememberSceneEdges(view)
+    ShowingEmptySceneWhole(state.scene.file, view, edges)
     val selectedIds = remember(selection.selectedIds, loadRevision) { selection.selectedIds.filter { view.entryOf(it) != null } }
     val actions = remember(state.sceneName, view, selection, onCommand) { SceneEditorActions(state.sceneName, view, selection, onCommand) }
     val placeableTypes = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers) }
@@ -123,7 +125,7 @@ internal fun SceneEditorPane(
         isWaitingForApproval = state.isWaitingForApproval,
         isUpdating = state.isUpdating,
         onZoom = view.viewportManager::multiplyScaleFactor,
-        onZoomToFit = view::zoomToFit,
+        onZoomToFit = { view.showWhole(edges) },
         isActorListShown = isActorListShown,
         onActorListToggled = { isActorListShown = !isActorListShown },
         isSnapping = isSnapping,
@@ -155,6 +157,7 @@ internal fun SceneEditorPane(
         managerTypeNames = managerTypeNames,
         placeableTypes = placeableTypes,
         audioFiles = audioFiles,
+        edges = edges,
         isActorListShown = isActorListShown,
         isSnapping = isSnapping,
         panelLayout = panelLayout,
@@ -183,6 +186,7 @@ private fun SceneEditorBody(
     managerTypeNames: Set<String>,
     placeableTypes: List<String>,
     audioFiles: AudioFiles?,
+    edges: SceneEdges,
     isActorListShown: Boolean,
     isSnapping: Boolean,
     panelLayout: PanelLayout,
@@ -239,12 +243,13 @@ private fun SceneEditorBody(
                             placeableTypes = placeableTypes,
                             onPlace = { actions.placeAt(it, target.point, grid.takeIf { isSnapping }) },
                             onSelectAll = actions::selectAll,
-                            onZoomToFit = view::zoomToFit,
+                            onZoomToFit = { view.showWhole(edges) },
                             onOpenSceneSettings = onOpenSceneSettings,
                         )
                     }
                 },
                 pictureHost = pictureHost,
+                edges = edges.takeIf { LocalSceneEdgesSetting.current.isShown },
                 flash = flash,
                 canPlace = { name -> actorTypes.none { it.name == name && it.isOnlyParent } },
                 onPlace = actions::place,

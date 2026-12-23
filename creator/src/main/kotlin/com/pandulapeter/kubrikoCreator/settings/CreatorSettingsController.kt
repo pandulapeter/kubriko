@@ -59,6 +59,8 @@ internal class CreatorSettingsController(
 
     fun setSnappingToGrid(isSnapping: Boolean) = update { it.copy(isSnappingToGrid = isSnapping) }
 
+    fun setShowingSceneEdges(isShowing: Boolean) = update { it.copy(isShowingSceneEdges = isShowing) }
+
     fun setTheme(theme: ThemeChoice) = update { it.copy(theme = theme) }
 
     fun setInterfaceScale(scale: Float) = update { it.copy(interfaceScale = CreatorSettingsStore.closestInterfaceScale(scale)) }

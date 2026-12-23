@@ -28,6 +28,7 @@ public fun ProvideInterfaceScale(
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density = density.density * scale, fontScale = density.fontScale),
+        LocalDisplayDensity provides density.density,
         content = content,
     )
 }

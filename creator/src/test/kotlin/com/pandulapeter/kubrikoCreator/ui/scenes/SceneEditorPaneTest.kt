@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -30,6 +31,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -68,22 +71,29 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.project.AspectRatio
+import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorTypeLook
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.HealthHints
+import com.pandulapeter.kubrikoCreator.ui.LocalGameSettings
 import com.pandulapeter.kubrikoCreator.ui.LocalHealthHints
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.healthHintsOf
 import com.pandulapeter.kubrikoCreator.ui.otherModifierKey
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
+import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -95,6 +105,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -563,6 +574,58 @@ class SceneEditorPaneTest {
         entryPoint.isReady.complete(Unit)
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
     }
+
+    @Test
+    fun theEdgesAndWhatTheGameShowsFirstAreDrawnUntilTheyAreHidden() {
+        listOf(false, true).forEach { isDark ->
+            uiTest(width = 1100, height = 700) {
+                var isShown by mutableStateOf(true)
+                setContent {
+                    ProvideInterfaceScale {
+                        CreatorTheme(if (isDark) ThemeChoice.DARK else ThemeChoice.LIGHT) {
+                            Surface {
+                                CompositionLocalProvider(
+                                    LocalSceneEdgesSetting provides SceneEdgesSetting(isShown) { isShown = it },
+                                    LocalGameSettings provides GameSettings(aspectRatio = AspectRatio.FIXED, viewportWidth = 640f, viewportHeight = 360f),
+                                ) {
+                                    ShownPane(emptyFlow(), PlainEntryPoint, { listOf(bigBall, settingsOf(1600f, 900f)) }, {}, mapOf("Ball" to blue), null, emptyList(), emptyList(), "level", false, false, {})
+                                }
+                            }
+                        }
+                    }
+                }
+                waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
+                repeat(5) { onNodeWithContentDescription("Zoom out").performClick() }
+                mainClock.advanceTimeBy(1_000)
+                waitForIdle()
+                saveSnapshot("scene-editor-edges-" + if (isDark) "dark" else "light")
+                val shown = onAllNodes(isRoot()).onFirst().captureToImage().toPixelMap()
+                onNodeWithContentDescription("Hide the Scene's edges and what the game shows first").performClick()
+                waitForIdle()
+                saveSnapshot("scene-editor-edges-hidden")
+                assertFalse(isShown)
+                val hidden = onAllNodes(isRoot()).onFirst().captureToImage().toPixelMap()
+                // The canvas alone, left of the inspector and under the header, whose button and tooltip change too.
+                val changed = (0 until 870).sumOf { x -> (100 until shown.height).count { y -> shown[x, y] != hidden[x, y] } }
+                assertTrue(changed > 1_000, "only $changed pixels of the lines are drawn")
+            }
+        }
+    }
+
+    @Test
+    fun anEmptySceneOpensShowingWhatTheGameShowsFirst() = uiTest(width = 900, height = 600) {
+        setContentOfAnEmptyScene()
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("32%")).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("scene-editor-edges-empty")
+    }
+
+    private fun ComposeUiTest.setContentOfAnEmptyScene() = showing {
+        CompositionLocalProvider(LocalGameSettings provides GameSettings(aspectRatio = AspectRatio.FIXED)) {
+            ShownPane(emptyFlow(), PlainEntryPoint, { emptyList() }, {}, emptyMap(), null, emptyList(), emptyList(), "level", false, false, {})
+        }
+    }
+
+    private fun settingsOf(width: Float, height: Float) = SceneActorEntry(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsState.withChanges(width = width, height = height, cameraX = -300f), "settings")
 
     @Test
     fun aMarkerIsDrawnByTheEditorWithItsName() = uiTest(width = 900, height = 600) {

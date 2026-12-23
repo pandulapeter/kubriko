@@ -55,7 +55,6 @@ import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
-import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
@@ -76,7 +75,6 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.rememberSpriteEditing
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
-import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -112,6 +110,8 @@ internal fun WorkspaceScreen(
         LocalRunApprovals provides controller.commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, controller.commands),
         LocalUsageFinder provides uiState::findUsages,
+        LocalGameSettings provides rememberGameSettings(controller.project.rootDirectory, controller.commands.history),
+        LocalNewActorSprites provides rememberNewActorSprites(controller.commands, controller.selection, uiState.spriteEditor),
         *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),
     ) {
         WorkspaceContent(
@@ -405,46 +405,6 @@ private fun WorkspaceSidePanel(
         SidePanel.SEARCH -> WorkspaceSearchSidePanel(controller.commands, controller.selection, controller.project.rootDirectory, controller.outsideChanges, uiState, rememberPanelWidth(Panel.SEARCH, panelLayout), row)
     }
 }
-
-/**
- * Hands the AI panel what it shows and does from [controller] and [assistant].
- */
-@Composable
-private fun WorkspaceAiSidePanelOf(
-    controller: WorkspaceController,
-    uiState: WorkspaceUiState,
-    mcp: McpController,
-    aiClients: AiClientsController,
-    assistant: AssistantController,
-    aiSteps: List<AiStep>,
-    openSceneName: String?,
-    selectedBlockType: BlockTypeDefinition?,
-    sessionState: SessionState,
-    width: PanelWidthState,
-    row: PanelRow,
-) = WorkspaceAiSidePanel(
-    uiState = uiState,
-    mcp = mcp,
-    aiClients = aiClients,
-    assistant = assistant,
-    acceptsImages = assistant.acceptsImages,
-    console = controller.console,
-    aiSteps = aiSteps,
-    openSceneName = openSceneName,
-    selectedBlockType = selectedBlockType,
-    sessionState = sessionState,
-    onTypeSelected = { controller.selection.selectType(it) },
-    onSceneSelected = { controller.selection.openScene(it) },
-    onPageSelected = controller.selection::openPage,
-    onDocumentSelected = controller.selection::openDocument,
-    onCustomEventSelected = controller.selection::openCustomEvents,
-    onGameMapSelected = controller.selection::openGameMap,
-    captureScreen = controller::captureGameScreen,
-    width = width,
-    screenplayOffer = controller.screenplayOffer,
-    questions = controller.commands.context.questions,
-    row = row,
-)
 
 /**
  * Hands the workspace's center what it shows and does from [controller].
