@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.commands.RunMoments.Changes
 import com.pandulapeter.kubrikoCreator.commands.RunMoments.Moment
 import com.pandulapeter.kubrikoCreator.commands.RunMoments.Scope
 import com.pandulapeter.kubrikoCreator.foundation.ConflatedRefresh
+import com.pandulapeter.kubrikoCreator.project.BuildFiles
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -288,24 +290,38 @@ public class RunApprovals internal constructor(
      * once an agent wrote something after that, so that allowing it is never in vain. What is found waits for the user
      * from then on ([needsApproval]). Reads the disk.
      */
-    public suspend fun unapprovedChanges(): UnapprovedChanges = unapprovedChanges(Scope.RUN)
-
-    /**
-     * As [unapprovedChanges], of the build files alone ([BuildFiles]).
-     */
-    public suspend fun unapprovedBuildChanges(): UnapprovedChanges = unapprovedChanges(Scope.BUILD)
-
-    private suspend fun unapprovedChanges(scope: Scope): UnapprovedChanges {
+    public suspend fun unapprovedChanges(): UnapprovedChanges {
         if (!hasBaselines()) return UnapprovedChanges.NONE
-        val now = moments.now()
-        val changed = unapprovedAt(now, scope)
-        // Noted unless the files were compared later already, since the user may have allowed them by then.
-        if (changed?.isEmpty != true) synchronized(lock) { if ((now.files?.order ?: lastCompared) >= lastCompared) noteCompared(now, hasChanges = true) }
+        val changed = compared(Scope.RUN)
         return when {
             changed?.isEmpty == true -> UnapprovedChanges.NONE
             changed?.all.isNullOrEmpty() -> UnapprovedChanges.UNKNOWN
             else -> UnapprovedChanges.FOUND
         }
+    }
+
+    /**
+     * Whether an agent is known to have changed a build file ([BuildFiles]), even one no checkpoint holds, since the user last
+     * allowed what a build runs. What is found waits for the user as in [unapprovedChanges]. Reads the disk.
+     */
+    public suspend fun areBuildFilesChanged(): Boolean {
+        if (!hasBaselines()) return false
+        val changed = compared(Scope.BUILD)?.all.orEmpty()
+        return changed.isNotEmpty() && withContext(context.ioDispatcher) {
+            val buildFiles = BuildFiles(context.project.rootDirectory)
+            changed.any { it in buildFiles }
+        }
+    }
+
+    /**
+     * What an agent changed until now of what [scope] runs, as [unapprovedAt] tells, noting that something waits if so.
+     */
+    private suspend fun compared(scope: Scope): Changes? {
+        val now = moments.now()
+        val changed = unapprovedAt(now, scope)
+        // Noted unless the files were compared later already, since the user may have allowed them by then.
+        if (changed?.isEmpty != true) synchronized(lock) { if ((now.files?.order ?: lastCompared) >= lastCompared) noteCompared(now, hasChanges = true) }
+        return changed
     }
 
     /**

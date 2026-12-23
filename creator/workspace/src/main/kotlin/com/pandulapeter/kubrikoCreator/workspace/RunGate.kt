@@ -44,9 +44,9 @@ internal class RunGate(
     suspend fun unapprovedChanges(): UnapprovedChanges = comparing()?.unapprovedChanges() ?: UnapprovedChanges.NONE
 
     /**
-     * Whether an agent changed the build files since the user last allowed code to run, as [unapprovedChanges] tells.
+     * Whether an agent changed the build files since the user last allowed code to run ([RunApprovals.areBuildFilesChanged]).
      */
-    suspend fun areBuildFilesChanged(): Boolean = comparing()?.unapprovedBuildChanges() == UnapprovedChanges.FOUND
+    suspend fun areBuildFilesChanged(): Boolean = comparing()?.areBuildFilesChanged() == true
 
     /**
      * Follows whether code an agent changed may wait for the user to allow it ([RunApprovals.needsApproval]).

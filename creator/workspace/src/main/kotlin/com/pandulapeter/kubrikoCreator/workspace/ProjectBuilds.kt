@@ -53,8 +53,10 @@ internal interface BuildHold {
     /**
      * Says so if an agent changed the project's build files since the user last allowed code to run, once a build that read
      * them is over: they ran as they were by then, and nothing can be asked about that any more.
+     *
+     * @return Whether it said so.
      */
-    suspend fun reportBuildChanges()
+    suspend fun reportBuildChanges(): Boolean
 }
 
 /**
@@ -75,13 +77,19 @@ internal suspend fun <B : Any, T : Any> ProjectBuilds.buildAndRun(
     rehearse: suspend (BuildHold) -> Boolean? = { null },
     build: suspend (BuildHold) -> B?,
     run: suspend (hold: BuildHold, built: B) -> T,
-): T? = holdingOnceGiven(permission) { hold, isGiven ->
-    val mayBuild = rehearse(hold)?.let { isCompiled ->
-        hold.reportBuildChanges()
-        isCompiled && isGiven()
-    } ?: true
-    val built = if (mayBuild) build(hold).also { hold.reportBuildChanges() } else null
-    if (built != null && isGiven()) run(hold, built) else null
+): T? {
+    var areBuildChangesSaid = false
+    suspend fun reportBuildChangesOnce(hold: BuildHold) {
+        if (!areBuildChangesSaid) areBuildChangesSaid = hold.reportBuildChanges()
+    }
+    return holdingOnceGiven(permission) { hold, isGiven ->
+        val mayBuild = rehearse(hold)?.let { isCompiled ->
+            reportBuildChangesOnce(hold)
+            isCompiled && isGiven()
+        } ?: true
+        val built = if (mayBuild) build(hold).also { reportBuildChangesOnce(hold) } else null
+        if (built != null && isGiven()) run(hold, built) else null
+    }
 }
 
 /**

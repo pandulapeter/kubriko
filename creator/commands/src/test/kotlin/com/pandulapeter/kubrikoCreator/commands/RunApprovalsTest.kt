@@ -505,6 +505,23 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun onlyABuildFileAnAgentChangedCountsAsOne() = runTest {
+        val executor = executor()
+        assertFalse(executor.runApprovals.areBuildFilesChanged(), "no agent worked yet")
+        executor.turn {
+            code.writeText("fun main() = println()\n")
+            executor.noteEdit(File(root, "node_modules/skiko/skiko.js").path)
+            assertFalse(executor.runApprovals.areBuildFilesChanged())
+            executor.noteEdit("/home/agent/.gradle/init.gradle")
+            assertTrue(executor.runApprovals.areBuildFilesChanged(), "no checkpoint holds it, but every build runs it")
+            executor.runApprovals.approveCurrent()
+            assertFalse(executor.runApprovals.areBuildFilesChanged())
+            File(root, "build.gradle.kts").writeText("plugins { }\n")
+            assertTrue(executor.runApprovals.areBuildFilesChanged())
+        }
+    }
+
+    @Test
     fun aBuildAsksAboutAnEditNoCheckpointCoversToo() = runTest {
         val executor = executor()
         executor.turn { executor.noteEdit("/home/agent/.gradle/init.gradle") }

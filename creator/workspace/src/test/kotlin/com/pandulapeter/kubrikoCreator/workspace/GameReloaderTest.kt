@@ -426,7 +426,7 @@ class GameReloaderTest {
         val reloader = createReloader()
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
         val reloadsWhenSaid = mutableListOf<Int>()
-        projectBuilds.whenReporting = { reloadsWhenSaid += reloads.size }
+        projectBuilds.whenReporting = { false.also { reloadsWhenSaid += reloads.size } }
         reloader.onCodeChanged()
         assertEquals(listOf(0, 1), reloadsWhenSaid)
     }

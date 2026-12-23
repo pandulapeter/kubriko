@@ -83,11 +83,20 @@ class ProjectBuildsTest {
 
     @Test
     fun buildFilesThatChangedAreSaidOnceTheBuildThatReadThemIsOverWhateverCameOfIt() = runTest {
-        builds.whenReporting = { events += "said" }
+        builds.whenReporting = { false.also { events += "said" } }
         run(FakeRunPermission { true })
         builds.buildAndRun(RunPermission.Given, build = { null as String? }) { _, built -> built }
         builds.buildOnly(RunPermission.Given) { false }
         assertEquals(listOf("built", "said", "ran", "said", "said"), events)
+    }
+
+    @Test
+    fun buildFilesThatChangedAreSaidOnceForARunHoweverOftenItIsBuilt() = runTest {
+        builds.whenReporting = { true.also { events += "said" } }
+        var isAllowed = false
+        val permission = FakeRunPermission(whenAsked = { true.also { isAllowed = it } }) { isAllowed || "built" !in events }
+        builds.buildAndRun(permission, rehearse = { true.also { events += "compiled" } }, build = { "code".also { events += "built" } }) { _, built -> built.also { events += "ran" } }
+        assertEquals(listOf("compiled", "said", "built", "compiled", "built", "ran"), events)
     }
 
     @Test

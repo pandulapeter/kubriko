@@ -81,8 +81,8 @@ internal class CreatorTaskRunner(
 
         override suspend fun gameModulePath() = gameModule.modules.value?.chosen ?: gameModule.await()
 
-        override suspend fun reportBuildChanges() {
-            if (areBuildFilesChanged()) console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FILES_CHANGED))
+        override suspend fun reportBuildChanges() = areBuildFilesChanged().also { areChanged ->
+            if (areChanged) console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FILES_CHANGED))
         }
     }
 
