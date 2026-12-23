@@ -41,6 +41,23 @@ class KotlinParentTest {
     }
 
     @Test
+    fun whetherAFamilyIsDrawnByItsHandWrittenParentIsWorkedOutOncePerFamily() {
+        var readings = 0
+        val counted = object : AbstractList<PropertyDefinition>() {
+            override val size get() = 0.also { readings++ }
+
+            override fun get(index: Int) = throw IndexOutOfBoundsException()
+        }
+        val dog = ActorTypeDefinition("Dog", parent = "game.Walker")
+        fun readingsWith(puppies: Int): Int {
+            readings = 0
+            KotlinParent.withSpritesDrawn(listOf(dog.copy(properties = counted)) + List(puppies) { ActorTypeDefinition("Puppy$it", parent = "Dog") }, listOf(walker.copy(isDrawn = true)))
+            return readings
+        }
+        assertEquals(readingsWith(puppies = 1), readingsWith(puppies = 20))
+    }
+
+    @Test
     fun aFamilyItsHandWrittenParentLeavesNoRoomForKeepsItsSprites() {
         val dog = ActorTypeDefinition("Dog", parent = "game.Walker", sprite = "drawable/dog.png", properties = listOf(PropertyDefinition.Number("speed")))
         val drawing = walker.copy(isDrawn = true, memberNames = setOf("speed"))

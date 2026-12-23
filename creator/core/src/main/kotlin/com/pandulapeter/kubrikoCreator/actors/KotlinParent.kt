@@ -72,8 +72,12 @@ public data class KotlinParent(
         public fun <T : BlockTypeDefinition> withSpritesDrawn(types: List<T>, parents: List<KotlinParent>): List<T> {
             if (parents.none { it.isDrawn }) return types
             val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
+            val isDrawnByRoot = HashMap<String, Boolean>()
             @Suppress("UNCHECKED_CAST")
-            return types.map { type -> if (type is ActorTypeDefinition && of(type, family, parents)?.isDrawn == true) type.copy(sprite = null, tintsSprite = null) as T else type }
+            return types.map { type ->
+                val isDrawn = type is ActorTypeDefinition && isDrawnByRoot.getOrPut(family.rootOf(type.name)) { of(type, family, parents)?.isDrawn == true }
+                if (isDrawn) type.copy(sprite = null, tintsSprite = null) as T else type
+            }
         }
 
         /**
