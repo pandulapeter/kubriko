@@ -84,7 +84,14 @@ class Navigator internal constructor(
 
     private var nearestToNext = Float.POSITIVE_INFINITY
     private var heldUpFor = 0
+
+    /**
+     * How many times in a row it was held up around the same place, which is (heldUpX, heldUpY).
+     */
     private var heldUpCount = 0
+    private var heldUpX = 0f
+    private var heldUpY = 0f
+    private val hasGivenUp get() = heldUpCount >= HELD_UP_COUNT_TO_GIVE_UP
     private var retryIn = 0
     private var shouldRetry = false
 
@@ -96,13 +103,14 @@ class Navigator internal constructor(
         private set
 
     /**
-     * Where the way ends: the destination itself, or the nearest place to it that can be reached, once that is known.
+     * Where the way ends: the destination itself, or the nearest place to it that can be reached, once that is known, which is where
+     * the actor is if something it can't get around keeps holding it up.
      */
     val end: SceneOffset
-        get() = if (path.count == 0 || path.reachesDestination || !path.isComplete) {
-            SceneOffset(destinationX.sceneUnit, destinationY.sceneUnit)
-        } else {
-            path.pointAt(path.count - 1)
+        get() = when {
+            hasGivenUp -> SceneOffset(x.sceneUnit, y.sceneUnit)
+            path.count == 0 || path.reachesDestination || !path.isComplete -> SceneOffset(destinationX.sceneUnit, destinationY.sceneUnit)
+            else -> path.pointAt(path.count - 1)
         }
 
     /**
@@ -147,7 +155,7 @@ class Navigator internal constructor(
         val isAtEnd = next == last && distance <= tolerance
         if (!path.isComplete && next == last && distance < 2 * range) requestPlan()
         if (!isAtEnd) noteProgress(distance, deltaTimeInMilliseconds)
-        hasArrived = path.isComplete && destinationMovedBy <= range && (isAtEnd || heldUpCount >= HELD_UP_COUNT_TO_GIVE_UP)
+        hasArrived = destinationMovedBy <= range && (hasGivenUp || (isAtEnd && path.isComplete))
         if (isPlanNeeded) requestPlan()
         return if (next < last && distance < maximumStep.raw) goAround(maximumStep.raw) else SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
     }
@@ -168,6 +176,7 @@ class Navigator internal constructor(
             distance = distanceBetween(fromX, fromY, path.xs[next], path.ys[next])
         }
         nearestToNext = Float.POSITIVE_INFINITY
+        heldUpFor = 0
         val share = if (distance > left) left / distance else 1f
         return SceneOffset((fromX + (path.xs[next] - fromX) * share).sceneUnit, (fromY + (path.ys[next] - fromY) * share).sceneUnit)
     }
@@ -205,20 +214,25 @@ class Navigator internal constructor(
         while (next < last && distanceBetween(x, y, path.xs[next], path.ys[next]) <= tolerance) {
             next++
             nearestToNext = Float.POSITIVE_INFINITY
+            heldUpFor = 0
         }
         if (next > 0 && distanceToSegment(x, y, path.xs[next - 1], path.ys[next - 1], path.xs[next], path.ys[next]) > range * OFF_THE_PATH_IN_RADII) requestPlan()
     }
 
     private fun noteProgress(distance: Float, deltaTimeInMilliseconds: Int) {
+        if (heldUpCount > 0 && distanceBetween(x, y, heldUpX, heldUpY) > range) heldUpCount = 0
         if (distance < nearestToNext - tolerance) {
+            // The first distance measured on a new way isn't any progress yet.
+            if (nearestToNext.isFinite()) heldUpFor = 0
             nearestToNext = distance
-            heldUpFor = 0
-            heldUpCount = 0
-            return
         }
         heldUpFor += deltaTimeInMilliseconds
         if (heldUpFor < HELD_UP_AFTER_IN_MILLISECONDS) return
         heldUpFor = 0
+        if (heldUpCount == 0) {
+            heldUpX = x
+            heldUpY = y
+        }
         heldUpCount++
         requestPlan()
     }
@@ -231,17 +245,25 @@ class Navigator internal constructor(
             for (number in seenChangeCount until changes.count) {
                 if (walker != null && changes.maskOf(number) === walker.collisionMask) continue
                 if (changes.isBlocked(number)) {
-                    if (isInTheWay(number)) requestPlan()
+                    if (isInTheWay(number)) tryAgain()
                 } else if (!path.reachesDestination) {
                     shouldRetry = true
                 } else if (isShortcut(number)) {
-                    requestPlan()
+                    tryAgain()
                 }
             }
         }
         seenChangeCount = changes.count
         if (retryIn > 0) retryIn -= deltaTimeInMilliseconds
         if (shouldRetry && retryIn <= 0) requestPlan()
+    }
+
+    /**
+     * Looks for another way since the one there is isn't the best any more, which one that gave up on it may get ahead on.
+     */
+    private fun tryAgain() {
+        heldUpCount = 0
+        requestPlan()
     }
 
     private fun isInTheWay(number: Int): Boolean {
@@ -298,7 +320,9 @@ class Navigator internal constructor(
      */
     internal fun onPlanned(found: NavigationPath) {
         isQueued = false
+        val previousDistance = distanceFromEnd()
         path.copyFrom(found)
+        if (previousDistance - distanceFromEnd() > range) heldUpCount = 0
         next = if (path.count > 1) 1 else 0
         nearestToNext = Float.POSITIVE_INFINITY
         if (!path.reachesDestination) retryIn = RETRY_AFTER_IN_MILLISECONDS
@@ -308,6 +332,10 @@ class Navigator internal constructor(
             next++
             count++
         }
+    }
+
+    private fun distanceFromEnd() = (path.count - 1).let { last ->
+        if (last < 0) Float.POSITIVE_INFINITY else distanceBetween(path.xs[last], path.ys[last], destinationX, destinationY)
     }
 
     private companion object {

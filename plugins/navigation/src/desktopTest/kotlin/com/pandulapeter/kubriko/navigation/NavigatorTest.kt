@@ -138,6 +138,36 @@ class NavigatorTest {
     }
 
     @Test
+    fun itGivesUpWhereSomethingThatIsNoObstacleKeepsStoppingIt() = scene {
+        // Only the game's own collisions know of the wall, so every way found leads through it.
+        val wall = listOf(box(200f, -1_000f, 220f, 1_000f))
+        val near = Walker(manager, at(0f, 0f), at(400f, 0f), walls = wall)
+        val far = Walker(manager, at(0f, 200f), at(9_000f, 200f), walls = wall)
+        add(Wall(box(3_000f, 100f, 3_020f, 300f)), near, far)
+
+        assertTrue(tickUntil(5_000) { near.navigator.hasArrived }, "It still walks at ${near.position}")
+        assertTrue(tickUntil(5_000) { far.navigator.hasArrived }, "It still walks at ${far.position}")
+        assertEquals(far.position, far.navigator.end)
+        tick(3_000)
+        assertTrue(near.navigator.hasArrived && far.navigator.hasArrived)
+
+        near.destination = at(0f, 0f)
+        assertTrue(tickUntil(5_000) { near.position == at(0f, 0f) }, "It is at ${near.position}")
+    }
+
+    @Test
+    fun oneThatGaveUpGoesOnOnceAWayAroundIsKnown() = scene {
+        val cart = Wall(box(200f, -100f, 220f, 100f), isNavigationObstacle = false)
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = listOf(cart.collisionMask))
+        add(cart, walker)
+        assertTrue(tickUntil(5_000) { walker.navigator.hasArrived })
+
+        cart.isNavigationObstacle = true
+
+        assertTrue(tickUntil(8_000) { walker.position == at(400f, 0f) }, "It is at ${walker.position}")
+    }
+
+    @Test
     fun itKeepsItsSpeedAroundCorners() = scene {
         val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
         add(Wall(circle(200f, 0f, 100f)), walker)
