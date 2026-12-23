@@ -43,26 +43,6 @@ What exists (states, rules, routines, and the rest) is in the actors and codegen
   - `09-debugger.md`'s Actors panel, its Inspector (which shows the rule that won), and its game tool read the same command.
   - Tested with the session's unit tests over a manual-tick instance, and once end to end on the Village.
 
-## Moving, sensing, and reacting
-
-Built-in Blocks for what characters do in most games, working without any Kotlin in a game made from the template; a project
-with mechanics of its own (Tesselar) uses its words for the same things instead.
-
-Solid Actors go around each other through `plugin-navigation`, which Creator's games and the Showcase's demo use. **0.10.0 is released
-only after Tesselar does too**, while the plugin's API can still change:
-
-- **Tesselar on the plugin:** `TerrainPathfinder` keeps only what it knows of water and terrain, given through the hook, and its
-  grid, clearances, search, and smoothing are deleted for the plugin's. Its characters behave as before and its frames cost no
-  more, both measured before and after. Where either fails, the plugin is improved until they hold: Tesselar doesn't go back to a
-  search of its own. Built against a `publishToMavenLocal` of this repository, in commits of its own there, its tests passing and
-  its four targets building; it moves to the released 0.10.0 once that is on Maven Central.
-  - What it searches now: `TerrainPathfinder` (`findLandPath`, `findLandPathWaypoint`) and `NavigationPath`, for `CompanionPursuit`,
-    `MainCharacter`, and `Enemy`, with `CollisionGridManager.tryClaimPathSearch` limiting how often. It has no tests of its ways, so
-    those come first.
-  - What the plugin may lack for it: a cell size of its own (Tesselar's cells are half a `CELL_SIZE`, the plugin's as wide as the
-    walker's radius), and evenly spaced places around corners, which Tesselar draws its line from. Its `endsAtDestination` is the
-    plugin's `isComplete`. The plugin looks at 1,024 cells a tick at most, for all walkers together.
-
 ## The Village fixture
 
 The fixture is `VillageFixture` (`../CLAUDE.md` → Modules). Each part of this file adds to it as
@@ -70,5 +50,5 @@ it lands, with a behavior test of what it added, and `02-story.md` adds its conv
 
 ## Order
 
-Tesselar on the navigation plugin first, then the release of 0.10.0, then the state while playing, then the page, typing a line, and the sentence pass,
+The release of 0.10.0 first, with Tesselar moved onto it from its local build, then the state while playing, then the page, typing a line, and the sentence pass,
 and the far-off sleep and Actors made by the game itself before `07-tesselar-gameplay.md` starts.
