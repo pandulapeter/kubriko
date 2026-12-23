@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.git
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.revwalk.RevCommit
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeNotNull
 import java.io.File
@@ -54,7 +55,11 @@ class SignedCommitTest {
 
     private fun setToSign() = File(root, ".git/config").appendText("[commit]\n\tgpgsign = true\n")
 
-    private fun signatureOfHead() = Git.open(root).use { git -> git.repository.parseCommit(git.repository.resolve(Constants.HEAD)).rawGpgSignature }
+    private fun <T> head(read: (RevCommit) -> T) = Git.open(root).use { git -> read(git.repository.parseCommit(git.repository.resolve(Constants.HEAD))) }
+
+    private fun signatureOfHead() = head { it.rawGpgSignature }
+
+    private fun messageOfHead() = head { it.fullMessage }
 
     @Test
     fun aCommitIsSignedByTheUsersOwnSigningProgram() {
@@ -70,7 +75,7 @@ class SignedCommitTest {
         assertContains(assertNotNull(signatureOfHead()).decodeToString(), "stand-in")
         assertEquals(emptyList(), repository.status().changes)
         assertEquals(listOf("Second \"quoted\" árvíztűrő", "First"), repository.history(10).map { it.message })
-        assertEquals(message, Git.open(root).use { git -> git.repository.parseCommit(git.repository.resolve(Constants.HEAD)).fullMessage.trim() })
+        assertEquals(message, messageOfHead())
     }
 
     @Test
@@ -88,6 +93,59 @@ class SignedCommitTest {
         File(root, ".git/config").appendText("[commit]\n\tgpgsign = false\n")
         repository.commitAll("First")
         assertNull(signatureOfHead())
+    }
+
+    @Test
+    fun aCommitKeepsItsMessageAsItIsWhetherSignedOrNot() {
+        val repository = repository(signing = WORKING)
+        val message = "Second  \n\n\n# Kept\n"
+        repository.commitAll(message)
+        assertNull(signatureOfHead())
+        assertEquals(message, messageOfHead())
+        setToSign()
+        repository.commitAll(message)
+        assertNotNull(signatureOfHead())
+        assertEquals(message, messageOfHead())
+    }
+
+    @Test
+    fun aRepositoryGitRefusesToReadIsntCommittedUnsigned() {
+        val refusing = File(testDirectory(), "git").apply {
+            writeText("#!/bin/sh\nGIT_TEST_ASSUME_DIFFERENT_OWNER=1 '${assertNotNull(SystemGit.find()).program.path}' \"$@\"\n")
+            setExecutable(true)
+        }
+        val repository = repository(git = { SystemGit(refusing) }, signing = WORKING)
+        assertContains(assertFailsWith<IOException> { repository.commitAll("First") }.message.orEmpty(), "dubious ownership")
+        assertEquals(emptyList(), repository.history(10))
+    }
+
+    @Test
+    fun whatGitWarnsAboutIsntTakenForItsAnswer() {
+        val warning = File(testDirectory(), "git").apply {
+            writeText("#!/bin/sh\necho 'warning: something' >&2\n'${assertNotNull(SystemGit.find()).program.path}' \"$@\"\nexit=$?\necho 'warning: more' >&2\nexit \$exit\n")
+            setExecutable(true)
+        }
+        val repository = repository(git = { SystemGit(warning) }, signing = WORKING)
+        setToSign()
+        repository.commitAll("First")
+        assertNotNull(signatureOfHead())
+    }
+
+    @Test
+    fun aGitThatCannotBeStartedLeavesTheAnswerToTheRepositorysConfiguration() {
+        val repository = repository(git = { SystemGit(File(root, "missing-git")) }, signing = WORKING)
+        repository.commitAll("First")
+        assertNull(signatureOfHead())
+        setToSign()
+        assertFailsWith<IOException> { repository.commitAll("Second") }
+        assertEquals(listOf("First"), repository.history(10).map { it.message })
+    }
+
+    @Test
+    fun nothingAsksOnTheTerminal() {
+        val environment = mutableMapOf("GPG_TTY" to "/dev/ttys001", "SSH_ASKPASS_REQUIRE" to "never", "GIT_DIR" to "/elsewhere")
+        SystemGit.prepareEnvironment(environment)
+        assertEquals(mapOf("GIT_TERMINAL_PROMPT" to "0", "SSH_ASKPASS_REQUIRE" to "force"), environment - "PATH")
     }
 
     @Test

@@ -21,7 +21,7 @@ import java.io.IOException
  * A git repository on disk, through JGit, so that nothing has to be installed and every platform behaves the same.
  * Commits use the author configured for git (`user.name` and `user.email`), as the git command line would. Where git is set
  * to sign commits, the `git` program makes them, as only it runs the user's own signing setup; without it, or when signing
- * fails, nothing is committed, rather than a commit without its signature.
+ * fails, nothing is committed, rather than a commit without its signature, and neither when it can't tell.
  */
 public class JGitRepository internal constructor(
     private val rootDirectory: File,
@@ -44,14 +44,14 @@ public class JGitRepository internal constructor(
 
     override fun commitAll(message: String, isCancelled: () -> Boolean): Unit = git { git ->
         val systemGit = findGit()
-        val isSigning = GpgConfig(git.repository.config).isSignCommits || systemGit?.isSigning(rootDirectory) == true
+        val isSigning = systemGit?.isSigning(rootDirectory) ?: GpgConfig(git.repository.config).isSignCommits
         if (isSigning && systemGit == null) throw IOException("git is set to sign commits, which needs the git program, and it isn't installed.")
         git.add().addFilepattern(".").call()
         git.add().setUpdate(true).addFilepattern(".").call()
         if (isSigning) {
             checkNotNull(systemGit).commit(rootDirectory, message, isCancelled)
         } else {
-            git.commit().setMessage(message).call()
+            git.commit().setSign(false).setMessage(message).call()
         }
     }
 

@@ -31,15 +31,17 @@ internal class SystemGit(
 ) {
     /**
      * Whether commits in the repository at [directory] are signed, by all of the user's git configuration, conditional
-     * includes among it; null when git can't tell.
+     * includes among it; null when git can't be started.
+     *
+     * @throws IOException With git's own words when it runs but can't tell (a broken configuration, or a repository of
+     *   another user, whose own configuration it silently leaves out of the answer).
      */
-    fun isSigning(directory: File): Boolean? {
-        val result = run(directory, listOf("config", "--bool", "--get", "commit.gpgsign"), timeout = 10.seconds)
-        return when (result.exitCode) {
-            0 -> result.output.trim().lines().last() == "true"
-            NOT_SET -> false
-            else -> null
-        }
+    fun isSigning(directory: File): Boolean? = try {
+        run(directory, listOf("rev-parse", "--git-dir"), timeout = PROBE_TIMEOUT).requireSuccess()
+        val answer = run(directory, listOf("config", "--bool", "--get", "commit.gpgsign"), timeout = PROBE_TIMEOUT)
+        if (answer.exitCode == NOT_SET) false else answer.requireSuccess().output.trim() == "true"
+    } catch (_: NotStartedException) {
+        null
     }
 
     /**
@@ -50,22 +52,35 @@ internal class SystemGit(
      * @throws CancellationException Once [isCancelled].
      */
     fun commit(directory: File, message: String, isCancelled: () -> Boolean) {
-        val result = run(directory, listOf("commit", "--quiet", "--allow-empty", "--file=-"), input = message, timeout = commitTimeout, isCancelled = isCancelled)
-        if (result.exitCode != 0) throw IOException(result.output.trim().takeLast(MAXIMUM_REASON_LENGTH).ifEmpty { "git ended with exit code ${result.exitCode}." })
+        run(directory, listOf("commit", "--quiet", "--allow-empty", "--cleanup=verbatim", "--file=-"), input = message, timeout = commitTimeout, isCancelled = isCancelled).requireSuccess()
     }
 
+    private fun Result.requireSuccess() = apply {
+        if (exitCode == 0) return@apply
+        val reason = listOf(errors, output).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+        throw IOException(reason.takeLast(MAXIMUM_REASON_LENGTH).ifEmpty { "git ended with exit code $exitCode." })
+    }
+
+    /**
+     * @throws NotStartedException If git can't be started.
+     */
     private fun run(directory: File, arguments: List<String>, input: String = "", timeout: Duration, isCancelled: () -> Boolean = { false }): Result {
         val inputFile = File.createTempFile("creator-git", ".in")
         val outputFile = File.createTempFile("creator-git", ".out")
+        val errorFile = File.createTempFile("creator-git", ".err")
         try {
             inputFile.writeText(input)
-            val process = ProcessBuilder(listOf(program.path) + arguments)
+            val builder = ProcessBuilder(listOf(program.path) + arguments)
                 .directory(directory)
-                .redirectErrorStream(true)
                 .redirectInput(inputFile)
                 .redirectOutput(outputFile)
+                .redirectError(errorFile)
                 .also { prepareEnvironment(it.environment()) }
-                .start()
+            val process = try {
+                builder.start()
+            } catch (exception: IOException) {
+                throw NotStartedException(exception)
+            }
             try {
                 val deadline = TimeSource.Monotonic.markNow() + timeout
                 while (!process.waitFor(POLL_INTERVAL.inWholeMilliseconds, TimeUnit.MILLISECONDS)) {
@@ -75,10 +90,11 @@ internal class SystemGit(
             } finally {
                 if (process.isAlive) stop(process)
             }
-            return Result(process.exitValue(), outputFile.readText())
+            return Result(process.exitValue(), outputFile.readText(), errorFile.readText())
         } finally {
             inputFile.delete()
             outputFile.delete()
+            errorFile.delete()
         }
     }
 
@@ -99,11 +115,14 @@ internal class SystemGit(
         children.forEach { it.destroyForcibly() }
     }
 
-    private class Result(val exitCode: Int, val output: String)
+    private class Result(val exitCode: Int, val output: String, val errors: String)
+
+    private class NotStartedException(cause: IOException) : IOException(cause.message, cause)
 
     companion object {
         private const val NOT_SET = 1
         private const val MAXIMUM_REASON_LENGTH = 2_000
+        private val PROBE_TIMEOUT = 10.seconds
         private val POLL_INTERVAL = 50.milliseconds
         private val STOP_TIMEOUT = 2.seconds
 
@@ -147,9 +166,14 @@ internal class SystemGit(
             false
         }
 
-        private fun prepareEnvironment(environment: MutableMap<String, String>) {
-            repositoryVariables.forEach(environment::remove)
+        /**
+         * Keeps git and the signing program off the terminal Kubriko Creator may have been started from, where nobody would
+         * see them ask: they ask in a window, or fail.
+         */
+        internal fun prepareEnvironment(environment: MutableMap<String, String>) {
+            (repositoryVariables + "GPG_TTY").forEach(environment::remove)
             environment["GIT_TERMINAL_PROMPT"] = "0"
+            environment["SSH_ASKPASS_REQUIRE"] = "force"
             if (!isWindows) environment["PATH"] = (listOfNotNull(environment["PATH"]) + unixFolders).joinToString(File.pathSeparator)
         }
     }

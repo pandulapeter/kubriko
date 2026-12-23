@@ -18,3 +18,12 @@ dependencies {
     testFixturesImplementation(libs.jgit)
     testImplementation(testFixtures(projects.creator.foundation))
 }
+
+// Neither JGit nor the git program may read the configuration of whoever runs the tests, which may sign commits or run hooks.
+tasks.test {
+    val home = layout.buildDirectory.dir("test-home").get().asFile
+    systemProperty("user.home", home.path)
+    listOf("HOME", "USERPROFILE", "XDG_CONFIG_HOME").forEach { environment(it, home.path) }
+    environment("GIT_CONFIG_GLOBAL", File(home, ".gitconfig").path)
+    environment("GIT_CONFIG_NOSYSTEM", "1")
+}
