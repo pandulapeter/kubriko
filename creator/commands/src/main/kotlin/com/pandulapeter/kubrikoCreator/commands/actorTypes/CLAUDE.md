@@ -12,7 +12,8 @@
 Commands on Actor types and, since they take either kind of type, the Events, Blocks, Properties, and custom Blocks of
 Manager types too.
 
-- A type created or renamed takes no type ID of a loaded Actor type written by hand (`takenTypeNames`), whose Actors in
+- A type created or renamed takes no type ID of an Actor type written by hand (`takenTypeNames`: of the loaded
+  classes, and of the Kotlin files, since classes written during a turn load only after it), whose Actors in
   Scenes would otherwise pass for the type's and be renamed or deleted with it.
 
 - Removing a Property keeps its Scene values (undo brings them back); adding one drops a leftover value of another kind,

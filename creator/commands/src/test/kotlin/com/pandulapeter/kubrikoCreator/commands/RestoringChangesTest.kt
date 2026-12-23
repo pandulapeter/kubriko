@@ -44,6 +44,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -256,6 +257,40 @@ class RestoringChangesTest {
         context.blockTypes!!.put(bat)
         assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.CUSTOM_EVENT_TAKEN)), executor.step(isUndo = false))
         assertEquals(emptyList(), context.blockTypes.customEvents.value)
+    }
+
+    /**
+     * A class written since is known from its file before it is loaded, and once loaded even if its file doesn't say its type ID.
+     */
+    @Test
+    fun aTypeDoesntGetANameBackThatAHandWrittenClassTookSince() = runTest {
+        listOf(true, false).forEach { isLoaded ->
+            var loadedTypeIds = emptySet<String>()
+            val repository = FakeBlockTypeRepository(listOf(bat))
+            val context = commandContext(
+                blockTypes = blockTypesController(repository = repository),
+                handWrittenActorTypes = object : HandWrittenActorTypes {
+                    override val typeIds get() = loadedTypeIds
+
+                    override fun newState(typeId: String, x: Float, y: Float): String? = null
+                },
+            )
+            val executor = executor(context)
+            executor.assertSuccess(Invocation(DeleteActorType, DeleteActorType.Input("Bat")))
+            suspend fun setTaken(isTaken: Boolean) {
+                val typeIds = setOf("Bat").filter { isTaken }
+                if (isLoaded) loadedTypeIds = typeIds.toSet() else repository.handWrittenTypeIds = typeIds
+                context.awaitWrites()
+                context.reloadTypes()
+            }
+            setTaken(true)
+            assertEquals(Rejection(NameProblem.TYPE_TAKEN), Invocation(CreateActorType, bat).validate(context))
+            assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.TYPE_TAKEN)), executor.step(isUndo = true))
+            assertEquals(emptyList(), context.names())
+            setTaken(false)
+            executor.assertStepped(isUndo = true)
+            assertEquals(listOf("Bat"), context.names())
+        }
     }
 
     @Test

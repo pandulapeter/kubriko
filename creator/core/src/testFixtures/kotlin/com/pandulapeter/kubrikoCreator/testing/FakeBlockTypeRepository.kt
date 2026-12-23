@@ -102,6 +102,7 @@ public class FakeBlockTypeRepository(
         }
     var kotlinParents = emptyList<KotlinParent>()
     var kotlinManagers = emptyList<String>()
+    var handWrittenTypeIds = emptyList<String>()
 
     var loadFailure: Throwable? = null
     var regenerateFailure: Throwable? = null
@@ -119,7 +120,7 @@ public class FakeBlockTypeRepository(
             },
         )
         val definitions = DefinitionKinds.all.fold(DefinitionSets.EMPTY) { sets, kind -> sets.withStored(kind) }
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles + misnamed, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory)
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles + misnamed, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory, handWrittenTypeIds)
         onLoad()
         return loaded
     }

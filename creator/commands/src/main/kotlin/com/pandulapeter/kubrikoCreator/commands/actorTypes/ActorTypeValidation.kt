@@ -124,14 +124,16 @@ internal fun CommandContext.validateRestoredTypeName(name: String, wasTakenElsew
  * share: a custom Event, a type converted to code, or an Actor type written by hand.
  */
 internal fun CommandContext.isTypeNameTakenElsewhere(name: String): Boolean =
-    (model.customEvents.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenActorTypes.typeIds).any { it.equals(name, ignoreCase = true) }
+    (model.customEvents.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenTypeIds).any { it.equals(name, ignoreCase = true) }
 
 /**
  * The names a type created or renamed can't take: those of the block-built types and custom Events, and the type IDs of
  * the Actor types written by hand, whose Actors in Scenes would otherwise pass for the type's and be renamed or deleted
  * with it.
  */
-internal fun CommandContext.takenTypeNames(): Collection<String> = requireBlockTypes.takenNames + handWrittenActorTypes.typeIds
+internal fun CommandContext.takenTypeNames(): Collection<String> = requireBlockTypes.takenNames + handWrittenTypeIds
+
+private val CommandContext.handWrittenTypeIds get() = handWrittenActorTypes.typeIds + requireBlockTypes.handWrittenTypeIds
 
 internal fun CommandContext.validateActorType(name: String): Rejection? = if (blockTypes == null) Rejection(CommandProblem.NO_ACTOR_TYPES) else model.validateActorType(name)
 

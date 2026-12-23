@@ -209,6 +209,31 @@ class KotlinWordFilesTest {
         ).forEach { assertEquals(listOf("game.Weather"), managersWith(it), it) }
     }
 
+    @Test
+    fun theTypeIdsAGamesOwnClassesRegisterAreKnownFromTheirFiles() {
+        file.parentFile.mkdirs()
+        val files = KotlinWordFiles(root, file.parentFile, "game.generated")
+        file.writeText(
+            """
+            package game
+
+            // EditableMetadata.create<Old, State>(typeId = "Old")
+            val metadata = listOf(
+                EditableMetadata.create<Spawner, State>(typeId = "Spawner") { State() },
+                EditableMetadata<Gate>("Gate", { State(it) }) { State() },
+                EditableMetadata(
+                    typeId = "Boss",
+                    deserializeState = { State("Other") },
+                ),
+                OtherMetadata(typeId = "Other"),
+            )
+            """.trimIndent(),
+        )
+        val generated = File(file.parentFile, "generated/Brick.kt").apply { parentFile.mkdirs() }
+        generated.writeText("package game.generated\n\nval metadata = EditableMetadata.create<Brick, State>(typeId = \"Brick\") { State() }\n")
+        assertEquals(listOf("Boss", "Gate", "Spawner"), files.read().typeIds)
+    }
+
     private fun generated(): String {
         store.regenerateAll()
         return File(root, "${store.generatedPath}/Walker.kt").readText()

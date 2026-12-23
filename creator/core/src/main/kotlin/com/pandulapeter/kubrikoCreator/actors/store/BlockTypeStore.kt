@@ -97,7 +97,7 @@ public class BlockTypeStore private constructor(
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, definitions[DefinitionKinds.PROJECT_BLOCKS]), kotlin.words)
         overwritten.onRead(texts)
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, definitions, words, kotlin.parents, kotlin.managers, kotlin.history)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, definitions, words, kotlin.parents, kotlin.managers, kotlin.history, kotlin.typeIds)
     }
 
     @Synchronized

@@ -87,6 +87,7 @@ public class BlockTypesController(
     override val words: StateFlow<List<KotlinWord>> = definitions.words
     override val wordHistory: StateFlow<KotlinWordHistory> = definitions.wordHistory
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
+    override val handWrittenTypeIds: List<String> get() = definitions.handWrittenTypeIds
     private val _model = MutableStateFlow(ProjectModel.EMPTY)
     override val model: StateFlow<ProjectModel> = _model.asStateFlow()
 

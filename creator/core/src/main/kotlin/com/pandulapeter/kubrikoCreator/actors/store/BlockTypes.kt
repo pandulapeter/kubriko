@@ -120,6 +120,12 @@ public interface BlockTypes {
     public val kotlinParents: StateFlow<List<KotlinParent>>
 
     /**
+     * The type IDs the project's hand-written classes register for its Scenes, as far as their files say them, whether or not
+     * the classes are loaded ([com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes]).
+     */
+    public val handWrittenTypeIds: List<String>
+
+    /**
      * The project custom Block called [name], if there is one.
      */
     public fun projectBlock(name: String): EventDefinition? = projectBlocks.value.firstOrNull { it.name == name }

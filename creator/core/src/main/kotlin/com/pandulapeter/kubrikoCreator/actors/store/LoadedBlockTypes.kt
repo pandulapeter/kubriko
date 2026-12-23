@@ -24,8 +24,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
  * What [BlockTypeRepository.read] found: the types it could read, sorted by name, the files it couldn't (the project-wide
  * definitions' among them), the names of the Actor types converted to code, which stay taken, and the project-wide
  * definitions, each kind's sorted by name, with the hand-written functions its Blocks can call, the classes its Actor types
- * can extend, and the Managers the generated code has to create for it ([ProjectKotlin.managers]), and what those functions
- * were before.
+ * can extend, and the Managers the generated code has to create for it ([ProjectKotlin.managers]), what those functions
+ * were before, and the type IDs its classes register ([ProjectKotlin.typeIds]).
  */
 public data class LoadedBlockTypes(
     val types: List<BlockTypeDefinition>,
@@ -36,6 +36,7 @@ public data class LoadedBlockTypes(
     val kotlinParents: List<KotlinParent> = emptyList(),
     val kotlinManagers: List<String> = emptyList(),
     val wordHistory: KotlinWordHistory = KotlinWordHistory(),
+    val handWrittenTypeIds: List<String> = emptyList(),
 ) {
     public val projectBlocks: List<EventDefinition> get() = definitions[DefinitionKinds.PROJECT_BLOCKS]
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]

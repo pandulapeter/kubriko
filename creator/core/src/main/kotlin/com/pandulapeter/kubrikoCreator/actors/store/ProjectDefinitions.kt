@@ -52,6 +52,12 @@ internal class ProjectDefinitions(queue: (PendingWrite) -> Unit) {
     private var kotlinManagers = emptyList<String>()
 
     /**
+     * The type IDs the hand-written classes register for Scenes.
+     */
+    var handWrittenTypeIds = emptyList<String>()
+        private set
+
+    /**
      * The definitions of [kind].
      */
     @Suppress("UNCHECKED_CAST")
@@ -86,12 +92,13 @@ internal class ProjectDefinitions(queue: (PendingWrite) -> Unit) {
     /**
      * Whether [loaded] holds other definitions than these, as [reload] would take them.
      */
-    fun differFrom(loaded: LoadedBlockTypes) = collections.values.any { it.differsFrom(loaded.definitions) } || loaded.words != _words.value || loaded.wordHistory != _wordHistory.value || loaded.kotlinParents != _kotlinParents.value || loaded.kotlinManagers != kotlinManagers
+    fun differFrom(loaded: LoadedBlockTypes) = collections.values.any { it.differsFrom(loaded.definitions) } || loaded.words != _words.value || loaded.wordHistory != _wordHistory.value || loaded.kotlinParents != _kotlinParents.value || loaded.kotlinManagers != kotlinManagers || loaded.handWrittenTypeIds != handWrittenTypeIds
 
     private fun setHandWritten(loaded: LoadedBlockTypes) {
         _words.value = loaded.words
         _wordHistory.value = loaded.wordHistory
         _kotlinParents.value = loaded.kotlinParents
         kotlinManagers = loaded.kotlinManagers
+        handWrittenTypeIds = loaded.handWrittenTypeIds
     }
 }

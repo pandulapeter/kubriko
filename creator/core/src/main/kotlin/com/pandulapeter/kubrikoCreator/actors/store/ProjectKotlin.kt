@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
  * @param managers The Managers some of [words] are members of that the game doesn't create itself.
  * @param history What [words] were before.
  * @param createdPluginManagers The names of the plugins' Managers the game creates itself.
+ * @param typeIds The type IDs its own classes register for Scenes, as far as their files say them.
  * @param usesNavigation Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode]'s file, as a type
  *   converted to code does.
  */
@@ -30,5 +31,6 @@ internal data class ProjectKotlin(
     val managers: List<String> = emptyList(),
     val createdPluginManagers: Set<String> = emptySet(),
     val history: KotlinWordHistory = KotlinWordHistory(),
+    val typeIds: List<String> = emptyList(),
     val usesNavigation: Boolean = false,
 )

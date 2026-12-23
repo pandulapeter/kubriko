@@ -71,6 +71,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             parents = parents,
             managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { manager -> creations.any { it.creates(manager) } && creations.none { it.hidesCreationOf(manager) } }.sorted(),
             createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
+            typeIds = known.filterNot { it.creations.packageName == generatedPackage }.flatMap { it.typeIds }.distinct().sorted(),
             usesNavigation = known.any { it.usesNavigation && it.creations.packageName != generatedPackage },
         )
     }
@@ -121,6 +122,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val creations = KotlinCreations(source, enums)
         val classes = KotlinClass.allIn(source, path)
         val classNames = KotlinSurroundings.classNamesIn(source)
+        val typeIds = typeId.findAll(if (METADATA in source.text) source.codeWithStrings else "").mapTo(LinkedHashSet()) { it.groupValues[1] }
         val usesNavigation = NavigationCode.NAME in source.text
         private val source = source.takeIf { KotlinWordReader.mayHaveWords(it.text) }
         private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null
@@ -130,5 +132,14 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             words?.takeIf { it.first == surroundings }?.let { return it.second }
             return KotlinWordReader.read(source, path, surroundings).also { words = surroundings to it }
         }
+    }
+
+    private companion object {
+        const val METADATA = "EditableMetadata"
+
+        /**
+         * The type ID an Actor type is registered with for Scenes, written first, as it usually is.
+         */
+        val typeId = Regex("\\b$METADATA(?:\\s*\\.\\s*create)?\\s*(?:<[^()\"]*>)?\\s*\\(\\s*(?:typeId\\s*=\\s*)?\"(\\w+)\"")
     }
 }
