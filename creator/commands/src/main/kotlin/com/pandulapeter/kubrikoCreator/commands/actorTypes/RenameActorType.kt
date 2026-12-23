@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object RenameActorType : WriteCommand<RenameActorType.Input> {
@@ -40,24 +41,34 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
      * Gives the type back its name, which the user may have given it outside Kubriko Creator.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
-        ?: context.validateRestoredTypeName(input.newName, renamed = input.actorType)
+        ?: context.validateRestoredTypeName(input.newName, input.wasNewNameTakenElsewhere, renamed = input.actorType)
 
     override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.actorType, input.newName, movingBack(input))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.actorType, input.newName, movingBack(context, input))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {
+        val movingBack = movingBack(context, input)
         context.moveType(input.actorType, input.newName)
-        return Applied(inverse = movingBack(input))
+        return Applied(inverse = movingBack)
     }
 
-    private fun movingBack(input: Input) = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))
+    /**
+     * What undoes [input], about to be made.
+     */
+    private fun movingBack(context: CommandContext, input: Input) =
+        Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType, wasNewNameTakenElsewhere = context.isTypeNameTakenElsewhere(input.actorType)))
 
+    /**
+     * @param wasNewNameTakenElsewhere Whether something besides the types had the name already when the type lost it, which then
+     *   doesn't stop the type from getting it back.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
         @SerialName("newName") val newName: String,
+        @Transient internal val wasNewNameTakenElsewhere: Boolean = false,
     )
 }

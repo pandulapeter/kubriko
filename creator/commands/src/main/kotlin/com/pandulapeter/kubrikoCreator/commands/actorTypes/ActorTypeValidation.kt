@@ -109,14 +109,22 @@ internal fun CommandContext.validateNewTypeName(name: String, kind: BlockTypeKin
 
 /**
  * Why no type can be called [name] again (nor [renamed] renamed to it): all that undoing a delete or a rename checks, since
- * a file written by hand may give its type a name Kubriko Creator wouldn't. Only another type's file is in its way, which
- * may differ in case alone, one that can't be read included.
+ * a file written by hand may give its type a name Kubriko Creator wouldn't. In its way are another type's file, which may
+ * differ in case alone, one that can't be read included, and what else was given the name since, unless it
+ * [wasTakenElsewhere] ([isTypeNameTakenElsewhere]) already when the type had it.
  */
-internal fun CommandContext.validateRestoredTypeName(name: String, renamed: String? = null): Rejection? {
+internal fun CommandContext.validateRestoredTypeName(name: String, wasTakenElsewhere: Boolean, renamed: String? = null): Rejection? {
     val types = blockTypes ?: return Rejection(CommandProblem.NO_ACTOR_TYPES)
     val others = types.types.value.map { it.name }.filter { it != renamed } + types.unreadableFiles.value.map { it.name }
-    return if (others.any { it.equals(name, ignoreCase = true) }) Rejection(NameProblem.TYPE_TAKEN) else null
+    return if (others.any { it.equals(name, ignoreCase = true) } || (!wasTakenElsewhere && isTypeNameTakenElsewhere(name))) Rejection(NameProblem.TYPE_TAKEN) else null
 }
+
+/**
+ * Whether something besides the block-built types is called [name], which only a type whose file was written by hand may
+ * share: a custom Event, a type converted to code, or an Actor type written by hand.
+ */
+internal fun CommandContext.isTypeNameTakenElsewhere(name: String): Boolean =
+    (requireBlockTypes.customEvents.value.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenActorTypes.typeIds).any { it.equals(name, ignoreCase = true) }
 
 /**
  * The names a type created or renamed can't take: those of the block-built types and custom Events, and the type IDs of

@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.targetsDeletedWithType
@@ -49,8 +50,9 @@ public object DeleteManagerType : DeletingCommand<DeleteManagerType.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteManagerType, input.copy(keepsUsages = true)))
         val definition = context.requireManagerType(input.managerType)
+        val restoring = RestoreType.of(context, definition)
         context.requireBlockTypes.delete(input.managerType)
-        return context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateManagerType, definition)))
+        return context.withKotlinBodiesDeleted(definition, Applied(inverse = restoring))
     }
 
     /**

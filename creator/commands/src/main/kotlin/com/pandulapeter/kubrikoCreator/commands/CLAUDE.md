@@ -94,7 +94,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   redoes every command, whose files have to come back byte for byte; a new one joins it.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
-  or Block exists, the name is free).
+  or Block exists, the name is free). A type's name may be one Creator wouldn't give, and may be shared with a custom
+  Event or a class only if it was already when the type lost it (`isTypeNameTakenElsewhere`).
 - **Renames** check `validateRenamed` first: the same name is refused in one way everywhere, and so is a folder's name
   differing only in capital letters, which a disk ignoring them takes for the same folder, while the folder's rename
   moves Scenes, sprites, audio, and pages. A type or custom Event may change only its case (its name is code, where case

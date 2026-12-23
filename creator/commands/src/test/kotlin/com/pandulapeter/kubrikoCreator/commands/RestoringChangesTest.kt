@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -39,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -193,5 +196,39 @@ class RestoringChangesTest {
         val restoring = executor.history.value.undoable.last().revert
         context.blockTypes!!.put(ActorTypeDefinition("BAT"))
         assertEquals(Rejection(NameProblem.TYPE_TAKEN), restoring.validate(context))
+    }
+
+    @Test
+    fun aTypeDoesntGetANameBackThatACustomEventTookSince() = runTest {
+        listOf(
+            Invocation(DeleteActorType, DeleteActorType.Input("Bat")) to "Bat",
+            Invocation(RenameActorType, RenameActorType.Input("Bat", "Ghost")) to "Bat",
+            Invocation(DeleteManagerType, DeleteManagerType.Input("Game")) to "Game",
+            Invocation(RenameManagerType, RenameManagerType.Input("Game", "Rules")) to "Game",
+        ).forEach { (invocation, name) ->
+            val context = commandContext(bat, ManagerTypeDefinition("Game"))
+            val executor = executor(context)
+            executor.assertSuccess(invocation)
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition(name.uppercase()))
+            val names = context.names()
+            assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.TYPE_TAKEN)), executor.step(isUndo = true))
+            assertEquals(names, context.names())
+            context.blockTypes.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = emptyList(), delete = listOf(name.uppercase()))
+            executor.assertStepped(isUndo = true)
+            assertEquals(listOf("Bat", "Game"), context.names().sorted())
+        }
+    }
+
+    @Test
+    fun aCreatedTypeIsntMadeAgainOverACustomEventMadeSince() = runTest {
+        listOf(Invocation(CreateActorType, bat), Invocation(CreateManagerType, ManagerTypeDefinition("Bat"))).forEach { creating ->
+            val context = commandContext()
+            val executor = executor(context)
+            executor.assertSuccess(creating)
+            executor.assertStepped(isUndo = true)
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition("Bat"))
+            assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.TYPE_TAKEN)), executor.step(isUndo = false))
+            assertEquals(emptyList(), context.names())
+        }
     }
 }

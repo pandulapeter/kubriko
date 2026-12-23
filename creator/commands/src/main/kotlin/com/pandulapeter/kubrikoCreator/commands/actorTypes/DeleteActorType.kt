@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -52,9 +53,10 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
         val definition = context.requireActorType(input.actorType)
+        val restoring = RestoreType.of(context, definition)
         return context.unchoosingGoneRoutines {
             context.requireBlockTypes.delete(input.actorType)
-            context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateActorType, definition)))
+            context.withKotlinBodiesDeleted(definition, Applied(inverse = restoring))
         }
     }
 

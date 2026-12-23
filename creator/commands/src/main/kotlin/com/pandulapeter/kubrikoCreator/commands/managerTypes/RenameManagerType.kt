@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.isTypeNameTakenElsewhere
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.moveType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.renameType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.takenTypeNames
@@ -28,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
@@ -46,24 +48,34 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
      * Gives the type back its name, which the user may have given it outside Kubriko Creator.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
-        ?: context.validateRestoredTypeName(input.newName, renamed = input.managerType)
+        ?: context.validateRestoredTypeName(input.newName, input.wasNewNameTakenElsewhere, renamed = input.managerType)
 
     override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.managerType, input.newName, movingBack(input))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.managerType, input.newName, movingBack(context, input))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {
+        val movingBack = movingBack(context, input)
         context.moveType(input.managerType, input.newName)
-        return Applied(inverse = movingBack(input))
+        return Applied(inverse = movingBack)
     }
 
-    private fun movingBack(input: Input) = Invocation(RenameManagerType, Input(managerType = input.newName, newName = input.managerType))
+    /**
+     * What undoes [input], about to be made.
+     */
+    private fun movingBack(context: CommandContext, input: Input) =
+        Invocation(RenameManagerType, Input(managerType = input.newName, newName = input.managerType, wasNewNameTakenElsewhere = context.isTypeNameTakenElsewhere(input.managerType)))
 
+    /**
+     * @param wasNewNameTakenElsewhere Whether something besides the types had the name already when the type lost it, which then
+     *   doesn't stop the type from getting it back.
+     */
     @Serializable
     public data class Input(
         @SerialName("managerType") val managerType: String,
         @SerialName("newName") val newName: String,
+        @Transient internal val wasNewNameTakenElsewhere: Boolean = false,
     )
 }

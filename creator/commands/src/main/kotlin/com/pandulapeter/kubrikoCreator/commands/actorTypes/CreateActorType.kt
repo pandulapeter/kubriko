@@ -31,8 +31,6 @@ public object CreateActorType : WriteCommand<ActorTypeDefinition> {
     override fun validate(context: CommandContext, input: ActorTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.ACTOR)
         ?: context.validateContents(input)
 
-    override fun validateRestoring(context: CommandContext, input: ActorTypeDefinition): Rejection? = context.validateRestoredTypeName(input.name)
-
     override fun retainedBytes(input: ActorTypeDefinition): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: ActorTypeDefinition): Applied {
