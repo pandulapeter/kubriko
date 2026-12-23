@@ -11,11 +11,13 @@
 
 package com.pandulapeter.kubrikoCreator.commands.project
 
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.ProjectBuildFiles
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
@@ -28,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GameSettingsProblem
 import com.pandulapeter.kubrikoCreator.project.GameSettingsReading
 import com.pandulapeter.kubrikoCreator.project.IdentityProblem
+import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -222,5 +225,57 @@ class ProjectSettingsCommandsTest {
         properties.writeText(properties.readText().replace("caching=true", "caching=false") + "org.gradle.parallel=true\n")
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
         assertEquals(before.replace("caching=true", "caching=false") + "org.gradle.parallel=true\n", properties.readText())
+    }
+
+    @Test
+    fun undoingAnAddedSettingKeepsTheEndTheUserGaveTheFileSince() = runTest {
+        projectReadingItsIdentity()
+        val written = "game.name=Game\ngame.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.game"
+        listOf("org.gradle.parallel=true\n", "\n\n").forEach { added ->
+            properties.writeText(written)
+            val executor = CommandExecutor(commandContext(rootDirectory = root), testScope())
+            assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(vendor = "Studio"))))
+            properties.appendText(added)
+            assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+            assertEquals("$written\n$added", properties.readText())
+        }
+    }
+
+    @Test
+    fun undoingASettingTypedInSeveralStepsLeavesTheFileEndingAsItDid() = runTest {
+        projectReadingItsIdentity()
+        val written = "game.name=Game\ngame.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.game"
+        properties.writeText(written)
+        val executor = CommandExecutor(commandContext(rootDirectory = root), testScope())
+        listOf("S", "St", "Studio").forEach { assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(vendor = it)))) }
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(written, properties.readText())
+        assertEquals(emptyList(), executor.history.value.undoable)
+    }
+
+    /**
+     * An agent may write the file while a step is being made: what it wrote last before the step's own write is what
+     * reverting the step brings back.
+     */
+    @Test
+    fun whatIsWrittenRightBeforeAStepComesBackWhenItIsReverted() = runTest {
+        projectReadingItsIdentity()
+        var applicationIdWritten: String? = null
+        val buildFiles = object : ProjectBuildFiles by ProjectBuildFiles.UpToDate {
+            override val targets: GameTargets?
+                get() {
+                    applicationIdWritten?.let { properties.writeText(properties.readText().replace(Regex("game.applicationId=.*"), "game.applicationId=$it")) }
+                    return null
+                }
+        }
+        val context = commandContext(rootDirectory = root).run { CommandContext(project, console, blockTypes, git, scenes, runner, ioDispatcher, buildFiles = buildFiles) }
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(applicationId = "com.example.other"))))
+        applicationIdWritten = "com.example.byhand"
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertContains(properties.readText(), "game.applicationId=com.example.mygame\n")
+        applicationIdWritten = null
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = false))
+        assertContains(properties.readText(), "game.applicationId=com.example.byhand\n")
     }
 }

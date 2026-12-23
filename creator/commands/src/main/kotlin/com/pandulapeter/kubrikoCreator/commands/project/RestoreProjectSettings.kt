@@ -42,41 +42,66 @@ internal object RestoreProjectSettings : WriteCommand<RestoreProjectSettings.Inp
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
-        val root = context.project.rootDirectory
-        val current = currentOf(context, input.entries.keys)
-        context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
-            GradlePropertiesFile.update(root) { text ->
-                val restored = input.entries.entries.fold(text) { result, (key, entry) -> GradleProperties.withEntry(result, key, entry) }
-                val isAnyAddedOrRemoved = input.entries.any { (key, entry) -> (entry == null) != (current.entries[key] == null) }
-                if (isAnyAddedOrRemoved) GradleProperties.withEnding(restored, input.ending) else restored
-            }
-            context.buildFiles.targets?.restoreApplicationIdLines(input.xcodeLines)
+        val keys = input.entries.keys
+        change(
+            context = context,
+            keys = keys,
+            changeXcodeProject = { if (GameIdentity.APPLICATION_ID in keys) restoreApplicationIdLines(input.xcodeLines) else emptyList() },
+        ) { text ->
+            val restored = input.entries.entries.fold(text) { result, (key, entry) -> GradleProperties.withEntry(result, key, entry) }
+            val isAnyAddedOrRemoved = input.entries.any { (key, entry) -> (entry == null) != (GradleProperties.entryOf(text, key) == null) }
+            if (isAnyAddedOrRemoved && endOf(text, keys) == input.endLeft) GradleProperties.withEnding(restored, input.ending) else restored
         }
-        Applied(inverse = Invocation(RestoreProjectSettings, current))
     }
 
     /**
-     * What puts [keys] back as they are now in the project of [context]. Blocks.
+     * Makes [change] to the text of `gradle.properties`, setting or taking away [keys], and [changeXcodeProject], which
+     * returns the lines it found ([GameTargets.applicationIdLines]), or neither if one can't be written. Blocks.
+     *
+     * @return The change made, whose undo puts back what the write found, rather than anything read before it.
      */
-    fun currentOf(context: CommandContext, keys: Collection<String>): Input {
-        val text = GradlePropertiesFile.read(context.project.rootDirectory).orEmpty()
-        return Input(
-            entries = keys.associateWith { GradleProperties.entryOf(text, it) },
-            ending = GradleProperties.endingOf(text),
-            xcodeLines = if (GameIdentity.APPLICATION_ID in keys) context.buildFiles.targets?.applicationIdLines().orEmpty() else emptyList(),
-        )
+    fun change(context: CommandContext, keys: Collection<String>, changeXcodeProject: GameTargets.() -> List<String>, change: (String) -> String): Applied {
+        val targets = context.buildFiles.targets
+        return context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
+            var before = ""
+            var after = ""
+            GradlePropertiesFile.update(context.project.rootDirectory) { text ->
+                before = text
+                change(text).also { after = it }
+            }
+            val undoing = Input(
+                entries = keys.associateWith { GradleProperties.entryOf(before, it) },
+                ending = GradleProperties.endingOf(before),
+                endLeft = endOf(after, keys),
+                xcodeLines = targets?.changeXcodeProject().orEmpty(),
+            )
+            Applied(inverse = Invocation(RestoreProjectSettings, undoing))
+        }
+    }
+
+    /**
+     * What [text] ends with: its last line that sets none of [keys], and what follows its last line, which tell whether
+     * anything was added there since. Those of [keys] don't count, since steps merged into one leave them otherwise than the
+     * first of them did.
+     */
+    private fun endOf(text: String, keys: Collection<String>): Pair<String, String> {
+        val others = keys.fold(text) { result, key -> GradleProperties.withEntry(result, key, null) }
+        return others.lines().lastOrNull { it.isNotBlank() }.orEmpty() to GradleProperties.endingOf(text)
     }
 
     /**
      * @param entries The lines that set each key ([GradleProperties.entryOf]), null for one that isn't set, in the order they
      *   are added in.
      * @param ending What the file ends with ([GradleProperties.endingOf]), for when a key is added or taken away.
+     * @param endLeft What the undone change left the file ending with ([endOf]): once it ends otherwise, the end is the user's,
+     *   and [ending] isn't put back.
      * @param xcodeLines The lines the Xcode project names the application ID in ([GameTargets.applicationIdLines]), if it is
      *   among [entries].
      */
     data class Input(
         val entries: Map<String, String?>,
         val ending: String,
+        val endLeft: Pair<String, String>,
         val xcodeLines: List<String>,
     )
 }

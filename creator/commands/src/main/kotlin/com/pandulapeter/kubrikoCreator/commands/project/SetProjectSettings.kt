@@ -22,9 +22,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
-import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
 import com.pandulapeter.kubrikoCreator.project.IdentityProblem
-import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -70,15 +68,20 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
         val applicationId = changedIdentity?.applicationId?.takeIf { it != identity.applicationId }
         applicationId?.let { targets?.refusalOfApplicationId(it) }?.let { return@withContext Applied.failed(Rejection(it.problem, it.arguments)) }
         val gameKeys = input.gameKeys() + input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
-        val restoring = RestoreProjectSettings.currentOf(context, input.identityKeys() + gameKeys)
-        context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
-            GradlePropertiesFile.update(root) { text ->
-                val withIdentity = changedIdentity?.writtenTo(text, input.identityKeys()) ?: text
-                changedGame?.writtenTo(withIdentity, gameKeys) ?: withIdentity
-            }
-            applicationId?.let { targets?.writeApplicationId(it) }
+        RestoreProjectSettings.change(
+            context = context,
+            keys = input.identityKeys() + gameKeys,
+            changeXcodeProject = {
+                when {
+                    applicationId != null -> writeApplicationId(applicationId)
+                    input.applicationId != null -> applicationIdLines()
+                    else -> emptyList()
+                }
+            },
+        ) { text ->
+            val withIdentity = changedIdentity?.writtenTo(text, input.identityKeys()) ?: text
+            changedGame?.writtenTo(withIdentity, gameKeys) ?: withIdentity
         }
-        Applied(inverse = Invocation(RestoreProjectSettings, restoring))
     }
 
     override fun mergeKey(input: Input): Any? = if (input.firstScene == null && input.aspectRatio == null && input.frameRate == null) input.namedSettings() to name else null

@@ -14,5 +14,6 @@ Commands on the project as a whole: settings, targets, notes, searches, health c
 - Renaming a Scene, or its folder, follows the first Scene; deleting the first Scene is refused, but undoing its
   creation isn't.
 - Undoing a change to the settings puts the lines of `gradle.properties` back as they were (`RestoreProjectSettings`),
-  since the user may have written a value Creator can't read, or none.
+  since the user may have written a value Creator can't read, or none. What a change's undo puts back is read in the
+  very write that makes it (`RestoreProjectSettings.change`), and how the file ended only while nothing was added there.
 - `get_kubriko_api` hands the AI parts of the repository's root `CLAUDE.md`, found by their headings (`KubrikoApi`).

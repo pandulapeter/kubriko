@@ -117,17 +117,21 @@ public class GameTargets(
     /**
      * Gives the Xcode project the game's [applicationId] as its bundle ID, which Xcode reads before anything Gradle could
      * hand it, if the project has one.
+     *
+     * @return The lines it found there ([applicationIdLines]).
      */
     @EditorMutation
-    public fun writeApplicationId(applicationId: String): Unit = changeXcodeConfiguration { IosTarget.withBundleIdentifier(it, applicationId) }
+    public fun writeApplicationId(applicationId: String): List<String> = changeXcodeConfiguration { IosTarget.withBundleIdentifier(it, applicationId) }
 
     @EditorMutation
-    private fun changeXcodeConfiguration(change: (String) -> String) {
+    private fun changeXcodeConfiguration(change: (String) -> String): List<String> {
         val file = File(rootDirectory, APPLICATION_ID_PATH)
-        if (!file.isFile) return
+        if (!file.isFile) return emptyList()
         val raw = file.readText()
-        val changed = change(raw.withUnixLineBreaks())
-        if (changed != raw.withUnixLineBreaks()) file.writeTextAtomically(changed.withLineBreaksOf(raw))
+        val text = raw.withUnixLineBreaks()
+        val changed = change(text)
+        if (changed != text) file.writeTextAtomically(changed.withLineBreaksOf(raw))
+        return IosTarget.bundleIdentifierLinesOf(text)
     }
 
     /**
@@ -138,9 +142,11 @@ public class GameTargets(
 
     /**
      * Puts [lines] ([applicationIdLines]) back where the Xcode project names the application ID now, leaving the rest of it as it is.
+     *
+     * @return The lines it found there.
      */
     @EditorMutation
-    public fun restoreApplicationIdLines(lines: List<String>): Unit = changeXcodeConfiguration { IosTarget.withBundleIdentifierLines(it, lines) }
+    public fun restoreApplicationIdLines(lines: List<String>): List<String> = changeXcodeConfiguration { IosTarget.withBundleIdentifierLines(it, lines) }
 
     private fun refusalOfTurningOn(target: GameTarget, files: TargetFiles) = when (target) {
         GameTarget.ANDROID -> if (files.androidSdk == null) TargetChange.Refused(TargetProblem.ANDROID_SDK_MISSING) else null
