@@ -27,7 +27,8 @@ import java.io.File
  * @param buildClasses Builds the project, returning the folders of its own classes, or null if the build failed.
  * @param isGameRunning Waits until the game that plays has started, returning whether one plays.
  * @param isGamePlaying Whether a game plays right now, without waiting for one that starts.
- * @param reload Runs the reload task with the given name, returning whether it succeeded.
+ * @param reload Runs the reload task with the given name, which hands the classes built last to the game, returning whether
+ *   it succeeded.
  * @param restartGame Builds the game and starts it again, as it was started last time, if its argument says it may once built.
  * @param heldChange Holds the changes while code an agent changed waits for the user to allow running it.
  */

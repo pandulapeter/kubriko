@@ -80,9 +80,12 @@ internal class GameBuilds(
      */
     fun onCodeChanged() = reloader.onCodeChanged()
 
+    /**
+     * Builds all that a reload hands to the running game, which compiles nothing itself.
+     */
     private suspend fun buildProjectClasses(): List<File>? {
         val file = SessionInitScript.reloadClasspathFileOf(rootDirectory)
-        if (!runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file))) return null
+        if (!runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "changes"))) return null
         return withContext(ioDispatcher) { file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse).ownClassFolders() }
     }
 

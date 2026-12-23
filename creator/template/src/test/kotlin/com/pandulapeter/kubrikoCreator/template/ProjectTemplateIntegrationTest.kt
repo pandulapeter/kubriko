@@ -89,6 +89,7 @@ class ProjectTemplateIntegrationTest {
                             assertContains(gameSettings, "TargetFrameRate.DisplayDefault")
                         }
                         assertRuntimeClasspathResolves(connection, "${template.id} with every Block")
+                        assertReloadCompilesNothing(connection, directory, "${template.id} with every Block")
                         assertCompilerWarmsUp(connection, directory, "${template.id} with every Block")
                     }
                 }
@@ -221,20 +222,40 @@ class ProjectTemplateIntegrationTest {
      * next to the project's code.
      */
     private fun assertCompilerWarmsUp(connection: GradleProjectConnection, directory: File, description: String) {
+        assertTaskRunsWithScript(connection, SessionInitScript.WARM_UP_TASK_NAME, mapOf("kubrikoCreatorMode" to "warmUp"), "$description: the compiler doesn't warm up")
+        val classes = directory.resolve("build/classes/kotlin/desktop/kubrikoCreatorWarmUp")
+        assertTrue(classes.walkTopDown().any { it.name == "KubrikoCreatorWarmUp.class" }, "$description: the warm-up compiled nothing")
+    }
+
+    /**
+     * Reloads as Kubriko Creator does while a game plays, with a file written after the build the reload follows, which has
+     * to be left out of it.
+     */
+    private fun assertReloadCompilesNothing(connection: GradleProjectConnection, directory: File, description: String) {
+        val classpathFile = File.createTempFile("kubriko-creator-classpath", ".txt")
+        val unchecked = directory.resolve("src/commonMain/kotlin/Unchecked.kt")
+        try {
+            val properties = mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classpathFile.absolutePath, "kubrikoCreatorHotReload" to "changes")
+            assertTaskRunsWithScript(connection, SessionInitScript.CLASSPATH_TASK_NAME, properties, "$description: what a reload loads isn't built")
+            unchecked.writeText("internal object Unchecked\n")
+            assertTaskRunsWithScript(connection, "hotReloadDesktopMain", mapOf("kubrikoCreatorMode" to "reload"), "$description: the reload fails")
+            assertTrue(directory.resolve("build").walkTopDown().none { it.name == "Unchecked.class" }, "$description: the reload compiled code changed since the build")
+        } finally {
+            unchecked.delete()
+            classpathFile.delete()
+        }
+    }
+
+    private fun assertTaskRunsWithScript(connection: GradleProjectConnection, task: String, properties: Map<String, String>, problem: String) {
         val output = StringBuilder()
         val isSuccessful = runBlocking {
             connection.run(
-                taskPath = ":${SessionInitScript.WARM_UP_TASK_NAME}",
-                arguments = SessionInitScript.gradleArguments(
-                    mapOf("kubrikoCreatorMode" to "warmUp"),
-                    CompilationMode(isCommonCodeIncremental = true, isClean = false),
-                ),
+                taskPath = ":$task",
+                arguments = SessionInitScript.gradleArguments(properties, CompilationMode(isCommonCodeIncremental = true, isClean = false)),
                 onEvent = { output.appendLine(it.toString()) },
             )
         }
-        assertTrue(isSuccessful, "$description: the compiler doesn't warm up:\n$output")
-        val classes = directory.resolve("build/classes/kotlin/desktop/kubrikoCreatorWarmUp")
-        assertTrue(classes.walkTopDown().any { it.name == "KubrikoCreatorWarmUp.class" }, "$description: the warm-up compiled nothing")
+        assertTrue(isSuccessful, "$problem:\n$output")
     }
 
     private companion object {

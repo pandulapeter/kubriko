@@ -13,7 +13,8 @@
 // it takes to launch the game from them with tool-creator-session at the module's Kubriko version (the "launch." lines), for Kubriko
 // Creator to play the game without Gradle, and the versions its runtime classpath resolved (the "library." lines), for Kubriko Creator to
 // check against its own; with kubrikoCreatorHotReload, also how Compose Hot Reload would run it ("launch.hot" lines), so that changes
-// reach the running game through its reload task. kubrikoCreatorWarmUp compiles one generated file next to the module's code, so that
+// reach the running game through its reload task, for which such a build makes everything too, since a build of the "reload" mode runs
+// nothing but Hot Reload's own tasks: it loads what the build before it made, never code changed since. kubrikoCreatorWarmUp compiles one generated file next to the module's code, so that
 // Kotlin's compile daemon is running and warm before the first change, even when the classpath build at opening found everything up to
 // date. Nothing here keeps the configuration cache from being used.
 if (gradle.startParameter.projectProperties["kubrikoCreatorMode"] != null) {
@@ -32,6 +33,10 @@ gradle.projectsEvaluated {
     val properties = gradle.startParameter.projectProperties
     // Included builds (such as build-logic) run this script too, without Kubriko Creator's properties.
     if (properties["kubrikoCreatorMode"] == null) return@projectsEvaluated
+    if (properties["kubrikoCreatorMode"] == "reload") {
+        allprojects { tasks.configureEach { enabled = name.startsWith("hotReload") || name.startsWith("hotSnapshot") } }
+        return@projectsEvaluated
+    }
     val classpathFile = properties["kubrikoCreatorClasspathFile"]
     allprojects {
         val run = tasks.findByName("run") as? JavaExec ?: return@allprojects
@@ -59,6 +64,7 @@ gradle.projectsEvaluated {
         }
         val hotArgumentFileTask = hotRun?.let { tasks.findByName("${it.name}Argfile") }
         val hotReloadTask = tasks.findByName("hotReload${target.replaceFirstChar { it.uppercase() }}Main")?.takeIf { hotArgumentFileTask != null }
+        val hotSnapshotTask = tasks.findByName("hotSnapshot${target.replaceFirstChar { it.uppercase() }}Main")?.takeIf { properties["kubrikoCreatorHotReload"] != null }
         tasks.register("kubrikoCreatorClasspath") {
             group = "kubriko creator"
             val version = kubrikoVersion(runtime)
@@ -78,6 +84,7 @@ gradle.projectsEvaluated {
             val hotArgumentFiles = hotArgumentFileTask?.outputs?.files
             val hotReloadTaskName = hotReloadTask?.name
             if (hotReloadTask != null && hotArgumentFileTask != null) dependsOn(hotArgumentFileTask)
+            if (hotSnapshotTask != null) dependsOn(hotSnapshotTask.inputs.files)
             inputs.files(classpath, packedFiles)
             doLast {
                 val folders = linkedSetOf<File>()

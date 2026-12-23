@@ -18,7 +18,7 @@ import java.io.File
  * @param java The JetBrains Runtime of Hot Reload's run task, whose class redefinition Hot Reload needs.
  * @param argumentFile The `@argfile` Hot Reload's run task runs: its agent and settings, its own copy of the module's
  *   classes, the runtime classpath, and the main class.
- * @param reloadTaskName The task that compiles the module and hands the changed classes to the running game.
+ * @param reloadTaskName The task that hands the classes changed by the last build to the running game.
  * @param libraries The session library's runtime classpath, resolved on its own (which may raise library versions).
  */
 public data class HotReloadLaunch(

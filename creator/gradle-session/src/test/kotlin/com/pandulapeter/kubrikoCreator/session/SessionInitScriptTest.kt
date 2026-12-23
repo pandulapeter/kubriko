@@ -27,6 +27,13 @@ class SessionInitScriptTest {
     }
 
     @Test
+    fun aReloadRunsOnlyHotReloadsOwnTasksSoItLoadsWhatTheBuildBeforeItMade() {
+        assertTrue("if (properties[\"kubrikoCreatorMode\"] == \"reload\") {" in script)
+        assertTrue("enabled = name.startsWith(\"hotReload\") || name.startsWith(\"hotSnapshot\")" in script)
+        assertTrue("dependsOn(hotSnapshotTask.inputs.files)" in script)
+    }
+
+    @Test
     fun theArgumentsPassTheScriptAndEveryPropertyAsAProjectProperty() {
         assertEquals(
             listOf(

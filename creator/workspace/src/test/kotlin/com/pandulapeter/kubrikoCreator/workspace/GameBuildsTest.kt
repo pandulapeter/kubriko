@@ -124,7 +124,11 @@ class GameBuildsTest {
         gameBuilds.onCodeChanged()
         assertEquals(
             listOf(
-                SessionInitScript.CLASSPATH_TASK_NAME to mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to reloadClasspathFile.absolutePath),
+                SessionInitScript.CLASSPATH_TASK_NAME to mapOf(
+                    "kubrikoCreatorMode" to "classpath",
+                    "kubrikoCreatorClasspathFile" to reloadClasspathFile.absolutePath,
+                    "kubrikoCreatorHotReload" to "changes",
+                ),
                 "hotReloadDesktopMain" to mapOf("kubrikoCreatorMode" to "reload"),
             ),
             tasks,

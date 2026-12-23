@@ -27,6 +27,8 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   (`GameLaunch.command`).
 - What a process prints is read through `readLinesUntilExit`, never by waiting for the end of its output, which a helper
   it leaves running holds open.
+- A reload's Gradle run compiles nothing (the init script's `reload` mode): the build before it made all that Hot Reload
+  hands to the game, so what the user allowed is what is loaded, unless another build compiled something in between.
 - A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the
   game from the same Scene (`ClassShape`). A game waits for the one before it to end, since Hot Reload's pid file is
   shared.
