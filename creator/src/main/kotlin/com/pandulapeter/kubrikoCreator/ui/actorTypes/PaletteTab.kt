@@ -65,6 +65,21 @@ internal val CallableCustomBlock.tab: PaletteTab
     get() = ownCategory?.let(PaletteTab::Own) ?: PaletteTab.BuiltIn(signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM)
 
 /**
+ * The two letters each of [tabs] is known by: the initials of a name of several words, otherwise its first two, and the
+ * first letter with the next one that tells it apart where another tab before it has the same.
+ */
+internal fun ownTabFaces(tabs: List<PaletteTab.Own>): Map<PaletteTab.Own, String> {
+    val taken = HashSet<String>()
+    return tabs.associateWith { tab ->
+        val words = tab.name.split(' ', '-', '_').filter { it.isNotEmpty() }
+        val letters = words.joinToString("")
+        val first = letters.take(1).uppercase()
+        val seconds = listOfNotNull(words.getOrNull(1)?.first()?.uppercaseChar()) + letters.drop(1).toList()
+        (seconds.map { "$first$it" }.firstOrNull { it !in taken } ?: (first + seconds.firstOrNull().let { it ?: "" })).also { taken += it }
+    }
+}
+
+/**
  * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there (a Result
  * Block only for a custom Block with its [result], those about the other Actor only if a place in the Event [hasOther], and
  * those that take time only where something [canWait] for them),

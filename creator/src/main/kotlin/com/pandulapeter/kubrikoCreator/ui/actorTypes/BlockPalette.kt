@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -32,9 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -49,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.accentEdge
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
@@ -259,18 +265,44 @@ private fun CategoryTabs(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
     horizontalArrangement = Arrangement.Start,
 ) {
+    val faces = remember(tabs) { ownTabFaces(tabs.filterIsInstance<PaletteTab.Own>()) }
     tabs.forEach { tab ->
         val isSelected = tab == selected
-        IconActionButton(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .background(if (isSelected) tab.accent.container else Color.Transparent)
-                .semantics { this.selected = isSelected },
-            icon = tab.icon,
-            label = tab.title(),
-            onClick = { onSelected(tab) },
-            tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.85f),
-        )
+        val tabModifier = Modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(if (isSelected) tab.accent.container else Color.Transparent)
+            .semantics { this.selected = isSelected }
+        val tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.85f)
+        when (tab) {
+            is PaletteTab.BuiltIn -> IconActionButton(modifier = tabModifier, icon = tab.category.icon, label = tab.title(), onClick = { onSelected(tab) }, tint = tint)
+            is PaletteTab.Own -> OwnCategoryTab(modifier = tabModifier, name = tab.name, face = faces.getValue(tab), tint = tint, onClick = { onSelected(tab) })
+        }
+    }
+}
+
+/**
+ * The tab of a category of the project's own, which has no icon, so it is known by the first letters of its [name].
+ */
+@Composable
+private fun OwnCategoryTab(
+    name: String,
+    face: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = WithTooltip(
+    label = name,
+    modifier = modifier,
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = face, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1)
     }
 }
 
@@ -278,12 +310,6 @@ private val PaletteTab.accent
     get() = when (this) {
         is PaletteTab.BuiltIn -> category.accent
         is PaletteTab.Own -> BlockCategory.CUSTOM.accent
-    }
-
-private val PaletteTab.icon
-    get() = when (this) {
-        is PaletteTab.BuiltIn -> category.icon
-        is PaletteTab.Own -> BlockCategory.CUSTOM.icon
     }
 
 @Composable
@@ -307,7 +333,7 @@ private fun PaletteEntry(
 ) {
     val callable = (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }
     val actions = callable?.signature?.word?.let { kotlinWordActions(it) }.orEmpty()
-    val contentAlpha = if (dragState == null) ELSEWHERE_ALPHA else 1f
+    val accentAlpha = if (dragState == null) ELSEWHERE_ALPHA else 1f
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
     Row(
@@ -316,7 +342,7 @@ private fun PaletteEntry(
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .accentEdge(blockAccent(block, customBlocks).color.copy(alpha = contentAlpha))
+            .accentEdge(blockAccent(block, customBlocks).color.copy(alpha = accentAlpha))
             .heightIn(min = 32.dp)
             .hoverReveal(hover)
             .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
@@ -330,7 +356,7 @@ private fun PaletteEntry(
             modifier = Modifier.size(16.dp),
             painter = painterResource(blockIcon(block, customBlocks)),
             contentDescription = null,
-            tint = blockAccent(block, customBlocks).color.copy(alpha = contentAlpha),
+            tint = blockAccent(block, customBlocks).color.copy(alpha = accentAlpha),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -338,7 +364,7 @@ private fun PaletteEntry(
             Text(
                 text = paletteTitleOf(block, customBlocks),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                color = if (dragState == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
             if (note != null) {
                 Text(
@@ -352,7 +378,7 @@ private fun PaletteEntry(
     }
 }
 
-private const val ELSEWHERE_ALPHA = 0.6f
+private const val ELSEWHERE_ALPHA = 0.85f
 
 /**
  * What [block] is called in the palette: its kind, or for a call, the custom Block it calls as it reads.

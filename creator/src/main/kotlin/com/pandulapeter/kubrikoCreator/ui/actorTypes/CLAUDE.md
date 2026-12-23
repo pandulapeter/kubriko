@@ -30,7 +30,7 @@ The editor of Actor types and Manager types.
   from the Blocks, and what counts the list's items (drops, scrolling to a Block) leaves that one out.
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
-  stay icons, since the palette is never wide enough for their names.
+  stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.
 - Its search also offers what the Event shown can't have but the type can (`blocksElsewhere`), named by where it works and added
   there with a click; what the type can't have at all is never shown.
 - The editor's scope holds no custom Block calls, which would go stale with the Blocks; only commands validate them.

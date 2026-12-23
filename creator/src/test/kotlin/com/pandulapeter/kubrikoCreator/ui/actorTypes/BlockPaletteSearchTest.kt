@@ -37,7 +37,8 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class BlockPaletteSearchTest {
     private val hop = EventDefinition(EventType.CUSTOM_BLOCK, name = "hop", sentence = "Leap over it", category = "Stunts")
-    private val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME), hop))
+    private val bite = EventDefinition(EventType.CUSTOM_BLOCK, name = "bite", category = "Combat")
+    private val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME), hop, bite))
     private val customBlocks = callableCustomBlocks(BlockScope.of(ball, listOf(ball)))
     private val selected = mutableListOf<BlockDefinition>()
 
@@ -99,5 +100,21 @@ class BlockPaletteSearchTest {
         onAllNodesWithText("Blocks").onFirst().performClick()
         waitForIdle()
         onNodeWithText("Play a sound").assertExists()
+    }
+
+    @Test
+    fun aCategoryOfTheProjectsOwnIsKnownByItsLetters() = searching {
+        listOf("Combat" to "bite", "Stunts" to "Leap over it").forEach { (category, block) ->
+            onNodeWithContentDescription(category).performClick()
+            waitForIdle()
+            onNodeWithText(block).assertExists()
+        }
+        saveSnapshot("block-palette-own-tabs")
+    }
+
+    @Test
+    fun noTwoCategoriesOfTheProjectsOwnLookAlike() {
+        fun faces(vararg names: String) = ownTabFaces(names.map(PaletteTab::Own)).values.toList()
+        assertEquals(listOf("Co", "Cm", "Cb", "BF", "X"), faces("Combat", "Combo", "Combine", "Boss fight", "x"))
     }
 }
