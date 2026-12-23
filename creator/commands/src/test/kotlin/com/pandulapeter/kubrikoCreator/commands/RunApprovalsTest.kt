@@ -889,6 +889,25 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aTurnThatChangesNothingLeavesAFolderThatCanNotBeListedAllowed() = runTest {
+        val executor = executor()
+        val locked = File(root, "src/locked").apply { mkdirs() }
+        try {
+            locked.setReadable(false)
+            assumeTrue(locked.listFiles() == null)
+            executor.turn {}
+            assertTrue(executor.runApprovals.needsApproval.value)
+            executor.runApprovals.approveCurrent()
+            executor.turn { assertTrue(executor.startGame(origin = null) is CommandOutcome.Success, "an outside client runs what the user allowed") }
+            assertFalse(executor.runApprovals.needsApproval.value)
+            executor.turn { executor.noteEdit("src/locked/Game.kt") }
+            assertTrue(executor.runApprovals.needsApproval.value)
+        } finally {
+            locked.setReadable(true)
+        }
+    }
+
+    @Test
     fun whatAnUndoneTurnMayHaveLeftInAFolderThatCanNotBeListedIsAskedAbout() = runTest {
         val executor = executor()
         val locked = File(root, "src/locked").apply { mkdirs() }
@@ -903,5 +922,35 @@ class RunApprovalsTest {
         } finally {
             locked.setReadable(true)
         }
+    }
+
+    @Test
+    fun whatATaskThatWentSilentChangesIsFoundByTheNextRun() = runTest {
+        val executor = executor()
+        executor.turn {}
+        assertFalse(executor.runApprovals.mustCompare)
+        executor.noteLateWork("call", isOver = false)
+        executor.turn {}
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
+        assertTrue(executor.runApprovals.mustCompare, "it may still run")
+        code.writeText("fun main() = println()\n")
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_WAITS_FOR_USER)), executor.startGame(origin = null))
+        assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
+        assertTrue(executor.runApprovals.needsApproval.value, "what was found waits for the user")
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.mustCompare)
+    }
+
+    @Test
+    fun aTaskThatWentSilentLeavesNothingToApproveWithItsConversationUnlessItChangedAnything() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.noteLateWork("call", isOver = false)
+        executor.turn {}
+        executor.turns.forget(assistant.conversationId)
+        assertFalse(executor.runApprovals.mustCompare && !executor.runApprovals.needsApproval.value, "it is compared, or waits for the user until it is")
+        executor.runApprovals.needsApproval.first { !it }
+        assertFalse(executor.runApprovals.mustCompare)
     }
 }

@@ -141,7 +141,7 @@ public class RunApprovals internal constructor(
         while (true) {
             val now = moments.now()
             val scope = moments.scopeOf(isBuildOnly, now)
-            val changed = unapprovedAt(now, scope, isAllowedAsSuch = hasBegun && isStillAllowed(scope))
+            val changed = unapprovedAt(now, scope, isAskedAnew = !hasBegun)
             if (changed?.isEmpty == true) {
                 approved(now, scope)
                 return true
@@ -165,23 +165,31 @@ public class RunApprovals internal constructor(
      * Creator. Its own permission prompts cover its tools, so while nothing of the assistant's waits, it runs what it wants.
      */
     private suspend fun waitsForUser(isBuildOnly: Boolean): Boolean {
-        if (!needsApproval.value) return false
+        if (!mustCompare) return false
         val now = moments.now()
         return unapprovedAt(now, moments.scopeOf(isBuildOnly, now))?.isEmpty != true
     }
 
+    /**
+     * Whether what runs has to be compared with what the user last allowed ([unapprovedChanges]): while something may wait
+     * for them ([needsApproval]), and while a task an agent left in the background went silent, which nothing else would
+     * ever tell apart from one that ended. Otherwise what changed is the user's own, whatever they edited it with.
+     */
+    public val mustCompare: Boolean get() = needsApproval.value || work.isAnyLateCallSilent
+
     private fun hasBaselines() = synchronized(lock) { baselines != null }
 
     /**
-     * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
+     * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told. What can't be read
+     * doesn't count once the user allowed what [scope] runs as such, until an agent is known to have written something since.
+     *
+     * @param isAskedAnew Whether it counts even so, as each run of an agent's is asked about on its own.
      */
-    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN, isAllowedAsSuch: Boolean = false): Changes? =
-        synchronized(lock) { baselines }?.let { moments.changesBetween(it, now, scope, isAllowedAsSuch) }
-
-    /**
-     * Whether the user allowed what [scope] runs, and no agent wrote anything since that is known of without comparing files.
-     */
-    private fun isStillAllowed(scope: Scope) = synchronized(lock) { baselines }?.of(scope)?.let { it.isApproved && !moments.hasAgentWrittenSince(it) } == true
+    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN, isAskedAnew: Boolean = false): Changes? {
+        val baselines = synchronized(lock) { baselines } ?: return null
+        val isAllowedAsSuch = !isAskedAnew && baselines.of(scope).let { it.isApproved && !moments.hasAgentWrittenSince(it) }
+        return moments.changesBetween(baselines, now, scope, isAllowedAsSuch)
+    }
 
     /**
      * Shows [request], and returns the user's answer.
@@ -245,11 +253,15 @@ public class RunApprovals internal constructor(
     /**
      * What an agent changed since the last approval, whatever [needsApproval] says while a turn runs: what the user allowed a
      * moment ago may have changed again before it runs. What can't be told counts only until the user allows it, and again
-     * once an agent wrote something after that, so that allowing it is never in vain. Reads the disk.
+     * once an agent wrote something after that, so that allowing it is never in vain. What is found waits for the user
+     * from then on ([needsApproval]). Reads the disk.
      */
     public suspend fun unapprovedChanges(): UnapprovedChanges {
         if (!hasBaselines()) return UnapprovedChanges.NONE
-        val changed = unapprovedAt(moments.now(), isAllowedAsSuch = isStillAllowed(Scope.RUN))
+        val now = moments.now()
+        val changed = unapprovedAt(now)
+        // Noted unless the files were compared later already, since the user may have allowed them by then.
+        if (changed?.isEmpty != true) synchronized(lock) { if ((now.files?.order ?: lastCompared) >= lastCompared) noteCompared(now, hasChanges = true) }
         return when {
             changed?.isEmpty == true -> UnapprovedChanges.NONE
             changed?.all.isNullOrEmpty() -> UnapprovedChanges.UNKNOWN
@@ -311,7 +323,10 @@ public class RunApprovals internal constructor(
      */
     internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
         // What a call that never ended changed was compared by nobody.
-        if (work.forget(conversationId)) noteUncompared()
+        if (work.forget(conversationId)) {
+            noteUncompared()
+            lateComparison.request()
+        }
         declineAll(conversationId)
         publishNeedsApproval()
     }
@@ -373,6 +388,7 @@ public class RunApprovals internal constructor(
      */
     private suspend fun approved(now: Moment, scope: Scope = Scope.RUN) {
         val isCompared = synchronized(lock) {
+            if (scope == Scope.RUN && hasAgentChanges) work.forgetSilentLateCalls()
             baselines = now.approved().let { baselines?.with(it, scope) ?: Baselines(it) }
             if (scope == Scope.RUN) uncoveredEdits.forgetUntil(now.edit)
             scope == Scope.RUN && noteCompared(now, hasChanges = now.files == null)

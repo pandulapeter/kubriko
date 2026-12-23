@@ -26,6 +26,12 @@ internal class AgentWork {
     private val runningLateCalls = HashMap<Pair<String, String>, Long>()
 
     /**
+     * The tool calls that were dropped from [runningLateCalls] without having ended, by the conversation and the call, which
+     * may still change files.
+     */
+    private val silentLateCalls = HashSet<Pair<String, String>>()
+
+    /**
      * Raised by everything an agent begins, ends, or says it edits.
      */
     var count = 0L
@@ -51,6 +57,12 @@ internal class AgentWork {
     val isLateCallRunning: Boolean
         @Synchronized get() = runningLateCalls.isNotEmpty()
 
+    /**
+     * Whether a tool call left in the background neither ended nor was heard of for a whole turn ([onTurnLeft]).
+     */
+    val isAnyLateCallSilent: Boolean
+        @Synchronized get() = silentLateCalls.isNotEmpty()
+
     @Synchronized
     fun onTurnBegun(conversationId: String, revision: Int) {
         runningTurns[conversationId to revision] = ++count
@@ -59,22 +71,28 @@ internal class AgentWork {
     /**
      * Notes that a turn runs no more, nor do the conversation's late calls the agent said nothing of during it: one it
      * forgot to end would run for ever otherwise, and one that still runs is noted again with its next word
-     * ([onLateCallHeardOf]).
+     * ([onLateCallHeardOf]). Until then it is only known to be silent ([isAnyLateCallSilent]).
      */
     @Synchronized
     fun onTurnLeft(conversationId: String, revision: Int) {
         val begun = runningTurns.remove(conversationId to revision)
-        if (begun != null) runningLateCalls.entries.removeAll { (call, heardOf) -> call.first == conversationId && heardOf < begun }
+        if (begun != null) {
+            val silent = runningLateCalls.filter { (call, heardOf) -> call.first == conversationId && heardOf < begun }.keys
+            silentLateCalls += silent
+            runningLateCalls -= silent
+        }
         count++
     }
 
     @Synchronized
     fun onLateCallHeardOf(conversationId: String, callId: String) {
+        silentLateCalls -= conversationId to callId
         runningLateCalls[conversationId to callId] = ++count
     }
 
     @Synchronized
     fun onLateCallEnded(conversationId: String, callId: String) {
+        silentLateCalls -= conversationId to callId
         runningLateCalls -= conversationId to callId
         count++
     }
@@ -86,13 +104,20 @@ internal class AgentWork {
     }
 
     /**
-     * Forgets the conversation [conversationId], returning whether one of its tool calls still ran.
+     * Forgets the calls that went silent, once the user allowed what was found changed while they were.
+     */
+    @Synchronized
+    fun forgetSilentLateCalls() = silentLateCalls.clear()
+
+    /**
+     * Forgets the conversation [conversationId], returning whether one of its tool calls still ran, or may have.
      */
     @Synchronized
     fun forget(conversationId: String): Boolean {
         count++
         runningTurns.keys.removeAll { it.first == conversationId }
-        return runningLateCalls.keys.removeAll { it.first == conversationId }
+        val wasAnySilent = silentLateCalls.removeAll { it.first == conversationId }
+        return runningLateCalls.keys.removeAll { it.first == conversationId } || wasAnySilent
     }
 
     /**
