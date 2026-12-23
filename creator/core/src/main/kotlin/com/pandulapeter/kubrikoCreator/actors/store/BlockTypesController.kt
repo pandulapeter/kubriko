@@ -118,14 +118,7 @@ public class BlockTypesController(
     public val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     private val batchWriter = BlockTypeBatchWriter(repository, syncBuildFiles)
-    private val pendingWrites = ArrayList<PendingWrite>()
-
-    /**
-     * The batch being written, which counts as unwritten until it is back on the main thread.
-     */
-    private var inFlight = emptyList<PendingWrite>()
-    private val hasUnwritten get() = pendingWrites.isNotEmpty() || inFlight.isNotEmpty()
-    private var havePendingTypesChanged = false
+    private val writes = WriteQueue()
     private var isReloadRequested = false
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
@@ -137,22 +130,10 @@ public class BlockTypesController(
     private val writing = Mutex()
 
     /**
-     * Raised for every queued write; a batch covers every generation up to the one current when it was taken.
-     */
-    private var queuedGeneration = 0L
-    private val attemptedGeneration = MutableStateFlow(0L)
-    private var writtenGeneration = 0L
-
-    /**
      * Raised for every queued write that changes a definition or a folder, so a reload knows its result may be outdated.
      */
     private var typeGeneration = 0L
-    private val _unwrittenCount = MutableStateFlow(0)
-
-    /**
-     * How many queued writes aren't on disk yet, the failed and the one being written included.
-     */
-    internal val unwrittenCount = _unwrittenCount.asStateFlow()
+    internal val unwrittenCount get() = writes.unwrittenCount
 
     /**
      * What the last batch couldn't write, or null if it succeeded.
@@ -193,11 +174,7 @@ public class BlockTypesController(
         _isLoaded.first { it }
     }
 
-    override suspend fun awaitWrites(): Boolean {
-        val wanted = queuedGeneration
-        attemptedGeneration.first { it >= wanted }
-        return writtenGeneration >= wanted
-    }
+    override suspend fun awaitWrites(): Boolean = writes.awaitAttempted()
 
     /**
      * Tries the changes left to write again now rather than after the retry's delay, as once the project's folder is back.
@@ -210,21 +187,9 @@ public class BlockTypesController(
     /**
      * Returns once no change is left to write, however many times a failed one has to be tried again.
      */
-    public suspend fun awaitWritten() {
-        _unwrittenCount.first { it == 0 }
-    }
+    public suspend fun awaitWritten(): Unit = writes.awaitEmpty()
 
-    /**
-     * The types whose changes aren't on disk yet, sorted.
-     */
-    internal fun unsavedNames() = (inFlight + pendingWrites).mapNotNull { write ->
-        when (val subject = write.subject) {
-            is FailedWrite.Subject.Type -> subject.name
-            is FailedWrite.Subject.ProjectBlock -> DefinitionPaths.projectBlockPath(subject.name)
-            is FailedWrite.Subject.CustomEvent -> DefinitionPaths.customEventPath(subject.name)
-            else -> null
-        }
-    }.distinct().sorted()
+    internal fun unsavedNames() = writes.unsavedNames()
 
     override fun unsavedWrites(): UnsavedWrites = UnsavedWrites(
         subjects = unsavedNames().joinToString().ifEmpty { (failure.value?.subject as? FailedWrite.Subject.Folder)?.path },
@@ -358,7 +323,7 @@ public class BlockTypesController(
      * failing, they are read only after it succeeds, so the retried write wins over an outside change to the same file.
      */
     public fun reloadFromDisk() {
-        if (hasUnwritten) {
+        if (writes.hasUnwritten) {
             isReloadRequested = true
             return
         }
@@ -371,7 +336,7 @@ public class BlockTypesController(
      */
     override suspend fun reload(): Boolean {
         repeat(RELOAD_ATTEMPTS) {
-            if (hasUnwritten) {
+            if (writes.hasUnwritten) {
                 isReloadRequested = true
                 return false
             }
@@ -382,7 +347,7 @@ public class BlockTypesController(
                 if (exception is CancellationException) throw exception
                 return false
             }
-            if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
+            if (generation == typeGeneration && !writes.hasPendingFileChanges) {
                 if (loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
                     knownFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
@@ -419,49 +384,27 @@ public class BlockTypesController(
     private fun Map<BlockTypeKind, Set<String>>.withFolder(kind: BlockTypeKind, path: String) = this + (kind to (get(kind).orEmpty() + path).withParents())
 
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
-        pendingWrites += write.writtenBy(repository.currentWriters())
-        if (haveTypesChanged) havePendingTypesChanged = true
-        queuedGeneration++
+        writes.add(write.writtenBy(repository.currentWriters()), haveTypesChanged)
         if (write.subject != null) typeGeneration++
-        updateUnwrittenCount()
         retries.cancel()
         writeRequests.trySend(Unit)
-    }
-
-    private fun updateUnwrittenCount() {
-        _unwrittenCount.value = pendingWrites.size + inFlight.size
     }
 
     /**
      * Writes every change queued so far as one batch, then regenerates the code from the types as they are in memory.
      */
     private suspend fun writePending(): Unit = writing.withLock {
-        if (pendingWrites.isEmpty()) return
-        val batch = PendingWrite.withoutOverwrittenSaves(pendingWrites.toList())
-        pendingWrites.clear()
+        val batch = writes.take() ?: return
         // This batch covers the requests made so far, so a failed one waits for its retry rather than going again at once.
         writeRequests.tryReceive()
-        inFlight = batch
-        val takenGeneration = queuedGeneration
-        val haveTypesChanged = havePendingTypesChanged
-        havePendingTypesChanged = false
         var result: BatchResult? = null
         try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
             val customEvents = definitions.customEvents.value
             val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else findings.unchanged()
-            result = withContext(ioDispatcher) { batchWriter.write(batch, types, customEvents, unregenerated) }
+            result = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, unregenerated) }
         } finally {
-            inFlight = emptyList()
-            val completed = result
-            if (completed?.failure != null) {
-                pendingWrites.addAll(0, completed.unwrittenPartOf(batch))
-                havePendingTypesChanged = havePendingTypesChanged || haveTypesChanged
-            } else if (completed != null) {
-                writtenGeneration = takenGeneration
-            }
-            updateUnwrittenCount()
-            attemptedGeneration.value = takenGeneration
+            writes.finish(batch, result)
         }
         try {
             val completed = checkNotNull(result)
@@ -473,10 +416,10 @@ public class BlockTypesController(
                 retries.onSucceeded()
                 findings.update(regenerated)
                 completed.buildFileChanges?.let(listener::onBuildFilesSynced)
-                listener.onSaved(haveTypesChanged)
+                listener.onSaved(batch.haveTypesChanged)
             }
         } finally {
-            if (isReloadRequested && !hasUnwritten) {
+            if (isReloadRequested && !writes.hasUnwritten) {
                 isReloadRequested = false
                 scope.launch { reload() }
             }
