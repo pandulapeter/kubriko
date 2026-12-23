@@ -134,10 +134,10 @@ edit the project's files instead, and exactly the commands with a `description` 
   be told never takes back what the user allowed while an agent merely runs, only once one wrote or said it edits
   something since (`RunMoments.hasAgentWrittenSince`), so allowing it is never in vain. One that `runsBuildFiles`
   (`build`) asks only when an agent changed a build file since the last approval, or any code while a build script hands
-  one of the project's modules to a processor (`BuildFiles.runModules`). A request nobody answered is declined when its
-  turn or conversation ends, and one that would come later is never shown. What an agent may only ask the user for is
-  refused through `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no file from outside
-  the project.
+  one of the project's modules to a processor (`BuildFiles.runModules`), and once more when its turn to build came. A
+  request nobody answered is declined when its turn or conversation ends, and one that would come later is never shown.
+  What an agent may only ask the user for is refused through `WriteCommand.validateCall`, which only tool calls run:
+  `add_page_image` copies no file from outside the project.
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers, or its turn is
   stopped or its conversation ends, which takes the question away. An agent may stop waiting without telling the server
   (Claude Code's timeout sends no cancellation), so a question whose call or turn ended (`isLate`) is answered as the

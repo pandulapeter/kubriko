@@ -10,8 +10,10 @@
 package com.pandulapeter.kubrikoCreator.commands.project
 
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
+import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
+import com.pandulapeter.kubrikoCreator.commands.CommandRunPermission
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.buildJsonObject
@@ -24,8 +26,12 @@ public object Build : ActionCommand<NoInput> {
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
     override val runsBuildFiles: Boolean = true
 
-    override suspend fun run(context: CommandContext, input: NoInput): CommandOutcome = context.runner.build().let { result ->
-        CommandOutcome.Success(
+    override suspend fun run(context: CommandContext, input: NoInput): CommandOutcome = run(context, input, origin = null, CommandRunPermission.given())
+
+    override suspend fun run(context: CommandContext, input: NoInput, origin: AiStepOrigin?, permission: CommandRunPermission): CommandOutcome {
+        val result = context.runner.build(permission)
+        permission.rejection?.let { return CommandOutcome.Rejected(it) }
+        return CommandOutcome.Success(
             buildJsonObject {
                 put("isSuccessful", result.isSuccessful)
                 put("console", result.console.toJsonArray())

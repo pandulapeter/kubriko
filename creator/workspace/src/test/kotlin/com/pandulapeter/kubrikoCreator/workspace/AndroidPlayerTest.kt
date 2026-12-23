@@ -96,7 +96,7 @@ class AndroidPlayerTest {
         built()
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
-        assertFalse(player().play(phone, firstScene = null, permission = FakeRunPermission { false }) {})
+        assertFalse(player().play(phone, firstScene = null, permission = FakeRunPermission { builds.isEmpty() }) {})
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
         assertFalse(tools.commands.any { "install" in it })
     }

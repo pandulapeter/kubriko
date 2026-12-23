@@ -18,15 +18,15 @@ public class FakeProjectRunner(
 ) : ProjectRunner {
     val calls = mutableListOf<String>()
 
-    override suspend fun build() = result.also { calls += "build" }
+    override suspend fun build(permission: RunPermission) = run("build", permission)
 
     override suspend fun playTargets() = targets.also { calls += "targets" }
 
     /**
-     * Called by [play] and [startGame] while they build, before they ask whether the game may start, but not when they build
-     * again after an answer.
+     * Called by [play] and [startGame] while they build, before they ask whether the game may start, and by [build] while it
+     * waits for another build, before it asks whether it may run, but not when they go on after an answer.
      */
-    var onGameBuilt: suspend () -> Unit = {}
+    var onAboutToAsk: suspend () -> Unit = {}
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = run("play $durationInMilliseconds" + target.suffix, permission)
 
@@ -34,7 +34,7 @@ public class FakeProjectRunner(
         run((if (firstScene == null) "start" else "start $firstScene") + target.suffix, permission)
 
     private suspend fun run(call: String, permission: RunPermission): ProjectRunner.RunResult {
-        onGameBuilt()
+        onAboutToAsk()
         while (!permission.isGiven()) if (!permission.ask()) return ProjectRunner.RunResult(isSuccessful = false, console = emptyList())
         calls += call
         return result

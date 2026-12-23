@@ -34,6 +34,11 @@ internal class FakeProjectBuilds(
 
     val isHeld get() = lock.isLocked
 
+    /**
+     * Called once a build that read the build files is over ([BuildHold.reportBuildChanges]).
+     */
+    var whenReporting: () -> Unit = {}
+
     private val hold = object : BuildHold {
         override suspend fun runTask(taskName: String, properties: Map<String, String>) = this@FakeProjectBuilds.runTask(taskName, properties)
 
@@ -44,6 +49,8 @@ internal class FakeProjectBuilds(
         override fun onBuilt() {
             isBuilt = true
         }
+
+        override suspend fun reportBuildChanges() = whenReporting()
     }
 
     override suspend fun <T> holding(block: suspend (BuildHold) -> T): T = lock.withLock {

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -28,12 +29,12 @@ class ProjectBuildsTest {
     private val events = mutableListOf<String>()
     private val builds = FakeProjectBuilds()
 
-    private suspend fun run(permission: FakeRunPermission) = builds.buildAndRun(permission, build = { "code".also { events += "built" } }) { _, built -> built.also { events += "ran" } }
+    private suspend fun run(permission: RunPermission) = builds.buildAndRun(permission, build = { "code".also { events += "built" } }) { _, built -> built.also { events += "ran" } }
 
     @Test
     fun nothingElseBuildsFromTheBuildUntilWhatItMadeRan() = runTest {
         val compared = CompletableDeferred<Boolean>()
-        val running = async { run(FakeRunPermission { compared.await() }) }
+        val running = async { run(FakeRunPermission { "built" !in events || compared.await() }) }
         runCurrent()
         launch { builds.holding { events += "built by another" } }
         runCurrent()
@@ -48,28 +49,51 @@ class ProjectBuildsTest {
     fun othersBuildWhileTheUserIsAskedAndWhatTheyAllowedIsBuiltAndComparedAgain() = runTest {
         val answer = CompletableDeferred<Boolean>()
         var isAllowed = false
-        val permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed.also { events += "compared" } }
+        val permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { (isAllowed || "built" !in events).also { events += "compared" } }
         val running = async { run(permission) }
         runCurrent()
         assertFalse(builds.isHeld)
         builds.holding { events += "built by another" }
         answer.complete(true)
         assertEquals("code", running.await())
-        assertEquals(listOf("built", "compared", "built by another", "built", "compared", "ran"), events)
+        assertEquals(listOf("compared", "built", "compared", "built by another", "compared", "built", "compared", "ran"), events)
     }
 
     @Test
     fun whatIsRefusedOrCouldNotBeBuiltNeverRuns() = runTest {
+        assertNull(run(FakeRunPermission { "built" !in events }))
+        assertEquals(listOf("built"), events)
+        assertNull(builds.buildAndRun(RunPermission.Given, build = { null as String? }) { _, built -> built.also { events += "ran" } })
+        assertEquals(listOf("built"), events)
+    }
+
+    @Test
+    fun whatMayNotRunBeforeItIsBuiltIsNotBuilt() = runTest {
         assertNull(run(FakeRunPermission { false }))
+        assertFalse(builds.buildOnly(FakeRunPermission { false }) { true.also { events += "built" } })
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun aBuildOfWhichNothingRunsIsComparedOnlyBeforeIt() = runTest {
+        assertTrue(builds.buildOnly(FakeRunPermission { "built" !in events }) { true.also { events += "built" } })
+        assertFalse(builds.buildOnly(RunPermission.Given) { false })
         assertEquals(listOf("built"), events)
-        assertNull(builds.buildAndRun(FakeRunPermission { error("Asked about nothing.") }, build = { null as String? }) { _, built -> built.also { events += "ran" } })
-        assertEquals(listOf("built"), events)
+    }
+
+    @Test
+    fun buildFilesThatChangedAreSaidOnceTheBuildThatReadThemIsOverWhateverCameOfIt() = runTest {
+        builds.whenReporting = { events += "said" }
+        run(FakeRunPermission { true })
+        builds.buildAndRun(RunPermission.Given, build = { null as String? }) { _, built -> built }
+        builds.buildOnly(RunPermission.Given) { false }
+        assertEquals(listOf("built", "said", "ran", "said", "said"), events)
     }
 
     @Test
     fun aRunCancelledWhileItIsComparedOrAskedAboutLeavesTheBuildsFree() = runTest {
         val never = CompletableDeferred<Boolean>()
-        listOf(FakeRunPermission { never.await() }, FakeRunPermission(whenAsked = never::await) { false }).forEachIndexed { index, permission ->
+        listOf(FakeRunPermission { "built" !in events || never.await() }, FakeRunPermission(whenAsked = never::await) { false }).forEachIndexed { index, permission ->
             val running = launch { run(permission) }
             runCurrent()
             assertEquals(index == 0, builds.isHeld)

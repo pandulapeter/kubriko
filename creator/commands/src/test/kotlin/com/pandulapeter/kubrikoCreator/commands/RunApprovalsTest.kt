@@ -193,7 +193,7 @@ class RunApprovalsTest {
                 val only = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
                 executor.runApprovals.answer(only.id, isAllowed = true)
                 assertTrue(allowed.await() is CommandOutcome.Success, "an agent at work alone takes nothing back")
-                runner.onGameBuilt = { executor.noteEdit("src/locked/Game.kt") }
+                runner.onAboutToAsk = { executor.noteEdit("src/locked/Game.kt") }
                 val started = async { executor.startGame() }
                 val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
                 executor.runApprovals.answer(first.id, isAllowed = true)
@@ -389,7 +389,7 @@ class RunApprovalsTest {
 
     private suspend fun TestScope.assertAsksAgainOnceBuilt(command: String) {
         val executor = executor()
-        runner.onGameBuilt = { File(root, "src/Later.kt").writeText("val later = 1\n") }
+        runner.onAboutToAsk = { File(root, "src/Later.kt").writeText("val later = 1\n") }
         executor.turn {
             editByHand(code)
             val started = async { executor.call(command, JsonObject(emptyMap()), assistant) }
@@ -425,6 +425,21 @@ class RunApprovalsTest {
         val started = async { executor.startGame() }
         assertEquals(1, executor.runApprovals.requests.first { it.isNotEmpty() }.single().changedCount, "Allowing a build leaves the game's own code to approve.")
         started.cancel()
+    }
+
+    @Test
+    fun aBuildFileAnAgentChangesWhileABuildWaitsForAnotherIsAskedAboutBeforeItIsBuilt() = runTest {
+        val script = File(root, "build.gradle.kts").apply { writeText("plugins { }\n") }
+        val executor = executor()
+        runner.onAboutToAsk = { script.writeText("plugins { id(\"later\") }\n") }
+        executor.turn {
+            val built = async { executor.call(Build.name, JsonObject(emptyMap()), assistant) }
+            val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+            assertEquals(true to listOf("build.gradle.kts"), request.isBuildOnly to request.changedMeanwhile)
+            executor.runApprovals.answer(request.id, isAllowed = false)
+            assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), built.await())
+        }
+        assertEquals(emptyList(), runner.calls)
     }
 
     @Test
@@ -790,7 +805,7 @@ class RunApprovalsTest {
     fun aRunWhoseTurnWasStoppedWhileTheGameWasBuiltIsDeclinedWithoutAsking() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision
-        runner.onGameBuilt = {
+        runner.onAboutToAsk = {
             File(root, "src/Later.kt").writeText("val later = 1\n")
             executor.turns.end(assistant.conversationId, revision)
         }
@@ -834,7 +849,7 @@ class RunApprovalsTest {
         val executor = executor()
         breakCheckpoints()
         executor.turn {}
-        runner.onGameBuilt = { File(root, "src/Later.kt").writeText("val later = 1\n") }
+        runner.onAboutToAsk = { File(root, "src/Later.kt").writeText("val later = 1\n") }
         executor.turn {
             code.writeText("fun main() = println()\n")
             val started = async { executor.startGame() }

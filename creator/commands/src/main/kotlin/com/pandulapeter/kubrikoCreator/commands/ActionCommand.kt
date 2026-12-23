@@ -43,9 +43,9 @@ public interface ActionCommand<I> : EditorCommand<I> {
     public suspend fun run(context: CommandContext, input: I, origin: AiStepOrigin?): CommandOutcome = run(context, input)
 
     /**
-     * Runs the command as the one above does. One that runs the project's code only some time after it began, once the
-     * project is built, runs it only with [permission], and gives up with why that was refused: the files may have changed
-     * since the user allowed the command.
+     * Runs the command as the one above does. One that runs the project's code, or only its build files, some time after it
+     * began, once other builds are over or the project is built, runs it only with [permission], and gives up with why that
+     * was refused: the files may have changed since the user allowed the command.
      */
     public suspend fun run(context: CommandContext, input: I, origin: AiStepOrigin?, permission: CommandRunPermission): CommandOutcome = run(context, input, origin)
 }

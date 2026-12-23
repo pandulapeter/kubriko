@@ -50,8 +50,7 @@ class GameReloaderTest {
     private val projectBuilds = FakeProjectBuilds()
     private var mayLoadChangedCode = true
     private var unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE }
-    private var unapprovedBuildChanges = UnapprovedChanges.NONE
-    private val heldChange = HeldGameChange(console, { unapprovedChanges() }, { unapprovedBuildChanges }) { mayLoadChangedCode }
+    private val heldChange = HeldGameChange(console, { unapprovedChanges() }) { mayLoadChangedCode }
 
     private suspend fun mayStart(permission: RunPermission) = permission.isGiven() || permission.ask()
 
@@ -429,11 +428,12 @@ class GameReloaderTest {
     }
 
     @Test
-    fun buildFilesAnAgentChangedByTheTimeTheReloadRanAreSaid() = runTest {
+    fun buildFilesThatChangedAreLookedForOnceMoreWhenTheReloadRan() = runTest {
         val reloader = createReloader()
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
-        reloadResult = { true.also { unapprovedBuildChanges = UnapprovedChanges.FOUND } }
+        val reloadsWhenSaid = mutableListOf<Int>()
+        projectBuilds.whenReporting = { reloadsWhenSaid += reloads.size }
         reloader.onCodeChanged()
-        assertEquals(listOf(WorkspaceStatus.GAME_RELOADED_WITH_CHANGED_BUILD, WorkspaceStatus.GAME_RELOADED), statuses.map { it.text })
+        assertEquals(listOf(0, 1), reloadsWhenSaid)
     }
 }

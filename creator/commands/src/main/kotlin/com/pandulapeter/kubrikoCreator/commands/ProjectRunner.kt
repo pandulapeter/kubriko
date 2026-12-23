@@ -18,8 +18,10 @@ public interface ProjectRunner {
 
     /**
      * Compiles the project's desktop module.
+     *
+     * @param permission What it is built with, asked once no other build runs, which may have taken a while.
      */
-    public suspend fun build(): RunResult
+    public suspend fun build(permission: RunPermission = RunPermission.Given): RunResult
 
     /**
      * Looks for where the game can be played now.

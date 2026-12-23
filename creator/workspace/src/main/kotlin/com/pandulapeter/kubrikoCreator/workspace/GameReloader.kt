@@ -113,7 +113,7 @@ internal class GameReloader(
         }
         val startTime = currentTimeMillis()
         val isReloaded = reload(hold, game.reloadTaskName)
-        heldChange.reportBuildChanges()
+        hold.reportBuildChanges()
         if (!isStillPlaying(game)) return
         if (isReloaded) {
             game.shapes += built

@@ -186,6 +186,10 @@ public class WorkspaceController(
             isReadOnly = { format.isReadOnly || folder.isGone.value },
         )
     }
+    private val runGate: RunGate = RunGate(scope) {
+        sceneEditing.loadApprovedChanges()
+        playing.applyApprovedChange()
+    }
     private val tasks = CreatorTaskRunner(
         rootDirectory = project.rootDirectory,
         build = processes.build,
@@ -194,17 +198,13 @@ public class WorkspaceController(
         console = consoleLog,
         awaitWrites = { wordFollower.awaitWritesForBuild() },
         currentTimeMillis = currentTimeMillis,
+        areBuildFilesChanged = runGate::areBuildFilesChanged,
     )
 
     /**
      * How many of the project's builds the console reports are running, which Play waits for.
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
-    private val runGate: RunGate = RunGate(scope) {
-        sceneEditing.loadApprovedChanges()
-        playing.applyApprovedChange()
-    }
-
     /** Playing the game: starting and stopping it, where it plays, and what it waits for. */
     public val playing: WorkspacePlaying = WorkspacePlaying(
         rootDirectory = project.rootDirectory,
@@ -287,7 +287,7 @@ public class WorkspaceController(
                 sessions = playing.sessions,
                 startSession = playing::start,
                 playTargets = playing.playTargets::refresh,
-                runTask = tasks::run,
+                builds = tasks,
                 console = consoleLog,
                 classpathFile = SessionInitScript.buildClasspathFileOf(project.rootDirectory),
             ),

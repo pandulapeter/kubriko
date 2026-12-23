@@ -10,9 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 /**
- * Whether a run of the project's code that was started may go on once the project is built, since an agent may have changed
- * the files in between. The run asks [isGiven] with every other build kept waiting, so that what it asks about is what
- * runs, and [ask] with none kept waiting, since the answer may take as long as the user likes.
+ * Whether a run of the project's code that was started may go on once its turn to build came, and once the project is built,
+ * since an agent may have changed the files in between. The run asks [isGiven] with every other build kept waiting, so that
+ * what it asks about is what runs, and [ask] with none kept waiting, since the answer may take as long as the user likes.
  */
 public interface RunPermission {
     /**

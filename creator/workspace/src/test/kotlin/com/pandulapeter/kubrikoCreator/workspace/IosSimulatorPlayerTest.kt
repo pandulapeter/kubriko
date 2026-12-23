@@ -112,7 +112,7 @@ class IosSimulatorPlayerTest {
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotInstalled() = blockingTest {
         tools.answer("simctl list devices available --json", simulator("Booted"))
         builds()
-        assertFalse(player().play(target, firstScene = null, permission = FakeRunPermission { false }) {})
+        assertFalse(player().play(target, firstScene = null, permission = FakeRunPermission { tools.commands.none { "xcodebuild" in it } }) {})
         assertEquals(1, projectBuilds.holdCount)
         assertFalse(tools.commands.any { "install" in it })
     }

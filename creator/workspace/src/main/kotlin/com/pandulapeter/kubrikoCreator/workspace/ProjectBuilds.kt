@@ -49,12 +49,19 @@ internal interface BuildHold {
      * Says that everything is built, though other builds go on waiting for what is done with it.
      */
     fun onBuilt()
+
+    /**
+     * Says so if an agent changed the project's build files since the user last allowed code to run, once a build that read
+     * them is over: they ran as they were by then, and nothing can be asked about that any more.
+     */
+    suspend fun reportBuildChanges()
 }
 
 /**
- * Builds the project's code and runs it, which is the only way any of it runs: with [permission] asked once [build] is done,
- * and [run] right after, all while no other build runs, what runs is what was compared. Where the user has to be asked, other
- * builds go on meanwhile, and once the run is allowed, it is all done again, since what is built may have changed.
+ * Builds the project's code and runs it, which is the only way any of it runs. All while no other build runs, [permission] is
+ * asked before anything is built, since building runs the build files, and again once [build] is done, with [run] right
+ * after, so that what runs is what was compared. Where the user has to be asked, other builds go on meanwhile, and once the
+ * run is allowed, it is all done again, since what is built may have changed.
  *
  * @param build Builds the code, returning what [run] needs of it, or null if it couldn't.
  * @param run Runs what was built, or puts it where nothing changes it any more. It returns once the code is read, not once
@@ -65,17 +72,33 @@ internal suspend fun <B : Any, T : Any> ProjectBuilds.buildAndRun(
     permission: RunPermission,
     build: suspend (BuildHold) -> B?,
     run: suspend (hold: BuildHold, built: B) -> T,
+): T? = holdingOnceGiven(permission) { hold, isGiven ->
+    val built = build(hold)
+    hold.reportBuildChanges()
+    if (built != null && isGiven()) run(hold, built) else null
+}
+
+/**
+ * Builds the project without running any of what [build] makes, which still runs its build files: with [permission] asked
+ * before, as [buildAndRun] does.
+ *
+ * @return What [build] returned, whether it worked, or false if it may not run.
+ */
+internal suspend fun ProjectBuilds.buildOnly(permission: RunPermission, build: suspend (BuildHold) -> Boolean): Boolean =
+    holdingOnceGiven(permission) { hold, _ -> build(hold).also { hold.reportBuildChanges() } } ?: false
+
+/**
+ * Runs [block] with one hold of the builds once [permission] is given, handing it what asks for it again. Each time it isn't
+ * given, the user is asked with the builds free, and it all starts over once they allowed it.
+ */
+private suspend fun <T : Any> ProjectBuilds.holdingOnceGiven(
+    permission: RunPermission,
+    block: suspend (hold: BuildHold, isGiven: suspend () -> Boolean) -> T?,
 ): T? {
     while (true) {
         var isRefused = false
-        val result = holding { hold ->
-            val built = build(hold)
-            when {
-                built == null -> null
-                permission.isGiven() -> run(hold, built)
-                else -> null.also { isRefused = true }
-            }
-        }
+        val isGiven: suspend () -> Boolean = { permission.isGiven().also { isRefused = !it } }
+        val result = holding { hold -> if (isGiven()) block(hold, isGiven) else null }
         if (!isRefused) return result
         if (!permission.ask()) return null
     }

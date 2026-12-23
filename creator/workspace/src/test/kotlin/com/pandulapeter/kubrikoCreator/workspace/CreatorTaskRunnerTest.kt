@@ -53,6 +53,7 @@ class CreatorTaskRunnerTest {
         hasExpectDeclarations: suspend () -> Boolean = { false },
         awaitWrites: suspend () -> UnsavedWrites? = { null },
         currentTimeMillis: () -> Long = { 0L },
+        areBuildFilesChanged: suspend () -> Boolean = { false },
     ): CreatorTaskRunner {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         gameModule = GameModuleChoice(
@@ -70,11 +71,12 @@ class CreatorTaskRunnerTest {
             console = console,
             awaitWrites = awaitWrites,
             currentTimeMillis = currentTimeMillis,
+            areBuildFilesChanged = areBuildFilesChanged,
         )
     }
 
     private fun TestScope.start(runner: CreatorTaskRunner, taskName: String = SessionInitScript.CLASSPATH_TASK_NAME, properties: Map<String, String> = emptyMap()) =
-        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.run(taskName, properties) }
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.runTask(taskName, properties) } }
 
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
@@ -151,6 +153,17 @@ class CreatorTaskRunnerTest {
         assertEquals(":app:desktop", path.await())
         assertEquals(":app:desktop", runner.holding { it.gameModulePath() })
         assertEquals(1, lookups.size)
+    }
+
+    @Test
+    fun buildFilesAnAgentChangedAreSaidOnlyIfItDid() = runTest {
+        var areChanged = false
+        val runner = createRunner(areBuildFilesChanged = { areChanged })
+        runner.holding { it.reportBuildChanges() }
+        assertFalse(WorkspaceStatus.BUILD_FILES_CHANGED in statuses)
+        areChanged = true
+        runner.holding { it.reportBuildChanges() }
+        assertEquals(WorkspaceStatus.BUILD_FILES_CHANGED, statuses.last())
     }
 
     @Test

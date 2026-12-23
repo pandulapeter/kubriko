@@ -21,13 +21,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * running it. One game plays at a time, so its player ([GameReloader] or [WebPlayer]) is the only one asking.
  *
  * @param unapprovedChanges What an agent changed since the user last allowed code to run.
- * @param unapprovedBuildChanges As [unapprovedChanges], of the build files alone.
  * @param mayLoadChangedCode Whether the project's code as it is now may run without the user allowing it ([RunGate]).
  */
 internal class HeldGameChange(
     private val console: ConsoleLog,
     private val unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE },
-    private val unapprovedBuildChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE },
     private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
     private val _isWaiting = MutableStateFlow(false)
@@ -85,14 +83,6 @@ internal class HeldGameChange(
      */
     val permissionToRestart: RunPermission =
         UsersRunPermission(unapprovedChanges, console, WorkspaceStatus.GAME_NOT_RESTARTED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED)
-
-    /**
-     * Says so if an agent changed the project's build files since the user last allowed code to run, right after a reload,
-     * whose run of Gradle reads them again once nothing can be asked about any more.
-     */
-    suspend fun reportBuildChanges() {
-        if (unapprovedBuildChanges() == UnapprovedChanges.FOUND) console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOADED_WITH_CHANGED_BUILD))
-    }
 
     /**
      * Applies the change held, if any, which the user allowed to run as the project's files are now, or which may run now.

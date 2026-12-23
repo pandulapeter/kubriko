@@ -93,7 +93,7 @@ class WorkspaceRunnerTest {
         )
         val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
         val startSession: (String?, PlayTarget, RunPermission) -> Unit = { firstScene, _, permission -> sessions.play(firstScene, permission) { GameLaunchPreparation.Ready(launch) } }
-        return WorkspaceRunner(sessions = sessions, startSession = startSession, runTask = runTask, console = console, classpathFile = classpathFile)
+        return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask), console = console, classpathFile = classpathFile)
     }
 
     private fun hello(protocolVersion: Int = SessionProtocol.VERSION) = channel.receive(SessionMessage.Hello(protocolVersion = protocolVersion, mode = SessionMode.PLAY))
@@ -124,6 +124,13 @@ class WorkspaceRunnerTest {
         assertFalse(started.await().isSuccessful)
         assertEquals(0, gamesRun)
         assertEquals(SessionState.Idle, sessions.state.value)
+    }
+
+    @Test
+    fun aBuildThatMayNotRunOnceItsTurnCameIsNotRun() = runTest {
+        val result = createRunner().build(FakeRunPermission { false })
+        assertFalse(result.isSuccessful)
+        assertEquals(emptyList(), tasks)
     }
 
     @Test

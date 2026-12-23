@@ -36,16 +36,18 @@ internal class WorkspaceRunner(
     private val sessions: SessionController,
     private val startSession: (firstScene: String?, target: PlayTarget, permission: RunPermission) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
-    private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
+    private val builds: ProjectBuilds,
     private val console: ConsoleLog,
     private val classpathFile: File,
 ) : ProjectRunner {
 
-    override suspend fun build() = recordConsole {
-        runTask(
-            SessionInitScript.CLASSPATH_TASK_NAME,
-            mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classpathFile.absolutePath),
-        )
+    override suspend fun build(permission: RunPermission) = recordConsole {
+        builds.buildOnly(permission) { hold ->
+            hold.runTask(
+                SessionInitScript.CLASSPATH_TASK_NAME,
+                mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classpathFile.absolutePath),
+            )
+        }
     }
 
     override suspend fun playTargets() = playTargets.invoke()

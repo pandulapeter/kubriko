@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * @param awaitWrites Returns once every change made so far is written, which a build waits for, or writing them failed; what
  *   isn't on disk then, which the build goes ahead without, or null if everything is.
+ * @param areBuildFilesChanged Whether an agent changed the project's build files since the user last allowed code to run.
  */
 internal class CreatorTaskRunner(
     private val rootDirectory: File,
@@ -43,6 +44,7 @@ internal class CreatorTaskRunner(
     private val console: ConsoleLog,
     private val awaitWrites: suspend () -> UnsavedWrites?,
     private val currentTimeMillis: () -> Long,
+    private val areBuildFilesChanged: suspend () -> Boolean = { false },
 ) : ProjectBuilds {
     /**
      * Keeps builds from overlapping each other, since one that starts while another runs needs a Gradle daemon of its own.
@@ -78,6 +80,10 @@ internal class CreatorTaskRunner(
         override suspend fun runTaskAt(taskPath: String) = runBuild(properties = emptyMap(), reportsTime = false) { taskPath }
 
         override suspend fun gameModulePath() = gameModule.modules.value?.chosen ?: gameModule.await()
+
+        override suspend fun reportBuildChanges() {
+            if (areBuildFilesChanged()) console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FILES_CHANGED))
+        }
     }
 
     override suspend fun <T> holding(block: suspend (BuildHold) -> T): T {
@@ -92,11 +98,6 @@ internal class CreatorTaskRunner(
             hold.onBuilt()
         }
     }
-
-    /**
-     * Runs a build of which nothing runs ([BuildHold.runTask]).
-     */
-    suspend fun run(taskName: String, properties: Map<String, String>): Boolean = holding { it.runTask(taskName, properties) }
 
     /**
      * Says that the project is being built, which may wait for the build that runs, and waits for the changes made so far.

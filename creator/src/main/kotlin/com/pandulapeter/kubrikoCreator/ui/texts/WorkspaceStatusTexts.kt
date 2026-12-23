@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.status_block_type_not_saved
 import kubriko.creator.generated.resources.status_block_types_saved_again
 import kubriko.creator.generated.resources.status_browser_not_opened
 import kubriko.creator.generated.resources.status_build_failed
+import kubriko.creator.generated.resources.status_build_files_changed
 import kubriko.creator.generated.resources.status_build_not_stopped
 import kubriko.creator.generated.resources.status_building
 import kubriko.creator.generated.resources.status_building_with_unsaved_types
@@ -45,7 +46,6 @@ import kubriko.creator.generated.resources.status_game_not_restarted_uncompared
 import kubriko.creator.generated.resources.status_game_not_started
 import kubriko.creator.generated.resources.status_game_reload_failed
 import kubriko.creator.generated.resources.status_game_reloaded
-import kubriko.creator.generated.resources.status_game_reloaded_with_changed_build
 import kubriko.creator.generated.resources.status_game_restarting
 import kubriko.creator.generated.resources.status_game_starting
 import kubriko.creator.generated.resources.status_game_uncompared_before_start
@@ -142,6 +142,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.BLOCK_TYPES_SAVED_AGAIN -> Res.string.status_block_types_saved_again
     WorkspaceStatus.BROWSER_NOT_OPENED -> Res.string.status_browser_not_opened
     WorkspaceStatus.BUILD_FAILED -> Res.string.status_build_failed
+    WorkspaceStatus.BUILD_FILES_CHANGED -> Res.string.status_build_files_changed
     WorkspaceStatus.BUILD_NOT_STOPPED -> Res.string.status_build_not_stopped
     WorkspaceStatus.REFERENCE_MISSING -> Res.string.status_reference_missing
     WorkspaceStatus.REFERENCE_MISSING_IN_EVENT -> Res.string.status_reference_missing_in_event
@@ -157,7 +158,6 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED -> Res.string.status_game_not_restarted_uncompared
     WorkspaceStatus.GAME_NOT_STARTED -> Res.string.status_game_not_started
     WorkspaceStatus.GAME_STARTING -> Res.string.status_game_starting
-    WorkspaceStatus.GAME_RELOADED_WITH_CHANGED_BUILD -> Res.string.status_game_reloaded_with_changed_build
     WorkspaceStatus.GAME_UNCOMPARED_BEFORE_START -> Res.string.status_game_uncompared_before_start
     WorkspaceStatus.GAME_WAITING_FOR_APPROVAL -> Res.string.status_game_waiting_for_approval
     WorkspaceStatus.GAME_WAITING_UNCOMPARED -> Res.string.status_game_waiting_uncompared

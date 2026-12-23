@@ -308,7 +308,7 @@ class WebPlayerTest {
     @Test
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotServed() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
-        assertFalse(player().play(firstScene = null, permission = FakeRunPermission { false }) { error("Up without being allowed to") })
+        assertFalse(player().play(firstScene = null, permission = FakeRunPermission { builds.isEmpty }) { error("Up without being allowed to") })
         builds.receive()
         assertTrue(opened.isEmpty())
     }
