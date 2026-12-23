@@ -48,8 +48,6 @@ public enum class LookupProblem(override val english: String) : DomainText {
     PAGE_SECTION_MISSING_LISTED("%1\$s has no section headed %2\$s. Its sections are: %3\$s."),
     PROPERTY_UNKNOWN("%1\$s has no Property called %2\$s."),
     PROPERTY_UNKNOWN_SIMILAR("%1\$s has no Property called %2\$s. Close matches: %3\$s."),
-    RELATIONS_PROPERTY_MISSING("There's no Property called %1\$s in %2\$s."),
-    RELATIONS_PROPERTY_MISSING_SIMILAR("There's no Property called %1\$s in %2\$s. Close matches: %3\$s."),
     RESOURCE_MISSING("There's no sprite, font, sound, or music file at %1\$s."),
     RESOURCE_MISSING_SIMILAR("There's no sprite, font, sound, or music file at %1\$s. Close matches: %2\$s."),
     SCENE_ACTOR_MISSING("%1\$s has no Actor with the ID %2\$s."),

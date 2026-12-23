@@ -22,7 +22,7 @@ internal val DomainText.isMissingName: Boolean get() = this in missingNames
 private val missingNames: Set<DomainText> = setOf(
     LookupProblem.ACTOR_PROPERTY_MISSING, LookupProblem.ACTOR_PROPERTY_MISSING_SIMILAR, LookupProblem.ACTOR_TYPE_MISSING, LookupProblem.ACTOR_TYPE_MISSING_SIMILAR,
     LookupProblem.MANAGER_TYPE_MISSING, LookupProblem.MANAGER_TYPE_MISSING_SIMILAR, LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR,
-    LookupProblem.PROPERTY_UNKNOWN, LookupProblem.PROPERTY_UNKNOWN_SIMILAR, LookupProblem.RELATIONS_PROPERTY_MISSING, LookupProblem.RELATIONS_PROPERTY_MISSING_SIMILAR,
+    LookupProblem.PROPERTY_UNKNOWN, LookupProblem.PROPERTY_UNKNOWN_SIMILAR,
     LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, LookupProblem.TIMER_UNKNOWN, LookupProblem.TIMER_UNKNOWN_SIMILAR,
     LookupProblem.ROUTINE_UNKNOWN, LookupProblem.ROUTINE_UNKNOWN_SIMILAR, LookupProblem.CUSTOM_BLOCK_UNKNOWN, LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR,
     LookupProblem.CUSTOM_EVENT_UNKNOWN, LookupProblem.CUSTOM_EVENT_UNKNOWN_SIMILAR, LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR,

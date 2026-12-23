@@ -1432,8 +1432,6 @@
     <string name="error_command_resource_missing">There's no sprite, font, sound, or music file at %1$s.</string>
     <string name="error_command_resource_missing_similar">There's no sprite, font, sound, or music file at %1$s. Close matches: %2$s.</string>
     <string name="error_command_relations_subject">Name either a type (with a Property of it, optionally) or a Scene.</string>
-    <string name="error_command_relations_property_missing">There's no Property called %1$s in %2$s.</string>
-    <string name="error_command_relations_property_missing_similar">There's no Property called %1$s in %2$s. Close matches: %3$s.</string>
     <string name="error_command_description_invalid">A description is one line of at most %1$s characters.</string>
     <string name="action_new_scene">New Scene</string>
     <string name="action_new_page">New page</string>
