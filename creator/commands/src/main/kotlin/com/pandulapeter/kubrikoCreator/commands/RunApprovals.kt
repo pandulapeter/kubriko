@@ -56,6 +56,8 @@ public class RunApprovals internal constructor(
      *   paths ([UncoveredEdits]).
      * @param unread The files and folders that couldn't be read, so that an agent may have changed them too, by their paths.
      *   Making them readable, or moving them out of the project, keeps them from being asked about.
+     * @param isAnyTaskSilent Whether a task an agent left in the background may still run ([mustCompare]), so that what the
+     *   user changed outside Kubriko Creator counts among what changed.
      */
     public data class RunRequest(
         val id: Long,
@@ -65,6 +67,7 @@ public class RunApprovals internal constructor(
         val isBuildOnly: Boolean = false,
         val uncovered: List<String> = emptyList(),
         val unread: List<String> = emptyList(),
+        val isAnyTaskSilent: Boolean = false,
     )
 
     private class Pending(
@@ -176,7 +179,16 @@ public class RunApprovals internal constructor(
                 return true
             }
             if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
-            val request = RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty(), changed?.unread.orEmpty())
+            val request = RunRequest(
+                id = ids.incrementAndGet(),
+                origin = origin,
+                changedCount = changed?.all?.size,
+                changedMeanwhile = changedMeanwhile,
+                isBuildOnly = isBuildOnly,
+                uncovered = changed?.uncovered.orEmpty(),
+                unread = changed?.unread.orEmpty(),
+                isAnyTaskSilent = work.isAnyLateCallSilent,
+            )
             if (!ask(request, mustBeAtWork)) return false
             // What can't be compared was allowed as such just now, and would be asked about for ever.
             val meanwhile = moments.changesBetween(Baselines(now), moments.now(), scope, isAllowedAsSuch = true)

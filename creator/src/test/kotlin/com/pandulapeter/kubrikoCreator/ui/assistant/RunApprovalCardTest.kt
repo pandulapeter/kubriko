@@ -80,6 +80,13 @@ class RunApprovalCardTest {
     }
 
     @Test
+    fun aTaskThatWentSilentIsSaidToMakeTheUsersOwnChangesCount() = uiTest {
+        showing { RunApprovalCard(request = request.copy(isAnyTaskSilent = true), onAnswer = {}) }
+        onNodeWithText("never said it ended", substring = true).assertExists()
+        saveSnapshot("run-approval-card-silent-task")
+    }
+
+    @Test
     fun filesThatCouldNotBeReadAreNamed() = uiTest {
         showing { RunApprovalCard(request = request.copy(changedCount = 0, unread = listOf("src/commonMain/composeResources/locked")), onAnswer = {}) }
         onNodeWithText("couldn't read these", substring = true).assertExists()

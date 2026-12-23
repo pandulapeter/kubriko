@@ -1002,6 +1002,7 @@
         <item quantity="one">%1$d file changed</item>
         <item quantity="other">%1$d files changed</item>
     </plurals>
+    <string name="assistant_run_request_silent_task">A task the assistant left in the background never said it ended, so what you changed outside Kubriko Creator may count too.</string>
     <string name="assistant_run_request_uncovered">Undo doesn't reach these files, and version control may not show them:</string>
     <string name="assistant_run_request_unread">Kubriko Creator couldn't read these, so it can't tell whether they changed. To stop being asked about them, make them readable or move them out of the project:</string>
     <string name="assistant_run_allow">Run</string>
@@ -1057,7 +1058,7 @@
     <string name="error_command_unknown_similar">There's no command called %1$s. Close matches: %2$s.</string>
     <string name="error_command_input_invalid">The input isn't valid: %1$s</string>
     <string name="error_command_failed">The change couldn't be finished: %1$s</string>
-    <string name="error_command_changed_beside">Nothing was done, since a setting in %1$s that what was to be changed depends on was changed meanwhile.</string>
+    <string name="error_command_changed_beside">Nothing was done, since a setting in %1$s that this change depends on was changed meanwhile.</string>
     <string name="error_command_changed_meanwhile">Nothing was done, since what was to be changed in %1$s is no longer there.</string>
     <string name="error_command_changed_outside">That step can't be undone or redone any more, since %1$s was changed outside Kubriko Creator.</string>
     <string name="error_command_no_actor_types">This project doesn't use block-built Actor types.</string>

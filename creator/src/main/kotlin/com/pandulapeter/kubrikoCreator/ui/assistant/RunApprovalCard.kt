@@ -37,6 +37,7 @@ import kubriko.creator.generated.resources.assistant_run_request
 import kubriko.creator.generated.resources.assistant_run_request_again
 import kubriko.creator.generated.resources.assistant_run_request_files
 import kubriko.creator.generated.resources.assistant_run_request_more_files
+import kubriko.creator.generated.resources.assistant_run_request_silent_task
 import kubriko.creator.generated.resources.assistant_run_request_uncovered
 import kubriko.creator.generated.resources.assistant_run_request_unread
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,6 +80,13 @@ internal fun RunApprovalCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (request.isAnyTaskSilent) {
+                Text(
+                    text = stringResource(Res.string.assistant_run_request_silent_task),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         val uncovered = request.uncovered - request.changedMeanwhile.toSet()
         if (uncovered.isNotEmpty()) {

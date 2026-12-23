@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -970,6 +971,9 @@ class RunApprovalsTest {
         assertTrue(executor.runApprovals.mustCompare, "it may still run")
         code.writeText("fun main() = println()\n")
         assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_WAITS_FOR_USER)), executor.startGame(origin = null))
+        val started = async { executor.startGame() }
+        assertTrue(executor.runApprovals.requests.first { it.isNotEmpty() }.single().isAnyTaskSilent, "the question says why the user's own changes count")
+        started.cancelAndJoin()
         assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
         assertTrue(executor.runApprovals.needsApproval.value, "what was found waits for the user")
         executor.runApprovals.approveCurrent()
