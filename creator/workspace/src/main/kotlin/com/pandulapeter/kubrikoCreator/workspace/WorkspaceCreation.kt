@@ -22,19 +22,14 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 /**
  * Creates what the sidebar names in place, each through its command, and shows it once it exists; moves a document so
  * that it stays shown wherever it goes.
- *
- * @param timeSource Tells whether a copy came soon enough for the user to be waiting for it still.
  */
 public class WorkspaceCreation internal constructor(
     private val commands: CommandExecutor,
     private val selection: SelectionController,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
 
     /**
@@ -104,13 +99,12 @@ public class WorkspaceCreation internal constructor(
     }
 
     /**
-     * [show] for a copy asked for now, doing nothing once the copy took longer than [PATIENCE], as behind an AI's change, or
-     * something else is shown: the user is doing something else by then, and would have the focus taken from it.
+     * [show] for a copy asked for now, doing nothing if something else is shown once there is one, as behind an AI's change: the
+     * user is doing something else by then, and would have the focus taken from it.
      */
     private fun ifAwaited(show: () -> Unit): () -> Unit {
         val shown = selection.current.value
-        val askedAt = timeSource.markNow()
-        return { if (selection.current.value == shown && askedAt.elapsedNow() <= PATIENCE) show() }
+        return { if (selection.current.value == shown) show() }
     }
 
     /**
@@ -146,6 +140,5 @@ public class WorkspaceCreation internal constructor(
     private companion object {
         const val TYPE_COPY_SUFFIX = "Copy"
         const val SCENE_COPY_SUFFIX = "-copy"
-        val PATIENCE = 1.seconds
     }
 }

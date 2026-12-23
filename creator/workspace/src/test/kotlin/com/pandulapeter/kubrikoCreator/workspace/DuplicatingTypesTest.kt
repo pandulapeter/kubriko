@@ -31,9 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DuplicatingTypesTest {
@@ -91,14 +88,13 @@ class DuplicatingTypesTest {
     /**
      * Copies Ball while another change holds the change lock, which lets go after [meanwhile].
      */
-    private fun TestScope.copyBehindAnotherChange(meanwhile: (WorkspaceController, TestTimeSource) -> Unit): WorkspaceController {
+    private fun TestScope.copyBehindAnotherChange(meanwhile: (WorkspaceController) -> Unit): WorkspaceController {
         val controller = controllerOf(ball, ActorTypeDefinition("Bat"))
-        val timeSource = TestTimeSource()
         val gate = CompletableDeferred<Unit>()
         controller.commands.dispatch(gatedChange(gate))
-        WorkspaceCreation(controller.commands, controller.selection, timeSource).duplicateType("Ball") { created += it }
+        controller.creation.duplicateType("Ball") { created += it }
         assertNull(controller.blockTypes!!["BallCopy"])
-        meanwhile(controller, timeSource)
+        meanwhile(controller)
         runCurrent()
         gate.complete(Unit)
         runCurrent()
@@ -107,18 +103,16 @@ class DuplicatingTypesTest {
     }
 
     @Test
-    fun aCopyThatHadToWaitAMomentIsStillShown() = runTest {
-        val controller = copyBehindAnotherChange { _, time -> time += 200.milliseconds }
+    fun aCopyThatHadToWaitIsStillShown() = runTest {
+        val controller = copyBehindAnotherChange { }
         assertEquals(WorkspaceSelection.BlockType("BallCopy"), controller.selection.current.value)
         assertEquals(listOf("BallCopy"), created)
     }
 
     @Test
     fun aCopyTakesNobodyAwayFromWhatTheyDoMeanwhile() = runTest {
-        val late = copyBehindAnotherChange { _, time -> time += 5.seconds }
-        assertEquals(WorkspaceSelection.None, late.selection.current.value)
-        val elsewhere = copyBehindAnotherChange { controller, _ -> controller.selection.selectType("Bat") }
-        assertEquals(WorkspaceSelection.BlockType("Bat"), elsewhere.selection.current.value)
+        val controller = copyBehindAnotherChange { it.selection.selectType("Bat") }
+        assertEquals(WorkspaceSelection.BlockType("Bat"), controller.selection.current.value)
         assertEquals(emptyList(), created)
     }
 

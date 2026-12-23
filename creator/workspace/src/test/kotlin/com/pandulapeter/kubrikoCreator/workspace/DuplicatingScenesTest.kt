@@ -31,9 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class, EditorMutation::class)
 class DuplicatingScenesTest {
@@ -73,23 +70,20 @@ class DuplicatingScenesTest {
     @Test
     fun aCopyIsNamedOnlyWhileTheUserWaitsForIt() = runTest {
         val controller = controllerWithScenes("cave", "hall")
-        val timeSource = TestTimeSource()
-        val creation = WorkspaceCreation(controller.commands, controller.selection, timeSource)
         fun copyBehindAnotherChange(meanwhile: () -> Unit) {
             val gate = CompletableDeferred<Unit>()
             controller.commands.dispatch(gatedChange(gate))
-            creation.duplicateScene("cave") { created += it }
+            controller.creation.duplicateScene("cave") { created += it }
             meanwhile()
             runCurrent()
             gate.complete(Unit)
             runCurrent()
         }
-        copyBehindAnotherChange { timeSource += 200.milliseconds }
+        copyBehindAnotherChange { }
         assertEquals(listOf("cave-copy"), created)
-        copyBehindAnotherChange { timeSource += 5.seconds }
         copyBehindAnotherChange { assertTrue(controller.selection.openScene("hall")) }
         assertEquals(listOf("cave-copy"), created)
-        assertEquals(listOf("cave", "cave-copy", "cave-copy-2", "cave-copy-3", "hall"), controller.commands.context.scenes.names())
+        assertEquals(listOf("cave", "cave-copy", "cave-copy-2", "hall"), controller.commands.context.scenes.names())
     }
 
     @Test
