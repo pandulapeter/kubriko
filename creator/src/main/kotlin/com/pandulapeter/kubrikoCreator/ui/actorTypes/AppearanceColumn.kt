@@ -107,6 +107,7 @@ internal fun AppearanceColumn(
                 SpriteChoice(
                     sprite = appearance.sprite,
                     sprites = sprites.paths,
+                    actorType = definition.name,
                     onSpriteChange = { onChange(SetAppearance.Input(definition.name, sprite = it)) },
                 )
             }

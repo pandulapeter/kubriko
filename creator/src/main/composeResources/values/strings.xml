@@ -742,7 +742,10 @@
     <string name="action_override_event">Replace with an Event of its own</string>
     <string name="actor_type_sprite_none">None: draw the shape</string>
     <string name="manager_type_text_fonts_empty">Put .ttf or .otf files right in the font folder of composeResources to draw texts alike on every platform.</string>
-    <string name="actor_type_sprites_empty">Put .png images right in the drawable folder of composeResources to draw Actors as sprites.</string>
+    <string name="actor_type_sprites_empty">No sprites yet.</string>
+    <string name="actor_type_sprite_hint">The image its Actors are drawn as: a sprite of the project, or any .png put right in the drawable folder of composeResources.</string>
+    <string name="actor_type_sprite_draw">Draw one…</string>
+    <string name="actor_type_sprite_add">Add an image…</string>
     <string name="actor_type_drawn_by_parent">%1$s draws it, in this color if it uses one.</string>
     <string name="actor_type_collision_shape">Collision shape</string>
     <string name="actor_type_sprite_frames">Frames…</string>

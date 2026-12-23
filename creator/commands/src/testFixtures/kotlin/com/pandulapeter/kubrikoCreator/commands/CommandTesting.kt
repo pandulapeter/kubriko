@@ -80,6 +80,7 @@ public fun TestScope.commandContext(
     scannedAudioFiles: () -> AudioFiles? = { audioFiles },
     rescan: suspend () -> Unit = {},
     spriteFiles: SpriteFiles? = null,
+    scannedSpriteFiles: () -> SpriteFiles? = { spriteFiles },
     fontFiles: FontFiles? = null,
     resources: Map<ResourceGroup, List<ProjectResource>>? = null,
     documents: List<String> = emptyList(),
@@ -103,7 +104,7 @@ public fun TestScope.commandContext(
     scenes = SceneStore(rootDirectory, ownWrites = ownWrites, writeText = sceneWriteText, readText = sceneReadText, homeDirectory = sceneHomeDirectory, sceneResources = sceneResources),
     runner = runner,
     ioDispatcher = ioDispatcher,
-    scannedFiles = ScannedFiles(audioFiles = scannedAudioFiles, spriteFiles = { spriteFiles }, fontFiles = { fontFiles }, resources = { resources }, rescan = rescan),
+    scannedFiles = ScannedFiles(audioFiles = scannedAudioFiles, spriteFiles = scannedSpriteFiles, fontFiles = { fontFiles }, resources = { resources }, rescan = rescan),
     report = report,
     buildFiles = object : ProjectBuildFiles {
         override fun current() = projectUpgrade()
