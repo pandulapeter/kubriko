@@ -11,19 +11,27 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.agent.AgentInfo
 import com.agentclientprotocol.client.Client
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 
 /**
  * An agent's process that answered `initialize` ([AgentConnector]).
  *
  * @param scope Where everything that talks to the process runs.
+ * @param errorOutput The last lines the process wrote to its standard error.
  * @param outputEnded Completed once the agent's output ends, which a crashing process's does a moment before it exits.
  */
 internal class AgentConnection(
@@ -31,12 +39,50 @@ internal class AgentConnection(
     val scope: CoroutineScope,
     val client: Client,
     val info: AgentInfo,
-    val errorReader: Job,
+    val errorOutput: StateFlow<List<String>>,
+    private val errorReader: Job,
     val startedAt: TimeMark,
     val outputEnded: Deferred<Unit>,
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend fun shutDown(ioDispatcher: CoroutineDispatcher) {
+    /**
+     * Whether the agent takes `session/close`.
+     */
+    val canCloseSessions get() = info.capabilities.sessionCapabilities.close != null
+
+    /**
+     * Runs [request], which asks the process to open a session, waiting at most [timeout] for its answer.
+     *
+     * @throws AgentStartException If the process ended meanwhile, or didn't answer in time.
+     */
+    suspend fun <T : Any> opening(timeout: Duration, request: suspend () -> T): T {
+        val opened = try {
+            withTimeoutOrNull(timeout) { request() }
+        } catch (exception: CancellationException) {
+            // The SDK fails a request with a CancellationException of its own when the process closes its streams.
+            currentCoroutineContext().ensureActive()
+            val exitCode = awaitExit()
+            throw AgentStartException(exitCode, errorOutput.value, exception)
+        }
+        return opened ?: throw AgentStartException(exitCode = null, errorOutput = errorOutput.value, isTimedOut = true)
+    }
+
+    /**
+     * The exit code of the process, whose output ended, and everything it wrote to its standard error in [errorOutput], or
+     * null if it keeps running.
+     */
+    suspend fun awaitExit(): Int? {
+        val exitCode = withTimeoutOrNull(EXIT_WAIT) { withContext(ioDispatcher) { channel.awaitExit() } }
+        withTimeoutOrNull(EXIT_WAIT) { errorReader.join() }
+        return exitCode
+    }
+
+    suspend fun shutDown() {
         scope.cancel()
         withContext(ioDispatcher + NonCancellable) { channel.stop() }
+    }
+
+    private companion object {
+        val EXIT_WAIT = 2.seconds
     }
 }

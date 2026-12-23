@@ -112,7 +112,7 @@ internal class AgentConnector(
             throw AgentStartException(exitCode, errorOutput.value, cause, isTimedOut)
         }
         exit.cancel()
-        return AgentConnection(channel, connectionScope, client, outcome.info, errorReader, timeSource.markNow(), outputEnded)
+        return AgentConnection(channel, connectionScope, client, outcome.info, errorOutput, errorReader, timeSource.markNow(), outputEnded, ioDispatcher)
     }
 
     private fun CoroutineScope.clientOf(channel: AgentChannel, outputEnded: CompletableDeferred<Unit>): Client {

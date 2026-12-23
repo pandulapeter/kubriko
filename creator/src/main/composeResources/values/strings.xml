@@ -1746,6 +1746,7 @@
     <string name="assistant_failure_agent_stopped">%1$s stopped while answering. Send your message again to go on.</string>
     <string name="assistant_failure_conversation_lost">%1$s restarted and couldn't continue this conversation. Start a new one.</string>
     <string name="assistant_failure_auth_required">%1$s isn't signed in. Sign in below, and your message is sent again.</string>
+    <string name="assistant_failure_sign_in_first">%1$s isn't signed in. Sign in below to go on.</string>
     <string name="assistant_account_menu">Who %1$s works as</string>
     <string name="assistant_account_not_signed_in">Not signed in</string>
     <string name="assistant_account_signed_in">%1$s (%2$s)</string>

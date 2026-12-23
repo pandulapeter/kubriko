@@ -21,8 +21,6 @@ import com.agentclientprotocol.model.SessionConfigOption
 import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
-import com.agentclientprotocol.protocol.JsonRpcException
-import com.agentclientprotocol.rpc.JsonRpcErrorCode
 import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
@@ -34,6 +32,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -184,9 +183,11 @@ public class AssistantChat(
     }
 
     /**
-     * Sends the last prompt again if the agent refused it for want of a sign-in, now that the user has signed in.
+     * Sends the last prompt again if the agent refused it for want of a sign-in, or starts the conversation again if it
+     * refused that, now that the user has signed in.
      */
     internal fun resendAfterSignIn() {
+        if ((_state.value as? ChatState.Failed)?.reason == FailureReason.AUTH_REQUIRED) return retry()
         if (_isBusy.value || _state.value != ChatState.Ready || !_transcript.value.needsSignIn) return
         val text = _transcript.value.items.filterIsInstance<TranscriptItem.UserMessage>().lastOrNull()?.text ?: return
         _transcript.update { it.withoutLastItem() }
@@ -210,8 +211,7 @@ public class AssistantChat(
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
                 val response = try {
                     project.trackingTurn(turnStart) {
-                        turnStart?.let { seenRevision = it }
-                        content.sendTo(conversation, turnStart)
+                        content.sendTo(conversation, turnStart) { turnStart?.let { seenRevision = it } }
                     }
                 } catch (exception: Exception) {
                     showTurnChanges(log, turnStart)
@@ -248,7 +248,7 @@ public class AssistantChat(
         _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
     }
 
-    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?) = conversation.prompt(this) { update, toolCall ->
+    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?, onSending: () -> Unit = {}) = conversation.prompt(this, onSending) { update, toolCall ->
         _transcript.update { it.withUpdate(update) }
         val edited = toolCall?.editedPaths.orEmpty()
         val toolsId = _toolsId.value
@@ -337,7 +337,7 @@ public class AssistantChat(
         isStopRequested = true
         val turn = turnGatheringContext
         if (turn == null) {
-            scope.launch { conversation.cancel() }
+            scope.launch { runIgnoringFailure { conversation.cancel() } }
         } else {
             turnGatheringContext = null
             turn.cancel()
@@ -410,22 +410,11 @@ public class AssistantChat(
         scope.launch {
             val started = try {
                 start(permissions.handler) { update -> _transcript.update { it.withUpdate(update) } }
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: NodeMissingException) {
-                _state.value = ChatState.Failed(FailureReason.NODE_MISSING)
-                return@launch
-            } catch (_: ConversationLostException) {
-                _state.value = ChatState.Failed(FailureReason.CONVERSATION_LOST)
-                return@launch
-            } catch (_: UvMissingException) {
-                _state.value = ChatState.Failed(FailureReason.UV_MISSING)
-                return@launch
-            } catch (exception: AgentStartException) {
-                _state.value = ChatState.Failed(exception.failureReason, exception.errorOutput)
-                return@launch
             } catch (exception: Exception) {
-                _state.value = ChatState.Failed(FailureReason.AGENT_NOT_STARTED, listOfNotNull(exception.message))
+                currentCoroutineContext().ensureActive()
+                // The next try replays the history from its start.
+                _transcript.value = AssistantTranscript()
+                _state.value = ChatState.Failed.of(exception)
                 return@launch
             }
             conversation = started
@@ -434,9 +423,10 @@ public class AssistantChat(
                 _transcript.update { transcript -> transcript.withCreatorPlan(planAwaitingApproval.map { PlanEntry(it, PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING) }) }
             }
             _toolsId.value?.let(::followPlan)
-            _conversationId.value = started.id.value
             seenRevision = project.changeLog()?.revision ?: 0
+            _conversationId.value = started.id.value
             _state.value = ChatState.Ready
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { started.currentId.collect { _conversationId.value = it?.value } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.updates.collect { update -> _transcript.update { it.withUpdate(update) } } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.configOptions.collect { _configOptions.value = it } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.availableCommands.collect { _availableCommands.value = it } }
@@ -450,11 +440,6 @@ public class AssistantChat(
         }
     }
 }
-
-/**
- * Whether this is the agent's `authRequired` error, which an agent answers a prompt with until the user signs in.
- */
-private fun Throwable.isAuthRequired() = generateSequence(this) { it.cause }.any { it is JsonRpcException && it.code == JsonRpcErrorCode.AUTH_REQUIRED.code }
 
 /**
  * What the agent is told before the mistakes its turn left.

@@ -34,9 +34,12 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
+import com.agentclientprotocol.model.AuthMethodId
 import com.agentclientprotocol.model.SessionConfigId
 import com.agentclientprotocol.model.SessionConfigOption
 import com.agentclientprotocol.model.SessionConfigOptionValue
+import com.agentclientprotocol.protocol.JsonRpcException
+import com.agentclientprotocol.rpc.JsonRpcErrorCode
 import com.pandulapeter.kubrikoCreator.ai.assistant.AcpAgent
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentCommand
@@ -49,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.FakeAgent
 import com.pandulapeter.kubrikoCreator.ai.assistant.FakeAgentLauncher
 import com.pandulapeter.kubrikoCreator.ai.assistant.RegistryAgent
+import com.pandulapeter.kubrikoCreator.ai.assistant.SignInMethod
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -162,6 +166,20 @@ class AssistantPanelTest {
         runBlocking { withContext(mainThread) { chat.send("Make the Ball faster") } }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Make the Ball faster")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Explain how this game works").assertDoesNotExist()
+    }
+
+    @Test
+    fun aConversationRefusedForWantOfASignInOffersToSignInWithoutHavingSaidAnything() = uiTest {
+        val method = SignInMethod(AuthMethodId("login"), "Log in with Claude")
+        val model = FakeAssistantPanelModel().apply {
+            signInMethods.value = listOf(method)
+            currentChat.value = AssistantChat(parentScope = scope, start = { _, _ -> throw JsonRpcException(JsonRpcErrorCode.AUTH_REQUIRED.code, "Authentication required") }, end = {})
+        }
+        showing { AssistantPanel(model = model, aiSteps = emptyList(), onShowStep = {}) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Sign in below to go on", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("assistant-panel-signed-out-at-start")
+        onNodeWithText("Log in with Claude").performClick()
+        assertEquals(listOf("signIn"), model.calls.filter { it == "signIn" })
     }
 
     @Test

@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
+import kotlinx.coroutines.CancellationException
+
 /**
  * Whether a conversation of the assistant panel can take prompts.
  */
@@ -30,5 +32,25 @@ public sealed interface ChatState {
     public data class Failed(
         val reason: FailureReason,
         val details: List<String> = emptyList(),
-    ) : ChatState
+    ) : ChatState {
+
+        internal companion object {
+            /**
+             * What a conversation says when starting it, or continuing it, failed with [exception].
+             */
+            fun of(exception: Exception) = when (exception) {
+                is NodeMissingException -> Failed(FailureReason.NODE_MISSING)
+                is UvMissingException -> Failed(FailureReason.UV_MISSING)
+                is ConversationLostException -> Failed(FailureReason.CONVERSATION_LOST)
+                is AgentStartException -> Failed(exception.failureReason, exception.errorOutput)
+                // Not a cancellation of the conversation's own: a request the SDK gave up on.
+                is CancellationException -> Failed(FailureReason.AGENT_NOT_STARTED)
+                else -> when {
+                    exception.isAuthRequired() -> Failed(FailureReason.AUTH_REQUIRED)
+                    exception.isAgentError() -> Failed(FailureReason.PROMPT_FAILED, listOfNotNull(exception.message))
+                    else -> Failed(FailureReason.AGENT_NOT_STARTED, listOfNotNull(exception.message))
+                }
+            }
+        }
+    }
 }

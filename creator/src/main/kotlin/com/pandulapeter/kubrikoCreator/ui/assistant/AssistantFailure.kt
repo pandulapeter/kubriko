@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.action_install_node
 import kubriko.creator.generated.resources.action_install_uv
 import kubriko.creator.generated.resources.action_open_agent_log
 import kubriko.creator.generated.resources.action_try_again
+import kubriko.creator.generated.resources.assistant_failure_sign_in_first
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -51,7 +52,7 @@ internal fun AssistantFailure(
 ) {
     val systemOpening = LocalSystemOpening.current
     Text(
-        text = state.reason.description(),
+        text = if (state.reason == FailureReason.AUTH_REQUIRED) stringResource(Res.string.assistant_failure_sign_in_first, LocalAgent.current.name) else state.reason.description(),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.error,
     )

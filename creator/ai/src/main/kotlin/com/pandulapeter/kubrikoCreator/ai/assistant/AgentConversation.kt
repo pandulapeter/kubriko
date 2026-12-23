@@ -24,7 +24,15 @@ import com.agentclientprotocol.model.SessionConfigOption
 import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.agentclientprotocol.model.SessionId
 import com.agentclientprotocol.model.SessionUpdate
+import com.agentclientprotocol.model.StopReason
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,25 +40,48 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
+import kotlin.time.Duration
 
 /**
  * One conversation (an ACP session) with an [AcpAgent]. It outlives the agent's process: after a crash the agent
- * loads it again where it can, and otherwise it is lost.
+ * loads it again where it can, and otherwise it is lost. One that was never prompted has nothing to lose, and agents
+ * may not know it any more, so it is started anew.
+ *
+ * @param earlierId The agent's ID of the conversation when an earlier run of the agent started it, or null for a new one.
+ * @param openingTimeout How long the agent has to start or load the conversation.
  */
 public class AgentConversation internal constructor(
-    internal val id: SessionId,
+    earlierId: SessionId?,
     internal val parameters: SessionCreationParameters,
     private val agent: AcpAgent,
     private val permissions: PermissionHandler,
+    private val openingTimeout: Duration,
     @Volatile private var firstPromptLead: String? = null,
 ) {
+    private val _currentId = MutableStateFlow(earlierId)
+
+    /**
+     * The agent's ID of the conversation, null until it started. It changes when the conversation is started anew.
+     */
+    internal val currentId = _currentId.asStateFlow()
+    internal val id: SessionId get() = checkNotNull(currentId.value) { "The conversation hasn't started." }
+
+    /**
+     * Whether the agent was sent a prompt it didn't refuse for want of a sign-in, so that it holds something to continue.
+     */
+    @Volatile
+    internal var isPrompted = earlierId != null
+        private set
     private val _updates = MutableSharedFlow<SessionUpdate>(extraBufferCapacity = UPDATE_BUFFER_SIZE)
 
     /**
      * What the agent reports: its messages, thoughts, tool calls, and plans, between prompts and from prompts that take no
-     * `onUpdate` of their own. The history an
-     * agent replays when the conversation is loaded again after a crash is left out, since it was reported already.
+     * `onUpdate` of their own. The history an agent replays when the conversation is loaded again after a crash is left
+     * out, since it was reported already.
      */
     internal val updates = _updates.asSharedFlow()
     private val _availableCommands = MutableStateFlow(emptyList<AvailableCommand>())
@@ -76,8 +107,16 @@ public class AgentConversation internal constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val configOptions: Flow<List<SessionConfigOption>> = session.flatMapLatest { it?.configOptions ?: flowOf(emptyList()) }
 
-    @Volatile
-    private var isReplaying = false
+    /**
+     * Held while the conversation is opened, so that it is opened once by whoever comes first.
+     */
+    private val opening = Mutex()
+
+    /**
+     * What [cancel] ends while a prompt waits for the conversation to be opened, guarded by the conversation's monitor.
+     */
+    private var waitingForSession: Job? = null
+    private var isStoppedWhileWaiting = false
 
     @Volatile
     private var historyCollector: (suspend (SessionUpdate) -> Unit)? = null
@@ -96,7 +135,6 @@ public class AgentConversation internal constructor(
                 collect(notification)
                 return
             }
-            if (isReplaying) return
             toolCalls.follow(notification)
             _updates.emit(notification)
         }
@@ -106,16 +144,28 @@ public class AgentConversation internal constructor(
      * Sends [content] and suspends until the agent has finished its turn, starting the agent first if it isn't running.
      * Cancelling the calling coroutine abandons the turn without telling the agent; [cancel] stops it.
      *
+     * @param onSending Called right before [content] is sent, which it never is if [cancel] comes first.
      * @param onUpdate Takes what the agent reports during the turn, in order and before this returns, in place of [updates],
      *   each with all that is known of the tool call it is about, if it is about one.
      * @throws ConversationLostException If the conversation was lost.
+     * @throws AgentStartException If the agent couldn't be started, or couldn't open the conversation again.
      */
-    internal suspend fun prompt(content: List<ContentBlock>, onUpdate: (suspend (SessionUpdate, SessionUpdate.ToolCallUpdate?) -> Unit)? = null): PromptResponse {
+    internal suspend fun prompt(
+        content: List<ContentBlock>,
+        onSending: () -> Unit = {},
+        onUpdate: (suspend (SessionUpdate, SessionUpdate.ToolCallUpdate?) -> Unit)? = null,
+    ): PromptResponse {
+        val session = sessionUnlessStopped() ?: return PromptResponse(StopReason.CANCELLED)
         var response: PromptResponse? = null
         val lead = firstPromptLead
+        val wasPrompted = isPrompted
+        var hasAnswered = false
+        isPrompted = true
+        onSending()
         try {
-            agent.sessionOf(this).prompt(listOfNotNull(lead?.let(ContentBlock::Text)) + content).collect { event ->
+            session.prompt(listOfNotNull(lead?.let(ContentBlock::Text)) + content).collect { event ->
                 firstPromptLead = null
+                hasAnswered = true
                 when (event) {
                     is Event.SessionUpdateEvent -> {
                         note(event.update)
@@ -125,6 +175,9 @@ public class AgentConversation internal constructor(
                     is Event.PromptResponseEvent -> response = event.response
                 }
             }
+        } catch (exception: Exception) {
+            if (!hasAnswered && exception.isAuthRequired()) isPrompted = wasPrompted
+            throw exception
         } finally {
             toolCalls.forgetAll()
         }
@@ -132,10 +185,32 @@ public class AgentConversation internal constructor(
     }
 
     /**
-     * Asks the agent to stop its current turn, which then ends with [com.agentclientprotocol.model.StopReason.CANCELLED].
+     * The conversation's session, or null if [cancel] came while the agent was being started or the conversation opened.
+     */
+    private suspend fun sessionUnlessStopped(): ClientSession? = coroutineScope {
+        val waiting = async(start = CoroutineStart.LAZY) { agent.sessionOf(this@AgentConversation) }
+        synchronized(this@AgentConversation) {
+            isStoppedWhileWaiting = false
+            waitingForSession = waiting
+        }
+        val session = try {
+            waiting.await()
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            null
+        } finally {
+            synchronized(this@AgentConversation) { waitingForSession = null }
+        }
+        session?.takeUnless { synchronized(this@AgentConversation) { isStoppedWhileWaiting } }
+    }
+
+    /**
+     * Asks the agent to stop its current turn, which then ends with [StopReason.CANCELLED], as a prompt still waiting for
+     * the conversation to be opened does at once.
      */
     internal suspend fun cancel() {
-        session.value?.cancel()
+        val waiting = synchronized(this) { waitingForSession?.also { isStoppedWhileWaiting = true } }
+        if (waiting != null) waiting.cancel() else session.value?.cancel()
     }
 
     /**
@@ -159,34 +234,52 @@ public class AgentConversation internal constructor(
     internal fun currentSession() = session.value
 
     /**
-     * Makes [session] the conversation's.
+     * The conversation's session with the agent's process behind [connection], opened there first unless it is already:
+     * started, or loaded once the conversation [isPrompted], handing what the agent replays meanwhile (the
+     * conversation's history) to [onHistory] rather than [updates].
+     *
+     * @throws ConversationLostException If the conversation was lost or closed, or the agent can't load it.
+     * @throws AgentStartException If the process ended meanwhile, or didn't answer in time.
      */
-    internal fun attach(session: ClientSession) {
-        this.session.value = session
-    }
-
-    internal suspend fun <T> replaying(load: suspend () -> T): T {
-        isReplaying = true
-        try {
-            return load()
-        } finally {
-            isReplaying = false
+    internal suspend fun sessionOn(connection: AgentConnection, onHistory: suspend (SessionUpdate) -> Unit = {}): ClientSession = opening.withLock {
+        if (isLost.value) throw ConversationLostException()
+        session.value?.takeIf { it.client === connection.client }?.let { return it }
+        val opened = if (isPrompted) load(connection, onHistory) else connection.opening(openingTimeout) { connection.client.newSession(parameters) { _, _ -> operations } }
+        if (!attach(opened)) {
+            if (connection.canCloseSessions) withTimeoutOrNull(openingTimeout) { runIgnoringFailure { opened.close() } }
+            throw ConversationLostException()
         }
+        opened
     }
 
-    /**
-     * Runs [load], handing what the agent replays meanwhile (the conversation's history) to [collect] rather than [updates].
-     */
-    internal suspend fun <T> collectingHistory(collect: suspend (SessionUpdate) -> Unit, load: suspend () -> T): T {
-        historyCollector = collect
+    private suspend fun load(connection: AgentConnection, onHistory: suspend (SessionUpdate) -> Unit): ClientSession {
+        if (!connection.info.capabilities.loadSession) throw lost()
+        historyCollector = onHistory
         try {
-            return load()
+            return connection.opening(openingTimeout) { connection.client.loadSession(id, parameters, operations) }
+        } catch (exception: Exception) {
+            throw if (exception.isNotFound()) lost() else exception
         } finally {
             historyCollector = null
         }
     }
 
-    internal fun markLost() {
+    private fun lost(): ConversationLostException {
+        markLost()
+        return ConversationLostException()
+    }
+
+    /**
+     * Makes [opened] the conversation's session, returning whether it still takes one.
+     */
+    private fun attach(opened: ClientSession): Boolean = synchronized(this) {
+        if (isLost.value) return false
+        _currentId.value = opened.sessionId
+        session.value = opened
+        true
+    }
+
+    internal fun markLost(): Unit = synchronized(this) {
         session.value = null
         _isLost.value = true
     }

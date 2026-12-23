@@ -26,10 +26,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +38,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -55,6 +54,8 @@ import kotlin.time.TimeSource
  * @param scope Where the agent's connection runs; cancelling it ends the agent.
  * @param errorLog Where every process's standard error is kept for the user.
  * @param conversationCloseWait How long closing a conversation waits for the agent to answer `session/close`.
+ * @param sessionTimeout How long the agent has to start or load a conversation, which is long since it may connect to
+ *   MCP servers of the user's and replays the whole history of one it loads.
  * @param initializeTimeout How long a process that started has to answer `initialize` before it is stopped, which is long
  *   because `npx` and `uvx` download an agent before it can.
  */
@@ -67,7 +68,8 @@ public class AcpAgent(
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val errorLog: AgentErrorLog? = null,
     private val conversationCloseWait: Duration = CLOSE_WAIT,
-    private val initializeTimeout: Duration = INITIALIZE_TIMEOUT,
+    initializeTimeout: Duration = INITIALIZE_TIMEOUT,
+    private val sessionTimeout: Duration = SESSION_TIMEOUT,
 ) : AutoCloseable {
     private val _state = MutableStateFlow<AgentState>(AgentState.Stopped)
     internal val state = _state.asStateFlow()
@@ -95,6 +97,11 @@ public class AcpAgent(
      * What the agent said it can do when it last started.
      */
     internal val capabilities = _capabilities.asStateFlow()
+
+    /**
+     * Held while the agent's process starts or its exit is handled, never while a conversation is opened, so that one the
+     * agent doesn't answer about holds up no other.
+     */
     private val lifecycle = Mutex()
 
     @Volatile
@@ -105,7 +112,7 @@ public class AcpAgent(
      */
     @Volatile
     private var starting: AgentChannel? = null
-    private val conversations = mutableListOf<AgentConversation>()
+    private val conversations = CopyOnWriteArrayList<AgentConversation>()
     private var crashesInARow = 0
 
     @Volatile
@@ -129,32 +136,28 @@ public class AcpAgent(
      *
      * @throws AgentStartException If it couldn't be started.
      */
-    internal suspend fun start(): AgentInfo = lifecycle.withLock { connected().info }
+    internal suspend fun start(): AgentInfo = running().info
 
     /**
      * Starts a conversation in [workingDirectory], with [mcpServers] as the agent's tools, chosen from what it advertises.
      *
      * @param opening What the conversation is started with, chosen from what the agent advertises.
-     * @throws AgentStartException If the agent couldn't be started.
+     * @throws AgentStartException If the agent couldn't be started, or didn't answer.
      */
     public suspend fun newConversation(
         workingDirectory: File,
         mcpServers: (AgentCapabilities) -> List<McpServer> = { emptyList() },
         opening: (AgentCapabilities) -> ConversationOpening = { ConversationOpening() },
         permissions: PermissionHandler = PermissionHandler.Reject,
-    ): AgentConversation = lifecycle.withLock {
-        val connection = connected()
+    ): AgentConversation {
+        val connection = running()
         val capabilities = connection.info.capabilities
         val started = opening(capabilities)
         val parameters = SessionCreationParameters(workingDirectory.absolutePath, mcpServers(capabilities), _meta = started.meta)
-        lateinit var conversation: AgentConversation
-        val session = connection.client.newSession(parameters) { sessionId, _ ->
-            conversation = AgentConversation(sessionId, parameters, this, permissions, started.firstPromptLead)
-            conversation.operations
-        }
-        conversation.attach(session)
+        val conversation = AgentConversation(earlierId = null, parameters, this, permissions, sessionTimeout, started.firstPromptLead)
+        conversation.sessionOn(connection)
         conversations += conversation
-        conversation
+        return conversation
     }
 
     /**
@@ -162,8 +165,8 @@ public class AcpAgent(
      * history to [onHistory] as the agent replays it.
      *
      * @param meta The `_meta` of `session/load`, chosen from what the agent advertises.
-     * @throws ConversationLostException If the agent can't load conversations, or couldn't load this one.
-     * @throws AgentStartException If the agent couldn't be started.
+     * @throws ConversationLostException If the agent can't load conversations, or no longer has this one.
+     * @throws AgentStartException If the agent couldn't be started, or didn't answer.
      */
     internal suspend fun resumeConversation(
         id: SessionId,
@@ -172,21 +175,14 @@ public class AcpAgent(
         meta: (AgentCapabilities) -> JsonElement? = { null },
         permissions: PermissionHandler = PermissionHandler.Reject,
         onHistory: suspend (SessionUpdate) -> Unit = {},
-    ): AgentConversation = lifecycle.withLock {
-        val connection = connected()
+    ): AgentConversation {
+        val connection = running()
         val capabilities = connection.info.capabilities
-        if (!capabilities.loadSession) throw ConversationLostException()
         val parameters = SessionCreationParameters(workingDirectory.absolutePath, mcpServers(capabilities), _meta = meta(capabilities))
-        val conversation = AgentConversation(id, parameters, this, permissions)
-        val session = try {
-            conversation.collectingHistory(onHistory) { connection.client.loadSession(id, parameters, conversation.operations) }
-        } catch (exception: Exception) {
-            if (exception is CancellationException) throw exception
-            throw ConversationLostException()
-        }
-        conversation.attach(session)
+        val conversation = AgentConversation(id, parameters, this, permissions, sessionTimeout)
+        conversation.sessionOn(connection, onHistory)
         conversations += conversation
-        conversation
+        return conversation
     }
 
     /**
@@ -195,32 +191,38 @@ public class AcpAgent(
      * @throws AgentStartException If the agent couldn't be started.
      */
     internal suspend fun authenticate(method: AuthMethodId) {
-        val client = lifecycle.withLock { connected().client }
-        client.authenticate(method)
+        running().client.authenticate(method)
     }
 
-    internal suspend fun sessionOf(conversation: AgentConversation): ClientSession = lifecycle.withLock {
+    /**
+     * The session of [conversation], once the agent runs and has opened it again if it was restarted since.
+     *
+     * @throws ConversationLostException If the conversation was lost or closed.
+     * @throws AgentStartException If the agent couldn't be started, or didn't answer.
+     */
+    internal suspend fun sessionOf(conversation: AgentConversation): ClientSession {
         if (conversation !in conversations) throw ConversationLostException()
-        endIfExiting()
-        connected()
-        conversation.currentSession() ?: throw ConversationLostException()
+        return open(conversation, running())
+    }
+
+    private suspend fun open(conversation: AgentConversation, connection: AgentConnection) = try {
+        conversation.sessionOn(connection)
+    } catch (exception: ConversationLostException) {
+        conversations -= conversation
+        throw exception
     }
 
     internal suspend fun close(conversation: AgentConversation) {
-        val session = lifecycle.withLock {
-            if (!conversations.remove(conversation)) return
-            conversation.currentSession().takeIf { connection?.info?.capabilities?.sessionCapabilities?.close != null }
-        }
+        if (!conversations.remove(conversation)) return
+        val connection = connection
+        val session = conversation.currentSession()?.takeIf { connection?.canCloseSessions == true && it.client === connection.client }
         conversation.markLost()
-        withTimeoutOrNull(conversationCloseWait) {
-            try {
-                session?.close()
-            } catch (exception: CancellationException) {
-                // The SDK fails the request with a cancellation of its own when the agent stops meanwhile.
-                if (!currentCoroutineContext().isActive) throw exception
-            } catch (_: Exception) {
-            }
-        }
+        withTimeoutOrNull(conversationCloseWait) { runIgnoringFailure { session?.close() } }
+    }
+
+    private suspend fun running(): AgentConnection = lifecycle.withLock {
+        endIfExiting()
+        connected()
     }
 
     private suspend fun connected(): AgentConnection {
@@ -232,15 +234,16 @@ public class AcpAgent(
         this.connection = connection
         if (isClosed) {
             this.connection = null
-            connection.shutDown(ioDispatcher)
+            connection.shutDown()
             throw closedWhileStarting()
         }
         scope.launch {
             val exitCode = withContext(ioDispatcher) { connection.channel.awaitExit() }
             onExit(connection, exitCode)
         }
-        reload(connection)
         _state.value = AgentState.Running(connection.info)
+        // Each by itself, so that one the agent doesn't answer about holds up no other; one that fails is tried again when used.
+        conversations.forEach { conversation -> connection.scope.launch { runIgnoringFailure { open(conversation, connection) } } }
         return connection
     }
 
@@ -270,6 +273,7 @@ public class AcpAgent(
         } catch (exception: CancellationException) {
             // A caller cancelled during the launch never gets the process it started.
             starting?.let { withContext(ioDispatcher + NonCancellable) { it.stop() } }
+            _state.value = AgentState.Stopped
             throw exception
         } finally {
             starting = null
@@ -284,26 +288,6 @@ public class AcpAgent(
         return AgentClosedException()
     }
 
-    /**
-     * Loads every conversation of an earlier process into [connection], and gives up on those it can't load.
-     */
-    private suspend fun reload(connection: AgentConnection) {
-        for (conversation in conversations) {
-            if (conversation.currentSession()?.client === connection.client) continue
-            if (!connection.info.capabilities.loadSession) {
-                conversation.markLost()
-                continue
-            }
-            try {
-                conversation.attach(conversation.replaying { connection.client.loadSession(conversation.id, conversation.parameters, conversation.operations) })
-            } catch (exception: Exception) {
-                if (exception is CancellationException) throw exception
-                conversation.markLost()
-            }
-        }
-        conversations.removeAll { it.isLost.value }
-    }
-
     private suspend fun onExit(connection: AgentConnection, exitCode: Int) = lifecycle.withLock { handleExit(connection, exitCode) }
 
     /**
@@ -313,7 +297,7 @@ public class AcpAgent(
      */
     private suspend fun endIfExiting() {
         val ending = connection?.takeIf { it.outputEnded.isCompleted } ?: return
-        val exitCode = withTimeoutOrNull(EXIT_WAIT) { withContext(ioDispatcher) { ending.channel.awaitExit() } }
+        val exitCode = ending.awaitExit()
             ?: withContext(ioDispatcher + NonCancellable) {
                 ending.channel.stop()
                 ending.channel.awaitExit()
@@ -327,8 +311,10 @@ public class AcpAgent(
     private suspend fun handleExit(connection: AgentConnection, exitCode: Int) {
         if (this.connection !== connection) return
         this.connection = null
-        withTimeoutOrNull(EXIT_WAIT) { connection.errorReader.join() }
-        connection.shutDown(ioDispatcher)
+        withContext(NonCancellable) {
+            connection.awaitExit()
+            connection.shutDown()
+        }
         if (isClosed) return
         crashesInARow = if (connection.startedAt.elapsedNow() < STABLE_UPTIME) crashesInARow + 1 else 1
         when {
@@ -360,9 +346,9 @@ public class AcpAgent(
     public companion object {
         private const val MAXIMUM_RESTARTS = 3
         private val STABLE_UPTIME = 30.seconds
-        private val EXIT_WAIT = 2.seconds
         private val CLOSE_WAIT = 2.seconds
         private val INITIALIZE_TIMEOUT = 3.minutes
+        private val SESSION_TIMEOUT = 2.minutes
 
         /**
          * What Kubriko Creator, at [version], tells agents about itself: protocol version 1, and terminal sign-in.

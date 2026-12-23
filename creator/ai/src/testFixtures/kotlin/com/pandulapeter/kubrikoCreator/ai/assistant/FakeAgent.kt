@@ -93,6 +93,8 @@ import kotlin.time.Duration
  * @param exitsAtStart The exit code the process ends with right after starting, or null if it doesn't.
  * @param sessionClose Run when a conversation is closed (`session/close`), which the agent then advertises; without
  *   it, the agent can't close conversations.
+ * @param onNewSession Run before the agent answers `session/new`, on its process's channel, which it may end or never return.
+ * @param onLoadSession The same for `session/load`, given the conversation asked for.
  * @param crashExitDelay How long after its streams close a `crash` ends the process, as a real process exits a moment
  *   after its output ends.
  */
@@ -105,6 +107,8 @@ public class FakeAgent(
     private val isSignedIn: AtomicBoolean = AtomicBoolean(true),
     private val sessionClose: (suspend () -> Unit)? = null,
     private val crashExitDelay: Duration = Duration.ZERO,
+    private val onNewSession: suspend FakeAgentChannel.() -> Unit = {},
+    private val onLoadSession: suspend FakeAgentChannel.(SessionId) -> Unit = {},
 ) {
     val clientInfos = CopyOnWriteArrayList<ClientInfo>()
     val newSessions = CopyOnWriteArrayList<SessionCreationParameters>()
@@ -171,12 +175,14 @@ public class FakeAgent(
 
         override suspend fun createSession(sessionParameters: SessionCreationParameters): AgentSession {
             newSessions += sessionParameters
+            channel.onNewSession()
             return Session(SessionId("session-${sessionCount.incrementAndGet()}"), channel, isLoaded = false)
         }
 
         override suspend fun loadSession(sessionId: SessionId, sessionParameters: SessionCreationParameters): AgentSession {
             loadedSessions += sessionId
             loadedSessionParameters += sessionParameters
+            channel.onLoadSession(sessionId)
             return Session(sessionId, channel, isLoaded = true)
         }
     }

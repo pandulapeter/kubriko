@@ -29,7 +29,8 @@ public enum class FailureReason {
     AGENT_NOT_STARTED,
 
     /**
-     * The agent's process runs but never answered when it started, so it was stopped.
+     * The agent's process never answered when it started, so it was stopped, or when it was asked to start or continue the
+     * conversation.
      */
     AGENT_NOT_ANSWERING,
 
@@ -39,7 +40,7 @@ public enum class FailureReason {
     AGENT_STOPPED,
 
     /**
-     * The agent restarted without being able to load the conversation again.
+     * The agent no longer has the conversation, or can't load any after it restarted.
      */
     CONVERSATION_LOST,
 
@@ -49,7 +50,7 @@ public enum class FailureReason {
     AUTH_REQUIRED,
 
     /**
-     * The agent answered the prompt with an error.
+     * The agent answered the prompt, or being asked to start or continue the conversation, with an error.
      */
     PROMPT_FAILED,
 

@@ -54,6 +54,12 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
 - The system's terminal (`SystemTerminalLauncher`) is offered on every terminal sign-in, first when the output says a
   device was needed. Its script, readable only by the user, deletes itself before anything else, since it holds the
   agent's variables; the sign-in it replaces keeps running until the terminal opened.
+- **Sessions:** one conversation's trouble never holds up another, so the lock on the agent's process is never held while
+  a conversation is opened (`AgentConversation.sessionOn`); each is opened again by itself after a restart, and a prompt
+  waits only for its own. One never prompted is started anew under another ID, since agents keep nothing of it. Only an
+  agent that says it doesn't have a conversation, or can't load any, loses it; every other failure (offline, signed out,
+  no answer in time) is one the user can try again. The SDK fails a request with a `CancellationException` of its own when
+  the process ends, so one is the caller's only while the caller is cancelled (`ensureActive`, `runIgnoringFailure`).
 - **Processes:** one that ends unasked is started again with its conversations; one that exits soon after starting
   several times in a row is `Failed` until used again. One that doesn't answer `initialize` for minutes is stopped
   and `Failed`: the wait is that long since `npx` and `uvx` download agents before they can answer. Ending them all

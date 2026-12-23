@@ -200,8 +200,8 @@ class AcpAgentTest {
         assertFailsWith<Exception> { conversation.prompt(text("crash")) }
         awaitTrue { launcher.agents.size == 2 }
         agent.state.await { it is AgentState.Running }
-        assertEquals(listOf(conversation.id), launcher.agents[1].loadedSessions)
         conversation.prompt(text("hello"))
+        assertEquals(listOf(conversation.id), launcher.agents[1].loadedSessions)
         assertReceived(listOf("Hi", " there"), messages)
         assertFalse(conversation.isLost.value)
         agent.errorOutput.await { it == listOf("Fake agent started.") }
@@ -261,6 +261,7 @@ class AcpAgentTest {
         val launcher = launcher()
         val agent = agent(launcher)
         val conversation = agent.newConversation(workingDirectory)
+        conversation.prompt(text("hello"))
         repeat(4) { crash ->
             awaitTrue { launcher.agents.size == crash + 1 && agent.state.value is AgentState.Running }
             launcher.channels.last().crash(7)

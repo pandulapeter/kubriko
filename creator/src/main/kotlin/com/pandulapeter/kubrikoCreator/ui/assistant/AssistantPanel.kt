@@ -334,7 +334,7 @@ private fun ChatContent(
         )
     }
     ChatPlan(transcript.plan, rememberPlanApproval(chat, state, isBusy, isAnyQuestionOpen = transcriptQuestions.isAnyOpen))
-    signInArea(transcript.needsSignIn)
+    signInArea(transcript.needsSignIn || (state as? ChatState.Failed)?.reason == FailureReason.AUTH_REQUIRED)
     permissionRequest?.let { request ->
         PermissionCard(
             request = request,
