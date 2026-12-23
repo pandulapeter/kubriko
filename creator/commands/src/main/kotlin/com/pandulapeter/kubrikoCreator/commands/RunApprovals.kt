@@ -46,7 +46,7 @@ public class RunApprovals internal constructor(
      *
      * @param origin The assistant's conversation and tool call that asked to run.
      * @param changedCount How many files an agent changed since the last approval, or null if that couldn't be told.
-     * @param isBuildOnly Whether the project would only be built, so what changed are its build files.
+     * @param isBuildOnly Whether the project would only be built, so what changed is what building runs.
      * @param changedMeanwhile The files an agent changed while the user was already asked about this run, by their paths,
      *   when it is asked again because of them.
      * @param uncovered The files among those changed that Undo doesn't reach and version control may not show, by their
@@ -78,12 +78,28 @@ public class RunApprovals internal constructor(
     )
 
     /**
-     * What the build files are compared with ([BuildFiles]), and every other file, which allowing a build leaves to approve.
+     * What would run, and so what is compared: everything, the build files ([BuildFiles]), or, where building runs modules of
+     * the project too ([BuildFiles.runModules]), everything again, though allowing it doesn't allow running the game.
+     */
+    private enum class Scope { RUN, BUILD, BUILD_WITH_MODULES }
+
+    /**
+     * What each file is compared with: the build files, the others where a build runs them, and the others where the game
+     * does, which allowing a build leaves to approve.
      */
     private class Baselines(
         val build: Moment,
+        val builtModules: Moment,
         val code: Moment,
-    )
+    ) {
+        constructor(all: Moment) : this(all, all, all)
+
+        fun with(now: Moment, scope: Scope) = Baselines(
+            build = now,
+            builtModules = if (scope == Scope.BUILD) builtModules else now,
+            code = if (scope == Scope.RUN) now else code,
+        )
+    }
 
     private class Changes(
         val covered: List<String>,
@@ -122,27 +138,35 @@ public class RunApprovals internal constructor(
      * answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
      * A cancelled caller takes its request away. When the files can't be compared, it asks.
      *
-     * @param isBuildOnly Whether the project is only built, which runs nothing but its build files.
+     * @param isBuildOnly Whether the project is only built, which runs its build files, and the modules they hand to a
+     *   processor.
      */
     public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false): Boolean {
         if (origin == null || !hasBaselines()) return true
         var changedMeanwhile = emptyList<String>()
         while (true) {
             val now = moment()
-            val changed = unapprovedAt(now, isBuildOnly)
+            val scope = scopeOf(isBuildOnly, now)
+            val changed = unapprovedAt(now, scope)
             if (changed?.all?.isEmpty() == true) {
-                approved(now, isBuildOnly)
+                approved(now, scope)
                 return true
             }
             if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty()))) return false
             // Files that can't be compared were allowed as such.
-            val meanwhile = if (now.files == null) uncoveredSince(now.edit) else changesBetween(Baselines(now, now), moment(), isBuildOnly)?.all
+            val meanwhile = if (now.files == null) uncoveredSince(now.edit) else changesBetween(Baselines(now), moment(), scope)?.all
             if (meanwhile?.isEmpty() == true) {
-                approved(now, isBuildOnly)
+                approved(now, scope)
                 return true
             }
             changedMeanwhile = meanwhile.orEmpty()
         }
+    }
+
+    private suspend fun scopeOf(isBuildOnly: Boolean, now: Moment) = when {
+        !isBuildOnly -> Scope.RUN
+        now.files != null && withContext(context.ioDispatcher) { BuildFiles(context.project.rootDirectory).runModules(now.files.paths) } -> Scope.BUILD_WITH_MODULES
+        else -> Scope.BUILD
     }
 
     private fun hasBaselines() = synchronized(lock) { baselines != null }
@@ -150,22 +174,26 @@ public class RunApprovals internal constructor(
     /**
      * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
      */
-    private suspend fun unapprovedAt(now: Moment, isBuildOnly: Boolean = false): Changes? =
-        synchronized(lock) { baselines }?.let { changesBetween(it, now, isBuildOnly) }
+    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN): Changes? =
+        synchronized(lock) { baselines }?.let { changesBetween(it, now, scope) }
 
-    private suspend fun changesBetween(from: Baselines, now: Moment, isBuildOnly: Boolean): Changes? {
+    private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope): Changes? {
         val buildFrom = from.build.files ?: return null
-        val codeFrom = if (isBuildOnly) buildFrom else from.code.files ?: return null
+        val codeFrom = when (scope) {
+            Scope.RUN -> from.code
+            Scope.BUILD -> from.build
+            Scope.BUILD_WITH_MODULES -> from.builtModules
+        }.files ?: return null
         val files = now.files ?: return null
         return withContext(context.ioDispatcher) {
             val buildFiles = BuildFiles(context.project.rootDirectory)
             val (changedBuild, others) = agentChangesBetween(buildFrom, files).partition { it in buildFiles }
             val changedCode = when {
-                isBuildOnly -> emptyList()
+                scope == Scope.BUILD -> emptyList()
                 codeFrom === buildFrom -> others
                 else -> agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
-            Changes(changedBuild + changedCode, uncoveredEdits.since((if (isBuildOnly) from.build else from.code).edit))
+            Changes(changedBuild + changedCode, uncoveredEdits.since((if (scope == Scope.RUN) from.code else from.build).edit))
         }
     }
 
@@ -238,7 +266,7 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
         synchronized(lock) {
-            if (baselines == null) baselines = Moment(before?.orNullUnlessComplete(), edit = 0).let { Baselines(it, it) }
+            if (baselines == null) baselines = Baselines(Moment(before?.orNullUnlessComplete(), edit = 0))
         }
         val unapproved = unapprovedAt(Moment(before?.orNullUnlessComplete(), uncoveredEdits.latest))?.covered?.toSet()
         synchronized(lock) {
@@ -292,16 +320,16 @@ public class RunApprovals internal constructor(
         }
     }
 
-    private suspend fun approved(now: Moment, isBuildOnly: Boolean = false) {
+    private suspend fun approved(now: Moment, scope: Scope = Scope.RUN) {
         synchronized(lock) {
-            baselines = Baselines(build = now, code = baselines?.code.takeIf { isBuildOnly } ?: now)
-            if (!isBuildOnly) {
+            baselines = baselines?.with(now, scope) ?: Baselines(now)
+            if (scope == Scope.RUN) {
                 uncoveredEdits.forgetUntil(now.edit)
                 hasAgentChanges = false
                 publishNeedsApproval()
             }
         }
-        if (isBuildOnly) recheck(now.files)
+        if (scope != Scope.RUN) recheck(now.files)
     }
 
     /**

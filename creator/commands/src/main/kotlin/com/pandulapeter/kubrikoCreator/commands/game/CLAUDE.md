@@ -15,8 +15,8 @@ The AI's tools for playing the game.
   plays in the same place.
 - **`start_game` is gated by Creator itself** (`runsProjectCode`, `RunApprovals`): an agent may tell its client to allow
   every tool, so code an agent changed runs only once the user allowed it, played the game, or reloaded the Scene.
-  `press_keys`, `wait`, and `take_screenshot` use the game it started, so they need no gate, and `build` runs nothing but
-  the build files (`runsBuildFiles`), so only a change to one of those is asked about.
+  `press_keys`, `wait`, and `take_screenshot` use the game it started, so they need no gate, and `build` runs only
+  the build files and the modules they hand to a processor (`runsBuildFiles`), so only a change to those is asked about.
 - A game played anywhere but the desktop is refused (`GameStep.Elsewhere`), since only the desktop's session answers.
 - Every step brings the game's window to the front first, since Kubriko pauses unfocused games, and screenshots come
   from the game's own `SkiaLayer`, so they need no OS permission. `start_game` waits until the game has drawn Actors,

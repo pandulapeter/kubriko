@@ -82,6 +82,7 @@ details are.
   the viewport's width and height count only for the aspect ratios using them, and a value the build can't read shows
   its default and is written again when chosen.
 - **Build files** (`BuildFiles`) run with the user's rights whenever Gradle starts, so what counts as one errs on the side
-  of more: every file of an included build does, since projects keep their own plugins there.
+  of more: every file of an included build does, since projects keep their own plugins there. A module handed to KSP or
+  kapt runs in a build too (`runModules`).
 - A module is a folder with a build file, told by the files rather than asked from Gradle, so the sidebar's tree never
   waits for a build.

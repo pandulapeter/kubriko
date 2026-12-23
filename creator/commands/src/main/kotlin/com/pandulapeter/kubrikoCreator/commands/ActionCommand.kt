@@ -30,8 +30,8 @@ public interface ActionCommand<I> : EditorCommand<I> {
     public val runsProjectCode: Boolean get() = false
 
     /**
-     * Whether it only builds the project, which runs its build files ([BuildFiles]) and nothing else of it, so an agent's
-     * call waits for the user only when an agent changed one of those.
+     * Whether it only builds the project, which runs its build files and the modules they hand to a processor
+     * ([BuildFiles]) and nothing else of it, so an agent's call waits for the user only when an agent changed one of those.
      */
     public val runsBuildFiles: Boolean get() = false
 

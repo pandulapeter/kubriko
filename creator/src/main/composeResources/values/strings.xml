@@ -953,7 +953,7 @@
     <string name="git_no_changes">Everything is committed.</string>
     <string name="question_other_answer">Another answer</string>
     <string name="action_answer">Answer</string>
-    <string name="assistant_build_request">The assistant wants to build the project with build files an agent changed since you last allowed it. Building runs what they say on this computer, so look at the changes first if you aren't sure what they do.</string>
+    <string name="assistant_build_request">The assistant wants to build the project, and an agent changed files that run on this computer during a build since you last allowed one. Look at the changes first if you aren't sure what they do.</string>
     <string name="assistant_build_request_again">More changed while you were asked, so the build hasn't started yet. Changed since then:</string>
     <string name="assistant_build_allow">Build</string>
     <string name="assistant_build_decline">Don't build</string>

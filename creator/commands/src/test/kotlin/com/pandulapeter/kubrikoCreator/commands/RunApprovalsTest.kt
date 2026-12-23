@@ -313,6 +313,34 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aBuildThatRunsModulesOfTheProjectAsksAboutItsCodeToo() = runTest {
+        File(root, "build.gradle.kts").writeText("dependencies { ksp(project(\":processor\")) }\n")
+        val executor = executor()
+        suspend fun build() = executor.call(Build.name, JsonObject(emptyMap()), assistant)
+        executor.turn { editByHand(code) }
+        val built = async { build() }
+        val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        assertEquals(1 to true, request.changedCount to request.isBuildOnly)
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertTrue(built.await() is CommandOutcome.Success)
+        assertTrue(build() is CommandOutcome.Success)
+        executor.assertAsks()
+    }
+
+    @Test
+    fun codeChangedBeforeABuildRunsItIsStillAskedAboutThen() = runTest {
+        val script = File(root, "build.gradle.kts").apply { writeText("plugins { }\n") }
+        val executor = executor()
+        suspend fun build() = executor.call(Build.name, JsonObject(emptyMap()), assistant)
+        executor.turn { editByHand(code) }
+        assertTrue(build() is CommandOutcome.Success)
+        executor.turn { script.writeText("dependencies { ksp(project(\":processor\")) }\n") }
+        val built = async { build() }
+        assertEquals(2, executor.runApprovals.requests.first { it.isNotEmpty() }.single().changedCount)
+        built.cancel()
+    }
+
+    @Test
     fun aBuildAllowedWhenNothingElseChangedLeavesNothingToApprove() = runTest {
         val script = File(root, "build.gradle.kts").apply { writeText("plugins { }\n") }
         val executor = executor()

@@ -51,6 +51,11 @@ public class FileCheckpoint internal constructor(
     private fun isUnread(path: String) = unread.any { path == it || path.startsWith("$it/") }
 
     /**
+     * The files there were, by their paths from the project's root.
+     */
+    public val paths: Set<String> get() = hashes.keys
+
+    /**
      * Whether there was a file at [path], from the project's root.
      */
     public operator fun contains(path: String): Boolean = path in hashes

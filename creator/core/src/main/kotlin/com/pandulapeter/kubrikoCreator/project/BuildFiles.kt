@@ -14,8 +14,8 @@ import java.io.IOException
 
 /**
  * Tells which files of the project at [rootDirectory] decide how it is built, so that changing one is running code with
- * the user's rights the next time Gradle starts: its build scripts and their settings, `gradle` and `buildSrc`, and
- * every included build, which is where projects keep plugins of their own. An included build is a folder a settings file
+ * the user's rights the next time Gradle starts: its build scripts and their settings, its version catalogs, `gradle` and
+ * `buildSrc`, and every included build, which is where projects keep plugins of their own. An included build is a folder a settings file
  * includes, or one holding a settings file itself. Reads the project's settings files when it is made; blocks.
  */
 public class BuildFiles(rootDirectory: File) {
@@ -28,6 +28,26 @@ public class BuildFiles(rootDirectory: File) {
     public operator fun contains(path: String): Boolean {
         val names = path.lowercase().split('/')
         return names.first() in buildFolders || isBuildFileName(names.last()) || includedBuilds.any { path.startsWith("$it/", ignoreCase = true) } || isInNestedBuild(path)
+    }
+
+    /**
+     * Whether building the project, whose files are at [paths], runs code of its own modules too, because a build script
+     * hands one to KSP, kapt, the Java compiler, Kotlin's, or Android's lint to run ([moduleRunByBuild]). Blocks.
+     */
+    public fun runModules(paths: Collection<String>): Boolean = paths.any { path ->
+        isBuildCode(path) && try {
+            moduleRunByBuild.containsMatchIn(File(root, path).readText())
+        } catch (_: IOException) {
+            File(root, path).exists()
+        }
+    }
+
+    /**
+     * Whether the file at [path] is a build script, or code of the project's own Gradle plugins, which may add dependencies too.
+     */
+    private fun isBuildCode(path: String): Boolean {
+        val name = path.lowercase()
+        return scriptSuffixes.any(name::endsWith) || (pluginCodeSuffixes.any(name::endsWith) && (name.startsWith("buildsrc/") || includedBuilds.any { path.startsWith("$it/", ignoreCase = true) }))
     }
 
     private fun isBuildFileName(name: String) = name.startsWith("gradlew") || buildSuffixes.any(name::endsWith) || name == "gradle.properties" || name == "local.properties"
@@ -69,13 +89,22 @@ public class BuildFiles(rootDirectory: File) {
 
     private companion object {
         val buildFolders = setOf("gradle", "buildsrc")
-        val buildSuffixes = listOf(".gradle", ".gradle.kts")
+        val scriptSuffixes = listOf(".gradle", ".gradle.kts")
+        val buildSuffixes = scriptSuffixes + ".versions.toml"
+        val pluginCodeSuffixes = listOf(".kt", ".kts", ".java", ".groovy")
         val settingsFileNames = listOf("settings.gradle.kts", "settings.gradle")
 
         /**
          * The folder an `includeBuild` names, in either language's settings file, as text or as a `file`.
          */
         val includeBuild = Regex("""includeBuild\s*\(?\s*(?:file\s*\(\s*)?["']([^"'\r\n]+)["']""")
+
+        /**
+         * A module given to a configuration whose code the build runs, in either language, by its path or its accessor:
+         * `ksp(project(":x"))`, `"kaptTest"(projects.x)`, `add("kspDesktop", project(":x"))`, `annotationProcessor project(':x')`.
+         * One given through a variable isn't found.
+         */
+        val moduleRunByBuild = Regex("""\b(?:ksp|kapt|\w*[aA]nnotationProcessor|kotlin\w*CompilerPluginClasspath|lintChecks)\w*["']?[\s(,]+(?:\w+\.)*(?:project\s*\(|projects\s*\.)""")
 
         /**
          * A project's folder ahead of a path (`$rootDir/`, `${rootProject.projectDir}/`).

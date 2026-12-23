@@ -32,8 +32,41 @@ class BuildFilesTest {
 
     @Test
     fun scriptsPropertiesAndGradlesOwnFoldersAre() {
-        assertHolds("build.gradle.kts", "app/build.gradle", "settings.gradle.kts", "gradle/libs.versions.toml", "buildSrc/src/main/kotlin/Plugin.kt", "gradlew.bat", "app/gradle.properties", "local.properties")
+        assertHolds("build.gradle.kts", "app/build.gradle", "settings.gradle.kts", "gradle/libs.versions.toml", "app/tools.versions.toml", "buildSrc/src/main/kotlin/Plugin.kt", "gradlew.bat", "app/gradle.properties", "local.properties")
         assertLeavesOut("src/Game.kt", "app/src/gradle/Game.kt", "screenplay/README.md")
+    }
+
+    private fun runsModules(path: String, text: String): Boolean {
+        write(path, text)
+        return BuildFiles(root).runModules(listOf(path)).also { File(root, path).delete() }
+    }
+
+    @Test
+    fun aModuleABuildScriptHandsToAProcessorRunsInABuild() {
+        listOf(
+            "ksp(project(\":processor\"))",
+            "\"kspDesktop\"(projects.processor)",
+            "add(\"kspCommonMainMetadata\", project(\":processor\"))",
+            "kaptTest(rootProject.project(\":processor\"))",
+            "annotationProcessor project(':processor')",
+            "testAnnotationProcessor(project(path = \":processor\"))",
+            "kotlinCompilerPluginClasspath(\n    projects.plugin,\n)",
+        ).forEach { assertTrue(runsModules("app/build.gradle.kts", "dependencies {\n    $it\n}\n"), it) }
+        listOf(
+            "implementation(project(\":processor\"))",
+            "ksp(libs.room.compiler)\n    implementation(projects.game)",
+            "ksp { arg(\"room\", \"x\") }",
+            "ksp(\"com.example:processor:1.0\")",
+        ).forEach { assertFalse(runsModules("app/build.gradle.kts", "dependencies {\n    $it\n}\n"), it) }
+    }
+
+    @Test
+    fun aModuleThePluginsOfTheProjectHandToAProcessorRunsInABuildToo() {
+        write("settings.gradle.kts", "includeBuild(\"build-logic\")\n")
+        val text = "dependencies.add(\"ksp\", project(\":processor\"))"
+        assertTrue(runsModules("build-logic/src/main/kotlin/Convention.kt", text))
+        assertTrue(runsModules("buildSrc/src/main/kotlin/Convention.kt", text))
+        assertFalse(runsModules("src/Notes.kt", text))
     }
 
     @Test
