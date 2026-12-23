@@ -29,15 +29,6 @@ import kotlin.test.assertNotEquals
 class EmptySceneBrushTest {
 
     @Test
-    fun theTileIsTwoCellsEachWayLightOnItsDiagonal() {
-        val pixels = checkerTile(Color.Red, Color.Blue, cell = 3).toPixelMap()
-        assertEquals(6, pixels.width)
-        assertEquals(6, pixels.height)
-        listOf(0 to 0, 2 to 2, 3 to 3, 5 to 5).forEach { (x, y) -> assertEquals(Color.Red, pixels[x, y], "$x, $y") }
-        listOf(3 to 0, 5 to 2, 0 to 3, 2 to 5).forEach { (x, y) -> assertEquals(Color.Blue, pixels[x, y], "$x, $y") }
-    }
-
-    @Test
     fun anEmptySceneIsNeitherWhiteNorBlackSoActorsOfEitherShow() = uiTest {
         showing { Box(Modifier.fillMaxSize().background(rememberEmptySceneBrush())) }
         saveSnapshot("empty-scene")

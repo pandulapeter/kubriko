@@ -20,7 +20,7 @@ import kotlin.math.floor
  * [zoom] by [zoom] screen pixels, moved by [pan].
  */
 internal class SpriteCanvasGeometry(
-    canvasSize: Size,
+    private val canvasSize: Size,
     private val imageWidth: Int,
     private val imageHeight: Int,
     private val zoom: Int,
@@ -32,6 +32,18 @@ internal class SpriteCanvasGeometry(
     )
 
     val imageSize: Size = Size((imageWidth * zoom).toFloat(), (imageHeight * zoom).toFloat())
+
+    /**
+     * The frame's pixels any part of which is on the canvas, empty when it is moved off it.
+     */
+    val shownPixels: IntRect
+        get() {
+            val first = pixelAt(Offset.Zero)
+            val last = pixelAt(Offset(canvasSize.width, canvasSize.height))
+            val left = first.x.coerceIn(0, imageWidth)
+            val top = first.y.coerceIn(0, imageHeight)
+            return IntRect(left, top, (last.x + 1).coerceIn(left, imageWidth), (last.y + 1).coerceIn(top, imageHeight))
+        }
 
     /**
      * The pixel under [position] on the canvas, inside the frame or not.

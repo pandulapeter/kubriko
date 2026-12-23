@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.ui.components.CHECKERBOARD_LIGHT
 import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
 
 /**
@@ -161,7 +162,7 @@ internal fun SpriteCanvas(
                     )
                 }
             }
-            if (state.zoom >= SpriteEditorState.GRID_ZOOM) drawGrid(geometry, frame.width, frame.height, state.zoom, GRID_COLOR)
+            if (state.zoom >= SpriteEditorState.GRID_ZOOM) drawGrid(geometry, GRID_COLOR)
             (state.floating?.bounds ?: state.selection)?.let { area ->
                 val (topLeft, areaSize) = geometry.boundsOf(area)
                 drawRect(selectionColor, topLeft, areaSize, style = Stroke(width = 1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f))))
@@ -182,14 +183,19 @@ private fun DrawScope.drawTrail(geometry: SpriteCanvasGeometry, trail: List<Pixe
     }
 }
 
-private fun DrawScope.drawGrid(geometry: SpriteCanvasGeometry, width: Int, height: Int, zoom: Int, color: Color) {
-    for (x in 1 until width) {
-        val start = geometry.positionOf(x, 0)
-        drawLine(color, start, start + Offset(0f, (height * zoom).toFloat()))
+/**
+ * The lines between the pixels that are on the canvas.
+ */
+private fun DrawScope.drawGrid(geometry: SpriteCanvasGeometry, color: Color) {
+    val shown = geometry.shownPixels
+    val (topLeft, shownSize) = geometry.boundsOf(shown)
+    for (x in maxOf(shown.left, 1) until shown.right) {
+        val start = Offset(geometry.positionOf(x, 0).x, topLeft.y)
+        drawLine(color, start, start + Offset(0f, shownSize.height))
     }
-    for (y in 1 until height) {
-        val start = geometry.positionOf(0, y)
-        drawLine(color, start, start + Offset((width * zoom).toFloat(), 0f))
+    for (y in maxOf(shown.top, 1) until shown.bottom) {
+        val start = Offset(topLeft.x, geometry.positionOf(0, y).y)
+        drawLine(color, start, start + Offset(shownSize.width, 0f))
     }
 }
 

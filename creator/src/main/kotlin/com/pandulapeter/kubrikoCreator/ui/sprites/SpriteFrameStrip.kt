@@ -50,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.fittedInto
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.checkerboardBrush
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
@@ -188,7 +189,7 @@ private fun FrameThumbnail(
         ) {
             Canvas(Modifier.matchParentSize()) {
                 val (topLeft, fitted) = fittedInto(IntSize(frame.width, frame.height), size)
-                drawCheckerboard(Rect(topLeft, fitted), square = THUMBNAIL_CHECKERBOARD_SQUARE)
+                drawCheckerboard(Rect(topLeft, fitted), thumbnailCheckerboard)
                 drawImage(
                     image = bitmap,
                     dstOffset = IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()),
@@ -218,4 +219,4 @@ private fun FrameThumbnail(
 
 private val THUMBNAIL_SIZE = 56.dp
 private val THUMBNAIL_SPACING = 6.dp
-private const val THUMBNAIL_CHECKERBOARD_SQUARE = 4f
+private val thumbnailCheckerboard by lazy { checkerboardBrush(cell = 4) }
