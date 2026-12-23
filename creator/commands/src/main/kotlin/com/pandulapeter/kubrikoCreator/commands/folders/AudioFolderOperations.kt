@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import java.io.File
@@ -41,6 +42,7 @@ private fun CommandContext.filesDirectories() = AudioFolders.filesDirectoriesBes
  */
 @EditorMutation
 internal fun CommandContext.createAudioFolder(path: String) {
+    ProjectRoot.requirePresent(project.rootDirectory)
     if (File(filesDirectories().first(), path).mkdirs()) {
         audioFolders.onCreated(path)
         onFilesChanged()

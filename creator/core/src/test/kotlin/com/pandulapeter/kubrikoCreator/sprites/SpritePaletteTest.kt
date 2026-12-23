@@ -11,10 +11,12 @@ package com.pandulapeter.kubrikoCreator.sprites
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 
 @OptIn(EditorMutation::class)
@@ -32,6 +34,13 @@ class SpritePaletteTest {
         palette.set(emptyList())
         assertFalse(file.exists())
         assertEquals(emptyList(), palette.colors.value)
+    }
+
+    @Test
+    fun theFolderOfADeletedProjectIsntMadeAgain() {
+        root.deleteRecursively()
+        assertFailsWith<ProjectFolderGoneException> { palette.set(listOf(0xFFFF0000)) }
+        assertFalse(root.exists())
     }
 
     @Test

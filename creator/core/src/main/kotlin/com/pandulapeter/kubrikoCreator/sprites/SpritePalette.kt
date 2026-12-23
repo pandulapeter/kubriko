@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.JsonFileStore
 import com.pandulapeter.kubrikoCreator.foundation.valueOrNull
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +54,7 @@ public class SpritePalette(
      */
     @EditorMutation
     public fun set(newColors: List<Long>) {
+        ProjectRoot.requirePresent(rootDirectory)
         if (newColors.isEmpty()) {
             if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         } else if (!store.write(Content(newColors))) {

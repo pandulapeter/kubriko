@@ -22,8 +22,8 @@ import java.io.File
  * files right in their folder (`drawable`, `font`): each a directory of [directoryPath] (inside `.kubriko`), holding a
  * `<name>.json` file for each file in it, named after the file without its extension (such names are unique, as their
  * accessors are). A file without one is in no folder. That file holds what Kubriko Creator keeps about the file besides
- * its folder ([DEFAULT_TEXT] for nothing). Calls that change it block, so callers run them off the main thread; [state] is
- * read anywhere.
+ * its folder ([DEFAULT_TEXT] for nothing). Calls that change it block, so callers run them off the main thread, and throw
+ * [ProjectFolderGoneException] once the project's folder is gone; [state] is read anywhere.
  *
  * @param S What [state] holds: the folders, and what a kind keeps besides ([stateOf]).
  */
@@ -65,6 +65,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
 
     @EditorMutation
     public fun createFolder(path: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         File(directory, path).mkdirs()
         refresh()
     }
@@ -85,6 +86,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
      */
     @EditorMutation
     public fun moveFolder(path: String, newPath: String): Boolean {
+        ProjectRoot.requirePresent(rootDirectory)
         val from = File(directory, path)
         val to = File(directory, newPath)
         val contents = from.walkTopDown().filter { it != from }.toList()
@@ -111,6 +113,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
      */
     @EditorMutation
     public fun move(name: String, folder: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val files = filesOf(name)
         val text = files.firstOrNull()?.readText() ?: DEFAULT_TEXT
         val target = entryOf(name, folder)
@@ -133,6 +136,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
      */
     @EditorMutation
     public fun rename(name: String, newName: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         filesOf(name).forEach { file ->
             val target = File(file.parentFile, "$newName.$EXTENSION")
             target.delete()

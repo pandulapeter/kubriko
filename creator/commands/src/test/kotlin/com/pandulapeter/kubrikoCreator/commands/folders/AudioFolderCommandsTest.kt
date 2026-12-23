@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.usagesOf
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -37,6 +38,7 @@ import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -83,6 +85,14 @@ class AudioFolderCommandsTest {
         context.assertRoundTrip(Invocation(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/enemies"))) { context.directory("$common/files/sounds/enemies").isDirectory }
         CreateFolder.apply(context, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/enemies"))
         assertTrue("sounds/enemies" in context.foldersOf(FolderGroup.SOUNDS))
+    }
+
+    @Test
+    fun theFolderOfADeletedProjectIsntMadeAgain() = runTest {
+        val context = context(sounds = listOf("files/sounds/hit.wav"))
+        context.project.rootDirectory.deleteRecursively()
+        assertFailsWith<ProjectFolderGoneException> { CreateFolder.apply(context, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/enemies")) }
+        assertFalse(context.project.rootDirectory.exists())
     }
 
     @Test

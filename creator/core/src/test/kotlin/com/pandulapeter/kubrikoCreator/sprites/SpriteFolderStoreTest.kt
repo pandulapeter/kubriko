@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sprites
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import org.junit.Assume.assumeFalse
 import java.io.File
@@ -33,6 +34,19 @@ class SpriteFolderStoreTest {
         File(root, ".kubriko/sprites/enemies/bat.json").writeText(SpriteFolderStore.DEFAULT_TEXT)
         store.refresh()
         assertEquals(SpriteFolderStore.State(setOf("enemies", "enemies/flying"), mapOf("bat" to "enemies")), store.state.value)
+    }
+
+    @Test
+    fun theFolderOfADeletedProjectIsntMadeAgain() {
+        store.createFolder("enemies")
+        store.move("bat", "enemies")
+        root.deleteRecursively()
+        assertFailsWith<ProjectFolderGoneException> { store.createFolder("foes") }
+        assertFailsWith<ProjectFolderGoneException> { store.moveFolder("enemies", "foes") }
+        assertFailsWith<ProjectFolderGoneException> { store.move("owl", "enemies") }
+        assertFailsWith<ProjectFolderGoneException> { store.rename("bat", "owl") }
+        assertFailsWith<ProjectFolderGoneException> { store.setSheet("bat", SpriteSheet(16, 16, 2, 2)) }
+        assertFalse(root.exists())
     }
 
     @Test

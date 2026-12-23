@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.sprites
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.VirtualFolderStore
 import com.pandulapeter.kubrikoCreator.project.VirtualFolders
 import kotlinx.serialization.SerializationException
@@ -25,7 +26,7 @@ import java.io.IOException
  * only of the images right in `drawable`. A sprite's file also holds how it is cut into frames ([setSheet]).
  */
 public class SpriteFolderStore(
-    rootDirectory: File,
+    private val rootDirectory: File,
     ownWrites: OwnWrites,
 ) : VirtualFolderStore<SpriteFolderStore.State>(rootDirectory, ownWrites, DIRECTORY, State()) {
     /**
@@ -52,6 +53,7 @@ public class SpriteFolderStore(
      */
     @EditorMutation
     public fun setSheet(name: String, sheet: SpriteSheet?) {
+        ProjectRoot.requirePresent(rootDirectory)
         val files = filesOf(name)
         val content = files.firstOrNull()?.let { file ->
             textOf(file)?.let(::contentOf) ?: throw IOException("${file.path} couldn't be read, so it isn't written over.")
