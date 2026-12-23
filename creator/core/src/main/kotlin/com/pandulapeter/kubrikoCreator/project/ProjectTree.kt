@@ -15,6 +15,7 @@ import java.nio.file.FileSystemLoopException
 import java.nio.file.FileVisitOption
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
@@ -55,16 +56,17 @@ public object ProjectTree {
      * look at the disk a file rather than several, for the walks through a whole project made every second or every AI turn.
      * A link that leads back to a folder it is in isn't followed.
      *
-     * @param onUnlistable Called with why a folder still there can't be listed, whose files are left out otherwise.
+     * @param onUnread Called with the path of each folder that can't be listed, and of what is in one that can be listed but
+     *   not searched, which may be a file or a folder, and why. They are left out otherwise.
      */
-    internal fun walkWithStamps(root: File, hiddenDirectory: String? = null, onUnlistable: (IOException) -> Unit = {}, onFile: (path: String, stamp: FileStamp) -> Unit) {
-        Files.walkFileTree(root.toPath(), setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, StampVisitor(root.toPath(), hiddenDirectory, onUnlistable, onFile))
+    internal fun walkWithStamps(root: File, hiddenDirectory: String? = null, onUnread: (path: String, exception: IOException) -> Unit = { _, _ -> }, onFile: (path: String, stamp: FileStamp) -> Unit) {
+        Files.walkFileTree(root.toPath(), setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, StampVisitor(root.toPath(), hiddenDirectory, onUnread, onFile))
     }
 
     private class StampVisitor(
         private val root: Path,
         private val hiddenDirectory: String?,
-        private val onUnlistable: (IOException) -> Unit,
+        private val onUnread: (path: String, exception: IOException) -> Unit,
         private val onFile: (path: String, stamp: FileStamp) -> Unit,
     ) : SimpleFileVisitor<Path>() {
 
@@ -90,12 +92,13 @@ public object ProjectTree {
         }
 
         override fun visitFileFailed(file: Path, exception: IOException): FileVisitResult {
-            if (exception !is FileSystemLoopException && Files.isDirectory(file) && (file == root || !isSkipped(file))) onUnlistable(exception)
+            val isPassedOver = exception is FileSystemLoopException || exception is NoSuchFileException || (file != root && isSkipped(file))
+            if (!isPassedOver) onUnread(if (file == root) "" else prefix + file.fileName, exception)
             return FileVisitResult.CONTINUE
         }
 
         override fun postVisitDirectory(directory: Path, exception: IOException?): FileVisitResult {
-            if (exception != null && Files.isDirectory(directory)) onUnlistable(exception)
+            if (exception != null && Files.isDirectory(directory)) onUnread(prefix.removeSuffix("/"), exception)
             if (directory != root) {
                 val name = directory.fileName.toString()
                 prefix = prefix.dropLast(name.length + 1)

@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.testing.withoutListing
+import com.pandulapeter.kubrikoCreator.testing.withoutOpening
+import com.pandulapeter.kubrikoCreator.testing.withoutSearching
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -86,14 +88,36 @@ class FileCheckpointsTest {
     }
 
     @Test
-    fun aFolderThatCannotBeListedFailsTheCheckpoint() {
-        write("kept/a.txt", "a")
-        write("b.txt", "b")
-        withoutListing(file("kept")) {
-            assertFailsWith<IOException> { checkpoints.take() }
+    fun whatCannotBeReadAtEitherMomentIsLeftAloneWhileTheRestIsPutBack() {
+        listOf("unlisted/a.txt", "unsearched/a.txt", "unopened.txt", "b.txt").forEach { write(it, "before") }
+        lateinit var before: FileCheckpoint
+        withoutListing(file("unlisted")) { withoutSearching(file("unsearched"), "a.txt") { withoutOpening(file("unopened.txt")) { before = checkpoints.take() } } }
+        assertFalse(before.isComplete)
+        write("b.txt", "after")
+        val after = checkpoints.take()
+        assertTrue(after.isComplete)
+        assertEquals(listOf("b.txt"), before.changesUntil(after))
+        assertEquals(setOf("unlisted", "unsearched/a.txt", "unopened.txt"), checkpoints.restore(before, after).toSet())
+        listOf("unlisted/a.txt", "unsearched/a.txt", "unopened.txt", "b.txt").forEach { assertEquals("before", file(it).readText(), it) }
+    }
+
+    @Test
+    fun aFolderNeverReadIsntCountedAsLeftAlone() {
+        write("unlisted/a.txt", "a")
+        write("b.txt", "before")
+        withoutListing(file("unlisted")) {
+            val before = checkpoints.take()
+            write("b.txt", "after")
+            assertEquals(emptyList(), checkpoints.restore(before, checkpoints.take()))
         }
-        val before = checkpoints.take()
-        assertTrue("kept/a.txt" in before)
+        assertEquals("before", file("b.txt").readText())
+    }
+
+    @Test
+    fun aProjectFolderThatCannotBeListedFailsTheCheckpoint() {
+        write("a.txt", "a")
+        checkpoints.take()
+        withoutListing(root) { assertFailsWith<IOException> { checkpoints.take() } }
     }
 
     @Test

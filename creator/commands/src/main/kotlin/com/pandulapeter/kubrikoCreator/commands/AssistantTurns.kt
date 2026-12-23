@@ -378,7 +378,8 @@ public class AssistantTurns internal constructor(
         val checkpoint = takeCheckpoint() ?: return@withLock Look(null, null, changeLog.revision)
         val last = lastChecked
         val mistakes = checkpoint.releasedOnFailure {
-            if (last != null && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }) last.second else checkMistakes()
+            val isUnchanged = last != null && last.first.isComplete && checkpoint.isComplete && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }
+            if (isUnchanged) last.second else checkMistakes()
         }
         if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint.forComparing() to it }
         Look(checkpoint, mistakes, changeLog.revision)

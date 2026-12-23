@@ -24,3 +24,16 @@ internal fun withoutListing(folder: File, test: () -> Unit) {
         folder.setReadable(true)
     }
 }
+
+/**
+ * Runs [test] while [folder], which holds a file called [fileName], can be listed, but nothing in it can be read. Skips the
+ * test where that can't be arranged (on Windows, and for root).
+ */
+internal fun withoutSearching(folder: File, fileName: String, test: () -> Unit) {
+    try {
+        assumeTrue(folder.setExecutable(false) && fileName in folder.list().orEmpty() && !File(folder, fileName).exists())
+        test()
+    } finally {
+        folder.setExecutable(true)
+    }
+}

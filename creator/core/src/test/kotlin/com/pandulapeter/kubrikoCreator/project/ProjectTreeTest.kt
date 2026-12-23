@@ -11,9 +11,9 @@ package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.withoutListing
+import com.pandulapeter.kubrikoCreator.testing.withoutSearching
 import org.junit.Assume.assumeTrue
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -91,7 +91,7 @@ class ProjectTreeTest {
             }.isSuccess,
         )
         val stamps = HashMap<String, FileStamp>()
-        ProjectTree.walkWithStamps(root, onUnlistable = { throw it }) { path, stamp -> stamps[path] = stamp }
+        ProjectTree.walkWithStamps(root, onUnread = { _, exception -> throw exception }) { path, stamp -> stamps[path] = stamp }
         assertEquals(setOf("shared/notes/a.md", "docs/b.md", "docs/linked/a.md", "docs/linked.md"), stamps.keys)
         assertEquals(FileStamp.of(File(root, "docs/b.md")), stamps["docs/linked.md"])
     }
@@ -99,12 +99,15 @@ class ProjectTreeTest {
     @Test
     fun aFolderThatCannotBeListedIsToldUnlessTheWalkSkipsItAnyway() {
         write("notes/a.md", ".git/HEAD", "b.md")
-        val told = mutableListOf<IOException>()
-        fun walked() = buildSet { ProjectTree.walkWithStamps(root, onUnlistable = { told += it }) { path, _ -> add(path) } }
+        val told = mutableListOf<String>()
+        fun walked() = buildSet { ProjectTree.walkWithStamps(root, onUnread = { path, _ -> told += path }) { path, _ -> add(path) } }
         withoutListing(File(root, ".git")) { assertEquals(setOf("notes/a.md", "b.md"), walked()) }
         assertEquals(emptyList(), told)
         withoutListing(File(root, "notes")) { assertEquals(setOf("b.md"), walked()) }
-        assertEquals(1, told.size)
+        assertEquals(listOf("notes"), told)
+        told.clear()
+        withoutSearching(File(root, "notes"), "a.md") { assertEquals(setOf("b.md"), walked()) }
+        assertEquals(listOf("notes/a.md"), told)
     }
 
     @Test

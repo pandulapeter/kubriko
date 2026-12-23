@@ -25,11 +25,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param hashes What each file held, by its path relative to the project's folder.
  * @param ownWritesGeneration Where Kubriko Creator's own writes were then ([OwnWrites.generation]).
  * @param isForComparing Whether it holds no contents ([forComparing]).
+ * @param unread The files and folders that were there but couldn't be read, by path: what they held isn't known, so nothing
+ *   there counts as changed, and nothing there is put back.
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
+    internal val unread: Set<String> = emptySet(),
 ) {
     internal val isReleased = AtomicBoolean(false)
 
@@ -37,7 +40,14 @@ public class FileCheckpoint internal constructor(
      * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
      * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
      */
-    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, ownWritesGeneration, isForComparing = true)
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, ownWritesGeneration, isForComparing = true, unread = unread)
+
+    /**
+     * Whether every file could be read, so that [changesUntil] misses none.
+     */
+    public val isComplete: Boolean get() = unread.isEmpty()
+
+    private fun isUnread(path: String) = unread.any { path == it || path.startsWith("$it/") }
 
     /**
      * Whether there was a file at [path], from the project's root.
@@ -45,9 +55,10 @@ public class FileCheckpoint internal constructor(
     public operator fun contains(path: String): Boolean = path in hashes
 
     /**
-     * The files that differ between this moment and [later], by path.
+     * The files that differ between this moment and [later], by path, but those that couldn't be read at either.
      */
-    public fun changesUntil(later: FileCheckpoint): List<String> = (hashes.keys + later.hashes.keys).filter { hashes[it] != later.hashes[it] }.sorted()
+    public fun changesUntil(later: FileCheckpoint): List<String> =
+        (hashes.keys + later.hashes.keys).filter { path -> hashes[path] != later.hashes[path] && !isUnread(path) && !later.isUnread(path) }.sorted()
 }
 
 /**
@@ -84,11 +95,11 @@ public class FileCheckpoints(
     private val released = ConcurrentLinkedQueue<FileCheckpoint>()
 
     /**
-     * Keeps the files as they are now.
+     * Keeps the files as they are now, noting those that can't be read ([FileCheckpoint.unread]): undoing back to this
+     * checkpoint would delete them otherwise.
      *
-     * @throws IOException If one couldn't be read or kept, a folder can't be listed (undoing back to this checkpoint would
-     *   delete the files it misses), or the project's folder is gone: undoing back to a checkpoint of a
-     *   missing folder, which holds no files, would delete the whole project once the folder is back.
+     * @throws IOException If one couldn't be kept, or the project's folder can't be listed or is gone: undoing back to a
+     *   checkpoint of a missing folder, which holds no files, would delete the whole project once the folder is back.
      */
     @Synchronized
     public fun take(): FileCheckpoint {
@@ -102,8 +113,9 @@ public class FileCheckpoints(
         deleteReleased()
         val generation = ownWrites.generation
         val hashes = HashMap<String, String>()
+        val unread = HashSet<String>()
         try {
-            walkInto(hashes)
+            walkInto(hashes, unread)
             // A folder that went away during the walk ends it early rather than failing it.
             ProjectRoot.requirePresent(rootDirectory)
         } catch (exception: IOException) {
@@ -115,20 +127,30 @@ public class FileCheckpoints(
             holderCounts[hash] = (holderCounts[hash] ?: 0) + 1
             unheld -= hash
         }
-        return FileCheckpoint(hashes, generation)
+        return FileCheckpoint(hashes, generation, unread = unread)
     }
 
-    private fun walkInto(hashes: MutableMap<String, String>) {
-        ProjectTree.walkWithStamps(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY, onUnlistable = { throw it }) { path, stamp ->
+    private fun walkInto(hashes: MutableMap<String, String>, unread: MutableSet<String>) {
+        ProjectTree.walkWithStamps(
+            root = rootDirectory,
+            hiddenDirectory = LOCAL_DIRECTORY,
+            onUnread = { path, exception -> if (path.isEmpty()) throw exception else unread += path },
+        ) { path, stamp ->
             if (path.endsWith(ATOMIC_WRITE_SUFFIX)) return@walkWithStamps
-            val file = File(rootDirectory, path)
-            val hash = known[path]?.takeIf { it.first == stamp }?.second ?: try {
-                keep(file.readBytes()).also { known[path] = stamp to it }
-            } catch (exception: IOException) {
-                // Deleted since the walk found it.
-                if (file.exists()) throw exception else return@walkWithStamps
+            val hash = known[path]?.takeIf { it.first == stamp }?.second
+            if (hash != null) {
+                hashes[path] = hash
+                return@walkWithStamps
             }
-            hashes[path] = hash
+            val file = File(rootDirectory, path)
+            val content = try {
+                file.readBytes()
+            } catch (_: IOException) {
+                // Or it was deleted since the walk found it.
+                if (file.exists()) unread += path
+                return@walkWithStamps
+            }
+            hashes[path] = keep(content).also { known[path] = stamp to it }
         }
     }
 
@@ -169,7 +191,8 @@ public class FileCheckpoints(
      *
      * @param isUsers Whether what a file held at [earlier] was the user's own rather than an agent's, by its path, which the
      *   files put back are noted as ([OwnWrites.recordPutBack]).
-     * @return The paths of the files left alone for any of these reasons.
+     * @return The paths of the files left alone for any of these reasons, and of those that could be read at only one of the
+     *   two moments.
      * @throws ProjectFolderGoneException If the project's folder is gone, before anything is put back.
      * @throws IllegalArgumentException If [earlier] only compares ([FileCheckpoint.forComparing]).
      */
@@ -182,7 +205,7 @@ public class FileCheckpoints(
         val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
         val kept = failed + if (failed.isEmpty()) created.filterNot { path -> succeeds { delete(path) } } else created
         (restored - kept.toSet()).forEach { path -> ownWrites.recordPutBack(File(rootDirectory, path), isUsers(path)) }
-        return left + kept
+        return left + kept + (earlier.unread - later.unread) + (later.unread - earlier.unread)
     }
 
     private fun isLeftAsAt(checkpoint: FileCheckpoint, path: String) = try {

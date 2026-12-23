@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -119,6 +120,21 @@ class RunApprovalsTest {
         assertEquals(2, starts())
         assertEquals(emptyList(), executor.runApprovals.requests.value)
         assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsAskedAboutSinceAnAgentMayHaveChangedIt() = runTest {
+        val executor = executor()
+        try {
+            executor.turn {
+                code.writeText("fun main() = println()\n")
+                code.setReadable(false)
+                assumeFalse(code.canRead())
+            }
+            executor.assertAsks()
+        } finally {
+            code.setReadable(true)
+        }
     }
 
     @Test

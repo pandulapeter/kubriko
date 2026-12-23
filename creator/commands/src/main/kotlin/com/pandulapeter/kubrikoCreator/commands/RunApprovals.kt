@@ -64,7 +64,7 @@ public class RunApprovals internal constructor(
 
     /**
      * The files at an approval, or at the start of the session's first turn; null if they couldn't be kept. Only compared
-     * ([FileCheckpoint.forComparing]), as is every checkpoint held here.
+     * ([FileCheckpoint.forComparing]), as is every checkpoint held here, and never an incomplete one ([orNullUnlessComplete]).
      */
     private class Baseline(
         val files: FileCheckpoint?,
@@ -207,11 +207,11 @@ public class RunApprovals internal constructor(
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
         synchronized(lock) {
             if (codeBaseline == null) {
-                codeBaseline = Baseline(before?.forComparing())
+                codeBaseline = Baseline(before?.orNullUnlessComplete())
                 buildBaseline = codeBaseline
             }
         }
-        val unapproved = unapprovedAt(before)?.toSet()
+        val unapproved = unapprovedAt(before?.orNullUnlessComplete())?.toSet()
         synchronized(lock) {
             runningTurns += conversationId to revision
             publishNeedsApproval()
@@ -256,7 +256,7 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
         if (synchronized(lock) { codeBaseline == null }) return
-        val hasChanges = unapprovedAt(now ?: checkpoint())?.isEmpty() != true
+        val hasChanges = unapprovedAt(if (now == null) checkpoint() else now.orNullUnlessComplete())?.isEmpty() != true
         synchronized(lock) {
             hasAgentChanges = hasChanges
             publishNeedsApproval()
@@ -297,11 +297,16 @@ public class RunApprovals internal constructor(
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.forComparing()
+            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.orNullUnlessComplete()
         } catch (_: IOException) {
             null
         }
     }
+
+    /**
+     * For comparing, or null when a file couldn't be read: an agent may have changed it, and it may still run.
+     */
+    private fun FileCheckpoint.orNullUnlessComplete() = if (isComplete) forComparing() else null
 
     private fun publishRequests() {
         _requests.value = waiting.map { it.request }
