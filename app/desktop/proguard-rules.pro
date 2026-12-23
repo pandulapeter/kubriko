@@ -26,6 +26,13 @@
 # from the engine's consumer rules (engine/consumer-rules.pro), which ProGuard on Desktop doesn't read.
 -keep,allowobfuscation,allowshrinking class * extends com.pandulapeter.kubriko.manager.Manager
 
+# Kubriko (engine): Actors are told apart by their class as well (Unique ones, shaders, saved scenes, actorsOfType, and
+# collisions), so those must not be merged either. Also among the engine's consumer rules.
+-keep,allowobfuscation,allowshrinking class * implements com.pandulapeter.kubriko.actor.Actor
+
+# Kubriko (plugin-particles only): particle states are pooled by their class. Also among the engine's consumer rules.
+-keep,allowobfuscation,allowshrinking class * extends com.pandulapeter.kubriko.particles.ParticleEmitter$ParticleState
+
 # Kubriko (engine): needed if you serialize game state (plugin-serialization, plugin-persistence,
 # the Scene Editor). Generic attributes for reflection-adjacent code, plus enum values()/valueOf().
 -keepattributes Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
