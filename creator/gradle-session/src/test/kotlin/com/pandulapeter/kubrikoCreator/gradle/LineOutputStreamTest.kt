@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.gradle
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class LineOutputStreamTest {
 
@@ -37,5 +38,34 @@ class LineOutputStreamTest {
         val stream = LineOutputStream(lines::add)
         "Péter — ✓\n".toByteArray().forEach { stream.write(it.toInt()) }
         assertEquals(listOf("Péter — ✓"), lines)
+    }
+
+    @Test
+    fun aLineOfMegabytesTornInItsCharactersIsHandedOverWhole() {
+        val lines = mutableListOf<String>()
+        val line = "é✓😀".repeat(300_000)
+        val bytes = "$line\nnext\n".toByteArray()
+        val stream = LineOutputStream(lines::add)
+        (bytes.indices step CHUNK).forEach { stream.write(bytes, it, minOf(CHUNK, bytes.size - it)) }
+        assertEquals(2, lines.size)
+        assertTrue(line == lines.first(), "The line is whole.")
+        assertEquals("next", lines.last())
+    }
+
+    @Test
+    fun aCharacterNeverFinishedSpoilsOnlyItself() {
+        val lines = mutableListOf<String>()
+        val stream = LineOutputStream(lines::add)
+        val torn = "Péter é".toByteArray().dropLast(1).toByteArray()
+        stream.write(torn + "\nnext\n".toByteArray() + torn)
+        stream.close()
+        assertEquals(listOf("Péter \uFFFD", "next", "Péter \uFFFD"), lines)
+    }
+
+    private companion object {
+        /**
+         * Odd, so that it tears characters of two, three, and four bytes at every place.
+         */
+        const val CHUNK = 4_093
     }
 }

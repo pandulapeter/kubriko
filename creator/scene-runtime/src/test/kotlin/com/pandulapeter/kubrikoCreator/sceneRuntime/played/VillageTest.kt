@@ -128,6 +128,8 @@ class VillageTest {
         hold(Key.DirectionUp, milliseconds = 800)
         advanceFrames(2)
         assertEquals("Open the door", village.prompt)
+        assertNoFrameAllocates()
+        assertEquals("Open the door", village.prompt)
         val closedColor = door.color
         hold(Key.E, milliseconds = 32)
         assertEquals(Door.STATE_OPEN, door.currentState)
@@ -153,6 +155,8 @@ class VillageTest {
         advanceUntil { guard.distanceTo(player) <= SIZE + 1f }
         advanceFrames(30)
         assertTrue(guard.distanceTo(player) >= SIZE - 0.1f, "They don't walk into each other.")
+        assertNoFrameAllocates()
+        assertEquals(Guard.STATE_CHASING, guard.currentState)
     }
 
     @Test
