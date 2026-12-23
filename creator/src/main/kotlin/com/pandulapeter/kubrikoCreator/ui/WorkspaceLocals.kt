@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
+import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.flow.StateFlow
 
@@ -57,6 +58,7 @@ internal fun WorkspaceLocals(
         LocalHealthHints provides rememberHealthHints(health, blockTypes?.types),
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
         LocalTranscriptLinks provides rememberTranscriptLinks(selection, blockTypes?.codeLocation, rootDirectory),
+        LocalPlaceOpening provides rememberPlaceOpening(selection, blockTypes?.codeLocation, onOpenGameSettings = { uiState.showProjectSettings(ProjectSettingsPage.GAME) }),
         LocalPageReviews provides rememberPageReviews(assistant.chats, commands.turns),
         LocalRunApprovals provides commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, commands),

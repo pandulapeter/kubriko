@@ -21,6 +21,7 @@ their own.
   sidebar's filter and whether the console is open are kept there for the window built again.
 - A composition local of the workspace is provided in `WorkspaceLocals`, from the controller's parts, so that
   `WorkspaceScreen.kt`, the only part of it that may take the controller, doesn't grow.
+- What names a place of the project goes there through `LocalPlaceOpening`, so that every name of a place works the same.
 - The workspace takes the focus back when nothing in it is focused, also when what was focused goes, so Cmd/Ctrl+Z always
   reaches the undo history.
 - What commits something as it leaves the screen does it through `CommittingOpenEdit`, so that closing the project loses

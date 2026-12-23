@@ -79,6 +79,16 @@ public class SelectionController internal constructor(
     }
 
     /**
+     * Whether there is a type called [name] for [selectType] to show.
+     */
+    public fun hasType(name: String): Boolean = blockTypes?.get(name) != null
+
+    /**
+     * Whether there is a Scene called [name] for [openScene] to show.
+     */
+    public fun hasScene(name: String): Boolean = sceneOf(name) != null
+
+    /**
      * Shows the type [name], closing the Scene shown, and lights up [place] in it, if given.
      *
      * @return False, changing nothing, when there is no such type.

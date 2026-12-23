@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.ui.screenplay.open
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
@@ -29,7 +28,7 @@ internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: Fi
         is QuickOpenTarget.CustomBlock -> selectType(target.type, RevealedPlace.InType(target.type, eventIndex = target.eventIndex))
         is QuickOpenTarget.CustomEvent -> openCustomEvents(target.name)
         is QuickOpenTarget.File -> when (val mention = target.mention) {
-            is Mention.Sprite -> ResourceKind.pathFromComposeResources(mention.path)?.takeIf { ResourceKind.of(it) == ResourceKind.SPRITE }?.let(::openSprite) ?: open(mention, rootDirectory, openFile)
+            is Mention.Sprite -> editableSpriteAt(mention.path)?.let(::openSprite) ?: open(mention, rootDirectory, openFile)
             else -> open(mention, rootDirectory, openFile)
         }
     }

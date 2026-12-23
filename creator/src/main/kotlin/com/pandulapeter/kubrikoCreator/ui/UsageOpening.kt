@@ -36,16 +36,21 @@ internal fun SelectionController.open(usage: Usage, actorIds: List<String> = emp
  * Shows [place] as [open] shows a usage's.
  */
 internal fun SelectionController.open(place: UsagePlace, actorIds: List<String> = emptyList()): Boolean = when (place) {
-    is UsagePlace.InModel -> when (val inModel = place.place) {
-        is RelationPlace.Type -> selectType(inModel.name, RevealedPlace.InType(inModel.name, inModel.eventIndex, inModel.blockIndex))
-        is RelationPlace.Text -> selectType(inModel.manager, RevealedPlace.InType(inModel.manager))
-        is RelationPlace.KotlinUi -> selectType(inModel.manager, RevealedPlace.InType(inModel.manager))
-        is RelationPlace.CustomEvent -> true.also { openCustomEvents(inModel.name) }
-        is RelationPlace.Scene -> openScene(inModel.name, actorIds)
-    }
+    is UsagePlace.InModel -> open(place.place, actorIds)
     is UsagePlace.Markdown -> true.also { PageNaming.nameOf(place.path)?.let(::openPage) ?: openDocument(place.path) }
     is UsagePlace.ResourceFile -> (ResourceKind.of(place.path) == ResourceKind.SPRITE).also { isSprite -> if (isSprite) openSprite(place.path) }
     is UsagePlace.KotlinFile, UsagePlace.GameSettings -> false
+}
+
+/**
+ * Shows [place], lit up, with the Actors of [actorIds] selected in a Scene, returning false when its type or Scene is gone.
+ */
+internal fun SelectionController.open(place: RelationPlace, actorIds: List<String> = emptyList()): Boolean = when (place) {
+    is RelationPlace.Type -> selectType(place.name, RevealedPlace.InType(place.name, place.eventIndex, place.blockIndex))
+    is RelationPlace.Text -> selectType(place.manager, RevealedPlace.InType(place.manager))
+    is RelationPlace.KotlinUi -> selectType(place.manager, RevealedPlace.InType(place.manager))
+    is RelationPlace.CustomEvent -> true.also { openCustomEvents(place.name) }
+    is RelationPlace.Scene -> openScene(place.name, actorIds)
 }
 
 /**

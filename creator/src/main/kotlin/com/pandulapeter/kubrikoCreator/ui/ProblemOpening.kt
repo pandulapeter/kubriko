@@ -79,6 +79,11 @@ internal suspend fun SelectionController.goTo(
  * one.
  */
 internal fun SelectionController.selectTypeGeneratedInto(path: String, codeLocation: GeneratedCodeLocation?): Boolean =
-    codeLocation != null &&
-        path.startsWith(codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) + "/") &&
-        selectType(path.substringAfterLast('/').removeSuffix(".kt"))
+    codeLocation?.typeGeneratedInto(path)?.let { selectType(it) } == true
+
+/**
+ * The name the type has whose generated code is the file at [path], a path from the project's root, if there is one: the file
+ * may as well be one every project has. Null for a file outside the generated code.
+ */
+internal fun GeneratedCodeLocation.typeGeneratedInto(path: String): String? =
+    path.takeIf { it.startsWith(directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) + "/") }?.substringAfterLast('/')?.removeSuffix(".kt")
