@@ -260,6 +260,8 @@ public class AssistantChat(
                 if (hasWorked) saveTurn(conversation)
             } catch (exception: Exception) {
                 val hasWorked = _transcript.value.hasTurnWorked
+                // The agent never saw what the refused prompt told it.
+                if (exception.isAuthRequired() && !hasWorked) seenRevision = since
                 _transcript.update {
                     if (exception.isAuthRequired()) it.withFailure(FailureReason.AUTH_REQUIRED) else it.withFailure(FailureReason.PROMPT_FAILED, exception.message)
                 }

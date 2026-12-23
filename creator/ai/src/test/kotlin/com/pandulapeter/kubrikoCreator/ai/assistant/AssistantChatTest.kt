@@ -456,6 +456,21 @@ class AssistantChatTest {
     }
 
     @Test
+    fun aPromptSentAgainAfterSigningInStillSaysWhatTheUserChanged() = blockingTest {
+        val changeLog = ChangeLog()
+        val chat = newChat(changeLog).also { chat -> chat.state.first { it == ChatState.Ready } }
+        changeLog.record("add_block", CommandTarget.BlockType("Ball"))
+        isSignedIn.set(false)
+        chat.sendAndWait("hello")
+        isSignedIn.set(true)
+        withContext(mainThread) { chat.resendAfterSignIn() }
+        chat.isBusy.first { !it }
+        val (refused, sentAgain) = launcher.agents.single().leadingTexts
+        assertContains(refused, "add_block at Ball")
+        assertEquals(refused, sentAgain)
+    }
+
+    @Test
     fun aTurnThatEndsInAnErrorIsKeptOnceTheAgentWorked() = blockingTest {
         val chat = readyChat()
         chat.sendAndWait("fail")
