@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.testing.withoutOpening
 import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
@@ -210,6 +211,18 @@ class ConvertedTypesTest {
         val loaded = store.load()
         assertEquals(listOf(".kubriko/converted/Bolt.json"), loaded.unreadableFiles.map { it.path })
         assertEquals(RegeneratedCode(), store.regenerateAll())
+    }
+
+    @Test
+    fun aConvertedTypeWhoseRecordCantBeOpenedStaysConverted() {
+        val store = store().withSparkAndWall()
+        store.convertToCode(spark)
+        withoutOpening(File(root, ".kubriko/converted/Spark.json")) {
+            val loaded = store.load()
+            assertEquals(listOf("Spark"), loaded.convertedNames)
+            assertEquals(listOf(".kubriko/converted/Spark.json"), loaded.unreadableFiles.map { it.path })
+        }
+        assertEquals(emptyList(), store.load().unreadableFiles)
     }
 
     @Test

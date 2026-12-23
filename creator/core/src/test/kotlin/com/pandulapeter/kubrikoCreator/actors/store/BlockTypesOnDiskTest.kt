@@ -10,11 +10,15 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.withoutOpening
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -24,6 +28,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * A [BlockTypesController] writing to a real [BlockTypeStore], while something else changes the same files.
@@ -34,8 +39,12 @@ class BlockTypesOnDiskTest {
     private val store = checkNotNull(BlockTypeStore.open(root))
     private val ball = ActorTypeDefinition(name = "Ball")
     private val ballFile = File(root, ".kubriko/actors/Ball.json")
+    private val wall = ActorTypeDefinition(name = "Wall")
+    private val wallFile = File(root, ".kubriko/actors/Wall.json")
     private val dropped = mutableListOf<String>()
     private val overwritten = mutableListOf<OverwrittenDefinition>()
+    private val unreadable = mutableListOf<UnreadableBlockTypeFile>()
+    private var readableAgainCount = 0
 
     /**
      * Called once the files were read, before the controller has what they held.
@@ -59,6 +68,14 @@ class BlockTypesOnDiskTest {
 
             override fun onOverwritten(definition: OverwrittenDefinition) {
                 overwritten += definition
+            }
+
+            override fun onFileUnreadable(file: UnreadableBlockTypeFile) {
+                unreadable += file
+            }
+
+            override fun onFilesReadableAgain() {
+                readableAgainCount++
             }
         },
         writeDelayInMilliseconds = 100,
@@ -88,18 +105,80 @@ class BlockTypesOnDiskTest {
     }
 
     @Test
-    fun aTypeWhoseFileCantBeOpenedStaysInMemoryAndIsReadOnceItCan() = runTest {
+    fun aTypeWhoseFileCantBeOpenedStaysAsItWasWhileTheOtherChangesAreRead() = runTest {
         store.save(ball)
+        store.save(wall)
         val controller = controller()
         ballFile.writeText("""{ "name": "Ball", "width": 77 }""")
+        wallFile.writeText("""{ "name": "Wall", "width": 88 }""")
         withoutOpening(ballFile) {
-            controller.reloadFromDisk()
-            advance(200)
-            assertEquals(listOf(ball), controller.types.value)
-            assertEquals(emptyList(), controller.unreadableFiles.value)
+            var isReloaded = false
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { isReloaded = controller.reload() }
+            advance(2_200)
+            assertTrue(isReloaded)
+            assertEquals(listOf(ball, wall.copy(width = 88f)), controller.types.value)
+            assertEquals(listOf(".kubriko/actors/Ball.json"), unreadable.map { it.path })
+            assertIs<BlockTypeFileProblem.Unopened>(unreadable.single().problem)
+            assertEquals(listOf("Ball", "Wall"), controller.takenNames)
+            assertEquals(0, readableAgainCount)
         }
-        advance(2_000)
-        assertEquals(listOf(77f), controller.actorTypes.value.map { it.width })
+        advance(10_000)
+        assertEquals(listOf(77f, 88f), controller.actorTypes.value.map { it.width })
+        assertEquals(emptyList(), controller.unreadableFiles.value)
+        assertEquals(1, readableAgainCount)
+    }
+
+    @Test
+    fun onlyAChangeMadeOutsideIsKeptOfFilesThatCouldntBeOpenedWhenSavesTakeTheirPlace() = runTest {
+        store.save(ball)
+        store.save(wall)
+        val controller = controller()
+        val outside = """{ "name": "Ball", "width": 77 }"""
+        ballFile.writeText(outside)
+        withoutOpening(ballFile) {
+            withoutOpening(wallFile) {
+                controller.reloadFromDisk()
+                advance(200)
+            }
+        }
+        controller.putAll(listOf(ball.copy(width = 5f), wall.copy(width = 5f)))
+        advance(200)
+        assertEquals(listOf("Ball"), overwritten.map { it.name })
+        assertEquals(outside, File(root, overwritten.single().keptPath).readText())
+        assertEquals(listOf(ball.copy(width = 5f), wall.copy(width = 5f)), store.load().types)
+    }
+
+    @Test
+    fun aTypeWhoseChangeWasDroppedIsAsItsFileWasLastThoughThatCantBeOpened() = runTest {
+        val bouncer = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
+        store.save(ball)
+        store.save(bouncer)
+        File(root, ".kubriko/actors/Brick.json").writeText("{")
+        val controller = controller()
+        withoutOpening(wallFile) {
+            controller.rename("Ball", "Brick")
+            advance(200)
+            assertEquals(2, dropped.size)
+            assertEquals(listOf(ball, bouncer), controller.types.value)
+        }
+    }
+
+    @Test
+    fun aCustomBlockOrCustomEventWhoseFileCantBeOpenedStaysAsItWas() {
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        val hit = CustomEventDefinition("Hit")
+        store.saveProjectBlock(wobble)
+        store.saveCustomEvent(hit)
+        store.load()
+        withoutOpening(File(root, ".kubriko/blocks/wobble.json")) {
+            withoutOpening(File(root, ".kubriko/events/Hit.json")) {
+                val loaded = store.load()
+                assertEquals(listOf(wobble), loaded.projectBlocks)
+                assertEquals(listOf(hit), loaded.customEvents)
+                assertEquals(listOf(".kubriko/blocks/wobble.json", ".kubriko/events/Hit.json"), loaded.unreadableFiles.map { it.path })
+            }
+        }
+        assertEquals(emptyList(), store.load().unreadableFiles)
     }
 
     @Test

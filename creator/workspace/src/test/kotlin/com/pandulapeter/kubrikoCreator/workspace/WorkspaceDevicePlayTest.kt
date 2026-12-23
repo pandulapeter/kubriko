@@ -93,7 +93,8 @@ class WorkspaceDevicePlayTest {
         assertEquals(SessionState.Running(SessionMode.PLAY, phone), controller.sessionState.first { it is SessionState.Running })
         controller.stopSession()
         controller.sessionState.first { it == SessionState.Idle }
-        assertTrue(tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell am force-stop com.example.mygame" } == 2)
+        // The game counts as stopped at once, and the app is ended on the phone after that.
+        while (tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell am force-stop com.example.mygame" } < 2) delay(10)
     }
 
     @Test

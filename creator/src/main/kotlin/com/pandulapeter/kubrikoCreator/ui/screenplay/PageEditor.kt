@@ -182,11 +182,10 @@ internal fun PageEditor(
  * the page is under another [name], is back, or changed.
  */
 @Composable
-private fun FollowingThePage(state: PageEditorState, name: String, text: String, isGone: Boolean) = LaunchedEffect(state, name, text, isGone) {
-    if (!isGone) {
-        state.onPageChanged(text)
-        state.tryAgain()
-    }
+private fun FollowingThePage(state: PageEditorState, name: String, text: String, isGone: Boolean) {
+    // Not keyed on the name: the text shown may still be from before the last save, which must not come back as a change.
+    LaunchedEffect(state, text, isGone) { if (!isGone) state.onPageChanged(text) }
+    LaunchedEffect(state, name, text, isGone) { if (!isGone) state.tryAgain() }
 }
 
 /**

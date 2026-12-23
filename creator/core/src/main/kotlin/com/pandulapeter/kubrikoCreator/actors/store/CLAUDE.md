@@ -18,7 +18,9 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   - The files are ahead of memory after a change made outside: a reload takes it, or a write keeps it in
     `.kubriko/local/overwritten` first. Reloads and batches never overlap (`writing`).
   - After a refused write, memory is ahead for good: what was dropped is kept there too, and a reload takes the files.
-  - A file that can't be opened says nothing: memory keeps what it has, and the read is retried (`ReadRetries`).
+  - A file that can't be opened says nothing: the read takes everything else, while memory and the hash go by what the
+    store last knew of that file (never by memory, which a refused write may have left ahead); it is reported
+    (`Unopened`) and read again after a while (`ReadRetries`).
 - **Block type files:** `BlockTypesController` writes changes in batches, 100 ms after the last, with one regeneration
   and build file sync per batch. A write that fails stays queued with everything after it, is retried with the next
   change or after 2, 10, then every 30 seconds, and is named in the console once; nothing is regenerated meanwhile. A

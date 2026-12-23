@@ -88,7 +88,7 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun read(): LoadedBlockTypes {
         val unreadable = ArrayList<UnreadableBlockTypeFile>()
-        val texts = HashMap<File, String>()
+        val texts = HashMap<File, String?>()
         val types = typeFiles.read(unreadable, texts)
         val convertedTypes = converted.read(unreadable)
         val projectBlocks = projectBlockFiles.read(unreadable, texts)

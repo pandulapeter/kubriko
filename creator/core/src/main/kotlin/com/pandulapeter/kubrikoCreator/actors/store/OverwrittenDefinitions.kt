@@ -31,9 +31,14 @@ internal class OverwrittenDefinitions(private val rootDirectory: File) {
     private val kept = ArrayList<OverwrittenDefinition>()
 
     /**
-     * Takes what every file held, by file, as read anew.
+     * Takes what every file held, by file, as read anew, or null for one that couldn't be opened, of which memory keeps what
+     * it held before.
      */
-    fun onRead(texts: Map<File, String>) = known.onRead(texts.mapValuesTo(HashMap()) { hashOf(it.value) })
+    fun onRead(texts: Map<File, String?>) {
+        val hashes = HashMap<File, String>()
+        texts.forEach { (file, text) -> (if (text == null) known.current?.get(file) else hashOf(text))?.let { hashes[file] = it } }
+        known.onRead(hashes)
+    }
 
     /**
      * Notes that memory now holds what was last read.
@@ -46,11 +51,6 @@ internal class OverwrittenDefinitions(private val rootDirectory: File) {
     fun onWritten(file: File, text: String) {
         known.current?.put(file, hashOf(text))
     }
-
-    /**
-     * Whether what is in memory came from [file], or was written to it.
-     */
-    fun isKnown(file: File) = known.current?.containsKey(file) == true
 
     /**
      * Notes that [file] is now at [newFile], holding what it did.

@@ -49,6 +49,11 @@ internal class TypeDefinitionFiles(
         val unreadableFiles = HashSet<File>()
 
         /**
+         * What memory took from each file, or wrote to it, for as long as the file can't be opened.
+         */
+        val definitions = HashMap<File, BlockTypeDefinition>()
+
+        /**
          * The files of each kind by name.
          */
         val filesByName = BlockTypeKind.entries.associateWith { HashMap<String, MutableSet<File>>() }
@@ -66,28 +71,33 @@ internal class TypeDefinitionFiles(
         .mapTo(sortedSetOf()) { it.relativeTo(directory(kind)).invariantSeparatorsPath }
 
     /**
-     * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable].
+     * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable]. A
+     * file that can't be opened is among those, but the type it held when last known stays, so that it isn't taken from
+     * memory while another program holds it.
      *
-     * @param texts Given what each file held.
-     * @throws IOException If a folder can't be listed, or the file of a type that was read before can't be opened, so that
-     *   it isn't taken from memory while another program holds it.
+     * @param texts Given what each file held, or null for one whose type stays as it was.
+     * @throws IOException If a folder can't be listed.
      */
-    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<BlockTypeDefinition> {
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String?>): List<BlockTypeDefinition> {
         val found = ArrayList<UnreadableBlockTypeFile>()
         val readable = ArrayList<Pair<String, BlockTypeDefinition>>()
+        val keptUnopened = HashMap<String, BlockTypeFileProblem>()
         val index = Index()
         BlockTypeKind.entries.forEach { kind ->
             val filesByName = index.filesByName.getValue(kind)
             files(kind).forEach { file ->
+                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
                 val content = try {
                     contentOf(kind, file) { texts[file] = it }
                 } catch (exception: IOException) {
                     if (!file.exists()) return@forEach
-                    if (overwritten.isKnown(file) && file !in unreadableFiles) throw exception
-                    Content.Unreadable(BlockTypeFileProblem.Unopened(reasonOf(exception)))
+                    val problem = BlockTypeFileProblem.Unopened(reasonOf(exception))
+                    known.current?.definitions?.get(file)?.let { definition ->
+                        keptUnopened[path] = problem
+                        Content.Readable(definition)
+                    } ?: Content.Unreadable(problem)
                 }
                 filesByName.getOrPut(file.nameWithoutExtension) { HashSet() } += file
-                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
                 when (content) {
                     is Content.Readable -> readable += path to content.definition
                     is Content.Unreadable -> found += UnreadableBlockTypeFile(path, content.problem)
@@ -98,6 +108,7 @@ internal class TypeDefinitionFiles(
         val types = readable.mapNotNull { (path, definition) ->
             val paths = pathsByName.getValue(definition.name.lowercase())
             if (paths.size == 1) {
+                index.definitions[File(rootDirectory, path)] = definition
                 definition
             } else {
                 found += UnreadableBlockTypeFile(path, BlockTypeFileProblem.DuplicateName((paths - path).sorted()))
@@ -107,6 +118,10 @@ internal class TypeDefinitionFiles(
         found.mapTo(index.unreadableFiles) { File(rootDirectory, it.path) }
         known.onRead(index)
         unreadable += found
+        keptUnopened.filterKeys { File(rootDirectory, it) in index.definitions }.forEach { (path, problem) ->
+            texts[File(rootDirectory, path)] = null
+            unreadable += UnreadableBlockTypeFile(path, problem)
+        }
         return types
     }
 
@@ -132,7 +147,10 @@ internal class TypeDefinitionFiles(
         file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
         overwritten.onWritten(file, encoded)
-        known.current?.run { filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file }
+        known.current?.run {
+            definitions[file] = definition
+            filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
+        }
         delete(definition.kind, definition.name, except = file)
     }
 
@@ -170,9 +188,12 @@ internal class TypeDefinitionFiles(
                 failures += exception
             }
         }
-        known.current?.filesByName?.getValue(kind)?.let { filesByName ->
+        known.current?.let { index ->
+            val gone = attempted.filterTo(HashSet()) { !it.exists() }
+            index.definitions -= gone
+            val filesByName = index.filesByName.getValue(kind)
             filesByName[name]?.let { files ->
-                files.removeAll { it in attempted && !it.exists() }
+                files -= gone
                 if (files.isEmpty()) filesByName.remove(name)
             }
         }
@@ -190,7 +211,9 @@ internal class TypeDefinitionFiles(
      */
     fun onMoved(kind: BlockTypeKind, oldName: String, newName: String, moves: List<Pair<File, File>>) {
         moves.forEach { (file, newFile) -> overwritten.onMoved(file, newFile) }
-        val filesByName = known.current?.filesByName?.getValue(kind) ?: return
+        val index = known.current ?: return
+        moves.forEach { (file, newFile) -> index.definitions.remove(file)?.let { index.definitions[newFile] = it } }
+        val filesByName = index.filesByName.getValue(kind)
         filesByName.remove(oldName)
         if (moves.isNotEmpty()) filesByName.getOrPut(newName) { HashSet() } += moves.map { it.second }
     }

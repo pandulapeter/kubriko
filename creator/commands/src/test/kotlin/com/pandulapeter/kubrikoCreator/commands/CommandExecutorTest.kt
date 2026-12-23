@@ -995,7 +995,7 @@ class CommandExecutorTest {
         executor.flipSprite()
         val flipBytes = executor.history.value.undoable.single().retainedBytes
         assertTrue(flipBytes > 64 * 64 * 3, "An edit keeps the whole image it replaced.")
-        executor.historyBytes = flipBytes * 7 / 2
+        executor.undoHistory.bytes = flipBytes * 7 / 2
         repeat(4) { executor.flipSprite() }
         assertEquals(3, executor.history.value.undoable.size)
         repeat(3) { assertIs<CommandOutcome.Success>(executor.step(isUndo = true)) }
@@ -1005,13 +1005,13 @@ class CommandExecutorTest {
         val undoable = executor.history.value.undoable
         assertTrue(undoable.last().retainedBytes > 2 * 64 * 64 * 4, "Saving keeps the frames unpacked, and the image they were cut from.")
         assertEquals("save_sprite", undoable.last().commandName)
-        assertTrue(undoable.sumOf { it.retainedBytes } <= executor.historyBytes)
+        assertTrue(undoable.sumOf { it.retainedBytes } <= executor.undoHistory.bytes)
     }
 
     @Test
     fun theNewestStepIsKeptHoweverLarge() = runTest {
         val executor = spriteExecutor()
-        executor.historyBytes = 1
+        executor.undoHistory.bytes = 1
         repeat(2) { executor.flipSprite() }
         assertEquals(1, executor.history.value.undoable.size)
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
@@ -1061,13 +1061,13 @@ class CommandExecutorTest {
             override suspend fun apply(context: CommandContext, input: Int) = Applied(inverse = Invocation(this, 100))
         }
         val (executor, _) = executor()
-        executor.historyBytes = 350
+        executor.undoHistory.bytes = 350
         repeat(3) { assertIs<CommandOutcome.Success>(executor.execute(Invocation(growing, 1))) }
         assertEquals(3, executor.history.value.undoable.size)
         repeat(3) { assertIs<CommandOutcome.Success>(executor.step(isUndo = true)) }
         val history = executor.history.value
         assertEquals(1, history.redoable.size)
-        assertTrue((history.undoable + history.redoable).sumOf { it.retainedBytes } <= executor.historyBytes)
+        assertTrue((history.undoable + history.redoable).sumOf { it.retainedBytes } <= executor.undoHistory.bytes)
     }
 
     @Test

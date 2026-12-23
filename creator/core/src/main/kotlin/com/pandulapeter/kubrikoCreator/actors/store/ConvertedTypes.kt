@@ -41,9 +41,9 @@ internal class ConvertedTypes(
     /**
      * Reads every converted type again, adding the files that couldn't be read to [unreadable], which stop the generated
      * code from being written until they are fixed, since leaving their type out would take its sprite or plugins from the
-     * game.
+     * game. The type of a file that merely can't be opened stays as it was.
      *
-     * @throws IOException If the folder can't be listed, or the file of a type that was read before can't be opened.
+     * @throws IOException If the folder can't be listed.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<ActorTypeDefinition> {
         val types = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
@@ -51,9 +51,9 @@ internal class ConvertedTypes(
             val text = try {
                 file.readText()
             } catch (exception: IOException) {
-                if (this.types.any { it.name == file.nameWithoutExtension } && file.exists()) throw exception
-                if (file.exists()) unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unopened(reasonOf(exception)))
-                return@mapNotNull null
+                if (!file.exists()) return@mapNotNull null
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unopened(reasonOf(exception)))
+                return@mapNotNull this.types.firstOrNull { it.name == file.nameWithoutExtension }
             }
             try {
                 val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), text)

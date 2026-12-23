@@ -55,7 +55,8 @@ public interface BlockTypes {
     public val supportFilesChangedByHand: StateFlow<Set<String>>
 
     /**
-     * The definition files that couldn't be read when they were last loaded, which are left out of [types].
+     * The definition files that couldn't be read when they were last loaded, which are left out of [types],
+     * except one that merely can't be opened, whose type stays as it was.
      */
     public val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>>
 

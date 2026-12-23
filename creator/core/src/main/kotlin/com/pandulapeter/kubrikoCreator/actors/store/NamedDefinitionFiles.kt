@@ -42,10 +42,16 @@ internal class NamedDefinitionFiles<T : Any>(
 ) {
     private val directory get() = File(rootDirectory, directoryPath)
 
+    private val known = KnownState<Index<T>>()
+
     /**
-     * The files that couldn't be read, which [write], [renameCase], and [delete] leave alone while they still can't be.
+     * What a [read] found, kept up to date by the writes and deletes since it was taken.
+     *
+     * @param unreadableFiles The files that couldn't be read, which [write], [renameCase], and [delete] leave alone while they
+     *   still can't be.
+     * @param definitions What memory took from each other file, or wrote to it, for as long as the file can't be opened.
      */
-    private val unreadableFiles = KnownState<HashSet<File>>()
+    private class Index<T>(val unreadableFiles: MutableSet<File>, val definitions: MutableMap<File, T>)
 
     /**
      * Where the definition called [name] is kept.
@@ -55,43 +61,52 @@ internal class NamedDefinitionFiles<T : Any>(
     /**
      * Every definition that can be read, sorted by name, adding the files that can't to [unreadable]: one that isn't of
      * the kind, is named other than its file, holds a name the kind can't have, or shares its name with another (ignoring
-     * case), so none of those is loaded.
+     * case), so none of those is loaded. A file that can't be opened is among them, but the definition it held when last
+     * known stays, so that it isn't taken from memory while another program holds it.
      *
-     * @param texts Given what each file held.
-     * @throws IOException If the folder can't be listed, or the file of a definition that was read before can't be opened, so
-     *   that it isn't taken from memory while another program holds it.
+     * @param texts Given what each file held, or null for one whose definition stays as it was.
+     * @throws IOException If the folder can't be listed.
      */
-    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<T> {
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String?>): List<T> {
         val found = ArrayList<UnreadableBlockTypeFile>()
+        val keptUnopened = HashMap<File, UnreadableBlockTypeFile>()
         val definitions = readInto(found, texts::put) { file, exception ->
-            if (overwritten.isKnown(file) && file !in unreadableFiles.current.orEmpty()) throw exception
-            BlockTypeFileProblem.Unopened(reasonOf(exception))
+            val unopened = UnreadableBlockTypeFile(file.relativeTo(rootDirectory).invariantSeparatorsPath, BlockTypeFileProblem.Unopened(reasonOf(exception)))
+            known.current?.definitions?.get(file).also { kept -> if (kept == null) found += unopened else keptUnopened[file] = unopened }
         }
-        unreadableFiles.onRead(found.mapTo(HashSet()) { File(rootDirectory, it.path) })
+        val index = Index(
+            unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) },
+            definitions = definitions.associateByTo(HashMap()) { fileOf(checkNotNull(nameOf(it))) },
+        )
+        known.onRead(index)
         unreadable += found
+        keptUnopened.filterKeys { it in index.definitions }.forEach { (file, unopened) ->
+            texts[file] = null
+            unreadable += unopened
+        }
         return definitions
     }
 
     /**
      * Notes that memory now holds what was last [read].
      */
-    fun onReadTaken() = unreadableFiles.onTaken()
+    fun onReadTaken() = known.onTaken()
 
     /**
-     * @param problemOfUnopened What to report of a file that can't be opened, or it throws the exception.
+     * @param onUnopened Told of a file that can't be opened: what it is taken to hold, or null to leave it out, unless it
+     *   throws the exception.
      */
     private fun readInto(
         unreadable: MutableList<UnreadableBlockTypeFile>,
         onText: (File, String) -> Unit = { _, _ -> },
-        problemOfUnopened: (File, IOException) -> BlockTypeFileProblem = { _, exception -> throw exception },
+        onUnopened: (File, IOException) -> T? = { _, exception -> throw exception },
     ): List<T> {
         val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val text = try {
                 file.readText().also { onText(file, it) }
             } catch (exception: IOException) {
-                if (file.exists()) unreadable += UnreadableBlockTypeFile(path, problemOfUnopened(file, exception))
-                return@mapNotNull null
+                return@mapNotNull if (file.exists()) onUnopened(file, exception)?.let { path to it } else null
             }
             val definition = try {
                 DefinitionJson.decode(serializer, text)
@@ -138,6 +153,7 @@ internal class NamedDefinitionFiles<T : Any>(
         file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
         overwritten.onWritten(file, encoded)
+        known.current?.definitions?.put(file, definition)
     }
 
     /**
@@ -151,10 +167,10 @@ internal class NamedDefinitionFiles<T : Any>(
         val problems = ArrayList<UnreadableBlockTypeFile>()
         readInto(problems)
         problems.firstOrNull { File(rootDirectory, it.path).isSameFileAs(file) }?.let { throw UnreadableDefinitionException(it) }
-        unreadableFiles.current?.removeAll { it.isSameFileAs(file) }
+        known.current?.unreadableFiles?.removeAll { it.isSameFileAs(file) }
     }
 
-    private fun isUnreadable(file: File) = unreadableFiles.current.orEmpty().any { it.isSameFileAs(file) }
+    private fun isUnreadable(file: File) = known.current?.unreadableFiles.orEmpty().any { it.isSameFileAs(file) }
 
     /**
      * Moves the file of [oldName] to [newName], which differs from it only in capital letters, unless it is gone or can't be
@@ -168,6 +184,7 @@ internal class NamedDefinitionFiles<T : Any>(
         ownWrites.noteFound(file)
         CaseRenames.move(listOf(file to fileOf(newName))) { ownWrites.record(it) }
         overwritten.onMoved(file, fileOf(newName))
+        known.current?.definitions?.run { remove(file)?.let { put(fileOf(newName), it) } }
     }
 
     /**
@@ -182,6 +199,7 @@ internal class NamedDefinitionFiles<T : Any>(
         ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
+        known.current?.definitions?.remove(file)
     }
 
     companion object {

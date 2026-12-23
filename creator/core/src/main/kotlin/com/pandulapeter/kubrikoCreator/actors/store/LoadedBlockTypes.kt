@@ -65,7 +65,7 @@ public sealed interface BlockTypeFileProblem {
 
     /**
      * The file couldn't be opened, as while another program holds it; [message] says why, on one line. It may hold nothing
-     * wrong, so it is read again after a while.
+     * wrong, so it is read again after a while, and what it held when last known stays meanwhile.
      */
     public data class Unopened(val message: String) : BlockTypeFileProblem
 

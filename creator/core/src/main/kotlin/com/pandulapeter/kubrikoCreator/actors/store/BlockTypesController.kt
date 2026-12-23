@@ -223,7 +223,7 @@ public class BlockTypesController(
 
     override val codeLocation: GeneratedCodeLocation? get() = repository.codeLocation
 
-    override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.customEvents.value.map { it.name }
+    override val takenNames: List<String> get() = (_types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.customEvents.value.map { it.name }).distinct()
 
     override operator fun get(name: String): BlockTypeDefinition? = if (name == ProjectCustomBlocks.TYPE_NAME) {
         ProjectCustomBlocks.standIn(definitions.projectBlocks.value)
@@ -344,8 +344,8 @@ public class BlockTypesController(
     }
 
     /**
-     * Reads the definitions again, as [reloadFromDisk] does, and again after a while when files can't be opened, returning
-     * once they are in memory, unless a change of a type was queued while they were read, after which they are read again
+     * Reads the definitions again, as [reloadFromDisk] does, and again after a while when files can't be opened, whose
+     * definitions stay as they were meanwhile, returning once they are in memory, unless a change of a type was queued while they were read, after which they are read again
      * once it is written.
      */
     override suspend fun reload(): Boolean = writing.withLock {

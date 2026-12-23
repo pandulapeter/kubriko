@@ -58,7 +58,7 @@ class WorkspaceOpeningTest {
                 startWatching = { _, _ -> opening.track(AutoCloseable { isWatcherClosed = true }) },
             ),
             blockTypeSetup = BlockTypesSetup(FakeBlockTypeRepository()),
-            gitRepositories = GitRepositories(open = { null }, create = { _, _ -> error("No repository is created here.") }),
+            gitRepositories = GitRepositories(open = { null }, create = { error("No repository is created here.") }),
         ).also { afterCreating(opening) }
     }
 

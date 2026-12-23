@@ -169,6 +169,7 @@ import kubriko.creator.generated.resources.error_command_sentence_parameter_repe
 import kubriko.creator.generated.resources.error_command_sentence_parameter_unknown
 import kubriko.creator.generated.resources.error_command_sentence_parameter_unknown_no_parameters
 import kubriko.creator.generated.resources.error_command_shake_negative
+import kubriko.creator.generated.resources.error_command_signing_cancelled
 import kubriko.creator.generated.resources.error_command_size_invalid
 import kubriko.creator.generated.resources.error_command_size_negative
 import kubriko.creator.generated.resources.error_command_speed_random_every_frame
