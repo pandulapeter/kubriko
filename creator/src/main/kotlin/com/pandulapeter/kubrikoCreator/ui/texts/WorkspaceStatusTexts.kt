@@ -71,6 +71,8 @@ import kubriko.creator.generated.resources.status_kubriko_version_unavailable
 import kubriko.creator.generated.resources.status_managers_not_created
 import kubriko.creator.generated.resources.status_play_from_scene_needs_upgrade
 import kubriko.creator.generated.resources.status_reference_missing
+import kubriko.creator.generated.resources.status_reference_missing_in_block
+import kubriko.creator.generated.resources.status_reference_missing_in_event
 import kubriko.creator.generated.resources.status_session_ended
 import kubriko.creator.generated.resources.status_session_started
 import kubriko.creator.generated.resources.status_session_stopped
@@ -135,6 +137,8 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.BUILD_FAILED -> Res.string.status_build_failed
     WorkspaceStatus.BUILD_NOT_STOPPED -> Res.string.status_build_not_stopped
     WorkspaceStatus.REFERENCE_MISSING -> Res.string.status_reference_missing
+    WorkspaceStatus.REFERENCE_MISSING_IN_EVENT -> Res.string.status_reference_missing_in_event
+    WorkspaceStatus.REFERENCE_MISSING_IN_BLOCK -> Res.string.status_reference_missing_in_block
     WorkspaceStatus.BUILDING -> Res.string.status_building
     WorkspaceStatus.BUILDING_WITH_UNSAVED_TYPES -> Res.string.status_building_with_unsaved_types
     WorkspaceStatus.BUILDING_WITH_UNWRITTEN_GENERATED_CODE -> Res.string.status_building_with_unwritten_generated_code

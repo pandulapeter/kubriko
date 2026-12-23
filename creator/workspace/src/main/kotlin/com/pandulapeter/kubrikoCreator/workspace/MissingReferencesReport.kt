@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.missingReferences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -71,7 +72,7 @@ internal class MissingReferencesReport(
                 }
                 known?.takeIf { now() <= reportsUntil }?.let { previous ->
                     (current - previous).forEach { finding ->
-                        report(ConsoleEntry.Status(WorkspaceStatus.REFERENCE_MISSING, isError = true, arguments = listOf(finding.detail.orEmpty(), finding.usage.orEmpty())))
+                        report(finding.consoleEntry())
                     }
                 }
                 known = current
@@ -85,6 +86,24 @@ internal class MissingReferencesReport(
     fun onChangedOutside() {
         reportsUntil = now() + REPORT_WINDOW_IN_MILLISECONDS
         outsideChanges.tryEmit(Unit)
+    }
+
+    /**
+     * The line saying [this], whose place inside a type is counted from 1, as the editor lists its Events and Blocks.
+     */
+    private fun HealthFinding.consoleEntry(): ConsoleEntry.Status {
+        val place = place?.numbered() ?: listOf(detail.orEmpty())
+        val status = when (place.size) {
+            1 -> WorkspaceStatus.REFERENCE_MISSING
+            2 -> WorkspaceStatus.REFERENCE_MISSING_IN_EVENT
+            else -> WorkspaceStatus.REFERENCE_MISSING_IN_BLOCK
+        }
+        return ConsoleEntry.Status(status, isError = true, arguments = place + usage.orEmpty())
+    }
+
+    private fun RelationPlace.numbered(): List<String> = when (this) {
+        is RelationPlace.Type -> listOfNotNull(name, eventIndex?.let { "${it + 1}" }, blockIndex?.let { "${it + 1}" })
+        is RelationPlace.Text, is RelationPlace.KotlinUi, is RelationPlace.CustomEvent, is RelationPlace.Scene -> listOf(toString())
     }
 
     companion object {

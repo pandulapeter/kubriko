@@ -235,6 +235,8 @@
     <string name="status_build_failed">The build failed.</string>
     <string name="status_build_not_stopped">Gradle didn't stop the cancelled build within %1$s seconds, so it may still be running beside the next one.</string>
     <string name="status_reference_missing">%1$s names %2$s, which no longer exists. Choose something else there, or remove it.</string>
+    <string name="status_reference_missing_in_event">%1$s, Event %2$s: names %3$s, which no longer exists.</string>
+    <string name="status_reference_missing_in_block">%1$s, Event %2$s, Block %3$s: names %4$s, which no longer exists.</string>
     <string name="status_built">Built in %1$s seconds.</string>
     <string name="status_block_type_not_saved">%1$s couldn't be saved: %2$s</string>
     <string name="status_type_folder_not_saved">The folder %1$s couldn't be changed: %2$s</string>
