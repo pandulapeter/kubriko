@@ -131,6 +131,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DuplicateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
@@ -372,6 +373,7 @@ class EveryWriteCommandTest {
         Invocation(MoveFontToFolder, MoveFontToFolder.Input(FONT, "small")),
         Invocation(CreateScene, CreateScene.Input("third")),
         Invocation(CreateScene, CreateScene.Input("far/third")),
+        Invocation(DuplicateScene, DuplicateScene.Input("other", "far/third")),
         Invocation(DeleteScene, DeleteScene.Input("other")),
         Invocation(RenameScene, RenameScene.Input("other", "third")),
         Invocation(RenameScene, RenameScene.Input("other", "far/away/third")),

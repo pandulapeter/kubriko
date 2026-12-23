@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DuplicateScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
@@ -80,6 +81,20 @@ public class WorkspaceCreation internal constructor(
     public fun createScene(name: String): Rejection? = commands.dispatchIfValid(Invocation(CreateScene, CreateScene.Input(name)))
 
     /**
+     * Copies the Scene [name] with its description into the same folder. The copy isn't shown, as a new Scene isn't, and
+     * one that is refused is reported.
+     *
+     * @param onCreated Given the copy's name once there is one.
+     */
+    public fun duplicateScene(name: String, onCreated: (copyName: String) -> Unit) {
+        // What was just done in the Scene shown may still wait to be applied.
+        if (selection.current.value == WorkspaceSelection.Scene(name)) selection.openEdits.commitAll()
+        val takenNames = commands.context.scenes.names()
+        val copyName = freeCopyName(name, SCENE_COPY_SUFFIX, numberSeparator = "-") { copy -> takenNames.any { it.equals(copy, ignoreCase = true) } }
+        commands.dispatch(Invocation(DuplicateScene, DuplicateScene.Input(name, copyName))) { onCreated(copyName) }
+    }
+
+    /**
      * Creates a page of the screenplay titled after its name, and shows it.
      *
      * @return Why [name] can't be used, or null if the page is being created.
@@ -111,5 +126,6 @@ public class WorkspaceCreation internal constructor(
 
     private companion object {
         const val TYPE_COPY_SUFFIX = "Copy"
+        const val SCENE_COPY_SUFFIX = "-copy"
     }
 }

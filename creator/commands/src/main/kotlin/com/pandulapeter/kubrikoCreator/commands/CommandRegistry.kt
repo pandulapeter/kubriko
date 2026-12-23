@@ -119,6 +119,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SetPalette
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DuplicateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
@@ -305,6 +306,7 @@ public class CommandRegistry(
                 MoveSpriteToFolder,
                 MoveFontToFolder,
                 CreateScene,
+                DuplicateScene,
                 DeleteScene,
                 RenameScene,
                 AddResource,

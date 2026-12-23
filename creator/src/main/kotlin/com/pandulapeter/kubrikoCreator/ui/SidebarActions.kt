@@ -147,7 +147,9 @@ internal fun rememberFolderTreeActions(
             )
         },
         onFindUsages = { group, name -> uiState.findUsages(usageSubjectOf(group, name)) },
-        onDuplicate = { _, name, onCreated -> creation.duplicateType(name, onCreated) },
+        onDuplicate = { group, name, onCreated ->
+            if (group == FolderGroup.SCENES) creation.duplicateScene(name, onCreated) else creation.duplicateType(name, onCreated)
+        },
     )
 }
 

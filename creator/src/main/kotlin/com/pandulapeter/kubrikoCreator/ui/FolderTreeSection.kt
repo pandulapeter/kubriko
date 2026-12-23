@@ -312,7 +312,7 @@ private fun duplicateAction(kotlinBlock: String?, onDuplicate: () -> Unit) = Lis
     onClick = onDuplicate,
 )
 
-private val FolderGroup.hasCopies get() = kind != null
+private val FolderGroup.hasCopies get() = kind != null || this == FolderGroup.SCENES
 
 internal val FolderGroup.icon
     get() = when (this) {

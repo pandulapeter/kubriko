@@ -122,6 +122,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SetPalette
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DuplicateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
@@ -190,6 +191,7 @@ import kubriko.creator.generated.resources.command_discard_changes
 import kubriko.creator.generated.resources.command_discard_changes_made_by_hand
 import kubriko.creator.generated.resources.command_discard_generated_file_changes
 import kubriko.creator.generated.resources.command_draw_pixels
+import kubriko.creator.generated.resources.command_duplicate_scene
 import kubriko.creator.generated.resources.command_edit_block
 import kubriko.creator.generated.resources.command_edit_custom_event_parameter
 import kubriko.creator.generated.resources.command_edit_document
@@ -429,6 +431,7 @@ private val commandTitles = mapOf(
     SetTarget.name to Res.string.command_set_target,
     UpgradeProject.name to Res.string.command_upgrade_project,
     CreateScene.name to Res.string.command_create_scene,
+    DuplicateScene.name to Res.string.command_duplicate_scene,
     DeleteScene.name to Res.string.command_delete_scene,
     MoveActor.name to Res.string.command_move_actor,
     MoveActorOrder.name to Res.string.command_move_actor_order,
