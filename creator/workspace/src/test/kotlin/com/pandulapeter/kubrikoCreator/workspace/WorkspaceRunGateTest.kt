@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.ProjectChange
@@ -72,10 +73,19 @@ class WorkspaceRunGateTest {
         controller.agentChangesCode()
         assertTrue(controller.commands.runApprovals.needsApproval.value)
         val runsBefore = build.runs.size
-        controller.play()
+        controller.playing.play()
         runCurrent()
         assertFalse(controller.commands.runApprovals.needsApproval.value)
         assertTrue(build.runs.size > runsBefore, "the game is built once the files are approved")
+    }
+
+    @Test
+    fun aGameStartedWithoutTheUserApprovesNothing() = runTest {
+        val controller = controller()
+        controller.agentChangesCode()
+        controller.playing.start(firstScene = null, target = PlayTarget.DESKTOP)
+        runCurrent()
+        assertTrue(controller.commands.runApprovals.needsApproval.value)
     }
 
     /**
@@ -96,7 +106,7 @@ class WorkspaceRunGateTest {
     @Test
     fun theDesktopGameIsUpdatedWithWhatAnAgentChangedOnceTheUserAllowsIt() = runTest {
         val controller = controller()
-        controller.play()
+        controller.playing.play()
         runCurrent()
         finishClasspathBuild()
         channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
@@ -104,33 +114,33 @@ class WorkspaceRunGateTest {
         val runsBefore = build.runs.size
         controller.onProjectChanged(setOf(ProjectChange.SOURCES))
         runCurrent()
-        assertTrue(controller.isGameWaitingForApproval.value)
+        assertTrue(controller.playing.isGameWaitingForApproval.value)
         assertEquals(1, controller.console.value.entries.count { it == ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL) })
         assertEquals(runsBefore, build.runs.size)
-        controller.runWaitingGameChange()
+        controller.playing.runWaitingGameChange()
         runCurrent()
-        assertFalse(controller.isGameWaitingForApproval.value)
+        assertFalse(controller.playing.isGameWaitingForApproval.value)
         assertEquals(runsBefore + 1, build.runs.size, "allowing it builds it once")
         finishClasspathBuild()
         runCurrent()
         assertTrue(build.currentRun.taskPath.endsWith("hotReloadDesktopMain"), build.currentRun.taskPath)
-        controller.stopSession()
+        controller.playing.stop()
     }
 
     @Test
     fun aGameStoppedWhileItsUpdateWaitsHasNothingWaiting() = runTest {
         val controller = controller()
-        controller.play()
+        controller.playing.play()
         runCurrent()
         finishClasspathBuild()
         channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
         controller.agentChangesCode()
         controller.onProjectChanged(setOf(ProjectChange.SOURCES))
         runCurrent()
-        assertTrue(controller.isGameWaitingForApproval.value)
-        controller.stopSession()
+        assertTrue(controller.playing.isGameWaitingForApproval.value)
+        controller.playing.stop()
         runCurrent()
-        assertFalse(controller.isGameWaitingForApproval.value)
+        assertFalse(controller.playing.isGameWaitingForApproval.value)
     }
 
     @Test

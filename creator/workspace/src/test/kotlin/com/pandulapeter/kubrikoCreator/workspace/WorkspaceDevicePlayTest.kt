@@ -85,14 +85,14 @@ class WorkspaceDevicePlayTest {
         tools.answer("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true", ok("Status: ok\n"))
         tools.answer("-s R58M12345 shell pidof com.example.mygame", ok("4321\n"))
         val controller = controller()
-        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB, phone), controller.playTargets.refresh().available)
-        controller.play(firstScene = null, target = phone)
+        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB, phone), controller.playing.playTargets.refresh().available)
+        controller.playing.play(firstScene = null, target = phone)
         while (build.runs.isEmpty()) delay(10)
         assertEquals(AndroidPlayer.BUILD_TASK_PATH, build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
-        assertEquals(SessionState.Running(SessionMode.PLAY, phone), controller.sessionState.first { it is SessionState.Running })
-        controller.stopSession()
-        controller.sessionState.first { it == SessionState.Idle }
+        assertEquals(SessionState.Running(SessionMode.PLAY, phone), controller.playing.sessionState.first { it is SessionState.Running })
+        controller.playing.stop()
+        controller.playing.sessionState.first { it == SessionState.Idle }
         // The game counts as stopped at once, and the app is ended on the phone after that.
         while (tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell am force-stop com.example.mygame" } < 2) delay(10)
     }
@@ -100,7 +100,7 @@ class WorkspaceDevicePlayTest {
     @Test
     fun androidsDevicesAreListedOnlyWhileTheProjectIsBuiltForAndroid() = blockingTest {
         tools.answer("devices -l", ok("List of devices attached\nR58M12345 device usb:1-1 model:Pixel_7\n"))
-        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), controller().playTargets.refresh().available)
+        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), controller().playing.playTargets.refresh().available)
         assertTrue(tools.commands.isEmpty())
     }
 
@@ -111,13 +111,13 @@ class WorkspaceDevicePlayTest {
             ok("""{ "devices": { "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [{ "udid": "U1", "isAvailable": true, "state": "Shutdown", "name": "iPhone 16" }] } }"""),
         )
         val controller = controller()
-        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), controller.playTargets.refresh().available)
-        assertEquals(setOf(PlayTarget.Kind.DESKTOP, PlayTarget.Kind.WEB), controller.playTargets.refresh().configured)
+        assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), controller.playing.playTargets.refresh().available)
+        assertEquals(setOf(PlayTarget.Kind.DESKTOP, PlayTarget.Kind.WEB), controller.playing.playTargets.refresh().configured)
         turnOn(GameTarget.IOS)
-        assertEquals(setOf(PlayTarget.Kind.DESKTOP, PlayTarget.Kind.WEB, PlayTarget.Kind.IOS), controller.playTargets.refresh().configured)
+        assertEquals(setOf(PlayTarget.Kind.DESKTOP, PlayTarget.Kind.WEB, PlayTarget.Kind.IOS), controller.playing.playTargets.refresh().configured)
         assertEquals(
             listOf(PlayTarget.DESKTOP, PlayTarget.WEB, PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)", isVirtual = true)),
-            controller.playTargets.refresh().available,
+            controller.playing.playTargets.refresh().available,
         )
     }
 
@@ -132,13 +132,13 @@ class WorkspaceDevicePlayTest {
         val listing = CompletableDeferred<Unit>()
         tools.onRun = { command -> if ("devices" in command) listing.await() }
         val controller = controller()
-        val created = controller.iosSimulatorSetup.create(
+        val created = controller.playing.iosSimulatorSetup.create(
             name = "My Phone",
             deviceType = IosDeviceType("com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro", "iPhone 18 Pro"),
             runtime = IosRuntime("com.apple.CoreSimulator.SimRuntime.iOS-27-2", "iOS 27.2", "24B8117", emptySet()),
         )
         val target = assertIs<IosSimulatorCreation.Created>(created).target
         listing.complete(Unit)
-        assertTrue(target in controller.playTargets.targets.first { it.chosen == target }.available)
+        assertTrue(target in controller.playing.playTargets.targets.first { it.chosen == target }.available)
     }
 }

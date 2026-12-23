@@ -51,8 +51,10 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   from. A changed build file asks Gradle for the modules again before the next build rather than at once, since that
   configures the whole build.
 
-## Playing elsewhere
+## Playing
 
+- What plays the game is wired in `WorkspacePlaying`: a new way of playing, or of looking into a game that plays, goes
+  there rather than into the controller. The gate stays in the controller, since the Scene editor shares it.
 - Where to play (`PlayTargetChoice`) and the module are this computer's choices (`.kubriko/local/`).
 - **The web** (`WebPlayer`) builds the development distribution rather than running webpack's dev server, which would
   hold a Gradle daemon while the game is open. The browser's console isn't Creator's, so the console says where the game

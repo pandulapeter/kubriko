@@ -138,7 +138,7 @@ class WorkspaceControllerTest {
      * Plays the game once its build, which ends at once, said how to start it.
      */
     private fun WorkspaceController.playBuilt() {
-        play()
+        playing.play()
         playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
         build.currentRun.finish(isSuccessful = true)
     }
@@ -200,6 +200,7 @@ class WorkspaceControllerTest {
         )
         assertEquals(emptyList(), controller.console.value.entries.filterIsInstance<ConsoleEntry.Status>().filter { it.text == WorkspaceStatus.UNEXPECTED_PROBLEM })
         assertEquals(listOf("Ball"), controller.blockTypes?.types?.value?.map { it.name })
+        assertEquals(SessionState.Idle, controller.playing.sessionState.value)
     }
 
     @Test
@@ -261,16 +262,16 @@ class WorkspaceControllerTest {
             listOf(GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes"))) to mapOf("kubriko.creator.port" to "${channel.port}", "kubriko.creator.logging" to "true")),
             games,
         )
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.playing.sessionState.value)
         assertEquals(listOf(WorkspaceStatus.BUILDING, WorkspaceStatus.BUILT), controller.statuses)
     }
 
     @Test
     fun everyLaunchWaitsForASessionOfItsOwn() = runTest {
         val controller = createController()
-        controller.play()
+        controller.playing.play()
         assertEquals(1, channel.expectedSessions)
-        controller.play()
+        controller.playing.play()
         assertEquals(2, channel.expectedSessions, "restarting the game goes through play() as well")
     }
 
@@ -283,10 +284,10 @@ class WorkspaceControllerTest {
                 if (lookups == 1) throw ProjectInspectionException(ProjectProblem.NO_DESKTOP_MODULE) else listOf(":")
             },
         )
-        controller.play()
+        controller.playing.play()
         assertTrue(build.runs.isEmpty())
         assertEquals(1, lookups, "the next lookup waits until it is needed, so it reads the files as they are then")
-        controller.play()
+        controller.playing.play()
         assertEquals(1, build.runs.size)
     }
 
@@ -295,12 +296,12 @@ class WorkspaceControllerTest {
         var lookups = 0
         val controller = createController(findDesktopModulePaths = { lookups++; listOf(":app:desktop", ":editor:model") }, rootDirectory = testDirectory())
         controller.gameModule.choose(":editor:model")
-        controller.play()
+        controller.playing.play()
         assertEquals(":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
         controller.onProjectChanged(setOf(ProjectChange.MODULES))
         assertEquals(1, lookups, "the modules are asked for again only once a build needs them")
         build.currentRun.finish(isSuccessful = true)
-        controller.play()
+        controller.playing.play()
         assertEquals(2, lookups)
         assertEquals(listOf(":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}", ":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}"), build.runs.map { it.taskPath })
     }
@@ -312,7 +313,7 @@ class WorkspaceControllerTest {
         advanceTimeBy(101)
         repository.writes.clear()
         assertNull(controller.creation.createActorType("Player"))
-        controller.play()
+        controller.playing.play()
         assertTrue(build.runs.isEmpty())
         advanceTimeBy(101)
         assertEquals(listOf("save Player", "regenerate"), repository.writes)
@@ -335,7 +336,7 @@ class WorkspaceControllerTest {
     fun aGameWaitsForTheSceneEditorsClasspathBuildAndThenBuildsItsOwn() = runTest {
         val controller = createController()
         controller.sceneEditing.prepare()
-        controller.play()
+        controller.playing.play()
         assertEquals(1, build.runs.size, "the game's build waits for the Scene editor's")
         build.currentRun.finish(isSuccessful = true)
         assertEquals(listOf(":${SessionInitScript.CLASSPATH_TASK_NAME}", ":${SessionInitScript.CLASSPATH_TASK_NAME}"), build.runs.map { it.taskPath })
@@ -434,7 +435,7 @@ class WorkspaceControllerTest {
         val controller = createController(blockTypeRepository = repository)
         repository.failingNames += "Player"
         assertNull(controller.creation.createActorType("Player"))
-        controller.play()
+        controller.playing.play()
         assertContains(controller.console.value.entries, ConsoleEntry.Status(WorkspaceStatus.BUILDING_WITH_UNSAVED_TYPES, isError = true, arguments = listOf("Player", "Locked.")))
         assertEquals(1, build.runs.size)
     }
@@ -451,7 +452,7 @@ class WorkspaceControllerTest {
         assertEquals(listOf(":${SessionInitScript.CLASSPATH_TASK_NAME}", ":${SessionInitScript.WARM_UP_TASK_NAME}"), build.runs.map { it.taskPath })
         assertContains(build.currentRun.arguments, "-PkubrikoCreatorMode=warmUp")
         val console = controller.console.value.entries
-        controller.play()
+        controller.playing.play()
         assertEquals(2, build.runs.size)
         build.currentRun.finish(isSuccessful = false)
         assertEquals(":${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
@@ -465,7 +466,7 @@ class WorkspaceControllerTest {
             val launches = mutableListOf<Pair<GameLaunch, Map<String, String>>>()
             val exit = CompletableDeferred<GameProcess.Exit>()
             val controller = createController(runGame = { launch, properties -> launches += launch to properties; exit.await() })
-            controller.play(firstScene = "levels/1-1")
+            controller.playing.play(firstScene = "levels/1-1")
             playClasspathFile.writeText("kubrikoVersion=1.0.0\n/game/classes\nlaunch.java=/jdk/bin/java\nlaunch.mainClass=game.MainKt\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
             assertEquals(1, build.runs.size, "Gradle doesn't start the game")
@@ -475,7 +476,7 @@ class WorkspaceControllerTest {
             exit.complete(GameProcess.Exit(1, listOf("Exception in thread \"main\"")))
             assertEquals(WorkspaceStatus.GAME_FAILED, controller.statuses.last())
             assertEquals(ConsoleEntry.BuildOutput("Exception in thread \"main\""), controller.console.value.entries.last())
-            assertEquals(SessionState.Idle, controller.sessionState.value)
+            assertEquals(SessionState.Idle, controller.playing.sessionState.value)
         } finally {
             playClasspathFile.delete()
         }
@@ -494,7 +495,7 @@ class WorkspaceControllerTest {
                     }
                 },
             )
-            controller.play()
+            controller.playing.play()
             playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
             val closing = controller.close()
@@ -523,7 +524,7 @@ class WorkspaceControllerTest {
                     }
                 },
             )
-            controller.play()
+            controller.playing.play()
             playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
             repository.failingNames += "Player"
@@ -544,11 +545,11 @@ class WorkspaceControllerTest {
     fun aGameThatCantBeStartedSaysWhyInTheConsole() = runTest {
         try {
             val controller = createController(runGame = { _, _ -> throw IOException("Cannot run program \"/java\"") })
-            controller.play()
+            controller.playing.play()
             playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
             assertEquals(WorkspaceStatus.GAME_NOT_STARTED, controller.statuses.last())
-            assertEquals(SessionState.Idle, controller.sessionState.value)
+            assertEquals(SessionState.Idle, controller.playing.sessionState.value)
         } finally {
             playClasspathFile.delete()
         }
@@ -567,12 +568,12 @@ class WorkspaceControllerTest {
                     }
                 },
             )
-            controller.play()
+            controller.playing.play()
             playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
-            controller.stopSession()
+            controller.playing.stop()
             assertTrue(isStopped)
-            assertEquals(SessionState.Idle, controller.sessionState.value)
+            assertEquals(SessionState.Idle, controller.playing.sessionState.value)
         } finally {
             playClasspathFile.delete()
         }
@@ -589,7 +590,7 @@ class WorkspaceControllerTest {
             argumentFile.writeText(JavaArgumentFile.format(listOf("-javaagent:/libs/agent.jar", "-cp", File(root, "build/run/classes").path, "game.MainKt")))
             val launches = mutableListOf<GameLaunch>()
             val controller = createController(rootDirectory = root, runGame = { launch, _ -> launches += launch; awaitCancellation() })
-            controller.play()
+            controller.playing.play()
             assertContains(build.currentRun.arguments, "-PkubrikoCreatorHotReload=true")
             playClasspathFile.writeText(
                 "kubrikoVersion=1.0.0\n${classes.path}\nlaunch.java=/jdk/bin/java\nlaunch.mainClass=game.MainKt\nlaunch.workingDir=${root.path}\n" +
@@ -620,10 +621,10 @@ class WorkspaceControllerTest {
     @Test
     fun aFailedBuildStartsNoGame() = runTest {
         val controller = createController()
-        controller.play()
+        controller.playing.play()
         build.currentRun.finish(isSuccessful = false)
         assertEquals(1, build.runs.size)
-        assertEquals(SessionState.Idle, controller.sessionState.value)
+        assertEquals(SessionState.Idle, controller.playing.sessionState.value)
     }
 
     @Test
@@ -635,9 +636,9 @@ class WorkspaceControllerTest {
             File(root, "gradle.properties").writeText("org.gradle.caching=true\norg.gradle.configuration-cache=true\n")
             File(root, "src/desktopMain/kotlin/com/example/game/Main.kt").apply { parentFile.mkdirs() }.writeText("fun main() {\n    KubrikoWiring.isLoggingEnabled = true\n}\n")
             val controller = createController(rootDirectory = root)
-            controller.play()
+            controller.playing.play()
             assertTrue(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE !in controller.statuses)
-            controller.play(firstScene = "main")
+            controller.playing.play(firstScene = "main")
             assertContains(controller.statuses, WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE)
         } finally {
             root.deleteRecursively()
@@ -685,7 +686,7 @@ class WorkspaceControllerTest {
         val root = testDirectory()
         val controller = createController(rootDirectory = root, ioDispatcher = StandardTestDispatcher(testScheduler))
         runCurrent()
-        controller.playTargets.choose(PlayTarget.DESKTOP)
+        controller.playing.playTargets.choose(PlayTarget.DESKTOP)
         controller.sidebarExpansion.save(mapOf("module:game" to false))
         controller.close()
         runCurrent()

@@ -127,7 +127,7 @@ class AppControllerTest {
     }
 
     private fun play(workspace: WorkspaceController) {
-        workspace.play()
+        workspace.playing.play()
         playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
         builds.last().currentRun.finish(isSuccessful = true)
     }

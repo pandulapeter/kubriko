@@ -127,7 +127,7 @@ created with `keytool`, with a prominent reminder to back it up.
 
 Built for the device with the signing profile's team, installed and started with `xcrun devicectl`, and its output streamed to the
 console. iOS devices are `PlayTarget.Kind.IOS` too (by an `ios-device:` ID), with a source of places and a start in `TargetPlayers`,
-which `WorkspaceController.play` runs through `SessionController.playElsewhere`, as `IosSimulatorPlayer` does. The session reaches a device over the network, through the WebSocket variant of
+which `WorkspacePlaying.play` runs through `SessionController.playElsewhere`, as `IosSimulatorPlayer` does. The session reaches a device over the network, through the WebSocket variant of
 `09-debugger.md` → Other targets. A device without a
 profile that allows it says what is missing rather than failing in Xcode's words. `devicectl` runs through `ToolProcesses`, as `adb`,
 `emulator`, `simctl`, and `xcodebuild` do, with `FakeToolProcesses` replaying recorded outputs, so the device list, the state of each

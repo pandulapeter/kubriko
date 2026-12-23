@@ -57,7 +57,7 @@ class WorkspaceProblemsTest {
             },
         ) { workspace ->
             awaitText("Ball")
-            runOnIdle { workspace.controller.play() }
+            runOnIdle { workspace.controller.playing.play() }
             waitUntil(timeoutMillis = 5_000) { build.runs.isNotEmpty() }
             build.currentRun.onEvent(GradleBuildEvent.Problem("Unresolved reference: speed", File(directory, codeLocation.directoryOf("generated") + "/Ball.kt"), line = 3, column = 5))
             awaitText(PROBLEM, substring = true)

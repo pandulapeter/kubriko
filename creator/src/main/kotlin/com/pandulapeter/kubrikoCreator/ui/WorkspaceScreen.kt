@@ -77,7 +77,6 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.rememberSpriteEditing
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
-import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -146,7 +145,7 @@ private fun WorkspaceContent(
 ) {
     val isAiEnabled = LocalIsAiEnabled.current
     val resources by controller.resources.collectAsState()
-    val sessionState by controller.sessionState.collectAsState()
+    val sessionState by controller.playing.sessionState.collectAsState()
     val blockTypes = controller.blockTypes?.types?.collectAsState()?.value.orEmpty()
     val selection = shownSelectionOf(controller.selection, controller.blockTypes)
     val selectedBlockTypeName = (selection as? WorkspaceSelection.BlockType)?.name
@@ -266,8 +265,8 @@ private fun WorkspaceConsoleOf(
     panelLayout = panelLayout,
     availableHeight = availableHeight,
     expansion = uiState.consoleExpansion,
-    isGameWaiting = controller.isGameWaitingForApproval.collectAsState().value,
-    onRunWaitingGame = controller::runWaitingGameChange,
+    isGameWaiting = controller.playing.isGameWaitingForApproval.collectAsState().value,
+    onRunWaitingGame = controller.playing::runWaitingGameChange,
     problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
 )
 
@@ -283,7 +282,7 @@ private fun WorkspaceToolbarOf(
     val isBuilding = controller.runningBuilds.collectAsState().value > 0
     val onHistoryStep = { isUndo: Boolean -> uiState.spriteEditor.step(isUndo, controller.commands) }
     val onPanelToggled = { panel: SidePanel -> if (uiState.togglePanel(panel)) controller.git.refresh() }
-    RegisterWorkspaceActions(uiState, sessionState, isBuilding, controller.commands.history, onHistoryStep, onPanelToggled, onPlay = controller::play, onStop = controller::stopSession)
+    RegisterWorkspaceActions(uiState, sessionState, isBuilding, controller.commands.history, onHistoryStep, onPanelToggled, onPlay = controller.playing::play, onStop = controller.playing::stop)
     WorkspaceToolbar(
         sessionState = sessionState,
         isBuilding = isBuilding,
@@ -296,16 +295,16 @@ private fun WorkspaceToolbarOf(
         assistantAttention = assistantAttention,
         openPanel = uiState.openPanel,
         onPanelToggled = onPanelToggled,
-        playTargets = controller.playTargets.targets.collectAsState().value,
-        onPlayTargetsOpened = controller.playTargets::startRefresh,
-        onPlayTargetChosen = controller.playTargets::choose,
+        playTargets = controller.playing.playTargets.targets.collectAsState().value,
+        onPlayTargetsOpened = controller.playing.playTargets::startRefresh,
+        onPlayTargetChosen = controller.playing.playTargets::choose,
         gameModules = controller.gameModule.modules.collectAsState().value,
         onGameModuleChosen = controller.gameModule::choose,
-        onPlay = controller::play,
-        onStop = controller::stopSession,
+        onPlay = controller.playing::play,
+        onStop = controller.playing::stop,
         onOpenProjectSettings = { uiState.showProjectSettings() },
         onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
-        onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller::openAndroidEmulatorGuide) },
+        onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller.playing::openAndroidEmulatorGuide) },
         onOpenSettings = onOpenSettings,
     )
 }
@@ -359,8 +358,8 @@ private fun WorkspaceDialogsOf(
     onConfirmed = controller.commands::dispatch,
     codeConversionOf = controller.commands::codeConversionOf,
     validate = controller.commands::validate,
-    iosSimulatorOptions = controller.iosSimulatorSetup::options,
-    createIosSimulator = controller.iosSimulatorSetup::create,
+    iosSimulatorOptions = controller.playing.iosSimulatorSetup::options,
+    createIosSimulator = controller.playing.iosSimulatorSetup::create,
     selection = controller.selection,
 )
 
@@ -384,27 +383,17 @@ private fun WorkspaceSidePanel(
     row: PanelRow,
 ) = AnimatedSidePanel(panel) { shown ->
     when (shown) {
-        SidePanel.AI -> WorkspaceAiSidePanel(
+        SidePanel.AI -> WorkspaceAiSidePanelOf(
+            controller = controller,
             uiState = uiState,
             mcp = mcp,
             aiClients = aiClients,
             assistant = assistant,
-            acceptsImages = assistant.acceptsImages,
-            console = controller.console,
             aiSteps = aiSteps,
             openSceneName = openSceneName,
             selectedBlockType = selectedBlockType,
             sessionState = sessionState,
-            onTypeSelected = { controller.selection.selectType(it) },
-            onSceneSelected = { controller.selection.openScene(it) },
-            onPageSelected = controller.selection::openPage,
-            onDocumentSelected = controller.selection::openDocument,
-            onCustomEventSelected = controller.selection::openCustomEvents,
-            onGameMapSelected = controller.selection::openGameMap,
-            captureScreen = controller::captureGameScreen,
             width = rememberPanelWidth(Panel.AI, panelLayout),
-            screenplayOffer = controller.screenplayOffer,
-            questions = controller.commands.context.questions,
             row = row,
         )
         SidePanel.VERSION_CONTROL -> WorkspaceGitSidePanel(
@@ -457,7 +446,7 @@ private fun WorkspaceCenterOf(
     onCommandIfValid = controller.commands::dispatchIfValid,
     broughtBack = controller.commands.broughtBack,
     onTypeSelected = { controller.selection.selectType(it) },
-    onPlayScene = { controller.play(firstScene = it) },
+    onPlayScene = { controller.playing.play(firstScene = it) },
     onReloadScene = controller::reloadScene,
     onCloseScene = controller.selection::clear,
     onSceneViewFailed = controller.sceneEditing::onViewFailed,

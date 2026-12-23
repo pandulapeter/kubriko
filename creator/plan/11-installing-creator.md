@@ -48,7 +48,7 @@ console.
 
 ## A new Android emulator
 
-The last entry of Play's Android submenu (`PlayTargetMenu`, through `WorkspaceController.openAndroidEmulatorGuide`) opens Android's
+The last entry of Play's Android submenu (`PlayTargetMenu`, through `WorkspacePlaying.openAndroidEmulatorGuide`) opens Android's
 guide to creating emulators in the browser. It becomes a dialog of Creator's own, as calm as the iOS one (`NewIosSimulatorDialog`),
 which creates the emulator and chooses it in Play's menu:
 

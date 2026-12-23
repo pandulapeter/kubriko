@@ -68,22 +68,22 @@ class WorkspaceWebPlayTest {
     fun aProjectBuiltForTheWebPlaysInTheBrowserUntilItIsStopped() = blockingTest {
         File(directory, "${WebPlayer.DISTRIBUTION_PATH}/index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val controller = controller()
-        val available = controller.playTargets.targets.first { PlayTarget.WEB in it.available }
+        val available = controller.playing.playTargets.targets.first { PlayTarget.WEB in it.available }
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), available.available)
-        controller.play(firstScene = null, target = PlayTarget.WEB)
+        controller.playing.play(firstScene = null, target = PlayTarget.WEB)
         while (build.runs.isEmpty()) delay(10)
         assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
-        assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.sessionState.first { it is SessionState.Running })
+        assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.playing.sessionState.first { it is SessionState.Running })
         assertTrue(opened.single().toString().startsWith("http://127.0.0.1:"))
-        controller.stopSession()
-        controller.sessionState.first { it == SessionState.Idle }
+        controller.playing.stop()
+        controller.playing.sessionState.first { it == SessionState.Idle }
     }
 
     @Test
     fun theBrowserIsListedOnlyWhileTheProjectIsBuiltForTheWeb() = blockingTest {
         val change = assertIs<TargetChange.Proposed>(targets.change(GameTarget.WEB, isOn = false))
         assertTrue(targets.apply(change))
-        assertEquals(listOf(PlayTarget.DESKTOP), controller().playTargets.refresh().available)
+        assertEquals(listOf(PlayTarget.DESKTOP), controller().playing.playTargets.refresh().available)
     }
 }

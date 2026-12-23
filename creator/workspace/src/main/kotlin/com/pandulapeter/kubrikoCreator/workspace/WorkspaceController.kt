@@ -8,10 +8,10 @@
  * https://mozilla.org/MPL/2.0/.
  */
 package com.pandulapeter.kubrikoCreator.workspace
+
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
-import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.ProjectBuildFiles
 import com.pandulapeter.kubrikoCreator.commands.ScannedFiles
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -35,7 +35,6 @@ import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.ProjectUpgrader
-import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -194,55 +193,28 @@ public class WorkspaceController(
         awaitWrites = { wordFollower.awaitWritesForBuild() },
         currentTimeMillis = currentTimeMillis,
     )
-    private val runGate: RunGate = RunGate(scope) {
-        sceneEditing.loadApprovedChanges()
-        heldGameChange.applyApproved()
-    }
-    private val heldGameChange = HeldGameChange(consoleLog, runGate::hasChangedSinceApproval, runGate::mayLoadChangedCode)
-
-    /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
-    public val isGameWaitingForApproval: StateFlow<Boolean> get() = heldGameChange.isWaiting
-
-    private val sessions = SessionController(
-        channel = processes.sessionChannel,
-        console = consoleLog,
-        scope = scope,
-        runGame = processes.runGame,
-        onEnding = heldGameChange::clear,
-    )
-
-    /** Whether the session process is idle, starting, or running. */
-    public val sessionState: StateFlow<SessionState> = sessions.state
 
     /**
      * How many of the project's builds the console reports are running, which Play waits for.
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
-
-    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, heldGameChange, tasks::gameModulePath)
-
-    /** Where the game can be played, and where Play plays it. */
-    public val playTargets: PlayTargetChoice = PlayTargetChoice(
-        rootDirectory = project.rootDirectory,
-        sources = players.sources,
-        scope = scope,
-        ioDispatcher = ioDispatcher,
-    )
-
-    /** Makes new iOS simulators, each chosen in Play's menu once it is made. */
-    public val iosSimulatorSetup: IosSimulatorSetup = IosSimulatorSetup(processes.tools, scope, ioDispatcher) { target ->
-        playTargets.choose(target)
-        playTargets.startRefresh()
+    private val runGate: RunGate = RunGate(scope) {
+        sceneEditing.loadApprovedChanges()
+        playing.applyApprovedChange()
     }
-    private val gameBuilds = GameBuilds(
+
+    /** Playing the game: starting and stopping it, where it plays, and what it waits for. */
+    public val playing: WorkspacePlaying = WorkspacePlaying(
         rootDirectory = project.rootDirectory,
-        sessions = sessions,
-        runTask = tasks::run,
+        processes = processes,
+        tasks = tasks,
         console = consoleLog,
-        heldChange = heldGameChange,
         scope = scope,
         ioDispatcher = ioDispatcher,
         currentTimeMillis = currentTimeMillis,
+        runGate = runGate,
+        gameTargets = { files.targets },
+        projectUpgrade = _projectUpgrade::value,
     )
 
     /**
@@ -283,10 +255,7 @@ public class WorkspaceController(
         onScenesChangedOnDisk = sceneEditing::onScenesChangedOnDisk,
         markSceneOutdated = sceneEditing::markOutdated,
         regenerate = { blockTypes?.regenerate() },
-        onCodeChanged = {
-            gameBuilds.onCodeChanged()
-            players.onCodeChanged()
-        },
+        onCodeChanged = playing::onCodeChanged,
         refreshGit = git::refresh,
         refreshFormatStatus = format::refresh,
         reloadTypes = { blockTypes?.reloadFromDisk() },
@@ -304,9 +273,9 @@ public class WorkspaceController(
             git = git,
             scenes = scenes,
             runner = WorkspaceRunner(
-                sessions = sessions,
-                startSession = ::startPlaying,
-                playTargets = playTargets::refresh,
+                sessions = playing.sessions,
+                startSession = playing::start,
+                playTargets = playing.playTargets::refresh,
                 runTask = tasks::run,
                 console = consoleLog,
                 classpathFile = SessionInitScript.buildClasspathFileOf(project.rootDirectory),
@@ -408,7 +377,7 @@ public class WorkspaceController(
      * game can be played, which they decide. A project that may not be changed is offered no upgrade.
      */
     internal fun refreshProjectUpgrade() {
-        playTargets.startRefresh()
+        playing.playTargets.startRefresh()
         upgradeRefresh.request()
     }
 
@@ -435,41 +404,8 @@ public class WorkspaceController(
         withContext(ioDispatcher) { scenes.refresh() }
     }
 
-    /**
-     * Plays the game on [target], from its first Scene or [firstScene], which a project whose template files are older than
-     * that ([projectUpgrade]) may not honor, as the console says then.
-     */
-    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent { startPlaying(firstScene, target) }
-
     /** Opens the Scene again, or loads the changes it waits for the user to allow, approving them. */
     public fun reloadScene(): Unit = runGate.approvingCurrent(sceneEditing::reload)
-
-    /** Updates the game playing with the change it holds, approving it. */
-    public fun runWaitingGameChange(): Unit = runGate.approvingCurrent(heldGameChange::applyApproved)
-
-    private fun startPlaying(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean = { true }) {
-        if (firstScene != null && _projectUpgrade.value is TemplateUpgrade.Needed) {
-            appendToConsole(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
-        }
-        when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, mayStart, gameBuilds::prepareLaunch)
-            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { onUp -> players.play(target, firstScene, mayStart, onUp) }
-        }
-    }
-
-    private fun androidDevices() = files.targets?.androidSdk()?.let { AndroidDevices(it, processes.tools) }
-
-    private fun iosSimulators() = IosSimulators(processes.tools).takeIf { files.targets?.canBuildIos ?: TargetHost.System.canBuildIos }
-
-    /**
-     * Opens Android's guide to creating emulators in the browser, off the main thread.
-     */
-    public fun openAndroidEmulatorGuide() {
-        scope.launch(ioDispatcher) { AndroidEmulatorGuide(processes.openBrowser, consoleLog).open() }
-    }
-
-    /** Stops the session process, if one runs. */
-    public fun stopSession(): Unit = sessions.stop()
 
     /**
      * Says in the console that something failed that nothing expected to, naming the exception.
@@ -495,6 +431,6 @@ public class WorkspaceController(
         selection.openEdits.commitAll()
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playTargets::flush, sidebarExpansion::flush), scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush), scope, processes, ioDispatcher) }
     }
 }
