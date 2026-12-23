@@ -54,6 +54,15 @@ class PixelShapesTest {
     }
 
     @Test
+    fun aFillTakesEverySeeThroughPixelForTheSameColorWhateverItHolds() {
+        val image = PixelImage(4, 1, intArrayOf(PixelImage.TRANSPARENT, 0x00FFFFFF, a, 0x00123456))
+        val b = colorOf('b')
+        assertEquals(listOf(b, b, a, 0x00123456), image.with(PixelShapes.floodFill(image, b, 0, 0)).toIntArray().toList(), "it still stops at another color")
+        assertEquals(listOf("bbab"), image.with(PixelShapes.floodFill(image, b, 1, 0, isContiguous = false)).rows())
+        assertEquals(emptyList(), PixelShapes.floodFill(image, PixelImage.TRANSPARENT, 1, 0), "already see-through")
+    }
+
+    @Test
     fun onlyPixelsInsideTheImageWhoseColorChangesAreCovered() {
         val image = image("ab", "bb")
         assertEquals(listOf(Pixel(1, 0, a), Pixel(0, 1, a), Pixel(1, 1, a)), PixelShapes.rectangle(image, a, -5, -5, 5, 5, isFilled = true))

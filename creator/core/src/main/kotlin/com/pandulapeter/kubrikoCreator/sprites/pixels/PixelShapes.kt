@@ -94,19 +94,21 @@ public object PixelShapes {
     /**
      * The pixels a flood fill from [x], [y] of [image] turns to [color]: those of the color there that touch it through
      * others of that color (side by side, not corner to corner), or every pixel of that color when it isn't
-     * [isContiguous]. None when it starts outside the image, or on that color already.
+     * [isContiguous]. None when it starts outside the image, or on that color already. Every see-through pixel is of one
+     * color, whatever it holds: other programs leave all sorts of values in them, which no one can see.
      */
     public fun floodFill(image: PixelImage, color: Int, x: Int, y: Int, isContiguous: Boolean = true): List<Pixel> {
-        if (!image.contains(x, y) || image[x, y] == color) return emptyList()
+        if (!image.contains(x, y)) return emptyList()
         val target = image[x, y]
+        if (looksSame(target, color)) return emptyList()
         val pixels = PackedPixels.Builder(image)
         if (!isContiguous) {
-            forEachInside(image, 0, 0, image.width - 1, image.height - 1) { pixelX, pixelY -> if (image[pixelX, pixelY] == target) pixels.add(pixelX, pixelY, color) }
+            forEachInside(image, 0, 0, image.width - 1, image.height - 1) { pixelX, pixelY -> if (looksSame(image[pixelX, pixelY], target)) pixels.add(pixelX, pixelY, color) }
             return pixels.build()
         }
         val isVisited = BooleanArray(image.width * image.height)
         fun visit(pixelX: Int, pixelY: Int) {
-            if (!image.contains(pixelX, pixelY) || image[pixelX, pixelY] != target) return
+            if (!image.contains(pixelX, pixelY) || !looksSame(image[pixelX, pixelY], target)) return
             val position = pixelY * image.width + pixelX
             if (isVisited[position]) return
             isVisited[position] = true
@@ -126,6 +128,8 @@ public object PixelShapes {
         }
         return pixels.build()
     }
+
+    private fun looksSame(color: Int, other: Int) = color == other || (color ushr 24 == 0 && other ushr 24 == 0)
 
     /**
      * Calls [action] with each pixel from [left], [top] to [right], [bottom], both included, that is inside [image].
