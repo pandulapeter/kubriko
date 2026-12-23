@@ -169,7 +169,7 @@ private fun rememberRow(list: BlockListState, key: Long): BlockListState.Row {
         list.register(key, row)
         onDispose { list.unregister(key, row) }
     }
-    LaunchedEffect(row.menu.isOpen) { if (row.menu.isOpen) list.onMenuOpened(key) }
+    LaunchedEffect(row.menu.isOpen) { if (row.menu.isOpen) list.whileMenuIsOpen(key) }
     return row
 }
 
@@ -196,7 +196,7 @@ private fun rememberSelection(list: BlockListState, index: Int, selected: State<
 @Composable
 private fun NoBlocks(list: BlockListState) {
     val hover = rememberHoverRevealState()
-    LaunchedEffect(list.emptyMenu.isOpen) { if (list.emptyMenu.isOpen) list.onMenuOpened() }
+    LaunchedEffect(list.emptyMenu.isOpen) { if (list.emptyMenu.isOpen) list.whileMenuIsOpen() }
     Row(
         modifier = Modifier
             .fillMaxWidth()

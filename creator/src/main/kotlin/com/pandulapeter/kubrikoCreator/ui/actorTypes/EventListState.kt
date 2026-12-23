@@ -32,9 +32,8 @@ import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.isMenuKey
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.events_none_copied
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -81,12 +80,18 @@ internal class EventListState(
         private set
 
     /**
-     * Why there was nothing to paste when a menu was last opened, or null if there was.
+     * Why there is nothing the open menu could paste, or null if there is, or until that is known: a paste chosen by then
+     * reads the clipboard itself, and says why nothing came of it.
      */
-    var pasteProblem by mutableStateOf<StringResource?>(Res.string.events_none_copied)
+    var pasteProblem by mutableStateOf<StringResource?>(null)
         private set
     private var shown: Shown? = null
     private val menus = HashMap<Long, RightClickMenuState>()
+
+    /**
+     * The Event selected, from the moment it is asked for here rather than once it is shown, since it may be gone by then.
+     */
+    private var selectedKey: Long? = null
 
     /**
      * The Event removed here, whose neighbor being selected in its place is no surprise.
@@ -100,10 +105,10 @@ internal class EventListState(
     private var isSelectedInPlace = false
 
     fun follow(shown: Shown) {
-        val before = this.shown
+        val selected = selectedKey
         this.shown = shown
-        val selected = before?.selectedKey ?: return
-        if (selected !in shown.keys && selected != removedKey) isSelectedInPlace = true
+        selectedKey = shown.selectedKey
+        if (selected != null && selected !in shown.keys && selected != removedKey) isSelectedInPlace = true
     }
 
     /**
@@ -116,15 +121,23 @@ internal class EventListState(
     fun onClicked(index: Int) {
         note = null
         isSelectedInPlace = false
-        shown?.onSelected?.invoke(index)
+        shown?.let { select(it, index) }
         focus.take()
     }
 
+    private fun select(shown: Shown, index: Int) {
+        selectedKey = shown.keys.getOrNull(index)
+        shown.onSelected(index)
+    }
+
     /**
-     * Learns what the menu just opened can paste.
+     * Learns what the menu just opened can paste, and forgets it once it is closed, which cancels this.
      */
-    fun onMenuOpened() {
-        scope.launch { pasteProblem = (lists.clipboard.event() as? Copied.Missing)?.reason }
+    suspend fun whileMenuIsOpen(): Nothing = try {
+        pasteProblem = (lists.clipboard.event() as? Copied.Missing)?.reason
+        awaitCancellation()
+    } finally {
+        pasteProblem = null
     }
 
     fun dismissNote() {
@@ -211,7 +224,7 @@ internal class EventListState(
             else -> return false
         }
         note = null
-        if (index in shown.events.indices && index != selectedIndex) shown.onSelected(index)
+        if (index in shown.events.indices && index != selectedIndex) select(shown, index)
         return true
     }
 

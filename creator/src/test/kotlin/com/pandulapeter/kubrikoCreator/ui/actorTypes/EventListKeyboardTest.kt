@@ -143,12 +143,22 @@ class EventListKeyboardTest {
     @Test
     fun anEventRemovedByAnotherIsNotFollowedByItsNeighborBeingRemoved() = editing(alpha, beta, gamma) { edited ->
         eventRow("beta").performClick()
+        waitForIdle()
         edited.commands.dispatch(Invocation(RemoveEvent, RemoveEvent.Input("Ball", 1)))
         waitForIdle()
         press(Key.Delete)
         assertEquals(listOf(alpha, gamma), edited.events)
         press(Key.Delete)
         assertEquals(listOf(alpha), edited.events)
+    }
+
+    @Test
+    fun anEventRemovedByAnotherBeforeItIsShownIsNotFollowedByItsNeighborBeingRemoved() = editing(alpha, beta, gamma) { edited ->
+        eventRow("beta").performClick()
+        edited.commands.dispatch(Invocation(RemoveEvent, RemoveEvent.Input("Ball", 1)))
+        waitForIdle()
+        press(Key.Delete)
+        assertEquals(listOf(alpha, gamma), edited.events)
     }
 
     @Test
@@ -210,6 +220,20 @@ class EventListKeyboardTest {
         tabIntoEmptyList()
         press(Key.F10, Key.ShiftLeft)
         onNodeWithText("Paste").performClick()
+        waitForIdle()
+        assertEquals(listOf(alpha), edited.events)
+    }
+
+    @Test
+    fun aPasteChosenBeforeTheClipboardIsReadStillPastes() = editing { edited ->
+        edited.clipboard.text = BlockClipboard.textOf(alpha)
+        val gate = CompletableDeferred<Unit>()
+        edited.clipboard.gate = gate
+        tabIntoEmptyList()
+        press(Key.F10, Key.ShiftLeft)
+        press(Key.Enter)
+        assertEquals(emptyList(), edited.events)
+        gate.complete(Unit)
         waitForIdle()
         assertEquals(listOf(alpha), edited.events)
     }

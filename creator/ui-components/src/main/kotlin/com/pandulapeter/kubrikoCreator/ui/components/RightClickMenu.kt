@@ -164,7 +164,7 @@ private fun MenuLevel(
             modifier = if (submenuKeys == null) {
                 Modifier
                     .submenuEnteredByKeys(keysOfSubmenu, expandable = { entries.firstOrNull { it.id == focusedId && it.action.children.isNotEmpty() } }, onEnter = ::enterSubmenu)
-                    .walkedByArrows(isStartingInside = state.isOpenedByKey, focusedId = focusedId, ids = ids)
+                    .walkedByArrows(isStartingInside = state.isOpenedByKey, focusedId = focusedId, ids = entries.filter { it.action.isEnabled }.map { it.id })
             } else {
                 Modifier
             }.scrollEdgeFades(scroll, MenuStyle.color).verticalScroll(scroll).padding(vertical = 4.dp),
@@ -325,7 +325,8 @@ private fun Modifier.submenuEnteredByKeys(
 
 /**
  * Gives a menu the focus as it opens, so that Up and Down go through its entries, as Tab does; at its first entry right
- * away when [isStartingInside]. It takes the focus back when the entry having it ([focusedId]) is no longer one of [ids].
+ * away when [isStartingInside]. It takes the focus back when the entry having it ([focusedId]) is no longer one of [ids], those
+ * that can be chosen.
  */
 @Composable
 private fun Modifier.walkedByArrows(isStartingInside: Boolean, focusedId: EntryId?, ids: List<EntryId>): Modifier {

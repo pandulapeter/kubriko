@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kubriko.creator.generated.resources.Res
@@ -142,7 +143,7 @@ internal fun EventList(
                             state.register(eventKey, menu)
                             onDispose { state.register(eventKey, null) }
                         }
-                        LaunchedEffect(menu.isOpen) { if (menu.isOpen) state.onMenuOpened() }
+                        LaunchedEffect(menu.isOpen) { if (menu.isOpen) state.whileMenuIsOpen() }
                         EventListItem(
                             modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
                             event = events[index],
@@ -211,7 +212,8 @@ private fun NoEvents(
     modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 4.dp)
-        .then(if (state.focus.isHeld) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small) else Modifier),
+        .then(if (state.focus.isHeld) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small) else Modifier)
+        .rightClickMenu(state.emptyMenu),
 ) {
     Text(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -223,7 +225,7 @@ private fun NoEvents(
         modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LaunchedEffect(state.emptyMenu.isOpen) { if (state.emptyMenu.isOpen) state.onMenuOpened() }
+        LaunchedEffect(state.emptyMenu.isOpen) { if (state.emptyMenu.isOpen) state.whileMenuIsOpen() }
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> OutlinedButton(onClick = onClick) { Text(stringResource(labels.addLabel)) } }
         RowActionsButton(
             menu = state.emptyMenu,

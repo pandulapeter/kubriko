@@ -233,6 +233,24 @@ class RightClickMenuTest {
         return chosen
     }
 
+    @Test
+    fun theKeysGoOnInTheMenuWhenTheEntryTheyWereAtCanNoLongerBeChosen() = uiTest(width = 480, height = 320) {
+        var isFirstEnabled by mutableStateOf(true)
+        lateinit var menu: RightClickMenuState
+        showing {
+            menu = rememberRightClickMenuState()
+            Text(modifier = Modifier.rightClickMenu(menu), text = "Row")
+            RightClickMenu(state = menu, actions = listOf(ContextAction(label = "First", isEnabled = isFirstEnabled), ContextAction(label = "Last")))
+        }
+        runOnIdle { menu.openByKey() }
+        waitForIdle()
+        onNodeWithText("First").assertIsFocused()
+        isFirstEnabled = false
+        waitForIdle()
+        pressKeys(Key.DirectionDown)
+        onNodeWithText("Last").assertIsFocused()
+    }
+
     private fun ComposeUiTest.pressKeys(key: Key, count: Int = 1) = repeat(count) {
         onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }
         waitForIdle()

@@ -31,9 +31,8 @@ import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
-import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.blocks_none_copied
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -67,9 +66,10 @@ internal class BlockListState(
         private set
 
     /**
-     * Why there was nothing to paste when a menu was last opened, or null if there was.
+     * Why there is nothing the open menu could paste, or null if there is, or until that is known: a paste chosen by then
+     * reads the clipboard itself, and says why nothing came of it.
      */
-    var pasteProblem by mutableStateOf<StringResource?>(Res.string.blocks_none_copied)
+    var pasteProblem by mutableStateOf<StringResource?>(null)
         private set
 
     /**
@@ -119,19 +119,25 @@ internal class BlockListState(
     }
 
     /**
-     * Selects the Block of [key] as its menu opens, unless it is selected already, when the menu is for all that are.
+     * Selects the Block of [key] as its menu opens, unless it is selected already, when the menu is for all that are, and
+     * goes on as [whileMenuIsOpen] does.
      */
-    fun onMenuOpened(key: Long) {
+    suspend fun whileMenuIsOpen(key: Long): Nothing {
         if (!isSelected(key)) selection.select(key)
-        onMenuOpened()
+        whileMenuIsOpen()
     }
 
     /**
-     * Learns what the menu just opened can paste.
+     * Learns what the menu just opened can paste, and forgets it once it is closed, which cancels this.
      */
-    fun onMenuOpened() {
+    suspend fun whileMenuIsOpen(): Nothing {
         if (!focus.isHeld) focus.take()
-        scope.launch { pasteProblem = (lists.clipboard.blocks() as? Copied.Missing)?.reason }
+        try {
+            pasteProblem = (lists.clipboard.blocks() as? Copied.Missing)?.reason
+            awaitCancellation()
+        } finally {
+            pasteProblem = null
+        }
     }
 
     /**

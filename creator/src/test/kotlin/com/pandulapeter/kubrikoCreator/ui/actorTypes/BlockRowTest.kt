@@ -20,7 +20,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -178,7 +177,7 @@ class BlockRowTest {
 
         openMenu(0)
         onNodeWithText("Move up").assertIsNotEnabled()
-        onNodeWithText("Move down").assertIsEnabled()
+        onNodeWithText("Move down").assertIsNotEnabled()
         saveSnapshot("block-row-menu")
         choose("Duplicate")
         val section = listOf(BlockDefinition.If(), BlockDefinition.Stop(), BlockDefinition.End)

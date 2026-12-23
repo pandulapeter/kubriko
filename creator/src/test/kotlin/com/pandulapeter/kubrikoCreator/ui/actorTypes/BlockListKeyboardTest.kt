@@ -9,10 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -35,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -242,7 +245,10 @@ class BlockListKeyboardTest {
         onNodeWithText("No Blocks yet", substring = true).performMouseInput { rightClick() }
         waitForIdle()
         onNodeWithText("No Blocks have been copied.").assertExists()
-        press(Key.Escape)
+        // Closes the menu, which no key does without a window.
+        onNodeWithText("No Blocks yet", substring = true).performMouseInput { click(Offset(1f, 1f)) }
+        waitForIdle()
+        onNodeWithText("Paste").assertDoesNotExist()
         edited.clipboard.text = BlockClipboard.textOf(listOf(a, b))
         onNodeWithText("No Blocks yet", substring = true).performMouseInput { rightClick() }
         waitForIdle()
@@ -250,6 +256,21 @@ class BlockListKeyboardTest {
         waitForIdle()
         assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
         assertEquals(1, edited.undoableSteps)
+    }
+
+    @Test
+    fun aPasteChosenBeforeTheClipboardIsReadStillPastes() = editing(a) { edited ->
+        edited.clipboard.text = BlockClipboard.textOf(listOf(b))
+        val gate = CompletableDeferred<Unit>()
+        edited.clipboard.gate = gate
+        onAllNodesWithContentDescription("Drag to move").onFirst().performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("Paste after this").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(a), edited.blocks)
+        gate.complete(Unit)
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
     }
 
     @Test

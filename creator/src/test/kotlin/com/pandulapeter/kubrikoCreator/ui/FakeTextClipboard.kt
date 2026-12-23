@@ -9,16 +9,26 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import kotlinx.coroutines.CompletableDeferred
+
 /**
  * A clipboard of the test's own, so that no test reads or changes the one of the machine it runs on.
  */
 internal class FakeTextClipboard(var text: String? = null) : TextClipboard {
     var isBusy = false
 
+    /**
+     * What reading it waits for, as the app that owns its content may take its time.
+     */
+    var gate: CompletableDeferred<Unit>? = null
+
     override fun copy(text: String): Boolean {
         if (!isBusy) this.text = text
         return !isBusy
     }
 
-    override suspend fun <T> read(parse: (String) -> T?) = text?.let(parse)
+    override suspend fun <T> read(parse: (String) -> T?): T? {
+        gate?.await()
+        return text?.let(parse)
+    }
 }
