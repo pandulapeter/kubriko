@@ -49,6 +49,16 @@ class RunningToolCallsTest {
     }
 
     @Test
+    fun anUpdateThatDoesNotSayHowItsCallGoesStartsNoneAgain() {
+        calls.follow(SessionUpdate.ToolCall(id, "Write notes.txt", kind = ToolKind.EDIT))
+        calls.follow(SessionUpdate.ToolCallUpdate(id, title = "Write them"))
+        assertEquals(setOf(id), calls.ids)
+        calls.follow(SessionUpdate.ToolCallUpdate(id, status = ToolCallStatus.COMPLETED))
+        assertEquals("Wrote them", calls.follow(SessionUpdate.ToolCallUpdate(id, title = "Wrote them"))?.title)
+        assertEquals(emptySet(), calls.ids)
+    }
+
+    @Test
     fun theCallsOfATurnThatIsOverAreForgottenThoughTheyNeverEnded() {
         val earlier = ToolCallId("call-0")
         calls.follow(SessionUpdate.ToolCall(earlier, "Run the tests", kind = ToolKind.EXECUTE, status = ToolCallStatus.IN_PROGRESS))

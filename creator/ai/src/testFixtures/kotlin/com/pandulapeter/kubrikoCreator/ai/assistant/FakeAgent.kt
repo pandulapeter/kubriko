@@ -326,6 +326,7 @@ public class FakeAgent(
                         delay(50)
                         client.notify(SessionUpdate.ToolCall(ToolCallId(LATE_CALL), "Edit a file", kind = kind, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
                         client.notify(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), status = ToolCallStatus.COMPLETED))
+                        client.notify(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), title = "Edited a file"))
                     }
                 }
             }

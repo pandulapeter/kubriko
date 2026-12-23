@@ -22,7 +22,8 @@ internal class RunningToolCalls {
     private val calls = ConcurrentHashMap<ToolCallId, SessionUpdate.ToolCallUpdate>()
 
     /**
-     * Notes what [update] says of a tool call, returning all that is known of the call, or null if it is about none.
+     * Notes what [update] says of a tool call, returning all that is known of the call, or null if it is about none. An
+     * update that doesn't say how a call goes doesn't make it run ([ids]): it may have ended before.
      */
     fun follow(update: SessionUpdate): SessionUpdate.ToolCallUpdate? {
         val call = when (update) {
@@ -38,7 +39,10 @@ internal class RunningToolCalls {
             is SessionUpdate.ToolCallUpdate -> complete(update)
             else -> return null
         }
-        if (call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED) calls.remove(call.toolCallId) else calls[call.toolCallId] = call
+        when {
+            call.hasEnded -> calls.remove(call.toolCallId)
+            update is SessionUpdate.ToolCall || call.status != null || calls.containsKey(call.toolCallId) -> calls[call.toolCallId] = call
+        }
         return call
     }
 
@@ -69,3 +73,6 @@ internal class RunningToolCalls {
         )
     }
 }
+
+internal val SessionUpdate.ToolCallUpdate.hasEnded: Boolean
+    get() = status == ToolCallStatus.COMPLETED || status == ToolCallStatus.FAILED

@@ -743,9 +743,12 @@ class AssistantChatTest {
     fun theFilesATaskLeftInTheBackgroundEditsAreNotedToo() = blockingTest {
         val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
         chat.sendAndWait("write later")
+        fun call() = chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().singleOrNull()
+        withTimeout(10.seconds) { chat.transcript.first { call()?.title == "Edited a file" } }
+        chat.sendAndWait("hello")
         awaitLateWork(false, true)
         assertEquals(emptyList<String>(), notedEdits)
-        assertEquals(ToolCallStatus.COMPLETED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
+        assertEquals(ToolCallStatus.COMPLETED, call()?.status)
     }
 
     private suspend fun awaitLateWork(vararg isOver: Boolean, paths: List<String> = listOf(FakeAgent.WRITTEN_FILE)) {

@@ -274,7 +274,8 @@ public class RunApprovals internal constructor(
 
     /**
      * Notes that a turn that began at [revision] ended, with the files as they are at [after] (null if they couldn't be
-     * kept), so a turn that changed nothing but the user's files leaves nothing to approve.
+     * kept), so a turn that changed nothing but the user's files leaves nothing to approve. What a call left in the
+     * background changed until then is compared with it ([AgentWork.onTurnLeft]).
      */
     internal suspend fun onTurnEnded(conversationId: String, revision: Int, after: FileCheckpoint?) {
         try {
@@ -343,7 +344,7 @@ public class RunApprovals internal constructor(
     internal suspend fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         if (!hasBaselines()) return
         synchronized(lock) {
-            work.onLateCallBegun(conversationId, callId)
+            work.onLateCallHeardOf(conversationId, callId)
             publishNeedsApproval()
         }
         noteEdits(paths)

@@ -626,6 +626,21 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aTaskInTheBackgroundThatNeverSaysItEndedStopsWaitingAfterATurnWithoutAWordOfIt() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.noteLateWork("call", isOver = false)
+        executor.turn { executor.noteLateWork("call", isOver = false) }
+        assertTrue(executor.runApprovals.needsApproval.value, "it was heard of during the turn")
+        executor.turn {}
+        assertFalse(executor.runApprovals.needsApproval.value)
+        executor.noteLateWork("call", isOver = false)
+        assertTrue(executor.runApprovals.needsApproval.value, "it runs after all")
+        executor.turn { code.writeText("fun main() = println()\n") }
+        executor.assertAsks()
+    }
+
+    @Test
     fun aTaskInTheBackgroundIsForgottenWithItsConversationThoughNotWhatItMayHaveChanged() = runTest {
         val executor = executor()
         executor.turn {}

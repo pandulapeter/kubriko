@@ -14,12 +14,16 @@ package com.pandulapeter.kubrikoCreator.commands
  * whether any did since a moment ([count]), for when the files can't tell ([RunApprovals]).
  */
 internal class AgentWork {
-    private val runningTurns = HashSet<Pair<String, Int>>()
+    /**
+     * The turns that run, by the conversation and the revision each began at, with what [count] was then.
+     */
+    private val runningTurns = HashMap<Pair<String, Int>, Long>()
 
     /**
-     * The tool calls that run with no turn of their conversation running, by the conversation and the call.
+     * The tool calls that run with no turn of their conversation running, by the conversation and the call, with what
+     * [count] was when the agent last said anything of each.
      */
-    private val runningLateCalls = HashSet<Pair<String, String>>()
+    private val runningLateCalls = HashMap<Pair<String, String>, Long>()
 
     /**
      * Raised by everything an agent begins, ends, or says it edits.
@@ -43,20 +47,24 @@ internal class AgentWork {
 
     @Synchronized
     fun onTurnBegun(conversationId: String, revision: Int) {
-        runningTurns += conversationId to revision
-        count++
+        runningTurns[conversationId to revision] = ++count
     }
 
+    /**
+     * Notes that a turn runs no more, nor do the conversation's late calls the agent said nothing of during it: one it
+     * forgot to end would run for ever otherwise, and one that still runs is noted again with its next word
+     * ([onLateCallHeardOf]).
+     */
     @Synchronized
     fun onTurnLeft(conversationId: String, revision: Int) {
-        runningTurns -= conversationId to revision
+        val begun = runningTurns.remove(conversationId to revision)
+        if (begun != null) runningLateCalls.entries.removeAll { (call, heardOf) -> call.first == conversationId && heardOf < begun }
         count++
     }
 
     @Synchronized
-    fun onLateCallBegun(conversationId: String, callId: String) {
-        runningLateCalls += conversationId to callId
-        count++
+    fun onLateCallHeardOf(conversationId: String, callId: String) {
+        runningLateCalls[conversationId to callId] = ++count
     }
 
     @Synchronized
@@ -77,8 +85,8 @@ internal class AgentWork {
     @Synchronized
     fun forget(conversationId: String): Boolean {
         count++
-        runningTurns.removeAll { it.first == conversationId }
-        return runningLateCalls.removeAll { it.first == conversationId }
+        runningTurns.keys.removeAll { it.first == conversationId }
+        return runningLateCalls.keys.removeAll { it.first == conversationId }
     }
 
     /**
@@ -86,5 +94,5 @@ internal class AgentWork {
      */
     @Synchronized
     fun isGoingOnIn(conversationId: String): Boolean =
-        runningTurns.any { it.first == conversationId } || runningLateCalls.any { it.first == conversationId }
+        runningTurns.keys.any { it.first == conversationId } || runningLateCalls.keys.any { it.first == conversationId }
 }

@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 import com.agentclientprotocol.model.ContentBlock
 import com.agentclientprotocol.model.PromptResponse
 import com.agentclientprotocol.model.StopReason
-import com.agentclientprotocol.model.ToolCallStatus
 import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,17 +65,17 @@ internal class ProjectTurns(
     /**
      * Shows what the agent reports while no turn of the conversation runs, and has what a task it left in the background
      * changes wait for the user before it is run, until its tool call ends, also during a later turn or with the agent's
-     * process ([AgentConversation.updates]). A call that says it only reads counts too, since nothing would compare the
-     * files otherwise if it is wrong. Never returns.
+     * process ([AgentConversation.updates]), or a whole turn passes without a word of it. A call that says it only reads
+     * counts too, since nothing would compare the files otherwise if it is wrong. Never returns.
      */
     suspend fun followBetweenTurns(conversation: AgentConversation) {
         val calls = RunningToolCalls()
         conversation.updates.collect { update ->
             transcript.update { it.withUpdate(update) }
             val call = calls.follow(update) ?: return@collect
-            val isOver = call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED
+            if (!call.hasEnded && call.toolCallId !in calls.ids) return@collect
             val toolsId = toolsId.value ?: return@collect
-            runIgnoringFailure { project.noteLateWork(toolsId, call.toolCallId.value, call.editedPaths, isOver) }
+            runIgnoringFailure { project.noteLateWork(toolsId, call.toolCallId.value, call.editedPaths, isOver = call.hasEnded) }
         }
     }
 
