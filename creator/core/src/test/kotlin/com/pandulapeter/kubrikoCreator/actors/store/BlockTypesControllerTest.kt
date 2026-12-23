@@ -679,6 +679,38 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun anErrorWhileWritingKeepsTheChangesQueuedAndTheWritesGoing() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createWritingController(repository)
+        repository.regenerateFailure = StackOverflowError()
+        controller.put(wall)
+        val saved = backgroundScope.async { controller.awaitWrites() }
+        advance(200)
+        assertFalse(saved.await())
+        assertEquals(listOf(FailedWrite(FailedWrite.Subject.GeneratedCode, "StackOverflowError")), failures)
+        assertTrue(controller.unwrittenCount.value > 0)
+        repository.regenerateFailure = null
+        advance(2_200)
+        assertEquals(listOf("save Wall", "regenerate"), repository.writes)
+        assertEquals(0, controller.unwrittenCount.value)
+        assertTrue(controller.awaitWrites())
+    }
+
+    @Test
+    fun anErrorWhileReadingLeavesTheTypesAsTheyWereAndTheyAreReadAgainAfterTheNextWrite() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createWritingController(repository)
+        repository.loadFailure = StackOverflowError()
+        repository.stored["Wall"] = wall
+        assertFalse(controller.reload())
+        assertEquals(listOf(ball), controller.types.value)
+        repository.loadFailure = null
+        controller.regenerate()
+        advance(200)
+        assertEquals(listOf(ball, wall), controller.types.value)
+    }
+
+    @Test
     fun aChangeOnDiskWhileCreatorsOwnWritesArePendingIsReadEvenWhenReportingTheWriteFails() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball))
         val controller = createController(

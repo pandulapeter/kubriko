@@ -73,7 +73,7 @@ public class ProjectWatcher(
                         val changes = changedAreas(last, current) { path, stamp -> ownWrites.isOwn(File(rootDirectory, path), stamp) }
                         if (changes.isNotEmpty()) onChange(changes, current)
                     }
-                } catch (exception: Exception) {
+                } catch (exception: Throwable) {
                     if (exception is CancellationException) throw exception
                     coroutineContext[CoroutineExceptionHandler]?.handleException(coroutineContext, exception)
                 }

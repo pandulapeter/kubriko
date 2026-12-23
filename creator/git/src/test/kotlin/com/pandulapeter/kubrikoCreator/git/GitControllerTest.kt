@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.git
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeGitRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.eclipse.jgit.api.errors.JGitInternalException
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -33,13 +36,14 @@ class GitControllerTest {
     private fun TestScope.createController(
         repository: FakeGitRepository?,
         created: FakeGitRepository = FakeGitRepository(),
+        onUnexpectedProblem: CoroutineContext = EmptyCoroutineContext,
     ): GitController {
         var current: GitRepository? = repository
         return GitController(
             openRepository = { current },
             createRepository = { message -> created.also { it.commitAll(message); current = it } },
             generatedPath = generated,
-            scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler) + onUnexpectedProblem),
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
             report = { reports += it },
         )
@@ -152,6 +156,21 @@ class GitControllerTest {
         assertEquals(CommitResult.Conflicts, controller.commit("Merge"))
         assertEquals(emptyList(), repository.commits)
         assertTrue(reports.isEmpty())
+    }
+
+    @Test
+    fun anErrorWhileRefreshingDoesNotStopLaterRefreshes() = runTest {
+        val repository = FakeGitRepository()
+        val problems = mutableListOf<Throwable>()
+        val controller = createController(repository, onUnexpectedProblem = CoroutineExceptionHandler { _, exception -> problems += exception })
+        repository.isFailing = true
+        repository.failure = { StackOverflowError() }
+        controller.refresh()
+        repository.isFailing = false
+        repository.status = repository.status.copy(branch = "other")
+        controller.refresh()
+        assertEquals("other", assertIs<GitState.Ready>(controller.state.value).branch)
+        assertIs<StackOverflowError>(problems.single())
     }
 
     @Test

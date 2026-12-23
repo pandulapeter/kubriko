@@ -61,7 +61,7 @@ public class GitController(
                     if (perform { repository -> (repository?.let { readState(it) } ?: GitState.NoRepository) to Unit } == null) {
                         report(ConsoleEntry.Status(GitStatus.FAILED, isError = true))
                     }
-                } catch (exception: Exception) {
+                } catch (exception: Throwable) {
                     if (exception is CancellationException) throw exception
                     currentCoroutineContext()[CoroutineExceptionHandler]?.handleException(currentCoroutineContext(), exception)
                 }

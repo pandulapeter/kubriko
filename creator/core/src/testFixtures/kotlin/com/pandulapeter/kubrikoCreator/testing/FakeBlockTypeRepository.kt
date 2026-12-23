@@ -85,8 +85,8 @@ public class FakeBlockTypeRepository(
     var kotlinParents = emptyList<KotlinParent>()
     var kotlinManagers = emptyList<String>()
 
-    var loadFailure: Exception? = null
-    var regenerateFailure: Exception? = null
+    var loadFailure: Throwable? = null
+    var regenerateFailure: Throwable? = null
 
     override fun load(): LoadedBlockTypes {
         loadCount++

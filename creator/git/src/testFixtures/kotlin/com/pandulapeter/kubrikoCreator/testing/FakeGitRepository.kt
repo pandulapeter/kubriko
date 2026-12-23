@@ -40,7 +40,7 @@ public class FakeGitRepository(
     /**
      * What a failing call throws: JGit's exception by default, as the real repository would.
      */
-    public var failure: () -> Exception = { NoFilepatternException("Broken.") }
+    public var failure: () -> Throwable = { NoFilepatternException("Broken.") }
 
     /**
      * How many times [status] was called.

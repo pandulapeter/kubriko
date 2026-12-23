@@ -159,7 +159,7 @@ public class BlockTypesController(
                 definitions.setLoaded(loaded)
                 setTypes(loaded.types)
                 listener.onFirstLoaded(_types.value)
-            } catch (exception: Exception) {
+            } catch (exception: Throwable) {
                 if (exception is CancellationException) throw exception
                 setUnreadableFiles(listOf(UnreadableBlockTypeFile(DefinitionPaths.CREATOR_DIRECTORY, BlockTypeFileProblem.Unparsable(exception.message ?: exception.toString()))))
             }
@@ -168,7 +168,7 @@ public class BlockTypesController(
                 delay(writeDelayInMilliseconds)
                 try {
                     writePending()
-                } catch (exception: Exception) {
+                } catch (exception: Throwable) {
                     if (exception is CancellationException) throw exception
                     currentCoroutineContext()[CoroutineExceptionHandler]?.handleException(currentCoroutineContext(), exception)
                 }
@@ -351,7 +351,7 @@ public class BlockTypesController(
             val generation = typeGeneration
             val (loaded, storedFolders) = try {
                 withContext(ioDispatcher) { repository.load() to BlockTypeKind.entries.associateWith(repository::folders) }
-            } catch (exception: Exception) {
+            } catch (exception: Throwable) {
                 if (exception is CancellationException) throw exception
                 isReloadRequested = true
                 return false
@@ -407,21 +407,24 @@ public class BlockTypesController(
         val batch = writes.take() ?: return
         // This batch covers the requests made so far, so a failed one waits for its retry rather than going again at once.
         writeRequests.tryReceive()
-        var result: BatchResult? = null
-        try {
+        val completed = try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
             val customEvents = definitions.customEvents.value
             val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else findings.unchanged()
-            result = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, unregenerated) }
-        } finally {
-            writes.finish(batch, result)
-            result?.refused?.takeIf { it.isNotEmpty() }?.let {
-                refused = it
-                isReloadRequested = true
+            withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, unregenerated) }
+        } catch (exception: Throwable) {
+            if (exception is CancellationException) {
+                writes.finish(batch, result = null)
+                throw exception
             }
+            BatchResult(writtenCount = 0, failure = BatchFailure(write = null, exception = exception))
+        }
+        writes.finish(batch, completed)
+        if (completed.refused.isNotEmpty()) {
+            refused = completed.refused
+            isReloadRequested = true
         }
         try {
-            val completed = checkNotNull(result)
             completed.refused.values.forEach { listener.onChangesDropped(it.file) }
             val failure = completed.failure
             if (failure != null) {

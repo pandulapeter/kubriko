@@ -231,5 +231,5 @@ internal class TypeDefinitionFiles(
 
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(directory(kind)).invariantSeparatorsPath
 
-    private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
+    private fun reasonOf(exception: Throwable) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 }

@@ -49,7 +49,7 @@ internal class BlockTypeBatchWriter(
                 }
             } catch (exception: UnreadableDefinitionException) {
                 refused[checkNotNull(write.subject)] = exception
-            } catch (exception: Exception) {
+            } catch (exception: Throwable) {
                 if (exception is CancellationException) throw exception
                 return BatchResult(writtenCount = index, failure = BatchFailure(write, exception), refused = refused)
             }
@@ -61,7 +61,7 @@ internal class BlockTypeBatchWriter(
                 repository.regenerate(types, overwriting = batch.filterIsInstance<PendingWrite.Overwrite>().mapTo(mutableSetOf()) { it.name }, customEvents = customEvents)
             }
             BatchResult(writtenCount = batch.size, regenerated = regenerated, buildFileChanges = syncBuildFiles())
-        } catch (exception: Exception) {
+        } catch (exception: Throwable) {
             if (exception is CancellationException) throw exception
             BatchResult(writtenCount = batch.size, failure = BatchFailure(write = null, exception = exception))
         }
@@ -96,5 +96,5 @@ internal class BatchResult(
  */
 internal class BatchFailure(
     val write: PendingWrite?,
-    val exception: Exception,
+    val exception: Throwable,
 )

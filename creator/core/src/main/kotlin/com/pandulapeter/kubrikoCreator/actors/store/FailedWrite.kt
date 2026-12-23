@@ -49,7 +49,7 @@ public data class FailedWrite(
 
     internal companion object {
 
-        public fun of(subject: Subject, exception: Exception): FailedWrite = FailedWrite(
+        public fun of(subject: Subject, exception: Throwable): FailedWrite = FailedWrite(
             subject = subject,
             reason = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty(),
         )

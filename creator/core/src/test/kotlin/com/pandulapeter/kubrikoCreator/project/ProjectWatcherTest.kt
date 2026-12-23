@@ -215,7 +215,7 @@ class ProjectWatcherTest {
         val scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher + CoroutineExceptionHandler { _, exception -> reported += exception })
         val watching = ProjectWatcher(root, generated, scope, dispatcher, intervalInMilliseconds = 1_000)
             .start { change, _ ->
-                if (failures++ == 0) throw IllegalStateException("Unexpected.")
+                if (failures++ == 0) throw StackOverflowError("Unexpected.")
                 changes += change
             }
         advanceTimeBy(500)
