@@ -37,7 +37,6 @@ import kubriko.creator.generated.resources.delete_confirmation_none
 import kubriko.creator.generated.resources.delete_confirmation_read_failed
 import kubriko.creator.generated.resources.delete_confirmation_refused
 import kubriko.creator.generated.resources.delete_confirmation_usages
-import kubriko.creator.generated.resources.usage_row
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -121,7 +120,7 @@ private fun UsageRow(
         .padding(vertical = 6.dp),
 ) {
     Text(
-        text = stringResource(Res.string.usage_row, usage.placeText(), usage.relationText()),
+        text = usage.placeAndRelationText(),
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(

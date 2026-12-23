@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -60,6 +66,24 @@ class DeleteConfirmationTest {
         assertEquals(listOf(adds, kotlin), selected, "a hand-written Kotlin file opens too, in the system's app")
         onNodeWithText("Delete").assertIsEnabled().performClick()
         assertEquals(true, isConfirmed)
+    }
+
+    @Test
+    fun aUsageIsNamedByItsEventWhichSaysWhatItReactsTo() = uiTest(width = 720, height = 360) {
+        val collides = Usage(UsagePlace.InModel(RelationPlace.Type("Ball", 0)), RelationKind.COLLIDES_WITH, brick, UsageEffect.EVENT_REMOVED)
+        val ball = ActorTypeDefinition(
+            name = "Ball",
+            events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Brick", blocks = listOf(BlockDefinition.RemoveSelf, BlockDefinition.RemoveSelf, BlockDefinition.AddActor(ActorTypeValue.Fixed("Brick"))))),
+        )
+        val types = PlaceTypes { listOf(ball) }
+        showing {
+            CompositionLocalProvider(LocalPlaceTypes provides types) {
+                DeleteConfirmation(subject = brick, usages = listOf(collides, adds), onConfirm = {}, onUsageSelected = {}, onDismiss = {})
+            }
+        }
+        onNodeWithText("Ball › When it collides with: Brick").assertExists()
+        onNodeWithText("Ball › When it collides with: Brick › Add an Actor · Adds Brick").assertExists()
+        saveSnapshot("delete-confirmation-named")
     }
 
     @Test

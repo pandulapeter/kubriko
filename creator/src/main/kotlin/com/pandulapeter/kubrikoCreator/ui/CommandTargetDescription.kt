@@ -22,7 +22,7 @@ import kubriko.creator.generated.resources.ai_target_version_control
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a step works on, in words: `Paddle, Event 2, Block 1`, counting from one.
+ * What a step works on, in words: `Paddle › When a key is pressed: Left › Set velocity`.
  */
 @Composable
 internal fun CommandTarget.description(): String = when (this) {

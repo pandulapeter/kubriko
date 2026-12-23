@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.SearchHit
+import com.pandulapeter.kubrikoCreator.ui.CuttableText
 import com.pandulapeter.kubrikoCreator.ui.components.highlighted
 import com.pandulapeter.kubrikoCreator.ui.components.matchHighlightStyle
 import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
@@ -99,12 +100,10 @@ private fun TextHitRow(
         modifier = Modifier.weight(1f),
     ) {
         val place = hit.place.text()
-        Text(
+        CuttableText(
             text = hit.line?.let { stringResource(Res.string.search_place_line, place, it) } ?: place,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         val style = matchHighlightStyle()
         Text(

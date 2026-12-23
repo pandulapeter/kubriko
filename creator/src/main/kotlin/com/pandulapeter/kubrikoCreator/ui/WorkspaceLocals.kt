@@ -64,6 +64,7 @@ internal fun WorkspaceLocals(
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
         LocalTranscriptLinks provides rememberTranscriptLinks(selection, blockTypes?.codeLocation, rootDirectory),
         LocalPlaceOpening provides rememberPlaceOpening(selection, blockTypes?.codeLocation, onOpenGameSettings = { uiState.showProjectSettings(ProjectSettingsPage.GAME) }),
+        LocalPlaceTypes provides rememberPlaceTypes(blockTypes),
         LocalPageReviews provides rememberPageReviews(assistant.chats, commands.turns),
         LocalRunApprovals provides commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, commands),

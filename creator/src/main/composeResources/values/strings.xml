@@ -1697,6 +1697,10 @@
     <string name="usage_row">%1$s · %2$s</string>
     <string name="usage_place_event">%1$s, Event %2$d</string>
     <string name="usage_place_block">%1$s, Event %2$d, Block %3$d</string>
+    <string name="place_type_event">%1$s › %2$s</string>
+    <string name="place_type_event_block">%1$s › %2$s › %3$s</string>
+    <string name="place_event_detail">%1$s: %2$s</string>
+    <string name="place_block_numbered">%1$s (Block %2$d)</string>
     <string name="usage_place_custom_event">Custom Event %1$s</string>
     <string name="usage_place_text">%1$s, text %2$d</string>
     <string name="usage_place_text_condition">%1$s, the condition of text %2$d</string>

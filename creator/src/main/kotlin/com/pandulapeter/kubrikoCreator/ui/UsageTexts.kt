@@ -63,6 +63,7 @@ import kubriko.creator.generated.resources.usage_place_page
 import kubriko.creator.generated.resources.usage_place_scene
 import kubriko.creator.generated.resources.usage_place_text
 import kubriko.creator.generated.resources.usage_place_text_condition
+import kubriko.creator.generated.resources.usage_row
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -85,13 +86,13 @@ internal fun RelationSubject.deleteConfirmationTitle() = when (this) {
 }
 
 /**
- * Where [this] usage is, for people: Events and Blocks counted from 1, as the editor lists them.
+ * Where [this] usage is, for people ([UsagePlace.text]).
  */
 @Composable
 internal fun Usage.placeText() = place.text()
 
 /**
- * Where [this] place is, for people: Events and Blocks counted from 1, as the editor lists them.
+ * Where [this] place is, for people: a place in a type as [typePlaceText] words it.
  */
 @Composable
 internal fun UsagePlace.text() = when (val place = this) {
@@ -113,6 +114,31 @@ internal fun UsagePlace.text() = when (val place = this) {
  */
 @Composable
 internal fun Usage.relationText() = stringResource(kind.label, subject.toString() + if (count > 1) " ($count)" else "")
+
+/**
+ * Where [this] usage is and how it refers to what is deleted, on one line, without the latter when the place says it: the
+ * Event `When it collides with: Brick` is all there is to say of colliding with Brick.
+ */
+@Composable
+internal fun Usage.placeAndRelationText(): String {
+    val inType = (place as? UsagePlace.InModel)?.place as? RelationPlace.Type
+    val parts = inType?.eventIndex?.let { rememberTypePlaceParts(inType.name, it, inType.blockIndex) }
+    return if (parts?.names(subject) == true) placeText() else stringResource(Res.string.usage_row, placeText(), relationText())
+}
+
+/**
+ * Whether what [this] is called names [subject]: an Event does what it reacts to, a Block nothing but its own kind.
+ */
+internal fun TypePlaceParts.names(subject: RelationSubject): Boolean = block == null && when (subject) {
+    is RelationSubject.Type -> trigger.otherActorType == subject.name
+    is RelationSubject.Timer -> trigger.timer == subject.name
+    is RelationSubject.Routine -> trigger.routine == subject.name
+    is RelationSubject.State -> trigger.state == subject.name
+    is RelationSubject.CustomEvent -> trigger.customEvent == subject.name
+    is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource,
+    is RelationSubject.CustomBlock, is RelationSubject.Folder,
+    -> false
+}
 
 @Composable
 internal fun UsageEffect.text() = stringResource(
