@@ -84,10 +84,11 @@ internal class GameReloader(
     }
 
     private suspend fun applyChanges() {
+        val isGameJustStarted = !isGamePlaying()
         if (!isGameRunning()) return
         // Read once the game is up, since one that starts is known only after its build, which the change may have missed.
         val game = game ?: return
-        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) return
+        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isGameJustStarted, retry = ::onCodeChanged)) return
         val folders = buildClasses() ?: return
         val built = readShapes(folders)
         if (!isStillPlaying(game)) return

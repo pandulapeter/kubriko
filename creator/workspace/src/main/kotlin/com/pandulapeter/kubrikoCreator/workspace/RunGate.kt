@@ -34,6 +34,11 @@ internal class RunGate(
     fun mayLoadChangedCode() = approvals?.needsApproval?.value != true
 
     /**
+     * Whether an agent changed anything since the user last allowed code to run, or that can't be told. Reads the disk.
+     */
+    suspend fun hasChangedSinceApproval() = approvals?.hasUnapprovedChanges() == true
+
+    /**
      * Starts following [approvals].
      */
     fun attach(approvals: RunApprovals) {

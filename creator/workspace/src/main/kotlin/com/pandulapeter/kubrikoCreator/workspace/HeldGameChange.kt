@@ -18,10 +18,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * The change the game playing now isn't updated with yet, since code an agent changed waits for the user to allow
  * running it. One game plays at a time, so its player ([GameReloader] or [WebPlayer]) is the only one asking.
  *
+ * @param hasChangedSinceApproval Whether an agent changed anything since the user last allowed code to run.
  * @param mayLoadChangedCode Whether the project's code as it is now may run without the user allowing it ([RunGate]).
  */
 internal class HeldGameChange(
     private val console: ConsoleLog,
+    private val hasChangedSinceApproval: suspend () -> Boolean = { false },
     private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
     private val _isWaiting = MutableStateFlow(false)
@@ -34,13 +36,25 @@ internal class HeldGameChange(
     private var apply: () -> Unit = {}
 
     /**
-     * Whether the game may be updated with the project's code as it is now. If not, the change is held until it may, when
-     * [retry] is called, and the console says so with [waitingStatus], once however many changes follow.
+     * How many games ended, so that what is asked about one of them isn't held for the next.
      */
-    fun mayApply(waitingStatus: WorkspaceStatus, retry: () -> Unit): Boolean {
-        val mayApply = isApproved || mayLoadChangedCode()
+    private var endedGameCount = 0
+
+    /**
+     * Whether the game may be updated with the project's code as it is now: code the user allowed to run as it was then
+     * may still be asked about, once an agent changed something since. If not, the change is held until it may, when
+     * [retry] is called, and the console says so with [waitingStatus], once however many changes follow, and once more
+     * each time the user allowed it in vain.
+     *
+     * @param isGameJustStarted Whether the change was made while the game was starting, which the user allowed too.
+     */
+    suspend fun mayApply(waitingStatus: WorkspaceStatus, isGameJustStarted: Boolean = false, retry: () -> Unit): Boolean {
+        val wasApproved = isApproved
         isApproved = false
-        if (!mayApply && !_isWaiting.value) {
+        val gameCount = endedGameCount
+        val mayApply = mayLoadChangedCode() || (wasApproved || isGameJustStarted) && !hasChangedSinceApproval()
+        if (gameCount != endedGameCount) return false
+        if (!mayApply && (wasApproved || !_isWaiting.value)) {
             apply = retry
             console.append(ConsoleEntry.Status(waitingStatus))
         }
@@ -49,7 +63,7 @@ internal class HeldGameChange(
     }
 
     /**
-     * Applies the change held, if any, which the user allowed to run, or which may run now.
+     * Applies the change held, if any, which the user allowed to run as the project's files are now, or which may run now.
      */
     fun applyApproved() {
         if (!_isWaiting.value) return
@@ -61,6 +75,7 @@ internal class HeldGameChange(
      * Forgets the change held, as the game it was for ended.
      */
     fun clear() {
+        endedGameCount++
         _isWaiting.value = false
         isApproved = false
         apply = {}

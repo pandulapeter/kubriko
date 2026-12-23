@@ -198,7 +198,7 @@ public class WorkspaceController(
         sceneEditing.loadApprovedChanges()
         heldGameChange.applyApproved()
     }
-    private val heldGameChange = HeldGameChange(consoleLog, runGate::mayLoadChangedCode)
+    private val heldGameChange = HeldGameChange(consoleLog, runGate::hasChangedSinceApproval, runGate::mayLoadChangedCode)
 
     /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
     public val isGameWaitingForApproval: StateFlow<Boolean> get() = heldGameChange.isWaiting

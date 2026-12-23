@@ -44,7 +44,8 @@ class GameReloaderTest {
     private var shapesFailure: Exception? = null
     private var restarts = 0
     private var mayLoadChangedCode = true
-    private val heldChange = HeldGameChange(console) { mayLoadChangedCode }
+    private var hasChangedSinceApproval: suspend () -> Boolean = { false }
+    private val heldChange = HeldGameChange(console, { hasChangedSinceApproval() }) { mayLoadChangedCode }
 
     private fun TestScope.createReloader() = GameReloader(
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
@@ -188,6 +189,57 @@ class GameReloaderTest {
         heldChange.applyApproved()
         assertEquals(1, restarts)
         reloader.onCodeChanged()
+        assertEquals(1, builds)
+        assertTrue(heldChange.isWaiting.value)
+    }
+
+    @Test
+    fun whatAnAgentChangedAfterTheUserAllowedItIsHeldAgain() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        mayLoadChangedCode = false
+        reloader.onCodeChanged()
+        hasChangedSinceApproval = { true }
+        heldChange.applyApproved()
+        assertEquals(0, builds)
+        assertTrue(heldChange.isWaiting.value)
+        assertEquals(2, statuses.count { it.text == WorkspaceStatus.GAME_WAITING_FOR_APPROVAL }, "the console says why nothing ran")
+        hasChangedSinceApproval = { false }
+        heldChange.applyApproved()
+        assertEquals(1, builds)
+        assertFalse(heldChange.isWaiting.value)
+    }
+
+    @Test
+    fun aGameThatEndsWhileItsAllowedChangeIsLookedAtLeavesNothingWaiting() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        mayLoadChangedCode = false
+        reloader.onCodeChanged()
+        val answer = CompletableDeferred<Boolean>()
+        hasChangedSinceApproval = { answer.await() }
+        heldChange.applyApproved()
+        isGameRunning = false
+        heldChange.clear()
+        answer.complete(true)
+        assertFalse(heldChange.isWaiting.value)
+        assertEquals(0, builds)
+    }
+
+    @Test
+    fun aChangeMadeWhileTheGameStartsIsHeldOnlyIfAnAgentMadeItSinceTheUserPlayed() = runTest {
+        val reloader = createReloader()
+        mayLoadChangedCode = false
+        isUp = CompletableDeferred()
+        reloader.onCodeChanged()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        isUp.complete(Unit)
+        assertEquals(1, builds)
+        isUp = CompletableDeferred()
+        hasChangedSinceApproval = { true }
+        reloader.onCodeChanged()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        isUp.complete(Unit)
         assertEquals(1, builds)
         assertTrue(heldChange.isWaiting.value)
     }

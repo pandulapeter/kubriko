@@ -192,6 +192,12 @@ public class RunApprovals internal constructor(
     }
 
     /**
+     * Whether an agent changed anything since the last approval, or that can't be told, whatever [needsApproval] says while
+     * a turn runs: what the user allowed a moment ago may have changed again before it runs. Reads the disk.
+     */
+    public suspend fun hasUnapprovedChanges(): Boolean = synchronized(lock) { codeBaseline != null } && unapprovedAt(checkpoint())?.isEmpty() != true
+
+    /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
      * ([before]; null if they couldn't be kept).
      *

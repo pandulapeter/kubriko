@@ -356,6 +356,21 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun whatAnAgentChangesAfterTheUserAllowedItIsToldApartWhileItsTurnStillRuns() = runTest {
+        val executor = executor()
+        assertFalse(executor.runApprovals.hasUnapprovedChanges(), "no agent worked yet")
+        executor.turn {
+            code.writeText("fun main() = println()\n")
+            assertTrue(executor.runApprovals.hasUnapprovedChanges())
+            executor.runApprovals.approveCurrent()
+            assertTrue(executor.runApprovals.needsApproval.value)
+            assertFalse(executor.runApprovals.hasUnapprovedChanges())
+            code.writeText("fun main() = println(1)\n")
+            assertTrue(executor.runApprovals.hasUnapprovedChanges())
+        }
+    }
+
+    @Test
     fun anUndoneTurnLeavesNothingToApprove() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision
