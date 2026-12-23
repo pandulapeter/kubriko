@@ -9,9 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.agentclientprotocol.model.PermissionOption
 import com.agentclientprotocol.model.PermissionOptionId
 import com.agentclientprotocol.model.PermissionOptionKind
@@ -36,11 +44,12 @@ class PermissionCardTest {
         val answers = mutableListOf<PermissionOption>()
         showing {
             PermissionCard(
-                request = PermissionRequest(SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "Run gradle build"), listOf(allow, reject)),
+                request = PermissionRequest(SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "./gradlew build", kind = ToolKind.EXECUTE), listOf(allow, reject)),
                 onAnswer = { answers += it },
             )
         }
-        onNodeWithText("The assistant asks to use Run gradle build.").assertExists()
+        onNodeWithText("The assistant asks to run this command:").assertExists()
+        onNodeWithText("./gradlew build").assertExists()
         onNodeWithText("Reject").performClick()
         onNodeWithText("Allow once").performClick()
         assertEquals(listOf(reject, allow), answers)
@@ -86,7 +95,30 @@ class PermissionCardTest {
     @Test
     fun aToolCallWithoutATitleIsNamedByItsId() = uiTest {
         showing { PermissionCard(request = PermissionRequest(SessionUpdate.ToolCallUpdate(ToolCallId("call-7")), listOf(allow)), onAnswer = {}) }
-        onNodeWithText("The assistant asks to use call-7.").assertExists()
+        onNodeWithText("The assistant asks to use this tool:").assertExists()
+        onNodeWithText("call-7").assertExists()
+    }
+
+    @Test
+    fun aLongCommandScrollsWhileEveryAnswerStaysInSight() = uiTest(width = 300, height = 500) {
+        val always = PermissionOption(PermissionOptionId("always"), "Always allow", PermissionOptionKind.ALLOW_ALWAYS)
+        val answers = mutableListOf<PermissionOption>()
+        val script = (1..200).joinToString("\n") { "echo $it" }
+        showing {
+            Column {
+                Box(Modifier.weight(1f))
+                PermissionCard(
+                    request = PermissionRequest(SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = script, kind = ToolKind.EXECUTE), listOf(allow, always, reject)),
+                    onAnswer = { answers += it },
+                )
+                Text("Composer")
+            }
+        }
+        listOf("Allow once", "Always allow", "Reject").forEach { onNodeWithText(it).assertIsDisplayed().performClick() }
+        assertEquals(listOf(allow, always, reject), answers)
+        onNodeWithText("Composer").assertIsDisplayed()
+        onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        saveSnapshot("permission-card-long")
     }
 
     private companion object {

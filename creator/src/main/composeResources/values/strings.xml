@@ -1736,7 +1736,14 @@
     <string name="assistant_plan_approve_with">Approve with %1$s</string>
     <string name="assistant_plan_progress">%1$d of %2$d done</string>
     <string name="assistant_plan_approved">The plan is approved: go ahead.</string>
-    <string name="assistant_permission">The assistant asks to use %1$s.</string>
+    <string name="assistant_permission_execute">The assistant asks to run this command:</string>
+    <string name="assistant_permission_edit">The assistant asks to change files:</string>
+    <string name="assistant_permission_delete">The assistant asks to delete files:</string>
+    <string name="assistant_permission_move">The assistant asks to move files:</string>
+    <string name="assistant_permission_read">The assistant asks to read this:</string>
+    <string name="assistant_permission_search">The assistant asks to search for this:</string>
+    <string name="assistant_permission_fetch">The assistant asks to download this:</string>
+    <string name="assistant_permission_other">The assistant asks to use this tool:</string>
     <string name="assistant_permission_outside">Undo may not be able to revert this. Commit your project first to be able to go back.</string>
     <string name="diff_too_large">Too large a change to show here.</string>
     <string name="assistant_failure_node_missing">%1$s needs Node.js, which your shell can't find. Install it, then try again.</string>
