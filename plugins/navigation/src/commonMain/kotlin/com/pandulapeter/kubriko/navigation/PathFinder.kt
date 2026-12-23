@@ -66,7 +66,9 @@ class PathFinder(
         walker: CollisionMask? = null,
     ): Boolean {
         if (begin(from.x.raw, from.y.raw, to.x.raw, to.y.raw, radius.raw, walker, path)) return path.count > 1
-        while (search.advance(Int.MAX_VALUE) == RouteSearch.NOT_OVER) Unit
+        do {
+            val result = search.advance(Int.MAX_VALUE)
+        } while (result == RouteSearch.NOT_OVER)
         finish(path)
         return path.count > 1
     }

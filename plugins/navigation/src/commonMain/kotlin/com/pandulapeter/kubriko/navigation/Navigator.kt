@@ -30,8 +30,9 @@ import com.pandulapeter.kubriko.types.SceneUnit
  * }
  * ```
  *
- * A way is looked for again once the destination moved by more than the radius, something came to stand on the way, something that
- * was in the way of a shorter one, or of any, is gone, or the actor doesn't get ahead on it. Until it is found, the actor goes on
+ * A way is looked for again once the destination moved by more than the radius (or at all, if the way doesn't lead all the way to
+ * it), something came to stand on the way, something that was in the way of a shorter one, or of any, is gone, or the actor doesn't
+ * get ahead on it. Until it is found, the actor goes on
  * along the one it has, or straight if it has none. Nothing here allocates once the path's buffers have grown.
  *
  * Only to be used on the thread the game ticks on, except for being made, which `Actor.onAdded` is the place for.
@@ -93,6 +94,11 @@ class Navigator internal constructor(
     private var heldUpFor = 0
 
     /**
+     * How far the actor could have moved since it last got nearer to the next place.
+     */
+    private var couldMoveBy = 0f
+
+    /**
      * How many times in a row it was held up around the same place, which is (heldUpX, heldUpY).
      */
     private var heldUpCount = 0
@@ -152,6 +158,8 @@ class Navigator internal constructor(
             heldUpCount = 0
             requestPlan()
         }
+        val endsShort = path.isComplete && !path.reachesDestination
+        if (endsShort && destinationMovedBy > tolerance) shouldRetry = true
         lookAtChanges(deltaTimeInMilliseconds)
         goOn()
         val last = path.count - 1
@@ -161,8 +169,8 @@ class Navigator internal constructor(
         val distance = distanceBetween(x, y, nextX, nextY)
         val isAtEnd = next == last && distance <= tolerance
         if (!path.isComplete && next == last && distance < 2 * range) requestPlan()
-        if (!isAtEnd) noteProgress(distance, deltaTimeInMilliseconds)
-        hasArrived = destinationMovedBy <= range && (hasGivenUp || (isAtEnd && path.isComplete))
+        if (!isAtEnd && maximumStep.raw > 0f) noteProgress(distance, maximumStep.raw, deltaTimeInMilliseconds)
+        hasArrived = destinationMovedBy <= (if (endsShort) tolerance else range) && (hasGivenUp || (isAtEnd && path.isComplete))
         if (isPlanNeeded) requestPlan()
         return if (next < last && distance < maximumStep.raw) goAround(maximumStep.raw) else SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
     }
@@ -226,13 +234,16 @@ class Navigator internal constructor(
         if (next > 0 && distanceToSegment(x, y, path.xs[next - 1], path.ys[next - 1], path.xs[next], path.ys[next]) > range * OFF_THE_PATH_IN_RADII) requestPlan()
     }
 
-    private fun noteProgress(distance: Float, deltaTimeInMilliseconds: Int) {
+    private fun noteProgress(distance: Float, maximumStep: Float, deltaTimeInMilliseconds: Int) {
         if (heldUpCount > 0 && distanceBetween(x, y, heldUpX, heldUpY) > range) heldUpCount = 0
-        if (distance < nearestToNext - tolerance) {
+        // A slow actor gets ahead by less than the tolerance in the time it takes to count as held up.
+        if (distance < nearestToNext - minOf(tolerance, couldMoveBy * PROGRESS_SHARE)) {
             // The first distance measured on a new way isn't any progress yet.
             if (nearestToNext.isFinite()) heldUpFor = 0
             nearestToNext = distance
+            couldMoveBy = 0f
         }
+        couldMoveBy += maximumStep
         heldUpFor += deltaTimeInMilliseconds
         if (heldUpFor < HELD_UP_AFTER_IN_MILLISECONDS) return
         heldUpFor = 0
@@ -365,6 +376,11 @@ class Navigator internal constructor(
         // Longer than something has to stand still to be in the way, so what holds it up is by then.
         const val HELD_UP_AFTER_IN_MILLISECONDS = 600
         const val HELD_UP_COUNT_TO_GIVE_UP = 3
+
+        /**
+         * The share of what the actor could have moved by that counts as getting ahead.
+         */
+        const val PROGRESS_SHARE = 0.1f
         const val RETRY_AFTER_IN_MILLISECONDS = 500
         const val MAXIMUM_SKIP_COUNT = 4
     }

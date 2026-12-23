@@ -168,6 +168,33 @@ class NavigatorTest {
     }
 
     @Test
+    fun aDestinationThatMovesOutOfWhatItWasInIsGoneTo() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(303f, 0f))
+        add(Wall(box(300f, -100f, 500f, 100f)), walker)
+        assertTrue(tickUntil(4_000) { walker.navigator.hasArrived })
+        assertEquals(280f, walker.position.x.raw, 0.2f)
+
+        walker.destination = at(284f, -5f)
+        assertTrue(tickUntil(2_000) { !walker.navigator.hasArrived }, "It still counts as arrived")
+        assertTrue(tickUntil(2_000) { walker.navigator.hasArrived })
+        assertEquals(-5f, walker.position.y.raw, 0.2f)
+        walker.destination = at(270f, -5f)
+
+        assertTrue(tickUntil(2_000) { distance(walker.position, at(270f, -5f)) < 0.1f }, "It is at ${walker.position}")
+    }
+
+    @Test
+    fun oneThatWalksVerySlowlyIsNotHeldUp() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), speed = 0.1f)
+        add(walker)
+
+        tick(8_000)
+
+        assertFalse(walker.navigator.hasArrived)
+        assertEquals(0.8f, walker.position.x.raw, 0.1f)
+    }
+
+    @Test
     fun itKeepsItsSpeedAroundCorners() = scene {
         val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
         add(Wall(circle(200f, 0f, 100f)), walker)
