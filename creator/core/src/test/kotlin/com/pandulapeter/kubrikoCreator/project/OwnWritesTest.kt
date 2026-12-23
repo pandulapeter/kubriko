@@ -21,6 +21,8 @@ import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class OwnWritesTest {
     private val root = testDirectory()
@@ -124,5 +126,19 @@ class OwnWritesTest {
         }
         assertEquals(mapOf(files.first().absoluteFile to setOf(OwnWrites.USER)), ownWrites.writersSince(0))
         assertEquals(listOf(true, false), files.map(ownWrites::isAsLastWritten))
+    }
+
+    @Test
+    fun whatAnAgentWroteIsRememberedThoughUndoingItsTurnMadeTheFileTheUsersAgain() {
+        val before = ownWrites.generation
+        val file = write("Ball.json")
+        assertFalse(ownWrites.isWrittenByOthersSince(before), "Creator's own writes are nobody else's")
+        ownWrites.record(file, setOf(OwnWrites.USER))
+        assertFalse(ownWrites.isWrittenByOthersSince(before))
+        ownWrites.record(file, setOf("conversation"))
+        ownWrites.recordPutBack(file, isUsers = true)
+        assertEquals(setOf(OwnWrites.USER), ownWrites.writersSince(before).values.single())
+        assertTrue(ownWrites.isWrittenByOthersSince(before))
+        assertFalse(ownWrites.isWrittenByOthersSince(ownWrites.generation))
     }
 }

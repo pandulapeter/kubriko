@@ -132,8 +132,8 @@ internal class RunMoments(
     /**
      * Whether an agent wrote something since [moment] through Kubriko Creator, or said it edits something itself.
      */
-    fun hasAgentWrittenSince(moment: Moment): Boolean = work.reportedEdits != moment.reportedEdits ||
-        context.scenes.ownWrites.writersSince(moment.generation).values.any { writers -> writers.any { it != OwnWrites.USER && it != OwnWrites.CREATOR } }
+    fun hasAgentWrittenSince(moment: Moment): Boolean =
+        work.reportedEdits != moment.reportedEdits || context.scenes.ownWrites.isWrittenByOthersSince(moment.generation)
 
     /**
      * What an agent changed between [from] and [now], or null if that can't be told.

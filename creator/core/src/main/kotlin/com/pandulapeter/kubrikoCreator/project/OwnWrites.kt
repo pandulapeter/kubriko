@@ -34,6 +34,11 @@ public class OwnWrites {
     private val writes = ConcurrentHashMap<File, Map<String, Long>>()
     private val found = ConcurrentHashMap<File, Map<String, Long>>()
     private val recordCount = AtomicLong()
+
+    /**
+     * What [generation] was after the last write made for anyone but the user or Creator itself.
+     */
+    private val lastOthersWrite = AtomicLong()
     private val listeners = CopyOnWriteArrayList<(File) -> Unit>()
     private val threadWriters = ThreadLocal<Set<String>?>()
 
@@ -84,6 +89,7 @@ public class OwnWrites {
     private fun attribute(key: File, stamp: FileStamp, writers: Set<String>) {
         left[key] = stamp
         val recorded = recordCount.incrementAndGet()
+        if (writers.any { it != USER && it != CREATOR }) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
         writes.merge(key, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
     }
 
@@ -129,7 +135,9 @@ public class OwnWrites {
         val key = file.absoluteFile
         left[key] = FileStamp.of(file)
         found.remove(key)
-        writes[key] = mapOf((if (isUsers) USER else UNAPPROVED) to recordCount.incrementAndGet())
+        val recorded = recordCount.incrementAndGet()
+        if (!isUsers) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
+        writes[key] = mapOf((if (isUsers) USER else UNAPPROVED) to recorded)
     }
 
     /**
@@ -158,6 +166,12 @@ public class OwnWrites {
             if (writers.isNotEmpty()) put(file, writers)
         }
     }
+
+    /**
+     * Whether anyone but the user or Creator itself wrote a file since [generation] was the newest, even one that undoing a
+     * turn put back since, which [writersSince] no longer tells.
+     */
+    public fun isWrittenByOthersSince(generation: Long): Boolean = lastOthersWrite.get() > generation
 
     /**
      * Calls [listener] with every file [record] notes from now on, on the thread that wrote it: how what reads files

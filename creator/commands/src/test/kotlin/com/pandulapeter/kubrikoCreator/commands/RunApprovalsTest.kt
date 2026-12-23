@@ -887,4 +887,21 @@ class RunApprovalsTest {
         assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
         assertFalse(executor.runApprovals.needsApproval.value)
     }
+
+    @Test
+    fun whatAnUndoneTurnMayHaveLeftInAFolderThatCanNotBeListedIsAskedAbout() = runTest {
+        val executor = executor()
+        val locked = File(root, "src/locked").apply { mkdirs() }
+        try {
+            locked.setReadable(false)
+            assumeTrue(locked.listFiles() == null)
+            executor.turn {}
+            executor.runApprovals.approveCurrent()
+            val revision = executor.turnToUndo { executor.setWidth(30, assistant) }
+            executor.turns.undo(assistant.conversationId, revision)
+            assertEquals(UnapprovedChanges.UNKNOWN, executor.runApprovals.unapprovedChanges())
+        } finally {
+            locked.setReadable(true)
+        }
+    }
 }
