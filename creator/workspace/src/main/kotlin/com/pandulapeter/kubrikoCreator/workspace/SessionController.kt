@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
@@ -87,6 +86,11 @@ internal class SessionController(
      * The session started last, whatever became of it.
      */
     private var lastSession: GameSession? = null
+
+    /**
+     * The coroutines of the sessions that may not be gone yet, whatever became of them.
+     */
+    private val jobs = ArrayList<Job>()
 
     /**
      * The coroutine that runs the session started last, which completes when it ends.
@@ -265,6 +269,8 @@ internal class SessionController(
             firstBuildCheck.cancel()
         }
         session.job.invokeOnCompletion { session.isUp.complete(false) }
+        jobs.removeAll { it.isCompleted }
+        jobs += session.job
         session.job.start()
     }
 
@@ -365,10 +371,10 @@ internal class SessionController(
      * @return Whether a session ran.
      */
     suspend fun stopAndAwait(): Boolean {
-        val jobs = listOfNotNull(currentSession, replacedSession).map { it.job }
+        val wasRunning = currentSession != null
         stop()
-        jobs.joinAll()
-        return jobs.isNotEmpty()
+        jobs.toList().joinAll()
+        return wasRunning
     }
 
     /**
@@ -468,8 +474,7 @@ internal class SessionController(
      */
     suspend fun closeAndJoin() {
         close()
-        job?.join()
-        sessionLock.withLock { }
+        jobs.toList().joinAll()
     }
 
     /**

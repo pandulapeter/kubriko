@@ -321,6 +321,20 @@ class SessionControllerTest {
     }
 
     @Test
+    fun stoppingWaitsForAGameThatWasReplacedAndIsStillEnding() = runTest {
+        val isGone = CompletableDeferred<Unit>()
+        val controller = createControllerOfSlowlyEndingGames(isGone)
+        controller.play()
+        hello()
+        controller.play()
+        val stopping = async(UnconfinedTestDispatcher(testScheduler)) { controller.stopAndAwait() }
+        assertFalse(stopping.isCompleted)
+        isGone.complete(Unit)
+        assertTrue(stopping.await())
+        assertEquals(listOf(true), games.map { it.isCancelled })
+    }
+
+    @Test
     fun aSessionsEndIsToldAsSoonAsItIsStoppedReplacedOrOver() = runTest {
         val statesAtEnd = mutableListOf<SessionState>()
         lateinit var controller: SessionController
