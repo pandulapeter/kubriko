@@ -17,7 +17,7 @@ import kotlin.math.min
  * It looks at a window of cells around both ends, so however far the end is, a search costs no more than the whole window.
  *
  * It ends at the cell the end can be walked straight to from. Where nobody fits at the end, or no way leads there, that is the
- * cell nearest to it of those that can be reached. Where the end is outside the window, it is the cell that the shortest way there is
+ * cell nearest to it of those that can be reached, but for ones hardly nearer that take a much longer way. Where the end is outside the window, it is the cell that the shortest way there is
  * likely to go through on one of the window's sides that face it, or on another if none of those can be reached.
  */
 internal class RouteSearch(
@@ -68,8 +68,11 @@ internal class RouteSearch(
      */
     private var ring = NONE
 
+    /**
+     * The cell to end at if the end can't be reached, and its [detourLength], which no other had less of so far.
+     */
     private var bestCell = 0
-    private var bestDistance = 0f
+    private var bestDetourLength = 0f
 
     /**
      * The first cell reached on the window's border that one fits in, or [NONE], whichever side it is on.
@@ -121,7 +124,7 @@ internal class RouteSearch(
         nearestFreeDistance = Float.POSITIVE_INFINITY
         ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
-        bestDistance = if (isStartInArea) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
+        bestDetourLength = if (isStartInArea) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
         borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
@@ -213,7 +216,7 @@ internal class RouteSearch(
             val room = cellRoom
             val isInArea = isCellInArea
             if (isOver(cell, x, y, room, isInArea)) return left
-            visitNeighbors(cell, x, y, room, isInArea)
+            if (canLeadToBest(cell)) visitNeighbors(cell, x, y, room, isInArea)
         }
         if (isConfined && !isStartInArea) {
             start(isConfined = false)
@@ -227,8 +230,9 @@ internal class RouteSearch(
     private fun isOver(cell: Int, x: Float, y: Float, room: Float, isInArea: Boolean): Boolean {
         val isFree = room >= layer.fittingRoom
         val distance = distanceBetween(x, y, endX, endY)
-        if (isFree && isInArea && distance < bestDistance) {
-            bestDistance = distance
+        val detourLength = detourLength(distance, costs[cell])
+        if (isFree && isInArea && detourLength < bestDetourLength) {
+            bestDetourLength = detourLength
             bestCell = cell
         }
         if (isEndFree && distance <= layer.cellSize * END_REACH_IN_CELLS && surroundings.isClear(x, y, endX, endY, min(room, layer.fittingRoom), groundStep)) {
@@ -237,8 +241,7 @@ internal class RouteSearch(
             isEndAsNearAsPossible = true
             return true
         }
-        if (isFree && isInArea && distance <= nearestFreeDistance + layer.cellSize / 2 && nearestFreeDistance.isFinite()) {
-            bestCell = cell
+        if (bestCell == cell && isFree && distance <= nearestFreeDistance + layer.cellSize / 2 && nearestFreeDistance.isFinite()) {
             isEndAsNearAsPossible = true
             return true
         }
@@ -255,6 +258,20 @@ internal class RouteSearch(
             }
         }
         return false
+    }
+
+    /**
+     * How good ending [distance] from the end is after a way as long as [cost], less being better.
+     */
+    private fun detourLength(distance: Float, cost: Float) = distance + cost * WAY_SHARE
+
+    /**
+     * Whether the way through [cell] may still lead to the end, or to a better cell than the best one so far where nobody fits there.
+     */
+    private fun canLeadToBest(cell: Int): Boolean {
+        if (isEndFree || !isEndInWindow) return true
+        val nearestDistance = if (nearestFreeDistance.isFinite()) nearestFreeDistance else (MAXIMUM_RING_COUNT - 1) * layer.cellSize
+        return detourLength(nearestDistance, costs[cell]) < bestDetourLength
     }
 
     private val groundStep get() = layer.cellSize / 2
@@ -419,6 +436,12 @@ internal class RouteSearch(
          * taut mostly makes up for, and a search looks at a fraction of the cells.
          */
         private const val END_PREFERENCE = 1.1f
+
+        /**
+         * How much of the way there counts against a place nearer to an end that can't be reached, so that nobody walks around a lake to
+         * stand a step nearer to its middle.
+         */
+        private const val WAY_SHARE = 0.1f
         private const val NO_ARRIVAL: Byte = -1
         private const val DIRECTION_COUNT = 8
         private val STEP_X = intArrayOf(1, 0, -1, 0, 1, -1, -1, 1)

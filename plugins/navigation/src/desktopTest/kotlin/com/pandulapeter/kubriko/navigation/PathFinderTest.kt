@@ -135,6 +135,75 @@ class PathFinderTest {
     }
 
     @Test
+    fun aPlaceHardlyNearerThatTakesALongWayIsLeftOut() {
+        val house = box(300f, -500f, 1_300f, 500f)
+
+        find(house, from = 0f to 0f, to = 810f to 0f)
+        assertTrue(path.isComplete && !path.reachesDestination)
+        assertEquals(280f, path.points.last().x.raw, 0.2f)
+
+        find(house, from = 0f to 0f, to = 1_250f to 0f)
+        assertEquals(1_320f, path.points.last().x.raw, 0.2f)
+    }
+
+    @Test
+    fun aPlaceInsideSomethingIsLookedForNoFartherThanItIsWorth() {
+        var askedCount = 0
+        val ground = NavigationGround {
+            askedCount++
+            Float.POSITIVE_INFINITY.sceneUnit
+        }
+
+        find(box(300f, -100f, 500f, 100f), from = 0f to 0f, to = 400f to 0f, ground = ground)
+
+        assertTrue(askedCount < 4_000, "The ground was asked about $askedCount places")
+    }
+
+    @Test
+    fun aSearchTakenInPartsFindsTheSameWay() {
+        val room = arrayOf(box(300f, -100f, 500f, -80f), box(300f, 80f, 500f, 100f), box(300f, -100f, 320f, 100f), box(480f, -100f, 500f, 100f))
+        listOf(at(400f, 0f), at(600f, 0f)).forEach { destination ->
+            val finder = PathFinder(gridOf(*room))
+            val whole = NavigationPath()
+            finder.findPath(at(0f, 0f), destination, 20f.sceneUnit, whole)
+            val path = NavigationPath()
+            var callCount = 1
+
+            assertFalse(finder.startSearch(at(0f, 0f), destination, 20f.sceneUnit, path))
+            while (!finder.continueSearch(maximumCellCount = 10)) {
+                assertEquals(0, path.count)
+                assertTrue(finder.isFree(at(0f, 0f), 20f.sceneUnit))
+                callCount++
+            }
+
+            assertTrue(callCount > 3)
+            assertEquals(whole.points, path.points)
+            assertEquals(whole.reachesDestination, path.reachesDestination)
+            assertTrue(finder.continueSearch(maximumCellCount = 10))
+        }
+    }
+
+    @Test
+    fun aSearchThatIsGivenUpLeavesItsPathEmpty() {
+        val finder = PathFinder(gridOf(box(200f, -300f, 220f, 100f)))
+        val first = NavigationPath()
+        val second = NavigationPath()
+        finder.startSearch(at(0f, 0f), at(400f, 0f), 20f.sceneUnit, first)
+        finder.continueSearch(maximumCellCount = 5)
+
+        assertTrue(finder.startSearch(at(0f, 0f), at(100f, 0f), 20f.sceneUnit, second))
+
+        assertTrue(finder.continueSearch(maximumCellCount = 5))
+        assertEquals(0, first.count)
+        assertEquals(2, second.count)
+        finder.startSearch(at(0f, 0f), at(400f, 0f), 20f.sceneUnit, first)
+        finder.cancelSearch()
+        assertTrue(finder.continueSearch(maximumCellCount = 5))
+        assertEquals(0, first.count)
+        assertFailsWith<IllegalArgumentException> { finder.continueSearch(maximumCellCount = 0) }
+    }
+
+    @Test
     fun oneShutInGoesAsNearAsItGets() {
         val walls = arrayOf(box(-100f, -100f, 100f, -80f), box(-100f, 80f, 100f, 100f), box(-100f, -100f, -80f, 100f), box(80f, -100f, 100f, 100f))
 

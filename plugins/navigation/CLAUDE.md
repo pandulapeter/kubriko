@@ -32,6 +32,8 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   hide are caught). A safe call on something returning a `SceneUnit` boxes it.
 - **Navigators aren't registered anywhere**, so they need no disposal: each reads `ObstacleChanges` since it last looked, and one that
   fell too far behind looks for its way again.
+- **An end that can't be reached** is swapped for the place with the least `detourLength`, not the nearest one, so that nobody walks around
+  a lake to be a step nearer. Where nobody fits at the end, that also bounds the search (`canLeadToBest`).
 - **A search doesn't notice what changes behind it**, so its `Navigator` goes through the changes since it began again once it has the
   way. Nothing else asked for meanwhile is kept, since it was about the way before.
 - **The walker's own mask** is left out of its search by forgetting the cells around it before and after, and its own

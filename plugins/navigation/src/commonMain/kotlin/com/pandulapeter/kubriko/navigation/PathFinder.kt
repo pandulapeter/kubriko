@@ -26,7 +26,8 @@ import kotlin.math.min
  * and searches again when something changes.
  *
  * A search looks at an area of 192 × 192 cells around both ends, each cell as wide as the radius of the one walking, and at
- * no more of it than it has to, but a place that can't be reached takes looking at all of it that can. What it learns of a cell is
+ * no more of it than it has to, but a place where one fits that can't be reached takes looking at all of it that can, which
+ * [startSearch] and [continueSearch] spread over ticks. What it learns of a cell is
  * kept for later searches, so tell it with [onChanged] whatever changes in the grid, or on the ground, once the grid is rebuilt.
  *
  * Once its buffers have grown, nothing allocates. Not thread-safe, and nothing else may query the grid during a call.
@@ -48,6 +49,11 @@ class PathFinder(
     private var isDestinationInArea = true
 
     /**
+     * What the way [startSearch] started to look for is written into, or null while nothing is looked for.
+     */
+    private var searchedPath: NavigationPath? = null
+
+    /**
      * The layers of the radii searched for last, the latest first.
      */
     private val layers = ArrayList<CellLayer>(MAXIMUM_LAYER_COUNT)
@@ -55,7 +61,8 @@ class PathFinder(
     /**
      * Writes the shortest way from [from] to [to] for a walker of [radius] into [path], and returns whether it leads anywhere.
      *
-     * Where nobody fits at [to] or no way leads there, the path ends at the nearest place to it that can be reached, and where
+     * Where nobody fits at [to] or no way leads there, the path ends at the nearest place to it that can be reached, leaving out those
+     * that are nearer by less than a tenth of how much longer the way there is, and where
      * [to] is too far for one search, at a place on the way there: see [NavigationPath.reachesDestination] and
      * [NavigationPath.isComplete]. A walker that overlaps something at [from] is led out of it.
      *
@@ -72,13 +79,61 @@ class PathFinder(
         path: NavigationPath,
         walker: CollisionMask? = null,
     ): Boolean {
-        area.setUnlimited()
-        if (begin(from.x.raw, from.y.raw, to.x.raw, to.y.raw, radius.raw, walker, path)) return path.count > 1
-        do {
-            val result = search.advance(Int.MAX_VALUE)
-        } while (result == RouteSearch.NOT_OVER)
-        finish(path)
+        startSearch(from, to, radius, path, walker)
+        while (!continueSearch(Int.MAX_VALUE)) Unit
         return path.count > 1
+    }
+
+    /**
+     * Starts looking for the way [findPath] would find, for [continueSearch] to go on with, so that a search that has to look at a lot
+     * can be spread over ticks. A search that isn't over yet is given up.
+     *
+     * What changes in the grid until it is over may be missed. [isFree], [isLineFree], and [onChanged] may be called meanwhile,
+     * while [findPath] gives the search up.
+     *
+     * @param from Where the walker is, in scene units.
+     * @param to Where it goes.
+     * @param radius How much room it needs around its center. Has to be more than zero.
+     * @param path What the way is written into once it is found, empty until then.
+     * @param walker The walker's own mask, if it is in the grid, which isn't in its way.
+     * @return Whether the search is over already, as it is where the way is straight.
+     */
+    fun startSearch(
+        from: SceneOffset,
+        to: SceneOffset,
+        radius: SceneUnit,
+        path: NavigationPath,
+        walker: CollisionMask? = null,
+    ): Boolean {
+        cancelSearch()
+        area.setUnlimited()
+        if (begin(from.x.raw, from.y.raw, to.x.raw, to.y.raw, radius.raw, walker, path)) return true
+        searchedPath = path
+        return false
+    }
+
+    /**
+     * Goes on with the search [startSearch] started, and returns whether it is over, with the way written into its path, which stays empty
+     * if there is none.
+     *
+     * @param maximumCellCount How many cells to look at before leaving the rest for the next call. Has to be more than zero.
+     */
+    fun continueSearch(maximumCellCount: Int): Boolean {
+        require(maximumCellCount > 0) { "The number of cells to look at has to be more than zero, not $maximumCellCount." }
+        val path = searchedPath ?: return true
+        if (search.advance(maximumCellCount) == RouteSearch.NOT_OVER) return false
+        searchedPath = null
+        finish(path)
+        return true
+    }
+
+    /**
+     * Gives up the search [startSearch] started, if it isn't over yet.
+     */
+    fun cancelSearch() {
+        if (searchedPath == null) return
+        searchedPath = null
+        endSearch()
     }
 
     /**
