@@ -59,13 +59,21 @@ internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
                 tint = MaterialTheme.colorScheme.tertiary,
             )
             if (shown != null) {
-                val reason = shown.rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
                 Text(
-                    text = if (shown.isPaste) stringResource(Res.string.paste_refused, reason) else reason,
+                    text = shown.text(),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun RefusedChange.text() = when (this) {
+    is RefusedChange.NothingToPaste -> stringResource(reason)
+    is RefusedChange.Rejected -> {
+        val reason = rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
+        if (isPaste) stringResource(Res.string.paste_refused, reason) else reason
     }
 }
 

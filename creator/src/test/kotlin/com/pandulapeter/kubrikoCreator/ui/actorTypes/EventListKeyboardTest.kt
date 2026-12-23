@@ -147,6 +147,17 @@ class EventListKeyboardTest {
     }
 
     @Test
+    fun aPasteOfNothingThatCanBePastedSaysWhy() = editing(alpha) { edited ->
+        eventRow("alpha").performClick()
+        press(Key.V, shortcutKey)
+        onNodeWithText("No Event has been copied.").assertExists()
+        edited.clipboard.text = """{"kubrikoCreator": "event", "event": {"type": "fromTheFuture"}}"""
+        press(Key.V, shortcutKey)
+        onNodeWithText("What was copied can't be read", substring = true).assertExists()
+        assertEquals(listOf(alpha), edited.events)
+    }
+
+    @Test
     fun aRefusedPasteSaysWhy() = editing(alpha) { edited ->
         eventRow("alpha").performClick()
         edited.clipboard.text = BlockClipboard.textOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", kotlinBody = true))

@@ -15,12 +15,12 @@ import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_paste_after
 import kubriko.creator.generated.resources.action_remove_event
-import kubriko.creator.generated.resources.events_none_copied
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_copy
 import kubriko.creator.generated.resources.ic_duplicate
 import kubriko.creator.generated.resources.ic_move_down
 import kubriko.creator.generated.resources.ic_move_up
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * What the menu of the Event at [index] of [count] offers to do ([onChosen]).
@@ -32,11 +32,11 @@ internal fun eventRowActions(
     index: Int,
     count: Int,
     isOrdered: Boolean,
-    canPaste: Boolean,
+    pasteProblem: StringResource?,
     onChosen: (ListShortcut) -> Unit,
 ): List<ContextAction> = listOfNotNull(
     ListShortcut.COPY.action(Res.drawable.ic_copy) { onChosen(ListShortcut.COPY) },
-    pasteAction(canPaste, noneCopied = Res.string.events_none_copied, label = Res.string.action_paste_after) { onChosen(ListShortcut.PASTE) },
+    pasteAction(pasteProblem, label = Res.string.action_paste_after) { onChosen(ListShortcut.PASTE) },
     ListShortcut.DUPLICATE.action(Res.drawable.ic_duplicate) { onChosen(ListShortcut.DUPLICATE) },
     if (isOrdered) ListShortcut.MOVE_UP.action(Res.drawable.ic_move_up, isEnabled = index > 0, isSeparated = true) { onChosen(ListShortcut.MOVE_UP) } else null,
     if (isOrdered) ListShortcut.MOVE_DOWN.action(Res.drawable.ic_move_down, isEnabled = index < count - 1) { onChosen(ListShortcut.MOVE_DOWN) } else null,

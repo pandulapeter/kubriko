@@ -51,7 +51,6 @@ import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.actor_type_inherited_events
-import kubriko.creator.generated.resources.events_none_copied
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_event
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +93,7 @@ internal fun EventList(
     labels: EventListLabels = EventListLabels.TYPE,
     onInserted: (EventDefinition, index: Int) -> Rejection? = { _, _ -> null },
     isCurrent: () -> Boolean = { true },
-    lists: EditorLists = remember { EditorLists() },
+    lists: EditorLists = rememberEditorLists(),
 ) = Column(
     modifier = modifier,
 ) {
@@ -159,7 +158,7 @@ internal fun EventList(
                             ?: eventKey.takeIf(isRecentlyAdded),
                         blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
                         isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
-                        actions = eventRowActions(index, events.size, isOrdered = onMoved != null, canPaste = state.canPaste) { state.act(it, eventKey) },
+                        actions = eventRowActions(index, events.size, isOrdered = onMoved != null, pasteProblem = state.pasteProblem) { state.act(it, eventKey) },
                         menu = menu,
                         isAtKeys = state.focus.isHeld && index == selectedIndex,
                     )
@@ -220,7 +219,7 @@ private fun NoEvents(
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> OutlinedButton(onClick = onClick) { Text(stringResource(labels.addLabel)) } }
         RowActionsButton(
             menu = state.emptyMenu,
-            actions = listOf(pasteAction(state.canPaste, noneCopied = Res.string.events_none_copied) { state.act(ListShortcut.PASTE, key = null) }),
+            actions = listOf(pasteAction(state.pasteProblem) { state.act(ListShortcut.PASTE, key = null) }),
             label = Res.string.action_more_options,
         )
     }

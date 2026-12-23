@@ -11,12 +11,15 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.ui.ListFocus
+import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
 
 /**
- * The type editor's lists of Events and of the shown one's Blocks, so that Right and Left lead from one to the other.
+ * The type editor's lists of Events and of the shown one's Blocks, so that Right and Left lead from one to the other, and the
+ * [clipboard] both copy to and paste from.
  */
-internal class EditorLists {
+internal class EditorLists(val clipboard: EditorClipboard) {
     private var events: ListFocus? = null
     private var blocks: ListFocus? = null
 
@@ -47,4 +50,13 @@ internal class EditorLists {
         blocks = focus
         onDispose { if (blocks === focus) blocks = null }
     }
+}
+
+/**
+ * Remembers the [EditorLists] of an editor.
+ */
+@Composable
+internal fun rememberEditorLists(): EditorLists {
+    val clipboard = LocalTextClipboard.current
+    return remember(clipboard) { EditorLists(EditorClipboard(clipboard)) }
 }

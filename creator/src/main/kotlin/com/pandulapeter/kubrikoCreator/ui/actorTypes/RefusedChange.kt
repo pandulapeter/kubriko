@@ -10,9 +10,21 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import org.jetbrains.compose.resources.StringResource
 
 /**
- * Why a change asked of a list ([isPaste] for a paste) wasn't made; a class rather than a data class, so that the same one
- * asked for again is another one, shown for as long.
+ * Why something asked of a list wasn't done; classes rather than data classes, so that the same thing asked for again is
+ * another one, shown for as long.
  */
-internal class RefusedChange(val rejection: Rejection, val isPaste: Boolean)
+internal sealed interface RefusedChange {
+
+    /**
+     * The change ([isPaste] for a paste) was refused for the [rejection].
+     */
+    class Rejected(val rejection: Rejection, val isPaste: Boolean) : RefusedChange
+
+    /**
+     * There was nothing to paste ([Copied.Missing]).
+     */
+    class NothingToPaste(val reason: StringResource) : RefusedChange
+}

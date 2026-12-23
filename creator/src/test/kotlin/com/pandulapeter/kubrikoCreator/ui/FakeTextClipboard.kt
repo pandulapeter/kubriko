@@ -20,5 +20,5 @@ internal class FakeTextClipboard(var text: String? = null) : TextClipboard {
         return !isBusy
     }
 
-    override suspend fun read() = text
+    override suspend fun <T> read(parse: (String) -> T?) = text?.let(parse)
 }

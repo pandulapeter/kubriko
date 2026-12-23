@@ -19,18 +19,17 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The menu entry that pastes what was copied, or says that nothing was that can be pasted there ([noneCopied]).
+ * The menu entry that pastes what was copied, or says why there is nothing to paste there ([problem]).
  */
 @Composable
 internal fun pasteAction(
-    canPaste: Boolean,
-    noneCopied: StringResource,
+    problem: StringResource?,
     label: StringResource = Res.string.action_paste,
     onClick: () -> Unit,
 ): ContextAction = ListShortcut.PASTE.action(
     icon = Res.drawable.ic_paste,
     label = label,
-    description = if (canPaste) null else stringResource(noneCopied),
-    isEnabled = canPaste,
+    description = problem?.let { stringResource(it) },
+    isEnabled = problem == null,
     onClick = onClick,
 )

@@ -26,27 +26,26 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
-import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.ui.ListFocus
 import com.pandulapeter.kubrikoCreator.ui.ListShortcut
-import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
-import com.pandulapeter.kubrikoCreator.ui.TextClipboard
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.blocks_none_copied
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Selecting the Blocks of the Event shown, and what the keys and the menus do to those selected.
  *
- * @param scope Where the list is scrolled to the Block the keys are at, and the [clipboard] is read.
- * @param lists Where Left leads back to the Events.
+ * @param scope Where the list is scrolled to the Block the keys are at, and the clipboard is read.
+ * @param lists Where Left leads back to the Events, and what is copied goes to.
  */
 @Stable
 internal class BlockListState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
-    private val clipboard: TextClipboard,
     private val lists: EditorLists,
 ) {
     /**
@@ -68,9 +67,9 @@ internal class BlockListState(
         private set
 
     /**
-     * Whether there were Blocks on the clipboard when a menu was last opened.
+     * Why there was nothing to paste when a menu was last opened, or null if there was.
      */
-    var canPaste by mutableStateOf(false)
+    var pasteProblem by mutableStateOf<StringResource?>(Res.string.blocks_none_copied)
         private set
 
     /**
@@ -132,7 +131,7 @@ internal class BlockListState(
      */
     fun onMenuOpened() {
         if (!focus.isHeld) focus.take()
-        scope.launch { canPaste = copiedBlocks() != null }
+        scope.launch { pasteProblem = (lists.clipboard.blocks() as? Copied.Missing)?.reason }
     }
 
     /**
@@ -220,25 +219,27 @@ internal class BlockListState(
         }
     }
 
-    private fun copy(blocks: List<BlockDefinition>, range: IntRange) = blocks.canBeCopied(range) && clipboard.copy(BlockClipboard.textOf(blocks.slice(range)))
+    private fun copy(blocks: List<BlockDefinition>, range: IntRange) = blocks.canBeCopied(range) && lists.clipboard.copy(blocks.slice(range))
 
     /**
      * Adds the Blocks on the clipboard after those selected once it is read, or at the Event's end.
      */
     private fun paste() {
         scope.launch {
-            val pasted = copiedBlocks() ?: return@launch
-            val blocks = selection.blocks
-            take(actions?.paste(blocks, index = selection.range?.let { it.last + 1 } ?: blocks.size, pasted), isPaste = true)
+            when (val copied = lists.clipboard.blocks()) {
+                is Copied.Missing -> note = RefusedChange.NothingToPaste(copied.reason)
+                is Copied.Found -> {
+                    val blocks = selection.blocks
+                    take(actions?.paste(blocks, index = selection.range?.let { it.last + 1 } ?: blocks.size, copied.value), isPaste = true)
+                }
+            }
         }
     }
-
-    private suspend fun copiedBlocks() = (clipboard.read()?.let(BlockClipboard::read) as? BlockClipboard.Content.Blocks)?.blocks
 
     private fun take(outcome: BlockRangeOutcome?, isPaste: Boolean = false) {
         when (outcome) {
             is BlockRangeOutcome.Done -> outcome.selected?.let { selection.selectAfter(outcome.blocks, it) }
-            is BlockRangeOutcome.Refused -> note = RefusedChange(outcome.rejection, isPaste)
+            is BlockRangeOutcome.Refused -> note = RefusedChange.Rejected(outcome.rejection, isPaste)
             null -> Unit
         }
     }
@@ -276,6 +277,5 @@ internal fun List<BlockDefinition>.canBeCopied(range: IntRange) = range.first !=
 @Composable
 internal fun rememberBlockListState(listState: LazyListState, lists: EditorLists): BlockListState {
     val scope = rememberCoroutineScope()
-    val clipboard = LocalTextClipboard.current
-    return remember(listState, scope, clipboard, lists) { BlockListState(listState, scope, clipboard, lists) }
+    return remember(listState, scope, lists) { BlockListState(listState, scope, lists) }
 }

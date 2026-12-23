@@ -26,17 +26,18 @@ internal interface TextClipboard {
     fun copy(text: String): Boolean
 
     /**
-     * What is on it, or null when that isn't text or can't be read at the moment.
+     * What [parse] makes of the text on it, or null when there is none, or it can't be read at the moment.
      */
-    suspend fun read(): String?
+    suspend fun <T> read(parse: (String) -> T?): T?
 
     /**
-     * The system's, read off the main thread, since the app that owns its content may take its time.
+     * The system's, read off the main thread, since the app that owns its content may take its time, and parsed there too, since
+     * that may be anything, however long.
      */
     object System : TextClipboard {
         override fun copy(text: String) = copyToClipboard(text)
 
-        override suspend fun read() = withContext(Dispatchers.IO) { readClipboard() }
+        override suspend fun <T> read(parse: (String) -> T?) = withContext(Dispatchers.IO) { readClipboard()?.let(parse) }
     }
 }
 

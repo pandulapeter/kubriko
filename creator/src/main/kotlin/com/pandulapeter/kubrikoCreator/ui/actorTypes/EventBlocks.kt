@@ -77,7 +77,7 @@ internal fun EventBlocks(
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
     addedBlock: AddedBlock? = null,
-    lists: EditorLists = remember { EditorLists() },
+    lists: EditorLists = rememberEditorLists(),
     eventSection: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,

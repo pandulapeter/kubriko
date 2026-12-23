@@ -253,6 +253,18 @@ class BlockListKeyboardTest {
     }
 
     @Test
+    fun aPasteOfNothingThatCanBePastedSaysWhy() = editing(a) { edited ->
+        clickRow(0)
+        press(Key.V, shortcutKey)
+        onNodeWithText("No Blocks have been copied.").assertExists()
+        edited.clipboard.text = """{"kubrikoCreator": "blocks", "formatVersion": 1000000, "blocks": [{"type": "removeSelf"}]}"""
+        press(Key.V, shortcutKey)
+        onNodeWithText("What was copied is from a newer Kubriko Creator", substring = true).assertExists()
+        saveSnapshot("block-list-paste-from-newer-creator")
+        assertEquals(listOf<BlockDefinition>(a), edited.blocks)
+    }
+
+    @Test
     fun aRefusedPasteSaysWhy() = editing(a) { edited ->
         clickRow(0)
         edited.clipboard.text = BlockClipboard.textOf(listOf(BlockDefinition.RemoveOther))

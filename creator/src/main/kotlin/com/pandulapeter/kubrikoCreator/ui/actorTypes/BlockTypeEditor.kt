@@ -101,7 +101,7 @@ internal fun BlockTypeEditor(
     val propertyKeys = rememberPropertyKeys(identity, definition.properties)
     val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions) { addedBlock = it }
     val paletteState = remember { PaletteState() }
-    val lists = remember { EditorLists() }
+    val lists = rememberEditorLists()
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = definition.name == ProjectCustomBlocks.TYPE_NAME
     val addableEventTypes = remember(isProject, definition.kind, scope.stateNames) { addableEventTypesOf(isProject, definition, scope) }

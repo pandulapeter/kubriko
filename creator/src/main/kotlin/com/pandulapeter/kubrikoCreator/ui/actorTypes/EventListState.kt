@@ -26,27 +26,26 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.ListFocus
 import com.pandulapeter.kubrikoCreator.ui.ListShortcut
-import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
-import com.pandulapeter.kubrikoCreator.ui.TextClipboard
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.isMenuKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.events_none_copied
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * What the keys and the menus do in the list of a type's Events, where the keys are always at the Event shown.
  *
- * @param scope Where the [clipboard] is read.
- * @param lists Where Right leads to the Blocks.
+ * @param scope Where the clipboard is read.
+ * @param lists Where Right leads to the Blocks, and what is copied goes to.
  */
 @Stable
 internal class EventListState(
     private val scope: CoroutineScope,
-    private val clipboard: TextClipboard,
     private val lists: EditorLists,
 ) {
     /**
@@ -82,9 +81,9 @@ internal class EventListState(
         private set
 
     /**
-     * Whether there was an Event on the clipboard when a menu was last opened.
+     * Why there was nothing to paste when a menu was last opened, or null if there was.
      */
-    var canPaste by mutableStateOf(false)
+    var pasteProblem by mutableStateOf<StringResource?>(Res.string.events_none_copied)
         private set
     private var shown: Shown? = null
     private val menus = HashMap<Long, RightClickMenuState>()
@@ -125,7 +124,7 @@ internal class EventListState(
      * Learns what the menu just opened can paste.
      */
     fun onMenuOpened() {
-        scope.launch { canPaste = copiedEvent() != null }
+        scope.launch { pasteProblem = (lists.clipboard.event() as? Copied.Missing)?.reason }
     }
 
     fun dismissNote() {
@@ -159,7 +158,7 @@ internal class EventListState(
     }
 
     fun copy(event: EventDefinition) {
-        clipboard.copy(BlockClipboard.textOf(event))
+        lists.clipboard.copy(event)
     }
 
     /**
@@ -208,17 +207,21 @@ internal class EventListState(
      */
     private fun paste(key: Long?) {
         scope.launch {
-            val event = copiedEvent() ?: return@launch
+            val event = when (val copied = lists.clipboard.event()) {
+                is Copied.Missing -> {
+                    note = RefusedChange.NothingToPaste(copied.reason)
+                    return@launch
+                }
+                is Copied.Found -> copied.value
+            }
             val shown = shown?.takeIf { it.isCurrent() } ?: return@launch
             insert(shown, event, shown.keys.indexOf(key).let { if (it < 0) shown.events.size else it + 1 }, isPaste = true)
         }
     }
 
     private fun insert(shown: Shown, event: EventDefinition, index: Int, isPaste: Boolean) {
-        note = shown.onInserted(event, index)?.let { RefusedChange(it, isPaste) }
+        note = shown.onInserted(event, index)?.let { RefusedChange.Rejected(it, isPaste) }
     }
-
-    private suspend fun copiedEvent() = (clipboard.read()?.let(BlockClipboard::read) as? BlockClipboard.Content.Event)?.event
 }
 
 /**
@@ -227,6 +230,5 @@ internal class EventListState(
 @Composable
 internal fun rememberEventListState(lists: EditorLists): EventListState {
     val scope = rememberCoroutineScope()
-    val clipboard = LocalTextClipboard.current
-    return remember(scope, clipboard, lists) { EventListState(scope, clipboard, lists) }
+    return remember(scope, lists) { EventListState(scope, lists) }
 }
