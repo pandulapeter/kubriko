@@ -112,7 +112,7 @@ internal fun WorkspaceScreen(
         LocalRunApprovals provides controller.commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, controller.commands),
         LocalUsageFinder provides uiState::findUsages,
-        LocalGameSettings provides rememberGameSettings(controller.project.rootDirectory, controller.commands.history),
+        LocalGameSettings provides rememberGameSettings(controller.project.rootDirectory, controller.commands.history, controller.outsideChanges),
         LocalOpenEdits provides controller.selection.openEdits,
         LocalNewActorSprites provides rememberNewActorSprites(controller.commands, controller.selection, uiState.spriteEditor),
         *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),

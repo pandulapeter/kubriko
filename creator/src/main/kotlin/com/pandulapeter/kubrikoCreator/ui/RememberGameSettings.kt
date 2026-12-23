@@ -30,14 +30,16 @@ import java.io.IOException
 internal val LocalGameSettings = compositionLocalOf<GameSettings?> { null }
 
 /**
- * The game settings of the project in [rootDirectory], read again after every change made here, and when the user comes
- * back to the window, having maybe changed them in another program.
+ * The game settings of the project in [rootDirectory], read again after every change made here, every time the
+ * project's files changed outside Kubriko Creator ([outsideChanges]), and when the user comes back to the window, having
+ * maybe changed them in another program a moment ago.
  */
 @Composable
-internal fun rememberGameSettings(rootDirectory: File, history: StateFlow<CommandHistory>): GameSettings? {
+internal fun rememberGameSettings(rootDirectory: File, history: StateFlow<CommandHistory>, outsideChanges: StateFlow<Int>): GameSettings? {
     val currentHistory by history.collectAsState()
+    val currentOutsideChanges by outsideChanges.collectAsState()
     val isWindowFocused = LocalWindowInfo.current.isWindowFocused
-    return produceState<GameSettings?>(null, rootDirectory, currentHistory, isWindowFocused) {
+    return produceState<GameSettings?>(null, rootDirectory, currentHistory, currentOutsideChanges, isWindowFocused) {
         value = withContext(Dispatchers.IO) {
             try {
                 GameSettings.read(rootDirectory)?.settings
