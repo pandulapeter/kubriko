@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -55,6 +56,18 @@ class ActorFamilyCodeGeneratorTest {
         val code = generate(bat.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = running))))
         assertContains(code, "    override fun onCollisionWithWall(other: Wall) {\n        val _eventOther = other\n")
         assertContains(code, " { other ->\n            super.onCollisionWithWall(_eventOther)\n        }\n        super.onCollisionWithWall(other)\n    }\n")
+    }
+
+    @Test
+    fun aRoutineNamesNoOtherActorForAParentsEventItCannotRun() {
+        val hunter = ActorTypeDefinition("Hunter", states = listOf("idle", "chasing"), carriedActors = listOf(CarriedActor("chasing", "prey", "Wall")))
+        val running = listOf(BlockDefinition.WithActors("Wall"), BlockDefinition.RunParentEvent, BlockDefinition.End)
+        val wolf = ActorTypeDefinition("Wolf", parent = "Hunter", events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "chasing", blocks = running)))
+        val types = listOf(hunter, wolf, wall)
+        val code = ActorTypeCodeGenerator.generateActorType(definition = wolf, packageName = "com.example.game", knownActorTypeNames = types.map { it.name }, actorTypes = types)
+        assertContains(code, "    override fun routineWhileChasing(deltaTimeInMilliseconds: Int, other: Wall) {\n")
+        assertContains(code, "// A child's routine replaces its parent's")
+        assertFalse("_eventOther" in code)
     }
 
     @Test

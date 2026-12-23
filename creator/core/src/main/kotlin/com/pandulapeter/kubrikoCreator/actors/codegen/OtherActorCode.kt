@@ -153,11 +153,11 @@ internal object OtherActorCode {
 
     /**
      * The line naming the other Actor of [events], which run in one function in [scope], for the Blocks of their With Actors
-     * sections that run the parent's Event, if there are any.
+     * sections that run the parent's Event, if there are any: never in a routine, which replaces its parent's.
      */
     fun StringBuilder.appendEventOther(events: List<EventDefinition>, scope: BlockScope) {
         if (scope.parentEventCall?.contains(OTHER_ARGUMENT) != true) return
-        val isHidden = events.any { event -> event.blocks.zip(amongActorsOf(event.blocks)).any { (block, isAmongActors) -> isAmongActors && block == BlockDefinition.RunParentEvent } }
+        val isHidden = events.filterNot { it.type.isRoutine }.any { event -> event.blocks.zip(amongActorsOf(event.blocks)).any { (block, isAmongActors) -> isAmongActors && block == BlockDefinition.RunParentEvent } }
         if (isHidden) appendLine("        val $EVENT_OTHER = $OTHER")
     }
 
