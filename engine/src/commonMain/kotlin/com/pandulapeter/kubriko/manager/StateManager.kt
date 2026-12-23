@@ -38,6 +38,8 @@ sealed class StateManager(
      * Whether the game loop is currently running.
      * When false, [Dynamic] actors stop receiving updates (unless `shouldUpdateActorsWhileNotRunning` is set on the
      * [ActorManager]); Managers keep receiving `onUpdate` and should check this flag themselves where pausing matters.
+     * The plugins' input and collision callbacks keep arriving while the game is paused, but not while it is unfocused with
+     * the default [TickSource], which then stops ticking.
      * The value can be updated by the `updateIsRunning()` function,
      * but only for the focused state. If isFocused is false, isRunning
      * will always be false as well.

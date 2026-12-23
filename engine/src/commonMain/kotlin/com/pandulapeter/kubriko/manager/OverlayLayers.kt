@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.manager
 
 import com.pandulapeter.kubriko.actor.traits.Overlay
 import kotlinx.collections.immutable.ImmutableList
+import kotlin.concurrent.Volatile
 
 /**
  * The overlays grouped by layer and sorted by drawing order, rebuilt only when the list or any overlay's order or layer
@@ -26,6 +27,7 @@ internal class OverlayLayers {
     private var layerIndices = LongArray(0)
 
     /** Never mutated once published, so the render thread can read it while the next one is built. */
+    @Volatile
     var sortedByLayer: Map<Int?, List<Overlay>> = emptyMap()
         private set
 

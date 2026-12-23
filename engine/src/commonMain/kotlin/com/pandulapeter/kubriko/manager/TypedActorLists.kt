@@ -55,26 +55,24 @@ internal class TypedActorLists {
     fun append(added: Collection<Actor>) = lists.load().values.forEach { it.append(added) }
 
     /**
-     * Applies a batch that left [scene] behind, whose [members] it holds. [moved] are the actors that were taken out and
+     * Applies a batch that left [scene] behind. [added] are the new actors in it, and [moved] the ones that were taken out and
      * put back at the end by the same batch, which neither [added] nor [removed] tells.
      */
     fun update(
         added: Collection<Actor>,
-        removed: Set<Actor>,
+        removed: Collection<Actor>,
         moved: Collection<Actor>,
         scene: List<Actor>,
-        members: Set<Actor>,
     ) {
         val lists = lists.load()
         if (lists.isEmpty()) return
-        // One that was added and removed again is in both sets.
-        val remaining = added.filter { it in members }
+        val removedSet = removed.toHashSet()
         lists.values.forEach { list ->
             if (list.matchesAny(moved)) {
                 list.recompute(scene)
             } else {
-                if (list.matchesAny(removed)) list.remove(removed)
-                list.append(remaining)
+                if (list.matchesAny(removed)) list.remove(removedSet)
+                list.append(added)
             }
         }
     }

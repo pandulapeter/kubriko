@@ -10,9 +10,11 @@
 package com.pandulapeter.kubriko.manager
 
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.concurrent.Volatile
 
 /**
  * A `StateFlow` of actors that tells lists apart by the instances in them. An ordinary one ignores a list that equals the one
@@ -20,19 +22,21 @@ import kotlinx.coroutines.flow.StateFlow
  */
 @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
 internal class ActorListFlow<L : List<*>>(initialActors: L) : StateFlow<L> {
+    private val published = MutableSharedFlow<L>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST).apply { tryEmit(initialActors) }
 
-    private class Published<L>(val actors: L)
+    @Volatile
+    override var value: L = initialActors
+        private set
 
-    private val published = MutableStateFlow(Published(initialActors))
+    override val replayCache: List<L> get() = published.replayCache
 
-    override val value: L get() = published.value.actors
+    // The collector goes through as it is, since the ones of onSubscription are only told of it by a flow that knows them.
+    override suspend fun collect(collector: FlowCollector<L>): Nothing = published.collect(collector)
 
-    override val replayCache: List<L> get() = listOf(value)
-
-    override suspend fun collect(collector: FlowCollector<L>): Nothing = published.collect { collector.emit(it.actors) }
-
-    /** Keeps the published instance while [actors] are the very ones it holds. */
+    /** Keeps the published instance while [actors] are the very ones it holds. Only to be called on one thread at a time. */
     fun publish(actors: L) {
-        if (!value.contentEquals(actors)) published.value = Published(actors)
+        if (value.contentEquals(actors)) return
+        value = actors
+        published.tryEmit(actors)
     }
 }

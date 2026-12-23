@@ -9,12 +9,15 @@
  */
 package com.pandulapeter.kubriko.manager
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ActorListFlowTest {
     private data class Item(val key: Int)
@@ -41,16 +44,36 @@ class ActorListFlowTest {
     }
 
     @Test
-    fun aCollectorIsToldOfEachListOnceAndOfNoOther() = runTest(UnconfinedTestDispatcher()) {
+    fun aCollectorIsToldOfEachListOnceAndOfNoOther() = runBlocking {
         val equal = Item(1)
         val emissions = ArrayList<List<Item>>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { flow.collect { emissions += it } }
+        val collecting = launch(Dispatchers.Unconfined) { flow.collect { emissions += it } }
 
         flow.publish(listOf(item))
         flow.publish(listOf(equal))
 
+        collecting.cancel()
         assertEquals(2, emissions.size)
         assertSame(item, emissions[0].single())
         assertSame(equal, emissions[1].single())
+    }
+
+    @Test
+    fun aSlowCollectorIsOnlyToldOfTheLatestList() = runBlocking {
+        val latest = listOf(Item(3))
+        flow.first()
+        flow.publish(listOf(Item(2)))
+        flow.publish(latest)
+
+        assertSame(latest, flow.first())
+    }
+
+    @Test
+    fun aSubscriptionIsNoticed() = runBlocking {
+        var isSubscribed = false
+
+        assertSame(initial, flow.onSubscription { isSubscribed = true }.first())
+
+        assertTrue(isSubscribed)
     }
 }

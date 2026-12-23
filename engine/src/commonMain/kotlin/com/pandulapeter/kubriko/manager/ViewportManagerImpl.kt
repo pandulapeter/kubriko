@@ -139,8 +139,7 @@ internal class ViewportManagerImpl(
 
     override fun setAspectRatioMode(aspectRatioMode: AspectRatioMode) {
         _aspectRatioMode.update { aspectRatioMode }
-        val currentSize = size.value
-        updateScaleFactorMultiplier(currentSize.width, currentSize.height)
+        updateScaleFactorMultiplier()
     }
 
     override fun setHeadlessSize(size: Size) {
@@ -152,11 +151,12 @@ internal class ViewportManagerImpl(
 
     fun onViewportSizeChanged(widthPx: Float, heightPx: Float) {
         updateSize(Size(widthPx, heightPx))
-        updateScaleFactorMultiplier(widthPx, heightPx)
+        updateScaleFactorMultiplier()
     }
 
-    private fun updateScaleFactorMultiplier(widthPx: Float, heightPx: Float) {
+    private fun updateScaleFactorMultiplier() {
         scaleFactorMultiplier.update {
+            val (widthPx, heightPx) = _size.value
             when (val mode = _aspectRatioMode.value) {
                 AspectRatioMode.Dynamic -> Scale.Unit
                 is AspectRatioMode.FitHorizontal -> (widthPx / mode.width.raw).let { Scale(it, it) }

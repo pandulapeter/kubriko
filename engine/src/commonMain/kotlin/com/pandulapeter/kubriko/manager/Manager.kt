@@ -25,8 +25,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
@@ -40,12 +41,14 @@ import kotlin.reflect.KProperty
  * @param instanceNameForLogging Optional name to use for this instance in log messages.
  * @param classNameForLogging Optional class name to use for this instance in log messages.
  */
+@OptIn(ExperimentalAtomicApi::class)
 abstract class Manager(
     protected val isLoggingEnabled: Boolean = false,
     private val instanceNameForLogging: String? = null,
     private val classNameForLogging: String? = null,
 ) {
     private val _isInitialized = MutableStateFlow(false)
+    private val lifecycle = AtomicReference(ManagerLifecycle.IDLE)
 
     /**
      * Whether the manager has been initialized.
@@ -85,12 +88,17 @@ abstract class Manager(
     /**
      * Allows the manager to apply modifiers to the game world layers.
      * Only called once this Manager has been initialized.
+     *
+     * @param modifier The modifier to extend.
+     * @param layerIndex The layer the modifier is for, or null for the container of all the layers.
+     * @param gameTime Changes on every tick; reading it makes the reader follow the game loop.
      */
     @Composable
     protected open fun processModifier(modifier: Modifier, layerIndex: Int?, gameTime: State<Long>): Modifier = modifier
 
     internal fun initializeInternal(kubriko: Kubriko) {
-        if (!isInitialized.value) {
+        if (!lifecycle.compareAndSet(ManagerLifecycle.IDLE, ManagerLifecycle.INITIALIZING)) return
+        try {
             log(
                 message = "Initializing...",
                 importance = Logger.Importance.LOW,
@@ -106,6 +114,8 @@ abstract class Manager(
                 message = "Initialized.",
                 importance = Logger.Importance.MEDIUM,
             )
+        } finally {
+            if (!_isInitialized.value || !lifecycle.compareAndSet(ManagerLifecycle.INITIALIZING, ManagerLifecycle.INITIALIZED)) disposeNow()
         }
     }
 
@@ -119,6 +129,7 @@ abstract class Manager(
     /**
      * A Composable that is rendered within the [KubrikoViewport].
      * This can be used to draw UI elements or other overlays.
+     * Only called once this Manager has been initialized.
      *
      * @param windowInsets The window insets of the viewport.
      */
@@ -140,24 +151,37 @@ abstract class Manager(
     }
 
     /**
-     * Called on every frame update of the game loop.
+     * Called on every frame update of the game loop, also while the game is paused (see [StateManager.isRunning]).
      *
      * @param deltaTimeInMilliseconds The time elapsed since the last frame in milliseconds.
      */
     protected open fun onUpdate(deltaTimeInMilliseconds: Int) = Unit
 
+    /**
+     * Disposes the Manager if it is initialized, or leaves that to the thread that is initializing it right now, so that [onDispose]
+     * never runs before [onInitialize] is over.
+     */
     internal fun onDisposeInternal() {
-        if (isInitialized.value) {
+        if (lifecycle.compareAndSet(ManagerLifecycle.INITIALIZING, ManagerLifecycle.DISPOSED_WHILE_INITIALIZING)) return
+        if (lifecycle.compareAndSet(ManagerLifecycle.INITIALIZED, ManagerLifecycle.DISPOSING)) disposeNow()
+    }
+
+    private fun disposeNow() {
+        val wasInitialized = _isInitialized.value
+        _isInitialized.value = false
+        try {
+            if (!wasInitialized) return
             log(
                 message = "Disposing...",
                 importance = Logger.Importance.LOW,
             )
-            _isInitialized.update { false }
             onDispose()
             log(
                 message = "Disposed.",
                 importance = Logger.Importance.MEDIUM,
             )
+        } finally {
+            lifecycle.store(ManagerLifecycle.IDLE)
         }
     }
 

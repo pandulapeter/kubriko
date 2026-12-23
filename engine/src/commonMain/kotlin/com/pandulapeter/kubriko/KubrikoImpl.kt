@@ -103,7 +103,10 @@ internal class KubrikoImpl(
 
     @Volatile
     private var isDisposed = false
-    internal val isDisposedInternal get() = isDisposed
+
+    /** True from the moment [dispose] is called, while Managers can still be accessed. */
+    private val isDisposing = AtomicBoolean(false)
+    internal val isDisposingInternal get() = isDisposing.load()
 
     /**
      * Exactly one caller initializes the instance. A concurrent caller returns without waiting (waiting would deadlock a
@@ -115,7 +118,15 @@ internal class KubrikoImpl(
         }
         if (isInitializationClaimed.compareAndSet(expectedValue = false, newValue = true)) {
             log("Initializing Manager instances...")
-            managers.forEach { it.initializeInternal(this) }
+            for (manager in managers) {
+                if (isDisposing.load()) break
+                manager.initializeInternal(this)
+            }
+            if (isDisposing.load()) {
+                // Another thread is disposing the instance, and may have passed the Managers that weren't initialized yet.
+                disposeManagers()?.let { throw it }
+                return
+            }
             if (stateManager.shouldAutoStart) {
                 stateManager.updateIsRunning(true)
             }
@@ -146,10 +157,10 @@ internal class KubrikoImpl(
     }
 
     override fun dispose() {
-        if (isDisposed) return
+        if (!isDisposing.compareAndSet(expectedValue = false, newValue = true)) return
         log("Disposing Manager instances...")
-        tickSource.onDisposeInternal()
-        managers.forEach { it.onDisposeInternal() }
+        val tickSourceFailure = failureOf { tickSource.onDisposeInternal() }
+        val managerFailure = disposeManagers()
         cancel()
         managerCache.store(emptyMap())
         isInitialized = false
@@ -158,6 +169,25 @@ internal class KubrikoImpl(
             message = "Disposed.",
             importance = Logger.Importance.HIGH,
         )
+        (tickSourceFailure ?: managerFailure)?.let { throw it }
+    }
+
+    /** Disposes every Manager, also those after one that fails, and returns the first failure. */
+    private fun disposeManagers(): Exception? {
+        var firstFailure: Exception? = null
+        managers.forEach { manager ->
+            val failure = failureOf { manager.onDisposeInternal() }
+            if (firstFailure == null) firstFailure = failure
+        }
+        return firstFailure
+    }
+
+    private inline fun failureOf(disposal: () -> Unit): Exception? = try {
+        disposal()
+        null
+    } catch (exception: Exception) {
+        log(message = "A part of the instance failed to be disposed.", details = exception.stackTraceToString(), importance = Logger.Importance.HIGH)
+        exception
     }
 
     private fun log(
@@ -178,8 +208,14 @@ internal class KubrikoImpl(
     internal fun onTick(deltaTimeInMilliseconds: Int) {
         if (!isInitialized) return
         for (i in managersForTick.indices) {
-            if (isDisposed) return
-            managersForTick[i].onUpdateInternal(deltaTimeInMilliseconds)
+            if (isDisposing.load()) return
+            try {
+                managersForTick[i].onUpdateInternal(deltaTimeInMilliseconds)
+            } catch (exception: Exception) {
+                // What a Manager works with may be gone if the instance is disposed on another thread during the tick.
+                if (!isDisposing.load()) throw exception
+                log(message = "A tick was cut short by the disposal.", details = exception.stackTraceToString())
+            }
         }
     }
 }

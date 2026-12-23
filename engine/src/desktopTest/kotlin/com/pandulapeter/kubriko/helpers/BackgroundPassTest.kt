@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.helpers
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -82,6 +83,23 @@ class BackgroundPassTest {
 
         assertEquals(0, runsSeenByTheNextTask)
         assertEquals(1, pass.runs)
+    }
+
+    @Test
+    fun `a pass that is cancelled from within frees the worker for the next`() {
+        pass.failure = CancellationException("Too long")
+        pass.submit(intArrayOf(1))
+        dispatcher.scheduler.runCurrent()
+        assertFalse(pass.collect())
+        assertFalse(pass.isBusy)
+        assertEquals(1, reportedFailures.size)
+
+        pass.failure = null
+        pass.submit(intArrayOf(2))
+        dispatcher.scheduler.runCurrent()
+
+        assertTrue(pass.collect())
+        assertEquals(2, pass.result)
     }
 
     @Test

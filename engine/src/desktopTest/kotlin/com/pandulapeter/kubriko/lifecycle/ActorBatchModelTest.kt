@@ -86,6 +86,13 @@ class ActorBatchModelTest {
 
     private class SecondUnique(id: String, journal: Journal) : TestActor(id, journal), Unique
 
+    /** Equal to every other one, yet each replaces the one before it. */
+    private class EqualUnique(id: String, journal: Journal) : TestActor(id, journal), Unique, Marked {
+        override fun equals(other: Any?) = other is EqualUnique
+
+        override fun hashCode() = 1
+    }
+
     private class GroupActor(id: String, journal: Journal, children: List<Actor>) : TestActor(id, journal), Group {
         override val actors = children + this
     }
@@ -135,7 +142,8 @@ class ActorBatchModelTest {
                 if (actor in scene) return@forEach
                 scene += actor
                 // One that was only taken out and put back within the batch is told of neither.
-                if (!removed.remove(actor)) added += actor
+                val index = removed.indexOfFirst { it === actor }
+                if (index >= 0) removed.removeAt(index) else added += actor
             }
         }
 
@@ -152,6 +160,7 @@ class ActorBatchModelTest {
             List(8) { DynamicActor("dynamic$it", journal) } +
             keyed +
             List(2) { FirstUnique("first$it", journal) } + List(2) { DerivedUnique("derived$it", journal) } + List(2) { SecondUnique("second$it", journal) } +
+            List(3) { EqualUnique("equal$it", journal) } +
             listOf("added", "disposed", "removed").map { TestActor("throwsWhen${it.replaceFirstChar(Char::uppercase)}", journal, throwsIn = it) }
         private val groups = List(3) { GroupActor("group$it", journal, List(3) { actors.random(random) }) } + FreshGroup("fresh", journal)
 

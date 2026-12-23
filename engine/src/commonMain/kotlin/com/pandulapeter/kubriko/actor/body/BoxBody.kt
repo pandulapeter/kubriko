@@ -44,7 +44,8 @@ class BoxBody(
     initialPosition = initialPosition,
 ) {
     /**
-     * The dimensions of the box.
+     * The dimensions of the box. Changing it keeps the [pivot] where it is (clamped to the new size), so a box that has to
+     * stay centered on its [position] needs its [pivot] set to the new center too.
      */
     var size = initialSize
         set(value) {
@@ -56,7 +57,8 @@ class BoxBody(
         }
 
     /**
-     * The point around which rotation and scaling are applied, relative to the box's top-left corner.
+     * The point around which rotation and scaling are applied, relative to the box's top-left corner. It is the point of
+     * the box that the [position] places in the scene.
      */
     var pivot = initialPivot.clampedWithin(size)
         set(value) {

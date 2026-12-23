@@ -63,7 +63,7 @@ sealed class ActorManager(
      * Adding an actor that is already in the scene has no effect. (Membership uses `equals`: an actor equal to one in the
      * scene is treated as already present.)
      * An actor added and removed before the batch is applied still receives `onAdded()` followed by `onRemoved()`; an actor
-     * removed and re-added in one batch stays in the scene without either callback.
+     * removed and re-added in one batch stays in the scene without either callback (another one that equals it replaces it, with both).
      * Operations issued before the instance is started are queued and applied synchronously during `start()`, on the thread
      * that calls it. Later operations are applied asynchronously on a background thread.
      */
@@ -77,7 +77,7 @@ sealed class ActorManager(
      * Adding an actor that is already in the scene has no effect. (Membership uses `equals`: an actor equal to one in the
      * scene is treated as already present.)
      * An actor added and removed before the batch is applied still receives `onAdded()` followed by `onRemoved()`; an actor
-     * removed and re-added in one batch stays in the scene without either callback.
+     * removed and re-added in one batch stays in the scene without either callback (another one that equals it replaces it, with both).
      * Operations issued before the instance is started are queued and applied synchronously during `start()`, on the thread
      * that calls it. Later operations are applied asynchronously on a background thread.
      */
@@ -89,7 +89,7 @@ sealed class ActorManager(
      * Multiple calls invoked in the same frame will be batched, and are applied in the order they were made.
      * Each actor's onRemoved() callback function will get invoked just after the actual removal, on that same background thread.
      * An actor added and removed before the batch is applied still receives `onAdded()` followed by `onRemoved()`; an actor
-     * removed and re-added in one batch stays in the scene without either callback.
+     * removed and re-added in one batch stays in the scene without either callback (another one that equals it replaces it, with both).
      * Operations issued before the instance is started are queued and applied synchronously during `start()`, on the thread
      * that calls it. Later operations are applied asynchronously on a background thread.
      */
@@ -101,7 +101,7 @@ sealed class ActorManager(
      * Multiple calls invoked in the same frame will be batched, and are applied in the order they were made.
      * Each actor's onRemoved() callback function will get invoked just after the actual removal, on that same background thread.
      * An actor added and removed before the batch is applied still receives `onAdded()` followed by `onRemoved()`; an actor
-     * removed and re-added in one batch stays in the scene without either callback.
+     * removed and re-added in one batch stays in the scene without either callback (another one that equals it replaces it, with both).
      * Operations issued before the instance is started are queued and applied synchronously during `start()`, on the thread
      * that calls it. Later operations are applied asynchronously on a background thread.
      */
@@ -112,7 +112,7 @@ sealed class ActorManager(
      * The actual removal logic will happen in a background thread so the result might not be instantaneous.
      * Each actor's onRemoved() callback function will get invoked just after the actual removal, on that same background thread.
      * An actor added and removed before the batch is applied still receives `onAdded()` followed by `onRemoved()`; an actor
-     * removed and re-added in one batch stays in the scene without either callback.
+     * removed and re-added in one batch stays in the scene without either callback (another one that equals it replaces it, with both).
      * Operations issued before the instance is started are queued and applied synchronously during `start()`, on the thread
      * that calls it. Later operations are applied asynchronously on a background thread.
      */

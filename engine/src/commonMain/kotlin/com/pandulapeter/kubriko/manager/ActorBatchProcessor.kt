@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
 import kotlin.uuid.ExperimentalUuidApi
@@ -50,6 +51,17 @@ internal class ActorBatchProcessor(
 
     @OptIn(ExperimentalAtomicApi::class)
     private val isDisposing = AtomicBoolean(false)
+
+    /**
+     * The scene, for whoever takes it to release its actors, which is only done once: null as soon as [dispose] has. A batch that is
+     * being applied meanwhile sees that, and releases what it was about to add itself.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private val ownedActors = AtomicReference<PersistentList<Actor>?>(_allActors.value)
+
+    /** How many of a batch's actors were told of being added. Only used by the processor. */
+    private var greetedActorCount = 0
+
     /**
      * This and the two lists below are derived by the batch processor itself and published before [allActors] (so
      * before any removal callback), rather than through a main-thread hop that would keep feeding removed actors to
@@ -62,11 +74,11 @@ internal class ActorBatchProcessor(
     private val typedActorLists = TypedActorLists()
 
     /**
-     * Which actors [membershipOf] holds, kept from one batch to the next: building it anew costs an entry for every
+     * Which actors [membershipOf] holds, each by itself, kept from one batch to the next: building it anew costs an entry for every
      * actor in the scene, on every batch. It is trusted only for the very list it was left describing, so a batch
      * that failed halfway leaves the next one to build it again.
      */
-    private val membership = HashSet<Actor>()
+    private val membership = HashMap<Actor, Actor>()
     private var membershipOf: List<Actor>? = null
 
     /**
@@ -107,11 +119,7 @@ internal class ActorBatchProcessor(
         isDisposing.store(true)
         processorJob?.cancel()
         processorJob = null
-        for (actor in _allActors.value) {
-            if (actor is Disposable) {
-                runActorCallback(actor, "dispose", null) { actor.dispose() }
-            }
-        }
+        ownedActors.exchange(null)?.forEach(::release)
     }
 
     @OptIn(ExperimentalAtomicApi::class)
@@ -132,8 +140,6 @@ internal class ActorBatchProcessor(
                     if (operation is Operation.Track) typedActorLists.recompute(operation.type, _allActors.value)
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             log(
                 "Actor batch processing failed.",
@@ -178,14 +184,15 @@ internal class ActorBatchProcessor(
      */
     @OptIn(ExperimentalAtomicApi::class)
     private fun appendActors(flattenedAdditions: List<List<Actor>>) {
-        val publishedList = _allActors.value
+        val publishedList = ownedActors.load() ?: return
         refreshMembership(publishedList, publishedList)
         val newlyAdded = ArrayList<Actor>()
         for (actors in flattenedAdditions) {
             nameIdentifiables(actors)
             for (actor in actors) {
                 val hash = actor.hashCode()
-                if (membership.add(actor)) {
+                if (actor !in membership) {
+                    membership[actor] = actor
                     newlyAdded.add(actor)
                     membershipHash = membershipHash.combinedWith(hash)
                 }
@@ -195,21 +202,17 @@ internal class ActorBatchProcessor(
             membershipOf = publishedList
             return
         }
-        var firstFailure: Exception? = null
-        for (actor in newlyAdded) {
-            firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
-        }
+        val firstFailure = runAdditionCallbacks(newlyAdded)
+        val newPublishedList = publishedList.addingAll(newlyAdded)
+        if (!handOver(publishedList, newPublishedList, newlyAdded)) return
         dynamicActors.append(newlyAdded.filterIsInstance<Dynamic>())
         visibleActors.append(newlyAdded.filterIsInstance<Visible>())
         if (shouldComposeLayers) overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
         typedActorLists.append(newlyAdded)
-        val newPublishedList = publishedList.addingAll(newlyAdded)
         _allActors.publish(newPublishedList)
         membershipOf = newPublishedList
-        if (isDisposing.load()) return
-        val failure = firstFailure
-        if (failure != null) {
-            scope.launch { throw failure }
+        if (firstFailure != null) {
+            scope.launch { throw firstFailure }
         }
     }
 
@@ -218,7 +221,7 @@ internal class ActorBatchProcessor(
         val hash = actors.orderedHash()
         if (membershipOf !== publishedList || membershipHash != hash) {
             membership.clear()
-            membership.addAll(actors)
+            for (actor in actors) membership[actor] = actor
             membershipHash = hash
         }
         membershipOf = null
@@ -241,134 +244,86 @@ internal class ActorBatchProcessor(
 
     @OptIn(ExperimentalAtomicApi::class)
     private fun rebuildActors(batch: List<Operation>, flattenedAdditions: List<List<Actor>>) {
-        val publishedList = _allActors.value
-        // One mutable working copy plus a membership index for the whole batch, so a batch of individual calls stays
-        // linear and bulk removal never scans the whole list per removed actor.
-        val workingList = ArrayList<Actor>(publishedList.size)
-        workingList.addAll(publishedList)
-        val workingSet = membership
-        refreshMembership(workingList, publishedList)
-        var didChange = false
-        val newlyAdded = LinkedHashSet<Actor>()
-        // By the actor asked for, which may only be equal to the one in the scene, whose removal it is.
-        val newlyRemoved = LinkedHashMap<Actor, Actor>()
-        val moved = ArrayList<Actor>()
-        // Actors no longer in workingSet that workingList still holds. They leave it together, in one pass, so that a
-        // batch of single removals doesn't walk the whole scene for each of them.
-        val pendingRemovals = HashSet<Actor>()
-
-        fun compact() {
-            if (pendingRemovals.isEmpty()) return
-            workingList.removeAll { actor ->
-                val isRemoved = actor in pendingRemovals
-                if (isRemoved) newlyRemoved[actor] = actor
-                isRemoved
-            }
-            pendingRemovals.clear()
-        }
-        for ((index, op) in batch.withIndex()) {
-            when (op) {
-                is Operation.Add -> {
-                    val flattened = flattenedAdditions[index]
-                    val latestUniqueByClass = LinkedHashMap<KClass<out Actor>, Actor>()
-                    val nonUnique = ArrayList<Actor>(flattened.size)
-                    for (a in flattened) {
-                        if (a is Unique) latestUniqueByClass[a::class] = a
-                        else nonUnique.add(a)
-                    }
-                    val newActors = ArrayList<Actor>(nonUnique.size + latestUniqueByClass.size).apply {
-                        addAll(nonUnique)
-                        addAll(latestUniqueByClass.values)
-                    }
-                    nameIdentifiables(newActors)
-                    if (latestUniqueByClass.isNotEmpty()) {
-                        compact()
-                        val uniqueTypesToReplace = latestUniqueByClass.keys
-                        val iterator = workingList.iterator()
-                        while (iterator.hasNext()) {
-                            val actor = iterator.next()
-                            if (actor::class in uniqueTypesToReplace && actor !== latestUniqueByClass[actor::class]) {
-                                iterator.remove()
-                                workingSet.remove(actor)
-                                newlyRemoved[actor] = actor
-                                didChange = true
-                            }
-                        }
-                    }
-                    for (a in newActors) {
-                        if (workingSet.add(a)) {
-                            // Coming back puts an actor at the end, so its old place has to go first.
-                            if (a in pendingRemovals) compact()
-                            workingList.add(a)
-                            didChange = true
-                            if (newlyRemoved.remove(a) != null) {
-                                moved.add(a)
-                            } else {
-                                newlyAdded.add(a)
-                            }
-                        }
-                    }
-                }
-
-                is Operation.Remove -> {
-                    val flattenedActors = flattenActors(op.actors).asReversed()
-                    val validRemovals = flattenedActors.filter { it in workingSet }
-                    if (validRemovals.isNotEmpty()) {
-                        for (a in validRemovals) {
-                            workingSet.remove(a)
-                            pendingRemovals.add(a)
-                            newlyRemoved[a] = a
-                        }
-                        didChange = true
-                    }
-                }
-
-                is Operation.RemoveAll -> {
-                    compact()
-                    if (workingList.isNotEmpty()) {
-                        for (actor in workingList) newlyRemoved[actor] = actor
-                        workingList.clear()
-                        workingSet.clear()
-                        didChange = true
-                    }
-                }
-
+        val publishedList = ownedActors.load() ?: return
+        refreshMembership(publishedList, publishedList)
+        // One working copy for the whole batch, so a batch of individual calls stays linear.
+        val rebuild = SceneRebuild(publishedList, membership)
+        for ((index, operation) in batch.withIndex()) {
+            when (operation) {
+                is Operation.Add -> rebuild.add(newcomersOf(flattenedAdditions[index]).also(::nameIdentifiables))
+                is Operation.Remove -> rebuild.remove(flattenActors(operation.actors).asReversed())
+                is Operation.RemoveAll -> rebuild.removeAll()
                 is Operation.Track -> Unit
             }
         }
-        compact()
+        rebuild.compact()
+        val scene = rebuild.actors
+        val added = rebuild.added
+        val removed = rebuild.removed
         val initialHash = membershipHash
-        membershipHash = workingList.orderedHash()
+        membershipHash = scene.orderedHash()
         // Checked after the new hash is taken, as a tick may change an actor's hash code at any moment.
-        val isMembershipIntact = publishedList.orderedHash() == initialHash && newlyAdded.all { it in workingSet } && moved.all { it in workingSet }
-        var firstFailure: Exception? = null
-        for (actor in newlyAdded) {
-            firstFailure = runActorCallback(actor, "onAdded", firstFailure) { actor.onAdded(kubrikoImpl) }
-        }
-        if (didChange) {
-            publishDerivedActorLists(workingList)
-            typedActorLists.update(added = newlyAdded, removed = newlyRemoved.keys, moved = moved, scene = workingList, members = workingSet)
-            val newPublishedList = workingList.toPersistentList()
+        val isMembershipIntact = publishedList.orderedHash() == initialHash && added.all { it in membership } && rebuild.moved.all { it in membership }
+        val firstFailure = runAdditionCallbacks(added)
+        if (rebuild.hasChanged) {
+            val newPublishedList = scene.toPersistentList()
+            if (!handOver(publishedList, newPublishedList, added)) return
+            publishDerivedActorLists(scene)
+            typedActorLists.update(added = rebuild.remaining, removed = removed, moved = rebuild.moved, scene = scene)
             _allActors.publish(newPublishedList)
-            if (isMembershipIntact) membershipOf = _allActors.value
+            if (isMembershipIntact) membershipOf = newPublishedList
         } else if (isMembershipIntact) {
             membershipOf = publishedList
         }
-        if (isDisposing.load()) return
-        val failure = runRemovalCallbacks(newlyRemoved.values, firstFailure)
+        val failure = runRemovalCallbacks(removed, firstFailure)
         if (failure != null) {
             scope.launch { throw failure }
         }
     }
 
-    /** Returns the batch's first failure, as [runActorCallback] does. */
+    /** What is left of [actors] with only the last [Unique] one of each class, after all others. */
+    private fun newcomersOf(actors: List<Actor>): List<Actor> {
+        val (uniques, others) = actors.partition { it is Unique }
+        return if (uniques.isEmpty()) others else others + uniques.associateBy { it::class }.values
+    }
+
+    /**
+     * Replaces what [dispose] would release, [current], by [next], unless it already did: then nobody else will ever release the
+     * [added] actors, so that is done here, and false is returned.
+     */
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun handOver(current: PersistentList<Actor>, next: PersistentList<Actor>, added: List<Actor>): Boolean {
+        if (greetedActorCount == added.size && ownedActors.compareAndSet(current, next)) return true
+        for (index in 0 until greetedActorCount) release(added[index])
+        return false
+    }
+
+    /** Returns the batch's first failure, as [runActorCallback] does. No more actors are told of being added once the instance is disposed. */
+    @OptIn(ExperimentalAtomicApi::class)
+    private fun runAdditionCallbacks(actors: List<Actor>): Exception? {
+        var failure: Exception? = null
+        greetedActorCount = 0
+        for (actor in actors) {
+            if (isDisposing.load()) break
+            greetedActorCount++
+            failure = runActorCallback(actor, "onAdded", failure) { actor.onAdded(kubrikoImpl) }
+        }
+        return failure
+    }
+
+    private fun release(actor: Actor) {
+        if (actor is Disposable) runActorCallback(actor, "dispose", null) { actor.dispose() }
+    }
+
+    /** Returns the batch's first failure, as [runActorCallback] does. Once the instance is disposed, actors are only released. */
+    @OptIn(ExperimentalAtomicApi::class)
     private fun runRemovalCallbacks(removedActors: Collection<Actor>, firstFailure: Exception?): Exception? {
         var failure = firstFailure
         for (actor in removedActors) {
             if (actor is Disposable) {
                 failure = runActorCallback(actor, "dispose", failure) { actor.dispose() }
             }
-            failure = runActorCallback(actor, "onRemoved", failure) { actor.onRemoved() }
+            if (!isDisposing.load()) failure = runActorCallback(actor, "onRemoved", failure) { actor.onRemoved() }
         }
         return failure
     }
@@ -400,14 +355,13 @@ internal class ActorBatchProcessor(
     ): Exception? = try {
         callback()
         firstFailure
-    } catch (e: CancellationException) {
-        throw e
     } catch (e: Exception) {
         log(
             "Actor callback failed: $callbackName of $actor.",
             e.stackTraceToString(),
         )
-        firstFailure ?: e
+        // Nothing here suspends, so a cancellation is one of the callback's own, which a coroutine would take for its end if rethrown.
+        firstFailure ?: if (e is CancellationException) IllegalStateException("$callbackName of $actor was cancelled.", e) else e
     }
 
     /**

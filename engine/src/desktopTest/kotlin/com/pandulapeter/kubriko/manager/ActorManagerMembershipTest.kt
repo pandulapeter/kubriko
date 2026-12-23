@@ -46,6 +46,12 @@ class ActorManagerMembershipTest {
 
     private class NamedActor(override var name: String?) : CountingActor(), Identifiable
 
+    private class EqualUniqueActor : CountingActor(), Unique {
+        override fun equals(other: Any?) = other is EqualUniqueActor
+
+        override fun hashCode() = 1
+    }
+
     private class EqualActor(val key: Int) : CountingActor() {
         override fun equals(other: Any?) = other is EqualActor && other.key == key
 
@@ -277,7 +283,7 @@ class ActorManagerMembershipTest {
     }
 
     @Test
-    fun anActorReplacedByAnEqualOneInOneBatchGetsNoCallbacks() {
+    fun anActorReplacedByAnEqualOneInOneBatchIsRemovedAndTheOtherAdded() {
         val original = EqualActor(key = 1)
         val equal = EqualActor(key = 1)
         val other = CountingActor()
@@ -291,8 +297,22 @@ class ActorManagerMembershipTest {
         assertEquals(2, actorManager.allActors.value.size)
         assertSame(other, actorManager.allActors.value[0])
         assertSame(equal, actorManager.allActors.value[1])
-        assertEquals(0, original.removed.get())
-        assertEquals(0, equal.added.get())
+        assertEquals(1, original.removed.get())
+        assertEquals(1, equal.added.get())
+        assertEquals(0, equal.removed.get())
+    }
+
+    @Test
+    fun aUniqueActorReplacedByAnEqualOneIsRemovedAndTheOtherAdded() {
+        val original = EqualUniqueActor()
+        val equal = EqualUniqueActor()
+        addAndAwait(original)
+
+        addAndAwait(equal)
+
+        assertSame<Any>(equal, actorManager.allActors.value.single())
+        assertEquals(1, original.removed.get())
+        assertEquals(1, equal.added.get())
     }
 
     @Test

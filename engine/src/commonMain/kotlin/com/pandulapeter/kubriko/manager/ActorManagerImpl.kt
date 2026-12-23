@@ -121,10 +121,10 @@ internal class ActorManagerImpl(
         if (shouldUpdateActorsWhileNotRunning || stateManager.isRunning.value) {
             val actorsToUpdate = activeDynamicActorsMirror.of(activeDynamicActors.value)
             for (i in actorsToUpdate.indices) {
-                if (kubrikoImpl.isDisposedInternal) return
+                if (kubrikoImpl.isDisposingInternal) return
                 actorsToUpdate[i].update(deltaTimeInMilliseconds)
             }
-            if (kubrikoImpl.isDisposedInternal) return
+            if (kubrikoImpl.isDisposingInternal) return
         }
 
         culler.refreshAfterUpdate(shouldPutFarAwayActorsToSleep, didCullDynamicActorsBeforeUpdate)

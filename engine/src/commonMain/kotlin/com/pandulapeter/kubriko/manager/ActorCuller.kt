@@ -20,6 +20,7 @@ import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.concurrent.Volatile
 
 internal class ActorCuller(
     private val viewportManager: ViewportManagerImpl,
@@ -46,6 +47,7 @@ internal class ActorCuller(
      * This and [sortedOverlayActorsByLayer] are the draw caches, grouped by layer and sorted by drawing order: rebuilt
      * in [refreshAfterUpdate] when their inputs change, read by each layer's Canvas.
      */
+    @Volatile
     var sortedVisibleActorsByLayer: Map<Int?, List<Visible>> = emptyMap()
         private set
     val sortedOverlayActorsByLayer get() = overlayLayers.sortedByLayer

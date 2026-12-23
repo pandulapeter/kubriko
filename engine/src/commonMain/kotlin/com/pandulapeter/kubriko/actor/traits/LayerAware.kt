@@ -18,7 +18,8 @@ interface LayerAware : Actor {
 
     /**
      * The index of the layer this actor belongs to.
-     * Layers are drawn in increasing order of their index.
+     * Layers are drawn in increasing order of their index, so a larger one is on top. Null is a layer of its own, drawn
+     * behind all the others, which modifiers of a single layer (such as a shader with a [layerIndex]) can't be applied to.
      */
     val layerIndex: Int? get() = 0
 }

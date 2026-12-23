@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -67,7 +69,9 @@ abstract class BackgroundPass {
                     run()
                     null
                 } catch (exception: CancellationException) {
-                    throw exception
+                    // One of the pass's own, such as a timeout, doesn't end the worker.
+                    currentCoroutineContext().ensureActive()
+                    IllegalStateException("The pass was cancelled.", exception)
                 } catch (exception: Throwable) {
                     exception
                 }

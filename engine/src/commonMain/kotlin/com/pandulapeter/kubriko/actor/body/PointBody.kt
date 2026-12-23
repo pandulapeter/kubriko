@@ -34,8 +34,9 @@ open class PointBody internal constructor(
     override val axisAlignedBoundingBox: AxisAlignedBoundingBox
         get() {
             if (isAxisAlignedBoundingBoxDirty) {
-                updateAxisAlignedBoundingBox(cachedAxisAlignedBoundingBox)
+                // Before the box is computed, as the body may move on another thread meanwhile.
                 isAxisAlignedBoundingBoxDirty = false
+                updateAxisAlignedBoundingBox(cachedAxisAlignedBoundingBox)
             }
             return cachedAxisAlignedBoundingBox
         }
@@ -53,7 +54,8 @@ open class PointBody internal constructor(
         private set
 
     /**
-     * The current position of the body in the scene.
+     * The current position of the body in the scene. For a [BoxBody] it is where the [BoxBody.pivot] is, so the center of
+     * the box by default, whatever its scale and rotation.
      */
     var position = initialPosition
         set(value) {
