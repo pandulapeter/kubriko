@@ -242,4 +242,20 @@ class SceneRenamingCommandsTest {
         assertEquals(Rejection(CommandProblem.SCENE_NAME_TAKEN), undoingTheRename.validate(context))
         assertEquals(Rejection(CommandProblem.SCENE_NAME_TAKEN), undoingTheDelete.validate(context))
     }
+
+    @Test
+    @OptIn(EditorMutation::class)
+    fun aSceneFolderNamedOutsideCreatorGetsItsNameBack() = runTest {
+        val context = context()
+        fun scenesAndFolders() = context.scenes.names() to context.foldersOf(FolderGroup.SCENES)
+        context.scenes.write("World 1/a", "[]")
+        assertEquals(Rejection(NameProblem.SCENE_CHARACTERS), CreateFolder.validate(context, CreateFolder.Input(FolderGroup.SCENES, "World 2")))
+        context.assertRoundTrip(Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SCENES, "World 1", "world"))) { scenesAndFolders() }
+        context.scenes.write("My worlds/b", "[]")
+        context.scenes.write("My worlds/old/c", "[]")
+        context.assertRoundTrip(Invocation(MoveFolder, MoveFolder.Input(FolderGroup.SCENES, "My worlds/old", ""))) { scenesAndFolders() }
+        val (scenes, folders) = context.assertRoundTrip(Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.SCENES, "My worlds"))) { scenesAndFolders() }
+        assertEquals(listOf("level-2", "main", "old/c", "world/a"), scenes)
+        assertEquals(setOf("old", "world"), folders)
+    }
 }

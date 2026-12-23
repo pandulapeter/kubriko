@@ -81,6 +81,15 @@ private fun CommandContext.validateFreeFolder(group: FolderGroup, path: String):
     group == FolderGroup.SCENES && SceneNaming.reservedFolderOf(path, isFolder = true) != null ->
         Rejection(CommandProblem.SCENE_FOLDER_RESERVED, SceneNaming.reservedFolderOf(path, isFolder = true).orEmpty())
     group.isAudio && ResourceKind.isScenesFolder(path) -> Rejection(CommandProblem.AUDIO_FOLDER_RESERVED, path)
+    else -> validateRestoredFolder(group, path)
+}
+
+/**
+ * Why no folder can be at [path] in [group] again: all that undoing a delete, a rename, or a move checks, since the user
+ * may have named the folder in a way Kubriko Creator wouldn't.
+ */
+internal fun CommandContext.validateRestoredFolder(group: FolderGroup, path: String): Rejection? = when {
+    group.kind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
     existingFoldersOf(group).any { it.equals(path, ignoreCase = true) } -> Rejection(CommandProblem.FOLDER_EXISTS, path)
     else -> validateFolder(group, FolderPaths.parentOf(path))
 }
