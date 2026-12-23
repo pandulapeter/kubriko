@@ -15,8 +15,8 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
  * Why a Scene can't be drawn.
  */
 public enum class SceneProblem(override val english: String) : DomainText {
-    ENTRY_POINT_MISSING("The project has no CreatorEntryPoint, so its Scenes can't be edited."),
-    ENTRY_POINT_MULTIPLE("The project registers more than one CreatorEntryPoint."),
+    ENTRY_POINT_MISSING("This game isn't set up for Kubriko Creator's Scene editor yet: it has no CreatorEntryPoint, which hands Kubriko Creator the game's Actors."),
+    ENTRY_POINT_MULTIPLE("The game registers more than one CreatorEntryPoint (%1\$s). Keep one."),
     ENTRY_POINT_NOT_LOADED("The project's CreatorEntryPoint couldn't be loaded: %1\$s"),
     ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY("The project's CreatorEntryPoint couldn't be loaded: %1\$s. It may use something from these libraries that Kubriko Creator's own older versions don't have: %2\$s. Or its classes may be out of date, which reloading the Scene fixes."),
     VIEW_FAILED("The project's code failed while the Scene was being shown: %1\$s"),

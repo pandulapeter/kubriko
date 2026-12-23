@@ -495,6 +495,16 @@ class SceneEditingControllerTest {
     }
 
     @Test
+    fun severalEntryPointsAreReportedByName() = runTest {
+        val names = listOf("game.A, game.B")
+        loader = EntryPointLoader { throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_MULTIPLE, arguments = names) }
+        val controller = createController()
+        controller.open(scene)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MULTIPLE, names), controller.state.value)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.ENTRY_POINT_MULTIPLE, isError = true, arguments = names)), reports)
+    }
+
+    @Test
     fun aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed() = runTest {
         val controller = createController()
         val path = File(root, "classpath.txt").path

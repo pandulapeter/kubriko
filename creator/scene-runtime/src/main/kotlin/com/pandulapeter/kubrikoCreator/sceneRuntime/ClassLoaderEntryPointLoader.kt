@@ -56,7 +56,7 @@ public class ClassLoaderEntryPointLoader(
             val entryPoint = when (entryPoints.size) {
                 0 -> throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_MISSING)
                 1 -> entryPoints.single()
-                else -> throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_MULTIPLE)
+                else -> throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_MULTIPLE, arguments = listOf(entryPoints.joinToString { it::class.java.name }))
             }
             return LoadedEntryPoint(
                 entryPoint = entryPoint,

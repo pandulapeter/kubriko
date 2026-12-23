@@ -66,6 +66,7 @@ class ClassLoaderEntryPointLoaderTest {
             load(classesRegistering(TestEntryPoint::class.java.name), classesRegistering(OtherTestEntryPoint::class.java.name))
         }
         assertEquals(SceneProblem.ENTRY_POINT_MULTIPLE, exception.reason)
+        assertEquals(listOf("com.pandulapeter.kubrikoCreator.sceneRuntime.TestEntryPoint, com.pandulapeter.kubrikoCreator.sceneRuntime.OtherTestEntryPoint"), exception.arguments)
     }
 
     @Test

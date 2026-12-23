@@ -135,7 +135,7 @@ internal class SceneClassesLoader(
      */
     private fun problemOf(exception: EntryPointLoadingException, newerLibraries: List<String>): Pair<SceneProblem, List<String>> {
         // A ServiceConfigurationError says only that the entry point couldn't be created, and its cause why.
-        val cause = exception.cause?.let { if (it is ServiceConfigurationError) it.cause ?: it else it } ?: return exception.reason to emptyList()
+        val cause = exception.cause?.let { if (it is ServiceConfigurationError) it.cause ?: it else it } ?: return exception.reason to exception.arguments
         return if (newerLibraries.isNotEmpty() && cause.isLinkFailure()) {
             SceneProblem.ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY to listOf(cause.toString(), newerLibraries.joinToString())
         } else {

@@ -349,6 +349,7 @@ private fun SceneContent(
             onClose = onCloseScene,
             onTryAgain = onReloadScene,
             tryAgainLabel = if (sceneEditing.reason == SceneProblem.WAITING_FOR_APPROVAL) Res.string.action_reload_scene else Res.string.action_try_again,
+            actions = sceneProblemActions(sceneEditing.reason),
         )
         is SceneEditingState.Preparing -> Box(modifier) {
             ProgressScreen(stringResource(Res.string.scene_preparing, SceneStore.nameOf(sceneEditing.scene.file)))

@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Says why the workspace's center can't show what is selected ([title]) in place of it, offering to try again when that
- * may help ([onTryAgain], named by [tryAgainLabel]).
+ * may help ([onTryAgain], named by [tryAgainLabel]), after the [actions] that do something about it.
  */
 @Composable
 internal fun CenterNotice(
@@ -46,6 +46,7 @@ internal fun CenterNotice(
     modifier: Modifier = Modifier,
     onTryAgain: (() -> Unit)? = null,
     tryAgainLabel: StringResource = Res.string.action_try_again,
+    actions: List<NoticeAction> = emptyList(),
 ) = Box(
     modifier = modifier.padding(32.dp),
     contentAlignment = Alignment.Center,
@@ -71,15 +72,29 @@ internal fun CenterNotice(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            actions.forEach { action ->
+                NoticeButton(label = action.label, onClick = action.onClick, isPrimary = action.isPrimary, isEnabled = action.isEnabled)
+            }
             if (onTryAgain != null) {
-                Button(onClick = onTryAgain) {
-                    Text(stringResource(tryAgainLabel))
-                }
+                NoticeButton(label = stringResource(tryAgainLabel), onClick = onTryAgain, isPrimary = actions.none { it.isPrimary })
             }
-            OutlinedButton(onClick = onClose) {
-                Text(closeLabel)
-            }
+            NoticeButton(label = closeLabel, onClick = onClose, isPrimary = false)
         }
     }
+}
+
+@Composable
+private fun NoticeButton(
+    label: String,
+    onClick: () -> Unit,
+    isPrimary: Boolean,
+    isEnabled: Boolean = true,
+) = if (isPrimary) {
+    Button(onClick = onClick, enabled = isEnabled) { Text(label) }
+} else {
+    OutlinedButton(onClick = onClick, enabled = isEnabled) { Text(label) }
 }

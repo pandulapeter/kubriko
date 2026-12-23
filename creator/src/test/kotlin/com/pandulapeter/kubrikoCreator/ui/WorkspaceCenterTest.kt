@@ -11,9 +11,12 @@ package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -23,13 +26,18 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneProblem
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
+import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
 import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
-import kotlinx.coroutines.flow.emptyFlow
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.emptyFlow
 
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceCenterTest {
@@ -40,40 +48,55 @@ class WorkspaceCenterTest {
     )
     private var reloads = 0
     private var closes = 0
+    private val addresses = mutableListOf<String>()
+    private val system = object : SystemOpening {
+        override fun openAddress(address: String) {
+            addresses += address
+        }
+
+        override fun openFile(file: File) = error("Not asked for.")
+
+        override fun tellUnopened(target: String) = error("Not asked for.")
+    }
 
     private fun showingCenter(
         selection: WorkspaceSelection,
         sceneEditing: SceneEditingState,
         markdown: OpenMarkdown? = null,
+        width: Int = 900,
+        isAiEnabled: Boolean = true,
+        writer: DescriptionWriter? = null,
         checks: ComposeUiTest.() -> Unit,
-    ) = uiTest(width = 900, height = 600) {
+    ) = uiTest(width = width, height = 600) {
         showing {
-            Row {
-                WorkspaceCenter(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    selection = selection,
-                    typeEditorIdentity = 0,
-                    sceneEditing = sceneEditing,
-                    blockTypes = emptyList(),
-                    resources = emptyMap(),
-                    gameResources = GameResources(),
-                    sceneNames = emptyList(),
-                    sceneDescriptions = emptyMap(),
-                    changedByHand = emptySet(),
-                    shownAiStep = null,
-                    actorTypeDragState = SidebarDragState(),
-                    panelLayout = PanelLayout(emptyMap(), onSizeChange = { _, _ -> }, onSizeReset = {}),
-                    onCommand = { _, _ -> },
-                    currentBlockType = { null },
-                    onCommandIfValid = { null },
-                    broughtBack = emptyFlow(),
-                    onTypeSelected = {},
-                    onPlayScene = {},
-                    onReloadScene = { reloads++ },
-                    onCloseScene = { closes++ },
-                    markdown = markdown,
-                    onSceneViewFailed = { _, _, _ -> },
-                )
+            CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled, LocalDescriptionWriter provides writer, LocalSystemOpening provides system) {
+                Row {
+                    WorkspaceCenter(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        selection = selection,
+                        typeEditorIdentity = 0,
+                        sceneEditing = sceneEditing,
+                        blockTypes = emptyList(),
+                        resources = emptyMap(),
+                        gameResources = GameResources(),
+                        sceneNames = emptyList(),
+                        sceneDescriptions = emptyMap(),
+                        changedByHand = emptySet(),
+                        shownAiStep = null,
+                        actorTypeDragState = SidebarDragState(),
+                        panelLayout = PanelLayout(emptyMap(), onSizeChange = { _, _ -> }, onSizeReset = {}),
+                        onCommand = { _, _ -> },
+                        currentBlockType = { null },
+                        onCommandIfValid = { null },
+                        broughtBack = emptyFlow(),
+                        onTypeSelected = {},
+                        onPlayScene = {},
+                        onReloadScene = { reloads++ },
+                        onCloseScene = { closes++ },
+                        markdown = markdown,
+                        onSceneViewFailed = { _, _, _ -> },
+                    )
+                }
             }
         }
         checks()
@@ -88,12 +111,53 @@ class WorkspaceCenterTest {
     @Test
     fun aFailedSceneShowsItsReasonAndTryAgain() = showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MISSING)) {
         onNodeWithText("level").assertExists()
-        onNodeWithText("The project has no CreatorEntryPoint, so its Scenes can't be edited.").assertExists()
+        onNodeWithText("This game isn't set up for Kubriko Creator's Scene editor yet: it has no CreatorEntryPoint, which hands Kubriko Creator the game's Actors.").assertExists()
         onNodeWithText("Try again").performClick()
         waitForIdle()
         assertEquals(1, reloads)
-        saveSnapshot("workspace-center-scene-failed")
     }
+
+    private val notSetUp = SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MISSING)
+
+    @Test
+    fun aGameNotSetUpForTheSceneEditorIsSetUpByTheAssistantOrByHand() {
+        val prompts = mutableListOf<String>()
+        showingCenter(WorkspaceSelection.Scene("level"), notSetUp, writer = DescriptionWriter(isBusy = false, write = { prompts += it })) {
+            saveSnapshot("workspace-center-scene-failed")
+            onNodeWithText("Ask the assistant to set it up").performClick()
+            onNodeWithText("How to set it up").performClick()
+            assertEquals(1, prompts.size)
+            assertContains(prompts.single(), "add a CreatorEntryPoint")
+            assertEquals(listOf("https://github.com/pandulapeter/kubriko/blob/main/tools/creator-api/README.md"), addresses)
+        }
+        showingCenter(WorkspaceSelection.Scene("level"), notSetUp, writer = DescriptionWriter(isBusy = true, write = { prompts += it })) {
+            onNodeWithText("Ask the assistant to set it up").assertIsNotEnabled()
+        }
+    }
+
+    @Test
+    fun withAiOffAGameNotSetUpForTheSceneEditorIsSetUpByHand() =
+        showingCenter(WorkspaceSelection.Scene("level"), notSetUp, isAiEnabled = false, writer = DescriptionWriter(isBusy = false, write = {})) {
+            onNodeWithText("Ask the assistant to set it up").assertDoesNotExist()
+            onNodeWithText("How to set it up").assertExists()
+            onNodeWithText("Try again").assertExists()
+        }
+
+    @Test
+    fun theButtonsOfAFailedSceneWrapInANarrowCenter() =
+        showingCenter(WorkspaceSelection.Scene("level"), notSetUp, width = 420, writer = DescriptionWriter(isBusy = false, write = {})) {
+            saveSnapshot("workspace-center-scene-failed-narrow")
+            val first = onNodeWithText("Ask the assistant to set it up").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val last = onNodeWithText("Close the Scene").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(last.top >= first.bottom, "Under it rather than cut short: $first, $last")
+        }
+
+    @Test
+    fun severalEntryPointsAreNamedWithoutAnOfferToSetTheGameUp() =
+        showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MULTIPLE, listOf("game.A, game.B"))) {
+            onNodeWithText("The game registers more than one CreatorEntryPoint (game.A, game.B). Keep one.").assertExists()
+            onNodeWithText("How to set it up").assertDoesNotExist()
+        }
 
     @Test
     fun aSceneBeingPreparedIsCalledByItsName() = showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Preparing(scene)) {

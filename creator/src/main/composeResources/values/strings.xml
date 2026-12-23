@@ -841,8 +841,10 @@
     <string name="error_project_open_elsewhere">This project is open in another Kubriko Creator window. Close it there first.</string>
     <string name="error_project_folder_gone">The folder of this project is gone: %1$s. Nothing can be changed until it is back.</string>
     <string name="status_scene_opened">The Scene is open, in %1$s seconds.</string>
-    <string name="error_entry_point_missing">The project has no CreatorEntryPoint, so its Scenes can't be edited.</string>
-    <string name="error_entry_point_multiple">The project registers more than one CreatorEntryPoint.</string>
+    <string name="error_entry_point_missing">This game isn't set up for Kubriko Creator's Scene editor yet: it has no CreatorEntryPoint, which hands Kubriko Creator the game's Actors.</string>
+    <string name="error_entry_point_multiple">The game registers more than one CreatorEntryPoint (%1$s). Keep one.</string>
+    <string name="action_ask_to_set_up_scenes">Ask the assistant to set it up</string>
+    <string name="action_how_to_set_up_scenes">How to set it up</string>
     <string name="error_entry_point_not_loaded">The project's CreatorEntryPoint couldn't be loaded: %1$s</string>
     <string name="error_entry_point_not_loaded_newer_library">The project's CreatorEntryPoint couldn't be loaded: %1$s. It may use something from these libraries that Kubriko Creator's own older versions don't have: %2$s. Or its classes may be out of date, which reloading the Scene fixes.</string>
     <string name="error_scene_view_failed">The project's code failed while the Scene was being shown: %1$s</string>
@@ -992,6 +994,7 @@
     <string name="action_write_screenplay_description">The assistant reads the game and proposes its pages, for you to keep page by page.</string>
     <string name="action_no_thanks">No, thanks</string>
     <string name="screenplay_offer_text">This game has no screenplay yet: no pages saying what it is, for you and the assistant. The assistant can read the game and propose its first pages.</string>
+    <string name="assistant_prompt_entry_point">Set this game up for Kubriko Creator's Scene editor: add a CreatorEntryPoint that hands over its SerializationManager and the Managers its Actors need, and register it for ServiceLoader.</string>
     <string name="assistant_prompt_fix_problem">Fix this build error.</string>
     <string name="assistant_prompt_fix_problems">Fix the build errors: this is the first of %1$d.</string>
     <string name="assistant_prompt_fix_session_failure">Fix what keeps the game from starting.</string>

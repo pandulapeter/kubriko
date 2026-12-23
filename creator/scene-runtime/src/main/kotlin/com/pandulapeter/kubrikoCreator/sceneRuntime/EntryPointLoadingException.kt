@@ -13,8 +13,10 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
  * A project whose entry point couldn't be loaded, with a reason to show the user.
  *
  * @param cause What was thrown while loading it, the value of the [reason]'s placeholder if it has one.
+ * @param arguments The values of the [reason]'s placeholders when nothing was thrown.
  */
 internal class EntryPointLoadingException(
     val reason: SceneProblem,
     cause: Throwable? = null,
+    val arguments: List<String> = emptyList(),
 ) : Exception(cause)
