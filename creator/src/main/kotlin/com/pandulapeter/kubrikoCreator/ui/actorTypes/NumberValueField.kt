@@ -28,8 +28,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
-import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
+import com.pandulapeter.kubrikoCreator.ui.components.ValueKindButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_custom_block
@@ -99,14 +99,18 @@ internal fun NumberValueField(
     fun isAccepted(number: Float) = number in limits && (!isWhole || number == number.toLong().toFloat())
     val kind = NumberValueKind.of(value, isWhole)
     val timeOwners = timeOwnersOf(scope)
-    MenuIconButton(
-        icon = kind.icon,
-        label = Res.string.number_value_kind,
-        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults, offersTimeInState = timeOwners.isNotEmpty(), offersSensing = scope.kind == BlockTypeKind.ACTOR),
-        optionText = { stringResource(it.title) },
-        optionIcon = { it.icon },
-        onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits, timeOwner = timeOwners.firstOrNull(), sensedType = if (scope.otherActor == null) "" else null)) },
-    )
+    val kindButton: @Composable () -> Unit = {
+        ValueKindButton(
+            selected = kind,
+            label = Res.string.number_value_kind,
+            options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults, offersTimeInState = timeOwners.isNotEmpty(), offersSensing = scope.kind == BlockTypeKind.ACTOR),
+            optionText = { stringResource(it.title) },
+            optionIcon = { it.icon },
+            onSelected = { onValueChange(it.of(value, isWhole, axis, limits, timeOwner = timeOwners.firstOrNull(), sensedType = if (scope.otherActor == null) "" else null)) },
+            isInField = kind == NumberValueKind.FIXED,
+        )
+    }
+    if (kind != NumberValueKind.FIXED) kindButton()
     when (value) {
         is NumberValue.Fixed -> NumberField(
             textWidth = numberWidth,
@@ -114,6 +118,7 @@ internal fun NumberValueField(
             value = value.value,
             onValueChange = { onValueChange(NumberValue.Fixed(it)) },
             isValid = ::isAccepted,
+            leading = kindButton,
         )
         is NumberValue.Random -> {
             FieldName(label)

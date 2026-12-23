@@ -30,6 +30,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param textWidth How wide the number is, for a field as wide as its label and that (see [CompactTextField]).
  * @param isValid Which numbers the field takes: one it doesn't is shown as an error, as text that is no number is, and
  *   isn't reported.
+ * @param leading What stands before the field inside its outline.
  */
 @Composable
 public fun NumberField(
@@ -40,6 +41,7 @@ public fun NumberField(
     placeholder: String? = null,
     textWidth: Dp? = null,
     isValid: (Float) -> Boolean = { true },
+    leading: (@Composable () -> Unit)? = null,
 ): Unit = NumberField(
     label = stringResource(label),
     value = value,
@@ -48,6 +50,7 @@ public fun NumberField(
     placeholder = placeholder,
     textWidth = textWidth,
     isValid = isValid,
+    leading = leading,
 )
 
 /**
@@ -62,6 +65,7 @@ public fun NumberField(
     placeholder: String? = null,
     textWidth: Dp? = null,
     isValid: (Float) -> Boolean = { true },
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var text by remember { mutableStateOf(formatNumber(value)) }
     var isFocused by remember { mutableStateOf(false) }
@@ -91,6 +95,7 @@ public fun NumberField(
         placeholder = placeholder,
         isError = isError,
         textWidth = textWidth,
+        leading = leading,
     )
 }
 

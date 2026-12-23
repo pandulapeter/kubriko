@@ -9,17 +9,29 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -29,9 +41,15 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.block_parameter_x
+import kubriko.creator.generated.resources.block_parameter_y
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -40,6 +58,25 @@ class NumberValueFieldTest {
     private val ball = ActorTypeDefinition(name = "Ball", properties = listOf(PropertyDefinition.Number("speed")))
     private val game = ManagerTypeDefinition(name = "Game", properties = listOf(PropertyDefinition.Number("level")))
     private val scope = BlockScope.of(ball, listOf(ball, game))
+
+    @Test
+    fun theKindButtonIsAListInsideTheFieldThatEnterOpens() = uiTest(width = 640, height = 360) {
+        showing(ThemeChoice.LIGHT) {
+            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                NumberValueField(Res.string.block_parameter_x, NumberValue.Fixed(200f), scope, onValueChange = {})
+                NumberValueField(Res.string.block_parameter_y, NumberValue.Property("speed"), scope, onValueChange = {})
+                TextValueField(TextValue.Fixed("Hello"), scope, fieldWidth = 160.dp) {}
+                ToggleValueField(ToggleValue.Fixed(true), scope, onValueChange = {}) { Text("On") }
+            }
+        }
+        val button = onAllNodesWithContentDescription("Kind of number")[0]
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList))
+        button.requestFocus()
+        saveSnapshot("value-kind-buttons")
+        button.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("A random number").assertExists()
+    }
 
     @Test
     fun theKindMenuTurnsANumberRandomAndThenIntoAProperty() = uiTest(width = 640, height = 360) {

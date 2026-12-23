@@ -15,10 +15,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,7 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -65,6 +69,7 @@ import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_close
  *
  * @param textWidth How wide the text is, for a field as wide as its label and that, which then needs no width of its
  *   own; null for a field whose text takes whatever its width leaves.
+ * @param leading What stands before the field inside its outline, beside the width [modifier] gives the field.
  */
 @Composable
 public fun CompactTextField(
@@ -80,6 +85,7 @@ public fun CompactTextField(
     isClearable: Boolean = false,
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    leading: (@Composable () -> Unit)? = null,
 ): Unit = CompactTextField(
     state = rememberSyncedTextFieldState(value) { text -> TypedEdits.typing { onValueChange(text) } },
     modifier = modifier,
@@ -92,6 +98,7 @@ public fun CompactTextField(
     isClearable = isClearable,
     textWidth = textWidth,
     textStyle = textStyle,
+    leading = leading,
 )
 
 /**
@@ -112,6 +119,7 @@ public fun CompactTextField(
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     inputTransformation: InputTransformation? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val onClear = remember(state, isClearable) { if (isClearable) state::clearText else null }
     val interactionSource = remember { MutableInteractionSource() }
@@ -127,39 +135,75 @@ public fun CompactTextField(
             onClear = onClear,
             textWidth = textWidth,
             textStyle = textStyle,
+            isOutlined = leading == null,
             innerTextField = innerTextField,
         )
     }
     val shownTextStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
     val cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
-    if (isSecret) {
-        BasicSecureTextField(
-            state = state,
-            modifier = modifier,
-            inputTransformation = inputTransformation,
-            textStyle = shownTextStyle,
-            cursorBrush = cursorBrush,
-            interactionSource = interactionSource,
-            decorator = decorator,
-            textObfuscationMode = TextObfuscationMode.Hidden,
-        )
-    } else {
-        BasicTextField(
-            state = state,
-            modifier = modifier,
-            inputTransformation = inputTransformation,
-            lineLimits = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
-            textStyle = shownTextStyle,
-            cursorBrush = cursorBrush,
-            interactionSource = interactionSource,
-            decorator = decorator,
-        )
+    OutlinedWith(leading, isError, interactionSource) {
+        if (isSecret) {
+            BasicSecureTextField(
+                state = state,
+                modifier = modifier,
+                inputTransformation = inputTransformation,
+                textStyle = shownTextStyle,
+                cursorBrush = cursorBrush,
+                interactionSource = interactionSource,
+                decorator = decorator,
+                textObfuscationMode = TextObfuscationMode.Hidden,
+            )
+        } else {
+            BasicTextField(
+                state = state,
+                modifier = modifier,
+                inputTransformation = inputTransformation,
+                lineLimits = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
+                textStyle = shownTextStyle,
+                cursorBrush = cursorBrush,
+                interactionSource = interactionSource,
+                decorator = decorator,
+            )
+        }
     }
+}
+
+/**
+ * [field] as it is, or, behind [leading], with an outline around both.
+ */
+@Composable
+private fun OutlinedWith(
+    leading: (@Composable () -> Unit)?,
+    isError: Boolean,
+    interactionSource: InteractionSource,
+    field: @Composable () -> Unit,
+) = if (leading == null) {
+    field()
+} else {
+    Row(
+        modifier = Modifier.clip(MaterialTheme.shapes.small).fieldOutline(isError, interactionSource),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading()
+        field()
+    }
+}
+
+/**
+ * The outline of a field whose focus [interactionSource] follows, stronger under the pointer.
+ */
+@Composable
+private fun Modifier.fieldOutline(isError: Boolean, interactionSource: InteractionSource): Modifier {
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val hover = remember { MutableInteractionSource() }
+    val isHovered by hover.collectIsHoveredAsState()
+    return hoverable(hover)
+        .border(if (isFocused) 1.5.dp else 1.dp, MaterialTheme.colorScheme.fieldBorder(isError, isFocused, isHovered), MaterialTheme.shapes.small)
 }
 
 @Composable
 private fun Decoration(
-    interactionSource: MutableInteractionSource,
+    interactionSource: InteractionSource,
     isEmpty: Boolean,
     label: String?,
     placeholder: String?,
@@ -169,17 +213,14 @@ private fun Decoration(
     onClear: (() -> Unit)?,
     textWidth: Dp?,
     textStyle: TextStyle,
+    isOutlined: Boolean,
     innerTextField: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val hover = remember { MutableInteractionSource() }
-    val isHovered by hover.collectIsHoveredAsState()
     Layout(
         modifier = Modifier
-            .heightIn(min = 32.dp)
-            .hoverable(hover)
-            .border(if (isFocused) 1.5.dp else 1.dp, colors.fieldBorder(isError, isFocused, isHovered), MaterialTheme.shapes.small)
+            .heightIn(min = FIELD_HEIGHT)
+            .then(if (isOutlined) Modifier.fieldOutline(isError, interactionSource) else Modifier)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         content = {
             if (label != null) {
@@ -262,6 +303,11 @@ private fun ClearButton(
         )
     }
 }
+
+/**
+ * How high a one-line field is.
+ */
+internal val FIELD_HEIGHT = 32.dp
 
 private val LABEL_GAP = 8.dp
 

@@ -24,7 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
-import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.ValueKindButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_text
 import kubriko.creator.generated.resources.ic_custom_block
@@ -57,22 +57,27 @@ internal fun TextValueField(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     val kind = TextValueKind.of(value)
-    MenuIconButton(
-        icon = kind.icon,
-        label = Res.string.text_value_kind,
-        options = TextValueKind.entries.filter {
-            it == kind || ((offersResults || it != TextValueKind.RESULT) && (scope.interacts || it != TextValueKind.OFFERED))
-        },
-        optionText = { stringResource(it.title) },
-        optionIcon = { it.icon },
-        onSelected = { if (it != kind) onValueChange(it.create()) },
-    )
+    val kindButton: @Composable () -> Unit = {
+        ValueKindButton(
+            selected = kind,
+            label = Res.string.text_value_kind,
+            options = TextValueKind.entries.filter {
+                it == kind || ((offersResults || it != TextValueKind.RESULT) && (scope.interacts || it != TextValueKind.OFFERED))
+            },
+            optionText = { stringResource(it.title) },
+            optionIcon = { it.icon },
+            onSelected = { onValueChange(it.create()) },
+            isInField = kind == TextValueKind.FIXED,
+        )
+    }
+    if (kind != TextValueKind.FIXED) kindButton()
     when (value) {
         is TextValue.Fixed -> BufferedTextField(
             modifier = Modifier.width(fieldWidth),
             value = value.text,
             onValueChange = { onValueChange(TextValue.Fixed(it)) },
             placeholder = stringResource(Res.string.block_parameter_text),
+            leading = kindButton,
         )
         is TextValue.Property -> PropertyChoice(PropertyReference(value.property, PropertyKind.TEXT, value.manager), scope) {
             onValueChange(TextValue.Property(property = it.name, manager = it.manager))

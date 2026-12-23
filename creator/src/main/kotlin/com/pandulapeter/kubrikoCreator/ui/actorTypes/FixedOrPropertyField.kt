@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
-import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.ValueKindButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_property
 import org.jetbrains.compose.resources.DrawableResource
@@ -46,13 +46,13 @@ internal fun FixedOrPropertyField(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     val isProperty = property != null
-    MenuIconButton(
-        icon = if (isProperty) Res.drawable.ic_property else fixedIcon,
+    ValueKindButton(
+        selected = isProperty,
         label = kindLabel,
         options = listOf(false, true),
         optionText = { stringResource(if (it) propertyLabel else fixedLabel) },
         optionIcon = { if (it) Res.drawable.ic_property else fixedIcon },
-        onSelected = { toProperty -> if (toProperty != isProperty) onKindChange(toProperty) },
+        onSelected = onKindChange,
     )
     if (property == null) fixedField() else PropertyChoice(property, scope, onPropertyChange)
 }

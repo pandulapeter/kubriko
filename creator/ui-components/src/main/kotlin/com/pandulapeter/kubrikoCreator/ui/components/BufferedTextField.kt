@@ -35,6 +35,7 @@ public fun BufferedTextField(
     isSingleLine: Boolean = true,
     isWrapping: Boolean = true,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var text by remember { mutableStateOf(value) }
     var isFocused by remember { mutableStateOf(false) }
@@ -62,5 +63,6 @@ public fun BufferedTextField(
         isSingleLine = isSingleLine,
         isWrapping = isWrapping,
         textStyle = textStyle,
+        leading = leading,
     )
 }

@@ -32,6 +32,7 @@
     <string name="progress_elapsed_seconds">%1$d s</string>
     <string name="progress_elapsed_minutes">%1$d min %2$d s</string>
     <string name="action_save">Save</string>
+    <string name="value_kind_hint">%1$s. Click to choose where the value comes from.</string>
     <string name="action_copy">Copy</string>
     <string name="action_close">Close</string>
     <string name="unopened_title">This couldn't be opened</string>
