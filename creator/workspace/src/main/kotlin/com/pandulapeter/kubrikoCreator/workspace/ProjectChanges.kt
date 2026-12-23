@@ -40,26 +40,17 @@ import kotlinx.coroutines.launch
  *
  * @param scanResources Scans the resource tree, from the given snapshot or, for null, by walking the project, and
  *   publishes it, run by one loop in [scope].
- * @param onScenesChanged Tells the Scene view which Scenes changed.
- * @param onSceneRenamed Tells the Scene view that a Scene moved to another name.
- * @param onScenesChangedOnDisk Tells the Scene view that Scenes changed outside Kubriko Creator.
- * @param markSceneOutdated Tells the Scene view that the code it was loaded from changed.
  * @param regenerate Regenerates the code of the block-built types (cheap when nothing it depends on changed).
  * @param onCodeChanged Tells the playing game that the project's code changed.
  */
 internal class ProjectChanges(
     private val scope: CoroutineScope,
     private val scanResources: suspend (snapshot: ProjectSnapshot?) -> Unit,
-    private val onScenesChanged: (names: Collection<String>) -> Unit,
-    private val onSceneRenamed: (oldName: String, newName: String) -> Unit,
-    private val onScenesChangedOnDisk: () -> Unit,
-    private val markSceneOutdated: () -> Unit,
+    private val sceneView: SceneViewFollowers,
     private val regenerate: () -> Unit,
     private val onCodeChanged: () -> Unit,
     private val refreshGit: () -> Unit,
-    private val refreshFormatStatus: () -> Unit,
-    private val reloadTypes: () -> Unit,
-    private val refreshProjectUpgrade: () -> Unit,
+    private val outside: OutsideFollowers,
 ) {
     private val resourceRefreshes = Channel<ResourceRefresh>(Channel.UNLIMITED)
 
@@ -111,8 +102,8 @@ internal class ProjectChanges(
      */
     fun onSceneChanges(changes: List<SceneChange>) {
         following { if (changes.any { it !is SceneChange.Written || it.isNew }) refreshResources() }
-        changes.forEach { if (it is SceneChange.Moved) following { onSceneRenamed(it.oldName, it.newName) } }
-        following { onScenesChanged(changes.flatMapTo(LinkedHashSet()) { it.names() }) }
+        changes.forEach { if (it is SceneChange.Moved) following { sceneView.onSceneRenamed(it.oldName, it.newName) } }
+        following { sceneView.onScenesChanged(changes.flatMapTo(LinkedHashSet()) { it.names() }) }
         following(regenerate)
         following(onCodeChanged)
         following(refreshGit)
@@ -140,7 +131,7 @@ internal class ProjectChanges(
     fun followSpriteImageWrites(revision: Flow<Int>) {
         scope.launch {
             revision.drop(1).sample(SPRITE_IMAGES_SETTLING_IN_MILLISECONDS).collect {
-                following(markSceneOutdated)
+                following(sceneView.markOutdated)
                 following(onCodeChanged)
             }
         }
@@ -177,7 +168,7 @@ internal class ProjectChanges(
         }
         if (hasChanged) {
             following(regenerate)
-            following(markSceneOutdated)
+            following(sceneView.markOutdated)
             following(onCodeChanged)
         }
     }
@@ -188,7 +179,7 @@ internal class ProjectChanges(
      */
     fun onTypesSaved(haveTypesChanged: Boolean) {
         if (haveTypesChanged) {
-            following(markSceneOutdated)
+            following(sceneView.markOutdated)
             following(onCodeChanged)
         }
         following(refreshGit)
@@ -198,16 +189,16 @@ internal class ProjectChanges(
      * Follows files that changed on disk outside Kubriko Creator, which [snapshot] (if known) shows as they are now.
      */
     fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null) {
-        if (ProjectChange.SETTINGS in changes) following(refreshFormatStatus)
+        if (ProjectChange.SETTINGS in changes) following(outside.refreshFormatStatus)
         // The sources hold the functions Blocks can call, which are read with the types.
-        if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes || ProjectChange.SOURCES in changes) following(reloadTypes)
+        if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes || ProjectChange.SOURCES in changes) following(outside.reloadTypes)
         if (ProjectChange.SOURCES in changes) {
-            following(markSceneOutdated)
-            following(refreshProjectUpgrade)
+            following(sceneView.markOutdated)
+            following(outside.refreshProjectUpgrade)
         }
         if (ProjectChange.SCENES in changes) {
             following(regenerate)
-            following(onScenesChangedOnDisk)
+            following(sceneView.onScenesChangedOnDisk)
         }
         if (ProjectChange.SCENES in changes || ProjectChange.SOURCES in changes) {
             resourceRefreshes.trySend(ResourceRefresh(snapshot))

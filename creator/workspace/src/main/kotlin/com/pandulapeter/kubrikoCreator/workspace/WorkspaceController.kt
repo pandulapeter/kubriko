@@ -247,19 +247,23 @@ public class WorkspaceController(
     private val changes = ProjectChanges(
         scope = scope,
         scanResources = ::scanResourcesNow,
-        onScenesChanged = sceneEditing::onScenesChanged,
-        onSceneRenamed = { oldName, newName ->
-            val file = scenes.fileOf(newName)
-            sceneEditing.onSceneRenamed(oldName, ProjectResource(ResourceGroup.SCENES, file, file.relativeTo(project.rootDirectory).invariantSeparatorsPath))
-        },
-        onScenesChangedOnDisk = sceneEditing::onScenesChangedOnDisk,
-        markSceneOutdated = sceneEditing::markOutdated,
+        sceneView = SceneViewFollowers(
+            onScenesChanged = sceneEditing::onScenesChanged,
+            onSceneRenamed = { oldName, newName ->
+                val file = scenes.fileOf(newName)
+                sceneEditing.onSceneRenamed(oldName, ProjectResource(ResourceGroup.SCENES, file, file.relativeTo(project.rootDirectory).invariantSeparatorsPath))
+            },
+            onScenesChangedOnDisk = sceneEditing::onScenesChangedOnDisk,
+            markOutdated = sceneEditing::markOutdated,
+        ),
         regenerate = { blockTypes?.regenerate() },
         onCodeChanged = playing::onCodeChanged,
         refreshGit = git::refresh,
-        refreshFormatStatus = format::refresh,
-        reloadTypes = { blockTypes?.reloadFromDisk() },
-        refreshProjectUpgrade = ::refreshProjectUpgrade,
+        outside = OutsideFollowers(
+            refreshFormatStatus = format::refresh,
+            reloadTypes = { blockTypes?.reloadFromDisk() },
+            refreshProjectUpgrade = ::refreshProjectUpgrade,
+        ),
     )
 
     /**

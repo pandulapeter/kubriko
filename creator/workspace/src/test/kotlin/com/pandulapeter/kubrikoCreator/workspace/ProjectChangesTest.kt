@@ -51,16 +51,20 @@ class ProjectChangesTest {
     ) = ProjectChanges(
         scope = scope,
         scanResources = scan,
-        onScenesChanged = { calls += "scenes changed $it" },
-        onSceneRenamed = { oldName, newName -> calls += "renamed $oldName to $newName" },
-        onScenesChangedOnDisk = { calls += "scenes changed on disk" },
-        markSceneOutdated = { calls += "scene outdated" },
+        sceneView = SceneViewFollowers(
+            onScenesChanged = { calls += "scenes changed $it" },
+            onSceneRenamed = { oldName, newName -> calls += "renamed $oldName to $newName" },
+            onScenesChangedOnDisk = { calls += "scenes changed on disk" },
+            markOutdated = { calls += "scene outdated" },
+        ),
         regenerate = { regenerate() },
         onCodeChanged = { calls += "code changed" },
         refreshGit = { calls += "git" },
-        refreshFormatStatus = { calls += "format" },
-        reloadTypes = { calls += "reload types" },
-        refreshProjectUpgrade = { calls += "upgrade" },
+        outside = OutsideFollowers(
+            refreshFormatStatus = { calls += "format" },
+            reloadTypes = { calls += "reload types" },
+            refreshProjectUpgrade = { calls += "upgrade" },
+        ),
     )
 
     private var regenerate: () -> Unit = { calls += "regenerate" }
