@@ -108,8 +108,7 @@ abstract class Manager(
             autoInitializingLazyManagers.clear()
             _isInitialized.value = true
             onInitialize(kubriko)
-            autoInitializingLazyProperties.forEach { it.initialize() }
-            autoInitializingLazyProperties.clear()
+            initializeLazyProperties()
             log(
                 message = "Initialized.",
                 importance = Logger.Importance.MEDIUM,
@@ -117,6 +116,15 @@ abstract class Manager(
         } finally {
             if (!_isInitialized.value || !lifecycle.compareAndSet(ManagerLifecycle.INITIALIZING, ManagerLifecycle.INITIALIZED)) disposeNow()
         }
+    }
+
+    private fun initializeLazyProperties() = try {
+        autoInitializingLazyProperties.forEach { it.initialize() }
+        autoInitializingLazyProperties.clear()
+    } catch (exception: Exception) {
+        // What they are made of may be gone if the instance was disposed meanwhile, and then nobody needs them.
+        if (lifecycle.load() == ManagerLifecycle.INITIALIZING) throw exception
+        log(message = "Disposed before it was initialized.", details = exception.stackTraceToString())
     }
 
     @Composable
