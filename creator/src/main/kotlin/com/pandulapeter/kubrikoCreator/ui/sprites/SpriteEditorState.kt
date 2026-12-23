@@ -83,6 +83,7 @@ internal class SpriteEditorState : EditorHistory {
     private val strokePoints = ArrayList<IntOffset>()
     private var strokeFrame: PixelImage? = null
     private var strokeColor = PixelImage.TRANSPARENT
+    private var strokeTool = SpriteTool.PENCIL
     private val strokeCovered = HashSet<IntOffset>()
 
     /**
@@ -333,12 +334,14 @@ internal class SpriteEditorState : EditorHistory {
     }
 
     /**
-     * Starts a stroke of the tool on [frame] at [at], with the right button's color when [isSecondary].
+     * Starts a stroke of the tool on [frame] at [at], with the right button's color when [isSecondary]. It stays that
+     * tool's until it ends, whichever a key chooses meanwhile.
      */
     fun startStroke(frame: PixelImage, at: IntOffset, isSecondary: Boolean) {
         clearStroke()
         strokeFrame = frame
         strokeColor = if (isSecondary) secondaryColor else primaryColor
+        strokeTool = tool
         strokePoints += at
         updateStroke(listOf(at))
     }
@@ -353,17 +356,17 @@ internal class SpriteEditorState : EditorHistory {
     /**
      * Ends the stroke, returning the pixels it draws, none when there was no stroke.
      */
-    fun finishStroke(): List<Pixel> = (if (tool == SpriteTool.PENCIL || tool == SpriteTool.ERASER) strokeTrail.toList() else strokeShape).also { clearStroke() }
+    fun finishStroke(): List<Pixel> = (if (strokeTool == SpriteTool.PENCIL || strokeTool == SpriteTool.ERASER) strokeTrail.toList() else strokeShape).also { clearStroke() }
 
     private fun updateStroke(newPart: List<IntOffset>) {
         val frame = strokeFrame ?: return
-        when (tool) {
-            SpriteTool.PENCIL, SpriteTool.ERASER -> strokePixels(tool, newPart, frame, strokeColor).forEach { pixel ->
+        when (strokeTool) {
+            SpriteTool.PENCIL, SpriteTool.ERASER -> strokePixels(strokeTool, newPart, frame, strokeColor).forEach { pixel ->
                 if (strokeCovered.add(IntOffset(pixel.x, pixel.y))) strokeTrail += pixel
             }
-            SpriteTool.FILL -> if (strokePoints.size == 1) strokeShape = strokePixels(tool, strokePoints, frame, strokeColor, isContiguous = isFillContiguous)
+            SpriteTool.FILL -> if (strokePoints.size == 1) strokeShape = strokePixels(strokeTool, strokePoints, frame, strokeColor, isContiguous = isFillContiguous)
             SpriteTool.LINE, SpriteTool.RECTANGLE, SpriteTool.ELLIPSE ->
-                strokeShape = strokePixels(tool, listOf(strokePoints.first(), strokePoints.last()), frame, strokeColor, isShapeFilled)
+                strokeShape = strokePixels(strokeTool, listOf(strokePoints.first(), strokePoints.last()), frame, strokeColor, isShapeFilled)
             SpriteTool.PICKER, SpriteTool.SELECT -> Unit
         }
     }

@@ -179,6 +179,17 @@ class SpriteEditorStateTest {
     }
 
     @Test
+    fun aStrokeStaysItsToolsWhicheverAKeyChoosesWhileItIsDrawn() {
+        state.startStroke(frame, IntOffset(0, 3), isSecondary = false)
+        assertTrue(state.onKey(Key.G, isShortcut = false, frame) { drawn += it })
+        state.continueStroke(IntOffset(1, 3))
+        assertEquals(listOf(Pixel(0, 3, blue), Pixel(1, 3, blue)), state.finishStroke())
+        state.startStroke(frame, IntOffset(3, 3), isSecondary = false)
+        assertTrue(state.onKey(Key.E, isShortcut = false, frame) { drawn += it })
+        assertEquals(14, state.finishStroke().size, "the fill, chosen for the next stroke")
+    }
+
+    @Test
     fun anImageIsDecodedAgainOnlyOnceItsFileChanged() {
         val file = java.io.File(com.pandulapeter.kubrikoCreator.testing.testDirectory(), "ship.png").apply { writeBytes(frame.toPng()) }
         val reader = SpriteImageReader()
