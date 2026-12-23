@@ -182,7 +182,7 @@ class UndoRenameTest {
         )
         val executor = CommandExecutor(context, testScope())
         assertIs<CommandOutcome.Success>(executor.execute(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe"))))
-        val added = "[{"typeId":"Foe","state":"{}","id":"a"}]"
+        val added = """[{"typeId":"Foe","state":"{}","id":"a"}]"""
         context.scenes.write("added", added)
         isLocked = true
         executor.assertStepped(isUndo = true)

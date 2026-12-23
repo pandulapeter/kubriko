@@ -151,7 +151,12 @@ class RunApprovalsTest {
             executor.turn {}
             assertFalse(executor.runApprovals.needsApproval.value)
             assertTrue(executor.startGame() is CommandOutcome.Success)
-            executor.turn { locked.setLastModified(locked.lastModified() + 2_000) }
+            executor.turn {
+                // macOS refuses to change the time of a file that can't be read.
+                locked.setReadable(true)
+                locked.setLastModified(locked.lastModified() + 2_000)
+                locked.setReadable(false)
+            }
             assertTrue(executor.runApprovals.needsApproval.value)
             val started = async { executor.startGame() }
             val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()

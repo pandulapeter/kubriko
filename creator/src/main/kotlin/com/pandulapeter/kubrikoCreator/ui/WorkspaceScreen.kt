@@ -77,6 +77,7 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.rememberSpriteEditing
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
+import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -383,17 +384,27 @@ private fun WorkspaceSidePanel(
     row: PanelRow,
 ) = AnimatedSidePanel(panel) { shown ->
     when (shown) {
-        SidePanel.AI -> WorkspaceAiSidePanelOf(
-            controller = controller,
+        SidePanel.AI -> WorkspaceAiSidePanel(
             uiState = uiState,
             mcp = mcp,
             aiClients = aiClients,
             assistant = assistant,
+            acceptsImages = assistant.acceptsImages,
+            console = controller.console,
             aiSteps = aiSteps,
             openSceneName = openSceneName,
             selectedBlockType = selectedBlockType,
             sessionState = sessionState,
+            onTypeSelected = { controller.selection.selectType(it) },
+            onSceneSelected = { controller.selection.openScene(it) },
+            onPageSelected = controller.selection::openPage,
+            onDocumentSelected = controller.selection::openDocument,
+            onCustomEventSelected = controller.selection::openCustomEvents,
+            onGameMapSelected = controller.selection::openGameMap,
+            captureScreen = controller::captureGameScreen,
             width = rememberPanelWidth(Panel.AI, panelLayout),
+            screenplayOffer = controller.screenplayOffer,
+            questions = controller.commands.context.questions,
             row = row,
         )
         SidePanel.VERSION_CONTROL -> WorkspaceGitSidePanel(

@@ -280,11 +280,7 @@ class SceneEditorPaneTest {
     fun aHeldArrowKeysMoveIsReportedWhenTheProjectCloses() = uiTest(width = 900, height = 600) {
         val commands = mutableListOf<Invocation<*>>()
         val openEdits = OpenEdits()
-        showing {
-            CompositionLocalProvider(LocalOpenEdits provides openEdits) {
-                ShownPane(MutableSharedFlow(), PlainEntryPoint, { listOf(bigBall) }, { commands += it }, mapOf("Ball" to blue), null, emptyList(), emptyList(), "level", false, false, {})
-            }
-        }
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall) }, onCommand = { commands += it }, previews = mapOf("Ball" to blue), openEdits = openEdits)
         waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
         onRoot().performMouseInput { click(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
@@ -695,8 +691,9 @@ class SceneEditorPaneTest {
         onReload: () -> Unit = {},
         pinches: MutableSharedFlow<Double> = MutableSharedFlow(),
         onRename: (String) -> Rejection? = { null },
+        openEdits: OpenEdits? = null,
     ) = showing {
-        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid, LocalTrackpadPinches provides pinches) {
+        CompositionLocalProvider(LocalOpenEdits provides openEdits, LocalHealthHints provides hints, LocalSceneGrid provides grid, LocalTrackpadPinches provides pinches) {
             ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated(), isWaitingForApproval, onReload, onRename)
         }
     }

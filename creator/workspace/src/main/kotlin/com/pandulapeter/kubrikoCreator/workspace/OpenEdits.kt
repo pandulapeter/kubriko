@@ -37,7 +37,7 @@ public class OpenEdits {
     /**
      * Runs [proceed] once each of them was left ([OpenEdit.leave]).
      */
-    internal fun leave(proceed: () -> Unit) {
+    public fun leave(proceed: () -> Unit) {
         val leaving = edits.toList().foldRight(proceed) { edit, next -> { edit.leave(next) } }
         leaving()
     }

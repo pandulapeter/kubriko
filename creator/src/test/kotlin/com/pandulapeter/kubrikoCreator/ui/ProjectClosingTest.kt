@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -72,7 +73,7 @@ class ProjectClosingTest {
             onNodeWithText("A knight.").performClick()
             waitForIdle()
             mainClock.autoAdvance = false
-            onNode(hasSetTextAction()).performTextInput(" Jumps.")
+            onNode(hasSetTextAction() and hasText("A knight.")).performTextInput(" Jumps.")
             block(app, shown)
         }
     }
