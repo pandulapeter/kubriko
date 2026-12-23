@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
@@ -48,7 +49,7 @@ class CompositeCommandTest {
         override suspend fun apply(context: CommandContext, input: NoInput): Applied = throw IOException("Locked.")
     }
 
-    private fun reporting(key: String, value: JsonElement) = Invocation(
+    private fun reporting(key: String, value: JsonElement, result: JsonElement = JsonNull) = Invocation(
         object : WriteCommand<NoInput> {
             override val name = "reporting"
             override val description = "Reports."
@@ -58,7 +59,7 @@ class CompositeCommandTest {
 
             override fun retainedBytes(input: NoInput): Long = 0
 
-            override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = Invocation(this, NoInput), details = JsonObject(mapOf(key to value)))
+            override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = Invocation(this, NoInput), result = result, details = JsonObject(mapOf(key to value)))
         },
         NoInput,
     )
@@ -72,6 +73,16 @@ class CompositeCommandTest {
             reporting("note", JsonPrimitive("last")),
         ).apply(commandContext(ball)).details
         assertEquals(JsonObject(mapOf("deleted" to JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive("b"))), "note" to JsonPrimitive("last"))), details)
+    }
+
+    @Test
+    fun theResultIsTheMainPartsWhateverTheOthersReturn() = runTest {
+        val context = commandContext(ball)
+        val first = reporting("note", JsonPrimitive("a"), result = JsonPrimitive("first"))
+        val second = reporting("note", JsonPrimitive("b"), result = JsonPrimitive("second"))
+        assertEquals(JsonPrimitive("first"), composite(first, width(10f), second).apply(context).result)
+        assertEquals(JsonPrimitive("second"), CompositeCommand.apply(context, CompositeCommand.Input(listOf(first, second, width(20f)), mainIndex = 1)).result)
+        assertEquals(JsonNull, composite(width(30f), first).apply(context).result)
     }
 
     private fun rewriting(paths: Set<String>?) = Invocation(

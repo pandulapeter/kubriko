@@ -17,9 +17,10 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Changes made as one step: its parts in order, undone in reverse, the lists in their details joined. A part that found
- * nothing to change ([Applied.isUnchanged]) is left out of its undo and its rollback, and a composite whose every part
- * found nothing is itself unchanged. Kubriko Creator's own building block for changes no single command makes; not a tool.
+ * Changes made as one step: its parts in order, undone in reverse, with the result of the one it is about ([Input.main]) and
+ * the lists in their details joined. A part that found nothing to change ([Applied.isUnchanged]) is left out of its undo and
+ * its rollback, and a composite whose every part found nothing is itself unchanged. Kubriko Creator's own building block for
+ * changes no single command makes; not a tool.
  */
 internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override val name = "composite"
@@ -65,7 +66,7 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
                 isRewritingFiles = true
                 rewrittenPaths = applied.rewrittenPaths?.let { paths -> rewrittenPaths?.plus(paths) }
             }
-            result = applied.result
+            if (part === input.main) result = applied.result
             applied.details?.forEach { (key, value) ->
                 val earlier = details[key]
                 details[key] = if (earlier is JsonArray && value is JsonArray) JsonArray(earlier + value) else value
