@@ -44,6 +44,8 @@ Implement the `GamepadInputAware` interface in your actor:
 ```kotlin
 class PlayerActor : Actor, GamepadInputAware {
 
+    private var direction = SceneOffset.Zero
+
     override fun onGamepadButtonPressed(gamepad: GamepadState, button: GamepadButton) {
         if (button == GamepadButton.SOUTH) {
             // Jump!
@@ -52,7 +54,7 @@ class PlayerActor : Actor, GamepadInputAware {
 
     override fun handleGamepadState(gamepad: GamepadState) {
         // Called once per frame for every connected gamepad
-        move(gamepad.leftStickX, gamepad.leftStickY, speed = gamepad.leftStickMagnitude)
+        direction = SceneOffset(gamepad.leftStickX.sceneUnit, gamepad.leftStickY.sceneUnit)
     }
 }
 ```
@@ -130,7 +132,8 @@ gamepadManager.disconnectVirtualGamepad(gamepadIndex = 0)
 - **Android**: the plugin consumes the joystick motion events it recognizes, which stops the system from
   synthesizing `KEYCODE_DPAD_*` events out of the left stick for UI focus navigation. Stick input reaches the
   game through this plugin instead of through `keyboard-input`, and menus are navigated through
-  `isFocusNavigationEnabled`, which behaves the same here as everywhere else.
+  `isFocusNavigationEnabled`, which behaves the same here as everywhere else. The D-pad of a
+  controller that reports it as key events reaches both plugins, and, being left unconsumed, Android's own focus navigation too.
 - **Desktop**: Jamepad ships the native libraries it needs, which adds a few MB to a packaged distributable. If
   they fail to load, the plugin reports no gamepads rather than failing the game.
 

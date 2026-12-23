@@ -36,6 +36,11 @@ internal class RawGamepadState {
     fun reset() {
         isConnected = false
         name = null
+        releaseInputs()
+    }
+
+    /** Lets go of every stick, trigger, and button of a gamepad that stays connected. */
+    fun releaseInputs() {
         leftStickX = 0f
         leftStickY = 0f
         rightStickX = 0f

@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 /**
  * The platform side of the plugin. Implementations keep the array they were handed in [startListening] and fill
  * it with the current values of every gamepad slot, either from platform callbacks as they arrive or during
- * [poll]. Both are called from the thread that drives the game loop.
+ * [poll], which is called from the thread that drives the game loop.
  */
 internal interface GamepadEventHandler {
 
@@ -26,6 +26,12 @@ internal interface GamepadEventHandler {
     fun stopListening()
 
     fun poll()
+
+    /**
+     * Called on the main thread once the game has lost the focus. A platform that only reports changes hears nothing of what is
+     * let go of meanwhile, so it has to release every input here; one that reads the current values in [poll] has nothing to do.
+     */
+    fun onFocusLost() = Unit
 }
 
 @Composable

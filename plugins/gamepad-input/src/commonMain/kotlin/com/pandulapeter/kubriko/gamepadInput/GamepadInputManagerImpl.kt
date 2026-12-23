@@ -25,10 +25,15 @@ import com.pandulapeter.kubriko.gamepadInput.implementation.createGamepadEventHa
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.plus
 import kotlin.math.hypot
 
 internal class GamepadInputManagerImpl(
@@ -71,6 +76,11 @@ internal class GamepadInputManagerImpl(
     private var deadZonedY = 0f
 
     override fun onInitialize(kubriko: Kubriko) {
+        // Not left to onUpdate(), which isn't called while unfocused if the viewport drives the ticks.
+        stateManager.isFocused
+            .filterNot { it }
+            .onEach { gamepadEventHandler?.onFocusLost() }
+            .launchIn(scope + Dispatchers.Main)
         if (initialGamepadEventHandler != null) {
             gamepadEventHandler = initialGamepadEventHandler.also { it.startListening(rawGamepads) }
         }

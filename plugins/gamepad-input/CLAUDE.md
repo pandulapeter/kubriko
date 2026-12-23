@@ -45,9 +45,14 @@ The manager, not the platform code, applies the radial dead zone and derives the
 (axis, button, or both), so normalising them in one place is what keeps the layout identical everywhere.
 
 On Android the triggers and the D-pad each arrive from two independent sources - an axis and a key event - which
-the handler keeps in separate per-slot arrays and merges (larger value, or bitwise OR). Writing either source
+`GamepadSources` keeps apart for each slot and merges (larger value, or bitwise OR). Writing either source
 straight into `RawGamepadState` would let the axis path, which runs on every motion event, clear what the key
 path set on a device that only has one of the two.
+
+Android only reports changes, so nothing tells it what was let go of while the game was in the background. The handler's
+`onFocusLost` therefore clears the raw state and those arrays, the pads staying connected. The manager calls it from
+`StateManager.isFocused`, not from `onUpdate`, which the viewport's tick source doesn't call while unfocused. The other
+platforms read the current values on every poll and have nothing to clear.
 
 ## Focus Navigation
 
@@ -105,7 +110,7 @@ reported disconnected. Either way an Actor can't be left acting on an input that
 
 | Platform | Backend | Gotcha |
 |---|---|---|
-| Android | `OnGenericMotionListener` on the decorView + `OnUnhandledKeyEventListener` | Consuming the joystick motion events suppresses the system's synthetic `KEYCODE_DPAD_*` events for the left stick |
+| Android | `OnGenericMotionListener` and `OnUnhandledKeyEventListener` on the decorView, one pair per window (`WindowGamepadEvents`), shared by every handler | Consuming the joystick motion events suppresses the system's synthetic `KEYCODE_DPAD_*` events for the left stick. The D-pad's key events are left unconsumed, so that the keyboard-input plugin hears them as arrow keys, whose listener does the same for this one |
 | Desktop (JVM) | Jamepad (SDL2) | One SDL instance per process, reference counted across `Kubriko` instances, and polled under its lock (a hot-plug closes and reopens every shared handle); a native library that fails to load leaves the plugin inert. Slots are keyed by the SDL joystick instance ID, since SDL renumbers device indices when a device is removed; Jamepad's `maxNumControllers` is a window of device indices (every joystick counts, gamepad or not), not a pad count. Each `GamepadInputManager` assigns its own slots, so two instances started at different times can give the same pad different slots, as on Android |
 | iOS | `GameController` framework | Vertical axes point upwards there and are negated; controllers without an extended profile are ignored. Each slot's element objects are resolved once when its controller connects, since every Objective-C object read off the profile is a fresh Kotlin wrapper and a poll would otherwise allocate one per element |
 | Web (Wasm) | Gamepad API | Gamepads stay invisible until the player presses a button; pads whose `mapping` is not `"standard"` are treated as not connected. When the page's permissions policy blocks the Gamepad API (a cross-origin iframe without `allow="gamepad"`), the plugin stays inert |
@@ -125,7 +130,8 @@ reported disconnected. Either way an Actor can't be left acting on an input that
 ## Gotchas
 
 - Do not allocate inside `handleGamepadState` — it runs every tick for every connected gamepad
-- Android only: setting the generic motion listener on the decorView replaces any listener already there
+- Android only: setting the generic motion listener on the decorView replaces any listener of the app already there
+- Android only: the listeners are on the window of the Activity, found through any `ContextWrapper`s; a dialog's own window is not listened to
 - Jamepad ships native libraries for Windows, macOS and Linux, which adds a few MB to a desktop distributable
 - Desktop ships `src/desktopMain/resources/kubriko-gamepad-mappings.txt`, and it is not optional: Jamepad loads a
   mapping database during `initSDLGamepad` and prints a caught `IOException` at full stack-trace volume when it

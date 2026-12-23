@@ -11,11 +11,11 @@ package com.pandulapeter.kubriko.gamepadInput.implementation
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.hardware.input.InputManager
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.pandulapeter.kubriko.gamepadInput.GamepadButton
@@ -25,97 +25,64 @@ import kotlin.math.max
 @Composable
 internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : GamepadEventHandler, InputManager.InputDeviceListener {
 
-    private var currentActivity = LocalContext.current as? Activity
+    private var currentActivity = LocalContext.current.findActivity()
+    private var windowGamepadEvents: WindowGamepadEvents? = null
     private var gamepads: Array<RawGamepadState>? = null
     private val deviceIds = IntArray(MAX_GAMEPAD_COUNT) { NO_DEVICE }
+    private val sources = Array(MAX_GAMEPAD_COUNT) { GamepadSources() }
 
-    // Gamepads report their triggers as axes, as buttons, or as both, so the two sources are kept apart and the
-    // larger one wins - otherwise a device that sends both would have its analog value flattened to 0 or 1.
-    private val axisTriggers = FloatArray(MAX_GAMEPAD_COUNT * 2)
-    private val keyTriggers = FloatArray(MAX_GAMEPAD_COUNT * 2)
+    private val onMotionEvent: (MotionEvent) -> Boolean = { event ->
+        val slot = if (event.isFromSource(InputDevice.SOURCE_CLASS_JOYSTICK)) slotOf(event.deviceId) else NO_SLOT
+        val gamepad = if (slot == NO_SLOT) null else gamepads?.get(slot)
+        when (event.action) {
+            MotionEvent.ACTION_MOVE -> gamepad?.let { sources[slot].applyAxes(event, it) }
 
-    // The directional pad has the same problem: a device without a hat reports it as key events only, and the
-    // hat axes of every motion event would otherwise immediately clear what those key events set.
-    private val hatDpadButtons = IntArray(MAX_GAMEPAD_COUNT)
-    private val keyDpadButtons = IntArray(MAX_GAMEPAD_COUNT)
-
-    private val genericMotionListener = View.OnGenericMotionListener { _, event ->
-        if (event.source and InputDevice.SOURCE_CLASS_JOYSTICK != InputDevice.SOURCE_CLASS_JOYSTICK ||
-            event.action != MotionEvent.ACTION_MOVE
-        ) {
-            return@OnGenericMotionListener false
+            // Sent when the window loses the focus with an axis held, carrying the values it was held at.
+            MotionEvent.ACTION_CANCEL -> gamepad?.let { sources[slot].releaseAxes(it) }
         }
-        val slot = slotOf(event.deviceId)
-        if (slot == NO_SLOT) {
-            return@OnGenericMotionListener false
-        }
-        gamepads?.get(slot)?.applyAxes(event, slot)
-        true
+        slot != NO_SLOT && event.action == MotionEvent.ACTION_MOVE
     }
 
-    private val keyEventListener = View.OnUnhandledKeyEventListener { _, event ->
-        val button = event.keyCode.toGamepadButton() ?: return@OnUnhandledKeyEventListener false
-        val slot = slotOf(event.deviceId)
-        if (slot == NO_SLOT) {
-            return@OnUnhandledKeyEventListener false
+    private val onKeyEvent: (KeyEvent) -> Boolean = { event ->
+        val button = event.keyCode.toGamepadButton()
+        val slot = if (button == null) NO_SLOT else slotOf(event.deviceId)
+        val gamepad = if (slot == NO_SLOT) null else gamepads?.get(slot)
+        if (button != null && gamepad != null) {
+            sources[slot].applyKey(button, isPressed = event.action == KeyEvent.ACTION_DOWN, gamepad)
         }
-        val gamepad = gamepads?.get(slot) ?: return@OnUnhandledKeyEventListener false
-        val isPressed = event.action == KeyEvent.ACTION_DOWN
-        when (button) {
-            GamepadButton.LEFT_TRIGGER -> {
-                keyTriggers[slot.leftTriggerIndex] = if (isPressed) 1f else 0f
-                gamepad.applyTriggers(slot)
-            }
-
-            GamepadButton.RIGHT_TRIGGER -> {
-                keyTriggers[slot.rightTriggerIndex] = if (isPressed) 1f else 0f
-                gamepad.applyTriggers(slot)
-            }
-
-            in DPAD_BUTTONS -> {
-                keyDpadButtons[slot] = if (isPressed) {
-                    keyDpadButtons[slot] or button.bitMask
-                } else {
-                    keyDpadButtons[slot] and button.bitMask.inv()
-                }
-                gamepad.applyDpad(slot)
-            }
-
-            else -> gamepad.setButton(button, isPressed)
-        }
-        // The directional pad also arrives through the hat axes, and the keyboard-input plugin turns the same key
-        // codes into arrow keys. Leaving them unhandled keeps both working.
-        button !in DPAD_BUTTONS
+        // The keyboard-input plugin turns the directional pad's key codes into arrow keys, and only hears them if they are left
+        // unused here. It leaves a gamepad's unused for the same reason, so whichever of the two is called first, both hear them.
+        button != null && gamepad != null && button !in GamepadSources.DPAD_BUTTONS
     }
 
     @Composable
-    override fun isValid() = currentActivity === LocalContext.current
+    override fun isValid() = currentActivity === LocalContext.current.findActivity()
 
     override fun startListening(gamepads: Array<RawGamepadState>) {
         this.gamepads = gamepads
         currentActivity?.let { activity ->
-            activity.window?.decorView?.let { decorView ->
-                decorView.setOnGenericMotionListener(genericMotionListener)
-                decorView.rootView?.addOnUnhandledKeyEventListener(keyEventListener)
-            }
+            windowGamepadEvents = activity.window?.decorView?.let { WindowGamepadEvents.of(it) }?.also { it.add(onMotionEvent, onKeyEvent) }
             activity.inputManager?.registerInputDeviceListener(this, null)
         }
         refreshDevices()
     }
 
     override fun stopListening() {
-        currentActivity?.let { activity ->
-            activity.window?.decorView?.let { decorView ->
-                decorView.setOnGenericMotionListener(null)
-                decorView.rootView?.removeOnUnhandledKeyEventListener(keyEventListener)
-            }
-            activity.inputManager?.unregisterInputDeviceListener(this)
-        }
+        windowGamepadEvents?.remove(onMotionEvent, onKeyEvent)
+        windowGamepadEvents = null
+        currentActivity?.inputManager?.unregisterInputDeviceListener(this)
         currentActivity = null
         gamepads = null
     }
 
     override fun poll() = Unit
+
+    override fun onFocusLost() {
+        for (slot in deviceIds.indices) {
+            sources[slot].reset()
+            gamepads?.get(slot)?.releaseInputs()
+        }
+    }
 
     override fun onInputDeviceAdded(deviceId: Int) = refreshDevices()
 
@@ -149,7 +116,7 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
             return
         }
         deviceIds[slot] = deviceId
-        releaseAxisState(slot)
+        sources[slot].reset()
         gamepads?.get(slot)?.let { gamepad ->
             gamepad.reset()
             gamepad.isConnected = true
@@ -159,75 +126,41 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
 
     private fun releaseSlot(slot: Int) {
         deviceIds[slot] = NO_DEVICE
-        releaseAxisState(slot)
+        sources[slot].reset()
         gamepads?.get(slot)?.reset()
     }
 
-    private fun releaseAxisState(slot: Int) {
-        axisTriggers[slot.leftTriggerIndex] = 0f
-        axisTriggers[slot.rightTriggerIndex] = 0f
-        keyTriggers[slot.leftTriggerIndex] = 0f
-        keyTriggers[slot.rightTriggerIndex] = 0f
-        hatDpadButtons[slot] = 0
-        keyDpadButtons[slot] = 0
-    }
-
     private fun slotOf(deviceId: Int) = deviceIds.indexOfFirst { it == deviceId }
-
-    private fun RawGamepadState.applyAxes(event: MotionEvent, slot: Int) {
-        leftStickX = event.getAxisValue(MotionEvent.AXIS_X)
-        leftStickY = event.getAxisValue(MotionEvent.AXIS_Y)
-        rightStickX = event.getAxisValue(MotionEvent.AXIS_Z)
-        rightStickY = event.getAxisValue(MotionEvent.AXIS_RZ)
-        // Triggers arrive either on the dedicated axes or on the pedal axes of a driving controller. Axes the
-        // device doesn't have read as zero, so taking the larger of the two always yields the real value.
-        axisTriggers[slot.leftTriggerIndex] = max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
-        axisTriggers[slot.rightTriggerIndex] = max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
-        applyTriggers(slot)
-        val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
-        val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
-        var hatButtons = 0
-        if (hatX < -HAT_THRESHOLD) hatButtons = hatButtons or GamepadButton.DPAD_LEFT.bitMask
-        if (hatX > HAT_THRESHOLD) hatButtons = hatButtons or GamepadButton.DPAD_RIGHT.bitMask
-        if (hatY < -HAT_THRESHOLD) hatButtons = hatButtons or GamepadButton.DPAD_UP.bitMask
-        if (hatY > HAT_THRESHOLD) hatButtons = hatButtons or GamepadButton.DPAD_DOWN.bitMask
-        hatDpadButtons[slot] = hatButtons
-        applyDpad(slot)
-    }
-
-    private fun RawGamepadState.applyTriggers(slot: Int) {
-        leftTrigger = max(axisTriggers[slot.leftTriggerIndex], keyTriggers[slot.leftTriggerIndex])
-        rightTrigger = max(axisTriggers[slot.rightTriggerIndex], keyTriggers[slot.rightTriggerIndex])
-    }
-
-    private fun RawGamepadState.applyDpad(slot: Int) {
-        val dpadButtons = hatDpadButtons[slot] or keyDpadButtons[slot]
-        for (button in DPAD_BUTTONS) {
-            setButton(button, dpadButtons and button.bitMask != 0)
-        }
-    }
 }
+
+private fun GamepadSources.applyAxes(event: MotionEvent, gamepad: RawGamepadState) = applyAxes(
+    gamepad = gamepad,
+    leftStickX = event.getAxisValue(MotionEvent.AXIS_X),
+    leftStickY = event.getAxisValue(MotionEvent.AXIS_Y),
+    rightStickX = event.getAxisValue(MotionEvent.AXIS_Z),
+    rightStickY = event.getAxisValue(MotionEvent.AXIS_RZ),
+    // Triggers arrive either on the dedicated axes or on the pedal axes of a driving controller. Axes the
+    // device doesn't have read as zero, so taking the larger of the two always yields the real value.
+    leftTrigger = max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+    rightTrigger = max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)),
+    hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X),
+    hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+)
 
 private const val NO_DEVICE = -1
 private const val NO_SLOT = -1
-private const val HAT_THRESHOLD = 0.5f
 
-private val Int.leftTriggerIndex get() = this * 2
-
-private val Int.rightTriggerIndex get() = this * 2 + 1
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 private val Activity.inputManager get() = getSystemService(Context.INPUT_SERVICE) as? InputManager
 
 private val InputDevice.isGamepad
     get() = sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD ||
             sources and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
-
-private val DPAD_BUTTONS = arrayOf(
-    GamepadButton.DPAD_UP,
-    GamepadButton.DPAD_DOWN,
-    GamepadButton.DPAD_LEFT,
-    GamepadButton.DPAD_RIGHT,
-)
 
 private fun Int.toGamepadButton() = when (this) {
     KeyEvent.KEYCODE_BUTTON_A -> GamepadButton.SOUTH
