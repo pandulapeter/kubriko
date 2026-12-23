@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SpriteEdit
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelShapes
 import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
 import com.pandulapeter.kubrikoCreator.ui.EditorHistory
 
@@ -448,8 +449,8 @@ internal class SpriteEditorState : EditorHistory {
         return clearedPixels(frame, area)
     }
 
-    private fun clearedPixels(frame: PixelImage, area: IntRect) = (area.top until area.bottom).flatMap { y -> (area.left until area.right).map { x -> Pixel(x, y, PixelImage.TRANSPARENT) } }
-        .filter { frame.contains(it.x, it.y) && frame[it.x, it.y] != PixelImage.TRANSPARENT }
+    private fun clearedPixels(frame: PixelImage, area: IntRect): List<Pixel> =
+        PixelShapes.rectangle(frame, PixelImage.TRANSPARENT, area.left, area.top, area.right - 1, area.bottom - 1, isFilled = true)
 
     companion object {
         val ZOOM_STEPS = listOf(1, 2, 3, 4, 6, 8, 12, 16, 24, 32)

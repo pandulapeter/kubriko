@@ -39,7 +39,7 @@ public class PixelImage(
      */
     public fun with(changes: List<Pixel>): PixelImage {
         val copy = pixels.copyOf()
-        changes.forEach { if (contains(it.x, it.y)) copy[it.y * width + it.x] = it.color }
+        if (changes !is PackedPixels || !changes.writeInto(copy, width)) changes.forEach { if (contains(it.x, it.y)) copy[it.y * width + it.x] = it.color }
         return PixelImage(width, height, copy)
     }
 

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.sprites
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PackedPixels
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelShapes
@@ -33,16 +34,20 @@ internal fun strokePixels(
 ): List<Pixel> {
     val first = points.firstOrNull() ?: return emptyList()
     val last = points.last()
-    val covered = when (tool) {
-        SpriteTool.PENCIL, SpriteTool.ERASER -> listOf(first.x to first.y) + points.zipWithNext { from, to -> PixelShapes.line(from.x, from.y, to.x, to.y) }.flatten()
-        SpriteTool.LINE -> PixelShapes.line(first.x, first.y, last.x, last.y)
-        SpriteTool.RECTANGLE -> PixelShapes.rectangle(first.x, first.y, last.x, last.y, isFilled)
-        SpriteTool.ELLIPSE -> PixelShapes.ellipse(first.x, first.y, last.x, last.y, isFilled)
-        SpriteTool.FILL -> PixelShapes.floodFill(frame, first.x, first.y, isContiguous)
+    return when (tool) {
+        SpriteTool.PENCIL -> linePixels(points, frame, color)
+        SpriteTool.ERASER -> linePixels(points, frame, PixelImage.TRANSPARENT)
+        SpriteTool.LINE -> linePixels(listOf(first, last), frame, color)
+        SpriteTool.RECTANGLE -> PixelShapes.rectangle(frame, color, first.x, first.y, last.x, last.y, isFilled)
+        SpriteTool.ELLIPSE -> PixelShapes.ellipse(frame, color, first.x, first.y, last.x, last.y, isFilled)
+        SpriteTool.FILL -> PixelShapes.floodFill(frame, color, first.x, first.y, isContiguous)
         SpriteTool.PICKER, SpriteTool.SELECT -> emptyList()
     }
-    val drawn = if (tool == SpriteTool.ERASER) PixelImage.TRANSPARENT else color
-    return covered.distinct().filter { (x, y) -> frame.contains(x, y) && frame[x, y] != drawn }.map { (x, y) -> Pixel(x, y, drawn) }
+}
+
+private fun linePixels(points: List<IntOffset>, frame: PixelImage, color: Int): List<Pixel> {
+    val covered = listOf(points.first().x to points.first().y) + points.zipWithNext { from, to -> PixelShapes.line(from.x, from.y, to.x, to.y) }.flatten()
+    return covered.distinct().filter { (x, y) -> frame.contains(x, y) && frame[x, y] != color }.map { (x, y) -> Pixel(x, y, color) }
 }
 
 /**
@@ -73,13 +78,10 @@ internal data class FloatingPixels(
      * see-through ones too, where they lie inside the frame.
      */
     fun pixelsOn(frame: PixelImage): List<Pixel> {
-        val cleared = liftedFrom?.let { area ->
-            (area.top until area.bottom).flatMap { y -> (area.left until area.right).map { x -> Pixel(x, y, PixelImage.TRANSPARENT) } }
-        }.orEmpty()
-        val placed = (0 until image.height).flatMap { y ->
-            (0 until image.width).map { x -> Pixel(position.x + x, position.y + y, image[x, y]) }
-        }
-        return (cleared + placed).filter { frame.contains(it.x, it.y) }
+        val pixels = PackedPixels.Builder(frame)
+        liftedFrom?.let { area -> for (y in area.top until area.bottom) for (x in area.left until area.right) pixels.add(x, y, PixelImage.TRANSPARENT) }
+        for (y in 0 until image.height) for (x in 0 until image.width) pixels.add(position.x + x, position.y + y, image[x, y])
+        return pixels.build()
     }
 }
 
@@ -100,10 +102,18 @@ internal class SpriteOverlay(
  */
 internal fun overlayOf(pixels: List<Pixel>): SpriteOverlay? {
     if (pixels.isEmpty()) return null
-    val left = pixels.minOf { it.x }
-    val top = pixels.minOf { it.y }
-    val width = pixels.maxOf { it.x } - left + 1
-    val height = pixels.maxOf { it.y } - top + 1
+    var left = Int.MAX_VALUE
+    var top = Int.MAX_VALUE
+    var right = 0
+    var bottom = 0
+    pixels.forEach {
+        left = minOf(left, it.x)
+        top = minOf(top, it.y)
+        right = maxOf(right, it.x)
+        bottom = maxOf(bottom, it.y)
+    }
+    val width = right - left + 1
+    val height = bottom - top + 1
     val bytes = ByteArray(width * height * BYTES_PER_PIXEL)
     pixels.forEach { bytes.setPixel((it.y - top) * width + it.x - left, if (it.color == PixelImage.TRANSPARENT) ERASED else it.color) }
     return SpriteOverlay(left, top, imageBitmapOf(width, height, bytes))

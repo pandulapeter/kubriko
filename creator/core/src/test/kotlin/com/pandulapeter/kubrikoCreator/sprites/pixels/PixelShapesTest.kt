@@ -9,13 +9,20 @@
  */
 package com.pandulapeter.kubrikoCreator.sprites.pixels
 
+import com.sun.management.ThreadMXBean
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class PixelShapesTest {
     private val blank = image(".....", ".....", ".....", ".....", ".....")
 
     private fun drawn(points: List<Pair<Int, Int>>) = blank.with(points.map { (x, y) -> Pixel(x, y, colorOf('a')) }).rows()
+
+    private fun changed(pixels: List<Pixel>) = blank.with(pixels).rows()
+
+    private val a = colorOf('a')
 
     @Test
     fun aLineCoversOnePixelPerStepBothEndsIncluded() {
@@ -26,23 +33,51 @@ class PixelShapesTest {
 
     @Test
     fun aRectangleIsItsOutlineOrAllOfItWhicheverCornersComeFirst() {
-        assertEquals(listOf(".....", ".aaa.", ".a.a.", ".aaa.", "....."), drawn(PixelShapes.rectangle(3, 3, 1, 1, isFilled = false)))
-        assertEquals(listOf(".....", ".aaa.", ".aaa.", ".aaa.", "....."), drawn(PixelShapes.rectangle(1, 1, 3, 3, isFilled = true)))
+        assertEquals(listOf(".....", ".aaa.", ".a.a.", ".aaa.", "....."), changed(PixelShapes.rectangle(blank, a, 3, 3, 1, 1, isFilled = false)))
+        assertEquals(listOf(".....", ".aaa.", ".aaa.", ".aaa.", "....."), changed(PixelShapes.rectangle(blank, a, 1, 1, 3, 3, isFilled = true)))
     }
 
     @Test
     fun anEllipseFillsItsRectangleRoundly() {
-        assertEquals(listOf(".aaa.", "aaaaa", "aaaaa", "aaaaa", ".aaa."), drawn(PixelShapes.ellipse(0, 0, 4, 4, isFilled = true)))
-        assertEquals(listOf(".aaa.", "a...a", "a...a", "a...a", ".aaa."), drawn(PixelShapes.ellipse(4, 4, 0, 0, isFilled = false)))
-        assertEquals(listOf(".....", ".....", "aaaaa", ".....", "....."), drawn(PixelShapes.ellipse(0, 2, 4, 2, isFilled = false)))
+        assertEquals(listOf(".aaa.", "aaaaa", "aaaaa", "aaaaa", ".aaa."), changed(PixelShapes.ellipse(blank, a, 0, 0, 4, 4, isFilled = true)))
+        assertEquals(listOf(".aaa.", "a...a", "a...a", "a...a", ".aaa."), changed(PixelShapes.ellipse(blank, a, 4, 4, 0, 0, isFilled = false)))
+        assertEquals(listOf(".....", ".....", "aaaaa", ".....", "....."), changed(PixelShapes.ellipse(blank, a, 0, 2, 4, 2, isFilled = false)))
     }
 
     @Test
     fun aFloodFillReachesOnlyTheTouchingPixelsOfItsColorUnlessToldOtherwise() {
         val image = image("aab", "bab", "baa")
-        assertEquals(setOf(0 to 0, 1 to 0, 1 to 1, 1 to 2, 2 to 2), PixelShapes.floodFill(image, 0, 0).toSet())
-        assertEquals(setOf(2 to 0, 2 to 1), PixelShapes.floodFill(image, 2, 0).toSet())
-        assertEquals(setOf(2 to 0, 2 to 1, 0 to 1, 0 to 2), PixelShapes.floodFill(image, 2, 0, isContiguous = false).toSet())
-        assertEquals(emptyList(), PixelShapes.floodFill(image, 3, 0))
+        assertEquals(listOf("ccb", "bcb", "bcc"), image.with(PixelShapes.floodFill(image, colorOf('c'), 0, 0)).rows())
+        assertEquals(listOf("aac", "bac", "baa"), image.with(PixelShapes.floodFill(image, colorOf('c'), 2, 0)).rows())
+        assertEquals(listOf("aac", "cac", "caa"), image.with(PixelShapes.floodFill(image, colorOf('c'), 2, 0, isContiguous = false)).rows())
+        assertEquals(emptyList(), PixelShapes.floodFill(image, colorOf('c'), 3, 0))
+    }
+
+    @Test
+    fun onlyPixelsInsideTheImageWhoseColorChangesAreCovered() {
+        val image = image("ab", "bb")
+        assertEquals(listOf(Pixel(1, 0, a), Pixel(0, 1, a), Pixel(1, 1, a)), PixelShapes.rectangle(image, a, -5, -5, 5, 5, isFilled = true))
+        assertEquals(emptyList(), PixelShapes.floodFill(image, a, 0, 0))
+        assertEquals(emptyList(), PixelShapes.rectangle(image, a, 7, 7, 9, 9, isFilled = true))
+    }
+
+    @Test
+    fun pixelsOfOneImageAreDrawnOnOneOfAnotherSizeWhereTheyWere() {
+        val pixels = PixelShapes.rectangle(image("..", ".."), a, 1, 0, 1, 1, isFilled = true)
+        assertEquals(listOf(".a.", ".a."), image("...", "...").with(pixels).rows())
+        assertEquals(listOf(".a"), image("..").with(pixels).rows())
+    }
+
+    @Test
+    fun fillingALargeImageTakesMemoryOfItsOwnSizeRatherThanAnObjectPerPixel() {
+        val size = 2048
+        val image = PixelImage(size, size)
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val before = threads.currentThreadAllocatedBytes
+        val filled = PixelShapes.floodFill(image, a, size / 2, size / 2)
+        val bytesPerPixel = (threads.currentThreadAllocatedBytes - before).toDouble() / (size * size)
+        assertEquals(size * size, filled.size)
+        assertTrue(bytesPerPixel < 40, "Filling took $bytesPerPixel bytes for each pixel.")
+        assertEquals(PixelImage(size, size, IntArray(size * size) { a }), image.with(filled))
     }
 }
