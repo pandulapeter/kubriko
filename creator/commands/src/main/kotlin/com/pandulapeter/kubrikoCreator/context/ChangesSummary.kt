@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.ChangeRecord
 
 /**
@@ -18,14 +19,13 @@ import com.pandulapeter.kubrikoCreator.commands.ChangeRecord
 public object ChangesSummary {
 
     /**
-     * @param records The changes made after revision [since], oldest first, as far as they are kept.
+     * @param log The project's changes, of which those made after revision [since] are summed up.
      * @param conversationId The conversation the summary is for, whose own changes are left out.
      * @return The summary, or null if nobody else changed anything.
      */
-    public fun of(records: List<ChangeRecord>, since: Int, conversationId: String?): String? {
-        val others = records.filter { conversationId == null || it.origin?.conversationId != conversationId }
+    public fun of(log: ChangeLog, since: Int, conversationId: String?): String? {
+        val others = log.since(since).filter { conversationId == null || it.origin?.conversationId != conversationId }
         if (others.isEmpty()) return null
-        val forgotten = (records.first().revision - since - 1).coerceAtLeast(0)
         val shown = others.takeLast(MAXIMUM_SHOWN)
         val lines = shown.map { record ->
             buildString {
@@ -39,7 +39,7 @@ public object ChangesSummary {
                 record.target?.let { append(" at ").append(it.notation()) }
             }
         }
-        val earlier = forgotten + others.size - shown.size
+        val earlier = log.droppedSince(since) + others.size - shown.size
         return buildString {
             append("Changed in the editor since your last turn, by the user unless marked, oldest first: ")
             if (earlier > 0) append("$earlier earlier changes; ")

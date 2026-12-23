@@ -11,12 +11,18 @@ package com.pandulapeter.kubrikoCreator.commands
 
 /**
  * The project's revision, raised by every change a command makes (undoing and redoing included), and the newest of
- * those changes, so that the assistant can tell an agent what changed between two of its turns.
+ * those changes, so that the assistant can tell an agent what changed between two of its turns. Consecutive changes that
+ * read the same (typing into one field) are kept as one, at the newest's revision, so that they push out no other.
  */
 public class ChangeLog(
     private val capacity: Int = CAPACITY,
 ) {
     private val records = ArrayDeque<ChangeRecord>()
+
+    /**
+     * The revisions of the records dropped to stay within [capacity], ascending.
+     */
+    private val droppedRevisions = ArrayList<Int>()
 
     /**
      * The revision after the newest change: 0 before any.
@@ -28,8 +34,10 @@ public class ChangeLog(
     @Synchronized
     public fun record(commandName: String, target: CommandTarget?, origin: AiStepOrigin? = null, isByAi: Boolean = false, step: ChangeRecord.Step? = null): Int {
         revision += 1
-        records.addLast(ChangeRecord(revision, commandName, target, origin, isByAi, step))
-        if (records.size > capacity) records.removeFirst()
+        val record = ChangeRecord(revision, commandName, target, origin, isByAi, step)
+        if (records.lastOrNull()?.copy(revision = revision) == record) records.removeLast()
+        records.addLast(record)
+        if (records.size > capacity) droppedRevisions += records.removeFirst().revision
         return revision
     }
 
@@ -39,7 +47,13 @@ public class ChangeLog(
     @Synchronized
     public fun since(revision: Int): List<ChangeRecord> = records.filter { it.revision > revision }
 
+    /**
+     * How many changes made after [revision] are no longer kept, consecutive ones that read the same counted once.
+     */
+    @Synchronized
+    internal fun droppedSince(revision: Int): Int = droppedRevisions.size - droppedRevisions.binarySearch { if (it > revision) 1 else -1 }.inv()
+
     private companion object {
-        const val CAPACITY = 200
+        const val CAPACITY = 1000
     }
 }

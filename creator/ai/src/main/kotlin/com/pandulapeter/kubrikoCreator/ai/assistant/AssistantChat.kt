@@ -206,7 +206,7 @@ public class AssistantChat(
                 if (model != null && !switchTo(conversation, model)) return@launch
                 lastContext = context()
                 turnGatheringContext = null
-                val changes = log?.let { ChangesSummary.of(it.since(since), since, _toolsId.value) }
+                val changes = log?.let { ChangesSummary.of(it, since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
                 val response = try {
                     project.trackingTurn(turnStart) {

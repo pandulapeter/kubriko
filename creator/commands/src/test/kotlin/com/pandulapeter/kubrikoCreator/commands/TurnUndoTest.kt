@@ -494,7 +494,7 @@ class TurnUndoTest {
         executor.turns.end("conversation", revision)
         val afterTurn = executor.changeLog.revision
         executor.turns.undo("conversation", revision)
-        val summary = ChangesSummary.of(executor.changeLog.since(afterTurn), afterTurn, "conversation")
+        val summary = ChangesSummary.of(executor.changeLog, afterTurn, "conversation")
         assertContains(summary.orEmpty(), "undid edit_files at Notes.kt")
     }
 
