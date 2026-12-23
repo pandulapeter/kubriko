@@ -77,15 +77,16 @@ internal class GameReloader(
     }
 
     /**
-     * Applies the project's changes to the game that plays, if it can be reloaded.
+     * Applies the project's changes to the game that plays, if it can be reloaded, or to the one that starts once it is up.
      */
     fun onCodeChanged() {
-        if (game != null) changes.trySend(Unit)
+        changes.trySend(Unit)
     }
 
     private suspend fun applyChanges() {
+        if (!isGameRunning()) return
+        // Read once the game is up, since one that starts is known only after its build, which the change may have missed.
         val game = game ?: return
-        if (!isGameRunning() || !isStillPlaying(game)) return
         if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) return
         val folders = buildClasses() ?: return
         val built = readShapes(folders)

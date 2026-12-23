@@ -33,6 +33,11 @@ class GameReloaderTest {
     private var builtShapes = mapOf("game/Ball" to ball)
     private var buildResult: () -> List<File>? = { folders }
     private var isGameRunning = true
+
+    /**
+     * What a game that starts waits for before it is up.
+     */
+    private var isUp = CompletableDeferred(Unit)
     private val reloads = mutableListOf<String>()
     private var reloadResult: suspend () -> Boolean = { true }
     private var builds = 0
@@ -52,8 +57,11 @@ class GameReloaderTest {
             shapesFailure?.let { failure -> throw failure }
             builtShapes
         },
-        isGameRunning = { isGameRunning },
-        isGamePlaying = { isGameRunning },
+        isGameRunning = {
+            isUp.await()
+            isGameRunning
+        },
+        isGamePlaying = { isGameRunning && isUp.isCompleted },
         reload = {
             reloads += it
             reloadResult()
@@ -231,6 +239,31 @@ class GameReloaderTest {
         reloader.onCodeChanged()
         assertEquals(1, restarts)
         assertEquals(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOAD_FAILED, isError = true), statuses.last())
+    }
+
+    @Test
+    fun aChangeMadeWhileTheFirstGameStartsIsAppliedOnceItIsUp() = runTest {
+        val reloader = createReloader()
+        isUp = CompletableDeferred()
+        reloader.onCodeChanged()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        assertEquals(0, builds)
+        isUp.complete(Unit)
+        assertEquals(1, builds)
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
+    }
+
+    @Test
+    fun aChangeMadeWhileAGameIsReplacedIsAppliedToTheNewOne() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        isUp = CompletableDeferred()
+        reloader.onCodeChanged()
+        reloader.onGameStarting("hotReloadDesktopGame", mapOf("game/Ball" to ballWithLabel))
+        builtShapes = mapOf("game/Ball" to ballWithLabel)
+        isUp.complete(Unit)
+        assertEquals(listOf("hotReloadDesktopGame"), reloads)
+        assertEquals(0, restarts, "the shapes compared are the new game's")
     }
 
     @Test
