@@ -64,10 +64,17 @@ class ProjectChangesTest {
             refreshFormatStatus = { calls += "format" },
             reloadTypes = { calls += "reload types" },
             refreshProjectUpgrade = { calls += "upgrade" },
+            onModulesChanged = { onModulesChanged() },
+            refreshScreenplay = { calls += "screenplay" },
+            onDocumentsChanged = { calls += "documents" },
+            reportMissingReferences = { calls += "missing references" },
+            countChange = { calls += "counted" },
         ),
     )
 
     private var regenerate: () -> Unit = { calls += "regenerate" }
+    private var onModulesChanged: () -> Unit = { calls += "modules" }
+    private val afterWatchedChange = listOf("git", "missing references", "counted")
     private val afterSceneChange = listOf("regenerate", "code changed", "git")
 
     @Test
@@ -188,11 +195,17 @@ class ProjectChangesTest {
         regenerate = { error("Broken.") }
         val router = router()
         router.onProjectChanged(setOf(ProjectChange.SCENES))
-        assertEquals(listOf("scenes changed on disk", "code changed", "git"), calls)
+        assertEquals(listOf("scenes changed on disk", "code changed") + afterWatchedChange, calls)
         calls.clear()
         router.onTypesSaved(haveTypesChanged = true)
         assertEquals(listOf("scene outdated", "code changed", "git"), calls)
         assertEquals(listOf("Broken."), problems.map { it.message })
+        calls.clear()
+        onModulesChanged = { error("No modules.") }
+        router.onProjectChanged(setOf(ProjectChange.MODULES, ProjectChange.SCREENPLAY, ProjectChange.SETTINGS))
+        assertEquals(listOf("screenplay", "format") + afterWatchedChange, calls)
+        assertEquals(2, scanCount, "the Scenes' change and the modules' each scan the resources")
+        assertEquals(listOf("Broken.", "No modules."), problems.map { it.message })
     }
 
     @Test
@@ -245,32 +258,44 @@ class ProjectChangesTest {
     fun theWatchersSettingsAndTypeChangesAreRouted() = runTest {
         val router = router()
         router.onProjectChanged(setOf(ProjectChange.SETTINGS))
-        assertEquals(listOf("format", "git"), calls)
+        assertEquals(listOf("format") + afterWatchedChange, calls)
         calls.clear()
         router.onProjectChanged(setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS))
-        assertEquals(listOf("reload types", "git"), calls)
+        assertEquals(listOf("reload types") + afterWatchedChange, calls)
         assertEquals(0, scanCount)
     }
 
     @Test
     fun theWatchersSourceChangesMarkTheSceneOutdatedAndRefreshTheUpgradeCheck() = runTest {
         router().onProjectChanged(setOf(ProjectChange.SOURCES))
-        assertEquals(listOf("reload types", "scene outdated", "upgrade", "code changed", "git"), calls)
+        assertEquals(listOf("reload types", "scene outdated", "upgrade", "code changed") + afterWatchedChange, calls)
         assertEquals(1, scanCount)
     }
 
     @Test
     fun theWatchersSceneChangesRefreshTheOpenScene() = runTest {
         router().onProjectChanged(setOf(ProjectChange.SCENES))
-        assertEquals(listOf("regenerate", "scenes changed on disk", "code changed", "git"), calls)
+        assertEquals(listOf("regenerate", "scenes changed on disk", "code changed") + afterWatchedChange, calls)
         assertEquals(1, scanCount)
     }
 
     @Test
-    fun theWatchersBuildFileChangesOnlyRegroupTheResourcesByModule() = runTest {
+    fun theWatchersScreenplayAndDocumentChangesAreRouted() = runTest {
+        val router = router()
+        router.onProjectChanged(setOf(ProjectChange.SCREENPLAY))
+        assertEquals(listOf("screenplay") + afterWatchedChange, calls)
+        assertEquals(0, scanCount)
+        calls.clear()
+        router.onProjectChanged(setOf(ProjectChange.DOCUMENTS))
+        assertEquals(listOf("documents") + afterWatchedChange, calls)
+        assertEquals(1, scanCount)
+    }
+
+    @Test
+    fun theWatchersBuildFileChangesAskForTheModulesAgainAndRegroupTheResourcesByThem() = runTest {
         val snapshot = ProjectSnapshot(mapOf("shared/build.gradle.kts" to FileStamp(1, 1)))
         router().onProjectChanged(setOf(ProjectChange.MODULES), snapshot)
-        assertEquals(listOf("git"), calls)
+        assertEquals(listOf("modules") + afterWatchedChange, calls)
         assertEquals(listOf<ProjectSnapshot?>(snapshot), scannedSnapshots)
     }
 
@@ -278,7 +303,7 @@ class ProjectChangesTest {
     fun theWatchersSceneDescriptionChangesOnlyRescanTheResources() = runTest {
         val snapshot = ProjectSnapshot(mapOf(".kubriko/scenes.json" to FileStamp(1, 1)))
         router().onProjectChanged(setOf(ProjectChange.SCENE_DESCRIPTIONS), snapshot)
-        assertEquals(listOf("git"), calls)
+        assertEquals(afterWatchedChange, calls)
         assertEquals(listOf<ProjectSnapshot?>(snapshot), scannedSnapshots)
     }
 

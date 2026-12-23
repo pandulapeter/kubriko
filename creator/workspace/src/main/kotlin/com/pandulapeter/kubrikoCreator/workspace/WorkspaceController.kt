@@ -263,6 +263,11 @@ public class WorkspaceController(
             refreshFormatStatus = format::refresh,
             reloadTypes = { blockTypes?.reloadFromDisk() },
             refreshProjectUpgrade = ::refreshProjectUpgrade,
+            onModulesChanged = gameModule::onBuildFilesChanged,
+            refreshScreenplay = ::refreshScreenplay,
+            onDocumentsChanged = { commands.context.documents.onChangedOutside() },
+            reportMissingReferences = { missingReferences.onChangedOutside() },
+            countChange = { changedOutside.record() },
         ),
     )
 
@@ -363,14 +368,7 @@ public class WorkspaceController(
      * Brings Kubriko Creator up to date with files that changed on disk, whoever changed them; the resource tree is
      * built from [snapshot], the files as the watcher found them, if it is given.
      */
-    internal fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null) {
-        if (ProjectChange.MODULES in changes) gameModule.onBuildFilesChanged()
-        if (ProjectChange.SCREENPLAY in changes) refreshScreenplay()
-        if (ProjectChange.DOCUMENTS in changes) commands.context.documents.onChangedOutside()
-        this.changes.onProjectChanged(changes, snapshot)
-        missingReferences.onChangedOutside()
-        changedOutside.record()
-    }
+    internal fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null): Unit = this.changes.onProjectChanged(changes, snapshot)
 
     private fun refreshScreenplay() {
         scope.launch(ioDispatcher) { commands.context.screenplay.refresh() }

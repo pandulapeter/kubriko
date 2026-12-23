@@ -11,9 +11,18 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 /**
  * What follows only the changes the watcher finds, made outside Kubriko Creator ([ProjectChanges]).
+ *
+ * @param onModulesChanged Told that a build file changed, so the modules may have too.
+ * @param reportMissingReferences Told of every change, whichever part of the project it is in.
+ * @param countChange Told of every change last, for what reads the project again after one.
  */
 internal class OutsideFollowers(
     val refreshFormatStatus: () -> Unit,
     val reloadTypes: () -> Unit,
     val refreshProjectUpgrade: () -> Unit,
+    val onModulesChanged: () -> Unit,
+    val refreshScreenplay: () -> Unit,
+    val onDocumentsChanged: () -> Unit,
+    val reportMissingReferences: () -> Unit,
+    val countChange: () -> Unit,
 )

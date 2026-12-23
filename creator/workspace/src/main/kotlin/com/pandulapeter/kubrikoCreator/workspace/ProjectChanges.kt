@@ -189,6 +189,9 @@ internal class ProjectChanges(
      * Follows files that changed on disk outside Kubriko Creator, which [snapshot] (if known) shows as they are now.
      */
     fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null) {
+        if (ProjectChange.MODULES in changes) following(outside.onModulesChanged)
+        if (ProjectChange.SCREENPLAY in changes) following(outside.refreshScreenplay)
+        if (ProjectChange.DOCUMENTS in changes) following(outside.onDocumentsChanged)
         if (ProjectChange.SETTINGS in changes) following(outside.refreshFormatStatus)
         // The sources hold the functions Blocks can call, which are read with the types.
         if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes || ProjectChange.SOURCES in changes) following(outside.reloadTypes)
@@ -210,6 +213,8 @@ internal class ProjectChanges(
             resourceRefreshes.trySend(ResourceRefresh(snapshot))
         }
         following(refreshGit)
+        following(outside.reportMissingReferences)
+        following(outside.countChange)
     }
 
     /**
