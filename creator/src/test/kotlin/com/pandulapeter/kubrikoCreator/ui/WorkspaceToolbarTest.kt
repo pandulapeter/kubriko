@@ -20,7 +20,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -29,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.requestFocus
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -109,6 +113,16 @@ class WorkspaceToolbarTest {
         waitForIdle()
         onNodeWithContentDescription("Undo").assertIsEnabled().performClick()
         assertEquals(1, undos)
+    }
+
+    @Test
+    fun aPanelsToggleSaysWhetherItIsOpenAndKeepsTheFocus() = uiTest(width = 1200, height = 80) {
+        var openPanel by mutableStateOf<SidePanel?>(null)
+        showing { Toolbar(SessionState.Idle, openPanel = openPanel, onPanelToggled = { openPanel = it.takeIf { openPanel != it } }) }
+        onNodeWithText("Search").assertIsOff().requestFocus()
+        onNodeWithText("Search").performClick().assertIsOn().assertIsFocused()
+        saveSnapshot("workspace-toolbar-panel-open")
+        onNodeWithText("Search").performClick().assertIsOff().assertIsFocused()
     }
 
     @Test
@@ -206,6 +220,7 @@ class WorkspaceToolbarTest {
         editorHistory: EditorHistory? = null,
         onUndo: () -> Unit = {},
         gitState: GitState = GitState.NoRepository,
+        openPanel: SidePanel? = null,
         onPanelToggled: (SidePanel) -> Unit = {},
         assistantAttention: AssistantAttention = AssistantAttention.NONE,
     ) = WorkspaceToolbar(
@@ -218,7 +233,7 @@ class WorkspaceToolbarTest {
         gitState = MutableStateFlow(gitState),
         isAiConnected = false,
         assistantAttention = assistantAttention,
-        openPanel = null,
+        openPanel = openPanel,
         onPanelToggled = onPanelToggled,
         playTargets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP),
         onPlayTargetsOpened = {},

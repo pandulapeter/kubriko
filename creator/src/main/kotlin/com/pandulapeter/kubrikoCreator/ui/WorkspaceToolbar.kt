@@ -34,6 +34,8 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -260,20 +262,22 @@ private fun PanelToggle(
     isOpen: Boolean,
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
-) = if (isOpen) {
-    FilledTonalButton(
-        modifier = ToolbarButtonModifier,
-        contentPadding = ToolbarButtonPadding,
-        onClick = onClick,
-        content = content,
-    )
-} else {
-    TextButton(
-        modifier = ToolbarButtonModifier,
-        contentPadding = ToolbarButtonPadding,
-        onClick = onClick,
-        content = content,
-    )
+) = Surface(
+    checked = isOpen,
+    onCheckedChange = { onClick() },
+    modifier = ToolbarButtonModifier,
+    shape = ButtonDefaults.shape,
+    color = if (isOpen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+    contentColor = if (isOpen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+) {
+    ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+        Row(
+            modifier = Modifier.padding(ToolbarButtonPadding),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
 }
 
 /**

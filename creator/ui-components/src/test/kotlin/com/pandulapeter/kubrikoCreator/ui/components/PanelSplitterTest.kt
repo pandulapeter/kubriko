@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.doubleClick
@@ -27,8 +28,11 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
@@ -37,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -73,7 +78,7 @@ class PanelSplitterTest {
             }
         }
         val defaultWidth = panelWidth()
-        onNodeWithContentDescription("Drag to resize, double-click for the default width").performTouchInput {
+        onNodeWithContentDescription("Drag to resize or use the arrow keys, double-click or press Enter for the default width").performTouchInput {
             swipeRight(startX = centerX, endX = centerX + 80f, durationMillis = 200)
         }
         waitForIdle()
@@ -81,10 +86,49 @@ class PanelSplitterTest {
         assertEquals(1, changes)
         assertEquals(setOf("sidebar"), widths.keys)
         saveSnapshot("panel-splitter-dragged")
-        onNodeWithContentDescription("Drag to resize, double-click for the default width").performMouseInput { doubleClick() }
+        onNodeWithContentDescription("Drag to resize or use the arrow keys, double-click or press Enter for the default width").performMouseInput { doubleClick() }
         waitForIdle()
         assertEquals(defaultWidth, panelWidth())
         assertEquals(1, resets)
+        assertEquals(emptyMap(), widths)
+    }
+
+    @Test
+    fun theArrowKeysResizeThePanelAndEnterGivesItsDefaultWidthBack() = uiTest(width = 800, height = 400) {
+        showing {
+            val layout = remember(widths) {
+                PanelLayout(
+                    sizes = widths,
+                    onSizeChange = { panel, width -> widths = widths + (panel.id to width.value) },
+                    onSizeReset = { panel -> widths = widths - panel.id },
+                )
+            }
+            BoxWithConstraints {
+                val row = PanelRow(maxWidth, panelsInRow = 1)
+                val width = rememberPanelWidth(Panel.SIDEBAR, layout)
+                Row {
+                    Box(Modifier.testTag("panel").sidePanel(width.widthIn(row)))
+                    PanelSplitter(width, row)
+                }
+            }
+        }
+        val defaultWidth = panelWidth()
+        val splitter = onNodeWithContentDescription("arrow keys", substring = true)
+        fun press(key: Key) {
+            splitter.performKeyInput { pressKey(key) }
+            waitForIdle()
+        }
+        splitter.requestFocus()
+        press(Key.DirectionRight)
+        press(Key.DirectionRight)
+        assertAbout(defaultWidth + 32.dp, panelWidth())
+        saveSnapshot("panel-splitter-focused")
+        press(Key.DirectionLeft)
+        assertAbout(defaultWidth + 16.dp, panelWidth())
+        press(Key.DirectionUp)
+        assertAbout(defaultWidth + 16.dp, panelWidth())
+        press(Key.Enter)
+        assertEquals(defaultWidth, panelWidth())
         assertEquals(emptyMap(), widths)
     }
 
@@ -115,19 +159,19 @@ class PanelSplitterTest {
             }
         }
         val defaultHeight = panelHeight()
-        onNodeWithContentDescription("Drag to resize, double-click for the default height").performTouchInput {
+        onNodeWithContentDescription("Drag to resize or use the arrow keys, double-click or press Enter for the default height").performTouchInput {
             swipeUp(startY = centerY, endY = centerY - 80f, durationMillis = 200)
         }
         waitForIdle()
         assertTrue(panelHeight() > defaultHeight, "The panel is ${panelHeight()} tall, not taller than its default $defaultHeight")
         assertEquals(setOf("console"), widths.keys)
-        onNodeWithContentDescription("Drag to resize, double-click for the default height").performTouchInput {
+        onNodeWithContentDescription("Drag to resize or use the arrow keys, double-click or press Enter for the default height").performTouchInput {
             swipeUp(startY = centerY, endY = 0f, durationMillis = 200)
         }
         waitForIdle()
         val columnHeight = onRoot().getBoundsInRoot().let { it.bottom - it.top }
         assertTrue(panelHeight() <= columnHeight * 0.6f + 1.dp, "The panel is ${panelHeight()} tall, more than most of $columnHeight")
-        onNodeWithContentDescription("Drag to resize, double-click for the default height").performMouseInput { doubleClick() }
+        onNodeWithContentDescription("Drag to resize or use the arrow keys, double-click or press Enter for the default height").performMouseInput { doubleClick() }
         waitForIdle()
         assertEquals(defaultHeight, panelHeight())
         assertEquals(emptyMap(), widths)
@@ -144,4 +188,9 @@ class PanelSplitterTest {
     private fun androidx.compose.ui.test.ComposeUiTest.panelHeight(): Dp = onNodeWithTag("panel").getBoundsInRoot().let { it.bottom - it.top }
 
     private fun androidx.compose.ui.test.ComposeUiTest.panelWidth(): Dp = onNodeWithTag("panel").getBoundsInRoot().let { it.right - it.left }
+
+    /**
+     * Within the pixel a width is rounded to.
+     */
+    private fun assertAbout(expected: Dp, actual: Dp) = assertTrue(abs((expected - actual).value) < 1f, "Expected about $expected but was $actual")
 }
