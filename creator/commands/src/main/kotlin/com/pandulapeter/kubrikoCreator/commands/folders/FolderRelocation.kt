@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.folders
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
@@ -42,7 +43,7 @@ internal fun CommandContext.validateFolderRelocation(group: FolderGroup, path: S
 private fun CommandContext.validateRelocatedPages(group: FolderGroup, path: String, newPath: String): Rejection? = if (group == FolderGroup.PAGES) {
     (itemsOf(FolderGroup.PAGES).filter { (_, folder) -> FolderPaths.isWithin(folder, path) }.map { (page, _) -> page } +
         foldersOf(FolderGroup.PAGES).filter { it != path && FolderPaths.isWithin(it, path) })
-        .firstNotNullOfOrNull { page -> validatePageName(newPath + page.removePrefix(path)) }
+        .firstNotNullOfOrNull { page -> validatePageName(newPath + page.removePrefix(path))?.takeIf { it.reason == NameProblem.PAGE_NAME_TOO_LONG } }
 } else {
     null
 }
