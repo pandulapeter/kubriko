@@ -16,12 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.commands.Applied
-import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.NoInput
-import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.gatedChange
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -100,7 +95,7 @@ class DuplicatingTypesTest {
         val controller = controllerOf(ball, ActorTypeDefinition("Bat"))
         val timeSource = TestTimeSource()
         val gate = CompletableDeferred<Unit>()
-        controller.commands.dispatch(Invocation(holdingTheLock(gate), NoInput))
+        controller.commands.dispatch(gatedChange(gate))
         WorkspaceCreation(controller.commands, controller.selection, timeSource).duplicateType("Ball") { created += it }
         assertNull(controller.blockTypes!!["BallCopy"])
         meanwhile(controller, timeSource)
@@ -109,21 +104,6 @@ class DuplicatingTypesTest {
         runCurrent()
         assertNotNull(controller.blockTypes!!["BallCopy"])
         return controller
-    }
-
-    private fun holdingTheLock(gate: CompletableDeferred<Unit>) = object : WriteCommand<NoInput> {
-        override val name = "gated"
-        override val description = "gated"
-        override val inputSerializer = NoInput.serializer()
-
-        override fun validate(context: CommandContext, input: NoInput): Rejection? = null
-
-        override fun retainedBytes(input: NoInput): Long = 0
-
-        override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-            gate.await()
-            return Applied(inverse = null)
-        }
     }
 
     @Test
