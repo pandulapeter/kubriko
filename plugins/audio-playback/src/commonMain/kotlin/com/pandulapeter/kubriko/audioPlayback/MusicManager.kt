@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
  * Manager responsible for playing background music.
  *
  * It is optimized for streaming larger audio files from disk.
- * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("file_location"),
+ * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("files/music/theme.mp3").
  *
  * Note: MP3 files at upd 320 kbps are recommended. Use other formats at your own risk.
  *
@@ -32,7 +32,8 @@ sealed class MusicManager(
     classNameForLogging = "MusicManager",
 ) {
     /**
-     * Clears the audio cache without disposing the music manager.
+     * Clears the audio cache without disposing the music manager. Stops everything that plays, and calls off every [play]
+     * still waiting for its file to load.
      */
     abstract fun unloadAll()
 
@@ -72,6 +73,12 @@ sealed class MusicManager(
     /**
      * Starts playback of the music associated with the given [uri].
      *
+     * If the music is not yet loaded, it will be loaded automatically, and starts once that is done. [pause], [stop],
+     * [unload], and [unloadAll] call off a playback that is still waiting to start, and of several waiting ones of the same
+     * [uri] only the latest counts.
+     *
+     * Does nothing but log it before a `KubrikoViewport` has first shown the game, and nothing while the game isn't focused.
+     *
      * @param uri The identifier of the music file.
      * @param shouldLoop Whether the music should automatically restart when it finishes.
      * @param shouldRestart Whether to start the music from the beginning even if it is playing or paused.
@@ -79,17 +86,18 @@ sealed class MusicManager(
     abstract fun play(uri: String, shouldLoop: Boolean = true, shouldRestart: Boolean = false)
 
     /**
-     * Pauses playback of the music associated with the given [uri].
+     * Pauses playback of the music associated with the given [uri], or calls off a [play] still waiting to start.
      */
     abstract fun pause(uri: String)
 
     /**
-     * Stops playback of the music associated with the given [uri] and resets its position.
+     * Stops playback of the music associated with the given [uri] and resets its position, or calls off a [play] still
+     * waiting to start.
      */
     abstract fun stop(uri: String)
 
     /**
-     * Unloads the specified music [uri] from memory.
+     * Unloads the specified music [uri] from memory. Stops it if it plays, and calls off a [play] still waiting to start.
      */
     abstract fun unload(uri: String)
 

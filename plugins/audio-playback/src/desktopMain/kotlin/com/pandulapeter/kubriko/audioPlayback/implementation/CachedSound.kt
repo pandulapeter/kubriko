@@ -10,7 +10,6 @@
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import java.io.ByteArrayInputStream
-import java.util.concurrent.ConcurrentLinkedQueue
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioInputStream
 import javax.sound.sampled.AudioSystem
@@ -19,75 +18,51 @@ import javax.sound.sampled.Line
 import javax.sound.sampled.LineEvent
 
 /**
- * Represents a cached sound with a pool of pre-loaded clips for simultaneous playback.
+ * A sound with a pool of [clips] opened up front, so that it can be played several times at once.
  */
-internal class CachedSound private constructor(
-    private val audioData: ByteArray,
-    private val audioFormat: AudioFormat,
-    private val maxSimultaneousStreams: Int,
+internal class CachedSound(
+    private val clips: List<Clip>,
 ) {
-    private val clipPool = ConcurrentLinkedQueue<Clip>()
-    private val activeClips = mutableSetOf<Clip>()
+    private val lock = Any()
+
+    /** The clips that aren't playing. Only touched while holding [lock], like [isDisposed]. */
+    private val idleClips = ArrayDeque(clips)
+    private var isDisposed = false
 
     init {
-        // Pre-create clips up to the limit
-        repeat(maxSimultaneousStreams) {
-            createAndAddClip()
-        }
-    }
-
-    private fun createAndAddClip(): Clip? = try {
-            val clip = AudioSystem.getClip()
-            val stream = AudioInputStream(
-                ByteArrayInputStream(audioData),
-                audioFormat,
-                audioData.size.toLong() / audioFormat.frameSize
-            )
-            clip.open(stream)
+        clips.forEach { clip ->
             clip.addLineListener { event ->
                 if (event.type == LineEvent.Type.STOP) {
                     returnClipToPool(clip)
                 }
             }
-            clipPool.offer(clip)
-            clip
-        } catch (e: Exception) {
-            null
         }
-
-    fun getAvailableClip(): Clip? {
-        val clip = clipPool.poll()
-        if (clip != null) {
-            synchronized(activeClips) {
-                activeClips.add(clip)
-            }
-            clip.framePosition = 0
-        }
-        return clip
     }
 
-    private fun returnClipToPool(clip: Clip) {
-        synchronized(activeClips) {
-            if (activeClips.remove(clip)) {
-                clip.framePosition = 0
-                clipPool.offer(clip)
-            }
+    /** Plays the sound at [volume], and returns whether it could: not when every clip is busy, nor once disposed. */
+    fun play(volume: Float): Boolean = synchronized(lock) {
+        if (isDisposed) return false
+        val clip = idleClips.removeFirstOrNull() ?: return false
+        clip.framePosition = 0
+        clip.applyVolume(volume)
+        clip.start()
+        true
+    }
+
+    private fun returnClipToPool(clip: Clip) = synchronized(lock) {
+        if (clip !in idleClips) {
+            idleClips.addLast(clip)
         }
     }
 
     fun dispose() {
-        clipPool.forEach { clip ->
+        synchronized(lock) {
+            if (isDisposed) return
+            isDisposed = true
+        }
+        clips.forEach { clip ->
             runCatching { clip.stop() }
             runCatching { clip.close() }
-        }
-        clipPool.clear()
-
-        synchronized(activeClips) {
-            activeClips.forEach { clip ->
-                runCatching { clip.stop() }
-                runCatching { clip.close() }
-            }
-            activeClips.clear()
         }
     }
 
@@ -98,12 +73,22 @@ internal class CachedSound private constructor(
          * `play()` of a failed sound would retry the load.
          */
         fun create(audioData: ByteArray, audioFormat: AudioFormat, maxSimultaneousStreams: Int): CachedSound? {
-            val cachedSound = CachedSound(audioData, audioFormat, maxSimultaneousStreams)
-            if (cachedSound.clipPool.isEmpty() && AudioSystem.isLineSupported(Line.Info(Clip::class.java))) {
-                cachedSound.dispose()
-                return null
+            val clips = List(maxSimultaneousStreams) { openClip(audioData, audioFormat) }.filterNotNull()
+            return if (clips.isEmpty() && AudioSystem.isLineSupported(Line.Info(Clip::class.java))) null else CachedSound(clips)
+        }
+
+        private fun openClip(audioData: ByteArray, audioFormat: AudioFormat): Clip? = try {
+            AudioSystem.getClip().apply {
+                open(
+                    AudioInputStream(
+                        ByteArrayInputStream(audioData),
+                        audioFormat,
+                        audioData.size.toLong() / audioFormat.frameSize,
+                    ),
+                )
             }
-            return cachedSound
+        } catch (_: Exception) {
+            null
         }
     }
 }

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.audioPlayback
 
+import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.coroutines.flow.first
@@ -54,6 +55,20 @@ class MusicManagerTest {
     @Test
     fun loadingProgressOfNoUrisIsComplete() {
         assertEquals(1f, runBlocking { musicManager.getLoadingProgress(emptyList()).first() })
+    }
+
+    @Test
+    fun playingBeforeTheFirstCompositionIsLogged() {
+        val musicManager = MusicManager.newInstance(isLoggingEnabled = true, instanceNameForLogging = "playBeforeViewport")
+        newManualKubriko(musicManager).use { kubriko ->
+            musicManager.play(URI)
+
+            kubriko.tickUntil {
+                Logger.logs.value.any { entry ->
+                    entry.source == "MusicManager@playBeforeViewport" && entry.importance == Logger.Importance.HIGH && URI in entry.message
+                }
+            }
+        }
     }
 
     private companion object {

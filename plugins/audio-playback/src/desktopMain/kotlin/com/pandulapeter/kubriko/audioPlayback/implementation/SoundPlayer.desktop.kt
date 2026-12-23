@@ -27,7 +27,7 @@ internal actual fun createSoundPlayer(
     maximumSimultaneousStreamsOfTheSameSound: Int,
 ) = object : SoundPlayer {
 
-    override suspend fun preload(uri: String): Any? = withContext(Dispatchers.IO) {
+    override suspend fun preload(uri: String): Any? = withContextOrRelease(Dispatchers.IO, release = CachedSound::dispose) {
         try {
             val inputStream = URI(uri).let { resolvedUri ->
                 if (resolvedUri.isAbsolute) {
@@ -56,12 +56,8 @@ internal actual fun createSoundPlayer(
         }
     }
 
-    override suspend fun play(cachedSound: Any, volume: Float) = withContext(Dispatchers.IO) {
-        val sound = cachedSound as CachedSound
-        val clip = sound.getAvailableClip()
-        clip?.applyVolume(volume)
-        clip?.start()
-        Unit
+    override suspend fun play(cachedSound: Any, volume: Float) {
+        withContext(Dispatchers.IO) { (cachedSound as CachedSound).play(volume) }
     }
 
     override fun dispose(cachedSound: Any) {

@@ -30,7 +30,10 @@ internal actual fun createSoundPlayer(
      * The file is fetched once and shared by the element pool through an object URL. Waiting for the elements to
      * load instead would hang on iOS Safari, which loads no media before a user gesture.
      */
-    override suspend fun preload(uri: String) = withContext(Dispatchers.Default) {
+    override suspend fun preload(uri: String) = withContextOrRelease(
+        context = Dispatchers.Default,
+        release = { sound: WebCachedSound -> dispose(sound) },
+    ) {
         try {
             val response = window.fetch(uri).await()
             if (!response.ok) {

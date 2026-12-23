@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 @Composable
 internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
@@ -24,7 +23,7 @@ internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object :
 
     private fun Context.getFileDescriptor(uri: String) = assets.openFd(uri.removePrefix("file:///android_asset/"))
 
-    override suspend fun preload(uri: String) = withContext(Dispatchers.IO) {
+    override suspend fun preload(uri: String) = withContextOrRelease(Dispatchers.IO, release = AndroidMusicPlayer::dispose) {
         val mediaPlayer = MediaPlayer()
         try {
             context.getFileDescriptor(uri).use { fileDescriptor ->
@@ -35,56 +34,27 @@ internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object :
                 )
             }
             mediaPlayer.prepare()
-            mediaPlayer
-        } catch (_: IOException) {
-            mediaPlayer.release()
-            null
-        } catch (_: IllegalStateException) {
+            AndroidMusicPlayer(mediaPlayer)
+        } catch (_: Exception) {
             mediaPlayer.release()
             null
         }
     }
 
     override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) = withContext(Dispatchers.Default) {
-        (cachedMusic as MediaPlayer).run {
-            if (shouldRestart) {
-                if (isPlaying) pause()
-                seekTo(0)
-            }
-
-            isLooping = shouldLoop
-            if (shouldLoop) {
-                setOnCompletionListener(null)
-            } else {
-                setOnCompletionListener {
-                    pause()
-                    seekTo(0)
-                }
-            }
-            if (!isPlaying) {
-                start()
-            }
-        }
+        (cachedMusic as AndroidMusicPlayer).play(shouldLoop, shouldRestart)
     }
 
-    override fun isPlaying(cachedMusic: Any) = (cachedMusic as MediaPlayer).isPlaying
+    override fun isPlaying(cachedMusic: Any) = (cachedMusic as AndroidMusicPlayer).isPlaying
 
-    override fun pause(cachedMusic: Any) = (cachedMusic as MediaPlayer).pause()
+    override fun pause(cachedMusic: Any) = (cachedMusic as AndroidMusicPlayer).pause()
 
-    override fun stop(cachedMusic: Any) = (cachedMusic as MediaPlayer).run {
-        // pause() is invalid in the Prepared state and would move a never-started player to Error.
-        if (isPlaying) pause()
-        seekTo(0)
-    }
+    override fun stop(cachedMusic: Any) = (cachedMusic as AndroidMusicPlayer).stop()
 
-    override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) {
-        (cachedMusic as MediaPlayer).setVolume(leftVolume, rightVolume)
-    }
+    override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) =
+        (cachedMusic as AndroidMusicPlayer).setVolume(leftVolume, rightVolume)
 
-    override fun dispose(cachedMusic: Any) {
-        runCatching { stop(cachedMusic) }
-        (cachedMusic as MediaPlayer).release()
-    }
+    override fun dispose(cachedMusic: Any) = (cachedMusic as AndroidMusicPlayer).dispose()
 
     override fun dispose() = Unit
 }

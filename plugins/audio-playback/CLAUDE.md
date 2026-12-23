@@ -21,26 +21,34 @@ Streaming music and pooled SFX. Reliably works on Android and Desktop; iOS and W
 
 ## Critical: Players Are Created in `Composable()`, Not `onInitialize()`
 
-`MusicPlayer`/`SoundPlayer` instances are created inside `Manager.Composable()`, meaning **audio is unavailable until the first composition of `KubrikoViewport`**. Call `preload()` early to hide loading latency: it queues a load that starts once the player exists. `play()` before the first composition is ignored.
+`MusicPlayer`/`SoundPlayer` instances are created inside `Manager.Composable()`, meaning **audio is unavailable until the first composition of `KubrikoViewport`**. Call `preload()` early to hide loading latency: it queues a load that starts once the player exists. `play()` before the first composition is ignored, but logged.
+
+## Critical: A Disposed Track or Sound Ignores Every Call
+
+Calls arrive from the game's thread and from coroutines, so any of them can meet a track that was just unloaded. Each platform's track or sound (`AndroidMusicPlayer`, `DesktopMusicPlayer`, `IosMusicPlayer`, `WebMusicPlayer`, `CachedSound`, `IosCachedSound`) knows that it is disposed, under its own lock where there are threads.
+
+- Everything but loading and starting runs on the caller's thread: a coroutine of the manager's scope would be cancelled by a `dispose()` right after `unload()`, and a `stop()` that hasn't run yet would swallow the `play()` after it. What is slow about a disposal (`MediaPlayer.release()`, closing `Clip`s) goes to `GlobalScope`, never the manager's scope
+- A platform `preload` whose result holds something to release goes through `withContextOrRelease`, since `withContext` drops the result of a cancelled load
 
 ## Platform Backends
 
 | Platform | Music | SFX | Notes |
 |---|---|---|---|
-| Android | `MediaPlayer` | `SoundPool` | `musicPauseDelayOnFocusLoss = 0` |
+| Android | `MediaPlayer`, released after a playback error: the track then stays silent until it is unloaded | `SoundPool` | `musicPauseDelayOnFocusLoss = 0` |
 | Desktop | JLayer (MP3 via `libs.jlayer`), `javax.sound.sampled` | `Clip` pool | Entire file buffered into `ByteArray` at load; volume applied by scaling `SampleBuffer` samples per frame |
 | iOS | `AVAudioPlayer` + `AVAudioSessionCategoryAmbient` (only while the session is still at the system default `SoloAmbient`; a host-configured category is kept) | `AVAudioPlayer` clones | |
-| Web | Web Audio API / `AudioContext` | `HTMLAudioElement` pool sharing one object URL; the file is fetched once at preload (a failed fetch is a failed load), so sound URIs must be same-origin or CORS-enabled, like music URIs | `musicPauseDelayOnFocusLoss = 100 ms`; music started before the first user gesture (autoplay policy) is resumed on the first gesture; Chrome Android bug: `dispose()` may not stop music — a 250 ms deferred second `dispose()` is used as workaround |
+| Web | Web Audio API / `AudioContext` | `HTMLAudioElement` pool sharing one object URL; the file is fetched once at preload (a failed fetch is a failed load), so sound URIs must be same-origin or CORS-enabled, like music URIs | `musicPauseDelayOnFocusLoss = 100 ms`; music started before the first user gesture (autoplay policy) is resumed on the first gesture; a mono source feeds both gains; Chrome Android bug: `dispose()` may not stop music — a 250 ms deferred second `dispose()` is used as workaround |
 
 ## MusicManager Internals
 
-- `AudioCache` keeps every URI in one atomically updated map (loading or loaded); `preload()` and `play()` share its single load per URI, a load that finishes after `unload()`/`unloadAll()` is disposed instead of stored, and every player is disposed exactly once
+- `AudioCache` keeps every URI in one atomically updated map (loading or loaded); `preload()` and `play()` share its single load per URI, a load that finishes after `unload()`/`unloadAll()`/`detach()` is disposed instead of stored, and every player is disposed exactly once
 - A platform `preload` returns `null` on failure and never throws (except `CancellationException`); `AudioCache` records a failed URI as settled (non-null in its `entries`, so `getLoadingProgress` still reaches 1), logs it at `HIGH`, and retries it on the next `preload()`/`play()` while it keeps counting as settled
 - `play()` checks `stateManager.isFocused.value` first; silently suppressed when unfocused
-- `pause()`, `stop()`, and `unload()` also call off a `play()` still waiting for its load; losing focus doesn't, so music asked for during a short focus change still starts
+- `lastCommands` holds what was last asked of each URI. A `play()` only starts while it is still the last command, and checks again after starting, to carry out a `pause()`, `stop()`, or focus loss that found nothing playing yet; `startMutex` keeps two starts from overlapping
+- `pause()`, `stop()`, and `unload()` thereby also call off a `play()` still waiting for its load; losing focus doesn't, so music asked for during a short focus change still starts
 - `stop()` rewinds a loaded track whether it is playing, paused or was never started; `play(shouldRestart = true)` rewinds a paused track too
 - On focus loss, music is paused via `debounce(musicPauseDelayOnFocusLoss)`. Focus regain does **not** auto-resume — the game must call `play()` again
-- `setVolume(uri, volume)` stores per-URI volume; applied just before each `play()` call
+- `setVolume(uri, volume)` stores per-URI volume; applied at once to a loaded track, and just before each start
 - `unloadAll()` disposes every loaded player (stopping any that play) and clears the cache, without disposing the manager; `play()` after it triggers a fresh load
 
 ## SoundManager Internals

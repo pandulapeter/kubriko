@@ -11,39 +11,53 @@ package com.pandulapeter.kubriko.audioPlayback
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
+import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.audioPlayback.implementation.AudioCache
 import com.pandulapeter.kubriko.audioPlayback.implementation.SoundPlayer
 import com.pandulapeter.kubriko.audioPlayback.implementation.createSoundPlayer
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.StateManager
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 
 internal class SoundManagerImpl(
     private val maximumSimultaneousStreamsOfTheSameSound: Int,
     isLoggingEnabled: Boolean,
     instanceNameForLogging: String?,
+    private val initialSoundPlayer: SoundPlayer? = null,
 ) : SoundManager(isLoggingEnabled, instanceNameForLogging) {
     private val audioCache = AudioCache()
+
+    @Volatile
     private var soundPlayer: SoundPlayer? = null
     private val stateManager by manager<StateManager>()
+
+    override fun onInitialize(kubriko: Kubriko) {
+        if (initialSoundPlayer != null) {
+            attachSoundPlayer(initialSoundPlayer)
+        }
+    }
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
         if (soundPlayer == null) {
-            val player = createSoundPlayer(maximumSimultaneousStreamsOfTheSameSound)
-            soundPlayer = player
-            audioCache.attach(
-                scope = scope,
-                loader = { uri -> load(player, uri) },
-                onFailed = { uri ->
-                    log(
-                        message = "Failed to load $uri.",
-                        importance = Logger.Importance.HIGH,
-                    )
-                },
-                onDiscarded = { sound -> player.dispose(sound) },
-            )
+            attachSoundPlayer(createSoundPlayer(maximumSimultaneousStreamsOfTheSameSound))
         }
+    }
+
+    private fun attachSoundPlayer(player: SoundPlayer) {
+        soundPlayer = player
+        audioCache.attach(
+            scope = scope,
+            loader = { uri -> load(player, uri) },
+            onFailed = { uri ->
+                log(
+                    message = "Failed to load $uri.",
+                    importance = Logger.Importance.HIGH,
+                )
+            },
+            onDiscarded = { sound -> player.dispose(sound) },
+        )
     }
 
     private suspend fun load(player: SoundPlayer, uri: String): Any? {
@@ -68,22 +82,24 @@ internal class SoundManagerImpl(
     override fun play(uri: String, volume: Float) {
         val clampedVolume = playableVolume(volume)
         scope.launch {
-            if (stateManager.isFocused.value) {
-                soundPlayer?.let { soundPlayer ->
-                    audioCache.get(uri)?.let { sound -> soundPlayer.play(sound, clampedVolume) }
-                }
+            val soundPlayer = soundPlayer
+            if (soundPlayer == null) {
+                log(
+                    message = "Didn't play $uri, because no KubrikoViewport has been shown yet.",
+                    importance = Logger.Importance.HIGH,
+                )
+            } else if (stateManager.isFocused.value) {
+                audioCache.get(uri)?.let { sound -> soundPlayer.play(sound, clampedVolume) }
             }
         }
     }
 
     override fun unload(uri: String) {
-        audioCache.remove(uri)?.let { sound ->
-            soundPlayer?.let { soundPlayer -> scope.launch { soundPlayer.dispose(sound) } }
-        }
+        audioCache.remove(uri)?.let { sound -> soundPlayer?.dispose(sound) }
     }
 
     override fun onDispose() {
-        val unloaded = audioCache.clear()
+        val unloaded = audioCache.detach()
         soundPlayer?.let { soundPlayer ->
             unloaded.forEach { sound -> soundPlayer.dispose(sound) }
             soundPlayer.dispose()

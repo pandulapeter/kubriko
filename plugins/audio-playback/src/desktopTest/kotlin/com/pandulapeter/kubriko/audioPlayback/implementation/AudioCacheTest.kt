@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -188,6 +189,54 @@ class AudioCacheTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test
+    fun preloadRacingAttachAlwaysLoads() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            repeat(5000) {
+                val cache = AudioCache()
+                val start = CountDownLatch(1)
+                val preloader = thread { start.await(); cache.preload(URI) }
+                val attacher = thread { start.await(); cache.attach(scope, loader = { it }) {} }
+                start.countDown()
+                preloader.join()
+                attacher.join()
+                runBlocking { withTimeout(5_000) { cache.loadingProgress(setOf(URI)).first { it == 1f } } }
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun detachReturnsLoadedValuesAndDiscardsLoadsInFlight() = runTest {
+        val loader = FakeLoader()
+        val discarded = mutableListOf<Any>()
+        val cache = AudioCache().apply { attach(backgroundScope, loader.load) { discarded.add(it) } }
+        val loaded = Any()
+        val late = Any()
+        cache.preload(URI)
+        cache.preload(OTHER_URI)
+        testScheduler.runCurrent()
+        loader.complete(URI, loaded)
+        testScheduler.runCurrent()
+        assertEquals(listOf(loaded), cache.detach())
+        loader.complete(OTHER_URI, late)
+        testScheduler.runCurrent()
+        assertEquals(listOf(late), discarded)
+    }
+
+    @Test
+    fun nothingLoadsAfterDetach() = runTest {
+        val loader = FakeLoader()
+        val cache = AudioCache().apply { attach(backgroundScope, loader.load) {} }
+        cache.detach()
+        cache.preload(URI)
+        assertNull(cache.get(URI))
+        testScheduler.runCurrent()
+        assertEquals(0, loader.callCount.get())
     }
 
     @Test

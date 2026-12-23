@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
 
     override suspend fun preload(uri: String) = withContext(Dispatchers.Default) {
-        WebMusicPlayer.load(coroutineScope, uri)
+        WebMusicPlayer.load(uri)
     }
 
     override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) = withContext(Dispatchers.Default) {

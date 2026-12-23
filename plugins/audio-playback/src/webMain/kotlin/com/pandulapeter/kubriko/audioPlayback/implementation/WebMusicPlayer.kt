@@ -13,16 +13,11 @@ package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import kotlinx.browser.window
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.await
-import kotlinx.coroutines.launch
 import org.khronos.webgl.ArrayBuffer
 import kotlin.js.Promise
 
 internal class WebMusicPlayer private constructor(
-    private val scope: CoroutineScope,
     private var audioBuffer: AudioBuffer?,
 ) {
     private var audioContext: AudioContext? = null
@@ -35,31 +30,29 @@ internal class WebMusicPlayer private constructor(
         private set
     private var pausedAt = 0.0
     private var startedAt = 0.0
-    private var playJob: Job? = null
     private var leftVolume = 1f
     private var rightVolume = 1f
 
     /**
-     * Starts playback – when [shouldRestart] is true we rewind the position before starting.
+     * Starts playback unless disposed – when [shouldRestart] is true we rewind the position before starting.
      */
     fun play(shouldLoop: Boolean, shouldRestart: Boolean) {
+        val buffer = audioBuffer ?: return
         if (shouldRestart) {
             stopInternal(resetPosition = true)
         }
 
-        if (playJob == null && !isPlaying) {
-            playJob = scope.launch(Dispatchers.Default) {
-                rebuildAudioGraph(shouldLoop)
-                sourceNode?.start(0.0, pausedAt)
-                audioContext?.let { context ->
-                    if (context.state == WebAudioUnlocker.STATE_SUSPENDED) {
-                        context.resumeIgnoringRejection()
-                        WebAudioUnlocker.register(context)
-                    }
+        if (!isPlaying) {
+            rebuildAudioGraph(buffer, shouldLoop)
+            sourceNode?.start(0.0, pausedAt)
+            audioContext?.let { context ->
+                if (context.state == WebAudioUnlocker.STATE_SUSPENDED) {
+                    context.resumeIgnoringRejection()
+                    WebAudioUnlocker.register(context)
                 }
-                startedAt = (audioContext?.currentTime ?: 0.0) - pausedAt
-                isPlaying = true
             }
+            startedAt = (audioContext?.currentTime ?: 0.0) - pausedAt
+            isPlaying = true
         } else {
             sourceNode?.loop = shouldLoop
         }
@@ -90,8 +83,6 @@ internal class WebMusicPlayer private constructor(
     }
 
     private fun stopInternal(resetPosition: Boolean) {
-        playJob?.cancel()
-        playJob = null
         sourceNode?.let {
             runCatching { it.stop() }
             it.disconnect()
@@ -112,9 +103,8 @@ internal class WebMusicPlayer private constructor(
         startedAt = 0.0
     }
 
-    private fun rebuildAudioGraph(shouldLoop: Boolean) {
+    private fun rebuildAudioGraph(buffer: AudioBuffer, shouldLoop: Boolean) {
         tearDownAudioGraph()
-        val buffer = audioBuffer ?: return
         val context = AudioContext().also { audioContext = it }
         val source = context.createBufferSource().apply {
             this.buffer = buffer
@@ -132,7 +122,8 @@ internal class WebMusicPlayer private constructor(
 
         source.connect(splitter)
         splitter.connect(leftGain, output = 0)
-        splitter.connect(rightGain, output = 1)
+        // The splitter leaves the second output of a mono source silent.
+        splitter.connect(rightGain, output = if (buffer.numberOfChannels == 1) 0 else 1)
         leftGain.connect(merger, output = 0, input = 0)
         rightGain.connect(merger, output = 0, input = 1)
         merger.connect(context.destination)
@@ -163,7 +154,7 @@ internal class WebMusicPlayer private constructor(
 
     companion object {
         /** Fetches and decodes [uri], or returns `null` when either step fails. */
-        suspend fun load(scope: CoroutineScope, uri: String): WebMusicPlayer? = try {
+        suspend fun load(uri: String): WebMusicPlayer? = try {
             val response = window.fetch(uri).await()
             if (!response.ok) {
                 null
@@ -175,10 +166,7 @@ internal class WebMusicPlayer private constructor(
                 } finally {
                     decodingContext.close()
                 }
-                WebMusicPlayer(
-                    scope = scope,
-                    audioBuffer = audioBuffer,
-                )
+                WebMusicPlayer(audioBuffer)
             }
         } catch (exception: Throwable) {
             if (exception is CancellationException) throw exception
@@ -203,6 +191,7 @@ internal external class AudioContext : JsAny {
 
 internal external class AudioBuffer : JsAny {
     val duration: Double
+    val numberOfChannels: Int
 }
 
 internal external class AudioBufferSourceNode : AudioNode {

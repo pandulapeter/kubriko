@@ -43,6 +43,9 @@ internal class DesktopMusicPlayer(
 
     private val lock = Any()
 
+    /** Only touched while holding [lock]. */
+    private var isDisposed = false
+
     @Volatile
     private var musicPlayingJob: Job? = null
 
@@ -60,8 +63,9 @@ internal class DesktopMusicPlayer(
 
     val isPlaying get() = musicPlayingJob?.isActive == true && !isMusicPaused.value
 
-    /** Starts playback; when [shouldRestart] is true we rewind to the beginning before playing. */
-    fun play(scope: CoroutineScope, shouldLoop: Boolean, shouldRestart: Boolean) = synchronized(lock) {
+    /** Starts playback unless disposed; when [shouldRestart] is true we rewind to the beginning before playing. */
+    fun play(scope: CoroutineScope, shouldLoop: Boolean, shouldRestart: Boolean): Unit = synchronized(lock) {
+        if (isDisposed) return
         this.shouldLoop = shouldLoop
         if (shouldRestart) {
             cancelCurrentJob()
@@ -137,7 +141,10 @@ internal class DesktopMusicPlayer(
         isMusicPaused.value = false
     }
 
-    fun dispose() = stop()
+    fun dispose() = synchronized(lock) {
+        isDisposed = true
+        cancelCurrentJob()
+    }
 
     fun setVolume(leftVolume: Float, rightVolume: Float) {
         // Store the latest volume so that it can be applied on the next decoded frame.

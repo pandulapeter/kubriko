@@ -29,7 +29,7 @@ import kotlin.concurrent.Volatile
  *
  * Every per-URI state lives in one map that is only changed through `compareAndSet`, so each decision (who starts a
  * load, whether a finished load is stored or discarded, what [remove] and [clear] return) is taken from the snapshot
- * that won. Every loaded value is handed out for disposal exactly once: by [remove] / [clear], or to the
+ * that won. Every loaded value is handed out for disposal exactly once: by [remove] / [clear] / [detach], or to the
  * `onDiscarded` callback passed to [attach].
  *
  * A load that returns `null` or throws marks its URI as failed. A failed URI counts as settled in [entries], and the
@@ -91,6 +91,12 @@ internal class AudioCache {
         slots.value.keys.forEach { uri -> acquire(uri, shouldAddIfMissing = false) }
     }
 
+    /** Starts no load anymore, and returns what [clear] does; a load still in flight is discarded once it finishes. */
+    fun detach(): List<Any> {
+        attachment = null
+        return clear()
+    }
+
     fun preload(uri: String) {
         acquire(uri, shouldAddIfMissing = true)
     }
@@ -137,9 +143,11 @@ internal class AudioCache {
             val newSlot = if (slot is Slot.Failed) Slot.Failed(deferred) else Slot.Loading(deferred)
             if (slots.compareAndSet(current, current.putting(uri, newSlot))) {
                 deferred?.start()
-                return newSlot
+                // attach() may have gone through the slots just before this one was added.
+                if (deferred != null || this.attachment == null) return newSlot
+            } else {
+                deferred?.cancel()
             }
-            deferred?.cancel()
         }
     }
 
@@ -154,6 +162,9 @@ internal class AudioCache {
         if (settle(uri, coroutineContext.job, value)) {
             if (value == null) {
                 attachment.onFailed(uri)
+            } else if (this@AudioCache.attachment == null) {
+                // detach() may have cleared the slots just before the value was stored.
+                remove(uri)?.let(attachment.onDiscarded)
             }
             value
         } else {

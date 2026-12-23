@@ -10,14 +10,10 @@
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import androidx.compose.runtime.Composable
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import platform.AVFAudio.AVAudioPlayer
-import platform.darwin.NSIntegerMax
 
-@OptIn(ExperimentalForeignApi::class)
 @Composable
 internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
 
@@ -26,57 +22,22 @@ internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object :
     }
 
     override suspend fun preload(uri: String) = withContext(Dispatchers.Default) {
-        createPreparedAudioPlayer(uri)
+        createPreparedAudioPlayer(uri)?.let(::IosMusicPlayer)
     }
 
-    override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) {
-        cachedMusic as AVAudioPlayer
-        cachedMusic.setNumberOfLoops(if (shouldLoop) NSIntegerMax else 0)
+    override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) =
+        (cachedMusic as IosMusicPlayer).play(shouldLoop, shouldRestart)
 
-        if (shouldRestart) {
-            if (cachedMusic.isPlaying()) cachedMusic.stop()
-            cachedMusic.setCurrentTime(0.0)
-        }
+    override fun isPlaying(cachedMusic: Any) = (cachedMusic as IosMusicPlayer).isPlaying
 
-        if (!cachedMusic.isPlaying()) {
-            cachedMusic.play()
-        }
-    }
+    override fun pause(cachedMusic: Any) = (cachedMusic as IosMusicPlayer).pause()
 
-    override fun isPlaying(cachedMusic: Any) = (cachedMusic as AVAudioPlayer).isPlaying()
+    override fun stop(cachedMusic: Any) = (cachedMusic as IosMusicPlayer).stop()
 
-    override fun pause(cachedMusic: Any) {
-        cachedMusic as AVAudioPlayer
-        if (cachedMusic.isPlaying()) {
-            cachedMusic.pause()
-        }
-    }
+    override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) =
+        (cachedMusic as IosMusicPlayer).setVolume(leftVolume, rightVolume)
 
-    override fun stop(cachedMusic: Any) {
-        cachedMusic as AVAudioPlayer
-        if (cachedMusic.isPlaying()) {
-            cachedMusic.stop()
-        }
-        cachedMusic.setCurrentTime(0.0) // Reset to beginning
-    }
-
-    override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) {
-        cachedMusic as AVAudioPlayer
-        // Overall volume as average of left and right
-        val volume = (leftVolume + rightVolume) / 2f
-        cachedMusic.setVolume(volume)
-
-        // Pan: -1.0 (left) to 1.0 (right)
-        // Calculate pan from the balance between left and right volumes
-        val pan = if (leftVolume + rightVolume > 0f) {
-            (rightVolume - leftVolume) / (leftVolume + rightVolume)
-        } else {
-            0f
-        }
-        cachedMusic.setPan(pan)
-    }
-
-    override fun dispose(cachedMusic: Any) = stop(cachedMusic)
+    override fun dispose(cachedMusic: Any) = (cachedMusic as IosMusicPlayer).dispose()
 
     override fun dispose() = Unit
 }

@@ -106,16 +106,101 @@ class MusicManagerPlaybackTest {
         assertEquals(1, musicPlayer.playCount(URI))
     }
 
+    @Test
+    fun playingATrackRightAfterItWasStoppedStartsItAgain() {
+        musicManager.play(URI)
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 }
+
+        musicManager.stop(URI)
+        musicManager.play(URI)
+
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 2 && musicManager.isPlaying(URI) }
+    }
+
+    @Test
+    fun pausingATrackWhileItStartsPausesIt() {
+        musicPlayer.beforeStart = { musicManager.pause(URI) }
+
+        musicManager.play(URI)
+
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 && !musicManager.isPlaying(URI) }
+    }
+
+    @Test
+    fun stoppingATrackWhileItStartsStopsAndRewindsIt() {
+        musicPlayer.beforeStart = { musicManager.stop(URI) }
+
+        musicManager.play(URI)
+
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 && !musicManager.isPlaying(URI) }
+        assertTrue(musicPlayer.isAtStart(URI))
+    }
+
+    @Test
+    fun playingATrackAgainWhileItsPausedStartIsStillGoingOnKeepsItPlaying() {
+        musicPlayer.beforeStart = { musicManager.pause(URI) }
+        musicPlayer.afterStart = { musicManager.play(URI) }
+
+        musicManager.play(URI)
+
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 2 }
+        kubriko.tick(count = 5)
+        assertTrue(musicManager.isPlaying(URI))
+    }
+
+    @Test
+    fun aVolumeSetWhileATrackStartsAppliesToThatPlayback() {
+        musicPlayer.beforeSetVolume = { musicManager.setVolume(URI, 0.2f, 0.3f) }
+
+        musicManager.play(URI)
+
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 }
+        assertEquals(0.2f to 0.3f, musicPlayer.volume(URI))
+    }
+
+    @Test
+    fun anUnloadedTrackIsDisposedEvenIfTheGameIsDisposedRightAfter() = assertDisposedAfter { musicManager.unload(URI) }
+
+    @Test
+    fun allUnloadedTracksAreDisposedEvenIfTheGameIsDisposedRightAfter() = assertDisposedAfter { musicManager.unloadAll() }
+
+    private fun assertDisposedAfter(unload: () -> Unit) {
+        musicManager.play(URI)
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 }
+
+        unload()
+        kubriko.dispose()
+
+        assertEquals(1, musicPlayer.disposeCount(URI))
+    }
+
     private class FakeMusicPlayer : MusicPlayer {
         private class Track {
             @Volatile
             var isPlaying = false
+
+            @Volatile
+            var isAtStart = true
+
+            @Volatile
+            var volume = 1f to 1f
             val stopCount = AtomicInteger()
+            val disposeCount = AtomicInteger()
             val playCount = AtomicInteger()
         }
 
         @Volatile
         var loadGate: CompletableDeferred<Unit>? = null
+
+        /** Each of these runs once, in the middle of the call it is named after. */
+        @Volatile
+        var beforeStart: (() -> Unit)? = null
+
+        @Volatile
+        var afterStart: (() -> Unit)? = null
+
+        @Volatile
+        var beforeSetVolume: (() -> Unit)? = null
         private val tracks = ConcurrentHashMap<String, Track>()
         val preloadedUris: Set<String> get() = tracks.keys
 
@@ -123,14 +208,24 @@ class MusicManagerPlaybackTest {
 
         fun playCount(uri: String) = tracks[uri]?.playCount?.get() ?: 0
 
+        fun disposeCount(uri: String) = tracks[uri]?.disposeCount?.get() ?: 0
+
+        fun isAtStart(uri: String) = tracks[uri]?.isAtStart == true
+
+        fun volume(uri: String) = tracks[uri]?.volume
+
         override suspend fun preload(uri: String): Any {
             val gate = loadGate
             return Track().also { tracks[uri] = it }.also { gate?.await() }
         }
 
         override suspend fun play(cachedMusic: Any, shouldLoop: Boolean, shouldRestart: Boolean) {
-            (cachedMusic as Track).isPlaying = true
+            cachedMusic as Track
+            beforeStart?.also { beforeStart = null }?.invoke()
+            cachedMusic.isAtStart = false
+            cachedMusic.isPlaying = true
             cachedMusic.playCount.incrementAndGet()
+            afterStart?.also { afterStart = null }?.invoke()
         }
 
         override fun isPlaying(cachedMusic: Any) = (cachedMusic as Track).isPlaying
@@ -141,13 +236,19 @@ class MusicManagerPlaybackTest {
 
         override fun stop(cachedMusic: Any) {
             cachedMusic as Track
+            cachedMusic.isAtStart = true
             cachedMusic.isPlaying = false
             cachedMusic.stopCount.incrementAndGet()
         }
 
-        override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) = Unit
+        override fun setVolume(cachedMusic: Any, leftVolume: Float, rightVolume: Float) {
+            beforeSetVolume?.also { beforeSetVolume = null }?.invoke()
+            (cachedMusic as Track).volume = leftVolume to rightVolume
+        }
 
-        override fun dispose(cachedMusic: Any) = Unit
+        override fun dispose(cachedMusic: Any) {
+            (cachedMusic as Track).disposeCount.incrementAndGet()
+        }
 
         override fun dispose() = Unit
     }

@@ -12,6 +12,10 @@ package com.pandulapeter.kubriko.audioPlayback.implementation
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineScope
 
+/**
+ * Plays the tracks that [preload] returns. Everything but [preload] and [play] is called on the thread of the game, so it
+ * must not block it, and any call may meet a track that another thread has just disposed, which has to ignore it.
+ */
 internal interface MusicPlayer {
 
     suspend fun preload(uri: String): Any?

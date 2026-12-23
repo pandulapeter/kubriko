@@ -28,6 +28,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 
 internal class MusicManagerImpl(
@@ -36,11 +39,22 @@ internal class MusicManagerImpl(
     private val initialMusicPlayer: MusicPlayer? = null,
 ) : MusicManager(isLoggingEnabled, instanceNameForLogging) {
     private val audioCache = AudioCache()
+
+    @Volatile
     private var musicPlayer: MusicPlayer? = null
+
+    @Volatile
+    private var isDisposed = false
     private val stateManager by manager<StateManager>()
-    /** The latest [play] of each URI still waiting for its music to load, for [pause], [stop], and [unload] to call off. */
-    private val pendingPlays = MutableStateFlow(persistentMapOf<String, Any>())
+
+    /** What was last asked of each URI, which a [play] that has to wait checks both before and after it starts. */
+    private val lastCommands = MutableStateFlow(persistentMapOf<String, Command>())
+
+    /** Keeps an outdated [play] from overlapping the one that replaced it. */
+    private val startMutex = Mutex()
     private val volumeConfig = MutableStateFlow(persistentMapOf<String, Pair<Float, Float>>())
+
+    @Volatile
     private var defaultVolume: Pair<Float, Float> = Pair(1.0f, 1.0f)
 
     override fun onInitialize(kubriko: Kubriko) {
@@ -103,36 +117,50 @@ internal class MusicManagerImpl(
     }
 
     override fun play(uri: String, shouldLoop: Boolean, shouldRestart: Boolean) {
-        musicPlayer?.let { musicPlayer ->
-            if (shouldRestart || !isPlaying(uri)) {
-                val request = Any()
-                pendingPlays.update { it.putting(uri, request) }
-                scope.launch {
-                    val music = audioCache.get(uri)
-                    if (settlePendingPlay(uri, request) && music != null && stateManager.isFocused.value) {
-                        // Apply volume configuration before playing
-                        val volume = getVolume(uri)
-                        musicPlayer.setVolume(music, volume.first, volume.second)
-                        musicPlayer.play(music, shouldLoop, shouldRestart)
-                    }
-                }
+        val musicPlayer = musicPlayer
+        if (musicPlayer == null) {
+            if (!isDisposed) {
+                log(
+                    message = "Didn't play $uri, because no KubrikoViewport has been shown yet.",
+                    importance = Logger.Importance.HIGH,
+                )
             }
+            return
+        }
+        // A track that was paused or stopped while it was starting can still report that it plays for a moment.
+        if (!shouldRestart && isPlaying(uri) && lastCommands.value[uri] is Command.Play) return
+        val command = Command.Play(shouldLoop, shouldRestart)
+        issue(uri, command)
+        scope.launch {
+            val music = audioCache.get(uri) ?: return@launch
+            startMutex.withLock { start(musicPlayer, uri, music, command) }
         }
     }
 
-    /** Returns whether [request] is still wanted: neither called off nor followed by another [play] of [uri]. */
-    private fun settlePendingPlay(uri: String, request: Any): Boolean {
-        while (true) {
-            val current = pendingPlays.value
-            if (current[uri] !== request) return false
-            if (pendingPlays.compareAndSet(current, current.removing(uri))) return true
+    private suspend fun start(musicPlayer: MusicPlayer, uri: String, music: Any, command: Command.Play) {
+        if (lastCommands.value[uri] !== command || !stateManager.isFocused.value) return
+        applyVolume(musicPlayer, uri, music)
+        musicPlayer.play(music, command.shouldLoop, command.shouldRestart)
+        // Whatever arrived during the start found nothing playing yet, so it is carried out here.
+        when (lastCommands.value[uri]) {
+            Command.Pause -> musicPlayer.pause(music)
+            Command.Stop -> musicPlayer.stop(music)
+            else -> if (!stateManager.isFocused.value) musicPlayer.pause(music)
         }
     }
 
-    private fun callOffPendingPlay(uri: String) = pendingPlays.update { it.removing(uri) }
+    /** Sets the volume of [uri] again if it changes in the meantime, so that the latest one always wins. */
+    private fun applyVolume(musicPlayer: MusicPlayer, uri: String, music: Any) {
+        do {
+            val volume = getVolume(uri)
+            musicPlayer.setVolume(music, volume.first, volume.second)
+        } while (getVolume(uri) != volume)
+    }
+
+    private fun issue(uri: String, command: Command) = lastCommands.update { it.putting(uri, command) }
 
     override fun pause(uri: String) {
-        callOffPendingPlay(uri)
+        issue(uri, Command.Pause)
         pauseIfPlaying(uri)
     }
 
@@ -143,36 +171,23 @@ internal class MusicManagerImpl(
     }
 
     override fun stop(uri: String) {
-        callOffPendingPlay(uri)
-        audioCache.loaded(uri)?.let { music -> musicPlayer?.let { player -> scope.launch { player.stop(music) } } }
+        issue(uri, Command.Stop)
+        audioCache.loaded(uri)?.let { music -> musicPlayer?.stop(music) }
     }
 
     override fun unload(uri: String) {
-        callOffPendingPlay(uri)
-        audioCache.remove(uri)?.let { music ->
-            musicPlayer?.let { musicPlayer -> scope.launch { musicPlayer.dispose(music) } }
-        }
+        lastCommands.update { it.removing(uri) }
+        audioCache.remove(uri)?.let { music -> musicPlayer?.dispose(music) }
     }
 
     override fun unloadAll() {
-        pendingPlays.value = persistentMapOf()
-        val unloaded = audioCache.clear()
-        val musicPlayer = musicPlayer ?: return
-        scope.launch {
-            unloaded.forEach { music -> musicPlayer.dispose(music) }
-        }
+        lastCommands.value = persistentMapOf()
+        audioCache.clear().forEach { music -> musicPlayer?.dispose(music) }
     }
 
     override fun setVolume(uri: String, leftVolume: Float, rightVolume: Float) {
-        // Store the volume configuration for this URI
         volumeConfig.update { it.putting(uri, Pair(leftVolume, rightVolume)) }
-
-        // If the sound is currently playing, apply volume immediately
-        audioCache.loaded(uri)?.let { music ->
-            if (isPlaying(uri)) {
-                musicPlayer?.setVolume(music, leftVolume, rightVolume)
-            }
-        }
+        audioCache.loaded(uri)?.let { music -> musicPlayer?.setVolume(music, leftVolume, rightVolume) }
     }
 
     override fun setDefaultVolume(leftVolume: Float, rightVolume: Float) {
@@ -182,8 +197,15 @@ internal class MusicManagerImpl(
     override fun getVolume(uri: String): Pair<Float, Float> = volumeConfig.value[uri] ?: defaultVolume
 
     override fun onDispose() {
-        val unloaded = audioCache.clear()
+        isDisposed = true
+        val unloaded = audioCache.detach()
         musicPlayer?.onManagerDisposed(unloaded)
         musicPlayer = null
+    }
+
+    private sealed interface Command {
+        class Play(val shouldLoop: Boolean, val shouldRestart: Boolean) : Command
+        data object Pause : Command
+        data object Stop : Command
     }
 }

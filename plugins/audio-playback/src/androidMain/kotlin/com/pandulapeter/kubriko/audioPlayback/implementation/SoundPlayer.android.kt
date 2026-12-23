@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
 import android.media.SoundPool
 import androidx.compose.runtime.Composable
@@ -61,7 +62,7 @@ internal actual fun createSoundPlayer(
     private fun Context.getFileDescriptor(uri: String) = assets.openFd(uri.removePrefix("file:///android_asset/"))
 
     override suspend fun preload(uri: String): Int? {
-        val fileDescriptor = withContext(Dispatchers.IO) {
+        val fileDescriptor = withContextOrRelease(Dispatchers.IO, release = AssetFileDescriptor::close) {
             try {
                 context.getFileDescriptor(uri)
             } catch (_: IOException) {
@@ -69,13 +70,15 @@ internal actual fun createSoundPlayer(
             }
         } ?: return null
         // SoundPool delivers load callbacks on the main looper, so registering there keeps pendingLoads single-threaded.
-        val loadedSampleId = withContext(Dispatchers.Main) {
-            suspendCancellableCoroutine { continuation ->
-                val sampleId = fileDescriptor.use { soundPool.load(it, 1) }
-                if (sampleId == 0) {
-                    continuation.resume(null)
-                } else {
-                    pendingLoads[sampleId] = continuation
+        val loadedSampleId = fileDescriptor.use {
+            withContext(Dispatchers.Main) {
+                suspendCancellableCoroutine { continuation ->
+                    val sampleId = soundPool.load(fileDescriptor, 1)
+                    if (sampleId == 0) {
+                        continuation.resume(null)
+                    } else {
+                        pendingLoads[sampleId] = continuation
+                    }
                 }
             }
         }

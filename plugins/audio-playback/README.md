@@ -31,7 +31,11 @@ val kubriko = Kubriko.newInstance(
 )
 ```
 
-### 2. Play Sound Effects
+### 2. Add the Files
+
+Put the files under `composeResources/files/`. `Res.getUri` takes the path from `composeResources`, so it starts with `files/`.
+
+### 3. Play Sound Effects
 
 Use the `SoundManager` for short, repetitive sounds like jumps or explosions:
 
@@ -39,10 +43,10 @@ Use the `SoundManager` for short, repetitive sounds like jumps or explosions:
 val soundManager = kubriko.get<SoundManager>()
 
 // Play a sound effect
-soundManager.play(Res.getUri("sounds/jump.wav"))
+soundManager.play(Res.getUri("files/sounds/jump.wav"))
 ```
 
-### 3. Play Background Music
+### 4. Play Background Music
 
 Use the `MusicManager` for larger background music tracks:
 
@@ -50,12 +54,25 @@ Use the `MusicManager` for larger background music tracks:
 val musicManager = kubriko.get<MusicManager>()
 
 // Play background music
-musicManager.play(Res.getUri("music/theme.mp3"), shouldLoop = true)
+musicManager.play(Res.getUri("files/music/theme.mp3"), shouldLoop = true)
 ```
 
-### 4. Files That Fail to Load
+Both managers ignore `play()` until `KubrikoViewport` has first shown the game (so also in `onInitialize`), and while the game isn't focused. Music is paused when the focus is lost, and isn't resumed by itself. To start it as soon as possible and resume it with the focus, preload it, and play it from a Manager's `onInitialize` like this:
 
-A missing or undecodable file never crashes the game: the failure is logged, the file counts as settled in `getLoadingProgress()` (so a loading screen gated on it still finishes), and playing it again retries the load.
+```kotlin
+musicManager.preload(musicUri)
+combine(
+    stateManager.isFocused,
+    musicManager.getLoadingProgress(musicUri),
+) { isFocused, progress -> isFocused && progress == 1f }
+    .filter { it }
+    .onEach { musicManager.play(uri = musicUri, shouldLoop = true) }
+    .launchIn(scope)
+```
+
+### 5. Files That Fail to Load
+
+`Res.getUri()` itself throws a `MissingResourceException` on Android and Desktop when there is no file at the path, such as one without the `files/` prefix. A URI that turns out to be missing or undecodable when it is loaded doesn't crash the game: the failure is logged (if the manager was created with `isLoggingEnabled = true`), the file counts as settled in `getLoadingProgress()` (so a loading screen gated on it still finishes), and playing it again retries the load.
 
 On the web, every audio file is fetched, so its URI has to be same-origin or served with CORS headers; a cross-origin file without CORS fails to load. Compose Resources URIs (`Res.getUri(...)`) are same-origin.
 

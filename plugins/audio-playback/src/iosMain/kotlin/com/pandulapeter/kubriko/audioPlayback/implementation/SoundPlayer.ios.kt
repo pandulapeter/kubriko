@@ -10,14 +10,10 @@
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import androidx.compose.runtime.Composable
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import platform.AVFAudio.AVAudioPlayer
 
-@Suppress("UNCHECKED_CAST")
-@OptIn(ExperimentalForeignApi::class)
 @Composable
 internal actual fun createSoundPlayer(
     maximumSimultaneousStreamsOfTheSameSound: Int,
@@ -28,40 +24,19 @@ internal actual fun createSoundPlayer(
     }
 
     override suspend fun preload(uri: String) = withContext(Dispatchers.Default) {
-        List(maximumSimultaneousStreamsOfTheSameSound) { createPreparedAudioPlayer(uri) ?: return@withContext null }
+        IosCachedSound(List(maximumSimultaneousStreamsOfTheSameSound) { createPreparedAudioPlayer(uri) ?: return@withContext null })
     }
 
     override suspend fun play(cachedSound: Any, volume: Float) = withContext(Dispatchers.Default) {
-        cachedSound as List<AVAudioPlayer>
-        var attempts = 0
-        var wasSoundPlayed = false
-
-        while (!wasSoundPlayed && attempts < MAXIMUM_ATTEMPTS) {
-            wasSoundPlayed = cachedSound.firstOrNull { !it.playing }?.also { it.setVolume(volume) }?.play() == true
-            if (!wasSoundPlayed) {
-                attempts++
-                delay(RETRY_DELAY_IN_MILLISECONDS)
-            }
+        cachedSound as IosCachedSound
+        repeat(MAXIMUM_ATTEMPTS) {
+            if (cachedSound.playOnIdlePlayer(volume)) return@withContext
+            delay(RETRY_DELAY_IN_MILLISECONDS)
         }
-
-        if (!wasSoundPlayed) {
-            cachedSound.firstOrNull()?.let { player ->
-                player.stop()
-                player.setCurrentTime(0.0)
-                player.setVolume(volume)
-                player.play()
-            }
-        }
+        cachedSound.playOnFirstPlayer(volume)
     }
 
-    override fun dispose(cachedSound: Any) {
-        cachedSound as List<AVAudioPlayer>
-        cachedSound.forEach {
-            if (it.isPlaying()) {
-                it.stop()
-            }
-        }
-    }
+    override fun dispose(cachedSound: Any) = (cachedSound as IosCachedSound).dispose()
 
     override fun dispose() = Unit
 }

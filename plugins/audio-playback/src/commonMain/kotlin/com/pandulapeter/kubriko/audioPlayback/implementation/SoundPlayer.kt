@@ -11,6 +11,10 @@ package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import androidx.compose.runtime.Composable
 
+/**
+ * Plays the sounds that [preload] returns. Disposing happens on the thread of the game, so it must not block it, and a
+ * [play] may meet a sound that another thread has just disposed, which has to ignore it.
+ */
 internal interface SoundPlayer {
 
     suspend fun preload(uri: String): Any?

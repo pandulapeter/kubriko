@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
  * Manager responsible for playing short sound effects (SFX).
  *
  * It is optimized for low-latency playback of small audio files.
- * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("file_location"),
+ * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("files/sounds/jump.wav").
  *
  * Note: Only WAV files are supported. To ensure compatibility with older Android versions,
  * keep the bitrate at a maximum of 48k.
@@ -56,6 +56,8 @@ sealed class SoundManager(
      * Plays the sound associated with the given [uri] at full volume.
      *
      * If the sound is not yet loaded, it will be loaded automatically.
+     *
+     * Does nothing but log it before a `KubrikoViewport` has first shown the game, and nothing while the game isn't focused.
      */
     fun play(uri: String) = play(uri, volume = 1f)
 
@@ -64,6 +66,8 @@ sealed class SoundManager(
      * value outside that range is clamped to it, and NaN plays silently.
      *
      * If the sound is not yet loaded, it will be loaded automatically.
+     *
+     * Does nothing but log it before a `KubrikoViewport` has first shown the game, and nothing while the game isn't focused.
      */
     abstract fun play(uri: String, volume: Float)
 
