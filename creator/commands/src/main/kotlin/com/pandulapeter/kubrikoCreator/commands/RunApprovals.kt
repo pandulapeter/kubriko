@@ -20,8 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -70,14 +68,18 @@ public class RunApprovals internal constructor(
     )
 
     /**
-     * The files at an approval, or at the start of the session's first turn; null if they couldn't be kept. Only compared
-     * ([FileCheckpoint.forComparing]), as is every checkpoint held here.
+     * The files at an approval, or at the start of the session's first turn; null if they couldn't even be listed. Only
+     * compared ([FileCheckpoint.forComparing]), as is every checkpoint held here.
      *
      * @param edit The last of the [uncoveredEdits] made by then.
+     * @param work What [AgentWork.count] was then.
+     * @param generation What [OwnWrites.generation] was then.
      */
     private class Moment(
         val files: FileCheckpoint?,
         val edit: Long,
+        val work: Long,
+        val generation: Long,
     )
 
     /**
@@ -128,12 +130,7 @@ public class RunApprovals internal constructor(
      */
     private var hasAgentChanges = false
     private var lastCompared = 0L
-    private val runningTurns = HashSet<Pair<String, Int>>()
-
-    /**
-     * The tool calls that run with no turn of their conversation running, by the conversation and the call.
-     */
-    private val runningLateCalls = HashSet<Pair<String, String>>()
+    private val work = AgentWork()
     private val lock = Any()
     private val ids = AtomicLong()
     private val waiting = ArrayList<Pending>()
@@ -169,8 +166,8 @@ public class RunApprovals internal constructor(
     /**
      * Returns whether the project's code may run for [origin]: at once when no agent changed anything since the last
      * approval, otherwise once the user answers. What an agent changes while the question is open isn't covered by its
-     * answer, so it is asked about in turn. A cancelled caller takes its request away. When the files can't be compared, it
-     * asks, once for each run: what the user allowed as such is asked about again only for what is known to have changed.
+     * answer, so it is asked about in turn. A cancelled caller takes its request away. When something can't be compared, it
+     * asks, and once more when the project is built, unless no agent worked in between ([hasAgentWorkedSince]).
      *
      * @param isBuildOnly Whether the project is only built, which runs its build files, and the modules they hand to a
      *   processor.
@@ -179,12 +176,12 @@ public class RunApprovals internal constructor(
      */
     private suspend fun approve(origin: AiStepOrigin, isBuildOnly: Boolean = false, hasBegun: Boolean = false): Boolean {
         if (!hasBaselines()) return true
-        val mustBeAtWork = hasBegun || synchronized(lock) { isAtWork(origin.conversationId) }
+        val mustBeAtWork = hasBegun || work.isGoingOnIn(origin.conversationId)
         var changedMeanwhile = emptyList<String>()
         while (true) {
             val now = moment()
             val scope = scopeOf(isBuildOnly, now)
-            val changed = unapprovedAt(now, scope, isAllowedUncompared = hasBegun)
+            val changed = unapprovedAt(now, scope, isAllowedAsSuch = hasBegun && !hasAgentWorkedSinceApproval())
             if (changed?.isEmpty == true) {
                 approved(now, scope)
                 return true
@@ -192,7 +189,8 @@ public class RunApprovals internal constructor(
             if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
             val request = RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty(), changed?.unread.orEmpty())
             if (!ask(request, mustBeAtWork)) return false
-            val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedUncompared = true)
+            // What can't be compared was allowed as such just now, and would be asked about for ever.
+            val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedAsSuch = true)
             if (meanwhile?.isEmpty == true) {
                 approved(now, scope)
                 return true
@@ -223,16 +221,25 @@ public class RunApprovals internal constructor(
     /**
      * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
      */
-    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN, isAllowedUncompared: Boolean = false): Changes? =
-        synchronized(lock) { baselines }?.let { changesBetween(it, now, scope, isAllowedUncompared) }
+    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN, isAllowedAsSuch: Boolean = false): Changes? =
+        synchronized(lock) { baselines }?.let { changesBetween(it, now, scope, isAllowedAsSuch) }
+
+    /**
+     * Whether an agent may have written anything since the user last allowed the project to run, as far as that is known
+     * without comparing files.
+     */
+    private fun hasAgentWorkedSinceApproval() = synchronized(lock) { baselines }?.let { hasAgentWorkedSince(it.code) } == true
+
+    private fun hasAgentWorkedSince(moment: Moment) = work.hasGoneOnSince(moment.work) ||
+        context.scenes.ownWrites.writersSince(moment.generation).values.any { writers -> writers.any { it != OwnWrites.USER && it != OwnWrites.CREATOR } }
 
     /**
      * What an agent changed between [from] and [now], or null if that can't be told.
      *
-     * @param isAllowedUncompared Whether the user allowed what was there at [from], so that where it couldn't be kept, or a
-     *   folder still can't be listed, only what an agent is known to have changed since counts.
+     * @param isAllowedAsSuch Whether what can't be compared, all the files or a folder that can't be listed, doesn't count,
+     *   since the user allowed it at [from].
      */
-    private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope, isAllowedUncompared: Boolean = false): Changes? {
+    private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope, isAllowedAsSuch: Boolean = false): Changes? {
         val edit = (if (scope == Scope.RUN) from.code else from.build).edit
         val buildFrom = from.build.files
         val codeFrom = when (scope) {
@@ -240,17 +247,19 @@ public class RunApprovals internal constructor(
             Scope.BUILD -> from.build
             Scope.BUILD_WITH_MODULES -> from.builtModules
         }.files
-        if (buildFrom == null || codeFrom == null) return if (isAllowedUncompared) Changes(covered = emptyList(), uncovered = uncoveredSince(edit)) else null
+        if (buildFrom == null || codeFrom == null) return if (isAllowedAsSuch) Changes(covered = emptyList(), uncovered = uncoveredSince(edit)) else null
         val files = now.files ?: return null
         return withContext(context.ioDispatcher) {
+            val buildNow = context.checkpoints.comparable(files, buildFrom) ?: return@withContext null
+            val codeNow = if (codeFrom === buildFrom) buildNow else context.checkpoints.comparable(files, codeFrom) ?: return@withContext null
             val buildFiles = BuildFiles(context.project.rootDirectory)
-            val (changedBuild, others) = agentChangesBetween(buildFrom, files).partition { it in buildFiles }
+            val (changedBuild, others) = context.agentChangesBetween(buildFrom, buildNow).partition { it in buildFiles }
             val changedCode = when {
                 scope == Scope.BUILD -> emptyList()
                 codeFrom === buildFrom -> others
-                else -> agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
+                else -> context.agentChangesBetween(codeFrom, codeNow).filter { it !in buildFiles }
             }
-            val unread = buildFrom.unreadChangesUntil(files) + codeFrom.unreadChangesUntil(files) + if (isAllowedUncompared) emptySet<String>() else files.unknownPaths
+            val unread = buildFrom.unreadChangesUntil(buildNow) + codeFrom.unreadChangesUntil(codeNow) + if (isAllowedAsSuch) emptySet<String>() else codeNow.unknownPaths
             Changes(changedBuild + changedCode, uncoveredSince(edit), unread.distinct().filter { PageNaming.nameOf(it) == null })
         }
     }
@@ -260,14 +269,14 @@ public class RunApprovals internal constructor(
     /**
      * Shows [request], and returns the user's answer.
      *
-     * @param mustBeAtWork Whether it is declined without asking once its conversation is no longer at work ([isAtWork]):
+     * @param mustBeAtWork Whether it is declined without asking once its conversation is no longer at work ([AgentWork]):
      *   whatever ends a turn or a conversation has declined its requests by then ([declineAll]), so nothing would take this
      *   one away.
      */
     private suspend fun ask(request: RunRequest, mustBeAtWork: Boolean): Boolean {
         val pending = Pending(request, CompletableDeferred())
         synchronized(lock) {
-            if (mustBeAtWork && !isAtWork(request.origin.conversationId)) return false
+            if (mustBeAtWork && !work.isGoingOnIn(request.origin.conversationId)) return false
             waiting += pending
             publishRequests()
         }
@@ -280,11 +289,6 @@ public class RunApprovals internal constructor(
             }
         }
     }
-
-    /**
-     * Whether a turn of the conversation [conversationId] runs, or a tool call it left in the background.
-     */
-    private fun isAtWork(conversationId: String) = runningTurns.any { it.first == conversationId } || runningLateCalls.any { it.first == conversationId }
 
     /**
      * Answers the run request [id]; nothing happens if it no longer waits.
@@ -316,15 +320,22 @@ public class RunApprovals internal constructor(
      * Notes that an agent says it edits the files at [paths] itself, during a turn or after it.
      */
     internal fun noteEdits(paths: Collection<String>) {
-        if (hasBaselines()) uncoveredEdits.note(paths)
+        if (!hasBaselines()) return
+        uncoveredEdits.note(paths)
+        work.onEdits()
     }
 
     /**
-     * Whether an agent changed anything since the last approval, or that can't be told although the files as they were then
-     * are known, whatever [needsApproval] says while a turn runs: what the user allowed a moment ago may have changed again
-     * before it runs. Reads the disk.
+     * Whether an agent changed anything since the last approval, or that can't be told, whatever [needsApproval] says while
+     * a turn runs: what the user allowed a moment ago may have changed again before it runs. Reads the disk.
      */
-    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment(), isAllowedUncompared = true)?.isEmpty != true
+    public suspend fun hasUnapprovedChanges(): Boolean {
+        val approved = synchronized(lock) { baselines }?.code ?: return false
+        // Allowed without knowing any of the files, so nothing shows what a game already playing would get.
+        if (approved.files == null) return true
+        val now = moment()
+        return unapprovedAt(now, isAllowedAsSuch = !hasAgentWorkedSince(approved))?.isEmpty != true
+    }
 
     /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
@@ -334,12 +345,13 @@ public class RunApprovals internal constructor(
      *   can't be told.
      */
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
+        val now = momentOf(before)
         synchronized(lock) {
-            if (baselines == null) baselines = Baselines(Moment(before?.forComparing(), edit = 0))
+            if (baselines == null) baselines = Baselines(now)
         }
-        val unapproved = unapprovedAt(Moment(before?.forComparing(), uncoveredEdits.latest))?.takeIf { it.unread.isEmpty() }?.covered?.toSet()
+        val unapproved = unapprovedAt(now)?.takeIf { it.unread.isEmpty() }?.covered?.toSet()
         synchronized(lock) {
-            runningTurns += conversationId to revision
+            work.onTurnBegun(conversationId, revision)
             publishNeedsApproval()
         }
         return unapproved
@@ -362,7 +374,7 @@ public class RunApprovals internal constructor(
      * back what it asked to run.
      */
     internal fun onTurnLeft(conversationId: String, revision: Int): Unit = synchronized(lock) {
-        runningTurns -= conversationId to revision
+        work.onTurnLeft(conversationId, revision)
         declineAll(conversationId)
         publishNeedsApproval()
     }
@@ -371,9 +383,8 @@ public class RunApprovals internal constructor(
      * Notes that the conversation [conversationId] ended, so none of its turns runs any more.
      */
     internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
-        runningTurns.removeAll { it.first == conversationId }
         // What a call that never ended changed was compared by nobody.
-        if (runningLateCalls.removeAll { it.first == conversationId }) hasAgentChanges = true
+        if (work.forget(conversationId)) hasAgentChanges = true
         declineAll(conversationId)
         publishNeedsApproval()
     }
@@ -385,7 +396,7 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
         if (!hasBaselines()) return
-        val moment = if (now == null) moment() else Moment(now.forComparing(), uncoveredEdits.latest)
+        val moment = momentOf(now)
         val hasChanges = unapprovedAt(moment)?.isEmpty != true
         if (!synchronized(lock) { noteCompared(moment, hasChanges) }) recheck()
     }
@@ -411,56 +422,43 @@ public class RunApprovals internal constructor(
     internal suspend fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         if (!hasBaselines()) return
         uncoveredEdits.note(paths)
-        val call = conversationId to callId
         // Kept until what it changed is compared.
         if (isOver) recheck()
         synchronized(lock) {
-            if (isOver) runningLateCalls -= call else runningLateCalls += call
+            if (isOver) work.onLateCallEnded(conversationId, callId) else work.onLateCallBegun(conversationId, callId)
             publishNeedsApproval()
         }
     }
 
+    /**
+     * Makes [now] what later changes are compared with. Where not even the files could be listed, everything goes on waiting
+     * for the user: only the run they allowed goes on.
+     */
     private suspend fun approved(now: Moment, scope: Scope = Scope.RUN) {
         val isCompared = synchronized(lock) {
             baselines = baselines?.with(now, scope) ?: Baselines(now)
             if (scope == Scope.RUN) uncoveredEdits.forgetUntil(now.edit)
-            scope == Scope.RUN && noteCompared(now, hasChanges = false)
+            scope == Scope.RUN && noteCompared(now, hasChanges = now.files == null)
         }
         if (!isCompared) recheck(now.files.takeIf { scope != Scope.RUN })
     }
 
-    /**
-     * The files that changed between [from] and [now] that weren't Creator's alone, written for the user: changed by an
-     * agent's own tools, by a command of an agent, or since by someone else, or holding what one of them wrote before
-     * Creator changed it for the user. A file created and gone since counts too while the user's changes are left, since
-     * a rename carries what it held into one of theirs. Screenplay pages aren't code. Reads the disk.
-     */
-    private fun agentChangesBetween(from: FileCheckpoint, now: FileCheckpoint): List<String> {
-        val root = context.project.rootDirectory.absoluteFile
-        val ownWrites = context.scenes.ownWrites
-        val writers = ownWrites.writersSince(from.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
-        val found = ownWrites.foundSince(from, root)
-        fun isAgents(path: String) = path in found || writers[path].orEmpty().any { it != OwnWrites.USER && it != OwnWrites.CREATOR }
-        fun isTakenOver(path: String) = path !in from && path !in now && OwnWrites.USER in writers[path].orEmpty() && isAgents(path)
-        val (agents, users) = from.changesUntil(now).filter { PageNaming.nameOf(it) == null }
-            .partition { path -> path !in writers || isAgents(path) || !ownWrites.isAsLastWritten(File(root, path)) }
-        val takenOver = if (users.any { OwnWrites.USER in writers.getValue(it) }) writers.keys.filter { PageNaming.nameOf(it) == null && isTakenOver(it) } else emptyList()
-        return agents + takenOver
-    }
+    private suspend fun moment(): Moment = momentOf(null)
 
-    private suspend fun moment(): Moment {
-        // Read first, so that an edit made while the files are kept counts as a later one.
+    /**
+     * The files at [files], a checkpoint taken just now, or as they are if it is null.
+     */
+    private suspend fun momentOf(files: FileCheckpoint?): Moment {
+        // Read first, so that what is done while the files are kept counts as done later.
         val edit = uncoveredEdits.latest
-        return Moment(checkpoint(), edit)
+        val count = work.count
+        val generation = context.scenes.ownWrites.generation
+        return Moment(files?.forComparing() ?: checkpoint(), edit, count, generation)
     }
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
-        try {
-            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.forComparing()
-        } catch (_: IOException) {
-            null
-        }
+        withContext(context.ioDispatcher) { context.checkpoints.takeForComparing() }
     }
 
     private fun publishRequests() {
@@ -468,6 +466,6 @@ public class RunApprovals internal constructor(
     }
 
     private fun publishNeedsApproval() {
-        _needsApproval.value = runningTurns.isNotEmpty() || runningLateCalls.isNotEmpty() || hasAgentChanges
+        _needsApproval.value = work.isGoingOn || hasAgentChanges
     }
 }

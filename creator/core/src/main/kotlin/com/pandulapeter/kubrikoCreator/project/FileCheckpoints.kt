@@ -29,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param isForComparing Whether it holds no contents ([forComparing]).
  * @param unread The files and folders that were there but couldn't be read, by path, with the size and time of each file
  *   where those could: what they held isn't known, so nothing there counts as changed, and nothing there is put back.
+ * @param isOfStamps Whether it knows files by their size and time instead of what they held ([FileCheckpoints.takeStamps]),
+ *   so that it can only be compared with another such one.
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
@@ -36,6 +38,7 @@ public class FileCheckpoint internal constructor(
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
     internal val unread: Map<String, FileStamp?> = emptyMap(),
+    public val isOfStamps: Boolean = false,
 ) {
     internal val isReleased = AtomicBoolean(false)
 
@@ -43,7 +46,7 @@ public class FileCheckpoint internal constructor(
      * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
      * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
      */
-    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread)
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread, isOfStamps = isOfStamps)
 
     /**
      * The files and folders that were there but couldn't be read, by their paths from the project's root, which [paths]
@@ -160,9 +163,31 @@ public class FileCheckpoints(
     }
 
     /**
-     * What a walk of the project found.
+     * The files as they are now, by their sizes and times: to be compared with another such checkpoint where [take] can't
+     * keep what they hold (a full disk). Writes nothing and reads no file.
+     *
+     * @throws IOException If the project's folder can't be listed or is gone.
      */
-    private class Walk {
+    @Synchronized
+    public fun takeStamps(): FileCheckpoint {
+        ProjectRoot.requirePresent(rootDirectory)
+        val generation = ownWrites.generation
+        var walk = Walk(isOfStamps = true)
+        walkInto(walk)
+        if (walk.isMoving) {
+            walk = Walk(isOfStamps = true)
+            walkInto(walk)
+        }
+        ProjectRoot.requirePresent(rootDirectory)
+        return FileCheckpoint(walk.hashes, order = ++takenCount, generation, isForComparing = true, unread = walk.unread, isOfStamps = true)
+    }
+
+    /**
+     * What a walk of the project found.
+     *
+     * @param isOfStamps Whether [hashes] holds the files' sizes and times instead, for which none is read.
+     */
+    private class Walk(val isOfStamps: Boolean = false) {
         val hashes = HashMap<String, String>()
         val unread = HashMap<String, FileStamp?>()
 
@@ -202,6 +227,10 @@ public class FileCheckpoints(
      * Notes what [file], the one at [path], holds in [walk].
      */
     private fun keepFile(path: String, file: File, stamp: FileStamp, walk: Walk) {
+        if (walk.isOfStamps) {
+            walk.hashes[path] = "${stamp.length}/${stamp.lastModified}"
+            return
+        }
         val hash = known[path]?.takeIf { it.first == stamp }?.second
         if (hash != null) {
             walk.hashes[path] = hash

@@ -131,6 +131,23 @@ class FileCheckpointsTest {
     }
 
     @Test
+    fun filesAreComparedByTheirSizesAndTimesWithoutKeepingOrReadingThem() {
+        write("a.txt", "a")
+        write("locked.txt", "locked")
+        withoutOpening(file("locked.txt")) {
+            val before = checkpoints.takeStamps()
+            assertFalse(file(".kubriko").exists())
+            assertEquals(emptySet(), before.unreadPaths)
+            assertEquals(emptyList(), before.changesUntil(checkpoints.takeStamps()))
+            write("a.txt", "longer")
+            write("b.txt", "new")
+            file("locked.txt").setReadable(true)
+            assertTrue(file("locked.txt").setLastModified(file("locked.txt").lastModified() + 2_000))
+            assertEquals(listOf("a.txt", "b.txt", "locked.txt"), before.changesUntil(checkpoints.takeStamps()))
+        }
+    }
+
+    @Test
     fun aFileOrFolderCaughtWhileItIsRenamedIsKeptUnderItsName() {
         write("pages/.boss.md.1a2b3c4d.renaming.creator-write.tmp", "boss")
         write(".enemies.1a2b3c4d.renaming.creator-write.tmp/Bat.json", "bat")

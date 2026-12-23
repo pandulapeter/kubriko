@@ -170,7 +170,7 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun aFolderThatCanNotBeListedIsNamedOnceForEachRun() = runTest {
+    fun aFolderThatCanNotBeListedIsNamedOnceForEachRunAndOnceMoreWhileAnAgentWorks() = runTest {
         val executor = executor()
         val locked = File(root, "src/locked").apply { mkdirs() }
         try {
@@ -187,6 +187,15 @@ class RunApprovalsTest {
                 assertFalse(executor.runApprovals.hasUnapprovedChanges())
             }
             assertEquals(2, starts())
+            executor.turn {
+                val started = async { executor.startGame() }
+                val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+                executor.runApprovals.answer(first.id, isAllowed = true)
+                val second = executor.requestAfter(first)
+                assertEquals(listOf("src/locked"), second.unread, "an agent at work may have changed what is in it during the build")
+                executor.runApprovals.answer(second.id, isAllowed = true)
+                assertTrue(started.await() is CommandOutcome.Success)
+            }
         } finally {
             locked.setReadable(true)
         }
@@ -700,35 +709,84 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun aCheckpointThatCantBeTakenAsks() = runTest {
+    fun withoutRoomForACheckpointTheFilesAreComparedByTheirSizesAndTimes() = runTest {
         val executor = executor()
-        File(root, ".kubriko/local").apply { deleteRecursively() }.writeText("")
+        breakCheckpoints()
         executor.turn { code.writeText("fun main() = println()\n") }
         assertTrue(executor.runApprovals.needsApproval.value)
         val started = async { executor.startGame() }
         runCurrent()
         val request = executor.runApprovals.requests.value.single()
-        assertNull(request.changedCount)
+        assertEquals(1, request.changedCount)
         executor.runApprovals.answer(request.id, isAllowed = true)
         assertTrue(started.await() is CommandOutcome.Success)
     }
 
+    /**
+     * Leaves no room for what the files hold.
+     */
+    private fun breakCheckpoints() = File(root, ".kubriko/local").apply { deleteRecursively() }.writeText("")
+
+    private suspend fun CommandExecutor.requestAfter(earlier: RunApprovals.RunRequest) = runApprovals.requests.first { requests -> requests.any { it.id != earlier.id } }.single()
+
     @Test
-    fun whatWasAllowedUncomparedIsAskedAboutOnceItIsBuiltOnlyForWhatIsKnownToHaveChanged() = runTest {
+    fun codeChangedDuringTheBuildOfARunAllowedUncomparedIsAskedAboutToo() = runTest {
         val executor = executor()
-        val library = "node_modules/skiko/skiko.js"
-        File(root, ".kubriko/local").apply { deleteRecursively() }.writeText("")
-        runner.onGameBuilt = { executor.noteEdit(library) }
+        executor.turn {}
+        breakCheckpoints()
+        runner.onGameBuilt = { File(root, "src/Later.kt").writeText("val later = 1\n") }
         executor.turn {
+            code.writeText("fun main() = println()\n")
             val started = async { executor.startGame() }
             val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
             assertNull(first.changedCount)
             executor.runApprovals.answer(first.id, isAllowed = true)
-            val second = executor.runApprovals.requests.first { requests -> requests.any { it.id != first.id } }.single()
-            assertEquals(1 to listOf(library), second.changedCount to second.changedMeanwhile)
-            executor.runApprovals.answer(second.id, isAllowed = true)
+            val second = executor.requestAfter(first)
+            assertEquals(1 to listOf("src/Later.kt"), second.changedCount to second.changedMeanwhile)
+            executor.runApprovals.answer(second.id, isAllowed = false)
+            assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), started.await())
+        }
+        assertEquals(0, starts())
+    }
+
+    @Test
+    fun aRunAllowedUncomparedIsAskedAboutOnceWhileNothingChanges() = runTest {
+        val executor = executor()
+        executor.turn {}
+        breakCheckpoints()
+        executor.turn {
+            code.writeText("fun main() = println()\n")
+            val started = async { executor.startGame() }
+            executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true)
             assertTrue(started.await() is CommandOutcome.Success)
+            assertFalse(executor.runApprovals.hasUnapprovedChanges())
+            code.writeText("fun main() = println(1)\n")
+            assertTrue(executor.runApprovals.hasUnapprovedChanges())
         }
         assertEquals(1, starts())
+    }
+
+    @Test
+    fun aProjectThatCanNotBeListedIsAskedAboutAgainOnceBuiltAndNothingElseRuns() = runTest {
+        val executor = executor()
+        executor.turn {
+            try {
+                root.setReadable(false)
+                assumeTrue(root.listFiles() == null)
+                val started = async { executor.startGame() }
+                val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+                assertNull(first.changedCount)
+                executor.runApprovals.answer(first.id, isAllowed = true)
+                executor.runApprovals.answer(executor.requestAfter(first).id, isAllowed = true)
+                assertTrue(started.await() is CommandOutcome.Success)
+            } finally {
+                root.setReadable(true)
+            }
+        }
+        assertTrue(executor.runApprovals.hasUnapprovedChanges())
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.hasUnapprovedChanges())
+        assertFalse(executor.runApprovals.needsApproval.value)
     }
 }
