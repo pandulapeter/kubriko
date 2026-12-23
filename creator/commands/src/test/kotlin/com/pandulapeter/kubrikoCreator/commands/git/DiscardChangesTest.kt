@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
@@ -69,7 +70,7 @@ class DiscardChangesTest {
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
         executor.discard(".kubriko/actors/Wall.json")
         assertEquals(listOf(create(ball)), executor.undoable())
-        assertEquals(listOf(create(brick)), executor.history.value.redoable.map { it.reapply.copy(isRestoring = false) })
+        assertEquals(listOf<Invocation<*>>(Invocation(RestoreType, RestoreType.Input(brick, wasNameTakenElsewhere = false))), executor.history.value.redoable.map { it.reapply.copy(isRestoring = false) })
     }
 
     @Test

@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -147,7 +148,7 @@ class KotlinBodyCommandsTest {
         val context = context(game)
         val made = ManagerTypeDefinition(name = "Level", events = listOf(half.copy(kotlinBody = true)))
         assertEquals(Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, "half"), com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validate(context, made))
-        assertNull(com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validateRestoring(context, made), "Undo brings one back as it was.")
+        assertNull(RestoreType.validate(context, RestoreType.Input(made, wasNameTakenElsewhere = false)), "Undo brings one back as it was.")
     }
 
     @Test

@@ -124,7 +124,7 @@ internal fun CommandContext.validateRestoredTypeName(name: String, wasTakenElsew
  * share: a custom Event, a type converted to code, or an Actor type written by hand.
  */
 internal fun CommandContext.isTypeNameTakenElsewhere(name: String): Boolean =
-    (requireBlockTypes.customEvents.value.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenActorTypes.typeIds).any { it.equals(name, ignoreCase = true) }
+    (model.customEvents.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenActorTypes.typeIds).any { it.equals(name, ignoreCase = true) }
 
 /**
  * The names a type created or renamed can't take: those of the block-built types and custom Events, and the type IDs of
@@ -200,9 +200,14 @@ internal fun validateSize(width: Float, height: Float) = if (width.isFinite() &&
 /**
  * Why [event] can't be part of the type [scope] is about. The Actor type its Event reacts to may only be one of the
  * scope's, and a custom Block may not take one of [otherCustomBlockNames] (by default the type's own, for an Event
- * the type doesn't have yet).
+ * the type doesn't have yet). [previousLocals] are its local values before the change ([validateLocalValues]).
  */
-internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCustomBlockNames: List<String> = scope.customBlocks.filter { it.owner == scope.typeName || it.owner == ProjectCustomBlocks.TYPE_NAME }.map { it.name }): Rejection? {
+internal fun validateEvent(
+    event: EventDefinition,
+    scope: BlockScope,
+    otherCustomBlockNames: List<String> = scope.customBlocks.filter { it.owner == scope.typeName || it.owner == ProjectCustomBlocks.TYPE_NAME }.map { it.name },
+    previousLocals: List<PropertyDefinition> = emptyList(),
+): Rejection? {
     val key = event.key
     val timer = event.timer
     val otherActorType = event.otherActorType
@@ -219,7 +224,7 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
         state != null && state !in scope.stateNames -> unknownState(state, scope)
         event.group != null && event.type != EventType.DECIDE_STATE -> Rejection(PlacementProblem.RULE_GROUP_NOT_ALLOWED)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
-        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: event.group?.let(RuleGroupNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
+        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: event.group?.let(RuleGroupNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope, previousLocals) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
             event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
             else -> validateBlocks(event, event.blocks.indices, scope)

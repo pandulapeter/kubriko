@@ -33,9 +33,10 @@ public object SetEventCustomEvent : WriteCommand<SetEventCustomEvent.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input) ?: run {
         val definition = context.requireType(input.actorType)
-        validateEvent(definition.events[input.eventIndex].copy(customEvent = input.customEvent), context.scopeOf(definition), otherCustomBlockNames = emptyList())
+        val event = definition.events[input.eventIndex]
+        validateEvent(event.copy(customEvent = input.customEvent), context.scopeOf(definition), otherCustomBlockNames = emptyList(), previousLocals = event.locals)
             ?: (definition as? ActorTypeDefinition)?.let { type ->
-                val events = type.events.mapIndexed { index, event -> if (index == input.eventIndex) event.copy(customEvent = input.customEvent) else event }
+                val events = type.events.mapIndexed { index, other -> if (index == input.eventIndex) other.copy(customEvent = input.customEvent) else other }
                 context.validateFamilyWith(listOf(type.copy(events = events)), type.name)
             }
     }

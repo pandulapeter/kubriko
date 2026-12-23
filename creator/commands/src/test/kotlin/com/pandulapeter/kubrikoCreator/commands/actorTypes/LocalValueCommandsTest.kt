@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -22,12 +23,15 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+@OptIn(EditorMutation::class)
 class LocalValueCommandsTest {
     private val count = PropertyDefinition.Number("count", 2f)
     private val enemy = ActorTypeDefinition(
@@ -62,6 +66,23 @@ class LocalValueCommandsTest {
         assertEquals(Rejection(CommandProblem.PROPERTY_KIND_CHANGED), SetLocalValue.validate(context, SetLocalValue.Input("Enemy", 0, "count", PropertyDefinition.Text("count"))))
         assertEquals(Rejection(CommandProblem.LOCAL_NOTHING_TO_SET), SetLocalValue.validate(context, SetLocalValue.Input("Enemy", 0)))
         assertEquals(Rejection(LookupProblem.LOCAL_UNKNOWN, "0", "missing"), SetLocalValue.validate(context, SetLocalValue.Input("Enemy", 0, "missing")))
+    }
+
+    @Test
+    fun aLocalValueStartingAsNoNumberStopsOnlyWhatMakesOne() = runTest {
+        val broken = PropertyDefinition.Number("strength", Float.NaN)
+        val receiving = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", locals = listOf(broken, count))
+        val context = commandContext(enemy.copy(events = listOf(receiving)))
+        listOf("Hit", "Heal").forEach { context.blockTypes!!.putCustomEvent(CustomEventDefinition(it)) }
+        fun set(local: String?, value: PropertyDefinition) = SetLocalValue.validate(context, SetLocalValue.Input("Enemy", 0, local, value))
+        assertNull(set("strength", broken.withName("power")))
+        assertNull(set("count", PropertyDefinition.Number("count", 5f)))
+        assertNull(set(null, PropertyDefinition.Text("label")))
+        assertNull(SetEventCustomEvent.validate(context, SetEventCustomEvent.Input("Enemy", 0, "Heal")))
+        val invalid = Rejection(CommandProblem.NUMBER_INVALID)
+        assertEquals(invalid, set("strength", PropertyDefinition.Number("strength", Float.POSITIVE_INFINITY)))
+        assertEquals(invalid, set("count", PropertyDefinition.Number("count", Float.NaN)))
+        assertEquals(invalid, set(null, PropertyDefinition.Number("speed", Float.NaN)))
     }
 
     @Test

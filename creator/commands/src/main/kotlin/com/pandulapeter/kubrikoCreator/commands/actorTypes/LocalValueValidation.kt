@@ -27,13 +27,14 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 /**
  * Why [event] of the type [scope] is about can't have its local values: one of a kind a local value can't be, one with a
  * number that isn't finite, one named as no Property may be, twice, like one of the custom Block's parameters, or like a
- * Property of the type (its family's too), which it would hide.
+ * Property of the type (its family's too), which it would hide. One that starts as the one in its place in [previous], the
+ * Event's local values before the change, may start as no number.
  */
-internal fun validateLocalValues(event: EventDefinition, scope: BlockScope): Rejection? = event.locals.indices.firstNotNullOfOrNull { index ->
+internal fun validateLocalValues(event: EventDefinition, scope: BlockScope, previous: List<PropertyDefinition> = emptyList()): Rejection? = event.locals.indices.firstNotNullOfOrNull { index ->
     val local = event.locals[index]
     when {
         PropertyKind.of(local) !in LocalValues.KINDS -> Rejection(CommandProblem.LOCAL_KIND_NOT_ALLOWED)
-        local is PropertyDefinition.Number && !local.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
+        local is PropertyDefinition.Number && !local.initialValue.isFinite() && previous.getOrNull(index)?.let(local::startsAs) != true -> Rejection(CommandProblem.NUMBER_INVALID)
         (event.parameters + event.locals.take(index)).any { it.name.equals(local.name, ignoreCase = true) } -> Rejection(CommandProblem.LOCAL_TAKEN, local.name)
         scope.properties.any { it.name.equals(local.name, ignoreCase = true) } -> Rejection(CommandProblem.LOCAL_IS_PROPERTY, scope.typeName, local.name)
         else -> PropertyNaming.validateLocal(local.name, emptyList(), scope.kind)?.let(::Rejection)
@@ -62,15 +63,17 @@ internal fun CommandContext.validateLocalValue(typeName: String, eventIndex: Int
  */
 internal fun CommandContext.validateLocalValuesOf(typeName: String, eventIndex: Int, locals: List<PropertyDefinition>): Rejection? {
     val definition = requireType(typeName)
-    return validateLocalValuesIn(definition, definition.events[eventIndex].copy(locals = locals))
+    val event = definition.events[eventIndex]
+    return validateLocalValuesIn(definition, event.copy(locals = locals), previous = event.locals)
 }
 
 /**
- * Why [event], one of [definition]'s or one to be, can't have its local values, as [validateLocalValuesOf] says.
+ * Why [event], one of [definition]'s or one to be, can't have its local values, as [validateLocalValuesOf] says; [previous]
+ * are those it had before the change.
  */
-internal fun CommandContext.validateLocalValuesIn(definition: BlockTypeDefinition, event: EventDefinition): Rejection? {
+internal fun CommandContext.validateLocalValuesIn(definition: BlockTypeDefinition, event: EventDefinition, previous: List<PropertyDefinition> = emptyList()): Rejection? {
     val family = model.family
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(definition.name)) else listOf(definition.name)
     val properties = members.flatMap { requireType(it).properties }
-    return validateLocalValues(event, scopeOf(definition).copy(properties = properties))
+    return validateLocalValues(event, scopeOf(definition).copy(properties = properties), previous)
 }
