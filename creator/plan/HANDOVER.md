@@ -44,6 +44,14 @@ with it; a finished item leaves here only what the next session has to do becaus
 own search, reviewed before anything after it. The user decided on 2026-12-23 that 0.10.0 waits for it. Where it would behave
 differently or run slower, the plugin is improved; Tesselar never keeps its own search instead.
 
+- **First, a medium `/code-review` of `d133ae2e7` and `91358bc8e`:** they fix what the last review of the plugin and of Creator's
+  Blocks found, and weren't reviewed themselves. The Village's end-to-end scenario wasn't run on them either: the container's
+  `/work/village` holds `d9fd37710`, so put a `git archive HEAD` over it first.
+- Tesselar (`~/Projects/Tesselar`, its own `CLAUDE.md`, branch `main`) builds against `kubriko = "0.9.2"` in
+  `gradle/libs.versions.toml` and already looks in Maven Local. The plugin is in no published version, so publish this repository there
+  under a version of its own, never as 0.10.0, which would hide the released one later. Tesselar has stashes that aren't ours: leave them.
+- Behavior and frame cost are measured there before anything is changed, with tests of the ways its characters take now.
+
 Then the release of 0.10.0, asking the user first: its notes (`release-notes` skill) take the breaking changes under Status, the new
 plugin, and the fix of unbounded `SpatialHashGrid` queries. After it, the rest of the file in its Order.
 
