@@ -404,7 +404,10 @@ internal object MovingCode {
             appendLine("        if (!isAway) {")
             appendLine("            val next = ${NavigationCode.nextOf("x", "y")}")
             appendLine("            if (${NavigationCode.IS_AT_END}) return")
-            appendLine("            if (next.x.raw != x || next.y.raw != y) walkVelocity = $NAME.velocityTowards(body.position, next.x.raw, next.y.raw, speed, deltaTimeInMilliseconds)")
+            appendLine("            if (next.x.raw != x || next.y.raw != y) {")
+            appendLine("                walkVelocity = $NAME.velocityTowards(body.position, next.x.raw, next.y.raw, speed, deltaTimeInMilliseconds)")
+            appendLine("                walkVelocity = $NAME.velocityUntilWithin(walkVelocity, body.position, x, y, distance, deltaTimeInMilliseconds)")
+            appendLine("            }")
             appendLine("        }")
         }
         appendLine("        $HAS_WALKED_FIELD = true")

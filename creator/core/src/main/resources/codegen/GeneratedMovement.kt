@@ -92,6 +92,29 @@ object GeneratedMovement {
     }
 
     /**
+     * [velocity] shortened to stop where it takes an Actor at [position] to within [distance] of [x] and [y] over a frame of
+     * [deltaTimeInMilliseconds], for one that goes there around something and is farther than that now.
+     */
+    fun velocityUntilWithin(
+        velocity: com.pandulapeter.kubriko.types.SceneOffset,
+        position: com.pandulapeter.kubriko.types.SceneOffset,
+        x: Float,
+        y: Float,
+        distance: Float,
+        deltaTimeInMilliseconds: Int,
+    ): com.pandulapeter.kubriko.types.SceneOffset {
+        val kept = if (distance < 0f) 0f else distance
+        val seconds = deltaTimeInMilliseconds.coerceAtMost(MAXIMUM_STEP_IN_MILLISECONDS) / 1000f
+        val offsetX = x - position.x.raw
+        val offsetY = y - position.y.raw
+        val current = kotlin.math.sqrt(offsetX * offsetX + offsetY * offsetY)
+        val offsetAfterX = offsetX - velocity.x.raw * seconds
+        val offsetAfterY = offsetY - velocity.y.raw * seconds
+        val after = kotlin.math.sqrt(offsetAfterX * offsetAfterX + offsetAfterY * offsetAfterY)
+        return if (after < kept && current > kept) velocity * ((current - kept) / (current - after)) else velocity
+    }
+
+    /**
      * How far from a place a random point within [distance] of it lies, for a [random] number from 0 to 1, spread so the
      * points fill the circle evenly rather than crowding at its center; none for a distance that is no number, endless, or
      * less than none.

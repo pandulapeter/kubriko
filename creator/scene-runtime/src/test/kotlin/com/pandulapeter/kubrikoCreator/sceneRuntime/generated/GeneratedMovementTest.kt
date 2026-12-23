@@ -129,6 +129,18 @@ class GeneratedMovementTest {
     }
 
     @Test
+    fun followingAroundSomethingStopsAtTheDistanceToo() {
+        fun shortened(velocity: SceneOffset, distance: Float) = GeneratedMovement.velocityUntilWithin(velocity, position, x = 100f, y = 0f, distance, deltaTimeInMilliseconds = 100)
+        val straight = SceneOffset(300f.sceneUnit, 0f.sceneUnit)
+        assertEquals(100f, shortened(straight, distance = 90f).x.raw, 0.01f, "10 units are left of the 30 it would go.")
+        assertEquals(straight, shortened(straight, distance = 50f), "It doesn't get there on this frame.")
+        assertEquals(straight, shortened(straight, distance = 100f), "It is there already.")
+        val away = SceneOffset(0f.sceneUnit, 300f.sceneUnit)
+        assertEquals(away, shortened(away, distance = 90f), "The way around leads farther first.")
+        assertEquals(SceneOffset.Zero, shortened(SceneOffset.Zero, distance = 90f))
+    }
+
+    @Test
     fun aDistanceLessThanNoneIsNoneSoTheActorSettlesOnThePlace() {
         framesToKeep(100f, 0f, distance = -50f, isAway = false)
         assertEquals(100f, position.x.raw, 0.01f)
