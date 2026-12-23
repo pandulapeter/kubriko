@@ -12,7 +12,8 @@ package com.pandulapeter.kubriko.particles.implementation
 import com.pandulapeter.kubriko.particles.ParticleEmitter
 
 /**
- * The finished particle states of one [ParticleEmitter.particleStateType], at most [capacity] of them, kept for reuse.
+ * The finished particle states of exactly one class, at most [capacity] of them, kept for the emitters whose
+ * [ParticleEmitter.particleStateType] is that class.
  */
 internal class ParticlePool(private val capacity: Int) {
 
@@ -25,4 +26,9 @@ internal class ParticlePool(private val capacity: Int) {
             states.addLast(state)
         }
     }
+}
+
+/** Hands a finished state back to the pool of its own class. */
+internal fun ParticleEmitter.ParticleState.recycle() {
+    pool?.recycle(this)
 }

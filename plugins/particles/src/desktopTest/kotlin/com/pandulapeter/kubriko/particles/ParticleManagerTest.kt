@@ -209,6 +209,59 @@ class ParticleManagerTest {
         assertEquals(1, actorManager.allActors.value.count { it is ParticleBatch })
     }
 
+    @Test
+    fun emitterDoesNotEmitInATickThatStartsAfterItIsRemoved() {
+        val kubriko = newParticleKubriko()
+        var emittedCountAfterRemoval: Int? = null
+        val emitter = TestEmitter(
+            particleEmissionMode = ParticleEmitter.Mode.Inactive,
+            onEmitterRemoved = { emitter ->
+                emitter.particleEmissionMode = ParticleEmitter.Mode.Burst(1)
+                kubriko.tick()
+                emittedCountAfterRemoval = emitter.emittedCount
+            },
+        )
+        kubriko.actorManager.add(emitter)
+        kubriko.actorManager.awaitProcessed()
+
+        kubriko.actorManager.remove(emitter)
+        kubriko.actorManager.awaitProcessed()
+
+        assertEquals(0, emittedCountAfterRemoval)
+    }
+
+    @Test
+    fun emittersSharingABaseStateTypeNeverReuseEachOthersStates() {
+        val kubriko = newParticleKubriko()
+        val sparkEmitter = SharedTypeEmitter { SparkState() }
+        kubriko.actorManager.add(sparkEmitter)
+        kubriko.tickUntil { sparkEmitter.createdCount > 0 }
+        kubriko.tick(count = 5)
+
+        val smokeEmitter = SharedTypeEmitter { SmokeState() }
+        kubriko.actorManager.add(smokeEmitter)
+        kubriko.tickUntil { smokeEmitter.createdCount + smokeEmitter.reusedStates.size > 0 }
+
+        assertTrue(smokeEmitter.reusedStates.none { it is SparkState })
+    }
+
+    @Test
+    fun stateIsReusedByAnEmitterOfExactlyItsClassWhoeverCreatedIt() {
+        val kubriko = newParticleKubriko()
+        val sharedTypeEmitter = SharedTypeEmitter { TestParticleState(SHORT_LIFETIME_IN_MILLISECONDS) }
+        val sparkEmitter = SharedTypeEmitter { SparkState() }
+        kubriko.actorManager.add(sharedTypeEmitter, sparkEmitter)
+        kubriko.tickUntil { sharedTypeEmitter.createdCount > 0 && sparkEmitter.createdCount > 0 }
+        kubriko.tick(count = 5)
+
+        val emitter = TestEmitter(ParticleEmitter.Mode.Burst(2))
+        kubriko.actorManager.add(emitter)
+        kubriko.tickUntil { emitter.emittedCount > 0 }
+
+        assertEquals(1, emitter.reusedCount)
+        assertEquals(1, emitter.createdStates.size)
+    }
+
     private fun newParticleKubriko(cacheSize: Int = 1000) = newManualKubriko(
         ActorManager.newInstance(shouldComposeLayers = false),
         ParticleManager.newInstance(cacheSize = cacheSize),
@@ -217,6 +270,7 @@ class ParticleManagerTest {
     private class TestEmitter(
         override var particleEmissionMode: ParticleEmitter.Mode,
         private val lifetimeInMilliseconds: Int = Int.MAX_VALUE,
+        private val onEmitterRemoved: (TestEmitter) -> Unit = {},
     ) : ParticleEmitter<TestParticleState> {
         override val particleStateType = TestParticleState::class
         val createdStates = mutableListOf<TestParticleState>()
@@ -230,9 +284,30 @@ class ParticleManagerTest {
             reusedCount++
             state.reset(lifetimeInMilliseconds)
         }
+
+        override fun onRemoved() = onEmitterRemoved(this)
     }
 
-    private class TestParticleState(private var remainingLifetimeInMilliseconds: Int) : ParticleEmitter.ParticleState() {
+    /** Emits one short-lived particle, and declares only the base class of the states it creates. */
+    private class SharedTypeEmitter(private val createState: () -> TestParticleState) : ParticleEmitter<TestParticleState> {
+        override var particleEmissionMode: ParticleEmitter.Mode = ParticleEmitter.Mode.Burst(1)
+        override val particleStateType = TestParticleState::class
+        val reusedStates = mutableListOf<TestParticleState>()
+        var createdCount = 0
+            private set
+
+        override fun createParticleState() = createState().also { createdCount++ }
+
+        override fun reuseParticleState(state: TestParticleState) {
+            reusedStates.add(state)
+        }
+    }
+
+    private class SparkState : TestParticleState(SHORT_LIFETIME_IN_MILLISECONDS)
+
+    private class SmokeState : TestParticleState(SHORT_LIFETIME_IN_MILLISECONDS)
+
+    private open class TestParticleState(private var remainingLifetimeInMilliseconds: Int) : ParticleEmitter.ParticleState() {
         override val body = BoxBody()
         val ageDeltas = mutableListOf<Int>()
 
@@ -248,5 +323,9 @@ class ParticleManagerTest {
         }
 
         override fun DrawScope.draw() = Unit
+    }
+
+    private companion object {
+        const val SHORT_LIFETIME_IN_MILLISECONDS = 50
     }
 }

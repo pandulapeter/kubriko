@@ -108,10 +108,6 @@ internal class ParticleBatch(
         renderList = working
     }
 
-    private fun ParticleEmitter.ParticleState.recycle() {
-        pool?.recycle(this)
-    }
-
     override fun DrawScope.draw() {
         val viewportManager = viewportManager ?: return
         try {

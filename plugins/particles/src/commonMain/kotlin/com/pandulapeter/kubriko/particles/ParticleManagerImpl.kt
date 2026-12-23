@@ -11,14 +11,11 @@ package com.pandulapeter.kubriko.particles
 
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.particles.implementation.ParticleBatch
 import com.pandulapeter.kubriko.particles.implementation.ParticlePool
+import com.pandulapeter.kubriko.particles.implementation.recycle
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlin.reflect.KClass
 
 internal class ParticleManagerImpl(
@@ -40,13 +37,7 @@ internal class ParticleManagerImpl(
 
     private val emissionAccumulators = mutableMapOf<ParticleEmitter<*>, EmissionAccumulator>()
     private val particleEmitters by autoInitializingLazy {
-        actorManager.allActors.map { allActors ->
-            allActors
-                .filterIsInstance<ParticleEmitter<*>>()
-                .toImmutableList()
-        }
-            .flowOn(Dispatchers.Default)
-            .asStateFlow(persistentListOf())
+        actorManager.actorsOfType<ParticleEmitter<*>>()
     }
     /**
      * The published emitters as the tick walks them: walking the persistent list would allocate an iterator on every
@@ -62,6 +53,8 @@ internal class ParticleManagerImpl(
      * avoids boxing it as a map key on every emission.
      */
     private val batches = ArrayList<ParticleBatch>()
+
+    private fun poolOf(stateType: KClass<out ParticleEmitter.ParticleState>) = pools.getOrPut(stateType) { ParticlePool(capacity = cacheSize) }
 
     private fun batchFor(drawingOrder: Float): ParticleBatch {
         for (i in batches.indices) {
@@ -133,12 +126,13 @@ internal class ParticleManagerImpl(
             // to the delta, so it is negligible at 60 FPS and only meaningful once ticks are throttled.
             // Bursts are a single instant by definition, so they are never staggered.
             val shouldStagger = mode is ParticleEmitter.Mode.Continuous && spawnCount > 1 && deltaTimeInMilliseconds > 0
-            val pool = pools.getOrPut(emitter.particleStateType) { ParticlePool(capacity = cacheSize) }
+            val pool = poolOf(emitter.particleStateType)
             repeat(spawnCount) { index ->
                 val state = pool.takeOrNull()?.also { reusedState ->
                     emitter.reuseParticleInternal(reusedState)
-                } ?: emitter.createParticleState()
-                state.pool = pool
+                } ?: emitter.createParticleState().also { createdState ->
+                    createdState.pool = poolOf(createdState::class)
+                }
                 if (shouldStagger) {
                     // Oldest first (index 0 ≈ full interval), youngest last (≈ 0), evenly spaced by
                     // delta / spawnCount so successive ticks tile into a uniform age distribution.
@@ -146,7 +140,7 @@ internal class ParticleManagerImpl(
                     if (preAgeInMilliseconds > 0 && !state.update(preAgeInMilliseconds)) {
                         // The particle's whole lifetime fell inside the catch-up window; recycle it
                         // instead of adding a particle that would die on its first real frame.
-                        pool.recycle(state)
+                        state.recycle()
                         return@repeat
                     }
                 }

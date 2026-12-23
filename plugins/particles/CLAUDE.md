@@ -15,7 +15,7 @@ Object-pooled particle system. Emitters spawn short-lived particles backed by re
 
 - `src/commonMain/.../ParticleManagerImpl.kt` — owns the pools keyed by `KClass<ParticleState>`, emits and ages particles, and owns the batches
 - `src/commonMain/.../ParticleEmitter.kt` — trait interface implemented by emitter Actors; also defines `ParticleState` and `Mode`
-- `src/commonMain/.../implementation/ParticlePool.kt` — the finished states of one state type, kept for reuse
+- `src/commonMain/.../implementation/ParticlePool.kt` — the finished states of one exact class, kept for reuse
 - `src/commonMain/.../implementation/ParticleBatch.kt` — internal `Visible` actor that draws every live particle of one `drawingOrder`
 
 ## Batching
@@ -26,7 +26,7 @@ When `ActorManager.removeAll()` (or any removal) takes a batch out of the scene,
 
 ## Object Pool Design
 
-Zero allocations at steady state (`ContinuousEmissionAllocationTest`): `ParticleManagerImpl.pools` holds a `ParticlePool` of available instances per `particleStateType`. Each state remembers the pool it was emitted for, and goes back into it when its `update` returns false (or it is dropped with its batch): finding the pool by `state::class` would allocate a class reference per particle. Emission takes from it and calls `reuseParticleState` before falling back to `createParticleState`.
+Zero allocations at steady state (`ContinuousEmissionAllocationTest`): `ParticleManagerImpl.pools` holds a `ParticlePool` of available instances per state class. A state is given the pool of its own class (`state::class`) once, when it is created, and goes back into it when its `update` returns false (or it is dropped with its batch): finding the pool by class each time would allocate a class reference per particle. Emission takes from the pool of the emitter's `particleStateType` and calls `reuseParticleState` before falling back to `createParticleState`.
 
 `cacheSize` in `ParticleManager.newInstance(cacheSize)` is **per state type**, not global.
 
@@ -69,7 +69,7 @@ class MyEmitter : ParticleEmitter<MyParticleState> {
 }
 ```
 
-`particleStateType: KClass<S>` on the emitter keys its pool, which every emitter of the same type shares. Store it in a property rather than a getter: `MyParticleState::class` allocates on the JVM each time it runs.
+`particleStateType: KClass<S>` on the emitter keys the pool it takes from, which every emitter of the same type shares. It has to be the exact class `createParticleState()` returns: states of a subclass are pooled under that subclass, so an emitter that declares only their base class creates every particle anew rather than being handed another emitter's subclass. Store it in a property rather than a getter: `MyParticleState::class` allocates on the JVM each time it runs.
 
 ## Gotchas
 

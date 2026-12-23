@@ -20,26 +20,29 @@ import kotlin.reflect.KClass
 /**
  * An [Actor] that emits particles.
  *
- * Implementations of this interface define how particles are created, reused, and rendered.
+ * Implementations of this interface define how particles are created, reused, and rendered. Removing the emitter from the
+ * scene stops the emission, while the particles it already emitted live on until their own end.
  *
  * @param S The type of the particle state managed by this emitter.
  */
 interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
 
     /**
-     * The current emission mode of the emitter.
+     * The current emission mode of the emitter. The [ParticleManager] sets it to [Mode.Inactive] after a [Mode.Burst].
      */
     var particleEmissionMode: Mode
 
     /**
-     * The class of the particle state. Used for internal management and pooling.
+     * The class of the particle state. Used for internal management and pooling: only finished states of exactly this class
+     * are reused, so it has to be the one [createParticleState] returns rather than a base class of it.
      */
     val particleStateType: KClass<S>
 
     /**
      * Creates a new [ParticleState] instance.
      *
-     * This is called by the [ParticleManager] when a new particle is needed and the pool is empty.
+     * This is called by the [ParticleManager] when a new particle is needed and the pool is empty. The new state is emitted
+     * as it is, without being passed to [reuseParticleState].
      */
     fun createParticleState(): S
 
@@ -47,7 +50,8 @@ interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
      * Re-initializes an existing [ParticleState] instance for reuse.
      *
      * This is called by the [ParticleManager] when a particle is being emitted from the pool.
-     * Use this to reset the particle's position, velocity, life, etc.
+     * Use this to reset the particle's position, velocity, life, etc. The pool is shared by every emitter with the same
+     * [particleStateType], so the state may have been created by another one.
      */
     fun reuseParticleState(state: S)
 
@@ -71,7 +75,8 @@ interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
         data class Continuous(val getEmissionsPerMillisecond: EmissionRate) : Mode()
 
         /**
-         * A fixed number of particles are emitted at once.
+         * A fixed number of particles are emitted at once, after which the emitter turns [Inactive]. Set it again for
+         * another burst.
          *
          * @param emissionsPerBurst The number of particles to emit.
          */
@@ -101,18 +106,19 @@ interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
      */
     abstract class ParticleState {
         /**
-         * Where the state goes once it is finished, set when it is emitted: looking the pool up by the state's class
-         * would allocate a class reference for every finished particle.
+         * Where the state goes once it is finished: the pool of its own class, set when it is created, since looking it up
+         * by the state's class would allocate a class reference for every finished particle.
          */
         internal var pool: ParticlePool? = null
 
         /**
-         * The bounding box of the particle, used for visibility and clipping.
+         * The bounding box of the particle, used for visibility and clipping: nothing is drawn outside it.
          */
         abstract val body: BoxBody
 
         /**
-         * The drawing order of the particle.
+         * The drawing order of the particle among the [Visible] actors of layer 0, which every particle is drawn on. Smaller
+         * values are drawn on top.
          */
         open val drawingOrder: Float = 0f
 
