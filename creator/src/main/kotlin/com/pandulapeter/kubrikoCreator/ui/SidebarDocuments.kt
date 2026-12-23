@@ -202,10 +202,12 @@ private fun DocumentItem(
         )
     } else {
         val folder = DocumentNaming.folderOf(path)
+        val moved = SidebarDragState.Dragged(path, group = null, folder = folder)
         SidebarItem(
+            moved = moved,
             modifier = Modifier
                 .itemDropTarget(dragState, SidebarDragState.FolderKey(group = null, path = folder), id = "document" to path)
-                .sidebarDragSource(dragState, SidebarDragState.Dragged(path, group = null, folder = folder)),
+                .sidebarDragSource(dragState, moved),
             icon = Res.drawable.ic_file,
             accent = Accent.CODE,
             text = fileName,

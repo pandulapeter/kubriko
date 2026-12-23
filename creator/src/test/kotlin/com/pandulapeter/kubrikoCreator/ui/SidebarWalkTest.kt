@@ -220,8 +220,7 @@ class SidebarWalkTest {
         onNodeWithText("Ball").assertIsFocused()
         onAllNodes(isRoot()).onFirst().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) } }
         waitForIdle()
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
+        repeat(3) { press(Key.DirectionDown) }
         press(Key.Enter)
         onNodeWithText("Ball").assertDoesNotExist()
         onNodeWithText("Paddle").assertIsFocused()

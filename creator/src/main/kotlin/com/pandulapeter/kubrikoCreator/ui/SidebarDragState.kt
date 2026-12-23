@@ -149,10 +149,17 @@ internal class SidebarDragState(
         cancel()
         when {
             scene != null -> scene.onDrop(dragged.name, pointer)
-            folder == null || folder == dragged.folder -> Unit
-            dragged.group != null && dragged.isFolder -> onMoveFolder(dragged.group, dragged.name, folder)
-            else -> onMoveToFolder(dragged.group, dragged.name, folder)
+            folder != null -> move(dragged, folder)
         }
+    }
+
+    /**
+     * Moves [moved] to [folder], as dropping it there or choosing the folder in its menu does, unless it is there already.
+     */
+    fun move(moved: Dragged, folder: String) = when {
+        folder == moved.folder -> Unit
+        moved.group != null && moved.isFolder -> onMoveFolder(moved.group, moved.name, folder)
+        else -> onMoveToFolder(moved.group, moved.name, folder)
     }
 
     fun cancel() {

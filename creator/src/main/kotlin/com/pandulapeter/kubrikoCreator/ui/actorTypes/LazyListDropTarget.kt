@@ -9,22 +9,18 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.ui.ScrollingAtEdges
 
 /**
  * Makes the lazy list of [listState] where items dragged with [state] are dropped: its first [rowCount] items, of
@@ -39,18 +35,7 @@ internal fun Modifier.lazyListDropTarget(
 ): Modifier {
     var listTop by remember { mutableFloatStateOf(0f) }
     state.laidOutRows = { laidOutRows(listState.layoutInfo.visibleItemsInfo, listTop - listState.layoutInfo.viewportStartOffset, rowCount, rowContentType) }
-    val isDragging = state.dragged != null
-    val density = LocalDensity.current
-    LaunchedEffect(listState, isDragging) {
-        if (!isDragging) return@LaunchedEffect
-        val edge = with(density) { AUTO_SCROLL_EDGE.toPx() }
-        val maximumStep = with(density) { AUTO_SCROLL_MAXIMUM_STEP.toPx() }
-        while (true) {
-            withFrameNanos { }
-            val step = state.autoScrollStep(edge, maximumStep)
-            if (step != 0f) listState.scrollBy(step)
-        }
-    }
+    ScrollingAtEdges(listState, isDragging = state.dragged != null, stepOf = state::autoScrollStep)
     return onGloballyPositioned { coordinates ->
         state.listBounds = coordinates.boundsInRoot()
         listTop = coordinates.positionInRoot().y
@@ -69,9 +54,3 @@ internal fun laidOutRows(items: List<LazyListItemInfo>, itemsTop: Float, rowCoun
         spans = rows.map { (itemsTop + it.offset)..(itemsTop + it.offset + it.size) },
     )
 }
-
-/**
- * How near an edge of a drop target's view a held item makes it scroll, and how far it scrolls on a frame at most.
- */
-internal val AUTO_SCROLL_EDGE = 40.dp
-internal val AUTO_SCROLL_MAXIMUM_STEP = 12.dp

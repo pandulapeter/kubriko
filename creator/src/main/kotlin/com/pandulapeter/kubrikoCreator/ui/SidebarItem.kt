@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
+import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
@@ -50,7 +51,8 @@ import org.jetbrains.compose.resources.painterResource
  * document beside the groups rather than in one), lined up with the group headers. The icon, and the row while it is
  * selected, take the [accent] of what the row is, and its name highlights what the sidebar's filter matches in it
  * ([LocalSidebarFilter]). Its [actions] are offered by a ⋮ button that shows while it is
- * pointed at, and by its right-click menu, its Rename by [RENAME_SHORTCUT] too.
+ * pointed at, and by its right-click menu, its Rename by [RENAME_SHORTCUT] too, with moving it to another folder when it is
+ * something that can be [moved].
  */
 @Composable
 internal fun SidebarItem(
@@ -63,24 +65,30 @@ internal fun SidebarItem(
     depth: Int = 0,
     accent: Accent? = null,
     actions: List<ContextAction> = emptyList(),
+    moved: SidebarDragState.Dragged? = null,
     isTopLevel: Boolean = false,
     modifier: Modifier = Modifier,
     hints: List<HealthFinding> = emptyList(),
 ) {
     val menu = rememberRightClickMenuState()
+    val moving = LocalSidebarMoving.current.takeIf { moved != null }
+    val folderChooser = rememberRightClickMenuState()
+    val folderChooserAnchor = rememberMenuAnchor(folderChooser)
+    val offeredActions = if (moving == null) actions else actions.withMoveToFolder(folderChooserAnchor::open)
     val hover = rememberHoverRevealState()
-    val isPointedAt = hover.isActive || menu.isOpen || isAtSidebarKeys()
+    val isPointedAt = hover.isActive || menu.isOpen || folderChooser.isOpen || isAtSidebarKeys()
     Row(
         modifier = modifier
+            .then(folderChooserAnchor.modifier)
             .fillMaxWidth()
             .height(32.dp)
             .then(if (isSelected) Modifier.background(accent?.container ?: MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .flashBackground(flashKey)
-            .sidebarRow(onClick = onClick, actions = actions, menu = menu, isSelected = isSelected)
+            .sidebarRow(onClick = onClick, actions = offeredActions, menu = menu, isSelected = isSelected)
             .rightClickMenu(menu)
             .hoverReveal(hover)
             .semantics { selected = isSelected }
-            .padding(start = (if (isTopLevel) SIDEBAR_HEADER_START else SIDEBAR_ROW_START) + SIDEBAR_INDENT * depth, end = if (actions.isEmpty()) 12.dp else SIDEBAR_ROW_END),
+            .padding(start = (if (isTopLevel) SIDEBAR_HEADER_START else SIDEBAR_ROW_START) + SIDEBAR_INDENT * depth, end = if (offeredActions.isEmpty()) 12.dp else SIDEBAR_ROW_END),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -119,13 +127,16 @@ internal fun SidebarItem(
             }
         }
         if (hints.isNotEmpty()) HintMarker(hints)
-        if (actions.isNotEmpty()) {
-            RowActionsButton(
-                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
-                menu = menu,
-                actions = actions,
-                label = Res.string.action_more_options,
-            )
+        if (offeredActions.isNotEmpty()) {
+            Box {
+                RowActionsButton(
+                    modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
+                    menu = menu,
+                    actions = offeredActions,
+                    label = Res.string.action_more_options,
+                )
+                if (moved != null && moving != null) MoveToFolderPopover(folderChooser, moved, moving)
+            }
         }
     }
 }

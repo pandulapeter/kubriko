@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,12 +35,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -155,9 +159,9 @@ internal fun ProjectSidebar(
             }
         },
     )
-    CompositionLocalProvider(LocalSidebarFilter provides query, LocalSidebarWalk provides walk) {
+    CompositionLocalProvider(LocalSidebarFilter provides query, LocalSidebarWalk provides walk, LocalSidebarMoving provides remember(modules, dragState) { SidebarMoving(modules, dragState) }) {
         LazyColumn(
-            modifier = Modifier.weight(1f).pointerInput(folderActions) { detectTapGestures { folderActions.onSelectionCleared() } }.fileDropTarget(::resourceFilesAmong, resourceActions.onAdd).walkedBy(walk, tree),
+            modifier = Modifier.weight(1f).pointerInput(folderActions) { detectTapGestures { folderActions.onSelectionCleared() } }.fileDropTarget(::resourceFilesAmong, resourceActions.onAdd).walkedBy(walk, tree).scrolledWhileDraggedOver(listState, dragState),
             state = listState,
         ) {
             walk.onListBuilt(
@@ -193,6 +197,17 @@ internal fun ProjectSidebar(
             )
         }
     }
+}
+
+/**
+ * Scrolls the sidebar's list while something is held near its top or bottom edge, so that it can be dropped in a folder out
+ * of view.
+ */
+@Composable
+private fun Modifier.scrolledWhileDraggedOver(listState: LazyListState, dragState: SidebarDragState): Modifier {
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    ScrollingAtEdges(listState, isDragging = dragState.dragged != null, maximumStep = 24.dp) { edge, maximumStep -> edgeScrollStep(bounds, dragState.pointer, edge, maximumStep) }
+    return onGloballyPositioned { bounds = it.boundsInRoot() }
 }
 
 /**

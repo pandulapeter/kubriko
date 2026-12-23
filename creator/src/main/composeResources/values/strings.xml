@@ -796,6 +796,10 @@
     <string name="quick_open_property">Property of %1$s</string>
     <string name="action_new_actor_type">New Actor type</string>
     <string name="action_new_folder">New folder</string>
+    <string name="action_move_to_folder">Move to folder…</string>
+    <string name="move_to_folder_top">Out of every folder</string>
+    <string name="move_to_folder_project">The project's own folder</string>
+    <string name="move_to_folder_none">There is no other folder to move it to yet. New folder, in the menu of its group, makes one.</string>
     <string name="action_rename_actor_type">Rename Actor type</string>
     <string name="action_rename_manager_type">Rename Manager type</string>
     <string name="action_rename">Rename</string>

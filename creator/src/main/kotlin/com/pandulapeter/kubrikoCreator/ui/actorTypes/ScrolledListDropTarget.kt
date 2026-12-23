@@ -9,22 +9,19 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.toSize
+import com.pandulapeter.kubrikoCreator.ui.ScrollingAtEdges
 
 /**
  * Makes the element, a list of rows laid out in full inside an item of the lazy list of [scrollState], where items
@@ -37,17 +34,8 @@ internal fun Modifier.scrolledListDropTarget(
     scrollState: LazyListState,
 ): Modifier {
     var whole by remember { mutableStateOf(Rect.Zero) }
-    val isDragging = state.dragged != null
-    val density = LocalDensity.current
-    LaunchedEffect(scrollState, isDragging) {
-        if (!isDragging) return@LaunchedEffect
-        val edge = with(density) { AUTO_SCROLL_EDGE.toPx() }
-        val maximumStep = with(density) { AUTO_SCROLL_MAXIMUM_STEP.toPx() }
-        while (true) {
-            withFrameNanos { }
-            val step = state.listBounds?.let { visible -> towardsHiddenRows(state.autoScrollStep(edge, maximumStep), visible, whole) } ?: 0f
-            if (step != 0f) scrollState.scrollBy(step)
-        }
+    ScrollingAtEdges(scrollState, isDragging = state.dragged != null) { edge, maximumStep ->
+        state.listBounds?.let { visible -> towardsHiddenRows(state.autoScrollStep(edge, maximumStep), visible, whole) } ?: 0f
     }
     return onGloballyPositioned { coordinates ->
         state.listBounds = coordinates.boundsInRoot()

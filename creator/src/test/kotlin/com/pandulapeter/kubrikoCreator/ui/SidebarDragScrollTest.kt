@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
@@ -100,6 +101,22 @@ class SidebarDragScrollTest {
         pickUp("Type 45")
         onRoot().performMouseInput { scroll(-1_000f) }
         waitForIdle()
+        dropOn("enemies")
+        assertEquals(listOf("Type 45" to "enemies"), moves)
+    }
+
+    @Test
+    fun aRowHeldAtTheEdgeOfTheListScrollsItToAFolderOutOfView() = uiTest(width = 300, height = 300) {
+        showSidebar()
+        onRoot().performMouseInput {
+            moveTo(center)
+            scroll(1_000f)
+        }
+        waitForIdle()
+        pickUp("Type 45")
+        onNodeWithText("enemies").assertDoesNotExist()
+        onRoot().performMouseInput { moveTo(Offset(100f, 50f)) }
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("enemies").fetchSemanticsNodes().isNotEmpty() }
         dropOn("enemies")
         assertEquals(listOf("Type 45" to "enemies"), moves)
     }

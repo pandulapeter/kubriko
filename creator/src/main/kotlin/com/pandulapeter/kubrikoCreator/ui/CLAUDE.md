@@ -40,6 +40,8 @@ their own.
 - Groups, folders, and items all work alike: the same ⋮ and right-click menu, F2 for its Rename, names typed in place as a field looking
   like the row it becomes, and an item or folder dropped on any row moves into that row's folder (onto the header or an
   item outside every folder, out of them all), through `move_folder` for a folder, never into itself.
+  Whatever can be dragged has "Move to folder…" in its menu too (`SidebarItem`'s and `SidebarFolderRow`'s `moved`, `SidebarMoving`), which reaches
+  folders the filter or a closed group hides, and the list scrolls while something is held at its edge (`ScrollingAtEdges`).
 - A dragged row stays composed while the list scrolls it away (`rememberDragPin`), and a row that goes ends its drag.
 - **The keys walk the list, not its rows:** the list holds the focus as one Tab stop, and `SidebarWalk` keeps the row it is
   at by key, since a row's own focus would go with the row when it is deleted, closed over, or brought back late under a new

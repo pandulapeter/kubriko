@@ -136,11 +136,13 @@ private fun ResourceTreeItem(
             naming = naming,
         )
     } else {
+        val moved = SidebarDragState.Dragged(row.name, group, folder, module)
         SidebarItem(
+            moved = moved.takeIf { canChange },
             modifier = if (canChange) {
                 modifier
                     .itemDropTarget(dragState, SidebarDragState.FolderKey(group, folder, module), id = Triple(module, group, row.name))
-                    .sidebarDragSource(dragState, SidebarDragState.Dragged(row.name, group, folder, module))
+                    .sidebarDragSource(dragState, moved)
             } else {
                 modifier
             },

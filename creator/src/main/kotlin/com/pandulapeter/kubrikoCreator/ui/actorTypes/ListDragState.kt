@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import com.pandulapeter.kubrikoCreator.ui.edgeScrollStep
 
 /**
  * The rows of a lazy list that are laid out (only those on screen are), as their spans in root coordinates, top to
@@ -68,12 +69,7 @@ internal class ListDragState<T : Any>(
      */
     fun autoScrollStep(edge: Float, maximumStep: Float): Float {
         val bounds = listBounds ?: return 0f
-        if (dragged == null || !bounds.contains(pointer)) return 0f
-        return when {
-            pointer.y < bounds.top + edge -> -maximumStep * (bounds.top + edge - pointer.y) / edge
-            pointer.y > bounds.bottom - edge -> maximumStep * (pointer.y - bounds.bottom + edge) / edge
-            else -> 0f
-        }
+        return if (dragged == null) 0f else edgeScrollStep(bounds, pointer, edge, maximumStep)
     }
 
     fun start(item: T, at: Offset) {

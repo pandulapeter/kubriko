@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
+import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
@@ -56,22 +57,28 @@ internal fun SidebarFolderRow(
     modifier: Modifier = Modifier,
     icon: DrawableResource = Res.drawable.ic_folder_open,
     actions: List<ContextAction> = emptyList(),
+    moved: SidebarDragState.Dragged? = null,
     subfolderActions: SubfolderActions? = null,
     isTopLevel: Boolean = false,
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
-    val isPointedAt = hover.isActive || menu.isOpen || isAtSidebarKeys()
+    val moving = LocalSidebarMoving.current.takeIf { moved != null }
+    val folderChooser = rememberRightClickMenuState()
+    val folderChooserAnchor = rememberMenuAnchor(folderChooser)
+    val offeredActions = if (moving == null) actions else actions.withMoveToFolder(folderChooserAnchor::open)
+    val isPointedAt = hover.isActive || menu.isOpen || folderChooser.isOpen || isAtSidebarKeys()
     Row(
         modifier = modifier
+            .then(folderChooserAnchor.modifier)
             .fillMaxWidth()
             .height(32.dp)
-            .sidebarRow(onClick = onToggle, actions = actions, menu = menu)
+            .sidebarRow(onClick = onToggle, actions = offeredActions, menu = menu)
             .hoverReveal(hover)
             .rightClickMenu(menu)
             .padding(
                 start = (if (isTopLevel) SIDEBAR_HEADER_START else SIDEBAR_ROW_START - CHEVRON_ROOM) + SIDEBAR_INDENT * depth,
-                end = if (actions.isEmpty() && subfolderActions == null && !isTopLevel) 12.dp else SIDEBAR_ROW_END,
+                end = if (offeredActions.isEmpty() && subfolderActions == null && !isTopLevel) 12.dp else SIDEBAR_ROW_END,
             ),
         horizontalArrangement = Arrangement.spacedBy(if (isTopLevel) 8.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -101,13 +108,16 @@ internal fun SidebarFolderRow(
             subfolderActions = subfolderActions,
             background = MaterialTheme.colorScheme.surfaceContainerLow,
         )
-        if (actions.isNotEmpty()) {
-            RowActionsButton(
-                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
-                menu = menu,
-                actions = actions,
-                label = Res.string.action_more_options,
-            )
+        if (offeredActions.isNotEmpty()) {
+            Box {
+                RowActionsButton(
+                    modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
+                    menu = menu,
+                    actions = offeredActions,
+                    label = Res.string.action_more_options,
+                )
+                if (moved != null && moving != null) MoveToFolderPopover(folderChooser, moved, moving)
+            }
         }
         if (isTopLevel) {
             SidebarChevron(

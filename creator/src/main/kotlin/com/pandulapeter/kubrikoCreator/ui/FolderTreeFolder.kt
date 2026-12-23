@@ -48,14 +48,10 @@ internal fun FolderTreeFolder(
             naming = naming,
         )
     } else {
+        val moved = SidebarDragState.Dragged(row.path, group, FolderPaths.parentOf(row.path), module, isFolder = true).takeIf { isCreating }
         SidebarFolderRow(
-            modifier = Modifier.folderDropTarget(dragState, SidebarDragState.FolderKey(group, row.path, module)).then(
-                if (isCreating) {
-                    Modifier.sidebarDragSource(dragState, SidebarDragState.Dragged(row.path, group, FolderPaths.parentOf(row.path), module, isFolder = true))
-                } else {
-                    Modifier
-                },
-            ),
+            moved = moved,
+            modifier = Modifier.folderDropTarget(dragState, SidebarDragState.FolderKey(group, row.path, module)).then(if (moved != null) Modifier.sidebarDragSource(dragState, moved) else Modifier),
             name = row.name,
             depth = row.depth + indent,
             isExpanded = row.isExpanded,
