@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.project.BuildFiles
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -27,8 +28,8 @@ import java.util.concurrent.atomic.AtomicLong
  * Kubriko Creator's own gate before the project's code runs, for every agent, since an agent in an auto-approve mode asks
  * nothing: the project's text reaches the model as instructions, so a cloned project could steer an agent into writing
  * code and running it. Code an agent changed since the user last played, reloaded the Scene, or allowed a run is run only
- * once the user allows it: `start_game` asks ([approve]), and the Scene editor and the game playing, on the desktop and in
- * the browser, wait with their updates ([needsApproval]).
+ * once the user allows it: `start_game` asks ([approve]), as does `build` once a build file changed, and the Scene editor
+ * and the game playing, on the desktop and in the browser, wait with their updates ([needsApproval]).
  * What the user changed through Creator (and the code Creator regenerated after it) is never asked about, nor are
  * screenplay pages, which aren't code.
  *
@@ -44,6 +45,7 @@ public class RunApprovals internal constructor(
      *
      * @param origin The assistant's conversation and tool call that asked to run.
      * @param changedCount How many files an agent changed since the last approval, or null if that couldn't be told.
+     * @param isBuildOnly Whether the project would only be built, so what changed are its build files.
      * @param changedMeanwhile The files an agent changed while the user was already asked about this run, by their paths,
      *   when it is asked again because of them.
      */
@@ -52,6 +54,7 @@ public class RunApprovals internal constructor(
         val origin: AiStepOrigin,
         val changedCount: Int?,
         val changedMeanwhile: List<String> = emptyList(),
+        val isBuildOnly: Boolean = false,
     )
 
     private class Pending(
@@ -60,12 +63,19 @@ public class RunApprovals internal constructor(
     )
 
     /**
-     * What the files were at the last approval, or at the start of the session's first turn: null before any turn, since
-     * no agent changed anything yet; [isBaselineKnown] false once one did but the files couldn't be kept. Only compared
+     * The files at an approval, or at the start of the session's first turn; null if they couldn't be kept. Only compared
      * ([FileCheckpoint.forComparing]), as is every checkpoint held here.
      */
-    private var baseline: FileCheckpoint? = null
-    private var isBaselineKnown = true
+    private class Baseline(
+        val files: FileCheckpoint?,
+    )
+
+    /**
+     * What the build files were compared with last ([BuildFiles]), and every other file, which allowing a build leaves to
+     * approve. Null before any turn, since no agent changed anything yet.
+     */
+    private var buildBaseline: Baseline? = null
+    private var codeBaseline: Baseline? = null
     private var hasAgentChanges = false
     private val runningTurns = HashSet<Pair<String, Int>>()
     private val lock = Any()
@@ -90,30 +100,50 @@ public class RunApprovals internal constructor(
      * prompts cover its tools, and when no agent changed anything since the last approval; otherwise once the user
      * answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
      * A cancelled caller takes its request away. When the files can't be compared, it asks.
+     *
+     * @param isBuildOnly Whether the project is only built, which runs nothing but its build files.
      */
-    public suspend fun approve(origin: AiStepOrigin?): Boolean {
-        if (origin == null) return true
-        val from = synchronized(lock) { if (isBaselineKnown) baseline ?: return true else null }
+    public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false): Boolean {
+        if (origin == null || synchronized(lock) { codeBaseline == null }) return true
         var changedMeanwhile = emptyList<String>()
         while (true) {
             val now = checkpoint()
-            val changed = changesBetween(from, now)
+            val changed = unapprovedAt(now, isBuildOnly)
             if (changed?.isEmpty() == true) {
-                approved(now)
+                approved(now, isBuildOnly)
                 return true
             }
-            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.size, changedMeanwhile))) return false
-            val meanwhile = if (now == null) emptyList() else changesBetween(now, checkpoint())
+            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.size, changedMeanwhile, isBuildOnly))) return false
+            val meanwhile = if (now == null) emptyList() else checkpoint()?.let { changesBetween(Baseline(now), Baseline(now), it, isBuildOnly) }
             if (meanwhile?.isEmpty() == true) {
-                approved(now)
+                approved(now, isBuildOnly)
                 return true
             }
             changedMeanwhile = meanwhile.orEmpty()
         }
     }
 
-    private suspend fun changesBetween(from: FileCheckpoint?, now: FileCheckpoint?): List<String>? =
-        if (from == null || now == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, now) }
+    /**
+     * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
+     */
+    private suspend fun unapprovedAt(now: FileCheckpoint?, isBuildOnly: Boolean = false): List<String>? {
+        val (build, code) = synchronized(lock) { buildBaseline to codeBaseline }
+        return if (now == null || build == null || code == null) null else changesBetween(build, code, now, isBuildOnly)
+    }
+
+    private suspend fun changesBetween(build: Baseline, code: Baseline, now: FileCheckpoint, isBuildOnly: Boolean): List<String>? {
+        val buildFrom = build.files ?: return null
+        val codeFrom = if (isBuildOnly) buildFrom else code.files ?: return null
+        return withContext(context.ioDispatcher) {
+            val buildFiles = BuildFiles(context.project.rootDirectory)
+            val (changedBuild, others) = agentChangesBetween(buildFrom, now).partition { it in buildFiles }
+            changedBuild + when {
+                isBuildOnly -> emptyList()
+                codeFrom === buildFrom -> others
+                else -> agentChangesBetween(codeFrom, now).filter { it !in buildFiles }
+            }
+        }
+    }
 
     /**
      * Shows [request], and returns the user's answer.
@@ -146,7 +176,7 @@ public class RunApprovals internal constructor(
      * nothing before any turn, so playing a project no agent worked on keeps no checkpoint.
      */
     public suspend fun approveCurrent() {
-        if (synchronized(lock) { baseline == null && isBaselineKnown }) return
+        if (synchronized(lock) { codeBaseline == null }) return
         approved(checkpoint())
     }
 
@@ -158,14 +188,13 @@ public class RunApprovals internal constructor(
      *   can't be told.
      */
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
-        val from = synchronized(lock) {
-            if (baseline == null && isBaselineKnown) {
-                baseline = before?.forComparing()
-                isBaselineKnown = before != null
+        synchronized(lock) {
+            if (codeBaseline == null) {
+                codeBaseline = Baseline(before?.forComparing())
+                buildBaseline = codeBaseline
             }
-            baseline
         }
-        val unapproved = if (from == null || before == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, before).toSet() }
+        val unapproved = unapprovedAt(before)?.toSet()
         synchronized(lock) {
             runningTurns += conversationId to revision
             publishNeedsApproval()
@@ -206,20 +235,24 @@ public class RunApprovals internal constructor(
      * turn ended, so that nothing is left to approve once only the user's changes are left.
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
-        val from = synchronized(lock) { if (isBaselineKnown) baseline ?: return else null }
-        val checkpoint = now ?: checkpoint()
-        val hasChanges = from == null || checkpoint == null || withContext(context.ioDispatcher) { agentChangesBetween(from, checkpoint) }.isNotEmpty()
+        if (synchronized(lock) { codeBaseline == null }) return
+        val hasChanges = unapprovedAt(now ?: checkpoint())?.isEmpty() != true
         synchronized(lock) {
             hasAgentChanges = hasChanges
             publishNeedsApproval()
         }
     }
 
-    private fun approved(now: FileCheckpoint?) = synchronized(lock) {
-        baseline = now
-        isBaselineKnown = now != null
-        hasAgentChanges = false
-        publishNeedsApproval()
+    private suspend fun approved(now: FileCheckpoint?, isBuildOnly: Boolean = false) {
+        synchronized(lock) {
+            buildBaseline = Baseline(now)
+            if (!isBuildOnly) {
+                codeBaseline = buildBaseline
+                hasAgentChanges = false
+                publishNeedsApproval()
+            }
+        }
+        if (isBuildOnly) recheck(now)
     }
 
     /**

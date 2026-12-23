@@ -67,6 +67,16 @@ class UndoableEditsTest {
     }
 
     @Test
+    fun thePluginsOfAnIncludedBuildArent() {
+        assertTrue(covers(inProject("build-logic/src/main/kotlin/Convention.kt")))
+        File(project, "settings.gradle.kts").writeText("pluginManagement { includeBuild(\"build-logic\") }\n")
+        assertFalse(covers(inProject("build-logic/src/main/kotlin/Convention.kt")))
+        File(project, "plugins").mkdirs()
+        File(project, "plugins/settings.gradle").writeText("")
+        assertFalse(covers(inProject("plugins/src/main/kotlin/Convention.kt")))
+    }
+
+    @Test
     fun whatIsInAFolderNoCheckpointKeepsIsnt() {
         listOf("node_modules/package/src/index.js", "app/build/src/Generated.kt", "iosApp/Pods/Library/Library.m", "iosApp/DerivedData/Game/Info.plist", "Build/out.txt").forEach {
             assertFalse(covers(inProject(it)), it)

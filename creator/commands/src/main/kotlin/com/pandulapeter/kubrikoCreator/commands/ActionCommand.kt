@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.project.BuildFiles
+
 /**
  * A command that does something with the project without changing it (building it, or playing the game), so it never
  * enters the undo history, and doesn't wait for or hold up changes.
@@ -26,6 +28,12 @@ public interface ActionCommand<I> : EditorCommand<I> {
      * run ([RunApprovals]).
      */
     public val runsProjectCode: Boolean get() = false
+
+    /**
+     * Whether it only builds the project, which runs its build files ([BuildFiles]) and nothing else of it, so an agent's
+     * call waits for the user only when an agent changed one of those.
+     */
+    public val runsBuildFiles: Boolean get() = false
 
     public suspend fun run(context: CommandContext, input: I): CommandOutcome
 

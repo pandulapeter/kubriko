@@ -11,14 +11,15 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.ToolKind
+import com.pandulapeter.kubrikoCreator.project.BuildFiles
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
 import java.io.IOException
 
 /**
  * Tells which of an agent's own changes need no question: edits and deletes of files a turn's Undo puts back, in the
- * project at [rootDirectory]. What decides how the project is built or how tools behave is asked about even so (build
- * scripts, and every hidden file but Kubriko Creator's), and so is a move, since it may name only where a file was.
+ * project at [rootDirectory]. What decides how the project is built or how tools behave is asked about even so ([BuildFiles],
+ * and every hidden file but Kubriko Creator's), and so is a move, since it may name only where a file was.
  * While the project [isReadOnly], every change is asked about.
  */
 internal class UndoableEdits(rootDirectory: File, private val isReadOnly: () -> Boolean = { false }) {
@@ -46,17 +47,12 @@ internal class UndoableEdits(rootDirectory: File, private val isReadOnly: () -> 
         return when {
             (if (isCreatorFile) names.drop(1) else names).any { it.startsWith('.') } -> false
             ProjectTree.leavesOut(path.split('/').dropLast(1)) -> false
-            else -> !isBuildFile(names)
+            else -> path !in BuildFiles(root)
         }
     }
-
-    private fun isBuildFile(names: List<String>) = names.first() in buildFolders ||
-        names.last().let { name -> name.startsWith("gradlew") || buildSuffixes.any(name::endsWith) || name == "gradle.properties" || name == "local.properties" }
 
     private companion object {
         const val CREATOR_FOLDER = ".kubriko"
         const val LOCAL_FOLDER = "local"
-        val buildFolders = setOf("gradle", "buildsrc")
-        val buildSuffixes = listOf(".gradle", ".gradle.kts")
     }
 }

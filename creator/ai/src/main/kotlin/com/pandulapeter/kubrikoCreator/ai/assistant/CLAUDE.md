@@ -27,7 +27,7 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   shown as untested. It hears the system prompt ahead of its first prompt, unless it advertises appending it
   (`AntigravityMeta`).
 - **Agents work on the project's files** in its folder, with their own tools. What a turn's Undo puts back needs no
-  question (`UndoableEdits`); commands, moves, build scripts, hidden files, and anything outside the project are the
+  question (`UndoableEdits`); commands, moves, build files (`BuildFiles`), hidden files, and anything outside the project are the
   user's to allow. Creator's own tools are allowed without asking when their kind edits, deletes, and moves nothing
   (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`); agents report
   them as kind `other`, and Claude Agent allows them all (`ClaudeAgentOptions`), so running the game is gated by Creator

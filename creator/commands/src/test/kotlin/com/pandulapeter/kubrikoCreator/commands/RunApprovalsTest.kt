@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
+import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -269,6 +270,41 @@ class RunApprovalsTest {
         executor.runApprovals.answer(second.id, isAllowed = true)
         assertTrue(started.await() is CommandOutcome.Success)
         assertEquals(1, starts())
+    }
+
+    @Test
+    fun aBuildIsAskedAboutOnlyWhenAnAgentChangedABuildFile() = runTest {
+        val plugin = File(root, "build-logic/src/main/kotlin/Convention.kt").apply { parentFile.mkdirs() }.apply { writeText("class Convention\n") }
+        File(root, "settings.gradle.kts").writeText("pluginManagement { includeBuild(\"build-logic\") }\n")
+        val executor = executor()
+        suspend fun build() = executor.call(Build.name, JsonObject(emptyMap()), assistant)
+        executor.turn { code.writeText("fun main() = println()\n") }
+        assertTrue(build() is CommandOutcome.Success)
+        executor.turn { editByHand(plugin) }
+        val declined = async { build() }
+        val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        assertEquals(1 to true, request.changedCount to request.isBuildOnly)
+        executor.runApprovals.answer(request.id, isAllowed = false)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), declined.await())
+        val allowed = async { build() }
+        executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true)
+        assertTrue(allowed.await() is CommandOutcome.Success)
+        assertTrue(build() is CommandOutcome.Success)
+        assertEquals(3, runner.calls.count { it == "build" })
+        val started = async { executor.startGame() }
+        assertEquals(1, executor.runApprovals.requests.first { it.isNotEmpty() }.single().changedCount, "Allowing a build leaves the game's own code to approve.")
+        started.cancel()
+    }
+
+    @Test
+    fun aBuildAllowedWhenNothingElseChangedLeavesNothingToApprove() = runTest {
+        val script = File(root, "build.gradle.kts").apply { writeText("plugins { }\n") }
+        val executor = executor()
+        executor.turn { editByHand(script) }
+        val built = async { executor.call(Build.name, JsonObject(emptyMap()), assistant) }
+        executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true)
+        built.await()
+        assertFalse(executor.runApprovals.needsApproval.value)
     }
 
     @Test

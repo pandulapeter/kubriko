@@ -385,7 +385,7 @@ public class CommandExecutor(
                         command.route(context, input)
                     }
                 }
-                is ActionCommand -> if (command.runsProjectCode && !runApprovals.approve(origin)) CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)) else command.run(context, input, origin)
+                is ActionCommand -> if (isAllowed(command, origin)) command.run(context, input, origin) else CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED))
             }
             var outcome = run()
             // An agent uses a file right after making or deleting it, with a tool or on its own, before the watcher has seen it.
@@ -405,6 +405,12 @@ public class CommandExecutor(
         } finally {
             publish(step.copy(target = appliedTarget ?: runCatching { command.target(context, input) }.getOrNull() ?: step.target, isRunning = false, rejection = rejection))
         }
+    }
+
+    private suspend fun isAllowed(command: ActionCommand<*>, origin: AiStepOrigin?) = when {
+        command.runsProjectCode -> runApprovals.approve(origin)
+        command.runsBuildFiles -> runApprovals.approve(origin, isBuildOnly = true)
+        else -> true
     }
 
     /**

@@ -22,6 +22,7 @@ public object Build : ActionCommand<NoInput> {
     override val description: String = "Compiles the project, and returns whether it succeeded with the compiler problems it reported. " +
         "Changes to Actor types reach the game only through a build, which play does on its own."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
+    override val runsBuildFiles: Boolean = true
 
     override suspend fun run(context: CommandContext, input: NoInput): CommandOutcome = context.runner.build().let { result ->
         CommandOutcome.Success(

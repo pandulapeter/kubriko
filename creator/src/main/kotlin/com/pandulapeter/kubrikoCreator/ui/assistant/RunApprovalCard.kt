@@ -27,6 +27,10 @@ import com.pandulapeter.kubrikoCreator.commands.RunApprovals
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.StartEllipsisText
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.assistant_build_allow
+import kubriko.creator.generated.resources.assistant_build_decline
+import kubriko.creator.generated.resources.assistant_build_request
+import kubriko.creator.generated.resources.assistant_build_request_again
 import kubriko.creator.generated.resources.assistant_run_allow
 import kubriko.creator.generated.resources.assistant_run_decline
 import kubriko.creator.generated.resources.assistant_run_request
@@ -37,8 +41,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The assistant's request to start the game with code an agent changed since the user last ran it
- * ([RunApprovals.RunRequest]), with Run and Don't run, which [onAnswer] sends. Nothing shows while the AI features are off.
+ * The assistant's request to start the game with code an agent changed since the user last ran it, or to build the project
+ * with build files one changed ([RunApprovals.RunRequest]), with a button each to allow and to decline it, which
+ * [onAnswer] hears of. Nothing shows while the AI features are off.
  */
 @Composable
 internal fun RunApprovalCard(
@@ -56,7 +61,13 @@ internal fun RunApprovalCard(
     ) {
         val isAskedAgain = request.changedMeanwhile.isNotEmpty()
         Text(
-            text = stringResource(if (isAskedAgain) Res.string.assistant_run_request_again else Res.string.assistant_run_request),
+            text = stringResource(
+                when {
+                    request.isBuildOnly -> if (isAskedAgain) Res.string.assistant_build_request_again else Res.string.assistant_build_request
+                    isAskedAgain -> Res.string.assistant_run_request_again
+                    else -> Res.string.assistant_run_request
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
         if (isAskedAgain) ChangedFiles(request.changedMeanwhile)
@@ -68,8 +79,8 @@ internal fun RunApprovalCard(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button(onClick = { onAnswer(true) }) { Text(stringResource(Res.string.assistant_run_allow)) }
-            TextButton(onClick = { onAnswer(false) }) { Text(stringResource(Res.string.assistant_run_decline)) }
+            Button(onClick = { onAnswer(true) }) { Text(stringResource(if (request.isBuildOnly) Res.string.assistant_build_allow else Res.string.assistant_run_allow)) }
+            TextButton(onClick = { onAnswer(false) }) { Text(stringResource(if (request.isBuildOnly) Res.string.assistant_build_decline else Res.string.assistant_run_decline)) }
         }
     }
 }

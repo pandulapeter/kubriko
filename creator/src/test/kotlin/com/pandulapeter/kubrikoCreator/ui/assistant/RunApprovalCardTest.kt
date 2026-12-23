@@ -60,6 +60,18 @@ class RunApprovalCardTest {
     }
 
     @Test
+    fun aBuildIsAskedAboutAsOne() = uiTest {
+        val answers = mutableListOf<Boolean>()
+        showing { RunApprovalCard(request = request.copy(changedCount = 1, isBuildOnly = true), onAnswer = { answers += it }) }
+        onNodeWithText("The assistant wants to build the project", substring = true).assertExists()
+        onNodeWithText("1 file changed").assertExists()
+        onNodeWithText("Don't build").performClick()
+        onNodeWithText("Build").performClick()
+        assertEquals(listOf(false, true), answers)
+        saveSnapshot("run-approval-card-build")
+    }
+
+    @Test
     fun aRequestWhoseChangesCantBeCountedSaysNoCount() = uiTest {
         showing { RunApprovalCard(request = request.copy(changedCount = null), onAnswer = {}) }
         onNodeWithText("changed", substring = true).assertExists()

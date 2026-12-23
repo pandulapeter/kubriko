@@ -103,7 +103,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   their tools. A file counts as the user's only while every write since was the user's or Creator's, Creator found
   nothing in it that someone else wrote (`OwnWrites.noteFound`, called before every change to a definition or Scene,
   which keeps what the file held), and it is as Creator left it, so code Creator regenerates is written as the writers
-  whose types it follows. What an agent may only ask the user for is refused through `WriteCommand.validateCall`, which
+  whose types it follows. One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last
+  approval. What an agent may only ask the user for is refused through `WriteCommand.validateCall`, which
   only tool calls run: `add_page_image` copies no file from outside the project.
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers or its turn is
   stopped, which takes the question away. An agent may stop waiting without telling the server (Claude Code's timeout
