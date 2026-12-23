@@ -68,13 +68,15 @@ internal class WriteQueue {
 
     /**
      * [result] of writing [batch] with what was queued since and can't be made for the same reason left out too, which is
-     * taken off the queue.
+     * taken off the queue, and with it what the batch hasn't written of the same subjects, which would otherwise be made
+     * after the newer writes when those can't be kept.
      */
     fun leaveOutQueuedSince(batch: Batch, result: BatchResult): BatchResult {
         val refused = LeftOutWrites.subjectsOf(batch.writes + pending, result.refused)
+        val leftOutOfBatch = batch.writes.filterIndexed { index, write -> write.subject in result.refused || (index >= result.writtenCount && write.subject in refused) }
         val queuedSince = pending.filter { it.subject in refused }
         pending.removeAll { it.subject in refused }
-        return result.copy(refused = refused, leftOut = result.leftOut + queuedSince)
+        return result.copy(refused = refused, leftOut = leftOutOfBatch + queuedSince)
     }
 
     /**

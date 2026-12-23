@@ -702,6 +702,30 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun aChangeThatCanNeitherBeSavedNorKeptIsMadeAfterTheOneItFollows() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball, wall)).apply { isKeepingFailing = true }
+        val controller = createWritingController(repository)
+        val bouncer = wall.copy(width = 9f, events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Brick")))
+        repository.unreadableFiles = listOf(brokenFile)
+        repository.failingSaveNames += "Wall"
+        repository.onRefused = {
+            repository.onRefused = {}
+            controller.put(bouncer)
+        }
+        controller.put(wall.copy(width = 5f))
+        controller.rename("Ball", "Brick")
+        advance(200)
+        assertEquals(emptyList(), droppedReports)
+        repository.unreadableFiles = emptyList()
+        repository.failingSaveNames.clear()
+        controller.retryWritesNow()
+        advance(200)
+        assertEquals(bouncer, repository.stored["Wall"])
+        assertEquals(listOf(ball.withName("Brick"), bouncer), controller.types.value)
+        assertEquals(0, controller.unwrittenCount.value)
+    }
+
+    @Test
     fun changesMadeByHandAreStillDiscardedAfterABatchThatCouldNotRegenerate() = runTest {
         val brick = ActorTypeDefinition(name = "Brick")
         val repository = FakeBlockTypeRepository(listOf(brick, wall)).apply { changedByHand = setOf("Wall") }
