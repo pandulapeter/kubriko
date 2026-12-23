@@ -17,4 +17,4 @@ The app's window, its title bar, and its failures.
   looks like the system because Compose sets Swing's look and feel as the app starts, so nothing here changes it.
 - What the window's UI throws is reported and its content is built again (`CreatorWindowExceptionHandler`), unless it
   repeats (more than three within 10 seconds), when Compose's dialog shows it and closes the window through the orderly
-  quit.
+  quit, the Scene shown then not opening by itself the next time (`WorkspaceController.onGivingUp`).

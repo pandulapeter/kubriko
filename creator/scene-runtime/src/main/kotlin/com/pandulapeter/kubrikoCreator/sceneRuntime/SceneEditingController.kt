@@ -60,8 +60,8 @@ public class SceneEditingController(
     private val _shownRevision = MutableStateFlow(0)
 
     /**
-     * The newest [SceneEditingState.Open.revision] whose view was on the screen for a while without holding Creator up, or
-     * couldn't be created while an older one was ([onViewShown]), 0 for none.
+     * The newest [SceneEditingState.Open.revision] whose view was on the screen for a while without holding Creator up
+     * ([onViewShown]), 0 for none.
      */
     public val shownRevision: StateFlow<Int> = _shownRevision.asStateFlow()
 
@@ -246,6 +246,7 @@ public class SceneEditingController(
                         classes = result.classes,
                         newerLibraries = result.newerLibraries,
                         revision = ++revision,
+                        drawnRevision = revision,
                         previews = currentPreviews(),
                         isOutdated = false,
                         isUpdating = isLoadingOutdated,
@@ -260,27 +261,24 @@ public class SceneEditingController(
 
     /**
      * Notes that the project's code threw while the view of [revision]'s classes was being created: the Scene can't be
-     * shown with them, or, while a view of older classes [isShowingOlderClasses], stays on those as outdated. The newer
-     * libraries a class that doesn't link may be missing are named with it.
+     * shown with them, or, while a view of the older classes of [olderRevision] is still shown, stays on those as outdated.
+     * The newer libraries a class that doesn't link may be missing are named with it.
      */
-    public fun onViewFailed(revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) {
+    public fun onViewFailed(revision: Int, exception: Throwable, olderRevision: Int?) {
         val open = _state.value as? SceneEditingState.Open ?: return
         if (open.revision != revision) return
         val isLibraryMissing = open.newerLibraries.isNotEmpty() && exception.isLinkFailure()
         val problem = if (isLibraryMissing) SceneProblem.VIEW_FAILED_NEWER_LIBRARY else SceneProblem.VIEW_FAILED
         val arguments = listOfNotNull(exception.toString(), open.newerLibraries.joinToString().takeIf { isLibraryMissing })
         report(ConsoleEntry.Status(problem, isError = true, arguments = arguments))
-        // The older view goes on being shown, so these classes don't hold Creator up.
-        if (isShowingOlderClasses) onViewShown(revision)
-        _state.value = if (isShowingOlderClasses) open.copy(isOutdated = true) else SceneEditingState.Failed(open.scene, problem, arguments)
+        _state.value = if (olderRevision == null) SceneEditingState.Failed(open.scene, problem, arguments) else open.copy(drawnRevision = olderRevision, isOutdated = true)
     }
 
     /**
      * Notes that the view of [revision]'s classes is on the screen and Creator goes on.
      */
     public fun onViewShown(revision: Int) {
-        // An older view goes on being shown after a newer one failed.
-        _shownRevision.update { maxOf(it, revision) }
+        _shownRevision.value = revision
     }
 
     private fun currentPreviews() = ActorTypeLook.previewsOf(sources.actorTypeLooks(), shownLooks)

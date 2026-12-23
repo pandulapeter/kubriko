@@ -38,36 +38,37 @@ class RememberSceneViewTest {
 
     @Test
     fun whatTheProjectsManagersThrowIsReportedRatherThanCrashingTheWindow() = uiTest {
-        val failures = mutableListOf<Pair<Throwable, Boolean>>()
+        val failures = mutableListOf<Pair<Throwable, Int?>>()
         val state = openState(ThrowingEntryPoint)
         showing {
-            rememberSceneView(state) { exception, isShowingOlderClasses -> failures += exception to isShowingOlderClasses }
+            rememberSceneView(state) { exception, olderRevision -> failures += exception to olderRevision }
         }
         waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
-        assertEquals(listOf<Pair<String?, Boolean>>(PROBLEM to false), failures.map { (exception, isShowingOlderClasses) -> exception.message to isShowingOlderClasses })
+        assertEquals(listOf<Pair<String?, Int?>>(PROBLEM to null), failures.map { (exception, olderRevision) -> exception.message to olderRevision })
     }
 
     @Test
     fun anErrorWhileCreatingTheViewIsReportedToo() = uiTest {
-        val failures = mutableListOf<Pair<Throwable, Boolean>>()
+        val failures = mutableListOf<Pair<Throwable, Int?>>()
         val state = openState(ErrorEntryPoint)
         showing {
-            rememberSceneView(state) { exception, isShowingOlderClasses -> failures += exception to isShowingOlderClasses }
+            rememberSceneView(state) { exception, olderRevision -> failures += exception to olderRevision }
         }
         waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
-        assertEquals(listOf<Pair<String?, Boolean>>(PROBLEM to false), failures.map { (exception, isShowing) -> exception.message to isShowing })
+        assertEquals(listOf<Pair<String?, Int?>>(PROBLEM to null), failures.map { (exception, olderRevision) -> exception.message to olderRevision })
     }
 
     @Test
     fun aViewKeptBecauseTheNewerOneFailedKeepsItsClassesUntilItIsGone() = uiTest {
         val older = openState(PlainEntryPoint)
         val newer = openState(ThrowingEntryPoint, revision = 2)
-        val failures = mutableListOf<Boolean>()
+        val failures = mutableListOf<Int?>()
+        val shown = mutableListOf<Int>()
         var state by mutableStateOf(older)
         var isShown by mutableStateOf(true)
         var view: SceneView? = null
         showing {
-            view = if (isShown) rememberSceneView(state) { _, isShowingOlderClasses -> failures += isShowingOlderClasses } else null
+            view = if (isShown) rememberSceneView(state, onShown = { shown += it }) { _, olderRevision -> failures += olderRevision } else null
         }
         waitUntil(timeoutMillis = 5_000) { view != null }
         val olderView = view
@@ -76,7 +77,9 @@ class RememberSceneViewTest {
         older.classes.release()
         waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
         waitForIdle()
-        assertEquals(listOf(true), failures)
+        assertEquals(listOf<Int?>(1), failures)
+        mainClock.advanceTimeBy(SETTLING_TIME_IN_MILLISECONDS * 2)
+        assertEquals(listOf(1), shown, "The view that failed was never shown.")
         assertSame(olderView, view)
         assertTrue(older.classes.isHeld(), "the older view is still on screen")
         newer.classes.release()

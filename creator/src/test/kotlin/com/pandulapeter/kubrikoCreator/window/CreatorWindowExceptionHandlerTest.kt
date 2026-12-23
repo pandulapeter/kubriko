@@ -15,18 +15,26 @@ import kotlin.test.assertEquals
 class CreatorWindowExceptionHandlerTest {
     private val reported = mutableListOf<Throwable>()
     private val fallenBack = mutableListOf<Throwable>()
+    private val events = mutableListOf<String>()
     private var recoveries = 0
     private val handler = CreatorWindowExceptionHandler(
         report = { reported += it },
         onRecover = { recoveries++ },
         guard = RepeatedFailureGuard(currentTimeMillis = { 0L }),
-        fallback = { _, throwable -> fallenBack += throwable },
+        onGiveUp = { events += "gave up" },
+        fallback = { _, throwable ->
+            events += "fell back"
+            fallenBack += throwable
+        },
     )
 
     @Test
     fun failuresAreReportedAndRebuiltUntilTheyKeepComing() {
         val failures = (1..4).map<Int, Throwable> { IllegalStateException("Failure $it.") }
-        failures.forEach { handler.handle(null, it) }
+        failures.take(3).forEach { handler.handle(null, it) }
+        assertEquals(emptyList(), events)
+        handler.handle(null, failures.last())
+        assertEquals(listOf("gave up", "fell back"), events)
         assertEquals(failures.take(3), reported)
         assertEquals(3, recoveries)
         assertEquals(listOf(failures.last()), fallenBack)

@@ -22,12 +22,13 @@ import java.awt.Window
  *
  * Giving up loses no work: Compose's handler shows the error and then sends the window `WINDOW_CLOSING`, which quits
  * through `AppGraph.shutdown` as a click on the close button does, so [fallback] must stay that handler, never a
- * `dispose()` or an exit of its own. Runs on the AWT event thread, so [report] and [onRecover] only update state, and
- * never throw.
+ * `dispose()` or an exit of its own. [onGiveUp] is called before it, so that what kept failing isn't opened by itself the
+ * next time. Runs on the AWT event thread, so [report], [onRecover], and [onGiveUp] only update state, and never throw.
  */
 internal class CreatorWindowExceptionHandler(
     private val report: (Throwable) -> Unit,
     private val onRecover: () -> Unit,
+    private val onGiveUp: () -> Unit,
     private val guard: RepeatedFailureGuard = RepeatedFailureGuard(),
     private val fallback: (Window?, Throwable) -> Unit = ::showAndClose,
 ) {
@@ -43,6 +44,7 @@ internal class CreatorWindowExceptionHandler(
     fun handle(window: Window?, throwable: Throwable) {
         throwable.printStackTrace()
         if (guard.shouldGiveUp()) {
+            onGiveUp()
             fallback(window, throwable)
         } else {
             report(throwable)

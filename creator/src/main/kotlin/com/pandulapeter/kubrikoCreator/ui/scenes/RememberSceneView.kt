@@ -31,7 +31,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The view that draws [state]'s Scene, or null while the first one is being created. Creating a view runs the project's
  * code (its Managers' constructors), so it happens off the main thread, and what that code throws goes to [onFailed]
- * instead of out of composition, with whether a view of older classes is still shown.
+ * instead of out of composition, with the revision of the older classes whose view is still shown, if one is.
  *
  * When the Scene gets other classes ([SceneEditingState.Open.revision]), the view of the new ones creates its Actors
  * while the old one is still shown, and takes over its camera once it is ready, so that swapping classes looks like
@@ -47,7 +47,7 @@ import kotlinx.coroutines.sync.withLock
 internal fun rememberSceneView(
     state: SceneEditingState.Open,
     onShown: (revision: Int) -> Unit = {},
-    onFailed: (exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onFailed: (exception: Throwable, olderRevision: Int?) -> Unit,
 ): SceneView? {
     val slot = remember(state.scene.file) { mutableStateOf<HeldSceneView?>(null) }
     var shown by slot
@@ -63,7 +63,7 @@ internal fun rememberSceneView(
                 createDisposingIfCancelled(Dispatchers.Default, create = { SceneView(state.entryPoint) }, dispose = SceneView::dispose)
             } catch (throwable: Throwable) {
                 state.classes.release()
-                currentOnFailed.reportUnlessFatal(throwable, isShowingOlderClasses = shown != null)
+                currentOnFailed.reportUnlessFatal(throwable, olderRevision = shown?.revision)
                 return@LaunchedEffect
             }
             try {
@@ -75,7 +75,7 @@ internal fun rememberSceneView(
                 // Never shown, so no viewport ticks it on the main thread, which the shown one is disposed on.
                 disposeLeftOver(throwable, Dispatchers.Default, listOf(next), SceneView::dispose)
                 state.classes.release()
-                currentOnFailed.reportUnlessFatal(throwable, isShowingOlderClasses = true)
+                currentOnFailed.reportUnlessFatal(throwable, olderRevision = shown?.revision)
                 return@LaunchedEffect
             }
             shown = HeldSceneView(next, state.classes, state.revision)
@@ -118,9 +118,9 @@ private class HeldSceneView(val view: SceneView, private val classes: SceneClass
  * Hands [throwable] to this failure callback, or throws it on if it is a cancellation or a [VirtualMachineError],
  * which no notice can help with.
  */
-private fun ((Throwable, Boolean) -> Unit).reportUnlessFatal(throwable: Throwable, isShowingOlderClasses: Boolean) {
+private fun ((Throwable, Int?) -> Unit).reportUnlessFatal(throwable: Throwable, olderRevision: Int?) {
     if (throwable is CancellationException || throwable is VirtualMachineError) throw throwable
-    invoke(throwable, isShowingOlderClasses)
+    invoke(throwable, olderRevision)
 }
 
 /**

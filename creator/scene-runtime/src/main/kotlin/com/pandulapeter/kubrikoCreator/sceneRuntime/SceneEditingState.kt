@@ -60,6 +60,8 @@ public sealed interface SceneEditingState {
      * @param actors The Scene's Actors, read again whenever a command changes the Scene.
      * @param revision Changes every time the Scene gets other classes, opened again or swapped to newer ones, so that
      *   the editor creates its Actors again.
+     * @param drawnRevision The [revision] whose view is drawn, or created to be: an older one while the view of the newest
+     *   classes couldn't be created.
      * @param isOutdated Whether the classes couldn't be built again after a change, so they are older than the sources.
      * @param isUpdating Whether newer classes are being built, which the Scene swaps to when they are ready.
      * @param isWaitingForApproval Whether the sources changed in a way the user has to allow to run before newer classes
@@ -76,6 +78,7 @@ public sealed interface SceneEditingState {
         val classes: SceneClasses,
         val actors: List<SceneActorEntry>,
         val revision: Int,
+        val drawnRevision: Int = revision,
         val isOutdated: Boolean = false,
         val isUpdating: Boolean = false,
         val isWaitingForApproval: Boolean = false,

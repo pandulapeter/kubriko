@@ -96,7 +96,7 @@ internal fun SceneEditorPane(
     onReload: () -> Unit,
     onClose: () -> Unit,
     onRename: (newName: String) -> Rejection?,
-    onViewFailed: (exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onViewFailed: (exception: Throwable, olderRevision: Int?) -> Unit,
     modifier: Modifier = Modifier,
     onViewShown: (revision: Int) -> Unit = {},
     pictureHost: ScenePictureHost? = null,

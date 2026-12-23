@@ -32,8 +32,9 @@ import java.io.File
  *
  * Showing a Scene runs the project's code, which may hang Creator or keep throwing until it closes. So a Scene is kept as
  * [StoredPlace.isOpening] from before its classes are loaded until its view was shown for a while
- * ([SceneEditingController.shownRevision]), and one kept like that isn't shown again by itself: it would lock the user
- * out of the project.
+ * ([SceneEditingController.shownRevision]), and again once Creator gives up on it ([onGivingUp]). One kept like that
+ * isn't shown again by itself: it would lock the user out of the project. Closing the project tells that nothing hangs, so
+ * then the Scene is kept as any other place.
  *
  * @param isProjectRead Whether everything the center can show was read once.
  * @param exists Whether the page, document, or sprite of a selection is there; [selection] knows of the others.
@@ -61,6 +62,11 @@ internal class LastPlace(
         if (place != written && store.write(place)) written = place
     }
     private var wasAnythingShown = false
+
+    /**
+     * What was shown when Creator gave up on it.
+     */
+    private var givenUpOn: WorkspaceSelection? = null
     private val following = scope.launch {
         isProjectRead.first { it }
         val place = kept.await()?.toSelection()
@@ -69,15 +75,22 @@ internal class LastPlace(
     }
 
     /**
-     * Keeps what is shown now and stops following it, since closing the workspace closes the Scene too. A Scene still
-     * being built is kept as any other place, since none of its code was drawn yet, but one drawn that wasn't shown for
-     * a while isn't: Creator may be closing because of it.
+     * Keeps a Scene shown now as one not to open by itself, since what Creator shows keeps throwing, which closes it.
+     */
+    fun onGivingUp() {
+        val shown = selection.current.value
+        if (shown !is WorkspaceSelection.Scene) return
+        givenUpOn = shown
+        keep(shown.toStored(isOpening = true))
+    }
+
+    /**
+     * Keeps what is shown now and stops following it, since closing the workspace closes the Scene too.
      */
     fun stopFollowing() {
         following.cancel()
         val shown = selection.current.value
-        val state = sceneEditing.state.value
-        keep(shown.toStored(isOpening = shown is WorkspaceSelection.Scene && state is SceneEditingState.Open && state.revision != sceneEditing.shownRevision.value))
+        keep(shown.toStored(isOpening = shown == givenUpOn))
     }
 
     /**
@@ -94,7 +107,7 @@ internal class LastPlace(
         when (state) {
             SceneEditingState.Closed -> null
             is SceneEditingState.Preparing -> shown.toStored(isOpening = true)
-            is SceneEditingState.Open -> shown.toStored(isOpening = state.isUpdating || state.revision != shownRevision)
+            is SceneEditingState.Open -> shown.toStored(isOpening = state.isUpdating || state.drawnRevision != shownRevision)
             is SceneEditingState.Failed, is SceneEditingState.Unsupported -> shown.toStored()
         }
     } else {

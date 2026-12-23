@@ -116,7 +116,7 @@ internal fun WorkspaceCenter(
     onPlayScene: (sceneName: String) -> Unit,
     onReloadScene: () -> Unit,
     onCloseScene: () -> Unit,
-    onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onSceneViewFailed: (revision: Int, exception: Throwable, olderRevision: Int?) -> Unit,
     onSceneViewShown: (revision: Int) -> Unit,
     editorAttention: EditorAttention? = null,
     markdown: OpenMarkdown? = null,
@@ -304,7 +304,7 @@ private fun SceneContent(
     onPlayScene: (sceneName: String) -> Unit,
     onReloadScene: () -> Unit,
     onCloseScene: () -> Unit,
-    onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onSceneViewFailed: (revision: Int, exception: Throwable, olderRevision: Int?) -> Unit,
     onSceneViewShown: (revision: Int) -> Unit,
     editorAttention: EditorAttention?,
 ) {
@@ -329,7 +329,7 @@ private fun SceneContent(
                 onRename = { newName ->
                     onCommandIfValid(Invocation(RenameScene, RenameScene.Input(sceneEditing.sceneName, FolderPaths.child(FolderPaths.parentOf(sceneEditing.sceneName), newName))))
                 },
-                onViewFailed = { exception, isShowingOlderClasses -> onSceneViewFailed(sceneEditing.revision, exception, isShowingOlderClasses) },
+                onViewFailed = { exception, olderRevision -> onSceneViewFailed(sceneEditing.revision, exception, olderRevision) },
                 onViewShown = onSceneViewShown,
                 pictureHost = editorAttention,
                 highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)

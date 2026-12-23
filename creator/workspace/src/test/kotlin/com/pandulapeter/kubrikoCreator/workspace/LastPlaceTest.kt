@@ -152,13 +152,37 @@ class LastPlaceTest {
     }
 
     @Test
-    fun aSceneThatMadeCreatorCloseIsNotOpenedByItselfAgainButOneShownIs() = runTest {
+    fun aSceneClosedBeforeItWasShownForAWhileIsOpenedAgain() = runTest {
         openedScene().close()
         runCurrent()
+        assertEquals(WorkspaceSelection.Scene("level"), reopened())
+    }
+
+    @Test
+    fun aSceneThatKeptThrowingUntilCreatorClosedIsNotOpenedByItselfAgain() = runTest {
+        val throwing = openedScene()
+        throwing.sceneEditing.onViewShown(assertIs<SceneEditingState.Open>(throwing.sceneEditing.state.value).revision)
+        throwing.onGivingUp()
+        throwing.close()
+        runCurrent()
         assertEquals(WorkspaceSelection.None, reopened())
+        val left = openedScene()
+        left.onGivingUp()
+        left.selection.openGameMap()
+        left.close()
+        runCurrent()
+        assertEquals(WorkspaceSelection.GameMap, reopened())
+    }
+
+    @Test
+    fun aSceneWhoseNewerClassesCantBeDrawnIsOpenedAgainOnceTheOlderOnesWereShown() = runTest {
         val controller = openedScene()
-        controller.sceneEditing.onViewShown(assertIs<SceneEditingState.Open>(controller.sceneEditing.state.value).revision)
-        controller.close()
+        val revision = assertIs<SceneEditingState.Open>(controller.sceneEditing.state.value).revision
+        val older = revision + 1
+        controller.sceneEditing.onViewFailed(revision, IllegalStateException("Broken."), olderRevision = older)
+        runCurrent()
+        assertEquals(WorkspaceSelection.None, reopened(), "Creator was killed while the older ones were being drawn.")
+        controller.sceneEditing.onViewShown(older)
         runCurrent()
         assertEquals(WorkspaceSelection.Scene("level"), reopened())
     }

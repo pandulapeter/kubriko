@@ -228,9 +228,9 @@ class SceneEditingControllerTest {
         controller.open(scene)
         val open = assertIs<SceneEditingState.Open>(controller.state.value)
         reports.clear()
-        controller.onViewFailed(open.revision - 1, IllegalStateException("Stale."), isShowingOlderClasses = false)
+        controller.onViewFailed(open.revision - 1, IllegalStateException("Stale."), olderRevision = null)
         assertEquals(open, controller.state.value)
-        controller.onViewFailed(open.revision, IllegalStateException("Broken."), isShowingOlderClasses = false)
+        controller.onViewFailed(open.revision, IllegalStateException("Broken."), olderRevision = null)
         assertEquals(SceneEditingState.Failed(scene, SceneProblem.VIEW_FAILED, listOf("java.lang.IllegalStateException: Broken.")), controller.state.value)
         assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.VIEW_FAILED, isError = true, arguments = listOf("java.lang.IllegalStateException: Broken."))), reports)
     }
@@ -239,12 +239,17 @@ class SceneEditingControllerTest {
     fun newerClassesWhoseViewTheProjectsCodeBreaksLeaveTheOlderOnesShownAsOutdated() = runTest {
         val controller = createController()
         controller.open(scene)
+        controller.markOutdated()
         val open = assertIs<SceneEditingState.Open>(controller.state.value)
-        controller.onViewFailed(open.revision, NoClassDefFoundError("com/example/Gone"), isShowingOlderClasses = true)
-        assertEquals(open.copy(isOutdated = true), controller.state.value)
-        assertEquals(open.revision, controller.shownRevision.value, "The older ones are drawn, so nothing holds Creator up.")
+        controller.onViewFailed(open.revision, NoClassDefFoundError("com/example/Gone"), olderRevision = open.revision - 1)
+        assertEquals(open.copy(drawnRevision = open.revision - 1, isOutdated = true), controller.state.value)
+        assertEquals(0, controller.shownRevision.value, "Neither was drawn for a while.")
         controller.onViewShown(open.revision - 1)
-        assertEquals(open.revision, controller.shownRevision.value)
+        assertEquals(open.revision - 1, controller.shownRevision.value)
+        controller.markOutdated()
+        val newer = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(open.revision + 1, newer.revision)
+        assertEquals(newer.revision, newer.drawnRevision)
     }
 
     @Test
@@ -404,11 +409,11 @@ class SceneEditingControllerTest {
         controller.open(scene)
         val open = assertIs<SceneEditingState.Open>(controller.state.value)
         reports.clear()
-        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), isShowingOlderClasses = true)
+        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), olderRevision = open.revision - 1)
         val arguments = listOf("java.lang.NoSuchMethodError: launch", NEWER_COROUTINES_DESCRIPTION)
         assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.VIEW_FAILED_NEWER_LIBRARY, isError = true, arguments = arguments)), reports)
-        assertEquals(open.copy(isOutdated = true), controller.state.value)
-        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), isShowingOlderClasses = false)
+        assertEquals(open.copy(drawnRevision = open.revision - 1, isOutdated = true), controller.state.value)
+        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), olderRevision = null)
         assertEquals(SceneEditingState.Failed(scene, SceneProblem.VIEW_FAILED_NEWER_LIBRARY, arguments), controller.state.value)
     }
 
@@ -417,7 +422,7 @@ class SceneEditingControllerTest {
         projectLibraries = NEWER_COROUTINES
         val controller = createController(creatorLibraries = CREATOR_COROUTINES)
         controller.open(scene)
-        controller.onViewFailed(assertIs<SceneEditingState.Open>(controller.state.value).revision, IllegalStateException("Broken."), isShowingOlderClasses = false)
+        controller.onViewFailed(assertIs<SceneEditingState.Open>(controller.state.value).revision, IllegalStateException("Broken."), olderRevision = null)
         assertEquals(SceneEditingState.Failed(scene, SceneProblem.VIEW_FAILED, listOf("java.lang.IllegalStateException: Broken.")), controller.state.value)
     }
 

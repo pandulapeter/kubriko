@@ -427,6 +427,9 @@ public class WorkspaceController(
         appendToConsole(ConsoleEntry.Status(WorkspaceStatus.UNEXPECTED_PROBLEM, isError = true, arguments = listOf(exception.toString())))
     }
 
+    /** Notes that Creator is about to close because what it shows keeps throwing ([LastPlace.onGivingUp]). */
+    public fun onGivingUp(): Unit = lastPlace.onGivingUp()
+
     /** Empties the workspace console. */
     public fun clearConsole(): Unit = consoleLog.clear()
 

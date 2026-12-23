@@ -81,7 +81,7 @@ class WebGameIntegrationTest {
                     chrome.awaitColor(GREEN, "colored-again")
                     colored.writeText(sceneColored(BLUE))
                     build(connection)
-                    server.reload()
+                    server.reload(File(directory, DISTRIBUTION))
                     chrome.awaitColor(BLUE, "reloaded")
                 }
             }

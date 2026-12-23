@@ -116,6 +116,7 @@ fun main(args: Array<String>) {
                     actions.reset()
                     recoveries++
                 },
+                onGiveUp = { (controller.screen.value as? AppScreen.Workspace)?.controller?.onGivingUp() },
             )
         }
         CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides exceptionHandler.factory) {
