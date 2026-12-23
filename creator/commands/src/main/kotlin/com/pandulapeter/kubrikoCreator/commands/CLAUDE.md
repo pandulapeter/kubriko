@@ -47,9 +47,11 @@ edit the project's files instead, and exactly the commands with a `description` 
   writes or moves named in its `targets`; only what every other file follows, the template and build files, is
   `CommandTarget.Project`, which has none, and a Scene's description is a target of its own, so that changing one of the
   file they share refuses no step about another; a Scene that can't be read right now isn't compared), is dropped, with the
-  older steps that touch what it touches, whose hashes it would otherwise fail. One that no longer validates, that
-  fails, or that finds something new where it left nothing stays the first time, since what is in its way may be cleared
-  and it may hold the only copy of what was deleted, and is dropped the same way when stepped again in vain (`UndoHistory.keepsRefused`). A change that holds the lock is never
+  older steps that touch what it touches, whose hashes it would otherwise fail. One that no longer validates, or that
+  finds something new where it left nothing, stays the first time, since what is in its way may be cleared
+  and it may hold the only copy of what was deleted, and is dropped the same way when stepped again in vain
+  (`UndoHistory.keepsRefused`). One that fails while applying stays so only if the hashes prove that it changed nothing
+  (`UndoHistory.isUntouched`): stepping a half-made one again would record a wrong inverse. A change that holds the lock is never
   cut short (`NonCancellable`): a cancelled caller ends cancelled once it is made whole, and a closing workspace
   (`closeAndAwaitIdle`) refuses new changes and waits for those requested before, and only then cancels its scope. What
   may wait for the user (a commit's signature) is an `Applied.completion`, run without the lock and recorded only after.
@@ -65,7 +67,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   writers', and the build files synced after it as Creator's own, which a turn's Undo puts back as it does generated
   code. What a command changes in place that the watcher has to report (the build files, `gradle.properties`) goes
   through `CommandContext.editing`.
-- A command that throws is rejected with the reason, and commands that change
+- A command that throws is rejected with the reason and leaves nothing half made: one that writes several files in place
+  goes through `OwnWrites.allOrNothing` (`CommandContext.editing` does), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
   changes and undo steps go to the console.

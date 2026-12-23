@@ -146,6 +146,7 @@ class TargetCommandsTest {
             assertEquals(first, settings())
             assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
             assertEquals(first, settings())
+            assertEquals(emptyList(), executor.history.value.undoable, "Nothing tells whether the settings are as they were.")
         } finally {
             locked.setWritable(true)
         }

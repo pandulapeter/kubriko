@@ -308,9 +308,10 @@ public class CommandExecutor(
 
     /**
      * Reverts the newest change, or makes the newest reverted one again. A step whose type or Scene changed outside Kubriko
-     * Creator since is dropped from the history, with the older steps that change what it changes. So is one that no longer
-     * applies, that throws, or that finds something new where it left nothing, but only once it is refused twice for the
-     * same reason ([UndoHistory.keepsRefused]).
+     * Creator since is dropped from the history, with the older steps that change what it changes, and so is one that fails
+     * unless it surely changed nothing ([UndoHistory.isUntouched]). One that changed nothing, no longer applies, or finds
+     * something new where it left nothing is dropped only once it is refused twice for the same reason
+     * ([UndoHistory.keepsRefused]).
      *
      * @return What happened, or null if there was nothing to step.
      */
@@ -358,14 +359,15 @@ public class CommandExecutor(
         }
         context.rejectChanges()?.let { return Stepped(CommandOutcome.Rejected(it)) }
         fun refuse(rejection: Rejection) = if (undoHistory.keepsRefused(entry, rejection)) Stepped(CommandOutcome.Rejected(rejection)) else drop(rejection)
+        suspend fun fail(rejection: Rejection) = if (undoHistory.isUntouched(entry)) refuse(rejection) else drop(rejection)
         undoHistory.changedOutside(entry)?.let { change -> return Rejection(CommandProblem.CHANGED_OUTSIDE, change.name).let { if (change.isInTheWay) refuse(it) else drop(it) } }
         invocation.validate(context)?.let { return refuse(it) }
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
-            return refuse(failureOf(exception))
+            return fail(failureOf(exception))
         }
-        applied.failure?.let { return refuse(it) }
+        applied.failure?.let { return fail(it) }
         changeLog.record(entry.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
         val stepped = if (applied.isUnchanged) {
             entry

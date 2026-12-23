@@ -405,10 +405,12 @@ class CommandExecutorTest {
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
     }
 
-    private fun command(name: String, apply: (NoInput) -> Applied) = object : WriteCommand<NoInput> {
+    private fun command(name: String, target: CommandTarget? = null, apply: (NoInput) -> Applied) = object : WriteCommand<NoInput> {
         override val name = name
         override val description = name
         override val inputSerializer = NoInput.serializer()
+
+        override fun target(context: CommandContext, input: NoInput): CommandTarget? = target
 
         override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
@@ -430,8 +432,8 @@ class CommandExecutorTest {
     @Test
     fun aStepThatFailsStaysUntilItFailsAgain() = runTest {
         val (executor, context) = executor()
-        val throwing = command("throwing") { error("Broken.") }
-        val revertedByThrowing = command("revertedByThrowing") { Applied(inverse = Invocation(throwing, NoInput)) }
+        val throwing = command("throwing", target = CommandTarget.BlockType("Ghost")) { error("Broken.") }
+        val revertedByThrowing = command("revertedByThrowing", target = CommandTarget.BlockType("Ghost")) { Applied(inverse = Invocation(throwing, NoInput)) }
         executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Ball")))
         executor.execute(Invocation(revertedByThrowing, NoInput))
         val broken = CommandOutcome.Rejected(Rejection(CommandProblem.FAILED, "Broken."))

@@ -96,9 +96,19 @@ internal class UndoHistory(private val context: CommandContext) {
     /**
      * [entry] with what everything it touches holds now, which tells an outside change since ([changedOutside]).
      */
-    suspend fun withContentHashes(entry: HistoryEntry): HistoryEntry {
-        val hashes = context.contentHashesOf(withContext(context.ioDispatcher) { entry.revert.targets(context) + entry.reapply.targets(context) })
-        return entry.copy(contentHashes = hashes.mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
+    suspend fun withContentHashes(entry: HistoryEntry): HistoryEntry =
+        entry.copy(contentHashes = context.contentHashesOf(targetsOf(entry)).mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
+
+    private suspend fun targetsOf(entry: HistoryEntry) = withContext(context.ioDispatcher) { entry.revert.targets(context) + entry.reapply.targets(context) }
+
+    /**
+     * Whether everything [entry] touches is as it was right after it was made or stepped, so that stepping it, which failed,
+     * changed nothing: false also for what has no hash to tell by. A step half made can't be kept, since stepping it again
+     * would take what it left for what was there before.
+     */
+    suspend fun isUntouched(entry: HistoryEntry): Boolean {
+        val hashes = context.contentHashesOf(targetsOf(entry) + entry.contentHashes.keys)
+        return hashes.isNotEmpty() && hashes.all { (target, hash) -> hash != null && hash == entry.contentHashes[target] }
     }
 
     /**
