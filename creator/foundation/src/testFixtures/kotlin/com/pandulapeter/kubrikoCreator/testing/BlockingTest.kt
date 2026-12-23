@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.testing
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.coroutines.CoroutineContext
@@ -25,4 +26,10 @@ public fun blockingTest(
     timeout: Duration = 10.seconds,
     context: CoroutineContext = Dispatchers.IO,
     block: suspend CoroutineScope.() -> Unit,
-): Unit = runBlocking(context) { withTimeout(timeout) { block() } }
+): Unit = runBlocking(context) {
+    withTimeout(timeout) {
+        block()
+        // What the block waited for may have ended only because it was cancelled.
+        ensureActive()
+    }
+}

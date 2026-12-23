@@ -27,4 +27,10 @@ class ReplaceFilesTest {
         val moved = context.assertRoundTrip(Invocation(ReplaceFiles, ReplaceFiles.Input(linkedMapOf("notes/PLAN.txt" to "new".toByteArray(), "notes/Plan.txt" to null)))) { listing() }
         assertEquals(mapOf("PLAN.txt" to "new"), moved)
     }
+
+    @Test
+    fun itsTargetsAreEveryFileItReplaces() = runTest {
+        val input = ReplaceFiles.Input(linkedMapOf("notes.txt" to null, "more.txt" to byteArrayOf(1)))
+        assertEquals(setOf<CommandTarget>(CommandTarget.File("notes.txt"), CommandTarget.File("more.txt")), ReplaceFiles.targets(commandContext(), input))
+    }
 }
