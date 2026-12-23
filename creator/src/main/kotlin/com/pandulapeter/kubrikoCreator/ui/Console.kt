@@ -73,6 +73,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_ask_assistant
 import kubriko.creator.generated.resources.action_ask_to_fix_problem
 import kubriko.creator.generated.resources.action_clear_console
 import kubriko.creator.generated.resources.action_collapse_console
@@ -244,6 +245,7 @@ private fun ConsoleList(
             }
         }
     }
+    val onAskToFix = problemActions?.onAskToFix?.takeIf { LocalIsAiEnabled.current }
     val menu = rememberRightClickMenuState()
     var clickedEntry by remember { mutableStateOf<ConsoleEntry?>(null) }
     SelectionContainer {
@@ -261,7 +263,7 @@ private fun ConsoleList(
                 ConsoleLine(
                     modifier = Modifier.onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
                     entry = entry,
-                    action = actionOf(entry),
+                    action = actionOf(entry) ?: rememberAskingAction(entry, onAskToFix),
                     onOpenProblem = problemActions?.onOpen,
                 )
             }
@@ -270,8 +272,8 @@ private fun ConsoleList(
     RightClickMenu(
         state = menu,
         actions = listOfNotNull(
-            (clickedEntry as? ConsoleEntry.Problem)?.takeIf { LocalIsAiEnabled.current }?.let { problem ->
-                problemActions?.let { ContextAction(stringResource(Res.string.action_ask_to_fix_problem), Res.drawable.ic_ai) { it.onAskToFix(problem) } }
+            (clickedEntry as? ConsoleEntry.Failing)?.let { problem ->
+                onAskToFix?.let { ContextAction(stringResource(Res.string.action_ask_to_fix_problem), Res.drawable.ic_ai) { it(problem) } }
             },
             clickedEntry?.let { entry -> ContextAction(stringResource(Res.string.action_copy_console_line), Res.drawable.ic_copy) { onCopy(listOf(entry)) } },
             ContextAction(stringResource(Res.string.action_copy_console), Res.drawable.ic_copy, isEnabled = lines.entries.isNotEmpty()) { onCopy(lines.entries) },
@@ -288,6 +290,14 @@ internal inline fun isFollowing(previousLastNumber: Long?, firstNumber: Long, is
     previousLastNumber == null || previousLastNumber < firstNumber || isShown(previousLastNumber)
 
 private val ConsoleLines.lastNumber get() = entries.lastIndex.takeIf { it >= 0 }?.let { firstNumber + it }
+
+/**
+ * What the line of a problem offers without a right-click: to ask the assistant about it ([onAskToFix]).
+ */
+@Composable
+private fun rememberAskingAction(entry: ConsoleEntry, onAskToFix: ((ConsoleEntry.Failing) -> Unit)?): ConsoleLineAction? = remember(entry, onAskToFix) {
+    if (entry is ConsoleEntry.Failing && onAskToFix != null) ConsoleLineAction(Res.string.action_ask_assistant) { onAskToFix(entry) } else null
+}
 
 @Composable
 private fun ConsoleLine(

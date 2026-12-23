@@ -158,6 +158,7 @@ class AiFeaturesOffTest {
                     )
                 }
             }
+            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) }, "the line's own link")
             onNodeWithText("Unresolved reference").performMouseInput { rightClick() }
             onNodeWithText("Copy line").assertExists()
             assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })

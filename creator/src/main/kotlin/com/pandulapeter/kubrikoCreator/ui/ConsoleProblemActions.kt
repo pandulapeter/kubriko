@@ -12,12 +12,12 @@ package com.pandulapeter.kubrikoCreator.ui
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 
 /**
- * What the console offers to do about a build problem.
+ * What the console offers to do about what went wrong.
  *
  * @param onOpen Goes to where the problem is, for one whose file is known.
  * @param onAskToFix Hands the problem to the assistant, offered only while the AI features are on.
  */
 internal class ConsoleProblemActions(
     val onOpen: (ConsoleEntry.Problem) -> Unit,
-    val onAskToFix: (ConsoleEntry.Problem) -> Unit,
+    val onAskToFix: (ConsoleEntry.Failing) -> Unit,
 )

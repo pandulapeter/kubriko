@@ -14,9 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class ConsoleTest {
@@ -246,6 +249,34 @@ class ConsoleTest {
         onNodeWithText("The build is broken").performMouseInput { rightClick() }
         onNodeWithText("Ask the assistant to fix this").performClick()
         assertEquals(listOf("open src/Ball.kt", "ask about Unresolved reference: speed", "ask about The build is broken"), done)
+    }
+
+    @Test
+    fun everyLineSayingWhatWentWrongOffersToAskTheAssistantAtItsEnd() = uiTest {
+        val asked = mutableListOf<String>()
+        val entries = listOf(
+            ConsoleEntry.Problem("Unresolved reference: speed, and a message long enough to go on in the next line of the console", location = null),
+            ConsoleEntry.BuildOutput("FAILURE"),
+            ConsoleEntry.SessionFailure("The game has no main function"),
+        )
+        showing {
+            Console(
+                lines = ConsoleLines(1, entries),
+                isExpanded = true,
+                onExpandedChange = {},
+                onClear = {},
+                listHeight = 200.dp,
+                problemActions = ConsoleProblemActions(onOpen = {}, onAskToFix = { asked += it.message }),
+            )
+        }
+        saveSnapshot("console-ask-assistant")
+        onAllNodesWithText("Ask the assistant").assertCountEquals(2)
+        val message = onNodeWithText("Unresolved reference", substring = true).fetchSemanticsNode().boundsInRoot
+        val link = onAllNodesWithText("Ask the assistant")[0].fetchSemanticsNode().boundsInRoot
+        assertTrue(message.right <= link.left && link.top == message.top, "The link is beside the first line of $message: $link")
+        onAllNodesWithText("Ask the assistant")[0].performClick()
+        onAllNodesWithText("Ask the assistant")[1].performClick()
+        assertEquals(entries.filterIsInstance<ConsoleEntry.Failing>().map { it.message }, asked)
     }
 
     @Test

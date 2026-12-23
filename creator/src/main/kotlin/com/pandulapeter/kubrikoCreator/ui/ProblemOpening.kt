@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_prompt_fix_problem
+import kubriko.creator.generated.resources.assistant_prompt_fix_session_failure
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
@@ -44,11 +45,12 @@ internal fun rememberConsoleProblemActions(
 ): ConsoleProblemActions {
     val scope = rememberCoroutineScope()
     val request = stringResource(Res.string.assistant_prompt_fix_problem)
-    return remember(uiState, selection, codeLocation, rootDirectory, currentChat, request) {
+    val failureRequest = stringResource(Res.string.assistant_prompt_fix_session_failure)
+    return remember(uiState, selection, codeLocation, rootDirectory, currentChat, request, failureRequest) {
         ConsoleProblemActions(
             onOpen = { problem -> scope.launch { selection.goTo(problem, codeLocation, rootDirectory, onFailed) } },
             onAskToFix = { problem ->
-                uiState.assistantDrafts.askAbout(problem, request, currentChat.value)
+                uiState.assistantDrafts.askAbout(problem, if (problem is ConsoleEntry.SessionFailure) failureRequest else request, currentChat.value)
                 uiState.showAssistant()
             },
         )
