@@ -47,12 +47,18 @@ import java.io.File
  * A Scene drawn by the project's own Actor classes, in a Kubriko instance of Kubriko Creator's that never runs the game:
  * its Actors are created from the Scene's states as the game creates them, and are only ever moved while they are
  * dragged. Changes go through commands, which change the Scene, which is [load]ed again, changing only what changed.
+ *
+ * @param settlingGapsInMilliseconds How long after each other the Scene is drawn a few times more once nothing changes any
+ *   more, for what follows a change without telling. Without any, it is drawn once for each change, which a test can count.
  */
-public class SceneView(entryPoint: CreatorEntryPoint) {
+public class SceneView(
+    entryPoint: CreatorEntryPoint,
+    settlingGapsInMilliseconds: List<Long> = SceneFrames.SETTLING_GAPS_IN_MILLISECONDS,
+) {
     private val serializationManager = entryPoint.createSerializationManager()
     private val creation = SceneActorCreation(serializationManager)
     private val _layerFilter = MutableStateFlow(SceneLayerFilter())
-    private val frames = SceneFrames()
+    private val frames = SceneFrames(settlingGapsInMilliseconds)
     private val loadedSpriteCount = (entryPoint as? SpriteLoadingEntryPoint)?.loadedSpriteCount
 
     /**
@@ -101,10 +107,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     /**
      * Draws the Scene on the calling coroutine's frame clock while its viewport is shown: at first, and then on the frame
      * after each change (to the camera, the zoom, the viewport's size, the Actors, or the layer filter, a sprite that
-     * finished loading, input its Actors hear about, or a [requestFrame]), whether or not Creator has the focus, and otherwise not at all.
+     * finished loading, input its Actors hear about, or a [requestFrame]), whether or not Creator has the focus, and
+     * otherwise not at all.
      */
     public suspend fun drawFrames(): Unit = frames.run(
-        listOfNotNull(viewportManager.cameraPosition, viewportManager.scaleFactor, viewportManager.size, actorManager.allActors, _loadRevision, _layerFilter, loadedSpriteCount),
+        listOfNotNull(viewportManager.cameraPosition, viewportManager.rawScaleFactor, viewportManager.size, actorManager.allActors, _loadRevision, _layerFilter, loadedSpriteCount),
     )
 
     /**

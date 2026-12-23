@@ -12,26 +12,38 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.helpers.extensions.get
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
+import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorTypeLook
+import com.pandulapeter.kubrikoCreator.sceneRuntime.FrameHandle
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneLayerFilter
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -46,10 +58,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
- * That an open Scene is only ticked and drawn when something about it changed, and then on the next frame. When exactly it
- * settles is what `SceneFramesTest` checks, as the gaps between frames are in real time here.
+ * That an open Scene is ticked and drawn once for each change to it, and otherwise not at all. It isn't drawn a few times
+ * more after a change here, so that every tick counted is the change's own: `SceneFramesTest` checks those, and that a
+ * sprite that finished loading draws the Scene.
  */
 @OptIn(ExperimentalTestApi::class)
 class SceneCanvasFramesTest {
@@ -59,6 +73,7 @@ class SceneCanvasFramesTest {
     private class Counter : Manager() {
         var ticks = 0
         var draws = 0
+        var onDraw = {}
 
         override fun onUpdate(deltaTimeInMilliseconds: Int) {
             ticks++
@@ -70,6 +85,7 @@ class SceneCanvasFramesTest {
         } else {
             modifier.drawWithContent {
                 draws++
+                onDraw()
                 drawContent()
             }
         }
@@ -89,11 +105,12 @@ class SceneCanvasFramesTest {
 
     private val counter = Counter()
     private val view = SceneView(
-        object : CreatorEntryPoint {
+        entryPoint = object : CreatorEntryPoint {
             override fun createSerializationManager() = EditableMetadata.newSerializationManagerInstance()
 
             override fun createCustomManagers() = listOf(counter)
         },
+        settlingGapsInMilliseconds = emptyList(),
     )
     private val host = Host()
     private var actors by mutableStateOf(listOf(ball("ball", 0f)))
@@ -101,6 +118,7 @@ class SceneCanvasFramesTest {
     private var selectedIds by mutableStateOf(emptyList<String>())
     private var width by mutableStateOf(400)
     private var isShown by mutableStateOf(true)
+    private var isInFocusedWindow by mutableStateOf(true)
 
     @AfterTest
     fun tearDown() = view.dispose()
@@ -110,82 +128,113 @@ class SceneCanvasFramesTest {
     private fun look(color: Long) = ActorTypeLook(ActorShape.RECTANGLE, color = color, width = 60f, height = 60f)
 
     /**
-     * Runs [block] once the Scene is shown, with the clock standing still.
+     * Runs [block] once the Scene is shown and nothing about it changes any more, with the clock standing still.
      */
     private fun showingAScene(block: ComposeUiTest.() -> Unit) = uiTest(width = 500, height = 300) {
         showing {
-            if (isShown) {
-                Box(Modifier.size(width.dp, 300.dp)) {
-                    SceneCanvas(
-                        modifier = Modifier.testTag(CANVAS),
-                        view = view,
-                        actors = actors,
-                        previews = looks,
-                        isSceneReadable = true,
-                        selectedIds = selectedIds,
-                        onSelectionChange = { selectedIds = it },
-                        onMove = {},
-                        onTransform = { _, _, _ -> },
-                        onRemove = {},
-                        onDuplicate = {},
-                        dragState = SidebarDragState(),
-                        canPlace = { true },
-                        onPlace = { _, _, _ -> },
-                        grid = SceneGrid(16f, isSnappingByDefault = false),
-                        isSnapping = false,
-                        menuActions = { emptyList() },
-                        pictureHost = host,
-                    )
+            val window = LocalWindowInfo.current
+            val windowInfo = remember(window) {
+                object : WindowInfo by window {
+                    override val isWindowFocused get() = isInFocusedWindow
                 }
             }
+            CompositionLocalProvider(LocalWindowInfo provides windowInfo) {
+                if (isShown) Canvas()
+            }
         }
-        awaitActors(1)
+        awaitLoaded(revision = 1, actorCount = 1)
         waitUntil(timeoutMillis = 5_000) { counter.draws > 0 }
         mainClock.autoAdvance = false
+        awaitSettled()
         block()
     }
 
-    /**
-     * Waits for the thread that adds the Actors, which the test's clock doesn't move.
-     */
-    private fun ComposeUiTest.awaitActors(count: Int) = waitUntil(timeoutMillis = 5_000) { view.kubriko.get<ActorManager>().allActors.value.size == count }
-
-    /**
-     * Shows frames until none was drawn for longer than the longest gap between two while a Scene settles.
-     */
-    private fun ComposeUiTest.awaitSettled() {
-        var ticks = counter.ticks
-        var since = System.nanoTime()
-        mainClock.autoAdvance = true
-        waitUntil(timeoutMillis = 30_000) {
-            if (counter.ticks != ticks) {
-                ticks = counter.ticks
-                since = System.nanoTime()
-            }
-            System.nanoTime() - since > 5_000_000_000
-        }
-        mainClock.autoAdvance = false
+    @Composable
+    private fun Canvas() = Box(
+        modifier = Modifier.size(width.dp, 300.dp),
+    ) {
+        SceneCanvas(
+            modifier = Modifier.testTag(CANVAS),
+            view = view,
+            actors = actors,
+            previews = looks,
+            isSceneReadable = true,
+            selectedIds = selectedIds,
+            onSelectionChange = { selectedIds = it },
+            onMove = {},
+            onTransform = { _, _, _ -> },
+            onRemove = {},
+            onDuplicate = {},
+            dragState = remember { SidebarDragState() },
+            canPlace = { true },
+            onPlace = { _, _, _ -> },
+            grid = remember { SceneGrid(16f, isSnappingByDefault = false) },
+            isSnapping = false,
+            menuActions = { emptyList() },
+            pictureHost = host,
+        )
     }
 
-    private fun ComposeUiTest.showFrames(count: Int) {
-        repeat(count) { mainClock.advanceTimeByFrame() }
+    /**
+     * Waits for the threads that create and add the Actors, which the test's clock doesn't move.
+     */
+    private fun ComposeUiTest.awaitLoaded(revision: Int, actorCount: Int) = waitUntil(timeoutMillis = 5_000) {
+        view.loadRevision.value >= revision && view.kubriko.get<ActorManager>().allActors.value.count { it is Visible } == actorCount
+    }
+
+    private fun ComposeUiTest.showFrames(count: Int) = repeat(count) {
+        mainClock.advanceTimeByFrame()
         waitForIdle()
     }
 
     /**
-     * That [change] draws the Scene within two frames: the one that notices it, and the next.
+     * Shows frames until several in a row didn't tick the Scene.
      */
-    private fun ComposeUiTest.assertDraws(name: String, change: () -> Unit) {
+    private fun ComposeUiTest.awaitSettled() {
+        var quietFrameCount = 0
+        repeat(500) {
+            val ticks = counter.ticks
+            showFrames(1)
+            quietFrameCount = if (counter.ticks == ticks) quietFrameCount + 1 else 0
+            if (quietFrameCount == 10) return
+        }
+        fail("The Scene is ticked though nothing about it changes.")
+    }
+
+    /**
+     * That [change] ticks a settled Scene [expectedTicks] times, drawing it, within the few frames that notice and show it.
+     */
+    private fun ComposeUiTest.assertDraws(name: String, expectedTicks: IntRange = 1..1, change: () -> Unit) {
+        awaitSettled()
         val (ticks, draws) = counter.ticks to counter.draws
         change()
-        showFrames(2)
-        assertTrue(counter.ticks > ticks, "$name ticks the Scene")
+        showFrames(4)
+        assertTrue(counter.ticks - ticks in expectedTicks, "$name ticks the Scene, which was ticked ${counter.ticks - ticks} times")
         assertTrue(counter.draws > draws, "$name draws the Scene")
+    }
+
+    /**
+     * As [assertDraws], for a [change] that loads the Scene again, partly on other threads. Its Actors may be added and
+     * removed on other frames than the one that shows the rest, up to [expectedTicks].
+     */
+    private fun ComposeUiTest.assertDrawsOnceLoaded(name: String, actorCount: Int, expectedTicks: IntRange, change: () -> Unit) = assertDraws(name, expectedTicks) {
+        val revision = view.loadRevision.value
+        change()
+        mainClock.autoAdvance = true
+        awaitLoaded(revision + 1, actorCount)
+        mainClock.autoAdvance = false
+    }
+
+    private fun screenPointOf(handle: FrameHandle) = assertNotNull(view.frameOf("ball")).pointOf(handle).let { view.toScreen(SceneOffset(it.x.sceneUnit, it.y.sceneUnit)) }
+
+    private fun ComposeUiTest.selectTheBall() {
+        onNodeWithTag(CANVAS).performMouseInput { click(view.toScreen(SceneOffset.Zero)) }
+        showFrames(2)
+        assertEquals(listOf("ball"), selectedIds)
     }
 
     @Test
     fun aSettledSceneIsNeitherTickedNorDrawnForWhatIsOnlyDrawnOverItAndIsWokenByAChange() = showingAScene {
-        awaitSettled()
         val (ticks, draws) = counter.ticks to counter.draws
         showFrames(60)
         assertEquals(ticks to draws, counter.ticks to counter.draws)
@@ -196,11 +245,13 @@ class SceneCanvasFramesTest {
     }
 
     @Test
-    fun theCameraTheZoomTheSizeAndTheLayersDrawTheScene() = showingAScene {
+    fun theCameraTheZoomTheSizeTheLayersAndTheWindowsFocusDrawTheScene() = showingAScene {
         assertDraws("moving the camera") { view.viewportManager.addToCameraPosition(Offset(10f, 0f)) }
         assertDraws("zooming") { view.viewportManager.multiplyScaleFactor(1.5f) }
         assertDraws("resizing") { width = 450 }
         assertDraws("locking a layer") { view.setLayerFilter(SceneLayerFilter(locked = setOf(0))) }
+        assertDraws("leaving the window") { isInFocusedWindow = false }
+        assertDraws("coming back to the window") { isInFocusedWindow = true }
     }
 
     @Test
@@ -210,40 +261,52 @@ class SceneCanvasFramesTest {
             press()
             moveBy(Offset(30f, 0f))
         }
-        repeat(20) {
-            val draws = counter.draws
-            onNodeWithTag(CANVAS).performMouseInput { moveBy(Offset(2f, 0f)) }
-            mainClock.advanceTimeByFrame()
-            waitForIdle()
-            assertTrue(counter.draws > draws)
+        repeat(5) {
+            assertDraws("dragging") { onNodeWithTag(CANVAS).performMouseInput { moveBy(Offset(8f, 0f)) } }
         }
         assertEquals(70f, view.actorOf("ball")!!.body.position.x.raw, 0.5f)
         onNodeWithTag(CANVAS).performMouseInput { release() }
     }
 
     @Test
-    fun whatChangesInTheSceneDrawsIt() = showingAScene {
-        assertDrawsOnceLoaded("an Actor added", actorCount = 2) { actors = actors + ball("other", 100f) }
-        assertDrawsOnceLoaded("an Actor moved", actorCount = 2) { actors = listOf(ball("ball", 40f), actors.last()) }
-        assertDrawsOnceLoaded("a type's look changed", actorCount = 2) { looks = mapOf("Ball" to look(0xFFCC6633)) }
-        assertDrawsOnceLoaded("an Actor removed", actorCount = 1) { actors = actors.take(1) }
+    fun everyFrameOfAHandlesDragDrawsTheScene() = showingAScene {
+        selectTheBall()
+        onNodeWithTag(CANVAS).performMouseInput {
+            moveTo(screenPointOf(FrameHandle.BOTTOM_RIGHT))
+            press()
+            moveBy(Offset(30f, 30f))
+        }
+        repeat(5) {
+            assertDraws("resizing an Actor") { onNodeWithTag(CANVAS).performMouseInput { moveBy(Offset(2f, 2f)) } }
+        }
+        assertEquals(100f, assertNotNull(view.frameOf("ball")).size.x, 0.5f)
+        onNodeWithTag(CANVAS).performMouseInput { release() }
     }
 
-    /**
-     * As [assertDraws], for a [change] loaded on another thread, so without how soon it is drawn.
-     */
-    private fun ComposeUiTest.assertDrawsOnceLoaded(name: String, actorCount: Int, change: () -> Unit) {
-        val draws = counter.draws
-        val revision = view.loadRevision.value
-        change()
-        mainClock.advanceTimeByFrame()
-        mainClock.autoAdvance = true
-        waitUntil(timeoutMillis = 5_000) { view.loadRevision.value > revision }
-        awaitActors(actorCount)
-        mainClock.autoAdvance = false
-        waitForIdle()
-        showFrames(2)
-        assertTrue(counter.draws > draws, "$name draws the Scene")
+    @Test
+    fun whatAHeldArrowKeyMovesIsDrawnWhereItIsAlsoAfterTheSceneIsLoadedAgain() = showingAScene {
+        var drawnX: Float? = null
+        counter.onDraw = { drawnX = view.actorOf("ball")?.body?.position?.x?.raw }
+        selectTheBall()
+        assertDraws("pressing an arrow key") { onNodeWithTag(CANVAS).performKeyInput { keyDown(Key.DirectionRight) } }
+        assertEquals(1f, drawnX)
+        assertDrawsOnceLoaded("loading the Scene", actorCount = 1, expectedTicks = 1..2) { actors = listOf(ball("ball", 40f)) }
+        assertEquals(41f, drawnX)
+        onNodeWithTag(CANVAS).performKeyInput { keyUp(Key.DirectionRight) }
+    }
+
+    @Test
+    fun whatChangesInTheSceneDrawsIt() = showingAScene {
+        assertDrawsOnceLoaded("an Actor added", actorCount = 2, expectedTicks = 1..2) { actors = actors + ball("other", 100f) }
+        assertDrawsOnceLoaded("an Actor moved", actorCount = 2, expectedTicks = 1..1) { actors = listOf(ball("ball", 40f), actors.last()) }
+        assertDrawsOnceLoaded("a type's look changed", actorCount = 2, expectedTicks = 1..3) { looks = mapOf("Ball" to look(0xFFCC6633)) }
+        assertDrawsOnceLoaded("an Actor removed", actorCount = 1, expectedTicks = 1..2) { actors = actors.take(1) }
+        assertDraws("an Actor added by the project's own code") {
+            val actorManager = view.kubriko.get<ActorManager>()
+            val actor = object : Actor {}
+            actorManager.add(actor)
+            waitUntil(timeoutMillis = 5_000) { actor in actorManager.allActors.value }
+        }
     }
 
     @Test
@@ -254,7 +317,7 @@ class SceneCanvasFramesTest {
         mainClock.autoAdvance = true
         waitUntil(timeoutMillis = 5_000) { taking.isDone }
         assertNotNull(taking.get())
-        assertTrue(counter.ticks > ticks)
+        assertEquals(ticks + 1, counter.ticks)
     }
 
     @Test
@@ -265,7 +328,7 @@ class SceneCanvasFramesTest {
         view.requestFrame()
         showFrames(20)
         assertEquals(ticks, counter.ticks)
-        assertDraws("showing it") { isShown = true }
+        assertDraws("showing it", expectedTicks = 1..3) { isShown = true }
     }
 
     private companion object {

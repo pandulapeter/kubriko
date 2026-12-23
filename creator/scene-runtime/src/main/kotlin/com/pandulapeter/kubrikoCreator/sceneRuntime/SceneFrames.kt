@@ -25,11 +25,13 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Ticks a Scene's Kubriko instance, which draws all of it again, only once something about the Scene changed, so that a
  * Scene left open costs nothing: on the next display frame after each change, and then a few times more at growing gaps.
  *
- * Those later ones ([SETTLING_GAPS_IN_MILLISECONDS]) pick up what follows a change without telling: Kubriko culls Actors
- * at most every tenth of a second, and a sprite is drawn only once the project's own `SpriteManager` packed it into its
- * atlas, some time after it was loaded.
+ * Those later ones ([settlingGapsInMilliseconds] after each other) pick up what follows a change without telling:
+ * Kubriko culls Actors at most every tenth of a second, and a sprite is drawn only once the project's own
+ * `SpriteManager` packed it into its atlas, some time after it was loaded.
  */
-internal class SceneFrames {
+internal class SceneFrames(
+    private val settlingGapsInMilliseconds: List<Long> = SETTLING_GAPS_IN_MILLISECONDS,
+) {
     private val manualTickSource = TickSource.manual()
 
     /**
@@ -73,7 +75,7 @@ internal class SceneFrames {
         }
         while (true) {
             val lastDrawn = drawn.value
-            val gap = SETTLING_GAPS_IN_MILLISECONDS.getOrNull(settlingFrameCount)
+            val gap = settlingGapsInMilliseconds.getOrNull(settlingFrameCount)
             if (gap == null) {
                 requested.first { it != lastDrawn }
             } else {
@@ -83,13 +85,13 @@ internal class SceneFrames {
         }
     }
 
-    private companion object {
+    companion object {
         val SETTLING_GAPS_IN_MILLISECONDS = listOf(120L, 250L, 500L, 1_000L, 2_000L, 4_000L)
-        const val NANOSECONDS_PER_MILLISECOND = 1_000_000L
+        private const val NANOSECONDS_PER_MILLISECOND = 1_000_000L
 
         /**
          * Longer than Kubriko waits between culls, so that the first frame after a pause culls.
          */
-        const val MAXIMUM_TICK_IN_MILLISECONDS = 250L
+        private const val MAXIMUM_TICK_IN_MILLISECONDS = 250L
     }
 }
