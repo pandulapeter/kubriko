@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -621,6 +622,20 @@ class RunApprovalsTest {
         executor.turns.forget(assistant.conversationId)
         assertEquals(emptyList(), executor.runApprovals.requests.value)
         assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), byConversation.await())
+        assertEquals(0, starts())
+    }
+
+    @Test
+    fun aRunWhoseTurnWasStoppedWhileTheGameWasBuiltIsDeclinedWithoutAsking() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        runner.onGameBuilt = {
+            File(root, "src/Later.kt").writeText("val later = 1\n")
+            executor.turns.end(assistant.conversationId, revision)
+        }
+        backgroundScope.launch { executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true) }
+        executor.turns.begin(assistant.conversationId, revision)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), executor.startGame())
         assertEquals(0, starts())
     }
 

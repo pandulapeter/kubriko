@@ -171,6 +171,7 @@ public class RunApprovals internal constructor(
      */
     private suspend fun approve(origin: AiStepOrigin, isBuildOnly: Boolean = false, hasBegun: Boolean = false): Boolean {
         if (!hasBaselines()) return true
+        val mustBeAtWork = hasBegun || synchronized(lock) { isAtWork(origin.conversationId) }
         var changedMeanwhile = emptyList<String>()
         while (true) {
             val now = moment()
@@ -181,7 +182,8 @@ public class RunApprovals internal constructor(
                 return true
             }
             if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
-            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty()))) return false
+            val request = RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty())
+            if (!ask(request, mustBeAtWork)) return false
             val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedUncompared = true)?.all
             if (meanwhile?.isEmpty() == true) {
                 approved(now, scope)
@@ -248,10 +250,15 @@ public class RunApprovals internal constructor(
 
     /**
      * Shows [request], and returns the user's answer.
+     *
+     * @param mustBeAtWork Whether it is declined without asking once its conversation is no longer at work ([isAtWork]):
+     *   whatever ends a turn or a conversation has declined its requests by then ([declineAll]), so nothing would take this
+     *   one away.
      */
-    private suspend fun ask(request: RunRequest): Boolean {
+    private suspend fun ask(request: RunRequest, mustBeAtWork: Boolean): Boolean {
         val pending = Pending(request, CompletableDeferred())
         synchronized(lock) {
+            if (mustBeAtWork && !isAtWork(request.origin.conversationId)) return false
             waiting += pending
             publishRequests()
         }
@@ -264,6 +271,11 @@ public class RunApprovals internal constructor(
             }
         }
     }
+
+    /**
+     * Whether a turn of the conversation [conversationId] runs, or a tool call it left in the background.
+     */
+    private fun isAtWork(conversationId: String) = runningTurns.any { it.first == conversationId } || runningLateCalls.any { it.first == conversationId }
 
     /**
      * Answers the run request [id]; nothing happens if it no longer waits.

@@ -25,7 +25,7 @@ public class FakeProjectRunner(
     /**
      * Called by [play] and [startGame] while they build, before they ask whether the game may start.
      */
-    var onGameBuilt: () -> Unit = {}
+    var onGameBuilt: suspend () -> Unit = {}
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, mayStart: suspend () -> Boolean) = run("play $durationInMilliseconds" + target.suffix, mayStart)
 
