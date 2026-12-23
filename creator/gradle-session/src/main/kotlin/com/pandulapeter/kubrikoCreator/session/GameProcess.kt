@@ -11,12 +11,7 @@ package com.pandulapeter.kubrikoCreator.session
 
 import com.pandulapeter.kubrikoCreator.foundation.ProcessFolders
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -59,7 +54,7 @@ public class GameProcess(
 
     /**
      * Plays [gameLaunch] with [systemProperties] until the game ends. Cancelling the calling coroutine stops the game, and
-     * returns once it is gone.
+     * returns once it is gone. A process the game left running doesn't keep it from having ended.
      */
     public suspend fun run(gameLaunch: GameLaunch, systemProperties: Map<String, String>): Exit = withContext(Dispatchers.IO) {
         val snapshot = ProcessFolders.create(snapshotDirectory, SNAPSHOT_PREFIX)
@@ -74,23 +69,14 @@ public class GameProcess(
             ProcessFolders.keepWhileRunning(snapshot, process.pid())
             try {
                 val output = ArrayDeque<String>()
-                coroutineScope {
-                    launch {
-                        process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
-                            lines.forEach { line ->
-                                output.addLast(line)
-                                if (output.size > OUTPUT_TAIL_SIZE) output.removeFirst()
-                            }
-                        }
-                    }
-                    try {
-                        runInterruptible { process.waitFor() }
-                    } catch (exception: CancellationException) {
-                        withContext(NonCancellable) { stop(process) }
-                        throw exception
-                    }
-                }
-                Exit(process.exitValue(), output.toList())
+                val exitCode = process.readLinesUntilExit(
+                    onLine = { line ->
+                        output.addLast(line)
+                        if (output.size > OUTPUT_TAIL_SIZE) output.removeFirst()
+                    },
+                    stop = { stop(process) },
+                )
+                Exit(exitCode, output.toList())
             } finally {
                 LiveGameProcesses.remove(process)
             }

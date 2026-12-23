@@ -133,6 +133,21 @@ class GameProcessTest {
     }
 
     @Test
+    fun aGameHasEndedThoughAProcessItLeftRunningHoldsItsOutput() = runBlocking {
+        val pidFile = File(root, "pid")
+        try {
+            val exit = withTimeout(GAME_START_TIMEOUT_IN_MILLISECONDS / 2) {
+                process.run(launch, mapOf(GameProcessTestGame.MODE_PROPERTY to "leave", GameProcessTestGame.PID_FILE_PROPERTY to pidFile.path))
+            }
+            assertEquals(0, exit.exitCode)
+            assertTrue("Played." in exit.output)
+            assertTrue(ProcessHandle.of(pidFile.readText().toLong()).map(ProcessHandle::isAlive).orElse(false), "it is still held")
+        } finally {
+            pidFile.takeIf { it.isFile }?.let { ProcessHandle.of(it.readText().toLong()).ifPresent(ProcessHandle::destroyForcibly) }
+        }
+    }
+
+    @Test
     fun aRunningGameIsTrackedUntilItEnds() = runBlocking {
         val pidFile = File(root, "pid")
         val game = async(Dispatchers.Default) {

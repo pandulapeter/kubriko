@@ -25,6 +25,8 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   without `launch.` lines (its `run` task has no main class) fails to play: no Gradle task could run such a game either.
 - The game prints in UTF-8, which Creator reads, whatever the system's encoding and the `run` task's arguments are
   (`GameLaunch.command`).
+- What a process prints is read through `readLinesUntilExit`, never by waiting for the end of its output, which a helper
+  it leaves running holds open.
 - A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the
   game from the same Scene (`ClassShape`). A game waits for the one before it to end, since Hot Reload's pid file is
   shared.

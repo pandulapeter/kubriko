@@ -18,13 +18,14 @@ import kotlin.system.exitProcess
  */
 public object GameProcessTestGame {
     /**
-     * The system property naming what the game does: `fail`, `sleep`, `spawn`, `accents`, or, without it, print one
-     * line and end.
+     * The system property naming what the game does: `fail`, `sleep`, `spawn`, `leave` (end with a sleeping process
+     * left holding its output), `accents`, or, without it, print one line and end.
      */
     public const val MODE_PROPERTY: String = "kubriko.creator.test.mode"
 
     /**
-     * The system property naming the file a sleeping or spawning game writes its process ID to.
+     * The system property naming the file a sleeping or spawning game writes its process ID to, or a leaving one that of the
+     * process it leaves.
      */
     public const val PID_FILE_PROPERTY: String = "kubriko.creator.test.pidFile"
 
@@ -40,6 +41,7 @@ public object GameProcessTestGame {
             }
             "sleep" -> {
                 System.getProperty(PID_FILE_PROPERTY)?.let { File(it).writeText(ProcessHandle.current().pid().toString()) }
+                println("Sleeping.")
                 Thread.sleep(60_000)
             }
             "spawn" -> {
@@ -47,6 +49,12 @@ public object GameProcessTestGame {
                 val child = sleepingJava(File(pidFile.path + ".args"), File(pidFile.path + ".child")).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
                 pidFile.writeText("${ProcessHandle.current().pid()} ${child.pid()}")
                 Thread.sleep(60_000)
+            }
+            "leave" -> {
+                val pidFile = File(System.getProperty(PID_FILE_PROPERTY))
+                val child = sleepingJava(File(pidFile.path + ".args"), File(pidFile.path + ".child")).inheritIO().start()
+                pidFile.writeText(child.pid().toString())
+                println("Played.")
             }
             "accents" -> println("J\u00e1t\u00e9k v\u00e9ge, gy\u0151zt\u00e9l.")
             else -> println("Played.")

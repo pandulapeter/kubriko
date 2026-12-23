@@ -10,10 +10,9 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.session.LiveGameProcesses
+import com.pandulapeter.kubrikoCreator.session.readLinesUntilExit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -61,22 +60,7 @@ internal object SystemToolProcesses : ToolProcesses {
         }
         LiveGameProcesses.add(process)
         try {
-            coroutineScope {
-                val reading = launch {
-                    try {
-                        process.inputStream.bufferedReader().useLines { lines -> lines.forEach(onLine) }
-                    } catch (_: IOException) {
-                    }
-                }
-                try {
-                    runInterruptible { process.waitFor() }
-                } catch (exception: CancellationException) {
-                    stop(process)
-                    throw exception
-                }
-                reading.join()
-                process.exitValue()
-            }
+            process.readLinesUntilExit(onLine, stop = { stop(process) })
         } finally {
             LiveGameProcesses.remove(process)
         }

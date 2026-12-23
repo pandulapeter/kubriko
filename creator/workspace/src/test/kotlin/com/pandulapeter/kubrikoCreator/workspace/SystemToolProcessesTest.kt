@@ -21,6 +21,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -73,6 +74,26 @@ class SystemToolProcessesTest {
         val process = ProcessHandle.of(pidFile.readText().trim().toLong()).get()
         streaming.cancelAndJoin()
         withTimeout(5_000) { while (process.isAlive) delay(10) }
+    }
+
+    @Test
+    fun aStreamEndsThoughAProcessItsCommandLeftRunningHoldsItsOutput() = blockingTest {
+        val pidFile = File(directory, "pid")
+        try {
+            val lines = mutableListOf<String>()
+            assertEquals(0, withTimeout(30_000) { SystemToolProcesses.stream(game(mode = "leave", pidFile = pidFile), lines::add) })
+            assertTrue("Played." in lines)
+        } finally {
+            pidFile.takeIf { it.isFile }?.let { ProcessHandle.of(it.readText().toLong()).ifPresent(ProcessHandle::destroyForcibly) }
+        }
+    }
+
+    @Test
+    fun aStreamWhoseLinesCantBeTakenStopsItsProcess() = blockingTest {
+        val pidFile = File(directory, "pid")
+        val failure = assertFailsWith<IllegalStateException> { SystemToolProcesses.stream(game(mode = "sleep", pidFile = pidFile)) { error("Broken.") } }
+        assertEquals("Broken.", failure.message)
+        withTimeout(5_000) { while (ProcessHandle.of(pidFile.readText().toLong()).map(ProcessHandle::isAlive).orElse(false)) delay(10) }
     }
 
     @Test
