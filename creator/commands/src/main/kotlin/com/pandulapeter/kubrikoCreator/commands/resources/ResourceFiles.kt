@@ -30,9 +30,10 @@ import java.io.File
  */
 internal fun CommandContext.knownResourcePaths(): List<String>? {
     val resources = scannedResources() ?: return fallbackResourcePaths()
+    val module = resourceModuleDirectory()
     return listOf(ResourceGroup.SPRITES, ResourceGroup.FONTS, ResourceGroup.SOUNDS, ResourceGroup.MUSIC)
         .flatMap { resources[it].orEmpty() }
-        .filter { isGameResource(it.file) }
+        .filter { isGameResource(it.file, module) }
         .mapNotNull(::pathFromComposeResources)
         .distinct()
 }
@@ -148,8 +149,10 @@ internal fun movedResourceFile(file: File, path: String, newPath: String): File 
  * resources go to (`src/<source set>/composeResources`), so that a module nested in it, or beside it, whose `Res` is
  * another, is never changed by a command meant for the game's.
  */
-internal fun CommandContext.isGameResource(file: File): Boolean {
-    val segments = file.absoluteFile.relativeToOrNull(resourceModuleDirectory())?.invariantSeparatorsPath?.split('/') ?: return false
+internal fun CommandContext.isGameResource(file: File): Boolean = isGameResource(file, resourceModuleDirectory())
+
+private fun isGameResource(file: File, module: File): Boolean {
+    val segments = file.absoluteFile.relativeToOrNull(module)?.invariantSeparatorsPath?.split('/') ?: return false
     return segments.size > 3 && segments[0] == SOURCES && segments[2] == ResourceKind.COMPOSE_RESOURCES
 }
 

@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFontAmong
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
 
 /**
@@ -20,7 +20,7 @@ internal object TextRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> = project.types.asSequence().filterIsInstance<ManagerTypeDefinition>().filter { it.texts.isNotEmpty() }.flatMap { type ->
         val scope = project.scopeOf(type)
         type.texts.mapIndexedNotNull { index, text ->
-            project.broken(type, " texts[$index]", validateText(text, scope) ?: text.fontFile?.let(project.context::validateFont))
+            project.broken(type, " texts[$index]", validateText(text, scope) ?: text.fontFile?.let { validateFontAmong(it, project.surroundings.fonts) })
         }
     }
 }

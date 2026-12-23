@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.haveSameSignature
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -165,9 +166,13 @@ internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
  * The names of the shared custom Blocks, with those of their files that couldn't be read, which keep their names, since a
  * save would otherwise fail on them until they are fixed.
  */
-internal fun CommandContext.sharedCustomBlockNames(model: ProjectModel = this.model): List<String> =
-    model.projectBlocks.mapNotNull { it.name } +
-        blockTypes?.unreadableFiles?.value.orEmpty().filter { DefinitionKinds.PROJECT_BLOCKS.holds(it.path) }.map { it.name }
+internal fun CommandContext.sharedCustomBlockNames(): List<String> = sharedCustomBlockNames(model, blockTypes?.unreadableFiles?.value.orEmpty())
+
+/**
+ * [sharedCustomBlockNames] of [model], [unreadableFiles] being the files that couldn't be read.
+ */
+internal fun sharedCustomBlockNames(model: ProjectModel, unreadableFiles: List<UnreadableBlockTypeFile>): List<String> =
+    model.projectBlocks.mapNotNull { it.name } + unreadableFiles.filter { DefinitionKinds.PROJECT_BLOCKS.holds(it.path) }.map { it.name }
 
 /**
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block

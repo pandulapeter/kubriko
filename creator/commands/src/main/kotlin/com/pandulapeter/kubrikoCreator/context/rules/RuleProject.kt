@@ -15,28 +15,25 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
-import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.BlockScopes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
+import com.pandulapeter.kubrikoCreator.commands.customEvents.scopeOfParameters
 
 /**
- * The project the rules read, as it is or as a change would leave it. Made on the main thread, it can be read on any.
+ * The project the rules read, as it is or as a change would leave it. It can be read on any thread once its
+ * [surroundings] are taken ([ProjectSurroundings.taken]).
  *
  * @param types Those of [model]'s types the rules are about, the stand-in of the project custom Blocks among them when it is one.
  */
 internal class RuleProject(
-    val context: CommandContext,
     val model: ProjectModel,
+    val surroundings: ProjectSurroundings,
     val types: List<BlockTypeDefinition> = model.typesWithProjectBlocks,
 ) {
-    private val scopes = BlockScopes(context, model)
-
     /**
-     * The names only the shared custom Blocks may have ([sharedCustomBlockNames]), taken with [model], since their files that
-     * couldn't be read aren't in it.
+     * The names only the shared custom Blocks may have ([sharedCustomBlockNames]).
      */
-    val sharedNames: List<String> = context.sharedCustomBlockNames(model)
+    val sharedNames: List<String> by lazy { sharedCustomBlockNames(model, surroundings.unreadableFiles) }
 
     /**
      * The Actor types among [types], without the stand-in, which only holds custom Blocks.
@@ -48,7 +45,14 @@ internal class RuleProject(
      */
     val familyRoots: List<String> by lazy { actorTypes.map { model.family.rootOf(it.name) }.distinct() }
 
-    fun scopeOf(type: BlockTypeDefinition): BlockScope = scopes.of(type)
+    private val actorTypeNames by lazy { model.actorTypes.map { it.name } }
+
+    fun scopeOf(type: BlockTypeDefinition): BlockScope = model.scopeOf(type, surroundings.sceneNames, surroundings.audioFiles)
+
+    /**
+     * What the parameters of the custom Event [event] can start as.
+     */
+    fun scopeOfCustomEvent(event: String): BlockScope = scopeOfParameters(event, actorTypeNames, surroundings.sceneNames, surroundings.audioFiles)
 
     fun isStandIn(type: BlockTypeDefinition): Boolean = type.name == ProjectCustomBlocks.TYPE_NAME
 

@@ -19,7 +19,7 @@ internal object PropertyRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> {
         val actorTypeNames = project.model.actorTypes.map { it.name }
         val managerTypeNames = project.model.types.filterIsInstance<ManagerTypeDefinition>().map { it.name }
-        val audioFiles = project.context.audioFiles()
+        val audioFiles = project.surroundings.audioFiles
         return project.types.asSequence().flatMap { type ->
             type.properties.mapIndexedNotNull { index, property ->
                 val rejection = validateProperty(property, type.properties.take(index), type.kind, actorTypeNames, managerTypeNames, audioFiles = audioFiles)

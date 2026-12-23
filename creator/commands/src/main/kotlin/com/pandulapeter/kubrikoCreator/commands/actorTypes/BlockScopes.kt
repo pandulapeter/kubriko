@@ -15,10 +15,11 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 
 /**
- * What the Blocks of each type of [project] (the open one, as it was when this was made, unless given) can refer to, with the
- * Scenes and audio files looked up once.
+ * What the Blocks of each type of the project, as it was when this was made, can refer to, with the Scenes
+ * and audio files looked up once.
  */
-internal class BlockScopes(context: CommandContext, private val project: ProjectModel = context.model) {
+internal class BlockScopes(context: CommandContext) {
+    private val project = context.model
     private val sceneNames = context.scenes.names()
     private val audioFiles = context.audioFiles()
 

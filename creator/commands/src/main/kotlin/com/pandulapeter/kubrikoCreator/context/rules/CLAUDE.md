@@ -25,4 +25,7 @@ What has to hold of a project's content, as one list (`ProjectRules`), so that w
 - Rules read `RuleProject`, never the project's parts from the context, so that they also hold of a project a change would
   leave, and of one moment while they run on another thread: a validator they call takes the `ProjectModel`, or what it
   needs of it. The project custom Blocks' stand-in is among its types, and has Events alone.
+- What isn't in the model (Scene names, audio, sprites, fonts, unreadable files) comes from `ProjectSurroundings`, all of it
+  taken on the main thread before the rules go to another, since the project changes there meanwhile. Only what the Scenes
+  hold is read as the rules run, since that reads files.
 - What a family has to agree on is said once for each family, at the type that breaks it, not once for each of its types.

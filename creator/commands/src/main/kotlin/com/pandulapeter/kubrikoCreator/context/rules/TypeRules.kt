@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSpriteAmong
 import com.pandulapeter.kubrikoCreator.commands.project.validateDescription
 
 /**
@@ -29,7 +29,7 @@ internal object TypeRules : ProjectRule {
                 val rejection = project.model.validateNewParent(type.name, parent, listOf(type), project.sharedNames) ?: project.model.validateKotlinProperties(type)
                 project.broken(type, " parent", rejection)
             },
-            actorType?.sprite?.ifEmpty { null }?.let { project.broken(type, " sprite", project.context.validateSprite(it)) },
+            actorType?.sprite?.ifEmpty { null }?.let { project.broken(type, " sprite", validateSpriteAmong(it, project.surroundings.sprites)) },
             type.description?.let { project.broken(type, " description", validateDescription(it)) },
         )
     }

@@ -13,8 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.scenes.pathOfScene
 import com.pandulapeter.kubrikoCreator.context.rules.ProjectRules
+import com.pandulapeter.kubrikoCreator.context.rules.ProjectSurroundings
 import com.pandulapeter.kubrikoCreator.context.rules.RuleProject
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
@@ -26,10 +26,11 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     catchUpWithFiles()
-    val rules = RuleProject(this, model.withWordsFollowed())
-    val unreadable = blockTypes?.unreadableFiles?.value.orEmpty()
+    val current = model
+    val surroundings = ProjectSurroundings(this).taken()
     return withContext(ioDispatcher) {
-        unreadable.map(::mistakeOf) + ruleMistakes(rules) + sentencesTaken(rules.model) + unreadableScenes()
+        val rules = RuleProject(current.withWordsFollowed(), surroundings)
+        surroundings.unreadableFiles.map(::mistakeOf) + ruleMistakes(rules) + sentencesTaken(rules.model) + unreadableScenes(surroundings)
     }
 }
 
@@ -49,9 +50,9 @@ private fun mistakeOf(file: UnreadableBlockTypeFile): ProjectMistake {
 
 private fun sentencesTaken(project: ProjectModel) = KotlinSentenceChecks.of(project).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
 
-private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
-    val path = pathOfScene(name)
-    when (val problem = scenes.problemOf(name)) {
+private fun unreadableScenes(surroundings: ProjectSurroundings) = surroundings.sceneNames.mapNotNull { name ->
+    val path = surroundings.pathOfScene(name)
+    when (val problem = surroundings.scenes.problemOf(name)) {
         is SceneFileProblem.Unparsable -> ProjectMistake(path, place = "", "can't be read: ${problem.reason}")
         is SceneFileProblem.StateNotAnObject -> ProjectMistake(path, place = "", "the state of the Actor ${problem.actorId} isn't a JSON object written as a string.")
         null -> null

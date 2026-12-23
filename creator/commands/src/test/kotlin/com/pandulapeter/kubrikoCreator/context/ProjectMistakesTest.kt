@@ -10,17 +10,23 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
@@ -28,10 +34,17 @@ import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
+import com.pandulapeter.kubrikoCreator.project.ProjectResource
+import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import java.io.File
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -110,7 +123,7 @@ class ProjectMistakesTest {
         assertNull(CreateActorType.validate(context, ActorTypeDefinition(name = "Cat", parent = "Animal", states = listOf("idle"))))
         val dog = ActorTypeDefinition(name = "Dog", parent = "Animal", states = listOf("Fleeing2"))
         assertEquals(NameProblem.STATE_FIRST_CHARACTER, CreateActorType.validate(context, dog)?.reason)
-        assertNull(CreateActorType.validateRestoring(context, dog))
+        assertNull(RestoreType.validate(context, RestoreType.Input(dog, wasNameTakenElsewhere = false)))
     }
 
     @OptIn(EditorMutation::class)
@@ -153,6 +166,46 @@ class ProjectMistakesTest {
         assertEquals(emptyList(), context.projectMistakes())
         assertEquals(listOf("Cat"), blockTypes.model.value.types.map { it.name })
         assertEquals(listOf(LookupProblem.ACTOR_TYPE_MISSING), context.projectMistakes().map { it.problem })
+    }
+
+    /**
+     * What the types name is gone by the time the rules run, which the dispatcher they run on takes care of.
+     */
+    @OptIn(EditorMutation::class)
+    @Test
+    fun whatTheTypesNameIsLookedUpBeforeTheRulesRun() = runTest {
+        val root = testDirectory()
+        fun resource(group: ResourceGroup, path: String) = "src/commonMain/composeResources/$path".let { group to listOf(ProjectResource(group, File(root, it), it)) }
+        val resources = mutableMapOf(resource(ResourceGroup.SPRITES, "drawable/ball.png"), resource(ResourceGroup.FONTS, "font/pixel.ttf"))
+        var audioFiles = AudioFiles(sounds = listOf("files/sounds/beep.wav"))
+        lateinit var context: CommandContext
+        val rulesDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                takeEverythingAway()
+                block.run()
+            }
+
+            private fun takeEverythingAway() {
+                resources.clear()
+                audioFiles = AudioFiles()
+                context.scenes.delete("main")
+            }
+        }
+        context = commandContext(
+            ActorTypeDefinition(name = "Ball", sprite = "drawable/ball.png", properties = listOf(PropertyDefinition.Sound("beep", "files/sounds/beep.wav"))),
+            ManagerTypeDefinition(
+                name = "Hud",
+                texts = listOf(ScreenTextDefinition("Score", fontFile = "font/pixel.ttf")),
+                events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.GoToScene("main")))),
+            ),
+            rootDirectory = root,
+            resources = resources,
+            scannedAudioFiles = { audioFiles },
+            ioDispatcher = rulesDispatcher,
+        )
+        context.scenes.write("main", emptyList())
+        assertEquals(emptyList(), context.projectMistakes())
+        assertEquals(4, context.projectMistakes().size, "The next check finds everything gone.")
     }
 
     private suspend fun TestScope.mistakesWith(vararg types: BlockTypeDefinition, customEvent: CustomEventDefinition): List<ProjectMistake> {

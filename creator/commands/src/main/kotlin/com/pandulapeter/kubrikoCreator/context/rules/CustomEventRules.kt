@@ -11,17 +11,13 @@ package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
-import com.pandulapeter.kubrikoCreator.commands.customEvents.scopeOfParameters
 
 /**
  * What the custom Events give whoever receives them. A parameter that would hide something of a type receiving it is said of
  * that type.
  */
 internal object CustomEventRules : ProjectRule {
-    override fun brokenIn(project: RuleProject): Sequence<Broken> {
-        val actorTypeNames = project.model.actorTypes.map { it.name }
-        return project.model.customEvents.asSequence().filter { it.parameters.isNotEmpty() }.mapNotNull { event ->
-            validateParameters(event.parameters, project.context.scopeOfParameters(event.name, actorTypeNames))?.let { Broken(DefinitionPaths.customEventPath(event.name), " parameters", it) }
-        }
+    override fun brokenIn(project: RuleProject): Sequence<Broken> = project.model.customEvents.asSequence().filter { it.parameters.isNotEmpty() }.mapNotNull { event ->
+        validateParameters(event.parameters, project.scopeOfCustomEvent(event.name))?.let { Broken(DefinitionPaths.customEventPath(event.name), " parameters", it) }
     }
 }

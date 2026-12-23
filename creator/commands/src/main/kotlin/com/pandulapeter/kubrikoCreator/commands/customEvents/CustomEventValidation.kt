@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
@@ -69,8 +70,8 @@ internal fun CommandContext.receiversOf(name: String) = model.types.filter { typ
 /**
  * What the starting values of the parameters of the custom Event [event] can name, whoever receives it.
  */
-internal fun CommandContext.scopeOfParameters(event: String?, actorTypeNames: List<String>) =
-    BlockScope(typeName = event.orEmpty(), actorTypeNames = actorTypeNames, sceneNames = scenes.names(), audioFiles = audioFiles())
+internal fun scopeOfParameters(event: String?, actorTypeNames: List<String>, sceneNames: List<String>, audioFiles: AudioFiles?) =
+    BlockScope(typeName = event.orEmpty(), actorTypeNames = actorTypeNames, sceneNames = sceneNames, audioFiles = audioFiles)
 
 /**
  * Why [parameters] can't be those of [event]: the kinds and names a custom Block's take, starting values that exist, and,
@@ -78,7 +79,7 @@ internal fun CommandContext.scopeOfParameters(event: String?, actorTypeNames: Li
  * names.
  */
 internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>): Rejection? {
-    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }))?.let { return it }
+    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }, scenes.names(), audioFiles()))?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
     val family = model.family
     receivers.forEach { receiver ->

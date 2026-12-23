@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
-import com.pandulapeter.kubrikoCreator.commands.scenes.pathOfScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.validateNewActorId
 import com.pandulapeter.kubrikoCreator.commands.scenes.validateNotOnlyParent
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
@@ -21,13 +20,13 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
  */
 internal object SceneRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> {
-        val scenes = project.context.scenes
-        return scenes.names().asSequence().filter(scenes::isValid).flatMap { name -> brokenIn(project, name) }
+        val scenes = project.surroundings.scenes
+        return project.surroundings.sceneNames.asSequence().filter(scenes::isValid).flatMap { name -> brokenIn(project, name) }
     }
 
     private fun brokenIn(project: RuleProject, scene: String): List<Broken> {
-        val actors = project.context.scenes.actors(scene).orEmpty()
-        val path = project.context.pathOfScene(scene)
+        val actors = project.surroundings.scenes.actors(scene).orEmpty()
+        val path = project.surroundings.pathOfScene(scene)
         val settingsIndex = SceneSettingsState.indexIn(actors)
         val typesSaid = HashSet<String>()
         return actors.mapIndexedNotNull { index, actor ->

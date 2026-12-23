@@ -32,13 +32,14 @@ internal object ProjectRules {
      */
     fun brokenBy(definition: BlockTypeDefinition, context: CommandContext): Sequence<Broken> {
         val before = context.model
+        val surroundings = ProjectSurroundings(context)
         val model = before.withType(definition)
         val path = DefinitionPaths.definitionPath(definition)
         val brokenAlready by lazy {
             val relatives = if (definition is ActorTypeDefinition) model.family.run { familyOf(rootOf(definition.name)) }.mapNotNull(before.family::definitionOf) else emptyList()
-            brokenIn(RuleProject(context, before, relatives), ofTypes).toSet()
+            brokenIn(RuleProject(before, surroundings, relatives), ofTypes).toSet()
         }
-        return brokenIn(RuleProject(context, model, listOf(definition)), ofTypes).filter { it.path == path || it !in brokenAlready }
+        return brokenIn(RuleProject(model, surroundings, listOf(definition)), ofTypes).filter { it.path == path || it !in brokenAlready }
     }
 
     private fun brokenIn(project: RuleProject, rules: List<ProjectRule>) = rules.asSequence().flatMap { it.brokenIn(project) }

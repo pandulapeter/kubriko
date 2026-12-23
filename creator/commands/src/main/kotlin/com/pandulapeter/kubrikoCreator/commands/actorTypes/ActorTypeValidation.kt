@@ -411,26 +411,35 @@ internal fun ProjectModel.validateNewParent(typeName: String, parent: String, re
  * Why an Actor type can't be drawn as [sprite]: it isn't an image of the game's own resources, where the generated code
  * looks it up.
  */
-internal fun CommandContext.validateSprite(sprite: String): Rejection? {
-    val sprites = gameResourcePaths(ResourceKind.SPRITE)?.filter { SpriteFiles.accessorOf(it) != null }
-    return if (SpriteFiles.accessorOf(sprite) == null || sprites?.contains(sprite) == false) {
-        SimilarNames.rejection(LookupProblem.SPRITE_MISSING, LookupProblem.SPRITE_MISSING_SIMILAR, sprite, sprites.orEmpty(), sprite)
-    } else {
-        null
-    }
+internal fun CommandContext.validateSprite(sprite: String): Rejection? = validateSpriteAmong(sprite, drawableSprites())
+
+/**
+ * The images Actor types can be drawn as, or null if they aren't known.
+ */
+internal fun CommandContext.drawableSprites(): List<String>? = gameResourcePaths(ResourceKind.SPRITE)?.filter { SpriteFiles.accessorOf(it) != null }
+
+/**
+ * [validateSprite] with the images there are, [sprites], given.
+ */
+internal fun validateSpriteAmong(sprite: String, sprites: List<String>?): Rejection? = if (SpriteFiles.accessorOf(sprite) == null || sprites?.contains(sprite) == false) {
+    SimilarNames.rejection(LookupProblem.SPRITE_MISSING, LookupProblem.SPRITE_MISSING_SIMILAR, sprite, sprites.orEmpty(), sprite)
+} else {
+    null
 }
 
 /**
  * Why a text can't be drawn in [font]: it isn't a font file of the game's own resources, where the generated code looks
  * it up.
  */
-internal fun CommandContext.validateFont(font: String): Rejection? {
-    val fonts = gameResourcePaths(ResourceKind.FONT)
-    return if (FontFiles.accessorOf(font) == null || fonts?.contains(font) == false) {
-        SimilarNames.rejection(LookupProblem.FONT_MISSING, LookupProblem.FONT_MISSING_SIMILAR, font, fonts.orEmpty(), font)
-    } else {
-        null
-    }
+internal fun CommandContext.validateFont(font: String): Rejection? = validateFontAmong(font, gameResourcePaths(ResourceKind.FONT))
+
+/**
+ * [validateFont] with the font files there are, [fonts], given.
+ */
+internal fun validateFontAmong(font: String, fonts: List<String>?): Rejection? = if (FontFiles.accessorOf(font) == null || fonts?.contains(font) == false) {
+    SimilarNames.rejection(LookupProblem.FONT_MISSING, LookupProblem.FONT_MISSING_SIMILAR, font, fonts.orEmpty(), font)
+} else {
+    null
 }
 
 /**
