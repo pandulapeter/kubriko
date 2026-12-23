@@ -123,6 +123,7 @@ internal fun BlockTypeEditor(
                 columns = columns,
                 identity = identity,
                 eventsTitle = eventListLabels.title,
+                highlight = highlight,
                 details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, ShownEvent(eventIndex) { eventSelection.select(eventKeys[it]) }) },
                 events = { columnModifier ->
                     EventList(

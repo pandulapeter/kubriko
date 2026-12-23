@@ -35,16 +35,17 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.components.MenuStyle
 import com.pandulapeter.kubrikoCreator.ui.components.Popover
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
 
 /**
- * The findings of [summary] in a list open while [state] is, the problems first. One that is at an Event or a Block goes
- * there when clicked or when Enter is pressed on it ([onOpen]); the others are about the whole of what is open already, so
- * Enter opens their menu, as the menu key does for any. The arrow keys, Home, and End go through them, and Escape closes
- * the list.
+ * The findings of [summary] in a list open while [state] is, the problems first. One that is at an Event or a Block, or
+ * about a Property, goes there when clicked or when Enter is pressed on it ([onOpen]); the others are about the whole of
+ * what is open already, so Enter opens their menu, as the menu key does for any. The arrow keys, Home, and End go through
+ * them, and Escape closes the list.
  */
 @Composable
 internal fun HealthHintsPopover(
@@ -91,7 +92,7 @@ private fun FindingsList(
                     Key.MoveHome -> true.also { if (isPressed) reached = 0 }
                     Key.MoveEnd -> true.also { if (isPressed) reached = findings.lastIndex }
                     Key.Enter, Key.NumPadEnter -> true.also {
-                        val finding = findings.getOrNull(shownReached)?.takeIf { it.isAtAnEvent }
+                        val finding = findings.getOrNull(shownReached)?.takeIf { it.isAboutAPart }
                         when {
                             !isPressed -> Unit
                             finding != null -> onOpen(finding)
@@ -111,7 +112,7 @@ private fun FindingsList(
         itemsIndexed(findings) { index, finding ->
             HealthFindingRow(
                 finding = finding,
-                onOpen = if (finding.isAtAnEvent) ({ onOpen(finding) }) else null,
+                onOpen = if (finding.isAboutAPart) ({ onOpen(finding) }) else null,
                 isAtKeys = index == shownReached,
                 menu = menus[index],
                 onAsked = onClose,
@@ -123,7 +124,7 @@ private fun FindingsList(
 /**
  * Whether going to [this] shows more than the editor of what it is about.
  */
-private val HealthFinding.isAtAnEvent: Boolean get() = (place as? RelationPlace.Type)?.eventIndex != null
+private val HealthFinding.isAboutAPart: Boolean get() = (place as? RelationPlace.Type)?.eventIndex != null || subject is RelationSubject.Property
 
 /**
  * Whether the item at [index] is within the list with nothing cut off, or the list isn't laid out yet.

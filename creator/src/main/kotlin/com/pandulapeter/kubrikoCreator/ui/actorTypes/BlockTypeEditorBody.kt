@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,8 @@ import org.jetbrains.compose.resources.stringResource
  * (and then the [palette]) as tabs beside the [events], so the selected Event's [blocks] always keep theirs. The tab
  * shown is kept per type ([identity]), and the Events' tab reads [eventsTitle], as their list does. The project's own
  * custom Blocks have no [details] (null).
+ *
+ * @param highlight What is lit up in the type, whose Property is in the [details].
  */
 @Composable
 internal fun BlockTypeEditorBody(
@@ -64,6 +67,7 @@ internal fun BlockTypeEditorBody(
     events: @Composable (Modifier) -> Unit,
     blocks: @Composable (Modifier) -> Unit,
     palette: @Composable (Modifier) -> Unit,
+    highlight: ActorTypeHighlight?,
     modifier: Modifier = Modifier,
 ) = Row(
     modifier = modifier,
@@ -79,6 +83,7 @@ internal fun BlockTypeEditorBody(
             modifier = Modifier.width(columns.events).fillMaxHeight(),
             identity = identity,
             eventsTitle = eventsTitle,
+            highlight = highlight,
             tabs = EditorTab.entries.filter { tab -> (tab != EditorTab.PALETTE || columns.folded != Folded.DETAILS) && (tab != EditorTab.DETAILS || details != null) },
         ) { tab, tabModifier ->
             when (tab) {
@@ -107,12 +112,16 @@ private fun TabbedColumn(
     identity: Any,
     eventsTitle: StringResource,
     tabs: List<EditorTab>,
+    highlight: ActorTypeHighlight?,
     modifier: Modifier = Modifier,
     content: @Composable (EditorTab, Modifier) -> Unit,
 ) = Column(
     modifier = modifier,
 ) {
     var selected by remember(identity) { mutableStateOf(EditorTab.EVENTS) }
+    LaunchedEffect(identity, highlight?.key) {
+        if (highlight?.property != null) selected = EditorTab.DETAILS
+    }
     val shown = selected.takeIf { it in tabs } ?: EditorTab.EVENTS
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),

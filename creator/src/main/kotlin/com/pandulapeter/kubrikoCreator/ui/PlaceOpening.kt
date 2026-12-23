@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.targetOf
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
@@ -78,9 +79,13 @@ internal class PlaceOpening(
     }
 
     /**
-     * Goes to the Event, Block, or Scene [finding] is at, or else to where it is fixed.
+     * Goes to the Event, Block, or Scene [finding] is at, to the Property it is about, or else to where it is fixed.
      */
-    fun open(finding: HealthFinding): Boolean = finding.place?.let { open(it) } == true || finding.owner?.let { open(it) } == true
+    fun open(finding: HealthFinding): Boolean =
+        finding.place?.let { open(it) } == true || (finding.subject as? RelationSubject.Property)?.let { open(it) } == true || finding.owner?.let { open(it) } == true
+
+    private fun open(property: RelationSubject.Property): Boolean =
+        selection?.selectType(property.owner, RevealedPlace.InType(property.owner, property = property.name)) == true
 
     /**
      * Opens what the file at [path], a path from the project's root, holds: a type (by its definition or its generated

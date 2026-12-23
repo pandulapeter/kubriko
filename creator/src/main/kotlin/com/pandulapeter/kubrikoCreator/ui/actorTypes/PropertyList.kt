@@ -158,6 +158,15 @@ internal fun LazyListScope.propertyListItems(
 }
 
 /**
+ * Which of the [propertyListItems] shows the Property called [name], counting from the first of them, or null if none does.
+ */
+internal fun propertyItemIndexOf(name: String, properties: List<PropertyDefinition>, inheritedProperties: List<InheritedProperty>): Int? {
+    val inheritedNames = inheritedProperties.map { it.property.name }
+    val shown = inheritedNames + (properties.map { it.name } - inheritedNames.toSet())
+    return shown.indexOf(name).takeIf { it >= 0 }?.let { ITEMS_ABOVE_PROPERTIES + it }
+}
+
+/**
  * How a Property's row comes, goes, and moves, at [CreatorMotion]'s pace.
  */
 private fun LazyItemScope.propertyItemMotion() = Modifier.animateItem(
@@ -172,6 +181,10 @@ private fun Modifier.propertyItemPadding(isFirst: Boolean) = padding(
     top = if (isFirst) PROPERTY_LIST_VERTICAL_PADDING else PROPERTY_SPACING,
 )
 
+/**
+ * How many of the [propertyListItems] come before the first Property.
+ */
+private const val ITEMS_ABOVE_PROPERTIES = 1
 private val PROPERTY_LIST_VERTICAL_PADDING = 4.dp
 private val PROPERTY_SPACING = 10.dp
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,12 +29,14 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.RuleList
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
+import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_properties_empty
 import kubriko.creator.generated.resources.manager_type_properties_empty
 
 /**
- * The column of the type's appearance (or texts and Kotlin UI) and Properties, with [highlight]'s Property flashing.
+ * The column of the type's appearance (or texts and Kotlin UI) and Properties, with [highlight]'s Property scrolled into
+ * view and flashing.
  */
 @Composable
 internal fun DetailsColumn(
@@ -48,6 +51,10 @@ internal fun DetailsColumn(
     highlight: ActorTypeHighlight?,
     shownEvent: ShownEvent,
 ) = Column(modifier = modifier) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(highlight?.key) {
+        highlight?.property?.let { propertyItemIndexOf(it, definition.properties, inheritance.properties) }?.let { listState.keepInView(itemsAboveProperties(definition) + it) }
+    }
     EditorNotes { RefusedEditNotes(actions.refusedIn(EditorArea.DETAILS), actions.name, actions.refusedEdits::dismiss) }
     PropertiesColumn(
         modifier = Modifier.weight(1f),
@@ -62,8 +69,14 @@ internal fun DetailsColumn(
         actions = actions,
         flashedProperty = highlight?.property?.let { property -> highlight.key to property },
         shownEvent = shownEvent,
+        listState = listState,
     )
 }
+
+/**
+ * How many items the column of [definition] has before its [propertyListItems]: an Actor type's appearance.
+ */
+private fun itemsAboveProperties(definition: BlockTypeDefinition) = if (definition is ActorTypeDefinition) 1 else 0
 
 /**
  * The Event shown ([selectedEventIndex]), whose rules and state the Rules and States sections mark, and how an Event they
@@ -91,9 +104,9 @@ private fun PropertiesColumn(
     actions: BlockTypeEditorActions,
     flashedProperty: Pair<Any, String>?,
     shownEvent: ShownEvent,
+    listState: LazyListState,
     modifier: Modifier = Modifier,
     findUsages: ((RelationSubject) -> Unit)? = LocalUsageFinder.current,
-    listState: LazyListState = rememberLazyListState(),
 ) = LazyColumn(
     modifier = modifier,
     state = listState,

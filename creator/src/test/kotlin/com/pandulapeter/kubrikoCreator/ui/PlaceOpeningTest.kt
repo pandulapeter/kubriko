@@ -146,10 +146,10 @@ class PlaceOpeningTest {
         assertTrue(selection.opening().open(missing(RelationPlace.Type("Ball", 0, 3))))
         selection.assertShows(WorkspaceSelection.BlockType("Ball"), RevealedPlace.InType("Ball", 0, 3))
         assertTrue(selection.opening().open(HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Score", "lives"))))
-        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
+        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score", property = "lives"))
         assertFalse(selection.opening().open(missing(RelationPlace.Type("Paddle", 0))))
         assertFalse(selection.opening().open(HealthFinding(HealthFinding.Kind.UNUSED_PAGE_IMAGE, RelationSubject.Image("screenplay/a.png"))))
-        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
+        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score", property = "lives"))
     }
 
     @Test

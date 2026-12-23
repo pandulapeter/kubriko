@@ -109,6 +109,16 @@ class HealthHintsListTest {
     }
 
     @Test
+    fun aHintAboutAPropertyLeadsToIt() = uiTest(width = 520, height = 320) {
+        val opened = mutableListOf<HealthFinding>()
+        val unread = HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "lives"))
+        showingLine(listOf(unread)) { opened += it }
+        onNodeWithText("1 hint").performClick()
+        onNodeWithText("Nothing reads the Property lives.").assertHasClickAction().performClick()
+        assertEquals(listOf(unread), opened)
+    }
+
+    @Test
     fun theKeysGoThroughTheListOpenARowAndCloseIt() = uiTest(width = 520, height = 320) {
         val opened = mutableListOf<HealthFinding>()
         fun press(key: Key) = onList().performKeyInput { pressKey(key) }
