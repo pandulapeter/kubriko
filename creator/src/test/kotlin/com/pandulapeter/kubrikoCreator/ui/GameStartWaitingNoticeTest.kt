@@ -39,6 +39,7 @@ class GameStartWaitingNoticeTest {
             showing(theme) {
                 GameStartWaitingNotice(
                     wait = wait,
+                    isGamePlaying = false,
                     onPlayNow = { chosen += "now" },
                     onPlayOnceAssistantIsDone = { chosen += "later" },
                     onStop = { chosen += "stop" },
@@ -60,8 +61,25 @@ class GameStartWaitingNoticeTest {
     }
 
     @Test
+    fun whileTheGameBeforeItPlaysItStartsAgainAndStoppingEndsThatToo() = uiTest(width = 900, height = 80) {
+        var stops = 0
+        var wait by mutableStateOf(GameStartWait(isAssistantAtWork = true))
+        showing { GameStartWaitingNotice(wait = wait, isGamePlaying = true, onPlayNow = {}, onPlayOnceAssistantIsDone = {}, onStop = { stops++ }) }
+        onNodeWithText("The game's code changed before it could start again.").assertIsDisplayed()
+        saveSnapshot("game-start-again-waiting")
+        onNodeWithText("Stop the game").performClick()
+        assertEquals(1, stops)
+        wait = wait.copy(startsOnceAssistantIsDone = true)
+        waitForIdle()
+        onNodeWithText("The game starts again once the assistant is done.").assertIsDisplayed()
+        wait = GameStartWait(isUncompared = true)
+        waitForIdle()
+        onNodeWithText("may have changed before it could start again.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun whereNothingCanBeToldNothingIsSaidToHaveChanged() = uiTest(width = 640, height = 100) {
-        showing { GameStartWaitingNotice(wait = GameStartWait(isUncompared = true), onPlayNow = {}, onPlayOnceAssistantIsDone = {}, onStop = {}) }
+        showing { GameStartWaitingNotice(wait = GameStartWait(isUncompared = true), isGamePlaying = false, onPlayNow = {}, onPlayOnceAssistantIsDone = {}, onStop = {}) }
         onNodeWithText("Some of the project can't be read, so the game's code may have changed before it could start.").assertIsDisplayed()
         onNodeWithText("Play once the assistant is done").assertDoesNotExist()
         saveSnapshot("game-start-waiting-uncompared")

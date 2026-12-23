@@ -224,6 +224,10 @@
     <string name="game_start_waiting_notice">The game's code changed before it could start.</string>
     <string name="game_start_waiting_uncompared_notice">Some of the project can't be read, so the game's code may have changed before it could start.</string>
     <string name="game_start_after_assistant_notice">The game starts once the assistant is done.</string>
+    <string name="game_start_again_waiting_notice">The game's code changed before it could start again.</string>
+    <string name="game_start_again_waiting_uncompared_notice">Some of the project can't be read, so the game's code may have changed before it could start again.</string>
+    <string name="game_start_again_after_assistant_notice">The game starts again once the assistant is done.</string>
+    <string name="action_stop_game">Stop the game</string>
     <string name="action_play_now">Play now</string>
     <string name="action_play_after_assistant">Play once the assistant is done</string>
     <string name="action_run_changed_code">Run the changed code</string>

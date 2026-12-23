@@ -312,6 +312,7 @@ private fun WorkspaceNoticesOf(
     uiState = uiState,
     aiSteps = aiSteps,
     gameStartWait = controller.playing.gameStartWait.collectAsState().value,
+    isGamePlaying = (controller.playing.sessionState.collectAsState().value as? SessionState.Starting)?.isReplacing == true,
     onPlayNow = controller.playing::runWaitingCode,
     onPlayOnceAssistantIsDone = controller.playing::playOnceAssistantIsDone,
     onStop = controller.playing::stop,

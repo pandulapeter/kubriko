@@ -33,7 +33,11 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_play_after_assistant
 import kubriko.creator.generated.resources.action_play_now
 import kubriko.creator.generated.resources.action_stop
+import kubriko.creator.generated.resources.action_stop_game
 import kubriko.creator.generated.resources.game_start_after_assistant_notice
+import kubriko.creator.generated.resources.game_start_again_after_assistant_notice
+import kubriko.creator.generated.resources.game_start_again_waiting_notice
+import kubriko.creator.generated.resources.game_start_again_waiting_uncompared_notice
 import kubriko.creator.generated.resources.game_start_waiting_notice
 import kubriko.creator.generated.resources.game_start_waiting_uncompared_notice
 import kubriko.creator.generated.resources.ic_play
@@ -43,10 +47,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Tells that the game the user started waits for them, since its code changed before it could start ([wait]), and what they
  * can do about it: play it now, play it once the assistant is done, while one works, or not play it at all.
+ *
+ * @param isGamePlaying Whether the game it takes the place of still plays, which [onStop] stops too.
  */
 @Composable
 internal fun GameStartWaitingNotice(
     wait: GameStartWait,
+    isGamePlaying: Boolean,
     onPlayNow: () -> Unit,
     onPlayOnceAssistantIsDone: () -> Unit,
     onStop: () -> Unit,
@@ -69,12 +76,12 @@ internal fun GameStartWaitingNotice(
         )
         Text(
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-            text = stringResource(wait.description()),
+            text = stringResource(wait.description(isGamePlaying)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         TextButton(onClick = onStop, colors = quietColors) {
-            Text(text = stringResource(Res.string.action_stop), maxLines = 1)
+            Text(text = stringResource(if (isGamePlaying) Res.string.action_stop_game else Res.string.action_stop), maxLines = 1)
         }
         if (wait.isAssistantAtWork && !wait.startsOnceAssistantIsDone) {
             TextButton(onClick = onPlayOnceAssistantIsDone, colors = quietColors) {
@@ -93,8 +100,8 @@ internal fun GameStartWaitingNotice(
     }
 }
 
-internal fun GameStartWait.description() = when {
-    startsOnceAssistantIsDone -> Res.string.game_start_after_assistant_notice
-    isUncompared -> Res.string.game_start_waiting_uncompared_notice
-    else -> Res.string.game_start_waiting_notice
+internal fun GameStartWait.description(isGamePlaying: Boolean) = when {
+    startsOnceAssistantIsDone -> if (isGamePlaying) Res.string.game_start_again_after_assistant_notice else Res.string.game_start_after_assistant_notice
+    isUncompared -> if (isGamePlaying) Res.string.game_start_again_waiting_uncompared_notice else Res.string.game_start_waiting_uncompared_notice
+    else -> if (isGamePlaying) Res.string.game_start_again_waiting_notice else Res.string.game_start_waiting_notice
 }

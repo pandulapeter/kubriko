@@ -446,7 +446,7 @@ class SessionControllerTest {
             isPlayingAt += "built" to !games.first().isCancelled
             GameLaunchPreparation.Ready(launch)
         }
-        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2, isWaitingForUser = true), controller.state.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2, isWaitingForUser = true, isReplacing = true), controller.state.value)
         assertFalse(games.single().isCancelled)
         answer.complete(true)
         assertEquals(listOf("compiled" to true, "built" to false), isPlayingAt, "the game ends before what it runs from changes")
@@ -521,7 +521,7 @@ class SessionControllerTest {
         val isCompiled = CompletableDeferred<Boolean>()
         controller.play(firstScene = null, compile = { isCompiled.await() }) { GameLaunchPreparation.Ready(launch) }
         games.single().exit.complete(GameProcess.Exit(0, emptyList()))
-        controller.assertStarting(PlayTarget.DESKTOP)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2), controller.state.value, "it replaces nothing any more")
         isCompiled.complete(true)
         hello()
         assertEquals(2, games.size)

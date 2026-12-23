@@ -85,7 +85,8 @@ internal class SessionController(
     /**
      * The session started last, whatever became of it.
      */
-    private var lastSession: GameSession? = null
+    var lastSession: GameSession? = null
+        private set
 
     /**
      * The coroutines of the sessions that may not be gone yet, whatever became of them.
@@ -147,7 +148,7 @@ internal class SessionController(
      * @param compiledHold The hold that compiled the project already, if one did.
      */
     private fun playOnDesktop(start: DesktopStart, permission: RunPermission, builds: ProjectBuilds, compiledHold: BuildHold? = null) {
-        launchSession(PlayTarget.DESKTOP) { session ->
+        launchSession(PlayTarget.DESKTOP, play = start) { session ->
             coroutineScope {
                 val game = builds.buildAndRun(
                     permission = toldOf(session, permission),
@@ -242,15 +243,15 @@ internal class SessionController(
      * Replaces the session that runs, if any, with one on [target] that runs [run], and is over once it returns whether it
      * ended well. A game that is up plays on until the new one's turn ([takeTurn]), and one still starting ends at once.
      */
-    private fun launchSession(target: PlayTarget, run: suspend (GameSession) -> Boolean) {
-        val session = GameSession(target)
+    private fun launchSession(target: PlayTarget, play: Any = Any(), run: suspend (GameSession) -> Boolean) {
+        val session = GameSession(target, play)
         val earlier = currentSession
         if (earlier?.running != null) replacedSession = earlier
         sessionAwaitingHello = null
         currentSession = session
         lastSession = session
         // Before a start replaced is cancelled, so that nothing takes it for the new one, which starts once it is gone.
-        _state.value = SessionState.Starting(SessionMode.PLAY, target, number = ++startCount)
+        _state.value = SessionState.Starting(SessionMode.PLAY, target, number = ++startCount, isReplacing = replacedSession != null)
         if (replacedSession !== earlier) earlier?.job?.cancel()
         if (replacedSession == null) onEnding()
         session.job = scope.launch(start = CoroutineStart.LAZY) {
@@ -282,7 +283,7 @@ internal class SessionController(
         currentCoroutineContext().ensureActive()
         if (session.hasTurn) return
         replacedSession?.let { replaced ->
-            replacedSession = null
+            forgetReplaced()
             replaced.job.cancel()
             onEnding()
         }
@@ -295,11 +296,19 @@ internal class SessionController(
     }
 
     /**
+     * Notes that the game that played on until the current session's turn doesn't any more.
+     */
+    private fun forgetReplaced() {
+        replacedSession = null
+        currentSession?.let { current -> updateStarting(current) { it.copy(isReplacing = false) } }
+    }
+
+    /**
      * Has the next session's turn come once [session] is over, and the game it was to replace count again, if that still plays.
      */
     private fun onEnded(session: GameSession) {
         if (session.hasTurn) onEnding()
-        if (replacedSession === session) replacedSession = null
+        if (replacedSession === session) forgetReplaced()
         if (currentSession === session) {
             currentSession = replacedSession
             replacedSession = null

@@ -30,6 +30,7 @@ public sealed interface SessionState {
      * @param number Which of the workspace's starts it is, the first being 1, since one replaced by another on the same target
      *   would otherwise read the same.
      * @param isWaitingForUser Whether it goes on only once the user allows what changed to run.
+     * @param isReplacing Whether the game before it still plays, until it may take its place.
      */
     public data class Starting(
         public val mode: SessionMode,
@@ -38,6 +39,7 @@ public sealed interface SessionState {
         public val isFirstBuild: Boolean = false,
         public val number: Int = 1,
         public val isWaitingForUser: Boolean = false,
+        public val isReplacing: Boolean = false,
     ) : SessionState
 
     /**

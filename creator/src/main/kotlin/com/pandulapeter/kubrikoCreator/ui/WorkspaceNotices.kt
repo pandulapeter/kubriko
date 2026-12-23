@@ -29,6 +29,7 @@ import java.io.File
  * generated files changed by hand.
  *
  * @param gameStartWait What the game the user started waits for, if it does.
+ * @param isGamePlaying Whether the game that one takes the place of still plays.
  * @param goneFolder The project's folder, while it is gone (deleted, or moved while open).
  * @param onOpenProject Opens a project, closing this one first: where the gone folder was moved, once the user locates it.
  * @param readOnlyReason Why the project may not be changed, if it may not.
@@ -40,6 +41,7 @@ internal fun WorkspaceNotices(
     uiState: WorkspaceUiState,
     aiSteps: List<AiStep>,
     gameStartWait: GameStartWait?,
+    isGamePlaying: Boolean,
     onPlayNow: () -> Unit,
     onPlayOnceAssistantIsDone: () -> Unit,
     onStop: () -> Unit,
@@ -59,14 +61,14 @@ internal fun WorkspaceNotices(
         onGoToPausedStep = uiState.userActivity::forget,
         onClick = uiState::showAiPanel,
     )
-    val shownGameStartWait = rememberLast(gameStartWait)
+    val shownGameStartWait = rememberLast(gameStartWait?.let { it to isGamePlaying })
     AnimatedVisibility(
         visible = gameStartWait != null,
         enter = NoticeEnter,
         exit = NoticeExit,
     ) {
-        shownGameStartWait?.let {
-            GameStartWaitingNotice(wait = it, onPlayNow = onPlayNow, onPlayOnceAssistantIsDone = onPlayOnceAssistantIsDone, onStop = onStop)
+        shownGameStartWait?.let { (wait, isPlaying) ->
+            GameStartWaitingNotice(wait, isPlaying, onPlayNow = onPlayNow, onPlayOnceAssistantIsDone = onPlayOnceAssistantIsDone, onStop = onStop)
         }
     }
     val shownGoneFolder = rememberLast(goneFolder)
