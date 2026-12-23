@@ -53,6 +53,10 @@ class SignedCommitTest {
         return JGitRepository(root, git)
     }
 
+    private fun JGitRepository.commit(message: String, isCancelled: () -> Boolean = { false }) {
+        commitAll(message)?.make(isCancelled)
+    }
+
     private fun setToSign() = File(root, ".git/config").appendText("[commit]\n\tgpgsign = true\n")
 
     private fun <T> head(read: (RevCommit) -> T) = Git.open(root).use { git -> read(git.repository.parseCommit(git.repository.resolve(Constants.HEAD))) }
@@ -66,12 +70,12 @@ class SignedCommitTest {
         val repository = repository(signing = WORKING)
         setToSign()
         File(root, "deleted.txt").writeText("x")
-        repository.commitAll("First")
+        repository.commit("First")
         File(root, "deleted.txt").delete()
         File(root, "README.md").writeText("Changed")
         File(root, "new.txt").writeText("new")
         val message = "Second \"quoted\" árvíztűrő\n\n# Kept"
-        repository.commitAll(message)
+        repository.commit(message)
         assertContains(assertNotNull(signatureOfHead()).decodeToString(), "stand-in")
         assertEquals(emptyList(), repository.status().changes)
         assertEquals(listOf("Second \"quoted\" árvíztűrő", "First"), repository.history(10).map { it.message })
@@ -83,7 +87,7 @@ class SignedCommitTest {
         val repository = repository(signing = WORKING)
         val included = File(testDirectory(), "signing").apply { writeText("[commit]\n\tgpgsign = true\n") }
         File(root, ".git/config").appendText("[includeIf \"gitdir:${root.canonicalPath}/\"]\n\tpath = ${included.path}\n")
-        repository.commitAll("First")
+        repository.commit("First")
         assertNotNull(signatureOfHead())
     }
 
@@ -91,7 +95,7 @@ class SignedCommitTest {
     fun withoutSigningTheGitProgramMakesNoCommit() {
         val repository = repository(signing = "exit 1")
         File(root, ".git/config").appendText("[commit]\n\tgpgsign = false\n")
-        repository.commitAll("First")
+        repository.commit("First")
         assertNull(signatureOfHead())
     }
 
@@ -99,11 +103,11 @@ class SignedCommitTest {
     fun aCommitKeepsItsMessageAsItIsWhetherSignedOrNot() {
         val repository = repository(signing = WORKING)
         val message = "Second  \n\n\n# Kept\n"
-        repository.commitAll(message)
+        repository.commit(message)
         assertNull(signatureOfHead())
         assertEquals(message, messageOfHead())
         setToSign()
-        repository.commitAll(message)
+        repository.commit(message)
         assertNotNull(signatureOfHead())
         assertEquals(message, messageOfHead())
     }
@@ -115,7 +119,7 @@ class SignedCommitTest {
             setExecutable(true)
         }
         val repository = repository(git = { SystemGit(refusing) }, signing = WORKING)
-        assertContains(assertFailsWith<IOException> { repository.commitAll("First") }.message.orEmpty(), "dubious ownership")
+        assertContains(assertFailsWith<IOException> { repository.commit("First") }.message.orEmpty(), "dubious ownership")
         assertEquals(emptyList(), repository.history(10))
     }
 
@@ -127,17 +131,17 @@ class SignedCommitTest {
         }
         val repository = repository(git = { SystemGit(warning) }, signing = WORKING)
         setToSign()
-        repository.commitAll("First")
+        repository.commit("First")
         assertNotNull(signatureOfHead())
     }
 
     @Test
     fun aGitThatCannotBeStartedLeavesTheAnswerToTheRepositorysConfiguration() {
         val repository = repository(git = { SystemGit(File(root, "missing-git")) }, signing = WORKING)
-        repository.commitAll("First")
+        repository.commit("First")
         assertNull(signatureOfHead())
         setToSign()
-        assertFailsWith<IOException> { repository.commitAll("Second") }
+        assertFailsWith<IOException> { repository.commit("Second") }
         assertEquals(listOf("First"), repository.history(10).map { it.message })
     }
 
@@ -152,7 +156,7 @@ class SignedCommitTest {
     fun aCommitThatCannotBeSignedIsntMadeAndSaysWhy() {
         val repository = repository(signing = "echo 'No secret key.' >&2\nexit 2")
         setToSign()
-        assertContains(assertFailsWith<IOException> { repository.commitAll("First") }.message.orEmpty(), "No secret key.")
+        assertContains(assertFailsWith<IOException> { repository.commit("First") }.message.orEmpty(), "No secret key.")
         assertEquals(emptyList(), repository.history(10))
     }
 
@@ -160,17 +164,28 @@ class SignedCommitTest {
     fun withoutTheGitProgramNothingIsCommittedUnsigned() {
         val repository = repository(git = { null }, signing = WORKING)
         setToSign()
-        assertContains(assertFailsWith<IOException> { repository.commitAll("First") }.message.orEmpty(), "git program")
+        assertContains(assertFailsWith<IOException> { repository.commit("First") }.message.orEmpty(), "git program")
         assertEquals(emptyList(), repository.history(10))
+    }
+
+    @Test
+    fun whatIsSignedIsWhatWasStagedWhateverChangedSince() {
+        val repository = repository(signing = WORKING)
+        setToSign()
+        val signing = assertNotNull(repository.commitAll("First"))
+        assertEquals(emptyList(), repository.history(10))
+        File(root, "README.md").writeText("Changed since")
+        signing.make { false }
+        assertEquals(listOf(FileChange("README.md", ChangeKind.MODIFIED)), repository.status().changes)
     }
 
     @Test
     fun waitingForTheKeyEndsWhenItIsCancelledOrTakesTooLong() {
         val repository = repository(signing = "sleep 30")
         setToSign()
-        assertFailsWith<CancellationException> { repository.commitAll("First") { true } }
+        assertFailsWith<CancellationException> { repository.commit("First") { true } }
         val program = assertNotNull(SystemGit.find()).program
-        assertContains(assertFailsWith<IOException> { JGitRepository(root) { SystemGit(program, commitTimeout = 300.milliseconds) }.commitAll("First") }.message.orEmpty(), "300ms")
+        assertContains(assertFailsWith<IOException> { JGitRepository(root) { SystemGit(program, commitTimeout = 300.milliseconds) }.commit("First") }.message.orEmpty(), "300ms")
         assertEquals(emptyList(), repository.history(10))
         assertFalse(File(root, ".git/index.lock").exists())
     }

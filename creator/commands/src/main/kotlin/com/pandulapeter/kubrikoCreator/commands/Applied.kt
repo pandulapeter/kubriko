@@ -34,6 +34,10 @@ import kotlinx.serialization.json.JsonObject
  *   the command's own [EditorCommand.target]; the Actors [broughtBack] are what it is about otherwise.
  * @param mergePart Which part of what [WriteCommand.mergeKey] names was changed, when the input can't say (the item typed
  *   into of a list): only changes of the same part merge.
+ * @param completion What is left of a change that may wait for the user long (a commit for its signing program), run once
+ *   the change lock is released, so that it holds back no other change, and stopped when its caller is cancelled. The change
+ *   counts as made only once it returned null rather than why it couldn't be. Not run for the parts of a [CompositeCommand],
+ *   nor for a restored change.
  */
 public data class Applied(
     val inverse: Invocation<*>?,
@@ -46,6 +50,7 @@ public data class Applied(
     val broughtBack: ActorsBroughtBack? = null,
     val target: CommandTarget? = null,
     val mergePart: Any? = null,
+    val completion: (suspend () -> Rejection?)? = null,
 ) {
     public companion object {
 

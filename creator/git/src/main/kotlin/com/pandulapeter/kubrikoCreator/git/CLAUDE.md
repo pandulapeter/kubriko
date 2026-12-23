@@ -11,8 +11,13 @@
 
 Version control through JGit, so nothing has to be installed, kept out of this module's API. Only a commit that git is set
 to sign is made by the `git` program (`SystemGit`), as JGit runs none of the user's signing setup; it is never made
-without its signature instead.
+without its signature instead. `git` says whether commits are signed, and JGit only where `git` can't be started; one that
+runs but can't tell refuses the commit.
 
+- A commit to be signed is staged first (`GitResult.Signing`) and finished without the commands' change lock, since the
+  signing program may wait for a passphrase or a key; `GitState.Ready.isSigning` shows it, and `cancelSigning` ends it.
+  Nothing may ask on a terminal.
+- The module's tests run in a home folder of their own, so no git configuration of the developer's reaches them.
 - Every `GitRepository` call blocks, so `GitController` runs them off the main thread, one at a time.
 - The file watcher leaves `.git` out, so git is read again whenever the window gets the focus back, as well as after
   every change; nothing needs a refresh button.

@@ -48,7 +48,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   `CommandTarget.Project`, which has none; a Scene that can't be read right now isn't compared), is dropped, with the
   older steps that touch what it touches, whose hashes it would otherwise fail. A change that holds the lock is never
   cut short (`NonCancellable`): a cancelled caller ends cancelled once it is made whole, and a closing workspace
-  (`closeAndAwaitIdle`) refuses new changes and waits for those requested before, and only then cancels its scope.
+  (`closeAndAwaitIdle`) refuses new changes and waits for those requested before, and only then cancels its scope. What
+  may wait for the user (a commit's signature) is an `Applied.completion`, run without the lock and recorded only after.
 - **The history** keeps at most 200 steps and about 64 MiB (`HistoryBudget.kt`), the oldest dropped first and the newest
   kept however large, since a step may hold whole files: a command whose input holds files, texts, states, or
   definitions counts them (`WriteCommand.retainedBytes`, which has no default, so that none forgets to). The redoable

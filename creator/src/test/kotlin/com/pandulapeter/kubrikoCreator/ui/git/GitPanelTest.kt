@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.ui.git
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -34,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.ui.LocalDescriptionWriter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -44,7 +47,7 @@ class GitPanelTest {
     @Test
     fun aCommitThatFailsKeepsTheMessage() = uiTest {
         val commits = mutableListOf<String>()
-        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { message, _ -> commits += message }, onDiscard = {}) }
+        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { message, _ -> commits += message }, onDiscard = {}, onCancelSigning = {}) }
         onNode(hasSetTextAction()).performTextReplacement("Make the Ball faster")
         onNodeWithText("Commit the change").performClick()
         waitForIdle()
@@ -54,7 +57,7 @@ class GitPanelTest {
 
     @Test
     fun aCommitThatWorksClearsTheMessage() = uiTest {
-        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { _, onCommitted -> onCommitted() }, onDiscard = {}) }
+        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { _, onCommitted -> onCommitted() }, onDiscard = {}, onCancelSigning = {}) }
         onNode(hasSetTextAction()).performTextReplacement("Make the Ball faster")
         onNodeWithText("Commit the change").performClick()
         waitForIdle()
@@ -63,8 +66,29 @@ class GitPanelTest {
     }
 
     @Test
+    fun aCommitThatWaitsForTheSigningProgramSaysSoAndCanBeCancelled() = uiTest {
+        var cancelled = 0
+        val ready = assertIs<GitState.Ready>(state.value)
+        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = { cancelled++ }) }
+        onNode(hasSetTextAction()).performTextReplacement("Make the Ball faster")
+        state.value = ready.copy(isSigning = true)
+        waitForIdle()
+        onNodeWithText("Commit the change").assertIsNotEnabled()
+        mainClock.advanceTimeBy(600)
+        onNodeWithText("Waiting for your signing program", substring = true).assertIsDisplayed()
+        onNodeWithText("Commit the change").assertDoesNotExist()
+        saveSnapshot("git-signing")
+        onNodeWithText("Cancel").performClick()
+        assertEquals(1, cancelled)
+        state.value = ready
+        waitForIdle()
+        onNodeWithText("Commit the change").assertIsEnabled()
+        onNodeWithText("Make the Ball faster").assertExists()
+    }
+
+    @Test
     fun theCommitFormStaysAboveTheChangesWhileABigChangeSetIsScrolled() = uiTest {
-        showing { GitPanel(state = MutableStateFlow(manyChanges()), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}) }
+        showing { GitPanel(state = MutableStateFlow(manyChanges()), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}) }
         val commitButton = onNodeWithText("Commit the 60 changes").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(commitButton.bottom <= onNodeWithText("Changes (60)").assertIsDisplayed().getUnclippedBoundsInRoot().top)
         onNodeWithText("Type1").assertIsDisplayed()
@@ -79,7 +103,7 @@ class GitPanelTest {
 
     @Test
     fun aLongMessageScrollsWithinItsFieldAndLeavesTheChangesTheirRoom() = uiTest {
-        showing { GitPanel(state = MutableStateFlow(manyChanges()), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}) }
+        showing { GitPanel(state = MutableStateFlow(manyChanges()), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}) }
         onNode(hasSetTextAction()).performTextReplacement((1..30).joinToString("\n") { "Line $it of the message" })
         onNodeWithText("Commit the 60 changes").assertIsDisplayed()
         onNodeWithText("Type1").assertIsDisplayed()
@@ -89,7 +113,7 @@ class GitPanelTest {
     @Test
     fun inAShortWindowTheFormTakesAtMostHalfOfTheHeightAndScrollsWithinIt() = uiTest(height = 260) {
         val changes = (1..60).map { ChangeEntry("Type$it", ChangeKind.MODIFIED, listOf(".kubriko/actors/Type$it.json"), isBlockType = true) }
-        showing { GitPanel(state = MutableStateFlow(GitState.Ready("main", changes, emptyList())), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, areScreenplayRemindersShown = true) }
+        showing { GitPanel(state = MutableStateFlow(GitState.Ready("main", changes, emptyList())), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}, areScreenplayRemindersShown = true) }
         saveSnapshot("git-short-window")
         onNodeWithText("Changes (60)").assertIsDisplayed()
         onNodeWithText("Type1").assertIsDisplayed()
@@ -102,7 +126,7 @@ class GitPanelTest {
     @Test
     fun theRowLookedAtStaysInPlaceWhenAChangeAboveItGoes() = uiTest {
         val state = MutableStateFlow(manyChanges())
-        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}) }
+        showing { GitPanel(state = state, onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}) }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Type40"))
         val before = onNodeWithText("Type40").getUnclippedBoundsInRoot().top
         state.value = state.value.copy(changes = state.value.changes.drop(1))
@@ -120,7 +144,7 @@ class GitPanelTest {
     @Test
     fun theHistorysHeadingTakesTheCountsPlaceOnceTheHistoryIsScrolledTo() = uiTest {
         val history = (1..30).map { CommitSummary("abc$it", "Commit $it", "Péter", it.toLong()) }
-        showing { GitPanel(state = MutableStateFlow(manyChanges().copy(history = history)), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}) }
+        showing { GitPanel(state = MutableStateFlow(manyChanges().copy(history = history)), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}) }
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Commit 30"))
         onNodeWithText("History").assertIsDisplayed()
         onNodeWithText("Changes (60)").assertDoesNotExist()
@@ -141,7 +165,7 @@ class GitPanelTest {
         val changed = MutableStateFlow<GitState>(GitState.Ready("main", listOf(ChangeEntry("Ball", ChangeKind.MODIFIED, listOf(".kubriko/actors/Ball.json"), isBlockType = true)), emptyList()))
         showing {
             CompositionLocalProvider(LocalDescriptionWriter provides DescriptionWriter(isBusy = false) { prompts += it }) {
-                GitPanel(state = changed, onStartVersionControl = {}, onCommit = { message, _ -> commits += message }, onDiscard = {}, areScreenplayRemindersShown = true)
+                GitPanel(state = changed, onStartVersionControl = {}, onCommit = { message, _ -> commits += message }, onDiscard = {}, onCancelSigning = {}, areScreenplayRemindersShown = true)
             }
         }
         onNodeWithText("The game changed, but no page of the screenplay did.").assertExists()

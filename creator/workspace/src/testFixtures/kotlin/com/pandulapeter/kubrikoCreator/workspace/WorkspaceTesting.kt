@@ -61,7 +61,7 @@ public fun workspaceController(
     entryPointLoader: EntryPointLoader = ClassLoaderEntryPointLoader(project.rootDirectory),
     initialFormatStatus: ProjectFormatStatus = ProjectFormatStatus.Writable,
     openGitRepository: () -> GitRepository? = { JGitRepository.open(project.rootDirectory) },
-    createGitRepository: (message: String, isCancelled: () -> Boolean) -> GitRepository = { message, isCancelled -> JGitRepository.create(project.rootDirectory, message, isCancelled) },
+    createGitRepository: () -> GitRepository = { JGitRepository.create(project.rootDirectory) },
     targets: GameTargets? = null,
     openBrowser: (URI) -> Boolean = { true },
     tools: ToolProcesses? = null,

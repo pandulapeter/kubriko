@@ -55,6 +55,7 @@ class WorkspaceGitSidePanelTest {
                         invocations += invocation
                         onSuccess()
                     },
+                    onCancelSigning = {},
                     commitDraft = remember { CommitDraft() },
                     width = width,
                     row = PanelRow(1200.dp, panelsInRow = 2),
@@ -81,6 +82,7 @@ class WorkspaceGitSidePanelTest {
                         rootDirectory = testDirectory(),
                         screenplayRevision = MutableStateFlow(0),
                         onCommand = { _, _ -> },
+                        onCancelSigning = {},
                         commitDraft = commitDraft,
                         width = width,
                         row = PanelRow(1200.dp, panelsInRow = 2),

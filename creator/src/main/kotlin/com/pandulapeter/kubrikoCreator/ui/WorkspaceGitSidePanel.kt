@@ -38,6 +38,7 @@ import java.io.File
  * @param rootDirectory The project's folder, whose screenplay settings say whether to remind about the pages.
  * @param screenplayRevision Raised whenever those settings may have changed, here or outside Kubriko Creator.
  * @param onCommand Dispatches a command, calling its second argument once the command succeeded.
+ * @param onCancelSigning Gives up the commit that waits for the user's signing program, which is no change to the project.
  * @param commitDraft The commit message being written, which outlasts the panel.
  */
 @Composable
@@ -46,6 +47,7 @@ internal fun WorkspaceGitSidePanel(
     rootDirectory: File,
     screenplayRevision: StateFlow<Int>,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+    onCancelSigning: () -> Unit,
     commitDraft: CommitDraft,
     width: PanelWidthState,
     row: PanelRow,
@@ -60,6 +62,7 @@ internal fun WorkspaceGitSidePanel(
         state = gitState,
         onStartVersionControl = { onCommand(Invocation(StartVersionControl, NoInput)) {} },
         onCommit = { message, onCommitted -> onCommand(Invocation(Commit, Commit.Input(message)), onCommitted) },
+        onCancelSigning = onCancelSigning,
         onDiscard = { change -> onCommand(Invocation(DiscardChanges, DiscardChanges.Input(change.paths))) {} },
         areScreenplayRemindersShown = areRemindersShown,
         draft = commitDraft,

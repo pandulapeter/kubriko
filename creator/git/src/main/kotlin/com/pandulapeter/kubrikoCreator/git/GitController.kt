@@ -35,13 +35,12 @@ import java.io.IOException
  * waits however many are requested.
  *
  * @param openRepository The project's repository, or null if it has none.
- * @param createRepository Makes the project a repository, committing everything with the given message
- *   ([GitRepository.commitAll] says when it is given up).
+ * @param createRepository Makes the project a repository without any commit yet.
  * @param generatedPath Where the project's generated code lives, for grouping it with its Actor types.
  */
 public class GitController(
     private val openRepository: () -> GitRepository?,
-    private val createRepository: (message: String, isCancelled: () -> Boolean) -> GitRepository,
+    private val createRepository: () -> GitRepository,
     private val generatedPath: String?,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
@@ -54,6 +53,17 @@ public class GitController(
      */
     public val state: StateFlow<GitState> = _state.asStateFlow()
     private val operations = Mutex()
+
+    /**
+     * Whether a commit waits for the signing program, which every state shown meanwhile says.
+     */
+    private var isSigning = false
+
+    /**
+     * Whether the user gave up the commit that waits, read by the thread that waits.
+     */
+    @Volatile
+    private var isSigningGivenUp = false
     private val refreshes = Channel<Unit>(Channel.CONFLATED)
 
     init {
@@ -82,20 +92,18 @@ public class GitController(
      * Commits every change, if the repository's status says there are any and none is in conflict. The status is read
      * after the files were written, inside the operation, since [state] may not have caught up with them yet.
      *
-     * @return What happened. Only a commit is reported; the caller reports the rest.
+     * @return What happened, which is [GitResult.Signing] while a commit that is to be signed is only staged. Only a commit is
+     *   reported; the caller reports the rest.
      */
     @EditorMutation
     public suspend fun commit(message: String): GitResult {
-        val result = change { repository, isCancelled ->
+        val result = change { repository, _ ->
             if (repository == null) return@change GitState.NoRepository to GitResult.NoRepository
             val status = repository.status()
             when {
                 status.changes.isEmpty() -> readState(repository, status) to GitResult.NothingToCommit
                 status.changes.any { it.kind == ChangeKind.CONFLICTING } -> readState(repository, status) to GitResult.Conflicts
-                else -> {
-                    repository.commitAll(message.trim(), isCancelled)
-                    readState(repository) to GitResult.Done
-                }
+                else -> commitAll(repository, message.trim(), GitStatus.COMMITTED)
             }
         }
         if (result == GitResult.Done) report(ConsoleEntry.Status(GitStatus.COMMITTED))
@@ -113,13 +121,53 @@ public class GitController(
     }
 
     /**
-     * Makes the project a repository with everything in it committed. Only success is reported, as by [commit].
+     * Makes the project a repository with everything in it committed, returning and reporting what [commit] does.
      */
     @EditorMutation
     public suspend fun startVersionControl(): GitResult {
-        val result = change { _, isCancelled -> readState(createRepository(firstCommitMessage, isCancelled)) to GitResult.Done }
+        val result = change { _, _ -> commitAll(createRepository(), firstCommitMessage, GitStatus.REPOSITORY_CREATED) }
         if (result == GitResult.Done) report(ConsoleEntry.Status(GitStatus.REPOSITORY_CREATED))
         return result
+    }
+
+    /**
+     * Gives up the commit that waits for the user's signing program, if there is one, which [GitResult.Signing.finish] then
+     * returns.
+     */
+    public fun cancelSigning() {
+        isSigningGivenUp = true
+    }
+
+    /**
+     * @param reported What to report once a commit that is to be signed is made.
+     */
+    private fun commitAll(repository: GitRepository, message: String, reported: GitStatus): Pair<GitState, GitResult> {
+        val signing = repository.commitAll(message)
+        return readState(repository) to if (signing == null) GitResult.Done else GitResult.Signing { sign(repository, signing, reported) }
+    }
+
+    private suspend fun sign(repository: GitRepository, commit: SigningCommit, reported: GitStatus): GitResult {
+        isSigningGivenUp = false
+        showSigning(true)
+        val result = try {
+            change { _, isCancelled ->
+                commit.make { isSigningGivenUp || isCancelled() }
+                readState(repository) to GitResult.Done
+            }
+        } finally {
+            showSigning(false)
+        }
+        if (result == GitResult.Done) report(ConsoleEntry.Status(reported))
+        return result
+    }
+
+    private fun showSigning(isSigning: Boolean) {
+        this.isSigning = isSigning
+        show(_state.value)
+    }
+
+    private fun show(state: GitState) {
+        _state.value = if (state is GitState.Ready) state.copy(isSigning = isSigning) else state
     }
 
     /**
@@ -129,7 +177,7 @@ public class GitController(
     private suspend fun change(operation: (repository: GitRepository?, isCancelled: () -> Boolean) -> Pair<GitState, GitResult>): GitResult {
         var isFinished = false
         try {
-            return perform(operation).also { isFinished = it !is GitResult.Failed }
+            return perform(operation).also { isFinished = it !is GitResult.Failed && it != GitResult.SigningCancelled }
         } finally {
             if (!isFinished) refresh()
         }
@@ -151,6 +199,9 @@ public class GitController(
             withContext(ioDispatcher) {
                 try {
                     operation(openRepository()) { !isActive }
+                } catch (exception: CancellationException) {
+                    if (!isActive) throw exception
+                    null to GitResult.SigningCancelled
                 } catch (exception: GitAPIException) {
                     null to GitResult.Failed(reasonOf(exception))
                 } catch (exception: JGitInternalException) {
@@ -160,7 +211,7 @@ public class GitController(
                 }
             }
         }
-        state?.let { _state.value = it }
+        state?.let(::show)
         return result
     }
 

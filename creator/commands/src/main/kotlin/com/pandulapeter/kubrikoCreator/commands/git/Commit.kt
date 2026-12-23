@@ -33,16 +33,20 @@ public object Commit : WriteCommand<Commit.Input> {
      * Whether there is anything to commit is decided when applying, from the repository's status after the writes: the
      * Version control panel's state may not have caught up with the latest change yet.
      */
-    override fun validate(context: CommandContext, input: Input): Rejection? = when (context.git.state.value) {
+    override fun validate(context: CommandContext, input: Input): Rejection? = when (val state = context.git.state.value) {
         GitState.Loading, GitState.NoRepository -> Rejection(CommandProblem.NO_REPOSITORY)
-        is GitState.Ready -> if (input.message.isBlank()) Rejection(CommandProblem.COMMIT_MESSAGE_EMPTY) else null
+        is GitState.Ready -> when {
+            state.isSigning -> Rejection(CommandProblem.COMMIT_BEING_SIGNED)
+            input.message.isBlank() -> Rejection(CommandProblem.COMMIT_MESSAGE_EMPTY)
+            else -> null
+        }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
-        return context.git.commit(input.message).rejection()?.let { Applied.failed(it) } ?: Applied(inverse = null)
+        return context.git.commit(input.message).applied()
     }
 
     @Serializable

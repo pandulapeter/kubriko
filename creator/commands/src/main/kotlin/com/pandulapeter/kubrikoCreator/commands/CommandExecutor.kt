@@ -31,12 +31,9 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,28 +63,21 @@ public class CommandExecutor(
     private val registry: CommandRegistry = CommandRegistry.editor,
     onSceneChanges: (List<SceneChange>) -> Unit = {},
 ) {
-    private val _history = MutableStateFlow(CommandHistory())
-    public val history: StateFlow<CommandHistory> = _history.asStateFlow()
-
-    /**
-     * How many bytes the undoable steps may hold together ([withinBudget]), lower in tests.
-     */
-    internal var historyBytes = HISTORY_BYTES
-    private val _aiSteps = MutableStateFlow(emptyList<AiStep>())
+    internal val undoHistory = UndoHistory(context)
+    public val history: StateFlow<CommandHistory> = undoHistory.state
+    private val aiStepLog = AiStepLog()
 
     /**
      * The newest tool calls of AI clients ([call]), oldest first, each updated when it finishes.
      */
-    public val aiSteps: StateFlow<List<AiStep>> = _aiSteps.asStateFlow()
-    private var nextAiStepId = 0
+    public val aiSteps: StateFlow<List<AiStep>> = aiStepLog.steps
 
     /**
      * Numbers the AI's next steps from [next] on, if no step took that number yet, so that a project's steps go on from where
      * its last session left off rather than from 1 every time Kubriko Creator starts. It never numbers two steps alike.
      */
-    public fun continueAiStepsFrom(next: Int) {
-        if (next > nextAiStepId) nextAiStepId = next
-    }
+    public fun continueAiStepsFrom(next: Int): Unit = aiStepLog.continueFrom(next)
+
     private val _broughtBack = MutableSharedFlow<ActorsBroughtBack>(extraBufferCapacity = BROUGHT_BACK_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
@@ -114,7 +104,7 @@ public class CommandExecutor(
      * The turns of the assistant's conversations, which can be undone.
      */
     public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals) { conversationId, sinceRevision ->
-        _history.update { history -> history.copy(undoable = history.undoable.filterNot { it.conversationId == conversationId && it.revision > sinceRevision }) }
+        undoHistory.forgetStepsOf(conversationId, sinceRevision)
     }
 
     /**
@@ -180,7 +170,8 @@ public class CommandExecutor(
      * Applies [invocation] for an AI client ([isByAi]) or the user. A change that leaves no result of its own returns,
      * for an AI client, the revision it made and what it changed ([writeSummary]). Once it holds the change lock, the
      * change is made whole even if the caller is cancelled meanwhile, since a half-made one would have no undo step;
-     * the caller checks for its cancellation once this returns.
+     * the caller checks for its cancellation once this returns. Only what is left after it ([Applied.completion]) runs
+     * without the lock.
      */
     private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = execute(origin, isByAi) { Route.To(invocation) }
 
@@ -190,7 +181,8 @@ public class CommandExecutor(
     private suspend fun execute(origin: AiStepOrigin?, isByAi: Boolean, route: suspend () -> Route): AppliedChange {
         context.blockTypes?.awaitLoaded()
         val writer = origin?.conversationId ?: if (isByAi) OwnWrites.OUTSIDE_CLIENT else OwnWrites.USER
-        return changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyRoute(route(), origin, isByAi) } } } }
+        val applied = changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyRoute(route(), origin, isByAi) } } } }
+        return applied.complete?.invoke() ?: applied
     }
 
     private suspend fun applyRoute(route: Route, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = when (route) {
@@ -210,16 +202,38 @@ public class CommandExecutor(
             return AppliedChange(CommandOutcome.Rejected(failureOf(exception)))
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
-        if (applied.isRewritingFiles) _history.value = applied.rewrittenPaths?.let { withContext(context.ioDispatcher) { _history.value.withoutStepsTouchingPaths(context, it) } } ?: CommandHistory()
-        if (hashesBefore.isNotEmpty()) {
-            val hashes = context.contentHashesOf(hashesBefore.keys)
-            _history.update { it.withContentHashesChanged(hashesBefore, hashes) }
+        val completion = applied.completion ?: return recorded(invocation, applied, hashesBefore, mentionedBefore, origin, isByAi)
+        return AppliedChange(CommandOutcome.Success(applied.result)) {
+            val failure = try {
+                completion()
+            } catch (exception: Exception) {
+                failureOf(exception)
+            }
+            if (failure == null) recorded(invocation, applied, hashesBefore, mentionedBefore, origin, isByAi) else AppliedChange(CommandOutcome.Rejected(failure))
         }
+    }
+
+    /**
+     * Records [invocation], which was [applied], in the history and the change log.
+     *
+     * @param hashesBefore What the files it changed held before it, and [mentionedBefore] the pages that mentioned what it
+     *   deleted.
+     */
+    private suspend fun recorded(
+        invocation: Invocation<*>,
+        applied: Applied,
+        hashesBefore: Map<CommandTarget, Int?>,
+        mentionedBefore: Collection<String>,
+        origin: AiStepOrigin?,
+        isByAi: Boolean,
+    ): AppliedChange {
+        if (applied.isRewritingFiles) undoHistory.forgetStepsTouching(applied.rewrittenPaths)
+        undoHistory.onContentChanged(hashesBefore)
         val target = applied.target ?: applied.broughtBack?.let { CommandTarget.Scene(it.scene, it.actors.map { actor -> actor.id }) } ?: invocation.target(context)
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->
             val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.copy(isRestoring = true), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
-            record(entry.withContentHashes())
+            undoHistory.record(entry)
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)
         val targets = withContext(context.ioDispatcher) { invocation.targets(context) }
@@ -229,10 +243,13 @@ public class CommandExecutor(
 
     /**
      * What applying a change came to, and what it turned out to be about, if it was made.
+     *
+     * @param complete Finishes a change that isn't made yet, once the change lock is released, and returns what it came to.
      */
     private class AppliedChange(
         val outcome: CommandOutcome,
         val target: CommandTarget? = null,
+        val complete: (suspend () -> AppliedChange)? = null,
     )
 
     /**
@@ -319,16 +336,16 @@ public class CommandExecutor(
     private class Stepped(val outcome: CommandOutcome, val broughtBack: ActorsBroughtBack? = null)
 
     private suspend fun stepHistory(isUndo: Boolean): Stepped? {
-        val history = _history.value
+        val history = undoHistory.current
         val entry = (if (isUndo) history.undoable else history.redoable).lastOrNull() ?: return null
         val invocation = if (isUndo) entry.revert else entry.reapply
         val remaining = if (isUndo) history.copy(undoable = history.undoable.dropLast(1)) else history.copy(redoable = history.redoable.dropLast(1))
         fun drop(rejection: Rejection): Stepped {
-            _history.value = if (isUndo) history.copy(undoable = withoutNewestAndItsTargets(history.undoable)) else history.copy(redoable = withoutNewestAndItsTargets(history.redoable))
+            undoHistory.current = if (isUndo) history.copy(undoable = withoutNewestAndItsTargets(history.undoable)) else history.copy(redoable = withoutNewestAndItsTargets(history.redoable))
             return Stepped(CommandOutcome.Rejected(rejection))
         }
         context.rejectChanges()?.let { return Stepped(CommandOutcome.Rejected(it)) }
-        changedOutside(entry)?.let { name -> return drop(Rejection(CommandProblem.CHANGED_OUTSIDE, name)) }
+        undoHistory.changedOutside(entry)?.let { name -> return drop(Rejection(CommandProblem.CHANGED_OUTSIDE, name)) }
         invocation.validate(context)?.let { return drop(it) }
         val applied = try {
             invocation.apply(context)
@@ -343,13 +360,13 @@ public class CommandExecutor(
             applied.inverse?.copy(isRestoring = true)?.let { inverse ->
                 val (revert, reapply) = if (isUndo) invocation to inverse else inverse to invocation
                 HistoryEntry(revert, reapply, entry.conversationId, revision, isByAi = entry.isByAi, commandName = entry.commandName)
-            }?.withContentHashes()
+            }?.let { undoHistory.withContentHashes(it) }
         }
-        _history.value = when {
+        undoHistory.current = when {
             stepped == null -> remaining
             isUndo -> remaining.copy(redoable = remaining.redoable + stepped)
             else -> remaining.copy(undoable = remaining.undoable + stepped)
-        }.withinBudget(historyBytes)
+        }.withinBudget(undoHistory.bytes)
         return Stepped(CommandOutcome.Success(applied.result), applied.broughtBack)
     }
 
@@ -368,8 +385,8 @@ public class CommandExecutor(
         } catch (exception: IllegalArgumentException) {
             return rejectInput(name, command, arguments, exception, origin, clientName)
         }
-        val step = AiStep(id = nextAiStepId++, toolName = name, target = command.target(context, input), isRunning = true, changesProject = command.changesProject, origin = origin, clientName = clientName)
-        publish(step)
+        val step = AiStep(id = aiStepLog.newId(), toolName = name, target = command.target(context, input), isRunning = true, changesProject = command.changesProject, origin = origin, clientName = clientName)
+        aiStepLog.publish(step)
         var rejection: Rejection? = null
         var appliedTarget: CommandTarget? = null
         var isMade = false
@@ -388,7 +405,9 @@ public class CommandExecutor(
                         command.route(context, input)
                     }
                 }
-                is ActionCommand -> if (isAllowed(command, origin)) command.run(context, input, origin) else CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED))
+                is ActionCommand ->
+                    runApprovals.reject(command, origin)?.let { CommandOutcome.Rejected(it) }
+                        ?: command.run(context, input, origin) { runApprovals.reject(command, origin, hasBegun = true) }
             }
             var outcome = run()
             // An agent uses a file right after making or deleting it, with a tool or on its own, before the watcher has seen it.
@@ -406,14 +425,8 @@ public class CommandExecutor(
             rejection = Rejection(CommandProblem.INTERNAL, throwable.toString())
             throw throwable
         } finally {
-            publish(step.copy(target = appliedTarget ?: runCatching { command.target(context, input) }.getOrNull() ?: step.target, isRunning = false, rejection = rejection))
+            aiStepLog.publish(step.copy(target = appliedTarget ?: runCatching { command.target(context, input) }.getOrNull() ?: step.target, isRunning = false, rejection = rejection))
         }
-    }
-
-    private suspend fun isAllowed(command: ActionCommand<*>, origin: AiStepOrigin?) = when {
-        command.runsProjectCode -> runApprovals.approve(origin)
-        command.runsBuildFiles -> runApprovals.approve(origin, isBuildOnly = true)
-        else -> true
     }
 
     /**
@@ -437,38 +450,10 @@ public class CommandExecutor(
         return Rejection(CommandProblem.FAILED, exception.message ?: exception.toString())
     }
 
-    private suspend fun HistoryEntry.withContentHashes(): HistoryEntry {
-        val hashes = context.contentHashesOf(withContext(context.ioDispatcher) { revert.targets(context) + reapply.targets(context) })
-        return copy(contentHashes = hashes.mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
-    }
-
-    /**
-     * The name of the type, Scene, or file [entry] touches that changed since it was made or stepped, if one did. One that can't
-     * be read right now isn't taken for changed.
-     */
-    private suspend fun changedOutside(entry: HistoryEntry): String? {
-        if (entry.contentHashes.isEmpty()) return null
-        val current = context.contentHashesOf(entry.contentHashes.keys)
-        val changed = entry.contentHashes.entries.firstOrNull { (target, hash) -> current[target].let { it != null && it != hash } }?.key
-        return when (changed) {
-            is CommandTarget.BlockType -> changed.name
-            is CommandTarget.Scene -> changed.name
-            is CommandTarget.Page -> changed.name
-            is CommandTarget.Document -> changed.path
-            is CommandTarget.File -> changed.path
-            is CommandTarget.CustomEvent -> changed.name
-            CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
-        }
-    }
-
     private fun rejectInput(name: String, command: EditorCommand<*>, arguments: JsonObject, exception: Exception, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
         val rejection = Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(json, command.inputSerializer, arguments, exception))
-        publish(AiStep(id = nextAiStepId++, toolName = name, target = null, isRunning = false, rejection = rejection, origin = origin, clientName = clientName))
+        aiStepLog.publish(AiStep(id = aiStepLog.newId(), toolName = name, target = null, isRunning = false, rejection = rejection, origin = origin, clientName = clientName))
         return CommandOutcome.Rejected(rejection)
-    }
-
-    private fun publish(step: AiStep) = _aiSteps.update { steps ->
-        (if (steps.any { it.id == step.id }) steps.map { if (it.id == step.id) step else it } else steps + step).takeLast(AI_STEP_COUNT)
     }
 
     private fun CommandOutcome.report(onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) = when (this) {
@@ -479,19 +464,7 @@ public class CommandExecutor(
         }
     }
 
-    private fun record(entry: HistoryEntry) {
-        val undoable = _history.value.undoable
-        val previous = undoable.lastOrNull()
-        val steps = if (previous != null && _history.value.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.mergePart == entry.mergePart && previous.reapply.mergesWith(entry.reapply)) {
-            undoable.dropLast(1) + entry.copy(revert = previous.revert, contentHashes = previous.contentHashes + entry.contentHashes)
-        } else {
-            undoable + entry
-        }
-        _history.value = CommandHistory(undoable = steps.withinBudget(historyBytes))
-    }
-
     private companion object {
-        const val AI_STEP_COUNT = 500
         const val BROUGHT_BACK_BUFFER = 16
         val json = Json { ignoreUnknownKeys = false }
     }

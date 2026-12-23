@@ -34,7 +34,7 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
         GitState.Loading, GitState.NoRepository -> Rejection(CommandProblem.NO_REPOSITORY)
         is GitState.Ready -> {
             val changedPaths = state.changes.flatMap { it.paths }.toSet()
-            input.paths.firstOrNull { it !in changedPaths }?.let { Rejection(CommandProblem.CHANGE_MISSING, it) }
+            if (state.isSigning) Rejection(CommandProblem.COMMIT_BEING_SIGNED) else input.paths.firstOrNull { it !in changedPaths }?.let { Rejection(CommandProblem.CHANGE_MISSING, it) }
         }
     }
 

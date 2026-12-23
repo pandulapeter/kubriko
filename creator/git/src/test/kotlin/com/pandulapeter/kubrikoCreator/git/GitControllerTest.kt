@@ -12,9 +12,15 @@ package com.pandulapeter.kubrikoCreator.git
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeGitRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,6 +32,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -38,14 +45,15 @@ class GitControllerTest {
         repository: FakeGitRepository?,
         created: FakeGitRepository = FakeGitRepository(),
         onUnexpectedProblem: CoroutineContext = EmptyCoroutineContext,
+        ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     ): GitController {
         var current: GitRepository? = repository
         return GitController(
             openRepository = { current },
-            createRepository = { message, _ -> created.also { it.commitAll(message); current = it } },
+            createRepository = { created.also { current = it } },
             generatedPath = generated,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler) + onUnexpectedProblem),
-            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            ioDispatcher = ioDispatcher,
             report = { reports += it },
         )
     }
@@ -56,7 +64,7 @@ class GitControllerTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val controller = GitController(
             openRepository = { repository },
-            createRepository = { _, _ -> repository },
+            createRepository = { repository },
             generatedPath = generated,
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ioDispatcher = dispatcher,
@@ -141,21 +149,47 @@ class GitControllerTest {
     @Test
     fun aFirstCommitThatFailsLeavesTheRepositoryItIsInShown() = runTest {
         val created = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.ADDED))))
-        var current: GitRepository? = null
-        val controller = GitController(
-            openRepository = { current },
-            createRepository = { _, _ ->
-                current = created
-                throw IOException("No secret key.")
-            },
-            generatedPath = generated,
-            scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
-            report = { reports += it },
-        )
-        assertEquals(GitResult.Failed("No secret key."), controller.startVersionControl())
-        assertEquals(listOf("README.md"), assertIs<GitState.Ready>(controller.state.value).changes.map { it.title })
+        created.signing = SigningCommit { throw IOException("No secret key.") }
+        val controller = createController(repository = null, created = created)
+        assertEquals(GitResult.Failed("No secret key."), assertIs<GitResult.Signing>(controller.startVersionControl()).finish())
+        val state = assertIs<GitState.Ready>(controller.state.value)
+        assertEquals(listOf("README.md"), state.changes.map { it.title })
+        assertFalse(state.isSigning)
         assertTrue(reports.isEmpty())
+    }
+
+    @Test
+    fun aCommitThatIsToBeSignedIsShownAndReportedAsSuch() = runTest {
+        val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.ADDED))))
+        val controller = createController(repository)
+        val seen = mutableListOf<Boolean>()
+        repository.signing = SigningCommit { seen += assertIs<GitState.Ready>(controller.state.value).isSigning }
+        val signing = assertIs<GitResult.Signing>(controller.commit("Signed"))
+        assertTrue(repository.commits.isEmpty() && reports.isEmpty())
+        assertEquals(GitResult.Done, signing.finish())
+        assertEquals(listOf(true), seen)
+        assertEquals(listOf("Signed"), repository.commits)
+        assertEquals(GitState.Ready("main", emptyList(), repository.history(1)), controller.state.value)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(GitStatus.COMMITTED)), reports)
+    }
+
+    @Test
+    fun aCommitWaitingForTheSigningProgramCanBeGivenUp() = runTest {
+        val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.ADDED))))
+        repository.signing = SigningCommit { isCancelled ->
+            while (!isCancelled()) Thread.sleep(5)
+            throw CancellationException("The git program was stopped.")
+        }
+        val controller = createController(repository, ioDispatcher = Dispatchers.IO)
+        val signing = async { assertIs<GitResult.Signing>(controller.commit("Signed")).finish() }
+        controller.state.first { it is GitState.Ready && it.isSigning }
+        controller.cancelSigning()
+        assertEquals(GitResult.SigningCancelled, signing.await())
+        assertFalse(assertIs<GitState.Ready>(controller.state.value).isSigning)
+        val stopped = async { assertIs<GitResult.Signing>(controller.commit("Signed")).finish() }
+        controller.state.first { it is GitState.Ready && it.isSigning }
+        stopped.cancelAndJoin()
+        assertEquals(emptyList(), repository.commits)
     }
 
     @Test

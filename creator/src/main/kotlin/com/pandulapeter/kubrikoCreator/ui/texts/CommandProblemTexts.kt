@@ -39,6 +39,7 @@ import kubriko.creator.generated.resources.error_command_changes_not_written
 import kubriko.creator.generated.resources.error_command_choice_unknown
 import kubriko.creator.generated.resources.error_command_colors_count
 import kubriko.creator.generated.resources.error_command_colors_not_opaque
+import kubriko.creator.generated.resources.error_command_commit_being_signed
 import kubriko.creator.generated.resources.error_command_commit_conflicts
 import kubriko.creator.generated.resources.error_command_commit_message_empty
 import kubriko.creator.generated.resources.error_command_composable_file_taken
@@ -160,6 +161,7 @@ import kubriko.creator.generated.resources.error_command_rule_section_unended_no
 import kubriko.creator.generated.resources.error_command_rule_target_not_deciding
 import kubriko.creator.generated.resources.error_command_rule_unknown
 import kubriko.creator.generated.resources.error_command_run_declined
+import kubriko.creator.generated.resources.error_command_run_waits_for_user
 import kubriko.creator.generated.resources.error_command_scale_negative
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
 import kubriko.creator.generated.resources.error_command_sentence_invalid
@@ -232,9 +234,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     -> folderResource()
     CommandProblem.TURN_CANCELLED -> Res.string.assistant_turn_cancelled
     CommandProblem.RUN_DECLINED -> Res.string.error_command_run_declined
-    CommandProblem.COMPOSABLE_FILE_TAKEN -> Res.string.error_command_composable_file_taken
-    CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
-    CommandProblem.COMPOSABLE_NOT_WRITTEN -> Res.string.error_command_composable_not_written
+    CommandProblem.RUN_WAITS_FOR_USER -> Res.string.error_command_run_waits_for_user
+    CommandProblem.COMPOSABLE_FILE_TAKEN, CommandProblem.COMPOSABLE_NAME_INVALID, CommandProblem.COMPOSABLE_NOT_WRITTEN -> composableResource()
     CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS -> Res.string.error_command_block_section_marker_between_events
     CommandProblem.BLOCK_SECTION_UNENDED_NOT_LAST -> Res.string.error_command_block_section_unended_not_last
     CommandProblem.ACTOR_ID_EMPTY -> Res.string.error_command_actor_id_empty
@@ -250,6 +251,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.CHANGE_MISSING -> Res.string.error_command_change_missing
     CommandProblem.CHANGED_OUTSIDE -> Res.string.error_command_changed_outside
     CommandProblem.CHANGES_NOT_WRITTEN -> Res.string.error_command_changes_not_written
+    CommandProblem.COMMIT_BEING_SIGNED -> Res.string.error_command_commit_being_signed
     CommandProblem.COMMIT_CONFLICTS -> Res.string.error_command_commit_conflicts
     CommandProblem.COMMIT_MESSAGE_EMPTY -> Res.string.error_command_commit_message_empty
     CommandProblem.DESCRIPTION_INVALID -> Res.string.error_command_description_invalid
@@ -261,6 +263,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.PROJECT_CLOSED -> Res.string.error_command_project_closed
     CommandProblem.NAME_UNCHANGED -> Res.string.error_command_name_unchanged
     CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case
+    CommandProblem.SIGNING_CANCELLED -> Res.string.error_command_signing_cancelled
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
     CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
     CommandProblem.DOCUMENT_TAKEN -> Res.string.error_command_document_taken
@@ -404,6 +407,16 @@ private fun CommandProblem.folderResource(): StringResource = when (this) {
     CommandProblem.FOLDER_NOT_EMPTY -> Res.string.error_folder_not_empty
     CommandProblem.FILE_NOT_PUT_IN_FOLDER -> Res.string.error_file_not_put_in_folder
     else -> error("$this isn't about folders.")
+}
+
+/**
+ * Why a Composable can't be made as asked, which [toResource] hands here.
+ */
+private fun CommandProblem.composableResource(): StringResource = when (this) {
+    CommandProblem.COMPOSABLE_FILE_TAKEN -> Res.string.error_command_composable_file_taken
+    CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
+    CommandProblem.COMPOSABLE_NOT_WRITTEN -> Res.string.error_command_composable_not_written
+    else -> error("$this isn't about Composables.")
 }
 
 /**

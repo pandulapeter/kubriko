@@ -36,6 +36,6 @@ public object StartVersionControl : WriteCommand<NoInput> {
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
-        return context.git.startVersionControl().rejection()?.let { Applied.failed(it) } ?: Applied(inverse = null)
+        return context.git.startVersionControl().applied()
     }
 }

@@ -401,6 +401,7 @@ private fun WorkspaceSidePanel(
             rootDirectory = controller.project.rootDirectory,
             screenplayRevision = controller.commands.context.screenplay.revision,
             onCommand = controller.commands::dispatch,
+            onCancelSigning = controller.git::cancelSigning,
             commitDraft = uiState.commitDraft,
             width = rememberPanelWidth(Panel.VERSION_CONTROL, panelLayout),
             row = row,

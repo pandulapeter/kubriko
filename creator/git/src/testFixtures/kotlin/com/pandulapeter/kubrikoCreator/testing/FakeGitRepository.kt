@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.testing
 import com.pandulapeter.kubrikoCreator.git.CommitSummary
 import com.pandulapeter.kubrikoCreator.git.GitRepository
 import com.pandulapeter.kubrikoCreator.git.RepositoryStatus
+import com.pandulapeter.kubrikoCreator.git.SigningCommit
 import org.eclipse.jgit.api.errors.NoFilepatternException
 
 /**
@@ -52,8 +53,21 @@ public class FakeGitRepository(
         return if (isFailing) throw failure() else status
     }
 
-    override fun commitAll(message: String, isCancelled: () -> Boolean) {
+    /**
+     * What the user's signing program does when every commit is to be signed, or null if none is.
+     */
+    public var signing: SigningCommit? = null
+
+    override fun commitAll(message: String): SigningCommit? {
         if (isFailing) throw failure()
+        val signing = signing ?: return null.also { record(message) }
+        return SigningCommit { isCancelled ->
+            signing.make(isCancelled)
+            record(message)
+        }
+    }
+
+    private fun record(message: String) {
         commits += message
         status = status.copy(changes = emptyList())
     }

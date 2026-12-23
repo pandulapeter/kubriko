@@ -27,11 +27,17 @@ import com.pandulapeter.kubrikoCreator.git.FileChange
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.git.GitStatus
 import com.pandulapeter.kubrikoCreator.git.RepositoryStatus
+import com.pandulapeter.kubrikoCreator.git.SigningCommit
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.FakeGitRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -64,6 +70,40 @@ class GitCommandsTest {
         assertNull(Commit.validate(context, Commit.Input("Write the README.")))
         assertNull(Commit.apply(context, Commit.Input("Write the README.")).inverse)
         assertEquals(listOf("Write the README."), repository.commits)
+    }
+
+    @Test
+    fun aCommitWaitingForTheSigningProgramHoldsBackNoOtherChange() = runTest {
+        val isSigned = CountDownLatch(1)
+        val repository = changed("README.md").apply { signing = SigningCommit { isSigned.await() } }
+        val context = commandContext(git = gitController(repository, ioDispatcher = Dispatchers.IO))
+        val executor = CommandExecutor(context, testScope())
+        try {
+            context.git.state.first { it is GitState.Ready }
+            val commit = async { executor.execute(Invocation(Commit, Commit.Input("Signed."))) }
+            context.git.state.first { it is GitState.Ready && it.isSigning }
+            assertIs<CommandOutcome.Success>(executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Ball"))))
+            val beingSigned = CommandOutcome.Rejected(Rejection(CommandProblem.COMMIT_BEING_SIGNED))
+            assertEquals(beingSigned, executor.execute(Invocation(Commit, Commit.Input("Another."))))
+            assertEquals(beingSigned, executor.execute(Invocation(DiscardChanges, DiscardChanges.Input(listOf("README.md")))))
+            assertEquals(1, executor.changeLog.revision)
+            isSigned.countDown()
+            assertIs<CommandOutcome.Success>(commit.await())
+            assertEquals(2, executor.changeLog.revision)
+        } finally {
+            isSigned.countDown()
+        }
+        assertEquals(listOf("Signed."), repository.commits)
+        assertEquals(CreateActorType.name, executor.history.value.nextUndoCommandName)
+    }
+
+    @Test
+    fun aCommitThatCannotBeSignedIsRejectedAndNotRecorded() = runTest {
+        val repository = changed("README.md").apply { signing = SigningCommit { throw IOException("No secret key.") } }
+        val executor = CommandExecutor(commandContext(git = gitController(repository)), testScope())
+        assertEquals(CommandOutcome.Rejected(Rejection(GitStatus.FAILED, "No secret key.")), executor.execute(Invocation(Commit, Commit.Input("Signed."))))
+        assertEquals(0, executor.changeLog.revision)
+        assertEquals(emptyList(), repository.commits)
     }
 
     @Test

@@ -42,16 +42,17 @@ public class JGitRepository internal constructor(
         )
     }
 
-    override fun commitAll(message: String, isCancelled: () -> Boolean): Unit = git { git ->
+    override fun commitAll(message: String): SigningCommit? = git { git ->
         val systemGit = findGit()
         val isSigning = systemGit?.isSigning(rootDirectory) ?: GpgConfig(git.repository.config).isSignCommits
         if (isSigning && systemGit == null) throw IOException("git is set to sign commits, which needs the git program, and it isn't installed.")
         git.add().addFilepattern(".").call()
         git.add().setUpdate(true).addFilepattern(".").call()
         if (isSigning) {
-            checkNotNull(systemGit).commit(rootDirectory, message, isCancelled)
+            SigningCommit { isCancelled -> checkNotNull(systemGit).commit(rootDirectory, message, isCancelled) }
         } else {
             git.commit().setSign(false).setMessage(message).call()
+            null
         }
     }
 
@@ -100,12 +101,17 @@ public class JGitRepository internal constructor(
         public fun open(directory: File): JGitRepository? = if (File(directory, Constants.DOT_GIT).exists()) JGitRepository(directory) else null
 
         /**
-         * Makes [directory] a repository on a `main` branch, with everything in it committed with [message]
-         * ([commitAll] says when it is given up).
+         * Makes [directory] a repository on a `main` branch, without any commit yet.
          */
-        public fun create(directory: File, message: String, isCancelled: () -> Boolean = { false }): JGitRepository {
+        public fun create(directory: File): JGitRepository {
             Git.init().setDirectory(directory).setInitialBranch("main").call().close()
-            return JGitRepository(directory).apply { commitAll(message, isCancelled) }
+            return JGitRepository(directory)
         }
+
+        /**
+         * Makes [directory] a repository on a `main` branch, with everything in it committed with [message]. Waits for the
+         * user's signing program where git is set to sign commits, until the calling thread is interrupted.
+         */
+        public fun create(directory: File, message: String): JGitRepository = create(directory).apply { commitAll(message)?.make { false } }
     }
 }

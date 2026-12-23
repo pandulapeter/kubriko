@@ -29,10 +29,12 @@ public sealed interface GitState {
      *
      * @param branch The checked-out branch, or null when no branch is checked out.
      * @param history The most recent commits, newest first.
+     * @param isSigning Whether a commit waits for the user's signing program ([GitController.cancelSigning] gives it up).
      */
     public data class Ready(
         public val branch: String?,
         public val changes: List<ChangeEntry>,
         public val history: List<CommitSummary>,
+        public val isSigning: Boolean = false,
     ) : GitState
 }

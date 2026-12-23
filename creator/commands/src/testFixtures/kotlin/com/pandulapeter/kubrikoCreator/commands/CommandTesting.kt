@@ -60,12 +60,12 @@ public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinitio
     writeDelayInMilliseconds = writeDelayInMilliseconds,
 )
 
-public fun TestScope.gitController(repository: FakeGitRepository?) = GitController(
+public fun TestScope.gitController(repository: FakeGitRepository?, ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler)) = GitController(
     openRepository = { repository },
-    createRepository = { message, _ -> FakeGitRepository().apply { commitAll(message) } },
+    createRepository = { FakeGitRepository() },
     generatedPath = null,
     scope = testScope(),
-    ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ioDispatcher = ioDispatcher,
     report = {},
 )
 

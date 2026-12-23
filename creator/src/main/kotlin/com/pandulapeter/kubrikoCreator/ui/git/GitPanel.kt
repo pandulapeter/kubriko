@@ -23,8 +23,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +41,10 @@ import com.pandulapeter.kubrikoCreator.git.CommitSummary
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.action_commit_changes
 import kubriko.creator.generated.resources.action_start_version_control
 import kubriko.creator.generated.resources.git_branch
@@ -49,6 +53,7 @@ import kubriko.creator.generated.resources.git_commit_message
 import kubriko.creator.generated.resources.git_history
 import kubriko.creator.generated.resources.git_no_changes
 import kubriko.creator.generated.resources.git_no_repository
+import kubriko.creator.generated.resources.git_signing
 import kubriko.creator.generated.resources.git_title
 import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_history
@@ -61,6 +66,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param onCommit Commits the changes with the message, calling `onCommitted` once they are committed, which clears the
  * message (a commit that fails keeps it).
+ * @param onCancelSigning Gives up the commit that waits for the user's signing program ([GitState.Ready.isSigning]).
  * @param areScreenplayRemindersShown Whether to say when the game changed but no page of the screenplay did.
  * @param draft The message being written, which whoever outlasts the panel keeps.
  */
@@ -70,6 +76,7 @@ internal fun GitPanel(
     onStartVersionControl: () -> Unit,
     onCommit: (message: String, onCommitted: () -> Unit) -> Unit,
     onDiscard: (ChangeEntry) -> Unit,
+    onCancelSigning: () -> Unit,
     modifier: Modifier = Modifier,
     areScreenplayRemindersShown: Boolean = false,
     draft: CommitDraft = remember { CommitDraft() },
@@ -83,7 +90,7 @@ internal fun GitPanel(
     when (val state = state.collectAsState().value) {
         GitState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally))
         GitState.NoRepository -> NoRepository(onStartVersionControl)
-        is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, areScreenplayRemindersShown, Modifier.weight(1f))
+        is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, onCancelSigning, areScreenplayRemindersShown, Modifier.weight(1f))
     }
 }
 
@@ -114,6 +121,7 @@ private fun Repository(
     draft: CommitDraft,
     onCommit: (message: String, onCommitted: () -> Unit) -> Unit,
     onDiscard: (ChangeEntry) -> Unit,
+    onCancelSigning: () -> Unit,
     areScreenplayRemindersShown: Boolean,
     modifier: Modifier = Modifier,
 ) = Column(
@@ -138,6 +146,8 @@ private fun Repository(
             CommitForm(
                 message = draft.message,
                 changeCount = state.changes.size,
+                isSigning = state.isSigning,
+                onCancelSigning = onCancelSigning,
                 onMessageChange = { draft.message = it },
                 onCommit = {
                     val sent = draft.message
@@ -235,10 +245,16 @@ private fun Modifier.atMostHalfTheHeight() = layout { measurable, constraints ->
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
+/**
+ * The message and the button to commit with it, in whose place a commit that is being signed says so once it takes longer
+ * than a signing program that asks nothing.
+ */
 @Composable
 private fun CommitForm(
     message: String,
     changeCount: Int,
+    isSigning: Boolean,
+    onCancelSigning: () -> Unit,
     onMessageChange: (String) -> Unit,
     onCommit: () -> Unit,
 ) = Column {
@@ -249,15 +265,42 @@ private fun CommitForm(
         placeholder = stringResource(Res.string.git_commit_message),
         isSingleLine = false,
     )
-    Button(
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
-        enabled = message.isNotBlank(),
-        onClick = onCommit,
-    ) {
-        Text(pluralStringResource(Res.plurals.action_commit_changes, changeCount, changeCount))
+    var isWaitShown by remember { mutableStateOf(false) }
+    LaunchedEffect(isSigning) {
+        if (isSigning) delay(SIGNING_SHOWN_AFTER_IN_MILLISECONDS)
+        isWaitShown = isSigning
+    }
+    if (isSigning && isWaitShown) {
+        SigningWait(onCancel = onCancelSigning)
+    } else {
+        Button(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+            enabled = message.isNotBlank() && !isSigning,
+            onClick = onCommit,
+        ) {
+            Text(pluralStringResource(Res.plurals.action_commit_changes, changeCount, changeCount))
+        }
     }
 }
 
+@Composable
+private fun SigningWait(
+    onCancel: () -> Unit,
+) = Column(
+    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Text(
+        text = stringResource(Res.string.git_signing),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(onClick = onCancel) {
+        Text(stringResource(Res.string.action_cancel))
+    }
+}
+
+private const val SIGNING_SHOWN_AFTER_IN_MILLISECONDS = 500L
 private const val CHANGES_KEY = "changes"
 private const val NO_CHANGES_KEY = "noChanges"
 private const val HISTORY_KEY = "history"
