@@ -15,13 +15,14 @@ import java.io.File
 
 /**
  * Shows what [mention] names: its type, Scene, page, or document in the workspace's center, or a file Kubriko Creator has
- * no view of in the system's app for it ([openFile]), if that is safe ([canOpenOutside]).
+ * no view of in the system's app for it ([openFile]), if that is safe ([canOpenOutside]). The file of a type or a Scene
+ * Kubriko Creator doesn't know, such as one it can't read, opens there too.
  */
 internal fun SelectionController.open(mention: Mention, rootDirectory: File, openFile: (File) -> Unit) {
     when (mention) {
-        is Mention.ActorType -> selectType(mention.name)
-        is Mention.ManagerType -> selectType(mention.name)
-        is Mention.Scene -> openScene(mention.name)
+        is Mention.ActorType -> if (!selectType(mention.name)) openFile(File(rootDirectory, mention.path))
+        is Mention.ManagerType -> if (!selectType(mention.name)) openFile(File(rootDirectory, mention.path))
+        is Mention.Scene -> if (!openScene(mention.name)) openFile(File(rootDirectory, mention.path))
         is Mention.Page -> openPage(mention.name)
         is Mention.Document -> openDocument(mention.path)
         is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> if (canOpenOutside(mention)) {
