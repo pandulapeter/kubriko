@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
 import com.pandulapeter.kubrikoCreator.screenplay.PageChunks
-import com.pandulapeter.kubrikoCreator.template.LineDiff
 
 /**
  * What a change made elsewhere left in the place of a part of a page.
@@ -26,8 +25,9 @@ internal data class PageRegion(
 
 /**
  * Finds the part [region] that is between the [frame]'s texts on a page in that page as it was [changed] elsewhere: by the
- * lines both have, so changes above, below, and in the part itself can be told apart however many there are. Every text
- * has `\n` line breaks.
+ * lines both have, so changes above, below, and in the part itself can be told apart however many there are, and between
+ * those by its chunks ([chunksAfterChange]), so that the chunks next to it stay out of it even when they changed too. Every
+ * text has `\n` line breaks.
  *
  * @param region What is there on the page, empty when it was cleared: its place is still known then, by the text before it.
  */
@@ -36,24 +36,43 @@ internal fun regionAfterChange(frame: PageChunks.Frame, region: String, changed:
     if (region.isBlank()) {
         val head = frame.before.trimEnd('\n').takeIf { it.isNotEmpty() }?.split('\n').orEmpty()
         val old = frame.compose("").split('\n')
-        return PageRegion(emptyFrameAt(new, endOfKeptBefore(old, new, keptLines(old, new), head.size)), "", isChanged = false)
+        val kept = keptLines(old, new)
+        return PageRegion(emptyFrameAt(new, lastKeptBefore(old, kept, head.size)?.let { kept[it] + 1 } ?: 0), "", isChanged = false)
     }
     val old = (frame.before + region + frame.after).split('\n')
     val start = frame.before.count { it == '\n' }
     val lines = region.split('\n')
+    val end = start + lines.size
     val kept = keptLines(old, new)
     val first = lines.indexOfFirst { it.isNotBlank() }
     val moved = kept[start + first] - first
     if (kept[start + first] >= 0 && moved >= 0 && moved + lines.size <= new.size && new.subList(moved, moved + lines.size) == lines) {
         return PageRegion(frameAround(changed, moved until moved + lines.size), region, isChanged = false)
     }
-    var from = endOfKeptBefore(old, new, kept, start)
-    var until = (start + lines.size..<old.size).firstOrNull { kept[it] >= 0 && old[it].isNotBlank() }?.let { kept[it] } ?: new.size
-    while (from < until && new[from].isBlank()) from++
-    while (until > from && new[until - 1].isBlank()) until--
-    if (from == until) return PageRegion(emptyFrameAt(new, endOfKeptBefore(old, new, kept, start)), "", isChanged = true)
-    return PageRegion(frameAround(changed, from until until), new.subList(from, until).joinToString("\n"), isChanged = true)
+    val lastBefore = lastKeptBefore(old, kept, start)
+    val firstAfter = (end until old.size).firstOrNull { kept[it] >= 0 && old[it].isNotBlank() }
+    val from = lastBefore?.let { kept[it] + 1 } ?: 0
+    val chunks = PageChunks.of(new.textOf(from until (firstAfter?.let(kept::get) ?: new.size)))
+    val range = chunksAfterChange(
+        before = chunkTextsOf(old.textOf((lastBefore ?: -1) + 1 until start)),
+        region = chunkTextsOf(region),
+        after = chunkTextsOf(old.textOf(end until (firstAfter ?: old.size))),
+        changed = chunks.map { it.text },
+    )
+    if (range.isEmpty()) {
+        val place = from + (chunks.getOrNull(range.first)?.lines?.first ?: chunks.lastOrNull()?.lines?.last?.plus(1) ?: 0)
+        return PageRegion(emptyFrameAt(new, place), "", isChanged = true)
+    }
+    val firstLine = from + chunks[range.first].lines.first
+    var lastLine = from + chunks[range.last].lines.last
+    while (new[lastLine].isBlank()) lastLine--
+    val text = new.textOf(firstLine..lastLine)
+    return PageRegion(frameAround(changed, firstLine..lastLine), text, isChanged = text != region)
 }
+
+private fun List<String>.textOf(lines: IntRange) = subList(lines.first, lines.last + 1).joinToString("\n")
+
+private fun chunkTextsOf(text: String) = PageChunks.of(text).map { it.text }
 
 private fun frameAround(page: String, lines: IntRange) = PageChunks.frameOf(page, PageChunks.Chunk(lines, ""))
 
@@ -67,40 +86,7 @@ private fun emptyFrameAt(lines: List<String>, index: Int): PageChunks.Frame {
 }
 
 /**
- * The line of [new] after the last one with a text that was kept of the first [count] of [old]. Blank lines tell no place,
- * since any two are alike.
+ * The last line with a text that was kept of the first [count] of [old]. Blank lines tell no place, since any two are alike.
  */
-private fun endOfKeptBefore(old: List<String>, new: List<String>, kept: IntArray, count: Int): Int =
-    ((minOf(count, old.size) - 1) downTo 0).firstOrNull { kept[it] >= 0 && old[it].isNotBlank() }?.let { minOf(kept[it] + 1, new.size) } ?: 0
-
-/**
- * The line of [new] each line of [old] is, or -1 for one that is gone. Only the lines between what the two start and end
- * with alike are compared one by one, and none of them if they are too many to.
- */
-private fun keptLines(old: List<String>, new: List<String>): IntArray {
-    val shortest = minOf(old.size, new.size)
-    var head = 0
-    while (head < shortest && old[head] == new[head]) head++
-    var tail = 0
-    while (tail < shortest - head && old[old.size - 1 - tail] == new[new.size - 1 - tail]) tail++
-    val kept = IntArray(old.size) { index ->
-        when {
-            index < head -> index
-            index >= old.size - tail -> index - old.size + new.size
-            else -> -1
-        }
-    }
-    val before = old.subList(head, old.size - tail).joinToString("\n")
-    val after = new.subList(head, new.size - tail).joinToString("\n")
-    if (head + tail >= shortest || !LineDiff.isSmallEnough(before, after)) return kept
-    var oldIndex = head
-    var newIndex = head
-    LineDiff.of(before, after).forEach { line ->
-        when (line.kind) {
-            LineDiff.Kind.SAME -> kept[oldIndex++] = newIndex++
-            LineDiff.Kind.REMOVED -> oldIndex++
-            LineDiff.Kind.ADDED -> newIndex++
-        }
-    }
-    return kept
-}
+private fun lastKeptBefore(old: List<String>, kept: IntArray, count: Int): Int? =
+    ((minOf(count, old.size) - 1) downTo 0).firstOrNull { kept[it] >= 0 && old[it].isNotBlank() }
