@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
@@ -60,6 +61,7 @@ internal fun SidebarFolderRow(
     moved: SidebarDragState.Dragged? = null,
     subfolderActions: SubfolderActions? = null,
     isTopLevel: Boolean = false,
+    hints: List<HealthFinding> = emptyList(),
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -108,6 +110,7 @@ internal fun SidebarFolderRow(
             subfolderActions = subfolderActions,
             background = MaterialTheme.colorScheme.surfaceContainerLow,
         )
+        HealthMarker(hints)
         if (offeredActions.isNotEmpty()) {
             Box {
                 RowActionsButton(

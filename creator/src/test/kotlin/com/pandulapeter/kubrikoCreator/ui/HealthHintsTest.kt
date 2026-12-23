@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -47,7 +50,7 @@ class HealthHintsTest {
     private val unmentionedBall = HealthFinding(HealthFinding.Kind.UNMENTIONED, RelationSubject.Type("Ball"))
 
     @Test
-    fun theScreenplaysFindingsGoToTheRowsTheyAreAboutAndTheOthersDont() {
+    fun theScreenplaysHintsGoToTheRowsTheyAreAboutAndTheOthersDont() {
         val hints = healthHintsOf(
             findings = listOf(
                 unmentionedBall,
@@ -68,6 +71,26 @@ class HealthHintsTest {
     }
 
     @Test
+    fun aProblemOfAnyKindMarksItsRowAndEveryFolderItIsIn() {
+        val missingSound = HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Bat"), "Bat#0.0", "files/flap.wav", RelationPlace.Type("Bat", 0, 0))
+        val endlessBat = HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Bat"), "resting, flying")
+        val missingMusic = HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("caves/deep/lake"), usage = "files/drip.mp3", place = RelationPlace.Scene("caves/deep/lake"))
+        val missingFirst = HealthFinding(HealthFinding.Kind.FIRST_SCENE_MISSING, RelationSubject.Scene("intro"))
+        val hints = healthHintsOf(
+            findings = listOf(missingSound, unmentionedBall, endlessBat, missingMusic, missingFirst, HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Bat"), "flap")),
+            types = hintedTypesOf(listOf(ActorTypeDefinition(name = "Bat", folder = "enemies/flying"), ActorTypeDefinition(name = "Ball", folder = "enemies"))),
+        )
+        assertEquals(listOf(missingSound, endlessBat), hints.ofRow(FolderGroup.ACTOR_TYPES, "Bat"))
+        assertEquals(listOf(missingSound, endlessBat), hints.ofFolder(FolderGroup.ACTOR_TYPES, "enemies/flying"))
+        assertEquals(setOf(missingSound, endlessBat, unmentionedBall), hints.ofFolder(FolderGroup.ACTOR_TYPES, "enemies").toSet())
+        assertEquals(listOf(missingMusic), hints.ofFolder(FolderGroup.SCENES, "caves/deep"))
+        assertEquals(listOf(missingMusic), hints.ofFolder(FolderGroup.SCENES, "caves"))
+        assertEquals(emptyList(), hints.ofFolder(FolderGroup.MANAGER_TYPES, "enemies"))
+        assertEquals(emptyList(), hints.ofFolder(FolderGroup.ACTOR_TYPES, ""), "The group's header isn't a folder.")
+        assertEquals(emptyList(), hints.ofRow(FolderGroup.SCENES, "intro"), "A Scene that doesn't exist has no row.")
+    }
+
+    @Test
     fun aCustomEventsFindingIsShownInItsEditorAndNoTypes() {
         val unsent = HealthFinding(HealthFinding.Kind.UNSENT_CUSTOM_EVENT, RelationSubject.CustomEvent("Hit"))
         assertEquals(HealthFindingPlace.CustomEvent("Hit"), unsent.owner)
@@ -77,14 +100,30 @@ class HealthHintsTest {
     }
 
     @Test
-    fun aRowWithAHintShowsAQuietMarker() = uiTest(width = 360, height = 80) {
+    fun aRowWithAHintShowsAQuietMarkerAndOneWithAProblemARedOne() = uiTest(width = 360, height = 140) {
+        val endlessBrick = HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Brick"), "resting, falling")
         showing {
-            CompositionLocalProvider(LocalHealthHints provides HealthHints()) {
+            Column {
                 SidebarItem(icon = Res.drawable.ic_actor_type, text = "Ball", onClick = {}, hints = listOf(unmentionedBall))
+                SidebarItem(icon = Res.drawable.ic_actor_type, text = "Brick", onClick = {}, hints = listOf(unmentionedBall, endlessBrick))
+                SidebarFolderRow(name = "enemies", depth = 0, isExpanded = false, onToggle = {}, hints = listOf(unmentionedBall, endlessBrick, unmentionedBall))
             }
         }
         onNodeWithText("Ball").assertExists()
         saveSnapshot("sidebar-hint")
+    }
+
+    @Test
+    fun aMarkerCountsWhatItStandsFor() = uiTest {
+        val endlessBall = HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Ball"), "resting, falling")
+        showing {
+            Column {
+                Text(listOf(unmentionedBall).summary().countsText())
+                Text(listOf(endlessBall).summary().countsText())
+                Text(listOf(unmentionedBall, endlessBall, unmentionedBall).summary().countsText())
+            }
+        }
+        listOf("1 hint", "1 problem", "1 problem, 2 hints").forEach { onNodeWithText(it).assertExists() }
     }
 
     @Test
@@ -101,7 +140,7 @@ class HealthHintsTest {
         assertEquals(listOf(unreachedBonus), hints.ofPlace(HealthFindingPlace.Scene("bonus")))
         assertEquals(listOf(untitledHero), hints.ofPlace(HealthFindingPlace.Page("hero")))
         assertEquals(emptyList(), hints.ofPlace(HealthFindingPlace.Scene("main")))
-        assertEquals(emptyList(), hints.ofRow(FolderGroup.SCENES, "bonus"), "Only the screenplay's findings mark the sidebar's rows.")
+        assertEquals(emptyList(), hints.ofRow(FolderGroup.SCENES, "bonus"), "Only problems and the screenplay's hints mark the sidebar's rows.")
     }
 
     @Test

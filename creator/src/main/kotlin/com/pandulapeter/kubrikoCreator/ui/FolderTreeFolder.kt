@@ -69,6 +69,7 @@ internal fun FolderTreeFolder(
                 emptyList()
             },
             subfolderActions = tree.subfolderActions(key),
+            hints = if (row.isExpanded) emptyList() else LocalHealthHints.current.ofFolder(group, row.path),
         )
     }
     if (isCreating && naming.current == SidebarNaming.NewFolder(group, row.path)) {
