@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
@@ -111,6 +112,35 @@ class DeletingFullFolderTest {
     }
 
     @Test
+    fun aSceneIsWrittenAndKeptForUndoOnceHoweverManyOfItsTypesGo() = runTest {
+        suspend fun deletingFolderOf(typeCount: Int): Pair<Int, Long> {
+            var writes = 0
+            val types = List(typeCount) { ActorTypeDefinition(name = "Enemy$it", folder = "enemies") }
+            val context = commandContext(*types.toTypedArray(), ball, sceneWriteText = { file, text -> file.writeText(text).also { writes++ } })
+            context.writeScene("level", List(500) { """{"typeId":"Enemy${it % typeCount}","state":"{}"}""" }.joinToString(",", "[", "]"))
+            val inverse = checkNotNull(DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "enemies")).inverse)
+            assertEquals(emptyList(), context.scenes.actors("level"))
+            return writes to inverse.retainedBytes
+        }
+        val (writes, retainedBytes) = deletingFolderOf(typeCount = 1)
+        val (writesOfMany, retainedBytesOfMany) = deletingFolderOf(typeCount = 30)
+        assertEquals(1 to 1, writes to writesOfMany)
+        assertTrue(retainedBytesOfMany < 2 * retainedBytes, "$retainedBytesOfMany bytes for 30 types, $retainedBytes for one.")
+    }
+
+    @Test
+    fun aFolderWithTheTypeThatInteractsIsRefusedWhileATypeOutsideItNeedsIt() = runTest {
+        val player = ActorTypeDefinition(name = "Player", folder = "cast", interacts = Interactor())
+        val door = ActorTypeDefinition(name = "Door", events = listOf(EventDefinition(EventType.INTERACTED_WITH, blocks = listOf(BlockDefinition.RemoveOther))))
+        val input = DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "cast")
+        assertEquals(Rejection(CommandProblem.INTERACTOR_USED, "Door", "Player"), DeleteFolder.validate(commandContext(player, door), input))
+        val together = commandContext(player, door.copy(folder = "cast"))
+        assertNull(DeleteFolder.validate(together, input))
+        together.assertRoundTrip(Invocation(DeleteFolder, input)) { together.snapshot() }
+        assertEquals(emptyList(), DeleteFolder.apply(together, input).let { together.blockTypes!!.types.value })
+    }
+
+    @Test
     fun aChildOutsideTheFolderKeepsWhatItInheritsFromAnActorTypeInIt() = runTest {
         val context = commandContext(monster.copy(width = 12f), bat.copy(folder = ""), ball)
         assertEquals(UsageEffect.INHERITED_COPIED, context.usagesOf(RelationSubject.Folder(FolderGroup.ACTOR_TYPES, "enemies")).first { it.kind == RelationKind.INHERITS_FROM }.effect)
@@ -179,6 +209,16 @@ class DeletingFullFolderTest {
     }
 
     @Test
+    fun anImageOnlyPagesOfTheFolderShowGoesWithThem() = runTest {
+        val context = commandContext()
+        CreatePage.apply(context, CreatePage.Input("levels/cave", "# Cave\n\n![Bats](cave-1.png)\n"))
+        CreatePage.apply(context, CreatePage.Input("levels/pit", "# Pit\n\nAs dark as the cave.\n\n![Bats](cave-1.png)\n"))
+        File(context.project.rootDirectory, "screenplay/levels/cave-1.png").writeText("png")
+        val after = context.assertRoundTrip(deleting(FolderGroup.PAGES, "levels")) { context.files() }
+        assertEquals(emptyMap(), after)
+    }
+
+    @Test
     fun aFolderLeftOnDiskByAFileNothingListsIsStillUndone() = runTest {
         val context = commandContext(ball)
         listOf("levels/1", "levels/deep/2", "main").forEach { context.writeScene(it, "[]") }
@@ -194,15 +234,6 @@ class DeletingFullFolderTest {
         File(context.project.rootDirectory, "src/commonMain/composeResources/files/scenes/levels/1.json").delete()
         assertEquals(null, DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.SCENES, "levels")).failure)
         assertEquals(listOf("main"), context.scenes.names())
-    }
-
-    @Test
-    fun aMentionIsReportedAsTextOnlyIfItsDeleteTurnedItIntoText() {
-        val folder = RelationSubject.Folder(FolderGroup.SCENES, "levels")
-        val content = Usage(UsagePlace.InModel(RelationPlace.Scene("levels/1")), RelationKind.IS_IN, folder, UsageEffect.DELETED_WITH_FOLDER)
-        val unlinked = Usage(UsagePlace.Markdown("screenplay/intro.md"), RelationKind.MENTIONS, RelationSubject.Scene("levels/1"), UsageEffect.MENTION_TO_TEXT)
-        val changedMeanwhile = unlinked.copy(place = UsagePlace.Markdown("screenplay/outro.md"))
-        assertEquals(listOf(content, unlinked), usagesReported(listOf(content, unlinked, changedMeanwhile), setOf(unlinked.toString())))
     }
 
     @Test

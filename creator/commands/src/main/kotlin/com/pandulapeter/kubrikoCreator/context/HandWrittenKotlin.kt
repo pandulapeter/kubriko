@@ -44,8 +44,7 @@ internal object HandWrittenKotlin {
 internal fun CommandContext.handWrittenKotlin(): Map<String, String> = heldKotlinFiles ?: HandWrittenKotlin.read(project.rootDirectory)
 
 /**
- * Runs [block] with the hand-written Kotlin read once for every delete it makes, rather than once by each: deletes
- * never rewrite it, so it stays as read until [block] ends.
+ * Runs [block], which rewrites none of the hand-written Kotlin, with that read once for all of it.
  */
 internal suspend fun <T> CommandContext.withKotlinFilesHeld(block: suspend () -> T): T {
     if (heldKotlinFiles != null) return block()

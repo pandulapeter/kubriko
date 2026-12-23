@@ -18,27 +18,23 @@ import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.USAGES
-import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
-import com.pandulapeter.kubrikoCreator.commands.usagesDetails
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateDeletingActorTypes
+import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
+import com.pandulapeter.kubrikoCreator.commands.withUsagesFirst
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
-import com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
 
 @OptIn(EditorMutation::class)
 public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
     override val name: String = "delete_folder"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun subject(input: Input): RelationSubject = RelationSubject.Folder(input.group, input.path)
+    override fun subject(input: Input): RelationSubject.Folder = RelationSubject.Folder(input.group, input.path)
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
 
@@ -52,8 +48,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
         else -> context.validateFolder(input.group, input.path) ?: when {
             input.path.isEmpty() -> Rejection(CommandProblem.FOLDER_TOP)
             input.group != FolderGroup.ACTOR_TYPES -> null
-            else -> context.inheritanceAfterDeleting(context.contentDeletesOf(RelationSubject.Folder(input.group, input.path)).mapNotNull { it.deletedSubject }).refused
-                ?.let { (parent, child) -> Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
+            else -> context.validateDeletingActorTypes(context.contentsOf(subject(input)).filterIsInstance<RelationSubject.Type>())
         }
     }
 
@@ -68,20 +63,13 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
             context.deleteFolder(input.group, input.path)
             return Applied(inverse = Invocation(CreateFolder, CreateFolder.Input(input.group, input.path)))
         }
-        val folder = RelationSubject.Folder(input.group, input.path)
-        val deletes = context.contentDeletesOf(folder)
+        val contents = context.contentsOf(subject(input))
         val folders = (context.foldersOf(input.group).filter { FolderPaths.isWithin(it, input.path) } + input.path)
             .distinct()
             .sortedByDescending { it.count { character -> character == '/' } }
             .map { Invocation(DeleteFolder, Input(input.group, it, keepsContents = true)) }
-        val (usages, applied) = context.withKotlinFilesHeld {
-            context.folderUsagesOf(folder, deletes, isAfterDeleting = true) to CompositeCommand.apply(context, CompositeCommand.Input(deletes + folders))
-        }
-        if (applied.failure != null) return applied
-        val reportedByParts = applied.details?.get(USAGES)?.jsonArray?.mapTo(HashSet()) { it.jsonPrimitive.content }.orEmpty()
-        val reported = usagesReported(usages, reportedByParts)
-        val kept = applied.details.orEmpty() - USAGES
-        return applied.copy(details = if (reported.isEmpty()) kept.takeIf { it.isNotEmpty() }?.let(::JsonObject) else JsonObject(kept + usagesDetails(reported)))
+        val contentUsages = context.contentUsagesOf(subject(input), contents)
+        return context.deleteWithUsages(contents, context.contentDeletesOf(subject(input), contents) + folders).withUsagesFirst(contentUsages)
     }
 
     /**

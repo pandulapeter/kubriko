@@ -209,7 +209,7 @@ public class CommandContext(
     internal val screenplayTextsCache = KeyedCache<ScreenplayTexts>()
 
     /**
-     * The hand-written Kotlin read once for a change made of many deletes
+     * The hand-written Kotlin read once for a change that looks through it many times
      * ([com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld]), or null outside one.
      */
     internal var heldKotlinFiles: Map<String, String>? = null

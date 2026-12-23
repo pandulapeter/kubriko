@@ -10,14 +10,14 @@
 # commands/folders
 
 - **Folders** are real directories. Names stay unique across folders, since generated code is flat in one package; a
-  Scene is named by its path (`levels/1-1`). `delete_folder` deletes what a folder holds through each thing's own delete
-  (`contentDeletesOf`: an Actor type's descendants first, a page with its own images), then its folders deepest first,
-  as one step; its confirmation and the AI's result list the contents (a page's images too) and only
-  the usages outside the folder (`RelationSubject.Folder`), and a type in it with a child outside refuses it.
-- Its deletes share one read of the hand-written Kotlin (`withKotlinFilesHeld`), which no delete rewrites. A folder the
-  sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in it since is
-  refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists keeps its
-  directory.
+  Scene is named by its path (`levels/1-1`). `delete_folder` cleans up after everything a folder holds at once
+  (`deleteWithUsages`, so each Scene and type is written and kept for undo once, however much of what it names goes),
+  then deletes each thing (`contentDeletesOf`: an Actor type's descendants first, the pages' own images last), then its
+  folders deepest first, as one step; its confirmation and the AI's result list the contents (a page's images too) and
+  only the usages outside the folder (`RelationSubject.Folder`), and a type in it with a child outside refuses it.
+- A folder the sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in
+  it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
+  keeps its directory.
 - What puts something in a real folder goes through `removingFoldersMade`, so its undo takes the folders it made along.
 - A Scene file that can't be moved (Windows refuses while the game has it open) fails the rename before anything else
   changes, and a folder rename moves the Scenes it moved back.

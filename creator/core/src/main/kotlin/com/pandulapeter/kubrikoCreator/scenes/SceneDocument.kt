@@ -143,9 +143,16 @@ public object SceneDocument {
      * [state] with each Actor type reference value among [names] that names [oldType] naming [newType] instead (none when
      * it is empty), or null if it isn't a JSON object or none does.
      */
-    public fun withReferencesReplaced(state: String, names: Collection<String>, oldType: String, newType: String): String? = withStateChanged(state) { stateObject ->
-        val replaced = names.filter { stringAt(stateObject, it) == oldType }
-        if (replaced.isEmpty()) stateObject else JsonObject(stateObject + replaced.associateWith { JsonPrimitive(newType) })
+    public fun withReferencesReplaced(state: String, names: Collection<String>, oldType: String, newType: String): String? =
+        withReferencesReplaced(state, names, mapOf(oldType to newType))
+
+    /**
+     * [state] with each reference value among [names] that names one of [renamed]'s keys naming its value instead (none
+     * when it is empty), or null if it isn't a JSON object or none does.
+     */
+    public fun withReferencesReplaced(state: String, names: Collection<String>, renamed: Map<String, String>): String? = withStateChanged(state) { stateObject ->
+        val replaced = names.mapNotNull { name -> renamed[stringAt(stateObject, name)]?.let { name to JsonPrimitive(it) } }
+        if (replaced.isEmpty()) stateObject else JsonObject(stateObject + replaced)
     }
 
     private fun stringAt(state: JsonObject, key: String) = (state[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

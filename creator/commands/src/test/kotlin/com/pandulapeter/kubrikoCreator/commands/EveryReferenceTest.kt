@@ -271,7 +271,7 @@ class EveryReferenceTest {
         val inverse = applied.inverse?.copy(isRestoring = true) ?: return listOf("$what has no undo")
         inverse.validate(this)?.let { return listOf("undoing $what is refused: ${it.reason}") }
         inverse.apply(this).failure?.let { return listOf("undoing $what failed: ${it.reason}") }
-        return listOf("types", "custom Events", "shared custom Blocks", "files").filterIndexed { index, _ -> snapshot()[index] != before[index] }.map { "undoing $what leaves other $it" }
+        return SNAPSHOT_PARTS.filterIndexed { index, _ -> snapshot()[index] != before[index] }.map { "undoing $what leaves other $it" }
     }
 
     @Test
@@ -310,6 +310,40 @@ class EveryReferenceTest {
             }
         }
         assertEquals("", problems.joinToString("\n"))
+    }
+
+    /**
+     * What deletes [subject], a type or a file, leaving what refers to it.
+     */
+    private fun CommandContext.deletingOnly(subject: RelationSubject): Invocation<*> = when (val input = checkNotNull(deleting(subject)).input) {
+        is DeleteActorType.Input -> Invocation(DeleteActorType, input.copy(keepsUsages = true))
+        is DeleteManagerType.Input -> Invocation(DeleteManagerType, input.copy(keepsUsages = true))
+        is DeleteResource.Input -> Invocation(DeleteResource, input.copy(keepsUsages = true))
+        is DeleteScene.Input -> Invocation(DeleteScene, input.copy(keepsUsages = true))
+        else -> error("A folder holds no $subject.")
+    }
+
+    @Test
+    fun deletingManyThingsTogetherLeavesWhatDeletingThemOneByOneDoes() = runTest(timeout = TIMEOUT) {
+        val contents = everything().let { context -> context.subjects().filter { it is RelationSubject.Type || it is RelationSubject.Resource || it is RelationSubject.Scene } }
+        // Each kind of thing a folder holds, all of them and every other one.
+        val folders = contents.groupBy { it::class to (it is RelationSubject.Type && EveryBlockTypes.all.first { type -> type.name == it.name } is ActorTypeDefinition) }.values
+            .flatMap { group -> listOf(group, group.filterIndexed { index, _ -> index % 2 == 0 }, group.filterIndexed { index, _ -> index % 2 == 1 }) }.filter { it.size > 1 }.distinct()
+        assertTrue(folders.size >= 6)
+        folders.forEach { folder ->
+            val oneByOne = everything()
+            val family = ActorTypeFamily(oneByOne.blockTypes!!.actorTypes.value)
+            val deleted = folder.sortedByDescending { subject -> (subject as? RelationSubject.Type)?.let { family.ancestorsOf(it.name).size } ?: 0 }.filter { subject ->
+                val invocation = checkNotNull(oneByOne.deleting(subject))
+                invocation.validate(oneByOne) == null && invocation.apply(oneByOne).failure == null
+            }
+            val together = everything()
+            val before = together.snapshot()
+            val applied = together.deleteWithUsages(deleted, deleted.map { together.deletingOnly(it) })
+            assertNull(applied.failure)
+            SNAPSHOT_PARTS.forEachIndexed { index, what -> assertEquals(oneByOne.snapshot()[index], together.snapshot()[index], "Other $what without $deleted") }
+            assertEquals(emptyList(), together.problemsUndoing(applied, before, "deleting $deleted"))
+        }
     }
 
     @Test
@@ -363,6 +397,11 @@ class EveryReferenceTest {
 
     private companion object {
         val TIMEOUT = 5.minutes
+
+        /**
+         * What a snapshot of the project holds, in its order.
+         */
+        val SNAPSHOT_PARTS = listOf("types", "custom Events", "shared custom Blocks", "files")
 
         /**
          * A parent whose Events its children run, and the state before one that carries an Actor, are there to stay.

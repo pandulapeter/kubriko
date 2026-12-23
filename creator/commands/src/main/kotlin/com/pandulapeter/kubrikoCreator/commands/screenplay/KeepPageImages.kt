@@ -27,9 +27,9 @@ import kotlinx.serialization.KSerializer
 import java.io.File
 
 /**
- * Gives each page of [Input.pages] showing the image at [Input.path] a copy of it ([Input.bytes]) next to it, as a
- * page's own images are kept, and shows that copy instead: what a deleted sprite leaves of the pages' pictures of it, so
- * they still show what they did. A page that no longer shows it is left alone. Undo writes the pages back byte for byte
+ * Gives each page of [Input.pages] a copy of each image it shows of those given ([Input.images]) next to it, as a page's
+ * own images are kept, and shows the copies instead: what deleted sprites leave of the pages' pictures of them, so they
+ * still show what they did. A page that no longer shows one is left alone. Undo writes the pages back byte for byte
  * and deletes the copies.
  */
 @OptIn(EditorMutation::class)
@@ -38,11 +38,11 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<Input> = NotATool("KeepPageImages")
 
-    override fun target(context: CommandContext, input: Input) = input.pages.firstOrNull()?.let(::markdownTargetOf)
+    override fun target(context: CommandContext, input: Input) = input.pages.keys.firstOrNull()?.let(::markdownTargetOf)
 
-    override fun retainedBytes(input: Input): Long = input.bytes.size.toLong()
+    override fun retainedBytes(input: Input): Long = input.images.values.sumOf { it.size.toLong() }
 
-    override fun targets(context: CommandContext, input: Input) = input.pages.mapTo(LinkedHashSet(), ::markdownTargetOf)
+    override fun targets(context: CommandContext, input: Input) = input.pages.keys.mapTo(LinkedHashSet(), ::markdownTargetOf)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
@@ -50,15 +50,20 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
         val previous = LinkedHashMap<String, String>()
         val copies = ArrayList<File>()
         try {
-            input.pages.forEach { pagePath ->
+            input.pages.forEach { (pagePath, paths) ->
                 val page = PageNaming.nameOf(pagePath) ?: return@forEach
                 val text = context.readMarkdown(pagePath) ?: return@forEach
-                if (PageLinks.linksOf(text).none { it.isImage && PageLinks.resolve(pagePath, it.destination) == input.path }) return@forEach
+                val shown = PageLinks.linksOf(text).filter { it.isImage }.mapTo(HashSet()) { PageLinks.resolve(pagePath, it.destination) }
+                val kept = paths.filter { it in shown }.ifEmpty { return@forEach }
                 val folder = File(context.project.rootDirectory, pagePath).parentFile
                 val taken = folder.list().orEmpty().mapTo(HashSet()) { it.lowercase() }
-                val copyPath = PageImages.nextPathOf(page, input.path.substringAfterLast('.').lowercase()) { File(it).name.lowercase() in taken }
-                copies += ReplaceFiles.writeNew(context, copyPath, input.bytes)
-                context.writeMarkdown(pagePath, PageLinks.withMovesFollowed(text, pagePath, listOf(PathMove(input.path, copyPath))))
+                val moves = kept.map { path ->
+                    val copyPath = PageImages.nextPathOf(page, path.substringAfterLast('.').lowercase()) { File(it).name.lowercase() in taken }
+                    copies += ReplaceFiles.writeNew(context, copyPath, input.images.getValue(path))
+                    taken += File(copyPath).name.lowercase()
+                    PathMove(path, copyPath)
+                }
+                context.writeMarkdown(pagePath, PageLinks.withMovesFollowed(text, pagePath, moves))
                 previous[pagePath] = text
             }
         } catch (exception: Exception) {
@@ -74,13 +79,11 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
     }
 
     /**
-     * @param path The image the pages show, a path from the project's root.
-     * @param bytes What the image's file holds, read before it is deleted.
-     * @param pages The pages to look in, by their paths from the project's root.
+     * @param images What each image's file holds, read before it is deleted, by its path from the project's root.
+     * @param pages The pages to look in, each with the images it shows, by their paths from the project's root.
      */
     class Input(
-        val path: String,
-        val bytes: ByteArray,
-        val pages: List<String>,
+        val images: Map<String, ByteArray>,
+        val pages: Map<String, List<String>>,
     )
 }

@@ -151,6 +151,7 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
  * @param types The project's types, or what a change is about to make of them.
  */
 internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, types: List<BlockTypeDefinition> = typesWithProject()): List<ProjectReferences> {
+    if (subjects.isEmpty()) return emptyList()
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     return withContext(ioDispatcher) {

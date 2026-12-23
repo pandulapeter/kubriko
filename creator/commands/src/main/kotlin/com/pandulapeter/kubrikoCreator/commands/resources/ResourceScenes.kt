@@ -39,9 +39,7 @@ internal fun CommandContext.scenesWithAudioReplaced(sceneNames: Collection<Strin
                 renames[SceneSettingsState.read(actor.state).music]?.let { actor.copy(state = SceneSettingsState.withMusic(actor.state, it)) } ?: actor
             } else {
                 val names = references[actor.typeId] ?: return@mapIndexed actor
-                renames.entries.fold(actor) { renamed, (oldPath, newPath) ->
-                    SceneDocument.withReferencesReplaced(renamed.state, names, oldPath, newPath)?.let { renamed.copy(state = it) } ?: renamed
-                }
+                SceneDocument.withReferencesReplaced(actor.state, names, renames)?.let { actor.copy(state = it) } ?: actor
             }
         }
         if (changed == actors) null else name to SceneDocument.format(changed)

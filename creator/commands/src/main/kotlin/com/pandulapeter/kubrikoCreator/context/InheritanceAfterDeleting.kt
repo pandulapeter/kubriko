@@ -35,6 +35,11 @@ internal class InheritanceAfterDeleting(
     val refused: Pair<String, String>? = heirs.values.firstNotNullOfOrNull { heir -> heir.refusedParent?.let { it to heir.before.name } }
 
     /**
+     * The Actor types the copying changes, as it leaves them.
+     */
+    val heirsAfter: List<ActorTypeDefinition> = heirs.values.filter { it.refusedParent == null }.map { it.after }
+
+    /**
      * The types as the copying leaves them.
      */
     val typesAfter: List<BlockTypeDefinition> = types.map { heirs[it.name]?.after ?: it }
@@ -66,6 +71,7 @@ internal class InheritanceAfterDeleting(
     }
 
     private fun heirOf(type: ActorTypeDefinition): Heir? {
+        if (type.parent !in deleted) return null
         var current = type
         val takenOver = ArrayList<TakenOver>()
         while (true) {

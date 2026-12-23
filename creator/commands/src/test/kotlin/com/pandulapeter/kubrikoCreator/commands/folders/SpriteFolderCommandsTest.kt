@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
@@ -106,6 +107,18 @@ class SpriteFolderCommandsTest {
         MoveSpriteToFolder.apply(context, MoveSpriteToFolder.Input("drawable/bat.png", "enemies"))
         val after = context.assertRoundTrip(Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.SPRITES, "enemies"))) { context.snapshot() }
         assertEquals(setOf("$drawable/ball.png"), after.first.keys.filter { it.startsWith(drawable) || it.startsWith(".kubriko/sprites/") }.toSet())
+    }
+
+    @Test
+    fun aPageShowingSpritesOfADeletedFolderKeepsACopyOfEach() = runTest {
+        val context = context("drawable/bat.png", "drawable/rat.png", types = listOf(ActorTypeDefinition(name = "Bat", sprite = "drawable/bat.png"), ActorTypeDefinition(name = "Rat", sprite = "drawable/rat.png")))
+        CreateFolder.apply(context, CreateFolder.Input(FolderGroup.SPRITES, "enemies"))
+        listOf("bat", "rat").forEach { MoveSpriteToFolder.apply(context, MoveSpriteToFolder.Input("drawable/$it.png", "enemies")) }
+        CreatePage.apply(context, CreatePage.Input("cast", "# Cast\n\n![Bat](../$drawable/bat.png)\n\n![Rat](../$drawable/rat.png)\n\nSee [the rat](../$drawable/rat.png).\n"))
+        val after = context.assertRoundTrip(Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.SPRITES, "enemies"))) { context.files() to context.blockTypes!!.types.value }
+        assertEquals("# Cast\n\n![Bat](cast-1.png)\n\n![Rat](cast-2.png)\n\nSee the rat.\n", after.first.getValue("screenplay/cast.md")!!.toByteArray().decodeToString())
+        assertEquals(setOf("screenplay/cast.md", "screenplay/cast-1.png", "screenplay/cast-2.png"), after.first.filterValues { it != null }.keys)
+        assertEquals(listOf(null, null), after.second.map { (it as ActorTypeDefinition).sprite })
     }
 
     private fun CommandContext.withLeftoverFile() = apply {

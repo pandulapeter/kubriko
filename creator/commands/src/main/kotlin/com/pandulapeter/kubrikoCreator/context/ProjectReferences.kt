@@ -180,10 +180,10 @@ internal class ProjectReferences(
     private fun textAt(place: RelationPlace.Text) = (types.first { it.name == place.manager } as ManagerTypeDefinition).texts[place.textIndex]
 
     private fun fileNaming(subject: RelationSubject): (String) -> Boolean = when (subject) {
-        is RelationSubject.Type -> Regex("\\b" + Regex.escape(subject.name) + "\\b")::containsMatchIn
+        is RelationSubject.Type -> { text -> text.hasWord(subject.name) }
         is RelationSubject.Scene -> quoted(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
-        is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).joinToString("|", prefix = "\\b(", postfix = ")\\b").let(::Regex)::containsMatchIn
+        is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { text -> names.any { name -> text.hasWord(name) } } }
         is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
 
@@ -194,6 +194,14 @@ internal class ProjectReferences(
     private fun sectionOf(place: RelationPlace.Type): IntRange {
         val blocks = types.first { it.name == place.name }.events[checkNotNull(place.eventIndex)].blocks
         return extentOf(blocks, checkNotNull(place.blockIndex))
+    }
+
+    /**
+     * Whether [word] is in the text on its own rather than within a longer name.
+     */
+    private fun String.hasWord(word: String): Boolean {
+        fun isPartOfName(index: Int) = getOrNull(index)?.let { it.isLetterOrDigit() || it == '_' } == true
+        return generateSequence(indexOf(word)) { indexOf(word, it + 1) }.takeWhile { it >= 0 }.any { !isPartOfName(it - 1) && !isPartOfName(it + word.length) }
     }
 
     companion object {

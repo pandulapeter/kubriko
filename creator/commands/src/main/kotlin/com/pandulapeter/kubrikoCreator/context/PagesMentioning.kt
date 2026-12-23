@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.folders.contentDeletesOf
+import com.pandulapeter.kubrikoCreator.commands.folders.contentsOf
 import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesAt
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -47,7 +47,7 @@ internal fun CommandContext.mentionedPathOf(subject: RelationSubject): String? =
  */
 internal fun CommandContext.pagesMentioningDeleted(subject: RelationSubject): List<String> {
     val paths = if (subject is RelationSubject.Folder) {
-        contentDeletesOf(subject).mapNotNull { delete -> delete.deletedSubject?.let { mentionedPathOf(it) } }
+        contentsOf(subject).mapNotNull(::mentionedPathOf)
     } else {
         listOfNotNull(mentionedPathOf(subject))
     }

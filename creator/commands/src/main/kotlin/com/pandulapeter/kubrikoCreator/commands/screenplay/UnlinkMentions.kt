@@ -20,13 +20,13 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * Turns the links of the pages [Input.files] to the project's file [Input.path] into plain text, as each file
- * is when it applies, so that nothing written to them meanwhile is lost: what a delete leaves of the mentions of what it
- * deleted. Its details name the files it changed ([UNLINKED]); undo writes them back byte for byte ([RestoreMarkdown]).
+ * Turns the links of pages to files of the project ([Input.mentions]) into plain text, as each page is when it applies, so that nothing written to them meanwhile is lost: what a delete leaves of the mentions of what it
+ * deleted. Its details name what it unlinked ([UNLINKED]); undo writes them back byte for byte ([RestoreMarkdown]).
  */
 @OptIn(EditorMutation::class)
 internal object UnlinkMentions : WriteCommand<UnlinkMentions.Input> {
@@ -35,25 +35,28 @@ internal object UnlinkMentions : WriteCommand<UnlinkMentions.Input> {
     override val inputSerializer: KSerializer<Input> = NotATool("UnlinkMentions")
 
     /**
-     * The details' key of the files changed.
+     * The details' key of the pages changed, each with the files it no longer links to.
      */
     const val UNLINKED = "unlinked"
 
-    override fun target(context: CommandContext, input: Input) = input.files.firstOrNull()?.let(::markdownTargetOf)
+    override fun target(context: CommandContext, input: Input) = input.mentions.keys.firstOrNull()?.let(::markdownTargetOf)
 
-    override fun targets(context: CommandContext, input: Input) = input.files.mapTo(LinkedHashSet(), ::markdownTargetOf)
+    override fun targets(context: CommandContext, input: Input) = input.mentions.keys.mapTo(LinkedHashSet(), ::markdownTargetOf)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val previous = LinkedHashMap<String, String>()
+        val unlinkedFrom = LinkedHashMap<String, List<String>>()
         try {
-            input.files.forEach { file ->
+            input.mentions.forEach { (file, paths) ->
                 val text = context.readMarkdown(file) ?: return@forEach
-                val unlinked = PageLinks.withLinksToPathAsText(text, file, input.path)
-                if (unlinked != text) {
+                var unlinked = text
+                val unlinkedPaths = paths.filter { path -> PageLinks.withLinksToPathAsText(unlinked, file, path).let { without -> (without != unlinked).also { unlinked = without } } }
+                if (unlinkedPaths.isNotEmpty()) {
                     context.writeMarkdown(file, unlinked)
                     previous[file] = text
+                    unlinkedFrom[file] = unlinkedPaths
                 }
             }
         } catch (exception: Exception) {
@@ -63,16 +66,15 @@ internal object UnlinkMentions : WriteCommand<UnlinkMentions.Input> {
         Applied(
             inverse = if (previous.isEmpty()) null else Invocation(RestoreMarkdown, RestoreMarkdown.Input(previous)),
             isUnchanged = previous.isEmpty(),
-            details = buildJsonObject { put(UNLINKED, JsonArray(previous.keys.map(::JsonPrimitive))) },
+            details = buildJsonObject { put(UNLINKED, JsonObject(unlinkedFrom.mapValues { (_, paths) -> JsonArray(paths.map(::JsonPrimitive)) })) },
         )
     }
 
     /**
-     * @param path The file the links to turn into text point at, a path from the project's root.
-     * @param files The pages to look in, by their paths from the project's root.
+     * @param mentions The pages to look in, each with the files the links to turn into text point at, by their paths from the
+     *   project's root.
      */
     data class Input(
-        val path: String,
-        val files: List<String>,
+        val mentions: Map<String, List<String>>,
     )
 }

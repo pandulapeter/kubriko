@@ -16,59 +16,66 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
-import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.RemovePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownTexts
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.usagesOfDeleting
-import com.pandulapeter.kubrikoCreator.context.ProjectReferences
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.projectReferences
 import com.pandulapeter.kubrikoCreator.screenplay.PageImages
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.withContext
 
 /**
- * The deletes of everything in [folder] and the folders in it, each the command deleting it on its own, so each
- * cleans up what refers to it as it would alone: an Actor type's descendants before it, since a parent with children
- * can't be deleted, and a page's own images with it, since its folder goes too. Scenes and pages are the ones their
- * stores know, which is what each delete and the folder's own last check go by; an audio folder's sounds and music are
- * both deleted, since they are in the same real folder.
+ * Everything in [folder] and the folders in it, but those: an Actor type's descendants before it, since a parent with
+ * children can't be deleted. Scenes and pages are the ones their stores know, which is what each delete and the folder's
+ * own last check go by; an audio folder holds both sounds and music, since they are in the same real folder.
  */
-internal fun CommandContext.contentDeletesOf(folder: RelationSubject.Folder): List<Invocation<*>> {
+internal fun CommandContext.contentsOf(folder: RelationSubject.Folder): List<RelationSubject> {
     fun isIn(itemFolder: String) = FolderPaths.isWithin(itemFolder, folder.path)
     return when (folder.group) {
-        FolderGroup.SCENES -> scenes.names()
-            .filter { isIn(FolderPaths.parentOf(it)) }
-            .map { Invocation(DeleteScene, DeleteScene.Input(it)) }
-        FolderGroup.PAGES -> screenplay.names()
-            .filter { isIn(PageNaming.folderOf(it)) }
-            .map { Invocation(DeletePage, DeletePage.Input(it, deleteImages = true)) }
+        FolderGroup.SCENES -> scenes.names().filter { isIn(FolderPaths.parentOf(it)) }.map(RelationSubject::Scene)
+        FolderGroup.PAGES -> screenplay.names().filter { isIn(PageNaming.folderOf(it)) }.map(RelationSubject::Page)
         FolderGroup.ACTOR_TYPES -> {
             val types = blockTypes?.actorTypes?.value.orEmpty()
             val family = ActorTypeFamily(types)
-            types.filter { isIn(it.folder) }
-                .sortedByDescending { family.ancestorsOf(it.name).size }
-                .map { Invocation(DeleteActorType, DeleteActorType.Input(it.name)) }
+            types.filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
         }
-        FolderGroup.MANAGER_TYPES -> blockTypes?.managerTypes?.value.orEmpty()
-            .filter { isIn(it.folder) }
-            .map { Invocation(DeleteManagerType, DeleteManagerType.Input(it.name)) }
-        FolderGroup.SPRITES, FolderGroup.FONTS -> itemsOf(folder.group)
-            .filter { (_, itemFolder) -> isIn(itemFolder) }
-            .map { (path, _) -> Invocation(DeleteResource, DeleteResource.Input(path)) } +
-            listOfNotNull(orphanEntriesDelete(folder.group, folder.path))
-        FolderGroup.SOUNDS, FolderGroup.MUSIC -> knownAudioFilesWithin(folder.path)
-            .map { Invocation(DeleteResource, DeleteResource.Input(it)) }
+        FolderGroup.MANAGER_TYPES -> blockTypes?.managerTypes?.value.orEmpty().filter { isIn(it.folder) }.map { RelationSubject.Type(it.name) }
+        FolderGroup.SPRITES, FolderGroup.FONTS -> itemsOf(folder.group).filter { (_, itemFolder) -> isIn(itemFolder) }.map { (path, _) -> RelationSubject.Resource(path) }
+        FolderGroup.SOUNDS, FolderGroup.MUSIC -> knownAudioFilesWithin(folder.path).map(RelationSubject::Resource)
     }
+}
+
+/**
+ * What deletes [contents] ([contentsOf]), all that is in [folder], leaving what refers to them. The pages' own images go
+ * too, since their folder does.
+ */
+internal suspend fun CommandContext.contentDeletesOf(folder: RelationSubject.Folder, contents: List<RelationSubject>): List<Invocation<*>> {
+    val pageImages = pageImagesDeletedWith(contents)
+    return contents.map { subject ->
+        when (subject) {
+            is RelationSubject.Type -> when (folder.group) {
+                FolderGroup.MANAGER_TYPES -> Invocation(DeleteManagerType, DeleteManagerType.Input(subject.name, keepsUsages = true))
+                else -> Invocation(DeleteActorType, DeleteActorType.Input(subject.name, keepsUsages = true))
+            }
+            is RelationSubject.Scene -> Invocation(DeleteScene, DeleteScene.Input(subject.name, keepsUsages = true))
+            is RelationSubject.Page -> Invocation(RemovePage, DeletePage.Input(subject.name))
+            is RelationSubject.Resource -> Invocation(DeleteResource, DeleteResource.Input(subject.path, keepsUsages = true))
+            else -> inNoFolder(subject)
+        }
+    } + listOfNotNull(
+        pageImages.takeIf { it.isNotEmpty() }?.let { images -> Invocation(ReplaceFiles, ReplaceFiles.Input(images.associateWith { null })) },
+        if (folder.group == FolderGroup.SPRITES || folder.group == FolderGroup.FONTS) orphanEntriesDelete(folder.group, folder.path) else null,
+    )
 }
 
 /**
@@ -87,39 +94,20 @@ internal fun CommandContext.orphanEntriesDelete(group: FolderGroup, path: String
 }
 
 /**
- * What deleting [folder] deletes and changes: a row for each thing in it (a page's images too), then every usage of those things outside
- * the folder, as [deletes] ([contentDeletesOf]) would clean them up. A usage inside the folder goes with it, so it
- * isn't listed.
- *
- * @param isAfterDeleting Whether the Kotlin left to change is placed where it is once the Blocks and Events before it
- *   are removed, as the AI is told after the delete, rather than where it is now.
+ * What deleting [folder] deletes and changes: a row for each thing in it ([contentUsagesOf]), then every usage of those
+ * things outside the folder, where it is now. A usage inside the folder goes with it, so it isn't listed.
  */
-internal suspend fun CommandContext.folderUsagesOf(
-    folder: RelationSubject.Folder,
-    deletes: List<Invocation<*>>,
-    isAfterDeleting: Boolean = false,
-): List<Usage> {
-    val subjects = deletes.mapNotNull { it.deletedSubject }
-    if (subjects.isEmpty()) return emptyList()
-    val contents = (subjects.map(::placeOf) + pageImagesDeletedWith(subjects).map(UsagePlace::Markdown))
-        .map { place -> Usage(place, RelationKind.IS_IN, folder, UsageEffect.DELETED_WITH_FOLDER) }
-    if (!isAfterDeleting) return contents + usagesOfDeleting(subjects)
-    val inheritance = inheritanceAfterDeleting(subjects)
-    val references = projectReferences(subjects, inheritance.typesAfter)
-    return contents + inheritance.usages + references.first().usagesAfterDeleting(references.usagesOutside(subjects))
+internal suspend fun CommandContext.folderUsagesOf(folder: RelationSubject.Folder): List<Usage> {
+    val contents = contentsOf(folder)
+    return if (contents.isEmpty()) emptyList() else contentUsagesOf(folder, contents) + usagesOfDeleting(contents)
 }
 
 /**
- * The usages of [subjects], whose references [this] are, outside all of them. What inherits from them is for
- * [com.pandulapeter.kubrikoCreator.context.InheritanceAfterDeleting] to say.
+ * That each of [contents] ([contentsOf]), and each image going with a page among them, is deleted with [folder].
  */
-internal fun List<ProjectReferences>.usagesOutside(subjects: List<RelationSubject>): List<Usage> {
-    val deleted = subjects.toSet()
-    return subjects.indices
-        .flatMap { index -> this[index].usagesOfDeleting(subjects[index]) }
-        .filterNot { usage -> usage.kind == RelationKind.INHERITS_FROM || usage.ownerOrNull() in deleted }
-        .distinct()
-}
+internal suspend fun CommandContext.contentUsagesOf(folder: RelationSubject.Folder, contents: List<RelationSubject>): List<Usage> =
+    (contents.map(::placeOf) + pageImagesDeletedWith(contents).map(UsagePlace::Markdown))
+        .map { place -> Usage(place, RelationKind.IS_IN, folder, UsageEffect.DELETED_WITH_FOLDER) }
 
 /**
  * The images the pages among [subjects] take with them (each page's own, which no page or document outside them
@@ -135,25 +123,13 @@ private suspend fun CommandContext.pageImagesDeletedWith(subjects: List<Relation
     }
 }
 
-/**
- * [usages] as the AI hears them once the folder's deletes are made, given what the deletes themselves reported
- * ([reportedByParts], as text): a page's mention only if the delete of what it mentions turned it into text, since one
- * changed after the usages were read is left as it is.
- */
-internal fun usagesReported(usages: List<Usage>, reportedByParts: Set<String>) =
-    usages.filter { it.effect != UsageEffect.MENTION_TO_TEXT || it.toString() in reportedByParts }
-
-private fun Usage.ownerOrNull(): RelationSubject? = when (val place = place) {
-    is UsagePlace.InModel -> place.place.owner
-    is UsagePlace.Markdown -> PageNaming.nameOf(place.path)?.let(RelationSubject::Page)
-    is UsagePlace.KotlinFile, is UsagePlace.ResourceFile, UsagePlace.GameSettings -> null
-}
-
 private fun placeOf(subject: RelationSubject): UsagePlace = when (subject) {
     is RelationSubject.Type -> UsagePlace.InModel(RelationPlace.Type(subject.name))
     is RelationSubject.Scene -> UsagePlace.InModel(RelationPlace.Scene(subject.name))
     is RelationSubject.Page -> UsagePlace.Markdown(PageNaming.pathOf(subject.name))
     is RelationSubject.Resource -> UsagePlace.ResourceFile(subject.path)
     is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.Image, is RelationSubject.Folder ->
-        error("A folder holds no ${subject::class.simpleName}.")
+        inNoFolder(subject)
 }
+
+private fun inNoFolder(subject: RelationSubject): Nothing = error("A folder holds no ${subject::class.simpleName}.")

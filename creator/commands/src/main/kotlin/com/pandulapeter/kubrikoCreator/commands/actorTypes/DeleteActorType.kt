@@ -11,26 +11,16 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
-import com.pandulapeter.kubrikoCreator.actors.withoutParent
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
-import com.pandulapeter.kubrikoCreator.commands.withUsagesFirst
-import com.pandulapeter.kubrikoCreator.context.RelationKind
-import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
-import com.pandulapeter.kubrikoCreator.context.Usage
-import com.pandulapeter.kubrikoCreator.context.UsageEffect
-import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.receivableEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -42,7 +32,7 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override val name: String = "delete_actor_type"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun subject(input: Input): RelationSubject = RelationSubject.Type(input.actorType)
+    override fun subject(input: Input): RelationSubject.Type = RelationSubject.Type(input.actorType)
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
@@ -50,22 +40,12 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
         if (input.keepsUsages) {
             ActorTypeFamily(context.requireBlockTypes.actorTypes.value).childrenOf(input.actorType).firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
         } else {
-            context.inheritanceAfterDeleting(listOf(subject(input))).refused?.let { (parent, child) -> Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
-                ?: context.validateInteractionKept(context.actorTypesWithout(input.actorType))
+            context.validateDeletingActorTypes(listOf(subject(input)))
         }
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        if (!input.keepsUsages) {
-            val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
-            val children = family.childrenOf(input.actorType).mapNotNull { family.withoutParent(it, context.receivableEvents()) }
-            return if (children.isEmpty()) {
-                context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
-            } else {
-                CompositeCommand.apply(context, CompositeCommand.Input(listOf(Invocation(ReplaceTypes, ReplaceTypes.Input(children)), Invocation(DeleteActorType, input))))
-                    .withUsagesFirst(children.map { Usage(UsagePlace.InModel(RelationPlace.Type(it.name)), RelationKind.INHERITS_FROM, subject(input), UsageEffect.INHERITED_COPIED) })
-            }
-        }
+        if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
         val definition = context.requireActorType(input.actorType)
         return context.unchoosingGoneRoutines {
             context.requireBlockTypes.delete(input.actorType)
@@ -85,10 +65,12 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
 }
 
 /**
- * The Actor types as deleting [name] would leave them, its children given what it gave them.
+ * Why the Actor types [subjects] can't be deleted together: one that stays can't be given what it inherits from them, or
+ * needs the interacting one.
  */
-private fun CommandContext.actorTypesWithout(name: String): List<ActorTypeDefinition> {
-    val family = actorTypeFamily()
-    val children = family.childrenOf(name).mapNotNull { family.withoutParent(it, receivableEvents()) }.associateBy { it.name }
-    return requireBlockTypes.actorTypes.value.filter { it.name != name }.map { children[it.name] ?: it }
+internal fun CommandContext.validateDeletingActorTypes(subjects: List<RelationSubject.Type>): Rejection? {
+    val inheritance = inheritanceAfterDeleting(subjects)
+    inheritance.refused?.let { (parent, child) -> return Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
+    val names = subjects.mapTo(HashSet()) { it.name }
+    return validateInteractionKept(inheritance.typesAfter.filterIsInstance<ActorTypeDefinition>().filter { it.name !in names })
 }
