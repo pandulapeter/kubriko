@@ -55,13 +55,13 @@ public class FakeBlockTypeRepository(
     val failingSaveNames = mutableSetOf<String>()
 
     /**
-     * Called at the end of every [load], after the files were read, as if something happened meanwhile.
+     * Called at the end of every [read], after the files were read, as if something happened meanwhile.
      */
     var onLoad: () -> Unit = {}
     var loadCount = 0
 
     /**
-     * The files [load] can't read, which nothing is written over.
+     * The files [read] can't read, which nothing is written over.
      */
     var unreadableFiles = emptyList<UnreadableBlockTypeFile>()
 
@@ -88,7 +88,7 @@ public class FakeBlockTypeRepository(
     var loadFailure: Throwable? = null
     var regenerateFailure: Throwable? = null
 
-    override fun load(): LoadedBlockTypes {
+    override fun read(): LoadedBlockTypes {
         loadCount++
         val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents, kotlinManagers, wordHistory)
         onLoad()

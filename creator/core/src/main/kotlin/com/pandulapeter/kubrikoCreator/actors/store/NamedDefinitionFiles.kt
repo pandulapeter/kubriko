@@ -43,9 +43,9 @@ internal class NamedDefinitionFiles<T : Any>(
     private val directory get() = File(rootDirectory, directoryPath)
 
     /**
-     * The files the last [read] couldn't read, which [write] leaves alone while they still can't be.
+     * The files that couldn't be read, which [write] leaves alone while they still can't be.
      */
-    private val unreadableFiles = HashSet<File>()
+    private val unreadableFiles = KnownState<HashSet<File>>()
 
     /**
      * Where the definition called [name] is kept.
@@ -56,15 +56,21 @@ internal class NamedDefinitionFiles<T : Any>(
      * Every definition that can be read, sorted by name, adding the files that can't to [unreadable]: one that isn't of
      * the kind, is named other than its file, holds a name the kind can't have, or shares its name with another (ignoring
      * case), so none of those is loaded.
+     *
+     * @param texts Given what each file held.
      */
-    fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<T> {
         val found = ArrayList<UnreadableBlockTypeFile>()
-        val definitions = readInto(found, overwritten::onKnown)
-        unreadableFiles.clear()
-        found.mapTo(unreadableFiles) { File(rootDirectory, it.path) }
+        val definitions = readInto(found, texts::put)
+        unreadableFiles.onRead(found.mapTo(HashSet()) { File(rootDirectory, it.path) })
         unreadable += found
         return definitions
     }
+
+    /**
+     * Notes that memory now holds what was last [read].
+     */
+    fun onReadTaken() = unreadableFiles.onTaken()
 
     private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>, onText: (File, String) -> Unit = { _, _ -> }): List<T> {
         val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
@@ -104,11 +110,11 @@ internal class NamedDefinitionFiles<T : Any>(
      */
     fun write(name: String, definition: T) {
         val file = fileOf(name)
-        if (file in unreadableFiles) {
+        if (file in unreadableFiles.current.orEmpty()) {
             val problems = ArrayList<UnreadableBlockTypeFile>()
             readInto(problems)
             problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
-            unreadableFiles -= file
+            unreadableFiles.current?.remove(file)
         }
         val encoded = DefinitionJson.encode(serializer, definition)
         overwritten.keepIfChanged(file, replacement = encoded)
@@ -116,7 +122,7 @@ internal class NamedDefinitionFiles<T : Any>(
         ownWrites.noteFound(file)
         file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
-        overwritten.onKnown(file, encoded)
+        overwritten.onWritten(file, encoded)
     }
 
     fun delete(file: File) {

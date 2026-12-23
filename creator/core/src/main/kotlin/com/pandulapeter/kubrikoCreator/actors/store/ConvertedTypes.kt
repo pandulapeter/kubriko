@@ -31,19 +31,20 @@ internal class ConvertedTypes(
 ) {
     private val directory get() = File(rootDirectory, CONVERTED_DIRECTORY)
 
-    /**
-     * Every converted type, as [read] found them and [convert] added since.
-     */
-    var types: List<ActorTypeDefinition> = emptyList()
-        private set
+    private val known = KnownState<List<ActorTypeDefinition>>()
 
     /**
-     * Reads every converted type again, returning the files that couldn't be read, which stop the generated code from
-     * being written until they are fixed, since leaving their type out would take its sprite or plugins from the game.
+     * Every converted type, as the last [read] taken found them ([onReadTaken]) and [convert] added since.
      */
-    fun read(): List<UnreadableBlockTypeFile> {
-        val unreadable = ArrayList<UnreadableBlockTypeFile>()
-        types = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+    val types: List<ActorTypeDefinition> get() = known.current.orEmpty()
+
+    /**
+     * Reads every converted type again, adding the files that couldn't be read to [unreadable], which stop the generated
+     * code from being written until they are fixed, since leaving their type out would take its sprite or plugins from the
+     * game.
+     */
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<ActorTypeDefinition> {
+        val types = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             try {
                 val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText())
@@ -54,8 +55,14 @@ internal class ConvertedTypes(
                 null
             }
         }
-        return unreadable
+        known.onRead(types)
+        return types
     }
+
+    /**
+     * Notes that memory now holds what was last [read].
+     */
+    fun onReadTaken() = known.onTaken()
 
     /**
      * Where the class of the converted type [name] goes, relative to the project root.
@@ -85,7 +92,7 @@ internal class ConvertedTypes(
             classFile.delete()
             throw exception
         }
-        types = (types.filter { it.name != definition.name } + definition).sortedBy { it.name }
+        known.current = (types.filter { it.name != definition.name } + definition).sortedBy { it.name }
     }
 
     /**
@@ -96,6 +103,6 @@ internal class ConvertedTypes(
             file.delete()
             ownWrites.record(file)
         }
-        types = types.filter { it.name != name }
+        known.current = types.filter { it.name != name }
     }
 }

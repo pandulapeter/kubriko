@@ -23,38 +23,34 @@ import java.io.File
 internal class OverwrittenDefinitions(private val rootDirectory: File) {
 
     /**
-     * The hash of what each file held when it was last read or written, or null until the first read, before which nothing
-     * is known of any file.
+     * The hash of what each file held when what is in memory was read from it or written to it, or null until the first
+     * read is taken, before which nothing is known of any file.
      */
-    private var knownHashes: HashMap<File, String>? = null
+    private val known = KnownState<HashMap<File, String>>()
     private val kept = ArrayList<OverwrittenDefinition>()
 
     /**
-     * Runs [read], which reads every file anew ([onKnown]), forgetting what was known of them unless it fails.
+     * Takes what every file held, by file, as read anew.
      */
-    fun <T> reading(read: () -> T): T {
-        val before = knownHashes
-        knownHashes = HashMap()
-        return try {
-            read()
-        } catch (exception: Throwable) {
-            knownHashes = before
-            throw exception
-        }
-    }
+    fun onRead(texts: Map<File, String>) = known.onRead(texts.mapValuesTo(HashMap()) { hashOf(it.value) })
 
     /**
-     * Notes that [file] holds [text], as read from it or written to it.
+     * Notes that memory now holds what was last read.
      */
-    fun onKnown(file: File, text: String) {
-        knownHashes?.put(file, hashOf(text))
+    fun onReadTaken() = known.onTaken()
+
+    /**
+     * Notes that [text] was written to [file].
+     */
+    fun onWritten(file: File, text: String) {
+        known.current?.put(file, hashOf(text))
     }
 
     /**
      * Notes that [file] is now at [newFile], holding what it did.
      */
     fun onMoved(file: File, newFile: File) {
-        knownHashes?.run { remove(file)?.let { put(newFile, it) } }
+        known.current?.run { remove(file)?.let { put(newFile, it) } }
     }
 
     /**
@@ -64,7 +60,7 @@ internal class OverwrittenDefinitions(private val rootDirectory: File) {
      * @throws java.io.IOException If it can't be kept, so the write has to wait.
      */
     fun keepIfChanged(file: File, replacement: String?) {
-        val hashes = knownHashes ?: return
+        val hashes = known.current ?: return
         if (!file.isFile) return
         val content = file.readBytes()
         val hash = hashOf(content.decodeToString())

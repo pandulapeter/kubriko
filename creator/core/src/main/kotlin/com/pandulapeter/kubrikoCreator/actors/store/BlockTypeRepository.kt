@@ -39,11 +39,23 @@ public interface BlockTypeRepository {
     public fun <T> writingAs(writers: Set<String>, write: () -> T): T = write()
 
     /**
-     * Reads every type, each file on its own, so that one that can't be read leaves the others readable.
+     * Reads every type, each file on its own, so that one that can't be read leaves the others readable. The writes go on
+     * from what was taken before, until the caller takes this ([onReadTaken]).
      *
      * @throws java.io.IOException If a folder of them can't be listed, since its types would count as deleted.
      */
-    public fun load(): LoadedBlockTypes
+    public fun read(): LoadedBlockTypes
+
+    /**
+     * Tells that what [read] last returned is what later writes change, so that a file holding something else by then
+     * was changed by someone else ([takeOverwritten]). A read whose result is dropped is never taken.
+     */
+    public fun onReadTaken() {}
+
+    /**
+     * [read], taken at once, for a caller nothing else writes beside.
+     */
+    public fun load(): LoadedBlockTypes = read().also { onReadTaken() }
 
     /**
      * Writes [definition], leaving its code to [regenerate]. When [isReplacing], it stands for a [delete] of its name

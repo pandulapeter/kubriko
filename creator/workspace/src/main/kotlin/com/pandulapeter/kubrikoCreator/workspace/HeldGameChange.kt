@@ -52,7 +52,7 @@ internal class HeldGameChange(
         val wasApproved = isApproved
         isApproved = false
         val gameCount = endedGameCount
-        val mayApply = mayLoadChangedCode() || (wasApproved || isGameJustStarted) && !hasChangedSinceApproval()
+        val mayApply = mayLoadChangedCode() || ((wasApproved || isGameJustStarted) && !hasChangedSinceApproval())
         if (gameCount != endedGameCount) return false
         if (!mayApply && (wasApproved || !_isWaiting.value)) {
             apply = retry

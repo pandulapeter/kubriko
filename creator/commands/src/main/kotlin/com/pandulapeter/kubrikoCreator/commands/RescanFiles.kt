@@ -24,6 +24,10 @@ internal object RescanFiles : WriteCommand<Unit> {
 
     override fun target(context: CommandContext, input: Unit) = CommandTarget.Project
 
+    override fun targets(context: CommandContext, input: Unit): Set<CommandTarget> = emptySet()
+
+    override fun retainedBytes(input: Unit): Long = 0L
+
     override fun validate(context: CommandContext, input: Unit): Rejection? = null
 
     override suspend fun apply(context: CommandContext, input: Unit): Applied {

@@ -33,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -130,15 +131,11 @@ public class BlockTypesController(
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
 
     /**
-     * Held by a batch from its snapshot of the types to its result, and by a conversion until the converted type is out
-     * of them, so a batch never regenerates the class of a type converted meanwhile.
+     * Held by a batch from its snapshot of the types to its result, by a conversion until the converted type is out of them,
+     * so a batch never regenerates the class of a type converted meanwhile, and by a load until its result is taken or
+     * dropped, so that nothing is written between memory and [repository] taking it.
      */
     private val writing = Mutex()
-
-    /**
-     * Raised for every queued write that changes a definition or a folder, so a reload knows its result may be outdated.
-     */
-    private var typeGeneration = 0L
     internal val unwrittenCount get() = writes.unwrittenCount
 
     /**
@@ -152,12 +149,15 @@ public class BlockTypesController(
         queue(PendingWrite.Regenerate, haveTypesChanged = false)
         scope.launch {
             try {
-                val loaded = withContext(ioDispatcher) { repository.load() }
-                knownFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
-                setUnreadableFiles(loaded.unreadableFiles)
-                _convertedNames.value = loaded.convertedNames
-                definitions.setLoaded(loaded)
-                setTypes(loaded.types)
+                writing.withLock {
+                    val (loaded, storedFolders) = readRepository()
+                    knownFolders = storedFolders
+                    setUnreadableFiles(loaded.unreadableFiles)
+                    _convertedNames.value = loaded.convertedNames
+                    definitions.setLoaded(loaded)
+                    setTypes(loaded.types)
+                    withContext(ioDispatcher) { repository.onReadTaken() }
+                }
                 listener.onFirstLoaded(_types.value)
             } catch (exception: Throwable) {
                 if (exception is CancellationException) throw exception
@@ -302,8 +302,6 @@ public class BlockTypesController(
         if (!awaitWrites()) throw IOException("The changes before converting $name couldn't be saved.")
         writing.withLock {
             withContext(ioDispatcher) { repository.convertToCode(definition) }
-            // A reload that read the files before this would put the type back.
-            typeGeneration++
             _convertedNames.value = (_convertedNames.value + name).sorted()
             setTypes(_types.value.filter { it.name != name })
         }
@@ -338,39 +336,41 @@ public class BlockTypesController(
 
     /**
      * Reads the definitions again, as [reloadFromDisk] does, returning once they are in memory, unless a change of a type
-     * was queued while they were read, which is then read again.
+     * was queued while they were read, after which they are read again once it is written.
      */
-    override suspend fun reload(): Boolean {
-        repeat(RELOAD_ATTEMPTS) {
-            if (writes.hasUnwritten) {
-                isReloadRequested = true
-                return false
-            }
-            val generation = typeGeneration
-            val (loaded, storedFolders) = try {
-                withContext(ioDispatcher) { repository.load() to BlockTypeKind.entries.associateWith(repository::folders) }
-            } catch (exception: Throwable) {
-                if (exception is CancellationException) throw exception
-                isReloadRequested = true
-                return false
-            }
-            if (generation == typeGeneration && !writes.hasPendingFileChanges) {
-                if (refused.isNotEmpty() || loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
-                    knownFolders = storedFolders
-                    setUnreadableFiles(loaded.unreadableFiles)
-                    _convertedNames.value = loaded.convertedNames
-                    definitions.reload(loaded)
-                    setTypes(loaded.types)
-                    refused = emptyMap()
-                    if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
-                    queue(PendingWrite.Regenerate)
-                }
-                return true
-            }
+    override suspend fun reload(): Boolean = writing.withLock {
+        if (writes.hasUnwritten) {
+            isReloadRequested = true
+            return false
         }
-        isReloadRequested = true
-        return false
+        val (loaded, storedFolders) = try {
+            readRepository()
+        } catch (exception: Throwable) {
+            if (exception is CancellationException) throw exception
+            isReloadRequested = true
+            return false
+        }
+        // Changed while the files were read, so what they held is older than what is in memory.
+        if (writes.hasPendingFileChanges) {
+            isReloadRequested = true
+            return false
+        }
+        if (refused.isNotEmpty() || loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
+            knownFolders = storedFolders
+            setUnreadableFiles(loaded.unreadableFiles)
+            _convertedNames.value = loaded.convertedNames
+            definitions.reload(loaded)
+            setTypes(loaded.types)
+            refused = emptyMap()
+            if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
+            queue(PendingWrite.Regenerate)
+        }
+        // Even for a caller that gave up: memory holds what was read by now.
+        withContext(NonCancellable + ioDispatcher) { repository.onReadTaken() }
+        true
     }
+
+    private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() to BlockTypeKind.entries.associateWith(repository::folders) }
 
     private fun setUnreadableFiles(files: List<UnreadableBlockTypeFile>) {
         val previous = _unreadableFiles.value
@@ -393,7 +393,6 @@ public class BlockTypesController(
 
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
         writes.add(write.writtenBy(repository.currentWriters()), haveTypesChanged)
-        if (write.subject != null) typeGeneration++
         retries.cancel()
         writeRequests.trySend(Unit)
     }
@@ -440,9 +439,5 @@ public class BlockTypesController(
                 scope.launch { reload() }
             }
         }
-    }
-
-    private companion object {
-        const val RELOAD_ATTEMPTS = 5
     }
 }

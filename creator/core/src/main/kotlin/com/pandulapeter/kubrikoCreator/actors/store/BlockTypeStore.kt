@@ -83,18 +83,29 @@ public class BlockTypeStore private constructor(
     public val scenePath: String get() = File(File(settings.sourceDirectory).parentFile, "composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}").invariantSeparatorsPath
 
     /**
-     * Synchronized with [save] and [delete], which a write batch may run on another thread while a reload loads.
+     * Synchronized with the writes, as every function that reads or changes what is known of the files.
      */
     @Synchronized
-    override fun load(): LoadedBlockTypes = overwritten.reading {
+    override fun read(): LoadedBlockTypes {
         val unreadable = ArrayList<UnreadableBlockTypeFile>()
-        val types = typeFiles.read(unreadable)
-        unreadable += converted.read()
-        val projectBlocks = projectBlockFiles.read(unreadable)
-        val customEvents = customEventFiles.read(unreadable)
+        val texts = HashMap<File, String>()
+        val types = typeFiles.read(unreadable, texts)
+        val convertedTypes = converted.read(unreadable)
+        val projectBlocks = projectBlockFiles.read(unreadable, texts)
+        val customEvents = customEventFiles.read(unreadable, texts)
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
-        LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
+        overwritten.onRead(texts)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
+    }
+
+    @Synchronized
+    override fun onReadTaken() {
+        overwritten.onReadTaken()
+        typeFiles.onReadTaken()
+        converted.onReadTaken()
+        projectBlockFiles.onReadTaken()
+        customEventFiles.onReadTaken()
     }
 
     @Synchronized

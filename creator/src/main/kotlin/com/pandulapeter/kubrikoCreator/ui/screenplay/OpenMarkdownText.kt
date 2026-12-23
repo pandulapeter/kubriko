@@ -126,7 +126,7 @@ internal fun rememberOpenMarkdown(
  * Whether [shown] is what [before] showed, or what it showed was moved to where [shown] is.
  */
 private fun MovedFiles.isSameFile(before: WorkspaceSelection, shown: WorkspaceSelection): Boolean =
-    before == shown || markdownPathOf(before)?.let { whereIs(it) == markdownPathOf(shown) } == true && markdownPathOf(shown) != null
+    before == shown || (markdownPathOf(shown) != null && markdownPathOf(before)?.let { whereIs(it) == markdownPathOf(shown) } == true)
 
 /**
  * The path from the project's root of the page or document [selection] shows, or null if it shows neither.

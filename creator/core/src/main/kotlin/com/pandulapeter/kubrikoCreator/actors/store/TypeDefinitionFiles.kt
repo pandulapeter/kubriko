@@ -36,17 +36,26 @@ internal class TypeDefinitionFiles(
     private val overwritten: OverwrittenDefinitions,
 ) {
 
-    /**
-     * The files the last [read] couldn't read, which [write] and [delete] leave alone while they still can't be.
-     */
-    private val unreadableFiles = HashSet<File>()
+    private val known = KnownState<Index>()
 
     /**
-     * The files of each kind by name, as the last [read] found them and [write] and [delete] changed them since, so that
-     * a write needn't walk the definitions folder. Until the first [read] ([isIndexed]), writes walk it instead.
+     * What a [read] found, kept up to date by the writes and deletes since it was taken. Until then, they walk the
+     * definitions folder.
      */
-    private val filesByName = HashMap<BlockTypeKind, HashMap<String, MutableSet<File>>>()
-    private var isIndexed = false
+    private class Index {
+
+        /**
+         * The files that couldn't be read, which [write] and [delete] leave alone while they still can't be.
+         */
+        val unreadableFiles = HashSet<File>()
+
+        /**
+         * The files of each kind by name.
+         */
+        val filesByName = BlockTypeKind.entries.associateWith { HashMap<String, MutableSet<File>>() }
+    }
+
+    private val unreadableFiles: Set<File> get() = known.current?.unreadableFiles.orEmpty()
 
     fun directory(kind: BlockTypeKind) = File(rootDirectory, "$CREATOR_DIRECTORY/${definitionsFolder(kind)}")
 
@@ -60,20 +69,19 @@ internal class TypeDefinitionFiles(
     /**
      * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable].
      *
+     * @param texts Given what each file held.
      * @throws IOException If a folder can't be listed.
      */
-    fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<BlockTypeDefinition> {
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<BlockTypeDefinition> {
         val found = ArrayList<UnreadableBlockTypeFile>()
         val readable = ArrayList<Pair<String, BlockTypeDefinition>>()
-        // Listed before anything known is replaced, since listing them may fail.
-        val files = BlockTypeKind.entries.associateWith(::files)
-        filesByName.clear()
+        val index = Index()
         BlockTypeKind.entries.forEach { kind ->
-            val index = filesByName.getOrPut(kind) { HashMap() }
-            files.getValue(kind).forEach { file ->
-                index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
+            val filesByName = index.filesByName.getValue(kind)
+            files(kind).forEach { file ->
+                filesByName.getOrPut(file.nameWithoutExtension) { HashSet() } += file
                 val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                when (val content = contentOf(kind, file) { overwritten.onKnown(file, it) }) {
+                when (val content = contentOf(kind, file) { texts[file] = it }) {
                     is Content.Readable -> readable += path to content.definition
                     is Content.Unreadable -> found += UnreadableBlockTypeFile(path, content.problem)
                 }
@@ -89,12 +97,16 @@ internal class TypeDefinitionFiles(
                 null
             }
         }
-        unreadableFiles.clear()
-        found.mapTo(unreadableFiles) { File(rootDirectory, it.path) }
-        isIndexed = true
+        found.mapTo(index.unreadableFiles) { File(rootDirectory, it.path) }
+        known.onRead(index)
         unreadable += found
         return types
     }
+
+    /**
+     * Notes that memory now holds what was last [read].
+     */
+    fun onReadTaken() = known.onTaken()
 
     /**
      * Writes [definition], then deletes the other files of its name and kind, only once it is written, so a failed write
@@ -115,18 +127,17 @@ internal class TypeDefinitionFiles(
         ownWrites.noteFound(file)
         file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
-        overwritten.onKnown(file, encoded)
-        if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
+        overwritten.onWritten(file, encoded)
+        known.current?.run { filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file }
         delete(definition.kind, definition.name, except = file)
     }
 
     /**
      * The files of the type [name] of [kind], in whichever folders.
      */
-    fun named(kind: BlockTypeKind, name: String): Set<File> = if (isIndexed) {
-        filesByName.getValue(kind)[name].orEmpty()
-    } else {
-        files(kind).filterTo(HashSet()) { it.nameWithoutExtension == name }
+    fun named(kind: BlockTypeKind, name: String): Set<File> = when (val index = known.current) {
+        null -> files(kind).filterTo(HashSet()) { it.nameWithoutExtension == name }
+        else -> index.filesByName.getValue(kind)[name].orEmpty()
     }
 
     /**
@@ -149,11 +160,10 @@ internal class TypeDefinitionFiles(
             file.delete()
             ownWrites.record(file)
         }
-        if (isIndexed && attempted.isNotEmpty()) {
-            val index = filesByName.getValue(kind)
-            index[name]?.let { files ->
+        known.current?.filesByName?.getValue(kind)?.let { filesByName ->
+            filesByName[name]?.let { files ->
                 files.removeAll { it in attempted && !it.exists() }
-                if (files.isEmpty()) index.remove(name)
+                if (files.isEmpty()) filesByName.remove(name)
             }
         }
         return attempted.filter(File::exists)
@@ -170,20 +180,19 @@ internal class TypeDefinitionFiles(
      */
     fun onMoved(kind: BlockTypeKind, oldName: String, newName: String, moves: List<Pair<File, File>>) {
         moves.forEach { (file, newFile) -> overwritten.onMoved(file, newFile) }
-        if (!isIndexed) return
-        val index = filesByName.getValue(kind)
-        index.remove(oldName)
-        if (moves.isNotEmpty()) index.getOrPut(newName) { HashSet() } += moves.map { it.second }
+        val filesByName = known.current?.filesByName?.getValue(kind) ?: return
+        filesByName.remove(oldName)
+        if (moves.isNotEmpty()) filesByName.getOrPut(newName) { HashSet() } += moves.map { it.second }
     }
 
     private fun files(kind: BlockTypeKind) = ProjectTree.walkListable(directory(kind)).filter { it.isFile && it.extension == "json" }.toList()
 
     /**
-     * Reads [file] again if the last [read] couldn't read it, since it may have been fixed since.
+     * Reads [file] again if the last [read] taken couldn't read it, since it may have been fixed since.
      */
     private fun requireReadable(kind: BlockTypeKind, file: File) = unreadableFiles.filter { it.isSameFileAs(file) }.forEach { unreadable ->
         problemOf(kind, unreadable)?.let { throw UnreadableDefinitionException(UnreadableBlockTypeFile(unreadable.relativeTo(rootDirectory).invariantSeparatorsPath, it)) }
-        unreadableFiles -= unreadable
+        known.current?.unreadableFiles?.remove(unreadable)
     }
 
     /**
