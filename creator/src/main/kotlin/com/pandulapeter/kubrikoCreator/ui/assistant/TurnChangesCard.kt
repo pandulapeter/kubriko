@@ -46,13 +46,16 @@ import com.pandulapeter.kubrikoCreator.ui.description
 import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_undo_turn_changes
+import kubriko.creator.generated.resources.action_undo_turn_rest
 import kubriko.creator.generated.resources.assistant_changes_more
 import kubriko.creator.generated.resources.assistant_changes_not_undone
+import kubriko.creator.generated.resources.assistant_changes_others_left
 import kubriko.creator.generated.resources.assistant_changes_partly_undone
 import kubriko.creator.generated.resources.assistant_changes_show_all
 import kubriko.creator.generated.resources.assistant_changes_show_some
 import kubriko.creator.generated.resources.assistant_changes_title
 import kubriko.creator.generated.resources.assistant_changes_undone
+import kubriko.creator.generated.resources.assistant_undo_waits
 import kubriko.creator.generated.resources.console_with_prefix
 import kubriko.creator.generated.resources.health_hints_fewer
 import org.jetbrains.compose.resources.StringResource
@@ -64,12 +67,14 @@ import org.jetbrains.compose.resources.stringResource
  * then says what became of them.
  *
  * @param review Whether the changes can still be undone, or what was done about them, or null while the turn runs.
+ * @param isBusy Whether the conversation's next turn runs, during which none can be undone.
  * @param showsUndo Whether the card offers the undo itself, rather than a [TurnReviewCard] after the answer.
  */
 @Composable
 internal fun TurnChangesCard(
     changes: TranscriptItem.TurnChanges,
     review: TranscriptItem.TurnReview.State? = null,
+    isBusy: Boolean = false,
     showsUndo: Boolean = false,
     onUndo: () -> Unit = {},
 ) = Column(
@@ -106,19 +111,26 @@ internal fun TurnChangesCard(
         )
     }
     when (review) {
-        TranscriptItem.TurnReview.State.OFFERED -> if (showsUndo) UndoButton(onUndo)
+        TranscriptItem.TurnReview.State.OFFERED -> if (showsUndo) UndoButton(Res.string.action_undo_turn_changes, isBusy, onUndo)
         TranscriptItem.TurnReview.State.UNDONE -> Outcome(Res.string.assistant_changes_undone)
-        TranscriptItem.TurnReview.State.PARTLY_UNDONE -> Outcome(Res.string.assistant_changes_partly_undone)
+        TranscriptItem.TurnReview.State.PARTLY_UNDONE -> {
+            Outcome(Res.string.assistant_changes_partly_undone)
+            if (showsUndo) UndoButton(Res.string.action_undo_turn_rest, isBusy, onUndo)
+        }
+        TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT -> Outcome(Res.string.assistant_changes_others_left)
         TranscriptItem.TurnReview.State.NOT_UNDONE -> Outcome(Res.string.assistant_changes_not_undone)
         TranscriptItem.TurnReview.State.KEPT, null -> Unit
     }
 }
 
 /**
- * Undoes the whole turn, once: the undo takes a moment, and is offered again only if nothing came of it.
+ * Undoes the turn, once: the undo takes a moment, and is offered again only if something is left to undo. Says why it waits
+ * while the conversation [isBusy].
  */
 @Composable
 private fun UndoButton(
+    text: StringResource,
+    isBusy: Boolean,
     onUndo: () -> Unit,
 ) {
     var isUndoing by remember { mutableStateOf(false) }
@@ -128,14 +140,16 @@ private fun UndoButton(
             isUndoing = false
         }
     }
-    QuietButton(
-        text = stringResource(Res.string.action_undo_turn_changes),
-        isEnabled = !isUndoing,
-        onClick = {
-            isUndoing = true
-            onUndo()
-        },
-    )
+    WithTooltip(label = if (isBusy) stringResource(Res.string.assistant_undo_waits) else null) {
+        QuietButton(
+            text = stringResource(text),
+            isEnabled = !isUndoing && !isBusy,
+            onClick = {
+                isUndoing = true
+                onUndo()
+            },
+        )
+    }
 }
 
 @Composable

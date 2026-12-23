@@ -1804,8 +1804,11 @@
     <string name="assistant_changes_show_some">Show %1$d of %2$d</string>
     <string name="assistant_changes_kept">Kept.</string>
     <string name="assistant_changes_undone">Undone.</string>
-    <string name="assistant_changes_not_undone">These changes can't be undone any more, so they stay.</string>
-    <string name="assistant_changes_partly_undone">Undone up to a later change of yours, which stays. Undo it first to undo the rest.</string>
+    <string name="assistant_changes_not_undone">These changes can no longer be undone.</string>
+    <string name="assistant_changes_partly_undone">Undone, except what was changed again since. Undo that first to undo the rest.</string>
+    <string name="assistant_changes_others_left">Undone, except what someone else changed at the same time, which stays.</string>
+    <string name="action_undo_turn_rest">Undo the rest</string>
+    <string name="assistant_undo_waits">The assistant is working. You can undo this once it is done.</string>
     <string name="action_keep">Keep</string>
     <string name="assistant_starting_download">The first time, it is downloaded, which can take a minute.</string>
     <string name="assistant_input_hint">Ask the assistant (Enter sends, Shift+Enter starts a new line)</string>

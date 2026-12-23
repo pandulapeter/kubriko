@@ -163,7 +163,7 @@ public class AssistantChat(
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
     private val turns = ProjectTurns(project, _transcript, toolsId) { isStopRequested }
-    private val reviews = TurnReviews(scope, project, _transcript, toolsId)
+    private val reviews = TurnReviews(scope, project, _transcript, toolsId, isBusy)
 
     init {
         connect()
@@ -322,8 +322,8 @@ public class AssistantChat(
     public fun keepChanges(sinceRevision: Int): Unit = reviews.keep(sinceRevision)
 
     /**
-     * Reverts what the turn that began at [sinceRevision] changed, up to a later change of someone else's, once, while it
-     * is offered.
+     * Reverts what the turn that began at [sinceRevision] changed, except what was changed again since, unless a turn runs.
+     * What was left can be reverted the same way once it is as the turn left it ([TranscriptItem.TurnReview.State]).
      */
     public fun undoChanges(sinceRevision: Int): Unit = reviews.undo(sinceRevision)
 

@@ -138,20 +138,39 @@ class TurnChangesCardTest {
     }
 
     @Test
+    fun theRestOfATurnIsUndoneFromItsCardToo() = uiTest {
+        var review by mutableStateOf(TranscriptItem.TurnReview.State.PARTLY_UNDONE)
+        var isBusy by mutableStateOf(true)
+        var undos = 0
+        showing { TurnChangesCard(changes = changes, review = review, isBusy = isBusy, showsUndo = true, onUndo = { undos++ }) }
+        onNodeWithText("Undo the rest").assertIsNotEnabled().performClick()
+        assertEquals(0, undos)
+        isBusy = false
+        waitForIdle()
+        saveSnapshot("turn-changes-partly-undone")
+        onNodeWithText("Undo the rest").assertIsEnabled().performClick()
+        assertEquals(1, undos)
+        review = TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT
+        waitForIdle()
+        onNodeWithText("Undone, except what someone else changed at the same time, which stays.").assertExists()
+        onNodeWithText("Undo the rest").assertDoesNotExist()
+    }
+
+    @Test
     fun whatBecameOfATurnIsSaidWithoutOfferingTheUndoTwice() = uiTest {
         var review by mutableStateOf(TranscriptItem.TurnReview.State.OFFERED)
         showing { TurnChangesCard(changes = changes, review = review, showsUndo = false) }
         onNodeWithText("Undo these changes").assertDoesNotExist()
         review = TranscriptItem.TurnReview.State.PARTLY_UNDONE
         waitForIdle()
-        onNodeWithText("Undone up to a later change of yours, which stays. Undo it first to undo the rest.").assertExists()
+        onNodeWithText("Undone, except what was changed again since. Undo that first to undo the rest.").assertExists()
         review = TranscriptItem.TurnReview.State.NOT_UNDONE
         waitForIdle()
-        onNodeWithText("These changes can't be undone any more, so they stay.").assertExists()
+        onNodeWithText("These changes can no longer be undone.").assertExists()
         review = TranscriptItem.TurnReview.State.KEPT
         waitForIdle()
         onNodeWithText("Kept.").assertDoesNotExist()
-        onNodeWithText("so they stay", substring = true).assertDoesNotExist()
+        onNodeWithText("no longer be undone", substring = true).assertDoesNotExist()
     }
 
     @Test

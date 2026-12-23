@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.ConversationPlans
 import com.pandulapeter.kubrikoCreator.commands.PlanStep
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
+import com.pandulapeter.kubrikoCreator.commands.UndoneTurn
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -117,10 +118,10 @@ class AssistantChatTest {
                     return turnsForgotten
                 }
 
-                override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? {
+                override suspend fun undoTurn(toolsId: String, sinceRevision: Int): UndoneTurn? {
                     undoneTurns += toolsId to sinceRevision
                     turnUndoing?.await()
-                    return filesLeftByUndo
+                    return undone
                 }
 
                 override fun takeSummary(toolsId: String): String? = null
@@ -144,7 +145,7 @@ class AssistantChatTest {
     private var turnsForgotten = emptyList<Int>()
     private var turnBeginning: CompletableDeferred<Unit>? = null
     private var turnUndoing: CompletableDeferred<Unit>? = null
-    private var filesLeftByUndo: Int? = 0
+    private var undone: UndoneTurn? = UndoneTurn(leftFileCount = 0, isRestUndoable = false)
     private var mistakesChecked: CompletableDeferred<Unit>? = null
     private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
@@ -622,6 +623,46 @@ class AssistantChatTest {
         assertEquals(listOf("tools" to second), keptTurns)
     }
 
+    private fun AssistantChat.reviewStates() = transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().map { it.state }
+
+    @Test
+    fun whatIsLeftOfATurnCanBeUndoneUntilNothingOfItCan() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val since = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single().sinceRevision
+        undone = UndoneTurn(leftFileCount = 2, isRestUndoable = true)
+        withContext(mainThread) { chat.undoChanges(since) }
+        chat.transcript.first { chat.reviewStates() == listOf(TranscriptItem.TurnReview.State.PARTLY_UNDONE) }
+        undone = UndoneTurn(leftFileCount = 1, isRestUndoable = false)
+        withContext(mainThread) { chat.keepChanges(since) }
+        withContext(mainThread) { chat.undoChanges(since) }
+        chat.transcript.first { chat.reviewStates() == listOf(TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT) }
+        withContext(mainThread) { chat.undoChanges(since) }
+        assertEquals(listOf("tools" to since, "tools" to since), undoneTurns)
+        assertEquals(emptyList(), keptTurns)
+    }
+
+    @Test
+    fun noTurnIsUndoneWhileAnotherRuns() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val since = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single().sinceRevision
+        withContext(mainThread) {
+            chat.send("wait")
+            chat.undoChanges(since)
+        }
+        assertEquals(emptyList(), undoneTurns)
+        assertEquals(listOf(TranscriptItem.TurnReview.State.OFFERED), chat.reviewStates())
+        while ("wait" !in launcher.agents.single().prompts) delay(10)
+        withContext(mainThread) { chat.stop() }
+        chat.isBusy.first { !it }
+        withContext(mainThread) { chat.undoChanges(since) }
+        chat.transcript.first { chat.reviewStates().first() == TranscriptItem.TurnReview.State.UNDONE }
+        assertEquals(listOf("tools" to since), undoneTurns)
+    }
+
     @Test
     fun aForgottenTurnIsNoLongerOffered() = blockingTest {
         turnEdits = listOf(CommandTarget.File("Notes.kt"))
@@ -640,7 +681,7 @@ class AssistantChatTest {
     @Test
     fun aTurnThatCanNoLongerBeUndoneSaysSo() = blockingTest {
         turnEdits = listOf(CommandTarget.File("Notes.kt"))
-        filesLeftByUndo = null
+        undone = null
         val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
         chat.sendAndWait("hello")
         val review = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single()

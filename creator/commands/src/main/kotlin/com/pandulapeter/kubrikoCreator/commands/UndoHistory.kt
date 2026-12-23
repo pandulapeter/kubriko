@@ -30,10 +30,11 @@ internal class UndoHistory(private val context: CommandContext) {
     var bytes = HISTORY_BYTES
 
     /**
-     * Forgets the undoable steps the conversation [conversationId] made after [revision].
+     * Forgets the undoable steps the conversation [conversationId] made after [sinceRevision], up to and including
+     * [untilRevision].
      */
-    fun forgetStepsOf(conversationId: String, revision: Int) {
-        current = current.copy(undoable = current.undoable.filterNot { it.conversationId == conversationId && it.revision > revision })
+    fun forgetStepsOf(conversationId: String, sinceRevision: Int, untilRevision: Int) {
+        current = current.copy(undoable = current.undoable.filterNot { it.conversationId == conversationId && it.revision in (sinceRevision + 1)..untilRevision })
     }
 
     /**

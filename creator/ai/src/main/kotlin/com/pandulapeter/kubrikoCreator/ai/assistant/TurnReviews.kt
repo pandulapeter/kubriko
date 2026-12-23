@@ -20,12 +20,14 @@ import kotlinx.coroutines.launch
  *
  * @param scope The conversation's.
  * @param toolsId The ID of the address at which the conversation reaches Kubriko Creator's tools.
+ * @param isBusy Whether a turn of the conversation runs, whose agent may be changing the files an undo would put back.
  */
 internal class TurnReviews(
     private val scope: CoroutineScope,
     private val project: OpenProjectAccess,
     private val transcript: MutableStateFlow<AssistantTranscript>,
     private val toolsId: StateFlow<String?>,
+    private val isBusy: StateFlow<Boolean>,
 ) {
     private val turnsBeingUndone = HashSet<Int>()
 
@@ -33,25 +35,27 @@ internal class TurnReviews(
      * Keeps what the turn that began at [sinceRevision] changed.
      */
     fun keep(sinceRevision: Int) {
-        if (!isOffered(sinceRevision)) return
+        if (sinceRevision in turnsBeingUndone || stateOf(sinceRevision) != TranscriptItem.TurnReview.State.OFFERED) return
         transcript.update { it.withTurnReviewState(sinceRevision, TranscriptItem.TurnReview.State.KEPT) }
         toolsId.value?.let { project.keepTurn(it, sinceRevision) }
     }
 
     /**
-     * Reverts what the turn that began at [sinceRevision] changed, once, while it is offered.
+     * Reverts what the turn that began at [sinceRevision] changed while no turn runs, if it is offered, or what is left of it
+     * once part of it was reverted.
      */
     fun undo(sinceRevision: Int) {
         val toolsId = toolsId.value ?: return
-        if (!isOffered(sinceRevision)) return
+        if (isBusy.value || sinceRevision in turnsBeingUndone || stateOf(sinceRevision) !in UNDOABLE_STATES) return
         turnsBeingUndone += sinceRevision
         scope.launch {
             try {
-                val remaining = project.undoTurn(toolsId, sinceRevision)
-                val state = when (remaining) {
-                    null -> TranscriptItem.TurnReview.State.NOT_UNDONE
-                    0 -> TranscriptItem.TurnReview.State.UNDONE
-                    else -> TranscriptItem.TurnReview.State.PARTLY_UNDONE
+                val undone = project.undoTurn(toolsId, sinceRevision)
+                val state = when {
+                    undone == null -> TranscriptItem.TurnReview.State.NOT_UNDONE
+                    undone.isRestUndoable -> TranscriptItem.TurnReview.State.PARTLY_UNDONE
+                    undone.leftFileCount > 0 -> TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT
+                    else -> TranscriptItem.TurnReview.State.UNDONE
                 }
                 transcript.update { it.withTurnReviewState(sinceRevision, state) }
             } finally {
@@ -60,6 +64,9 @@ internal class TurnReviews(
         }
     }
 
-    private fun isOffered(sinceRevision: Int) = sinceRevision !in turnsBeingUndone &&
-        transcript.value.items.any { it is TranscriptItem.TurnReview && it.sinceRevision == sinceRevision && it.state == TranscriptItem.TurnReview.State.OFFERED }
+    private fun stateOf(sinceRevision: Int) = transcript.value.items.firstNotNullOfOrNull { item -> (item as? TranscriptItem.TurnReview)?.takeIf { it.sinceRevision == sinceRevision }?.state }
+
+    private companion object {
+        val UNDOABLE_STATES = setOf(TranscriptItem.TurnReview.State.OFFERED, TranscriptItem.TurnReview.State.PARTLY_UNDONE)
+    }
 }

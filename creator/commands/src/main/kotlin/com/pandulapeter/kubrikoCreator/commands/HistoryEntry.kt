@@ -13,7 +13,8 @@ package com.pandulapeter.kubrikoCreator.commands
  * One step of the undo or redo history: the change that [revert] reverts and [reapply] makes again.
  *
  * @param conversationId The tool address of the assistant's conversation that made the change, if one did.
- * @param revision The project's revision once the change was made ([ChangeLog]).
+ * @param revision The project's revision once the change was made ([ChangeLog]), kept while it is stepped, since it tells
+ *   which turn of the conversation made it.
  * @param isByAi Whether an AI client made the change.
  * @param contentHashes A hash of each type and Scene [revert] and [reapply] touch, as it was right after the change was made
  *   or stepped ([CommandContext.contentHashesOf]), so that a step whose type or Scene changed outside Kubriko Creator since

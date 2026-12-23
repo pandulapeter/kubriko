@@ -107,7 +107,7 @@ class TurnUndoTest {
         File(root, "Notes.kt").writeText("new")
         executor.turns.end("conversation", revision)
         assertEquals(listOf("set_appearance at Ball", "edit_files at Notes.kt"), executor.changeLog.since(revision).map { "${it.commandName} at ${it.target?.notation()}" })
-        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(0, executor.turns.undo("conversation", revision)?.leftFileCount)
         assertEquals(10f, executor.widthOf("Ball"))
         assertFalse(File(root, "Notes.kt").exists())
         assertEquals(1, executor.history.value.undoable.size)
@@ -127,7 +127,7 @@ class TurnUndoTest {
         repeat(2) { executor.context.checkpoints.release(executor.context.checkpoints.take()) }
         val kept = File(root, ".kubriko/local").walkTopDown().filter { it.isFile }.map { it.readText() }.toList()
         assertFalse("held by nothing but a checkpoint of all files" in kept)
-        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(0, executor.turns.undo("conversation", revision)?.leftFileCount)
         assertNull(executor.widthOf("Ball"))
         assertFalse(File(root, "Notes.kt").exists())
         assertEquals("changed since", other.readText())
@@ -140,7 +140,7 @@ class TurnUndoTest {
         executor.turns.begin("conversation", revision)
         executor.setWidth("Ball", 20, assistant)
         executor.turns.end("conversation", revision)
-        val undos = List(2) { async { executor.turns.undo("conversation", revision) } }.awaitAll()
+        val undos = List(2) { async { executor.turns.undo("conversation", revision)?.leftFileCount } }.awaitAll()
         assertEquals(listOf(0, null), undos)
         assertEquals(1, executor.changeLog.since(revision).count { it.step == ChangeRecord.Step.UNDO })
         assertNull(executor.turns.undo("missing", revision))
@@ -222,7 +222,7 @@ class TurnUndoTest {
         assertEquals(emptyList(), executor.turns.end("other", otherRevision))
         assertEquals(revisions.take(2), forgotten)
         assertNull(executor.turns.undo("conversation", revisions[1]))
-        assertEquals(0, executor.turns.undo("conversation", revisions[2]))
+        assertEquals(0, executor.turns.undo("conversation", revisions[2])?.leftFileCount)
         assertFalse(notes(2).exists())
         assertTrue(notes(1).exists())
     }
@@ -284,7 +284,7 @@ class TurnUndoTest {
         assertFailsWith<IOException> { executor.turns.undo("conversation", revision) }
         isAwaitingWritesFailing = false
         executor.context.checkpoints.take()
-        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(0, executor.turns.undo("conversation", revision)?.leftFileCount)
         assertEquals("before the turn", notes.readText())
     }
 
@@ -301,7 +301,7 @@ class TurnUndoTest {
         executor.turns.keep("conversation", turn("first"))
         val second = turn("second")
         executor.context.checkpoints.take()
-        assertEquals(0, executor.turns.undo("conversation", second))
+        assertEquals(0, executor.turns.undo("conversation", second)?.leftFileCount)
         assertEquals("first", notes.readText())
     }
 
@@ -394,9 +394,65 @@ class TurnUndoTest {
         executor.setWidth("Ball", 20, assistant)
         executor.setWidth("Bat", 50, origin = null)
         executor.turns.end("conversation", revision)
-        assertEquals(1, executor.turns.undo("conversation", revision))
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = false), executor.turns.undo("conversation", revision))
         assertEquals(50f, executor.widthOf("Bat"))
         assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun whatALaterTurnChangedAgainIsUndoneOnceThatTurnIs() = runTest {
+        val executor = executor()
+        val first = executor.changeLog.revision
+        executor.turns.begin("conversation", first)
+        executor.setWidth("Bat", 10, assistant)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", first)
+        val second = executor.changeLog.revision
+        executor.turns.begin("conversation", second)
+        executor.setWidth("Bat", 30, assistant)
+        executor.turns.end("conversation", second)
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), executor.turns.undo("conversation", first))
+        assertEquals(listOf(null, 30f), listOf("Ball", "Bat").map { executor.widthOf(it) })
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), executor.turns.undo("conversation", first))
+        assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", second))
+        assertEquals(10f, executor.widthOf("Bat"))
+        assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", first))
+        assertNull(executor.widthOf("Bat"))
+        assertNull(executor.turns.undo("conversation", first))
+    }
+
+    @Test
+    fun generatedCodeThatChangedSinceIsNothingLeft() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", revision)
+        val generated = root.walkTopDown().single { it.name == "Ball.kt" }
+        generated.appendText("// Written anew.\n")
+        assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", revision))
+        assertNull(executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun undoingATurnKeepsTheUndoStepsOfTheTurnsAfterIt() = runTest {
+        val executor = executor()
+        val first = executor.changeLog.revision
+        executor.turns.begin("conversation", first)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", first)
+        executor.step(isUndo = true)
+        executor.step(isUndo = false)
+        val second = executor.changeLog.revision
+        executor.turns.begin("conversation", second)
+        executor.setWidth("Bat", 30, assistant)
+        executor.turns.end("conversation", second)
+        assertEquals(2, executor.history.value.undoable.size)
+        assertEquals(0, executor.turns.undo("conversation", first)?.leftFileCount)
+        assertEquals(1, executor.history.value.undoable.size)
+        executor.step(isUndo = true)
+        assertNull(executor.widthOf("Bat"))
+        assertNull(executor.widthOf("Ball"))
     }
 
     @Test
@@ -414,7 +470,7 @@ class TurnUndoTest {
         ownWrites.editing(listOf(properties), writers = setOf(OwnWrites.USER)) { properties.writeText("the user's") }
         executor.turns.end("conversation", revision)
         assertEquals(listOf("edit_files at settings.gradle.kts"), executor.changeLog.since(revision).map { "${it.commandName} at ${it.target?.notation()}" })
-        assertEquals(1, executor.turns.undo("conversation", revision))
+        assertEquals(1, executor.turns.undo("conversation", revision)?.leftFileCount)
         assertEquals(listOf("before", "before", "the user's"), listOf(build, settings, properties).map { it.readText() })
     }
 
@@ -550,7 +606,7 @@ class TurnUndoTest {
         executor.turns.begin("conversation", revision)
         File(root, "Mine.kt").writeText("new")
         executor.turns.end("conversation", revision)
-        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(0, executor.turns.undo("conversation", revision)?.leftFileCount)
         assertFalse(File(root, "Mine.kt").exists())
         assertEquals("the other's", notes.readText())
     }

@@ -77,7 +77,7 @@ public sealed interface TranscriptItem {
         val state: State = State.OFFERED,
     ) : TranscriptItem {
         /**
-         * Whether the turn's changes are still offered for review, kept, undone, or couldn't be undone.
+         * Whether the turn's changes are still offered for review, kept, undone (in whole or in part), or can't be undone.
          */
         public enum class State {
             OFFERED,
@@ -85,12 +85,17 @@ public sealed interface TranscriptItem {
             UNDONE,
 
             /**
-             * Undone up to a later change of someone else's, which stopped it.
+             * Undone except for the files changed again since, which can be undone once they are as the turn left them.
              */
             PARTLY_UNDONE,
 
             /**
-             * Left as it is, since the turn could no longer be undone: its saved files were gone, it was kept or undone
+             * Undone except for the files someone else changed during the turn, which stay.
+             */
+            OTHERS_CHANGES_LEFT,
+
+            /**
+             * No longer undoable, in whole or for what was left of it: its saved files were gone, it was kept or undone
              * already, or newer turns of the conversation took its place.
              */
             NOT_UNDONE,

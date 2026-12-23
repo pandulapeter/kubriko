@@ -179,11 +179,13 @@ internal fun AssistantTranscriptList(
                 is TranscriptItem.TurnChanges -> TurnChangesCard(
                     changes = item,
                     review = turnReviewStates[item.sinceRevision],
+                    isBusy = isBusy,
                     showsUndo = !isTurnReviewShown,
                     onUndo = { onUndoChanges(item.sinceRevision) },
                 )
                 is TranscriptItem.TurnReview -> TurnReviewCard(
                     review = item,
+                    isBusy = isBusy,
                     onKeep = { onKeepChanges(item.sinceRevision) },
                     onUndo = { onUndoChanges(item.sinceRevision) },
                 )

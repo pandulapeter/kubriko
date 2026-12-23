@@ -103,8 +103,8 @@ public class CommandExecutor(
     /**
      * The turns of the assistant's conversations, which can be undone.
      */
-    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals) { conversationId, sinceRevision ->
-        undoHistory.forgetStepsOf(conversationId, sinceRevision)
+    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals) { conversationId, sinceRevision, untilRevision ->
+        undoHistory.forgetStepsOf(conversationId, sinceRevision, untilRevision)
     }
 
     /**
@@ -353,13 +353,13 @@ public class CommandExecutor(
             return drop(failureOf(exception))
         }
         applied.failure?.let { return drop(it) }
-        val revision = changeLog.record(entry.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
+        changeLog.record(entry.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
         val stepped = if (applied.isUnchanged) {
             entry
         } else {
             applied.inverse?.copy(isRestoring = true)?.let { inverse ->
                 val (revert, reapply) = if (isUndo) invocation to inverse else inverse to invocation
-                HistoryEntry(revert, reapply, entry.conversationId, revision, isByAi = entry.isByAi, commandName = entry.commandName)
+                HistoryEntry(revert, reapply, entry.conversationId, entry.revision, isByAi = entry.isByAi, commandName = entry.commandName)
             }?.let { undoHistory.withContentHashes(it) }
         }
         undoHistory.current = when {

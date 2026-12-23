@@ -35,7 +35,8 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * @param changes Held while files are kept or put back, so no change is made meanwhile.
  * @param inFlight Counts an undo as a change in flight, which a closing workspace waits for, and refuses one once it closes.
- * @param forgetSteps Takes the undo steps a conversation made after a revision out of the history, once its turn is undone.
+ * @param forgetSteps Takes the undo steps a conversation made after one revision, up to and including another, out of the
+ *   history, once the turn between them is undone.
  * @param runApprovals Hears when turns begin and end, and when one is undone, since what they changed waits for the user
  *   to allow running it.
  */
@@ -45,7 +46,7 @@ public class AssistantTurns internal constructor(
     private val changes: Mutex,
     private val inFlight: ChangesInFlight,
     private val runApprovals: RunApprovals,
-    private val forgetSteps: (conversationId: String, sinceRevision: Int) -> Unit,
+    private val forgetSteps: (conversationId: String, sinceRevision: Int, untilRevision: Int) -> Unit,
 ) {
     /**
      * The turns that can still be undone, by conversation and revision. A plain map, since only the assistant's chats use it,
@@ -95,6 +96,11 @@ public class AssistantTurns internal constructor(
          */
         var othersFiles = emptySet<String>()
         var changes = emptyList<ChangeRecord>()
+
+        /**
+         * The project's revision once the turn ended, which tells its undo steps from a later turn's.
+         */
+        var endRevision = 0
 
         /**
          * Lets go of what [before] and [after] hold of the files that aren't among [changed].
@@ -244,6 +250,7 @@ public class AssistantTurns internal constructor(
         }
         changed.filter { it !in known && !isGenerated(it) }.map(context::targetOfPath).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
+        turn.endRevision = changeLog.revision
         turn.changes = changeLog.since(revision).filter { it.step == null && it.origin?.conversationId == conversationId }
         // Only others changed files, or generated code did, so there is nothing to undo, and the next turn may begin at this revision too.
         if (turn.changes.isEmpty()) drop(conversationId to revision)
@@ -252,14 +259,15 @@ public class AssistantTurns internal constructor(
     /**
      * Puts the files the turn changed back as they were before it, except those changed since, and those someone else
      * changed through Kubriko Creator, or another conversation's agent itself, during it. The agent hears of it as a change of
-     * the user's.
+     * the user's. The turn stays undoable while files changed since are left, for once they are as it left them again: a later
+     * turn that changed them too is undone.
      *
      * Once it holds the change lock, it puts every file back even if its caller is cancelled meanwhile.
      *
-     * @return How many files were left as they are, or null if there is no such turn to undo: it is undone or kept
-     *   already, still runs, its files couldn't be kept, or the project is being closed.
+     * @return Null if there is no such turn to undo: it is undone or kept already, still runs, its files couldn't be kept, or
+     *   the project is being closed.
      */
-    public suspend fun undo(conversationId: String, revision: Int): Int? {
+    public suspend fun undo(conversationId: String, revision: Int): UndoneTurn? {
         if (inFlight.isClosed) return null
         val key = conversationId to revision
         val turn = turns[key]
@@ -274,6 +282,8 @@ public class AssistantTurns internal constructor(
                             context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles, isUsers = { turn.unapproved != null && it !in turn.unapproved })
                         }
                             .also { context.reloadTypes() }
+                            // The generated code follows its definitions, whatever became of its files.
+                            .filterNot(::isGenerated)
                     }
                 }
             }
@@ -281,11 +291,17 @@ public class AssistantTurns internal constructor(
             turns[key] = turn
             throw exception
         }
-        turn.release()
+        val rest = turn.before.changesUntil(after).toSet().intersect(left.toSet()) - turn.othersFiles
+        if (rest.isEmpty()) {
+            turn.release()
+        } else {
+            turn.keepOnlyChanged(rest, context.checkpoints)
+            turns[key] = turn
+        }
         turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
-        forgetSteps(conversationId, revision)
+        forgetSteps(conversationId, revision, turn.endRevision)
         runApprovals.recheck()
-        return left.size
+        return UndoneTurn(leftFileCount = left.size, isRestUndoable = rest.isNotEmpty())
     }
 
     /**

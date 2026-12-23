@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.ConversationPlans
 import com.pandulapeter.kubrikoCreator.commands.ConversationSummaries
 import com.pandulapeter.kubrikoCreator.commands.PlanStep
+import com.pandulapeter.kubrikoCreator.commands.UndoneTurn
 import com.pandulapeter.kubrikoCreator.context.ConversationStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -56,10 +57,10 @@ public interface OpenProjectAccess {
     public suspend fun endTurn(toolsId: String, revision: Int): List<Int>
 
     /**
-     * Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are, or null if
-     * there is no such turn to undo.
+     * Undoes the turn that began at a revision ([AssistantChat]'s Undo), telling what was left of it, or null if there is no
+     * such turn to undo.
      */
-    public suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int?
+    public suspend fun undoTurn(toolsId: String, sinceRevision: Int): UndoneTurn?
 
     /** Forgets the turn that began at a revision, whose changes the user kept ([AssistantChat]'s Keep). */
     public fun keepTurn(toolsId: String, sinceRevision: Int)
@@ -90,7 +91,7 @@ public interface OpenProjectAccess {
 
             override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = emptyList()
 
-            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = null
+            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): UndoneTurn? = null
 
             override fun keepTurn(toolsId: String, sinceRevision: Int) = Unit
 
@@ -123,7 +124,7 @@ public interface OpenProjectAccess {
 
             override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = executor()?.turns?.end(toolsId, revision).orEmpty()
 
-            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = executor()?.turns?.undo(toolsId, sinceRevision)
+            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): UndoneTurn? = executor()?.turns?.undo(toolsId, sinceRevision)
 
             override fun keepTurn(toolsId: String, sinceRevision: Int) {
                 executor()?.turns?.keep(toolsId, sinceRevision)

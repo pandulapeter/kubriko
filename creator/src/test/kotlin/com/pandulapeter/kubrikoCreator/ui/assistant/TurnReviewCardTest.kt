@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.ai.assistant.TranscriptItem
@@ -32,17 +33,29 @@ class TurnReviewCardTest {
     }
 
     @Test
-    fun aChoiceMadeIsSaid() = uiTest {
-        showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.PARTLY_UNDONE), onKeep = {}, onUndo = {}) }
-        onNodeWithText("Undone up to a later change of yours", substring = true).assertExists()
-        onNodeWithText("Keep").assertDoesNotExist()
-        saveSnapshot("turn-review-partly-undone")
+    fun undoWaitsForTheRunningTurn() = uiTest {
+        val choices = mutableListOf<String>()
+        showing { TurnReviewCard(review = TranscriptItem.TurnReview(3), isBusy = true, onKeep = { choices += "keep" }, onUndo = { choices += "undo" }) }
+        onNodeWithText("Undo").assertIsNotEnabled().performClick()
+        onNodeWithText("Keep").performClick()
+        assertEquals(listOf("keep"), choices)
     }
 
     @Test
-    fun aTurnThatCouldNoLongerBeUndoneIsSaidToStay() = uiTest {
+    fun aPartlyUndoneTurnOffersItsRest() = uiTest {
+        var undos = 0
+        showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.PARTLY_UNDONE), onKeep = {}, onUndo = { undos++ }) }
+        onNodeWithText("Undone, except what was changed again since.", substring = true).assertExists()
+        onNodeWithText("Keep").assertDoesNotExist()
+        saveSnapshot("turn-review-partly-undone")
+        onNodeWithText("Undo the rest").performClick()
+        assertEquals(1, undos)
+    }
+
+    @Test
+    fun aTurnThatCanNoLongerBeUndoneSaysSo() = uiTest {
         showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.NOT_UNDONE), onKeep = {}, onUndo = {}) }
-        onNodeWithText("These changes can't be undone any more, so they stay.").assertExists()
+        onNodeWithText("These changes can no longer be undone.").assertExists()
         onNodeWithText("Undo").assertDoesNotExist()
         saveSnapshot("turn-review-not-undone")
     }
