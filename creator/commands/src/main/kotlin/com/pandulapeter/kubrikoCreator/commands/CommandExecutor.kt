@@ -166,7 +166,9 @@ public class CommandExecutor(
      */
     private fun launch(invocation: Invocation<*>, onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) {
         closedRejection()?.let { return CommandOutcome.Rejected(it).report(onSuccess, onFailure) }
-        inFlight.track { scope.launch(start = CoroutineStart.UNDISPATCHED) { execute(invocation).report(onSuccess, onFailure) } }
+        inFlight.track {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { runCatching { execute(invocation) }.onFailure { onFailure() }.getOrThrow().report(onSuccess, onFailure) }
+        }
     }
 
     internal suspend fun execute(invocation: Invocation<*>): CommandOutcome = execute(invocation, origin = null, isByAi = false).outcome.also {

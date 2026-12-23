@@ -50,6 +50,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -448,6 +449,21 @@ class CommandExecutorTest {
         @OptIn(EditorMutation::class)
         scenes.write("level", "[]")
         throw failure
+    }
+
+    @Test
+    fun aWatchedDispatchOfACommandThatThrowsSaysThatItFailedToo() = runTest {
+        val context = commandContext()
+        val thrown = mutableListOf<Throwable>()
+        val executor = CommandExecutor(
+            context = context,
+            scope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + UnconfinedTestDispatcher(testScheduler) + CoroutineExceptionHandler { _, exception -> thrown += exception }),
+        )
+        var failures = 0
+        executor.dispatchIfValidWatching(Invocation(context.breaking(), NoInput), onSuccess = {}, onFailure = { failures++ })
+        executor.dispatchIfValidWatching(Invocation(context.breaking(CancellationException("Stopped.")), NoInput), onSuccess = {}, onFailure = { failures++ })
+        assertEquals(2, failures)
+        assertEquals(listOf<String?>("Broken."), thrown.map { it.message })
     }
 
     @Test
