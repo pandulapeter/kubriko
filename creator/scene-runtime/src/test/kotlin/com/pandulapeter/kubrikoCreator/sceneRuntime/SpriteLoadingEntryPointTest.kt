@@ -67,6 +67,7 @@ class SpriteLoadingEntryPointTest {
         assertNull(loader.fileOf(projectResource("paddle")))
         assertNull(loader.load(SpriteResource(projectResource("paddle"))))
         val image = loader.load(SpriteResource(projectResource("ball")))!!
+        assertEquals(1, loader.loadedCount.value, "one that isn't there changes nothing")
         assertEquals(6 to 4, image.width to image.height)
         val sideways = loader.load(SpriteResource(projectResource("ball"), SpriteResource.Rotation.DEGREES_90))!!
         assertEquals(4 to 6, sideways.width to sideways.height)

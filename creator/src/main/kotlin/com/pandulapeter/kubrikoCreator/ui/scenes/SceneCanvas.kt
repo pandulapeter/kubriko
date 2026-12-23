@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
@@ -90,6 +92,7 @@ import kotlin.math.roundToInt
  * @param isSceneReadable Whether the Scene file can be changed at all, which one that can't be read can't.
  * @param pictureHost Offered a picture of the Scene as drawn, without the selection's outline, while the canvas shows it.
  * @param menuActions What a right-click offers for the Actors or the empty space it was made on.
+ * @param edges The Scene's edges to draw, or null to draw none.
  * @param flash Actors to light up, each drawn over in the flash's color as it fades.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -113,6 +116,7 @@ internal fun SceneCanvas(
     menuActions: @Composable (SceneMenuTarget) -> List<ContextAction>,
     modifier: Modifier = Modifier,
     pictureHost: ScenePictureHost? = null,
+    edges: SceneEdges? = null,
     flash: SceneFlash? = null,
 ) {
     val currentCanPlace by rememberUpdatedState(canPlace)
@@ -122,6 +126,7 @@ internal fun SceneCanvas(
         onDispose { dragState.sceneTarget = null }
     }
     LaunchedEffect(view, actors, previews) { view.load(actors, previews) }
+    DrawnFrames(view)
     var dragRevision by remember { mutableIntStateOf(0) }
     val focusRequester = remember { FocusRequester() }
     val currentSelectedIds by rememberUpdatedState(selectedIds)
@@ -144,7 +149,10 @@ internal fun SceneCanvas(
             onSelectionChange = onSelectionChange,
             onMove = onMove,
             onTransform = onTransform,
-            onDragged = { dragRevision++ },
+            onDragged = {
+                dragRevision++
+                view.requestFrame()
+            },
             onContextMenu = { position, actorId ->
                 val actorIds = menuTargetOf(selectedIds, actorId)
                 if (actorIds != selectedIds && actorIds.isNotEmpty()) onSelectionChange(actorIds)
@@ -159,9 +167,7 @@ internal fun SceneCanvas(
     }
     val pinches = LocalTrackpadPinches.current
     LaunchedEffect(pinches, gestures) { pinches.collect(gestures::onPinch) }
-    LaunchedEffect(gestures) {
-        view.loadRevision.collect { gestures.onLoaded() }
-    }
+    LaunchedEffect(gestures) { view.loadRevision.collect { gestures.onLoaded() } }
     Box(
         modifier = modifier
             .background(emptySceneBrush)
@@ -204,10 +210,22 @@ internal fun SceneCanvas(
             }
             .then(gestures.modifier),
     ) {
-        SceneViewport(view.kubriko, pictureHost, background = emptySceneBrush)
-        SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping })
+        SceneViewport(view.kubriko, pictureHost, background = emptySceneBrush, awaitFrame = view::awaitFrame)
+        SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping }, edges = edges)
         menuTarget?.let { RightClickMenu(menu, menuActions(it)) }
         SceneZoomReadout(view = view, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp))
+    }
+}
+
+/**
+ * Draws the Scene of [view] whenever something in it changed, and once the window's focus did.
+ */
+@Composable
+private fun DrawnFrames(view: SceneView) {
+    val windowInfo = LocalWindowInfo.current
+    LaunchedEffect(view) { view.drawFrames() }
+    LaunchedEffect(view, windowInfo) {
+        snapshotFlow { windowInfo.isWindowFocused }.collect { view.requestFrame() }
     }
 }
 
@@ -229,9 +247,9 @@ private fun SceneZoomReadout(
 }
 
 /**
- * What the canvas draws over the Scene: the grid, the Markers, the Actors [flash] lights up, the selected Actors' outlines (with
- * handles while only one is selected), and the box a drag selects in, following the camera, a drag ([dragRevision]),
- * and the Actors created from the Scene's content.
+ * What the canvas draws over the Scene: the grid, its [edges], the Markers, the Actors [flash] lights up, the selected
+ * Actors' outlines (with handles while only one is selected), and the box a drag selects in, following the camera, a drag
+ * ([dragRevision]), and the Actors created from the Scene's content.
  */
 @Composable
 private fun SceneOverlay(
@@ -242,7 +260,9 @@ private fun SceneOverlay(
     dragRevision: Int,
     handleMetrics: HandleMetrics,
     grid: SceneGrid?,
+    edges: SceneEdges?,
 ) {
+    val edgesStyle = rememberSceneEdgesStyle(isViewOfWindow = edges?.isViewOfWindow == true)
     val loadRevision by view.loadRevision.collectAsState()
     val cameraPosition by view.viewportManager.cameraPosition.collectAsState()
     val scaleFactor by view.viewportManager.scaleFactor.collectAsState()
@@ -268,6 +288,7 @@ private fun SceneOverlay(
         dragRevision
         loadRevision
         grid?.let { drawSceneGrid(it, gridColor, minimumGridSpacing, gestures::toScene, gestures::toScreen) }
+        edges?.let { drawSceneEdges(it, edgesStyle, gestures::toScreen) }
         drawSceneMarkers(markers, markerLabels, view, selectedIds, markerStyle)
         val strength = flash?.strength?.value ?: 0f
         if (strength > 0f) {

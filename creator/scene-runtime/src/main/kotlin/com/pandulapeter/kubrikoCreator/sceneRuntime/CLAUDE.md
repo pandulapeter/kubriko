@@ -49,6 +49,8 @@ window of its own and not `tools/scene-editor`.
   takes over its camera. A failed build keeps the old classes until a build works.
 - Until newer classes are swapped in, Actors of block-built types whose look (`ActorTypeLook`) changed are drawn by
   Creator itself (`PreviewActor`, through the same batched look as their generated class), following the types in
-  memory, so a change shows before it is even written, and reading a sprite again once its file changes. The editor's
-  instance ticks without the focus (`shouldPauseOnFocusLoss = false`), since a Scene swapped in while Creator is in the
-  background would otherwise draw nothing until it is focused.
+  memory, so a change shows before it is even written, and reading a sprite again once its file changes.
+- **An open Scene is ticked only when something changed** (`SceneFrames`), since every tick redraws every Actor: whatever
+  changes what the Scene looks like has to be among what `SceneView.drawFrames` follows, or call `requestFrame`. It
+  ticks without the focus too, since a Scene swapped in while Creator is in the background would otherwise draw nothing
+  until it is focused. A project's Manager or shader that moves by itself stands still between changes.

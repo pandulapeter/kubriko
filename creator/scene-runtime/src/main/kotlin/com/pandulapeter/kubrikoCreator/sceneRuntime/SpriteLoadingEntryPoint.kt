@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.sprites.SpriteManager
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * A project's [entryPoint] for the Scene editor in Kubriko Creator's own window, whose Managers draw the project's
@@ -21,6 +22,11 @@ internal class SpriteLoadingEntryPoint(
     private val entryPoint: CreatorEntryPoint,
     private val loader: ProjectSpriteLoader,
 ) : CreatorEntryPoint by entryPoint {
+
+    /**
+     * Grows with every sprite loaded for one of the Scenes shown.
+     */
+    val loadedSpriteCount: StateFlow<Int> get() = loader.loadedCount
 
     override fun createCustomManagers(): List<Manager> = entryPoint.createCustomManagers().map { manager ->
         if (manager is SpriteManager) SpriteManager.newInstance(imageLoader = loader::load) else manager

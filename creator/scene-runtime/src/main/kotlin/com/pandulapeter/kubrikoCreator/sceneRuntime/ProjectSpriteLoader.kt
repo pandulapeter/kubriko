@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.pandulapeter.kubriko.sprites.SpriteResource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.InternalResourceApi
@@ -34,12 +37,19 @@ internal class ProjectSpriteLoader(filesByAccessor: Map<String, File>) {
     @OptIn(InternalResourceApi::class)
     private val files = filesByAccessor.mapKeys { (accessor, _) -> DrawableResource("drawable:$accessor", emptySet()) }
 
+    private val _loadedCount = MutableStateFlow(0)
+
+    /**
+     * How many times a sprite was loaded, which a Scene waiting for one is drawn again after.
+     */
+    val loadedCount = _loadedCount.asStateFlow()
+
     fun fileOf(resource: DrawableResource) = files[resource]
 
     suspend fun load(resource: SpriteResource): ImageBitmap? {
         val file = fileOf(resource.drawableResource) ?: return null
         val bytes = withContext(Dispatchers.IO) { file.readBytes() }
-        return decode(bytes, resource.rotation)
+        return decode(bytes, resource.rotation).also { _loadedCount.update { it + 1 } }
     }
 
     private fun decode(bytes: ByteArray, rotation: SpriteResource.Rotation): ImageBitmap {

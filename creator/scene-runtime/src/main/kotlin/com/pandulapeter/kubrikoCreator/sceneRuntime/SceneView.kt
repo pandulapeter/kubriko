@@ -17,7 +17,6 @@ import com.pandulapeter.kubriko.actor.traits.LayerAware
 import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
-import com.pandulapeter.kubriko.helpers.TickSource
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.helpers.extensions.toSceneOffset
@@ -53,6 +52,8 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     private val serializationManager = entryPoint.createSerializationManager()
     private val creation = SceneActorCreation(serializationManager)
     private val _layerFilter = MutableStateFlow(SceneLayerFilter())
+    private val frames = SceneFrames()
+    private val loadedSpriteCount = (entryPoint as? SpriteLoadingEntryPoint)?.loadedSpriteCount
 
     /**
      * The type IDs of the Actor types written by hand that the project's classes register.
@@ -84,9 +85,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         serializationManager,
         *entryPoint.createCustomManagers().toTypedArray(),
         LayerFilterManager(_layerFilter),
-        // Actors are only drawn once a tick has culled them, and a Scene swapped in while Creator is in the background
-        // (its project edited elsewhere) would stay empty until Creator got the focus back.
-        tickSource = TickSource.viewportFrames(shouldPauseOnFocusLoss = false),
+        tickSource = frames.tickSource,
         instanceNameForLogging = "SceneView",
     )
     /**
@@ -94,6 +93,25 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      */
     public val viewportManager: ViewportManager = kubriko.get<ViewportManager>()
     private val actorManager = kubriko.get<ActorManager>()
+
+    /**
+     * Draws the Scene on the calling coroutine's frame clock while its viewport is shown: at first, and then on the frame
+     * after each change (to the camera, the zoom, the viewport's size, the Actors, or the layer filter, a sprite that
+     * finished loading, or a [requestFrame]), whether or not Creator has the focus, and otherwise not at all.
+     */
+    public suspend fun drawFrames(): Unit = frames.run(
+        listOfNotNull(viewportManager.cameraPosition, viewportManager.scaleFactor, viewportManager.size, actorManager.allActors, _loadRevision, _layerFilter, loadedSpriteCount),
+    )
+
+    /**
+     * Has the Scene drawn on the next frame, which whatever changes an Actor itself, such as a drag, has to ask for.
+     */
+    public fun requestFrame(): Unit = frames.request()
+
+    /**
+     * Returns once the Scene is about to be drawn as it is now, which is only while [drawFrames] runs.
+     */
+    public suspend fun awaitFrame(): Unit = frames.awaitNext()
 
     /**
      * The Scene's entries, and the Actors created from them at the same indices (null where a state can't be read).

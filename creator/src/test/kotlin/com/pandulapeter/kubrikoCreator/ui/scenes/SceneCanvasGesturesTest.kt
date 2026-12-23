@@ -70,6 +70,19 @@ class SceneCanvasGesturesTest {
     }
 
     @Test
+    fun whatAHeldArrowKeyMovesIsDrawnAgainOnceTheSceneIsLoadedAgain() {
+        val ball = SceneActorEntry("Ball", SceneDocument.blockBuiltState(10f, 20f, 30f, 30f), "ball")
+        runBlocking { view.load(listOf(ball), mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 30f, height = 30f))) }
+        var drags = 0
+        val gestures = SceneCanvasGestures(view, FocusRequester()) { callbacks(onMove = {}, onDragged = { drags++ }) }
+        gestures.onLoaded()
+        assertEquals(0, drags, "nothing is moved")
+        gestures.nudge(5f, 0f)
+        gestures.onLoaded()
+        assertEquals(2, drags)
+    }
+
+    @Test
     fun theArrowKeysStepAlongTheGridWhileSnappingIsOn() {
         val ball = SceneActorEntry("Ball", SceneDocument.blockBuiltState(10f, 20f, 30f, 30f), "ball")
         runBlocking { view.load(listOf(ball), mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 30f, height = 30f))) }
@@ -172,7 +185,7 @@ class SceneCanvasGesturesTest {
         return menus
     }
 
-    private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false, onContextMenu: (Offset, String?) -> Unit = { _, _ -> }) = SceneCanvasGestures.Callbacks(
+    private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false, onDragged: () -> Unit = {}, onContextMenu: (Offset, String?) -> Unit = { _, _ -> }) = SceneCanvasGestures.Callbacks(
         selectedIds = listOf("ball"),
         canDrag = { true },
         handleMetrics = HandleMetrics(size = 8f, reach = 8f, rotateDistance = 24f, strokeWidth = 1f),
@@ -181,7 +194,7 @@ class SceneCanvasGesturesTest {
         onSelectionChange = {},
         onMove = onMove,
         onTransform = { _, _, _ -> },
-        onDragged = {},
+        onDragged = onDragged,
         onContextMenu = onContextMenu,
     )
 

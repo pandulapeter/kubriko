@@ -32,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 @Stable
 internal class PictureRequests(
     private val frameTimeout: Duration = 2.seconds,
+    private val awaitFrame: suspend () -> Unit = {},
 ) {
     /**
      * Whether the next frame is to be recorded, read while drawing, so that asking draws a frame.
@@ -60,9 +61,12 @@ internal class PictureRequests(
     private fun picture(drawingScope: CoroutineScope, layer: GraphicsLayer) = drawingScope.async {
             val frame = CompletableDeferred<Unit>()
             recorded = frame
-            isPending = true
             try {
-                withTimeoutOrNull(frameTimeout) { frame.await() } ?: return@async null
+                withTimeoutOrNull(frameTimeout) {
+                    awaitFrame()
+                    isPending = true
+                    frame.await()
+                } ?: return@async null
             } finally {
                 isPending = false
                 recorded = null

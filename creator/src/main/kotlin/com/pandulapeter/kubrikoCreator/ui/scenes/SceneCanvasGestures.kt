@@ -237,7 +237,8 @@ internal class SceneCanvasGestures(
      * where the Scene file says.
      */
     fun onLoaded() {
-        nudged?.let(::place)
+        nudged?.let(::place) ?: return
+        callbacks().onDragged()
     }
 
     /**

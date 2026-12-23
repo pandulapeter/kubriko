@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.pandulapeter.kubriko.Kubriko
@@ -29,6 +32,9 @@ import kotlinx.coroutines.withContext
  * The Scene as the game draws it, which [pictureHost] can take a picture of while it is shown: the next frame after a
  * picture is asked for is recorded into a layer on [background], so the picture shows what the editor does where the
  * Scene draws nothing rather than transparency, and every other frame draws as it would without it.
+ *
+ * @param awaitFrame Returns once the Scene is about to be drawn as it is now, for a Kubriko instance that isn't ticked on
+ * every frame.
  */
 @Composable
 internal fun SceneViewport(
@@ -36,10 +42,12 @@ internal fun SceneViewport(
     pictureHost: ScenePictureHost?,
     background: Brush,
     modifier: Modifier = Modifier,
+    awaitFrame: suspend () -> Unit = {},
 ) {
     val pictureLayer = rememberGraphicsLayer()
     val drawingScope = rememberCoroutineScope()
-    val requests = remember { PictureRequests() }
+    val currentAwaitFrame by rememberUpdatedState(awaitFrame)
+    val requests = remember { PictureRequests(awaitFrame = { currentAwaitFrame() }) }
     DisposableEffect(pictureLayer, pictureHost) {
         val picture = ScenePicture {
             val bitmap = requests.take(drawingScope, pictureLayer) ?: return@ScenePicture null
@@ -51,6 +59,8 @@ internal fun SceneViewport(
     KubrikoViewport(
         modifier = modifier
             .fillMaxSize()
+            // A layer of its own, so that what is drawn over the Scene can change without drawing every Actor again.
+            .graphicsLayer()
             .drawWithContent {
                 if (requests.isPending) {
                     pictureLayer.record {
