@@ -24,7 +24,8 @@ public object StartGame : ActionCommand<StartGame.Input> {
     override val name: String = "start_game"
     override val description: String = "Builds the project and starts the game in a window of its own, and leaves it running, so that press_keys, wait, and " +
         "take_screenshot can play it like a player would, to check that a change works. Returns whether it started, with what the console showed " +
-        "(compiler problems, the game's logs). Stop it with stop_game. A game that was already running is restarted. Give a scene to start " +
+        "(compiler problems, the game's logs). Stop it with stop_game. A game that was already running goes on until " +
+        "the new one is built, and plays on if that can't start. Give a scene to start " +
         "there instead of in the game's first Scene."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val runsProjectCode: Boolean = true

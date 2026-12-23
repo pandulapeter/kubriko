@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -102,6 +103,7 @@ class ConsoleTest {
         val other = ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED)
         assertNull(waitingGameActionOf(isGameWaiting = false) {}(waiting))
         assertNull(waitingGameActionOf(isGameWaiting = true) {}(other))
+        assertNotNull(waitingGameActionOf(isGameWaiting = true) {}(ConsoleEntry.Status(WorkspaceStatus.GAME_START_WAITING)))
         showing {
             Console(lines = ConsoleLines(1, listOf(other, waiting)), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, actionOf = waitingGameActionOf(isGameWaiting = true) { runs++ })
         }

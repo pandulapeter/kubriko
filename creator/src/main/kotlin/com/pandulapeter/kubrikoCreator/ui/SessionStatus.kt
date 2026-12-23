@@ -45,6 +45,7 @@ import kubriko.creator.generated.resources.session_playing_in_browser
 import kubriko.creator.generated.resources.session_playing_on_android
 import kubriko.creator.generated.resources.session_playing_on_ios
 import kubriko.creator.generated.resources.session_starting
+import kubriko.creator.generated.resources.session_waiting
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -60,7 +61,8 @@ internal fun RowScope.SessionStatus(
         Spacer(Modifier.weight(1f))
         return
     }
-    if (sessionState is SessionState.Starting) {
+    val isUnderWay = sessionState is SessionState.Starting && !sessionState.waitsForUser
+    if (isUnderWay) {
         WithTooltip(label = text) {
             Spinner(Modifier.size(16.dp))
         }
@@ -74,7 +76,8 @@ internal fun RowScope.SessionStatus(
             label = text.takeIf { sessionState is SessionState.Starting },
         ) {
             Text(
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                // What waits for the user tells them itself.
+                modifier = if (sessionState.waitsForUser) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -82,7 +85,7 @@ internal fun RowScope.SessionStatus(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (sessionState is SessionState.Starting) ElapsedTime(sessionState.number)
+        if (sessionState is SessionState.Starting && isUnderWay) ElapsedTime(sessionState.number)
     }
 }
 
@@ -117,9 +120,11 @@ internal fun elapsedTextParts(seconds: Int): Pair<Int, Int>? = if (seconds < MEN
 
 private const val MENTIONED_SECONDS = 5
 
+private val SessionState.waitsForUser get() = (this as? SessionState.Starting)?.isWaitingForUser == true
+
 @Composable
 private fun SessionState.text(): String? {
-    val phase = (this as? SessionState.Starting)?.phase
+    val phase = (this as? SessionState.Starting)?.phase.takeUnless { waitsForUser }
     return when {
         phase != null -> phase.status.text(phase.arguments)
         else -> description()?.let { stringResource(it) }
@@ -128,7 +133,11 @@ private fun SessionState.text(): String? {
 
 internal fun SessionState.description() = when (this) {
     SessionState.Idle -> null
-    is SessionState.Starting -> if (isFirstBuild) Res.string.session_first_build else Res.string.session_starting
+    is SessionState.Starting -> when {
+        isWaitingForUser -> Res.string.session_waiting
+        isFirstBuild -> Res.string.session_first_build
+        else -> Res.string.session_starting
+    }
     is SessionState.Running -> when (mode) {
         SessionMode.EDIT -> Res.string.session_editing
         SessionMode.PLAY -> when (target.kind) {

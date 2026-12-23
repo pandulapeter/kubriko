@@ -73,7 +73,10 @@ class IosSimulatorPlayerTest {
         tools.stream("$launch -kubriko.creator.scene \"(levels)/it's \\\"1\\\"\"", listOf("2026-11-03 20:01:54.789 Game[4321:5460775] early\r", "com.example.mygame: 4321\r", "[Ball] Hit a brick\r", "plain", "com.example.mygame: 99"), keepsRunning = false)
         var isUp = false
         val phases = mutableListOf<StartPhase?>()
-        assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"", onPhase = { phases += it }) { isUp = true })
+        var hadBuiltOnly = false
+        val takeOver: suspend () -> Unit = { hadBuiltOnly = tools.commands.any { "xcodebuild" in it } && tools.commands.none { "install" in it } }
+        assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"", takeOver = takeOver, onPhase = { phases += it }) { isUp = true })
+        assertTrue(hadBuiltOnly, "the game that plays goes on until the new one is built, and ends before that is installed")
         assertEquals(listOf(StartPhase(WorkspaceStatus.IOS_SIMULATOR_BOOTING, listOf("iPhone 16 (iOS 18.2)")), null, StartPhase(WorkspaceStatus.GAME_STARTING)), phases)
         assertEquals(1, projectBuilds.holdCount)
         assertTrue(isUp)

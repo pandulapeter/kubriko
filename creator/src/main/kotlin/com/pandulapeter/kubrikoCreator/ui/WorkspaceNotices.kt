@@ -20,13 +20,15 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
+import com.pandulapeter.kubrikoCreator.workspace.GameStartWait
 import java.io.File
 
 /**
- * The bars under the workspace's toolbar: the AI's activity, that the project's folder is gone, why the project can't be
- * changed, what about its settings keeps the game from starting, its template upgrade, and its generated files changed by
- * hand.
+ * The bars under the workspace's toolbar: the AI's activity, that the game waits to start, that the project's folder is gone,
+ * why the project can't be changed, what about its settings keeps the game from starting, its template upgrade, and its
+ * generated files changed by hand.
  *
+ * @param gameStartWait What the game the user started waits for, if it does.
  * @param goneFolder The project's folder, while it is gone (deleted, or moved while open).
  * @param onOpenProject Opens a project, closing this one first: where the gone folder was moved, once the user locates it.
  * @param readOnlyReason Why the project may not be changed, if it may not.
@@ -37,6 +39,10 @@ import java.io.File
 internal fun WorkspaceNotices(
     uiState: WorkspaceUiState,
     aiSteps: List<AiStep>,
+    gameStartWait: GameStartWait?,
+    onPlayNow: () -> Unit,
+    onPlayOnceAssistantIsDone: () -> Unit,
+    onStop: () -> Unit,
     goneFolder: File?,
     onOpenProject: (File) -> Unit,
     onCloseProject: () -> Unit,
@@ -53,6 +59,16 @@ internal fun WorkspaceNotices(
         onGoToPausedStep = uiState.userActivity::forget,
         onClick = uiState::showAiPanel,
     )
+    val shownGameStartWait = rememberLast(gameStartWait)
+    AnimatedVisibility(
+        visible = gameStartWait != null,
+        enter = NoticeEnter,
+        exit = NoticeExit,
+    ) {
+        shownGameStartWait?.let {
+            GameStartWaitingNotice(wait = it, onPlayNow = onPlayNow, onPlayOnceAssistantIsDone = onPlayOnceAssistantIsDone, onStop = onStop)
+        }
+    }
     val shownGoneFolder = rememberLast(goneFolder)
     AnimatedVisibility(
         visible = goneFolder != null,

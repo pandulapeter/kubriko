@@ -63,6 +63,8 @@ internal interface BuildHold {
  * after, so that what runs is what was compared. Where the user has to be asked, other builds go on meanwhile, and once the
  * run is allowed, it is all done again, since what is built may have changed.
  *
+ * @param rehearse Compiles the code where a game that plays reads none of it, for a [build] that changes what the game runs
+ *   from: whether that worked, which [permission] is asked after too, or null if [build] changes nothing of the kind.
  * @param build Builds the code, returning what [run] needs of it, or null if it couldn't.
  * @param run Runs what was built, or puts it where nothing changes it any more. It returns once the code is read, not once
  *   it ends, since builds wait for it.
@@ -70,11 +72,15 @@ internal interface BuildHold {
  */
 internal suspend fun <B : Any, T : Any> ProjectBuilds.buildAndRun(
     permission: RunPermission,
+    rehearse: suspend (BuildHold) -> Boolean? = { null },
     build: suspend (BuildHold) -> B?,
     run: suspend (hold: BuildHold, built: B) -> T,
 ): T? = holdingOnceGiven(permission) { hold, isGiven ->
-    val built = build(hold)
-    hold.reportBuildChanges()
+    val mayBuild = rehearse(hold)?.let { isCompiled ->
+        hold.reportBuildChanges()
+        isCompiled && isGiven()
+    } ?: true
+    val built = if (mayBuild) build(hold).also { hold.reportBuildChanges() } else null
     if (built != null && isGiven()) run(hold, built) else null
 }
 

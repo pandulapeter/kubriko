@@ -78,7 +78,10 @@ class AndroidPlayerTest {
         tools.stream("-s R58M12345 logcat -v tag --pid=4321", listOf("I/System.out: [Ball] Hit a brick", "W/HWUI: noise"))
         var isUp = false
         val phases = mutableListOf<StartPhase?>()
-        assertTrue(player().play(phone, firstScene = "levels/it's 1", onPhase = { phases += it }) { isUp = true })
+        var hadBuiltOnly = false
+        val takeOver: suspend () -> Unit = { hadBuiltOnly = builds.isNotEmpty() && tools.commands.none { "install" in it } }
+        assertTrue(player().play(phone, firstScene = "levels/it's 1", takeOver = takeOver, onPhase = { phases += it }) { isUp = true })
+        assertTrue(hadBuiltOnly, "the game that plays goes on until the new one is built, and ends before that is installed")
         assertEquals(listOf<StartPhase?>(StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))), phases)
         assertTrue(isUp)
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)

@@ -52,6 +52,7 @@ import kotlin.test.assertTrue
 class WorkspaceRunnerTest {
     private val channel = FakeSessionChannel()
     private val console = ConsoleLog()
+    private val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
     private val classpathFile = File("/settings/session/build-classpath.txt")
 
     /**
@@ -91,7 +92,6 @@ class WorkspaceRunnerTest {
                 }
             },
         )
-        val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
         val startSession: (String?, PlayTarget, RunPermission) -> Unit = { firstScene, _, permission -> sessions.play(firstScene, permission) { GameLaunchPreparation.Ready(launch) } }
         return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask), console = console, classpathFile = classpathFile)
     }
@@ -190,6 +190,31 @@ class WorkspaceRunnerTest {
         assertFalse(started.isCompleted, "the new game hasn't said it is up")
         hello()
         assertTrue(started.await().isSuccessful)
+    }
+
+    @Test
+    fun aGameThatPlaysGoesOnWhenTheToolsNextOneMayNotStart() = runTest {
+        val runner = createRunner()
+        assertTrue(startGame(runner).isSuccessful)
+        assertFalse(runner.startGame(permission = FakeRunPermission { false }).isSuccessful)
+        assertFalse(runner.play(durationInMilliseconds = 2_000, permission = FakeRunPermission { false }).isSuccessful)
+        assertEquals(SessionState.Running(SessionMode.PLAY), sessions.state.value)
+        assertEquals(1, gamesRun)
+        assertTrue(runner.stopGame().isSuccessful)
+    }
+
+    @Test
+    fun thePlayToolLeavesAGameTheUserStartedMeanwhileAlone() = runTest {
+        val runner = createRunner()
+        val result = async { runner.play(durationInMilliseconds = 2_000) }
+        runCurrent()
+        hello()
+        sessions.play(firstScene = null) { GameLaunchPreparation.Ready(launch) }
+        hello()
+        assertTrue(result.await().isSuccessful)
+        assertEquals(SessionState.Running(SessionMode.PLAY), sessions.state.value)
+        assertEquals(2, gamesRun)
+        sessions.stop()
     }
 
     @Test

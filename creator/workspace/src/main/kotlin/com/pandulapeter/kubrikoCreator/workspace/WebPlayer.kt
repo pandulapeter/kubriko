@@ -20,14 +20,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.URI
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Plays the game in the browser: builds its web distribution, serves it from this computer, and opens the system's
  * browser on it. A change while it plays (its first build included) builds it again and reloads the page, which is the
  * web's stand-in for hot reload, once no other change followed it for [settlingTimeInMilliseconds], so a burst of edits
  * is one build; a change during that build builds once more after it, and stopping the game stops it. What it serves is a
- * copy ([WebGameCopies]), made before it is asked whether the build may run ([buildAndRun]), so a page loaded again by
- * hand never gets more.
+ * copy ([WebGameCopies]) of a build that may run, or one no page gets yet, so a page loaded again by hand never gets more.
  *
  * @param moduleDirectory The folder of the game's module, asked with the hold that built it.
  * @param openBrowser Opens the system's browser on an address, returning whether it could.
@@ -47,27 +47,39 @@ internal class WebPlayer(
     private val heldChange: HeldGameChange = HeldGameChange(console),
 ) {
     /**
-     * The changes the game playing now hasn't been built with yet, or null while none plays.
+     * The changes each game playing now hasn't been built with yet: one that is being replaced plays on until the next one
+     * may start.
      */
-    @Volatile
-    private var rebuilds: Channel<Unit>? = null
+    private val rebuilds = CopyOnWriteArrayList<Channel<Unit>>()
 
     /**
      * Builds and serves the game, starting in [firstScene] (its first Scene when null), calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
-     * @param permission What the game is served with once it is built and copied.
+     * @param permission What the game is served with once it is built.
+     * @param takeOver Ends the game that plays until then, if any, whose copies take the same place.
      * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
-    suspend fun play(firstScene: String?, permission: RunPermission = RunPermission.Given, onUp: () -> Unit): Boolean {
-        val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds = it }
+    suspend fun play(firstScene: String?, permission: RunPermission = RunPermission.Given, takeOver: suspend () -> Unit = {}, onUp: () -> Unit): Boolean {
+        val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds += it }
         var copies: WebGameCopies? = null
         try {
             val server = builds.buildAndRun(
                 permission,
-                build = { hold -> if (isBuilt(hold)) (copies ?: newCopies(hold)?.also { copies = it })?.let { copyInto(it) } else null },
-            ) { _, copy -> startServer(copy).also { copies?.onServed(copy) } } ?: return false
+                build = { hold ->
+                    // Whatever changed until now is built with the rest, however long the start waited.
+                    changes.tryReceive()
+                    if (isBuilt(hold)) copiesOf(hold) else null
+                },
+            ) { _, built ->
+                takeOver()
+                copies = built
+                // A Kubriko Creator that quit or crashed while the game played left them behind.
+                withContext(ioDispatcher) { built.delete() }
+                val copy = copyInto(built)
+                startServer(copy).also { built.onServed(copy) }
+            } ?: return false
             try {
                 val address = server.addressOf(firstScene)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_SERVED, arguments = listOf(address.toString())))
@@ -84,7 +96,7 @@ internal class WebPlayer(
                 withContext(NonCancellable + ioDispatcher) { server.close() }
             }
         } finally {
-            rebuilds = null
+            rebuilds -= changes
             changes.close()
             copies?.let { withContext(NonCancellable + ioDispatcher) { it.delete() } }
         }
@@ -95,16 +107,12 @@ internal class WebPlayer(
     private suspend fun copyInto(copies: WebGameCopies): File = withContext(ioDispatcher) { copies.copy() }
 
     /**
-     * Where the game [hold] just built is copied to while it plays, with nothing in it yet, or null once the console says that
-     * it has no page.
+     * Where the game [hold] just built is copied to while it plays, or null once the console says that it has no page.
      */
-    private suspend fun newCopies(hold: BuildHold): WebGameCopies? {
+    private suspend fun copiesOf(hold: BuildHold): WebGameCopies? {
         val module = moduleDirectory(hold)
         val directory = File(module, DISTRIBUTION_PATH)
-        if (withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) {
-            // A Kubriko Creator that quit or crashed while the game played left them behind.
-            return WebGameCopies(directory, File(module, COPIES_PATH)).also { withContext(ioDispatcher) { it.delete() } }
-        }
+        if (withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) return WebGameCopies(directory, File(module, COPIES_PATH))
         console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
         return null
     }
@@ -127,10 +135,10 @@ internal class WebPlayer(
     }
 
     /**
-     * Builds the game again and reloads the page, if it plays in the browser.
+     * Builds the game again and reloads the page, if it plays in the browser, or once it does if it is starting.
      */
     fun onCodeChanged() {
-        rebuilds?.trySend(Unit)
+        rebuilds.forEach { it.trySend(Unit) }
     }
 
     internal companion object {

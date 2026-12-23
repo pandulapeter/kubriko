@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
 import com.pandulapeter.kubrikoCreator.session.ClassShape
@@ -27,6 +28,7 @@ import java.io.File
  * and those that bring a game started so up to date with the changes made while it plays ([GameReloader]).
  *
  * @param heldChange Holds the changes the game may not be updated with yet.
+ * @param restartPermission What the game starts again with to take in a change that can't be reloaded.
  */
 internal class GameBuilds(
     private val rootDirectory: File,
@@ -34,6 +36,7 @@ internal class GameBuilds(
     builds: ProjectBuilds,
     private val console: ConsoleLog,
     heldChange: HeldGameChange,
+    restartPermission: () -> RunPermission,
     scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     currentTimeMillis: () -> Long,
@@ -46,14 +49,21 @@ internal class GameBuilds(
         isGameRunning = { sessions.state.first { it !is SessionState.Starting } == SessionState.Running(SessionMode.PLAY) },
         isGamePlaying = { sessions.state.value == SessionState.Running(SessionMode.PLAY) },
         reload = { hold, taskName -> hold.runTask(taskName, mapOf(MODE_PROPERTY to "reload")) },
-        restartGame = sessions::restart,
+        restartGame = { hold -> sessions.restart(hold, restartPermission()) },
         console = console,
         heldChange = heldChange,
         currentTimeMillis = currentTimeMillis,
     )
 
     /**
-     * Builds the project's classpath for a play session with [hold], with how to start the game from it.
+     * Compiles the project with [hold] without changing anything a game started with Compose Hot Reload runs from, returning
+     * whether that worked.
+     */
+    suspend fun compile(hold: BuildHold): Boolean = buildProjectClasses(hold) != null
+
+    /**
+     * Builds the project's classpath for a play session with [hold], with how to start the game from it. Compose Hot Reload
+     * copies what the game runs from again, so none that it started may play by then.
      */
     suspend fun prepareLaunch(hold: BuildHold): GameLaunchPreparation {
         val file = SessionInitScript.playClasspathFileOf(rootDirectory)
@@ -81,7 +91,8 @@ internal class GameBuilds(
     fun onCodeChanged() = reloader.onCodeChanged()
 
     /**
-     * Builds all that a reload hands to the running game with [hold], since the reload compiles none of the game's code.
+     * Builds all that a reload hands to the running game with [hold], since the reload compiles none of the game's code,
+     * returning the folders of the project's own classes, or null if the build failed.
      */
     private suspend fun buildProjectClasses(hold: BuildHold): List<File>? {
         val file = SessionInitScript.reloadClasspathFileOf(rootDirectory)

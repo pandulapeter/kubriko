@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
-import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.CoroutineDispatcher
@@ -43,19 +42,13 @@ internal class TargetPlayers(
     )
 
     /**
-     * Plays the game on [target], as [SessionController.playElsewhere] runs it, with [permission] once it is built.
+     * Plays the game on [target], as [SessionController.playElsewhere] runs it, telling [progress] how it goes.
      */
-    suspend fun play(
-        target: PlayTarget,
-        firstScene: String?,
-        permission: RunPermission,
-        onPhase: (StartPhase?) -> Unit,
-        onUp: () -> Unit,
-    ): Boolean = when (target.kind) {
+    suspend fun play(target: PlayTarget, firstScene: String?, progress: SessionProgress): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
-        PlayTarget.Kind.WEB -> web.play(firstScene, permission, onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, permission, onPhase, onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, firstScene, permission, onPhase, onUp)
+        PlayTarget.Kind.WEB -> web.play(firstScene, progress.permission, progress::takeOver, progress::onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, firstScene, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
     }
 
     /**

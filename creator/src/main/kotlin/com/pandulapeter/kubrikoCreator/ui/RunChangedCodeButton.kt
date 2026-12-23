@@ -28,8 +28,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Updates the game playing with the code that changed since the user last ran it ([onClick]), named in words, or only by
- * its tooltip when [isCompact].
+ * Runs the code that changed since the user last ran it ([onClick]), by starting the game that waits for it or updating the
+ * one that plays, named in words, or only by its tooltip when [isCompact].
  */
 @Composable
 internal fun RunChangedCodeButton(

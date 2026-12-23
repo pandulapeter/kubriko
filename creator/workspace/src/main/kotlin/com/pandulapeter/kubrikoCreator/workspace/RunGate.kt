@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.commands.RunApprovals
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +48,23 @@ internal class RunGate(
      */
     suspend fun areBuildFilesChanged(): Boolean = comparing()?.unapprovedBuildChanges() == UnapprovedChanges.FOUND
 
+    /**
+     * Follows whether code an agent changed may wait for the user to allow it ([RunApprovals.needsApproval]).
+     */
+    fun needsApproval(): Flow<Boolean> = approvals?.needsApproval ?: flowOf(false)
+
+    /**
+     * Follows whether an agent works ([RunApprovals.isAgentAtWork]).
+     */
+    fun isAgentAtWork(): Flow<Boolean> = approvals?.isAgentAtWork ?: flowOf(false)
+
+    /**
+     * Approves the files as they are now, those the user changed on their own included.
+     */
+    suspend fun approveCurrent() {
+        approvals?.approveCurrent()
+    }
+
     private fun comparing() = approvals?.takeIf { it.mustCompare }
 
     /**
@@ -66,9 +85,9 @@ internal class RunGate(
     }
 
     /**
-     * Runs [run], which runs the project's code because the user asked to (Play, Reload), once the files as they are now
-     * are approved, those the user changed on their own included. What an agent changes from then on is compared with them
-     * once the project is built ([buildAndRun]).
+     * Runs [run], which runs the project's code because the user asked to (the Scene's Reload, the game's update), once the
+     * files as they are now are approved ([approveCurrent]). What an agent changes from then on is compared with them before
+     * and after the project is built ([buildAndRun]).
      */
     fun approvingCurrent(run: () -> Unit) {
         val approvals = approvals?.takeIf { it.hasAgentWorked } ?: return run()

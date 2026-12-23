@@ -34,8 +34,8 @@ import kubriko.creator.generated.resources.action_run_waiting_game
  * logs only for its first line since it was started or the console cleared. Whether it is open is its caller's to keep
  * ([expansion]), so that it outlives the composition.
  *
- * @param isGameWaiting Whether the game playing waits for the user to allow its changed code to run, which the console's
- *   header offers for as long as it does, as do the lines saying so ([onRunWaitingGame]).
+ * @param isGameWaiting Whether the game waits for the user to allow its changed code to run, to start or to be updated, which
+ *   the console's header offers for as long as it does, as do the lines saying so ([onRunWaitingGame]).
  * @param problemActions What the lines naming a build problem offer, if anything.
  */
 @Composable
@@ -81,4 +81,10 @@ internal fun waitingGameActionOf(isGameWaiting: Boolean, onRun: () -> Unit): (Co
     return { entry -> runIt.takeIf { isGameWaiting && (entry as? ConsoleEntry.Status)?.text in waitingGameStatuses } }
 }
 
-private val waitingGameStatuses = setOf(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, WorkspaceStatus.GAME_WAITING_UNCOMPARED, WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)
+private val waitingGameStatuses = setOf(
+    WorkspaceStatus.GAME_START_WAITING,
+    WorkspaceStatus.GAME_START_WAITING_UNCOMPARED,
+    WorkspaceStatus.GAME_WAITING_FOR_APPROVAL,
+    WorkspaceStatus.GAME_WAITING_UNCOMPARED,
+    WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL,
+)

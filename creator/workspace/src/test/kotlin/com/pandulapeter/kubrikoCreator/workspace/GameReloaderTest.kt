@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
-import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ClassShape
@@ -46,13 +45,10 @@ class GameReloaderTest {
     private var builds = 0
     private var shapesFailure: Exception? = null
     private var restarts = 0
-    private var restartPermission: RunPermission = RunPermission.Given
     private val projectBuilds = FakeProjectBuilds()
     private var mayLoadChangedCode = true
     private var unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE }
     private val heldChange = HeldGameChange(console, { unapprovedChanges() }) { mayLoadChangedCode }
-
-    private suspend fun mayStart(permission: RunPermission) = permission.isGiven() || permission.ask()
 
     private fun TestScope.createReloader() = GameReloader(
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
@@ -75,9 +71,9 @@ class GameReloaderTest {
             reloads += taskName
             reloadResult()
         },
-        restartGame = { permission ->
+        restartGame = {
+            assertTrue(projectBuilds.isHeld, "nothing else is built until the game is up again")
             restarts++
-            restartPermission = permission
         },
         console = console,
         heldChange = heldChange,
@@ -222,18 +218,17 @@ class GameReloaderTest {
     }
 
     @Test
-    fun whatAnAgentChangesWhileTheGameIsBuiltToStartAgainKeepsItFromStarting() = runTest {
+    fun aChangeBuiltWhileAnotherGameStartsIsAppliedIfThatLeavesTheGamePlaying() = runTest {
         val reloader = createReloader()
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
-        builtShapes = mapOf("game/Ball" to ballWithLabel)
+        buildResult = { folders.also { isUp = CompletableDeferred() } }
         reloader.onCodeChanged()
-        assertEquals(1, restarts)
-        assertTrue(mayStart(restartPermission))
-        mayLoadChangedCode = false
-        assertTrue(mayStart(restartPermission), "an agent at work changed nothing yet")
-        unapprovedChanges = { UnapprovedChanges.FOUND }
-        assertFalse(mayStart(restartPermission))
-        assertEquals(WorkspaceStatus.GAME_NOT_RESTARTED, statuses.last().text)
+        assertEquals(1, builds)
+        assertEquals(emptyList(), reloads)
+        buildResult = { folders }
+        isUp.complete(Unit)
+        assertEquals(2, builds)
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
     }
 
     @Test
@@ -244,8 +239,7 @@ class GameReloaderTest {
         unapprovedChanges = { UnapprovedChanges.UNKNOWN }
         reloader.onCodeChanged()
         assertTrue(heldChange.isWaiting.value)
-        assertFalse(mayStart(heldChange.permissionToRestart))
-        assertEquals(listOf(WorkspaceStatus.GAME_WAITING_UNCOMPARED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED), statuses.map { it.text })
+        assertEquals(listOf(WorkspaceStatus.GAME_WAITING_UNCOMPARED), statuses.map { it.text })
     }
 
     @Test

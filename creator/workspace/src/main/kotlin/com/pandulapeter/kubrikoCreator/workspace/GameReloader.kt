@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
-import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import kotlinx.coroutines.CancellationException
@@ -33,7 +32,8 @@ import java.io.File
  * @param isGamePlaying Whether a game plays right now, without waiting for one that starts.
  * @param reload Runs the reload task with the given name, which hands the classes built last to the game, returning whether
  *   it succeeded.
- * @param restartGame Builds the game and starts it again, as it was started last time, with its argument once built.
+ * @param restartGame Builds the game with what it is given and starts it again, as it was started last time, returning once
+ *   that is no longer needed.
  * @param heldChange Holds the changes while code an agent changed waits for the user to allow running it.
  */
 internal class GameReloader(
@@ -44,7 +44,7 @@ internal class GameReloader(
     private val isGameRunning: suspend () -> Boolean,
     private val isGamePlaying: () -> Boolean,
     private val reload: suspend (hold: BuildHold, taskName: String) -> Boolean,
-    private val restartGame: (RunPermission) -> Unit,
+    private val restartGame: suspend (BuildHold) -> Unit,
     private val console: ConsoleLog,
     private val heldChange: HeldGameChange = HeldGameChange(console),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
@@ -97,30 +97,40 @@ internal class GameReloader(
         if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isAllowed = isGameJustStarted, retry = ::onCodeChanged)) return
         builds.buildAndRun(
             permission = heldChange.permissionToApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged),
-            build = { hold -> buildClasses(hold)?.let { readShapes(it) }?.takeIf { isStillPlaying(game) } },
+            build = { hold -> buildClasses(hold)?.let { readShapes(it) }?.takeIf { isStillPlayingOrWaits(game) } },
         ) { hold, built -> bringUpToDate(game, built, hold) }
+    }
+
+    /**
+     * Whether [game] still plays. If one that may take its place is starting, the changes are looked at again after that,
+     * since [game] plays on if it can't.
+     */
+    private fun isStillPlayingOrWaits(game: Game): Boolean {
+        if (isStillPlaying(game)) return true
+        if (this.game === game) onCodeChanged()
+        return false
     }
 
     /**
      * Brings [game] up to date with the classes of the shapes [built], which [hold] built.
      */
     private suspend fun bringUpToDate(game: Game, built: Map<String, ClassShape>, hold: BuildHold) {
+        if (!isStillPlayingOrWaits(game)) return
         val changedClasses = ClassShape.changesNeedingRestart(game.shapes, built)
         if (changedClasses.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RESTARTING, arguments = listOf(typeNamesOf(changedClasses).joinToString())))
-            restartGame(heldChange.permissionToRestart)
-            return
+            return restartGame(hold)
         }
         val startTime = currentTimeMillis()
         val isReloaded = reload(hold, game.reloadTaskName)
         hold.reportBuildChanges()
+        if (isReloaded) game.shapes += built
         if (!isStillPlaying(game)) return
         if (isReloaded) {
-            game.shapes += built
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOADED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
         } else {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOAD_FAILED, isError = true))
-            restartGame(heldChange.permissionToRestart)
+            restartGame(hold)
         }
     }
 

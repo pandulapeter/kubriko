@@ -108,6 +108,12 @@ public class RunApprovals internal constructor(
      * Cheap to read.
      */
     public val needsApproval: StateFlow<Boolean> = _needsApproval.asStateFlow()
+    private val _isAgentAtWork = MutableStateFlow(false)
+
+    /**
+     * Whether a turn of the assistant runs, or a task one left in the background, so that more may change any moment.
+     */
+    public val isAgentAtWork: StateFlow<Boolean> = _isAgentAtWork.asStateFlow()
 
     /**
      * Why [command] may not run for [origin] (null for an outside client), or null if it may, which is asked before it begins
@@ -434,5 +440,7 @@ public class RunApprovals internal constructor(
 
     private fun publishNeedsApproval() {
         _needsApproval.value = work.isGoingOn || hasAgentChanges
+        // Last, so that whoever waits for the work to end finds whether anything is left to approve.
+        _isAgentAtWork.value = work.isGoingOn
     }
 }

@@ -253,8 +253,8 @@ private fun WorkspaceConsoleOf(
     panelLayout = panelLayout,
     availableHeight = availableHeight,
     expansion = uiState.consoleExpansion,
-    isGameWaiting = controller.playing.isGameWaitingForApproval.collectAsState().value,
-    onRunWaitingGame = controller.playing::runWaitingGameChange,
+    isGameWaiting = controller.playing.isGameWaitingForApproval.collectAsState().value or (controller.playing.gameStartWait.collectAsState().value != null),
+    onRunWaitingGame = controller.playing::runWaitingCode,
     problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
 )
 
@@ -311,6 +311,10 @@ private fun WorkspaceNoticesOf(
 ) = WorkspaceNotices(
     uiState = uiState,
     aiSteps = aiSteps,
+    gameStartWait = controller.playing.gameStartWait.collectAsState().value,
+    onPlayNow = controller.playing::runWaitingCode,
+    onPlayOnceAssistantIsDone = controller.playing::playOnceAssistantIsDone,
+    onStop = controller.playing::stop,
     goneFolder = controller.project.rootDirectory.takeIf { controller.isFolderGone.collectAsState().value },
     onOpenProject = onOpenProject,
     onCloseProject = onCloseProject,

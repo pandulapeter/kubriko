@@ -16,8 +16,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -121,6 +124,16 @@ class WorkspaceToolbarTest {
         sessionState = SessionState.Running(SessionMode.PLAY, emulator)
         mainClock.advanceTimeBy(100)
         onNodeWithText("·", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aStartThatWaitsForTheUserIsNotTimedAndLeavesItToTheNoticeToSaySoAloud() = uiTest(width = 1200, height = 80) {
+        mainClock.autoAdvance = false
+        showing { Toolbar(SessionState.Starting(SessionMode.PLAY, phase = StartPhase(WorkspaceStatus.GAME_STARTING), isWaitingForUser = true)) }
+        mainClock.advanceTimeBy(42_100)
+        onNodeWithText("Waiting to start").assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+        onNodeWithText("·", substring = true).assertDoesNotExist()
+        saveSnapshot("workspace-toolbar-start-waiting")
     }
 
     @Test

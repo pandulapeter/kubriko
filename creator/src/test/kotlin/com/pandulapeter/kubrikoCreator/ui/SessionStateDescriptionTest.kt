@@ -20,6 +20,7 @@ import kubriko.creator.generated.resources.session_playing_in_browser
 import kubriko.creator.generated.resources.session_playing_on_android
 import kubriko.creator.generated.resources.session_playing_on_ios
 import kubriko.creator.generated.resources.session_starting
+import kubriko.creator.generated.resources.session_waiting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -40,6 +41,7 @@ class SessionStateDescriptionTest {
         assertNull(SessionState.Idle.description())
         assertEquals(Res.string.session_starting, SessionState.Starting(SessionMode.PLAY).description())
         assertEquals(Res.string.session_first_build, SessionState.Starting(SessionMode.PLAY, isFirstBuild = true).description())
+        assertEquals(Res.string.session_waiting, SessionState.Starting(SessionMode.PLAY, isFirstBuild = true, isWaitingForUser = true).description())
         assertEquals(Res.string.session_playing, SessionState.Running(SessionMode.PLAY).description())
         assertEquals(Res.string.session_editing, SessionState.Running(SessionMode.EDIT).description())
         assertEquals(Res.string.session_playing_in_browser, SessionState.Running(SessionMode.PLAY, PlayTarget.WEB).description())

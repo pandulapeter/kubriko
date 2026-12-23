@@ -79,12 +79,6 @@ internal class HeldGameChange(
     }
 
     /**
-     * What a game that starts again to take a change in starts with.
-     */
-    val permissionToRestart: RunPermission =
-        UsersRunPermission(unapprovedChanges, console, WorkspaceStatus.GAME_NOT_RESTARTED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED)
-
-    /**
      * Applies the change held, if any, which the user allowed to run as the project's files are now, or which may run now.
      */
     fun applyApproved() {

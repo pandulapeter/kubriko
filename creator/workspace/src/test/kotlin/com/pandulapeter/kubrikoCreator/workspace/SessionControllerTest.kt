@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -81,6 +82,12 @@ class SessionControllerTest {
     )
 
     private fun SessionController.play(firstScene: String? = null) = play(firstScene) { GameLaunchPreparation.Ready(launch) }
+
+    /**
+     * Restarts the game as [GameReloader] does, with the hold that compiled the project, which is free again once this is over.
+     */
+    private fun TestScope.restarting(controller: SessionController, permission: RunPermission = RunPermission.Given) =
+        async(UnconfinedTestDispatcher(testScheduler)) { builds.holding { controller.restart(it, permission) } }
 
     private fun SessionController.assertStarting(target: PlayTarget, message: String? = null) = assertEquals(target, assertIs<SessionState.Starting>(state.value, message).target, message)
 
@@ -337,7 +344,9 @@ class SessionControllerTest {
     fun restartPlaysFromTheSceneOfTheLastPlay() = runTest {
         val controller = createController()
         controller.play(firstScene = "levels/1-1")
-        controller.restart()
+        hello()
+        restarting(controller)
+        hello()
         val properties = mapOf("kubriko.creator.port" to "4242", "kubriko.creator.logging" to "true", "kubriko.creator.scene" to "levels/1-1")
         assertEquals(List(2) { launch to properties }, games.map { it.launch to it.properties })
     }
@@ -348,37 +357,165 @@ class SessionControllerTest {
         val controller = createController()
         controller.play(
             firstScene = null,
+            compile = { error("The hold given compiled it.") },
             prepareLaunch = {
                 preparationCount++
-                if (preparationCount == 1) awaitCancellation()
-                GameLaunchPreparation.Failed
+                if (preparationCount == 1) GameLaunchPreparation.Ready(launch) else GameLaunchPreparation.Failed
             },
         )
-        controller.restart()
+        hello()
+        restarting(controller).await()
         assertEquals(2, preparationCount)
-        assertEquals(emptyList(), games)
+        assertEquals(1, games.size)
+        assertEquals(SessionState.Idle, controller.state.value)
     }
 
     @Test
-    fun aGameThatMayNotStartOnceBuiltAgainIsNotRestarted() = runTest {
+    fun nothingElseIsBuiltFromTheBuildOfARestartUntilTheGameIsUp() = runTest {
         val controller = createController()
         controller.play()
-        controller.restart(FakeRunPermission { false })
-        assertEquals(1, games.size)
+        hello()
+        val restart = restarting(controller)
+        val other = async(UnconfinedTestDispatcher(testScheduler)) { builds.holding { games.size } }
+        assertEquals(2, games.size)
+        assertFalse(restart.isCompleted)
+        assertFalse(other.isCompleted)
+        hello()
+        assertTrue(restart.isCompleted)
+        assertEquals(2, other.await())
+        assertEquals(3, builds.holdCount, "the restart took no hold of its own")
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aRestartTheUserIsAskedAboutKeepsNoBuildWaitingAndLeavesTheGamePlaying() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        val answer = CompletableDeferred<Boolean>()
+        var isAllowed = false
+        val restart = restarting(controller, FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed })
+        assertTrue(restart.isCompleted)
+        assertFalse(builds.isHeld)
+        assertTrue(assertIs<SessionState.Starting>(controller.state.value).isWaitingForUser)
+        assertFalse(games.single().isCancelled)
+        answer.complete(true)
+        assertTrue(games.first().isCancelled)
+        assertEquals(2, games.size)
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aGameThatPlaysGoesOnUntilTheNextOneCompilesAndMayStart() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        val answer = CompletableDeferred<Boolean>()
+        var isAllowed = false
+        val isPlayingAt = mutableListOf<Pair<String, Boolean>>()
+        controller.play(
+            firstScene = null,
+            permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed },
+            compile = { true.also { isPlayingAt += "compiled" to !games.first().isCancelled } },
+        ) {
+            isPlayingAt += "built" to !games.first().isCancelled
+            GameLaunchPreparation.Ready(launch)
+        }
+        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2, isWaitingForUser = true), controller.state.value)
+        assertFalse(games.single().isCancelled)
+        answer.complete(true)
+        assertEquals(listOf("compiled" to true, "built" to false), isPlayingAt, "the game ends before what it runs from changes")
+        assertEquals(2, games.size)
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aGameThatPlaysGoesOnIfTheNextOneCanNotStart() = runTest {
+        var endings = 0
+        val controller = createController(onEnding = { endings++ })
+        controller.play()
+        hello()
+        endings = 0
+        val starts = listOf<() -> Unit>(
+            { controller.play(firstScene = null, compile = { false }) { error("It doesn't compile.") } },
+            { controller.play(firstScene = null, permission = FakeRunPermission { false }) { error("It may not be built.") } },
+            { controller.playElsewhere(PlayTarget.WEB) { false } },
+            { controller.playElsewhere(PlayTarget.WEB) { throw IOException("No port") } },
+        )
+        starts.forEachIndexed { index, start ->
+            start()
+            assertFalse(controller.awaitStarted(), "start $index")
+            assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value, "start $index")
+            assertFalse(games.single().isCancelled, "start $index")
+        }
+        assertEquals(0, endings)
+        assertIs<GameAnswer.Answered>(controller.request(1_000) { SessionCommand.BringToFront(it) })
+        controller.stop()
         assertTrue(games.single().isCancelled)
         assertEquals(SessionState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun aGameElsewhereEndsTheOneThatPlaysOnlyOnceItTakesOver() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        val isBuilt = CompletableDeferred<Unit>()
+        controller.playElsewhere(PlayTarget.WEB) { progress ->
+            isBuilt.await()
+            progress.takeOver()
+            assertTrue(games.single().isCancelled)
+            progress.onUp()
+            awaitCancellation()
+        }
+        assertFalse(games.single().isCancelled)
+        isBuilt.complete(Unit)
+        assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+    }
+
+    @Test
+    fun stoppingAStartEndsTheGameThatPlaysOnUntilThenToo() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        repeat(2) { controller.play(firstScene = null, compile = { awaitCancellation() }) { GameLaunchPreparation.Failed } }
+        assertFalse(games.single().isCancelled, "the second start replaced the first alone")
+        assertTrue(controller.stopAndAwait())
+        assertTrue(games.single().isCancelled)
+        assertEquals(SessionState.Idle, controller.state.value)
+        assertEquals(1, statuses.count { it == WorkspaceStatus.SESSION_STOPPED })
+        assertFalse(controller.stopAndAwait())
+    }
+
+    @Test
+    fun aGameThatEndsByItselfWhileTheNextOneIsBuiltLeavesThatStarting() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        val isCompiled = CompletableDeferred<Boolean>()
+        controller.play(firstScene = null, compile = { isCompiled.await() }) { GameLaunchPreparation.Ready(launch) }
+        games.single().exit.complete(GameProcess.Exit(0, emptyList()))
+        controller.assertStarting(PlayTarget.DESKTOP)
+        isCompiled.complete(true)
+        hello()
+        assertEquals(2, games.size)
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
     }
 
     @Test
     fun aGameStoppedOrEndedIsntStartedAgainByARestart() = runTest {
         val controller = createController()
         controller.play()
+        hello()
         controller.stop()
-        controller.restart()
+        restarting(controller).await()
         assertEquals(1, games.size)
         controller.play()
+        hello()
         games.last().exit.complete(GameProcess.Exit(0, emptyList()))
-        controller.restart()
+        restarting(controller).await()
         assertEquals(2, games.size)
         assertEquals(SessionState.Idle, controller.state.value)
     }
@@ -454,7 +591,7 @@ class SessionControllerTest {
         controller.assertStarting(PlayTarget.WEB)
         checkNotNull(onUp).invoke()
         assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
-        controller.restart()
+        restarting(controller).await()
         assertTrue(games.isEmpty())
         controller.stop()
         assertEquals(SessionState.Idle, controller.state.value)
@@ -496,7 +633,7 @@ class SessionControllerTest {
         hello()
         val starts = games.size
         controller.playElsewhere(PlayTarget.WEB) { awaitCancellation() }
-        controller.restart()
+        restarting(controller).await()
         assertEquals(starts, games.size)
         controller.assertStarting(PlayTarget.WEB)
     }
@@ -597,6 +734,7 @@ class SessionControllerTest {
         val controller = createController()
         val answer = CompletableDeferred<Boolean>()
         controller.play(firstScene = null, permission = FakeRunPermission(whenAsked = answer::await) { false }) { GameLaunchPreparation.Ready(launch) }
+        assertEquals(SessionState.Starting(SessionMode.PLAY, isWaitingForUser = true), controller.state.value)
         assertFalse(builds.isHeld, "others build while the user is asked")
         controller.stop()
         answer.complete(true)

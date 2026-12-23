@@ -21,11 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import java.io.File
 import java.util.Base64
 
@@ -53,16 +48,20 @@ internal class WorkspaceRunner(
     override suspend fun playTargets() = playTargets.invoke()
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = recordConsole {
-        val hasStarted = startAndAwait(firstScene = null, target, permission)
+        startSession(null, target, permission)
+        val play = sessions.lastSession?.play
+        val hasStarted = sessions.awaitStarted()
         if (hasStarted) {
             delay(durationInMilliseconds)
-            stopAndAwait()
+            // The user may have started a game of their own meanwhile.
+            if (sessions.lastSession?.play === play) sessions.stopAndAwait()
         }
         hasStarted
     }
 
     override suspend fun startGame(firstScene: String?, target: PlayTarget, permission: RunPermission) = recordConsole {
-        startAndAwait(firstScene, target, permission).also { hasStarted ->
+        startSession(firstScene, target, permission)
+        sessions.awaitStarted().also { hasStarted ->
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
                 // So that a screenshot taken right away shows the first Scene; a game that can't tell starts all the same.
@@ -73,7 +72,7 @@ internal class WorkspaceRunner(
         }
     }
 
-    override suspend fun stopGame() = recordConsole { stopAndAwait() }
+    override suspend fun stopGame() = recordConsole { sessions.stopAndAwait() }
 
     override suspend fun pressKeys(keys: List<String>, durationInMilliseconds: Long) = step {
         sessions.request(durationInMilliseconds + ANSWER_TIMEOUT) { id -> SessionCommand.PressKeys(id, keys, durationInMilliseconds) }
@@ -145,34 +144,6 @@ internal class WorkspaceRunner(
             GameAnswer.Unsupported -> GameStep.Unsupported
             GameAnswer.NoAnswer -> GameStep.NoAnswer
         }
-    }
-
-    /**
-     * Starts the game on [target], replacing a session that was running, and waits until it is up or has ended.
-     *
-     * @return Whether it is up.
-     */
-    private suspend fun startAndAwait(firstScene: String?, target: PlayTarget, permission: RunPermission): Boolean {
-        stopAndAwait()
-        startSession(firstScene, target, permission)
-        val session = checkNotNull(sessions.job)
-        return merge(
-            sessions.state.filterIsInstance<SessionState.Running>().map { true },
-            flow {
-                session.join()
-                emit(false)
-            },
-        ).first()
-    }
-
-    /**
-     * @return Whether a session was running.
-     */
-    private suspend fun stopAndAwait(): Boolean {
-        val session = sessions.job?.takeIf { it.isActive } ?: return false
-        sessions.stop()
-        session.join()
-        return true
     }
 
     private suspend fun recordConsole(action: suspend () -> Boolean) = console.record(action).let { (isSuccessful, entries) ->

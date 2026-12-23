@@ -314,6 +314,48 @@ class WebPlayerTest {
     }
 
     @Test
+    fun aGameThatReplacesTheOneInTheBrowserIsServedOnceThatOneIsGone() = blockingTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        val player = player()
+        val isFirstUp = CompletableDeferred<Unit>()
+        val first = launch { player.play(firstScene = null) { isFirstUp.complete(Unit) } }
+        withTimeout(10_000) { isFirstUp.await() }
+        builds.receive()
+        val isSecondUp = CompletableDeferred<Unit>()
+        val second = launch {
+            val takeOver: suspend () -> Unit = {
+                assertEquals(200, page(opened.single()).statusCode(), "the first one plays until then")
+                first.cancelAndJoin()
+            }
+            player.play(firstScene = null, takeOver = takeOver) { isSecondUp.complete(Unit) }
+        }
+        withTimeout(10_000) { isSecondUp.await() }
+        builds.receive()
+        assertEquals(200, page(opened.last()).statusCode())
+        player.onCodeChanged()
+        withTimeout(10_000) { builds.receive() }
+        second.cancelAndJoin()
+    }
+
+    @Test
+    fun whatChangesWhileAGameWaitsToStartIsInItsBuild() = blockingTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        val player = player()
+        var isAllowed = false
+        val isUp = CompletableDeferred<Unit>()
+        val permission = FakeRunPermission(whenAsked = {
+            player.onCodeChanged()
+            true.also { isAllowed = true }
+        }) { isAllowed }
+        val playing = launch { player.play(firstScene = null, permission = permission) { isUp.complete(Unit) } }
+        withTimeout(10_000) { isUp.await() }
+        builds.receive()
+        delay(200)
+        assertTrue(builds.tryReceive().isFailure, "It was built again for a change its first build had.")
+        playing.cancelAndJoin()
+    }
+
+    @Test
     fun aFailedBuildOrAMissingPageServesNothing() = blockingTest {
         isBuildSuccessful = false
         assertFalse(player().play(firstScene = null) { error("Up without a build") })

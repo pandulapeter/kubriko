@@ -23,6 +23,10 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   copy whose game still runs: a killed Creator's shutdown hook never runs, so its game plays on, and its copy names the
   game's process (`ProcessFolders.keepWhileRunning`). A build
   without `launch.` lines (its `run` task has no main class) fails to play: no Gradle task could run such a game either.
+- **What a game runs is what was built when it started:** the copies are made before its process starts, so before it
+  says Hello, and Hot Reload's own copies (`build/run/`) change only with a reload and the next play build, which
+  deletes and copies them again and so never runs while such a game plays. Resources are read where they are, so they
+  aren't covered.
 - The game prints in UTF-8, which Creator reads, whatever the system's encoding and the `run` task's arguments are
   (`GameLaunch.command`).
 - What a process prints is read through `readLinesUntilExit`, never by waiting for the end of its output, which a helper

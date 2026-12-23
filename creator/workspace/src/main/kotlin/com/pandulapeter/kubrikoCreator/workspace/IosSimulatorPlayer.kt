@@ -43,6 +43,7 @@ internal class IosSimulatorPlayer(
      *
      * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
      *   time, so it stays as it was compared until it is installed, which waits for the simulator.
+     * @param takeOver Ends the game that plays until then, if any, once the new one can be installed.
      * @param onPhase Told what the start waits for besides the build.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
@@ -50,6 +51,7 @@ internal class IosSimulatorPlayer(
         target: PlayTarget,
         firstScene: String?,
         permission: RunPermission = RunPermission.Given,
+        takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
         onUp: () -> Unit,
     ): Boolean {
@@ -65,6 +67,7 @@ internal class IosSimulatorPlayer(
             ready = { booted(simulators, udid, name, phases) },
         ) ?: return false
         val (app, bundleId) = built
+        takeOver()
         onPhase(StartPhase(WorkspaceStatus.GAME_STARTING))
         val installed = tools.run(listOf("xcrun", "simctl", "install", udid, app.path), INSTALL_TIMEOUT_IN_MILLISECONDS)
         if (!installed.isSuccessful) {

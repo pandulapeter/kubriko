@@ -9,10 +9,22 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
+
 /**
- * What a game played elsewhere than in the session process tells [SessionController] about its start.
+ * What a game played elsewhere than in the session process starts with, and tells [SessionController] about its start.
  */
 internal interface SessionProgress {
+    /**
+     * What it starts with once it is built.
+     */
+    val permission: RunPermission
+
+    /**
+     * Ends the game that went on playing meanwhile, if any, and returns once it is gone: called once the new one is built and
+     * may start, before anything of it takes the old one's place.
+     */
+    suspend fun takeOver()
 
     /**
      * It waits for [phase] besides its build, or, when null, for the build alone.

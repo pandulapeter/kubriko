@@ -46,6 +46,7 @@ internal class AndroidPlayer(
      *
      * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
      *   time, so it stays as it was compared until it is installed, which waits for the device.
+     * @param takeOver Ends the game that plays until then, if any, once the new one can be installed.
      * @param onPhase Told what the start waits for besides the build, as the console is.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
@@ -53,6 +54,7 @@ internal class AndroidPlayer(
         target: PlayTarget,
         firstScene: String?,
         permission: RunPermission = RunPermission.Given,
+        takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
         onUp: () -> Unit,
     ): Boolean {
@@ -67,6 +69,7 @@ internal class AndroidPlayer(
             ready = { AndroidDeviceStart(devices, tools, console, phases, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
         ) ?: return false
         val shell = listOf(devices.adb, "-s", serial)
+        takeOver()
         try {
             if (!install(shell, app, name, phases)) return false
             val pid = launch(shell, app.applicationId, firstScene, name) ?: return false

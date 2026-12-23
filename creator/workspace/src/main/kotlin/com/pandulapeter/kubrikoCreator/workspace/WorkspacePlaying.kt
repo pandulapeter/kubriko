@@ -43,8 +43,13 @@ public class WorkspacePlaying internal constructor(
 ) {
     private val heldChange = HeldGameChange(console, runGate::unapprovedChanges, runGate::mayLoadChangedCode)
 
-    /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
+    private val heldStart = HeldGameStart(runGate, console)
+
+    /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingCode]). */
     public val isGameWaitingForApproval: StateFlow<Boolean> = heldChange.isWaiting
+
+    /** What the game the user started waits for before it starts, which [runWaitingCode] allows, or null if none waits. */
+    public val gameStartWait: StateFlow<GameStartWait?> = heldStart.waiting
 
     internal val sessions = SessionController(
         channel = processes.sessionChannel,
@@ -90,6 +95,7 @@ public class WorkspacePlaying internal constructor(
         builds = tasks,
         console = console,
         heldChange = heldChange,
+        restartPermission = { heldStart.permission(isAllowed = false) },
         scope = scope,
         ioDispatcher = ioDispatcher,
         currentTimeMillis = currentTimeMillis,
@@ -97,15 +103,20 @@ public class WorkspacePlaying internal constructor(
 
     /**
      * Plays the game on [target], from its first Scene or [firstScene], which a project whose template files are older than
-     * that may not honor, as the console says then. It allows the project's code to run as it is now: if an agent changes it
-     * while it is built, the game isn't started, as the console says.
+     * that may not honor, as the console says then. It allows the project's code to run as it is once its turn to build
+     * comes: if an agent changes it while it is built, the game waits to be allowed to start ([gameStartWait]). A game that
+     * plays goes on until the new one may start.
      */
-    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent {
-        start(firstScene, target, UsersRunPermission(runGate::unapprovedChanges, console, WorkspaceStatus.GAME_CHANGED_BEFORE_START, WorkspaceStatus.GAME_UNCOMPARED_BEFORE_START))
+    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit =
+        start(firstScene, target, heldStart.permission(isAllowed = true))
+
+    /** Lets the game that waits start, or updates the game playing with the change it holds, approving the project's code. */
+    public fun runWaitingCode() {
+        if (!heldStart.allow()) runGate.approvingCurrent(heldChange::applyApproved)
     }
 
-    /** Updates the game playing with the change it holds, approving it. */
-    public fun runWaitingGameChange(): Unit = runGate.approvingCurrent(heldChange::applyApproved)
+    /** Lets the game that waits start once the assistant is done, approving the project's code as it is by then. */
+    public fun playOnceAssistantIsDone(): Unit = heldStart.allowOnceAssistantIsDone()
 
     /** Stops the session process, if one runs. */
     public fun stop(): Unit = sessions.stop()
@@ -126,9 +137,9 @@ public class WorkspacePlaying internal constructor(
             console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
         }
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, permission, gameBuilds::prepareLaunch)
-            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { progress ->
-                players.play(target, firstScene, permission, progress::onPhase, progress::onUp)
+            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, permission, gameBuilds::compile, gameBuilds::prepareLaunch)
+            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target, permission) { progress ->
+                players.play(target, firstScene, progress)
             }
         }
     }
