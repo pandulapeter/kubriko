@@ -84,6 +84,27 @@ class NavigationDemoManagerTest {
         assertNobodyIsInAnObstacle()
     }
 
+    @Test
+    fun whoSetsOffAgainDoesNotShowTheWayItCame() = demoTest {
+        val walkers = actors<Walker>()
+        val resting = HashSet<Walker>()
+        var setOffCount = 0
+        repeat(1_200) {
+            advanceFrames()
+            walkers.forEach { walker ->
+                val path = walker.path
+                if (path == null) {
+                    resting += walker
+                } else if (resting.remove(walker)) {
+                    setOffCount++
+                    val isTheWayItCame = path.count > 0 && walker.body.position.distanceTo(path.pointAt(path.count - 1)).raw < 1f
+                    assertTrue(!isTheWayItCame, "One at ${walker.body.position} shows the way it came")
+                }
+            }
+        }
+        assertTrue(setOffCount > 0)
+    }
+
     private fun GameTest.assertNobodyIsInAnObstacle() {
         val obstacles = actors<Obstacle>()
         actors<Walker>().forEach { walker ->

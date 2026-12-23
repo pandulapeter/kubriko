@@ -78,6 +78,8 @@ internal class Walker(
         val step = SPEED * deltaTimeInMilliseconds
         val next = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
         if (navigator.hasArrived) {
+            // The way there would be shown again on the frame it sets off for the next place.
+            navigator.reset()
             isWalking = false
             restTimeInMilliseconds = REST_TIME_IN_MILLISECONDS
             return
