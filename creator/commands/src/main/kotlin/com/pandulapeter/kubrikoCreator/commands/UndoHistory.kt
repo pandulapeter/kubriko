@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
-import com.pandulapeter.kubrikoCreator.foundation.DomainText
+import com.pandulapeter.kubrikoCreator.foundation.withoutAtomicWriteIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,18 +31,19 @@ internal class UndoHistory(private val context: CommandContext) {
     var bytes = HISTORY_BYTES
 
     /**
-     * The step refused last, and what for, until another change is recorded.
+     * The step refused last when undone (true) and when redone (false), and why, until another change is recorded.
      */
-    private var refused: Pair<HistoryEntry, DomainText>? = null
+    private val refused = HashMap<Boolean, Pair<HistoryEntry, Rejection>>()
 
     /**
-     * Whether [entry], refused for [rejection], stays the newest step: it may hold the only copy of what was deleted, while
-     * what is in its way (another thing in its place, a file that can't be written) may be cleared. Refused again for the
-     * same reason, it goes, since the older steps wait behind it.
+     * Whether [entry], refused for [rejection] when undone ([isUndo]) or redone, stays the newest step: it may hold the only
+     * copy of what was deleted, while what is in its way (another thing in its place, a file that can't be written) may be
+     * cleared. Refused again for the same reason, about the same thing, it goes, since the older steps wait behind it.
      */
-    fun keepsRefused(entry: HistoryEntry, rejection: Rejection): Boolean {
-        val isRefusedAgain = refused?.let { (step, reason) -> step === entry && reason == rejection.reason } == true
-        refused = if (isRefusedAgain) null else entry to rejection.reason
+    fun keepsRefused(entry: HistoryEntry, isUndo: Boolean, rejection: Rejection): Boolean {
+        val why = rejection.copy(arguments = rejection.arguments.map(String::withoutAtomicWriteIds))
+        val isRefusedAgain = refused[isUndo]?.let { (step, last) -> step === entry && last == why } == true
+        if (isRefusedAgain) refused -= isUndo else refused[isUndo] = entry to why
         return !isRefusedAgain
     }
 
@@ -81,7 +82,7 @@ internal class UndoHistory(private val context: CommandContext) {
      * is left to redo then.
      */
     suspend fun record(change: HistoryEntry) {
-        refused = null
+        refused.clear()
         val entry = withContentHashes(change)
         val undoable = current.undoable
         val previous = undoable.lastOrNull()

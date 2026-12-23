@@ -358,7 +358,7 @@ public class CommandExecutor(
             return Stepped(CommandOutcome.Rejected(rejection))
         }
         context.rejectChanges()?.let { return Stepped(CommandOutcome.Rejected(it)) }
-        fun refuse(rejection: Rejection) = if (undoHistory.keepsRefused(entry, rejection)) Stepped(CommandOutcome.Rejected(rejection)) else drop(rejection)
+        fun refuse(rejection: Rejection) = if (undoHistory.keepsRefused(entry, isUndo, rejection)) Stepped(CommandOutcome.Rejected(rejection)) else drop(rejection)
         suspend fun fail(rejection: Rejection) = if (undoHistory.isUntouched(entry)) refuse(rejection) else drop(rejection)
         undoHistory.changedOutside(entry)?.let { change -> return Rejection(CommandProblem.CHANGED_OUTSIDE, change.name).let { if (change.isInTheWay) refuse(it) else drop(it) } }
         invocation.validate(context)?.let { return refuse(it) }

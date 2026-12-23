@@ -106,6 +106,14 @@ private fun FileSystemException.isRefusal() = this is AccessDeniedException || j
 private const val MOVE_ATTEMPTS = 5
 
 /**
+ * This text, such as what a failed write says, with the temporary files of [writeTextAtomically] and [moveWithoutReplacing]
+ * named without the random part of their names, so that failing twice for the same reason reads the same.
+ */
+public fun String.withoutAtomicWriteIds(): String = replace(atomicWriteIds, "")
+
+private val atomicWriteIds = Regex("\\.[0-9a-f]{8}(?=(\\.renaming)?" + Regex.escape(ATOMIC_WRITE_SUFFIX) + ")")
+
+/**
  * Makes this file readable and writable by its owner only, where the file system has POSIX permissions.
  */
 public fun File.restrictToOwner() {

@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -41,6 +42,50 @@ class RefusedStepsTest {
             assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
             assertEquals(kept, executor.history.value.undoable.size, "A step touching $target")
         }
+    }
+
+    @Test
+    fun aStepGoesOnlyOnceTheSameThingRefusesItAgain() = runTest {
+        val reasons = ArrayDeque(listOf("one", "other", "other"))
+        val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope())
+        executor.execute(undoneBy(ball) { fail(reasons.removeFirst()) })
+        val kept = List(3) {
+            executor.step(isUndo = true)
+            executor.history.value.undoable.size
+        }
+        assertEquals(listOf(1, 1, 0), kept)
+    }
+
+    @Test
+    fun aRefusedRedoDoesntMakeARefusedUndoStartOver() = runTest {
+        val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope())
+        executor.execute(undoneBy(ball) { fail("undo") })
+        executor.execute(undoneBy(ball) { Applied(inverse = invocation(ball) { fail("redo") }) })
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        fun steps() = executor.history.value.let { it.undoable.size to it.redoable.size }
+        val left = listOf(true, false, true, false).map { isUndo ->
+            assertIs<CommandOutcome.Rejected>(executor.step(isUndo))
+            steps()
+        }
+        assertEquals(listOf(1 to 1, 1 to 1, 0 to 1, 0 to 0), left)
+    }
+
+    /**
+     * What the disk says of a failed write names the temporary file, which is another one every time.
+     */
+    @Test
+    fun aFileThatCantBeWrittenTwiceIsTheSameReason() = runTest {
+        val context = commandContext()
+        val file = File(context.project.rootDirectory, "notes.txt").apply { writeText("old") }
+        val executor = CommandExecutor(context, testScope())
+        executor.execute(Invocation(ReplaceFiles, ReplaceFiles.Input(mapOf("notes.txt" to null))))
+        val inTheWay = File(file, "inside.txt").apply { parentFile.mkdirs() }.apply { writeText("new") }
+        val kept = List(2) {
+            assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
+            executor.history.value.undoable.size
+        }
+        assertEquals(listOf(1, 0), kept)
+        assertEquals("new", inTheWay.readText())
     }
 
     /**
