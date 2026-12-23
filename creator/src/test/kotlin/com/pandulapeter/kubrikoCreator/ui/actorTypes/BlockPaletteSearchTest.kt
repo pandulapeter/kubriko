@@ -78,7 +78,7 @@ class BlockPaletteSearchTest {
     @Test
     fun nothingFoundSaysSoAndEscapeBringsTheChosenCategoryBack() = searching {
         search("zzz")
-        onNodeWithText("No Block this Event can use matches.").assertExists()
+        onNodeWithText("No Block matches.").assertExists()
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
         onNodeWithText("Flow").assertExists()

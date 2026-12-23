@@ -61,8 +61,14 @@ import kubriko.creator.generated.resources.action_open_in_system_editor
 import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.block_palette_custom_blocks_none
 import kubriko.creator.generated.resources.block_palette_drag_hint
+import kubriko.creator.generated.resources.block_palette_elsewhere
+import kubriko.creator.generated.resources.block_palette_elsewhere_hint
 import kubriko.creator.generated.resources.block_palette_hint
 import kubriko.creator.generated.resources.block_palette_search_none
+import kubriko.creator.generated.resources.block_palette_works_in_custom_block
+import kubriko.creator.generated.resources.block_palette_works_in_event
+import kubriko.creator.generated.resources.block_palette_works_in_routine
+import kubriko.creator.generated.resources.block_palette_works_with_other
 import kubriko.creator.generated.resources.ic_block
 import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.ic_search
@@ -78,7 +84,7 @@ import org.jetbrains.compose.resources.stringResource
  * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't, and
  * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
  * [canWait] for them. A tab shows one category at a time, the one last chosen in [state], and the search finds Blocks in all
- * of them.
+ * of them, and, after those, what the type has only [elsewhere], each saying where it works, which [onElsewhereSelected] adds there.
  */
 @Composable
 internal fun BlockPalette(
@@ -93,6 +99,8 @@ internal fun BlockPalette(
     hasOther: Boolean = false,
     canWait: Boolean = true,
     state: PaletteState = remember { PaletteState() },
+    elsewhere: @Composable () -> BlocksElsewhere = { BlocksElsewhere() },
+    onElsewhereSelected: (BlockElsewhere) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
@@ -135,6 +143,7 @@ internal fun BlockPalette(
             onBlockSelected = onBlockSelected,
         )
     } else {
+        val blocksElsewhere = elsewhere()
         PaletteEntries(
             blocks = matchingBlocks(state.query, remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }, customBlocks),
             shownKey = state.query,
@@ -143,6 +152,8 @@ internal fun BlockPalette(
             customBlocks = customBlocks,
             dragState = dragState,
             onBlockSelected = onBlockSelected,
+            elsewhere = blocksElsewhere.copy(blocks = matchingBlocks(state.query, blocksElsewhere.blocks.map { it.found }, blocksElsewhere.customBlocks).map { match -> blocksElsewhere.blocks.first { it.found == match } }),
+            onElsewhereSelected = onElsewhereSelected,
         )
     }
     Text(
@@ -154,8 +165,8 @@ internal fun BlockPalette(
 }
 
 /**
- * The [blocks] under each other, each named by its category when [isCategoryShown], or [noneText] without any; another
- * [shownKey] starts again from the first.
+ * The [blocks] under each other, each named by its category when [isCategoryShown], and under them the ones that work only
+ * [elsewhere], or [noneText] without any of either; another [shownKey] starts again from the first.
  */
 @Composable
 private fun ColumnScope.PaletteEntries(
@@ -166,8 +177,10 @@ private fun ColumnScope.PaletteEntries(
     customBlocks: List<CallableCustomBlock>,
     dragState: BlockDragState,
     onBlockSelected: (BlockDefinition) -> Unit,
+    elsewhere: BlocksElsewhere = BlocksElsewhere(),
+    onElsewhereSelected: (BlockElsewhere) -> Unit = {},
 ) = key(shownKey) {
-    if (blocks.isEmpty()) {
+    if (blocks.isEmpty() && elsewhere.blocks.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             text = stringResource(noneText),
@@ -181,12 +194,56 @@ private fun ColumnScope.PaletteEntries(
         items(blocks) { (block, tab) ->
             PaletteEntry(
                 block = block,
-                category = if (isCategoryShown) tab.title() else null,
+                note = if (isCategoryShown) tab.title() else null,
                 customBlocks = customBlocks,
                 dragState = dragState,
                 onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
             )
         }
+        if (elsewhere.blocks.isNotEmpty()) {
+            item {
+                ElsewhereHeader()
+            }
+        }
+        items(elsewhere.blocks) { match ->
+            PaletteEntry(
+                block = match.found.block,
+                note = match.place.text(),
+                customBlocks = elsewhere.customBlocks,
+                dragState = null,
+                onClick = { onElsewhereSelected(match) },
+            )
+        }
+    }
+}
+
+/**
+ * What sets the Blocks other Events take apart from the ones the Event shown does.
+ */
+@Composable
+private fun ElsewhereHeader() = Column(
+    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp),
+) {
+    Text(
+        text = stringResource(Res.string.block_palette_elsewhere),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        text = stringResource(Res.string.block_palette_elsewhere_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun BlockPlace.text() = when (this) {
+    BlockPlace.AmongActors -> stringResource(Res.string.block_palette_works_with_other)
+    is BlockPlace.Event -> when {
+        result != null -> stringResource(Res.string.block_palette_works_in_custom_block)
+        type.isRoutine -> stringResource(Res.string.block_palette_works_in_routine)
+        type == EventType.COLLISION -> stringResource(Res.string.block_palette_works_with_other)
+        else -> stringResource(Res.string.block_palette_works_in_event, stringResource(type.title))
     }
 }
 
@@ -235,18 +292,19 @@ private fun PaletteTab.title() = when (this) {
 /**
  * A Block of the palette, a chip in its category's color like the card it becomes: a click adds it at the end of the
  * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls, as it reads; one found by a
- * search says which [category] it is in.
+ * search says in a [note] which category it is in, or where it works, faded and without a [dragState], if the Event can't have it.
  */
 @Composable
 private fun PaletteEntry(
     block: BlockDefinition,
-    category: String?,
+    note: String?,
     customBlocks: List<CallableCustomBlock>,
-    dragState: BlockDragState,
+    dragState: BlockDragState?,
     onClick: () -> Unit,
 ) {
     val callable = (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }
     val actions = callable?.signature?.word?.let { kotlinWordActions(it) }.orEmpty()
+    val contentAlpha = if (dragState == null) ELSEWHERE_ALPHA else 1f
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
     Row(
@@ -255,11 +313,11 @@ private fun PaletteEntry(
             .padding(horizontal = 8.dp, vertical = 2.dp)
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .accentEdge(blockAccent(block, customBlocks).color)
+            .accentEdge(blockAccent(block, customBlocks).color.copy(alpha = contentAlpha))
             .heightIn(min = 32.dp)
             .hoverReveal(hover)
             .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
-            .listDragSource(dragState) { DraggedBlock.New(block) }
+            .then(if (dragState == null) Modifier else Modifier.listDragSource(dragState) { DraggedBlock.New(block) })
             .clickable(onClick = onClick)
             .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -269,7 +327,7 @@ private fun PaletteEntry(
             modifier = Modifier.size(16.dp),
             painter = painterResource(blockIcon(block, customBlocks)),
             contentDescription = null,
-            tint = blockAccent(block, customBlocks).color,
+            tint = blockAccent(block, customBlocks).color.copy(alpha = contentAlpha),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -277,10 +335,11 @@ private fun PaletteEntry(
             Text(
                 text = paletteTitleOf(block, customBlocks),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
             )
-            if (category != null) {
+            if (note != null) {
                 Text(
-                    text = category,
+                    text = note,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -289,6 +348,8 @@ private fun PaletteEntry(
         if (actions.isNotEmpty()) RowActionsButton(menu, actions, Res.string.kotlin_word_actions, Modifier.revealedWhen(hover.isActive))
     }
 }
+
+private const val ELSEWHERE_ALPHA = 0.6f
 
 /**
  * What [block] is called in the palette: its kind, or for a call, the custom Block it calls as it reads.

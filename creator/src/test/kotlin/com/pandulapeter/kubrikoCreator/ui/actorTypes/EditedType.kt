@@ -22,13 +22,13 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 /**
- * The type editor showing [definition] in a project whose commands are applied, undone, and redone for real.
+ * The type editor showing [definition] in a project with [others] too, whose commands are applied, undone, and redone for real.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class EditedType(definition: BlockTypeDefinition) {
+internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockTypeDefinition) {
     private val name = definition.name
     private val testScope = TestScope(UnconfinedTestDispatcher())
-    private val context = testScope.commandContext(definition)
+    private val context = testScope.commandContext(definition, *others)
     private val blockTypes = context.blockTypes!!
     val commands = CommandExecutor(context, testScope.testScope())
 

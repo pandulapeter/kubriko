@@ -914,7 +914,13 @@
     <string name="event_none_selected">Add an Event, or select one, to see its Blocks.</string>
     <string name="block_palette">Blocks</string>
     <string name="block_palette_search">Find a Block</string>
-    <string name="block_palette_search_none">No Block this Event can use matches.</string>
+    <string name="block_palette_search_none">No Block matches.</string>
+    <string name="block_palette_elsewhere">In other places</string>
+    <string name="block_palette_elsewhere_hint">This Event can't have these. A click adds the Block where it works, with the Event or section it needs.</string>
+    <string name="block_palette_works_in_event">Works in “%1$s”</string>
+    <string name="block_palette_works_in_routine">Works in a routine</string>
+    <string name="block_palette_works_in_custom_block">Works in a custom Block that gives it back</string>
+    <string name="block_palette_works_with_other">Works where there is another Actor</string>
     <string name="block_palette_hint">Select an Event to add Blocks to it.</string>
     <string name="status_git_committed">The changes are committed.</string>
     <string name="status_git_repository_created">The project is now under version control.</string>

@@ -59,6 +59,12 @@ internal sealed interface PaletteTab {
 internal val CallableCustomBlock.ownCategory: String? get() = signature.category.takeIf { signature.paletteCategory == null }
 
 /**
+ * The tab this custom Block is in, besides the Custom Blocks one, which lists every one.
+ */
+internal val CallableCustomBlock.tab: PaletteTab
+    get() = ownCategory?.let(PaletteTab::Own) ?: PaletteTab.BuiltIn(signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM)
+
+/**
  * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there (a Result
  * Block only for a custom Block with its [result], those about the other Actor only if a place in the Event [hasOther], and
  * those that take time only where something [canWait] for them),
@@ -75,7 +81,7 @@ internal fun paletteEntriesOf(
     canWait: Boolean = true,
 ): List<BlockDefinition> = when (tab) {
     is PaletteTab.BuiltIn -> {
-        val kinds = tab.category.kinds.filter { it != BlockKind.CALL_BLOCK && it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) && (canWait || it.routines != RoutinePlacement.ONLY_IN_ROUTINES) }
+        val kinds = tab.category.kinds.filter { it != BlockKind.CALL_BLOCK && it.isOfferedIn(eventType, typeKind, result, hasOther, canWait) }
         val calls = if (tab.category == BlockCategory.CUSTOM) customBlocks else customBlocks.filter { it.signature.paletteCategory == tab.category.id }
         kinds.map { it.createDefaultIn(typeKind) } + calls.map(CallableCustomBlock::toCall)
     }
@@ -83,11 +89,19 @@ internal fun paletteEntriesOf(
 }
 
 /**
- * Whether a Block of this kind belongs in a custom Block with [result]: a Result Block only where it is of its kind.
+ * Whether the palette offers a Block of this kind in an Event of [eventType] of a type of [typeKind], as [paletteEntriesOf]
+ * describes.
  */
-private fun BlockKind.givesResultOf(result: CustomBlockResult?) = when (this) {
-    BlockKind.RESULT_NUMBER -> result == CustomBlockResult.NUMBER
-    BlockKind.RESULT_TEXT -> result == CustomBlockResult.TEXT
-    BlockKind.RESULT_TOGGLE -> result == CustomBlockResult.TOGGLE
-    else -> true
-}
+internal fun BlockKind.isOfferedIn(eventType: EventType, typeKind: BlockTypeKind, result: CustomBlockResult?, hasOther: Boolean, canWait: Boolean) =
+    isAvailableIn(eventType, typeKind, hasOther) && (givenResult == null || givenResult == result) && (canWait || routines != RoutinePlacement.ONLY_IN_ROUTINES)
+
+/**
+ * The result a Block of this kind works out, which only a custom Block with that result can have, or null for any other Block.
+ */
+internal val BlockKind.givenResult
+    get() = when (this) {
+        BlockKind.RESULT_NUMBER -> CustomBlockResult.NUMBER
+        BlockKind.RESULT_TEXT -> CustomBlockResult.TEXT
+        BlockKind.RESULT_TOGGLE -> CustomBlockResult.TOGGLE
+        else -> null
+    }

@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -38,9 +37,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.customBlocks
-import com.pandulapeter.kubrikoCreator.actors.indexWithOther
-import com.pandulapeter.kubrikoCreator.actors.waitProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -111,6 +107,7 @@ internal fun BlockTypeEditor(
     val paletteState = remember { PaletteState() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
+    val addableEventTypes = remember(isProject, definition.kind, scope.stateNames) { addableEventTypesOf(isProject, definition, scope) }
     val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
     Column {
         if (isProject) {
@@ -139,7 +136,7 @@ internal fun BlockTypeEditor(
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
-                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) && (!it.isAboutState || scope.stateNames.isNotEmpty()) }, scope.customEvents.keys, scope.kotlinEvents),
+                        addableEvents = addableEventsOf(addableEventTypes, scope.customEvents.keys, scope.kotlinEvents),
                         events = definition.events,
                         scope = scope,
                         keys = eventKeys,
@@ -159,35 +156,35 @@ internal fun BlockTypeEditor(
                     )
                 },
                 blocks = { columnModifier ->
-                    EventBlocks(
+                    ShownEventBlocks(
                         modifier = columnModifier,
-                        event = event,
+                        identity = identity,
+                        shown = eventIndex?.let { ShownBlocks(definition.events[it], it, eventKeys[it]) },
                         scope = scope,
-                        onKeyChange = { key -> eventIndex?.let { actions.setEventKey(it, key) } },
-                        onTimerChange = { timer -> eventIndex?.let { actions.setEventTimer(it, timer) } },
-                        onTimerRename = actions::renameTimer,
-                        onTimerDelete = actions::deleteTimer,
-                        onRoutineRename = actions::renameRoutine,
-                        onStateChange = { state -> eventIndex?.let { actions.setEventState(it, state) } },
-                        onOtherActorTypeChange = { other -> eventIndex?.let { actions.setEventOtherActorType(it, other) } },
-                        onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },
-                        onBlockChange = { blockIndex, block -> eventIndex?.let { actions.editBlock(it, blockIndex, block) } },
+                        ownCategories = ownCategories,
+                        actions = actions,
                         dragState = blockDrop.dragState,
-                        onBlockMoved = { blockIndex, gap -> eventIndex?.let { actions.moveBlock(it, blockIndex, gap) } },
-                        onBlockDuplicated = { blockIndex -> eventIndex?.let { actions.duplicateBlock(it, blockIndex) } },
-                        onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },
-                        highlight = highlight?.takeIf { it.eventIndex == eventIndex },
-                        listIdentity = identity to eventIndex?.let(eventKeys::get),
+                        highlight = highlight,
                         addedBlock = addedBlock,
-                        eventSection = { shown ->
-                            if (shown.type.isCustomBlock) CustomBlockSection(shown, scope, actions, ownCategories)
-                            if (shown.type == EventType.DECIDE_STATE) eventIndex?.let { RuleGroupSection(shown, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }
-                            eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
-                        },
                     )
                 },
                 palette = { columnModifier ->
-                    EditorPalette(columnModifier, eventIndex, event, scope, blockDrop.dragState, paletteState, actions) { addedBlock = it }
+                    EditorPalette(
+                        modifier = columnModifier,
+                        events = definition.events,
+                        eventIndex = eventIndex,
+                        eventKey = eventIndex?.let(eventKeys::get),
+                        addableEventTypes = addableEventTypes,
+                        scope = scope,
+                        dragState = blockDrop.dragState,
+                        state = paletteState,
+                        actions = actions,
+                        onBlockAdded = { index, blockIndex ->
+                            eventSelection.select(eventKeys[index])
+                            addedBlock = AddedBlock(eventKeys[index], blockIndex)
+                        },
+                        onEventAdded = { currentDefinition()?.let { eventSelection.selectAdded(it.events) }?.let { addedBlock = AddedBlock(it, 0) } },
+                    )
                 },
             )
         }
@@ -196,37 +193,58 @@ internal fun BlockTypeEditor(
 }
 
 /**
- * The palette of the Blocks [event] (none while no Event is shown) can use, offering every custom Block of [scope] but the
- * one [event] is, which would run itself. A Block picked from it is added to the Event at [eventIndex] through [actions],
- * and where it went is told to [onBlockAdded].
+ * The Events [definition] can have at all: only custom Blocks in the project's own, and those about states only with states.
+ */
+private fun addableEventTypesOf(isProject: Boolean, definition: BlockTypeDefinition, scope: BlockScope) = if (isProject) {
+    listOf(EventType.CUSTOM_BLOCK)
+} else {
+    EventType.entries.filter { it.isAvailableIn(definition.kind) && (!it.isAboutState || scope.stateNames.isNotEmpty()) }
+}
+
+/**
+ * The Event of a type whose Blocks are shown, by its [index] and the [key] that stays with it.
+ */
+private class ShownBlocks(val event: EventDefinition, val index: Int, val key: Long)
+
+/**
+ * The Blocks of the Event [shown], or how to pick one.
  */
 @Composable
-private fun EditorPalette(
-    modifier: Modifier,
-    eventIndex: Int?,
-    event: EventDefinition?,
+private fun ShownEventBlocks(
+    identity: Any,
+    shown: ShownBlocks?,
     scope: BlockScope,
-    dragState: BlockDragState,
-    state: PaletteState,
+    ownCategories: List<String>,
     actions: BlockTypeEditorActions,
-    onBlockAdded: (AddedBlock) -> Unit,
-) = BlockPalette(
-    modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
-    eventType = event?.type,
-    result = event?.result,
-    typeKind = scope.kind,
-    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || (!it.isCalledFrom(event) && scope.forEvent(event).canWaitFor(it))) } },
+    dragState: BlockDragState,
+    highlight: ActorTypeHighlight?,
+    addedBlock: AddedBlock?,
+    modifier: Modifier = Modifier,
+) = EventBlocks(
+    modifier = modifier,
+    event = shown?.event,
+    scope = scope,
+    onKeyChange = { key -> shown?.index?.let { actions.setEventKey(it, key) } },
+    onTimerChange = { timer -> shown?.index?.let { actions.setEventTimer(it, timer) } },
+    onTimerRename = actions::renameTimer,
+    onTimerDelete = actions::deleteTimer,
+    onRoutineRename = actions::renameRoutine,
+    onStateChange = { state -> shown?.index?.let { actions.setEventState(it, state) } },
+    onOtherActorTypeChange = { other -> shown?.index?.let { actions.setEventOtherActorType(it, other) } },
+    onCustomEventChange = { customEvent -> shown?.index?.let { actions.setEventCustomEvent(it, customEvent) } },
+    onBlockChange = { blockIndex, block -> shown?.index?.let { actions.editBlock(it, blockIndex, block) } },
     dragState = dragState,
-    onBlockSelected = { block ->
-        if (eventIndex != null && event != null) {
-            val gap = scope.gapFor(block, event)
-            actions.addBlock(eventIndex, block, gap) { onBlockAdded(AddedBlock(gap ?: event.blocks.size)) }
-        }
+    onBlockMoved = { blockIndex, gap -> shown?.index?.let { actions.moveBlock(it, blockIndex, gap) } },
+    onBlockDuplicated = { blockIndex -> shown?.index?.let { actions.duplicateBlock(it, blockIndex) } },
+    onBlockRemoved = { blockIndex -> shown?.index?.let { actions.removeBlock(it, blockIndex) } },
+    highlight = highlight?.takeIf { it.eventIndex == shown?.index },
+    listIdentity = identity to shown?.key,
+    addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
+    eventSection = { event ->
+        if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
+        if (event.type == EventType.DECIDE_STATE) shown?.index?.let { RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }
+        shown?.index?.let { LocalValuesSection(event, it, scope, actions) }
     },
-    state = state,
-    takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
-    hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
-    canWait = remember(scope, event) { event != null && scope.forEvent(event).waitProblem == null },
 )
 
 /**
@@ -259,7 +277,7 @@ private fun rememberBlockEventDrop(
             onDrop = { block, gap ->
                 currentEventIndex?.let { index ->
                     when (block) {
-                        is DraggedBlock.New -> currentActions.addBlock(index, block.block, gap) { currentOnBlockAdded(AddedBlock(gap)) }
+                        is DraggedBlock.New -> currentEventKeys[index].let { key -> currentActions.addBlock(index, block.block, gap) { currentOnBlockAdded(AddedBlock(key, gap)) } }
                         is DraggedBlock.Existing -> if (currentDefinition.events.getOrNull(index)?.blocks?.getOrNull(block.index) == block.block) {
                             currentActions.moveBlock(index, block.index, gap)
                         }

@@ -164,7 +164,7 @@ internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, blocks: List<B
  * Whether [event] of the type [this] scope is about allows every one of [blocks] where they would go: last, or where there
  * is another Actor, if the Block needs one, and where something can wait for it, if it takes time ([canHoldTakingTime]).
  */
-private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
+internal fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
     val before = event.blocks.take(gapFor(blocks.first(), event) ?: event.blocks.size)
     val scopes = forEvent(event).scopesOf(before + blocks).drop(before.size)
     return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) && scopes[it].hasActorsFor(blocks[it]) && scopes[it].canHoldTakingTime(blocks[it]) }

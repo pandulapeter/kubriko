@@ -50,11 +50,10 @@ internal class EventSelectionState {
 
     /**
      * Shows the last of [events], the type's Events right after an add that appended one succeeded, once the Events shown
-     * hold it: they may show it before the add's success arrives, or only after it, with other changes made since.
+     * hold it: they may show it before the add's success arrives, or only after it, with other changes made since. Returns
+     * its key.
      */
-    fun selectAdded(events: List<EventDefinition>) {
-        pendingKey = itemKeys.update(events).lastOrNull()
-    }
+    fun selectAdded(events: List<EventDefinition>): Long? = itemKeys.update(events).lastOrNull().also { pendingKey = it }
 
     /**
      * The index of the Event shown of the ones with [keys], selecting the one [highlight] points at when it changes.

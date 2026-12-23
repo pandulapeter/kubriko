@@ -180,9 +180,15 @@ internal fun EventBlocks(
 }
 
 /**
- * A Block just added at [index]; a class rather than a data class, so another one added at the same place is another one.
+ * A Block just added at [index] of the Event of [eventKey]; a class rather than a data class, so another one added at the same
+ * place is another one.
  */
-internal class AddedBlock(val index: Int)
+internal class AddedBlock(val eventKey: Long, val index: Int) {
+    /**
+     * Whether the list has scrolled to it, which it does once, not each time its Event is shown again.
+     */
+    var isShown = false
+}
 
 /**
  * The Event's own fields ([section]) and, under them in the same list, its Blocks, composed only while they are near the
@@ -203,10 +209,12 @@ private fun BlockList(
     addedBlock: AddedBlock?,
     section: @Composable () -> Unit,
 ) {
-    val shownFirst = remember { addedBlock }
     val blockCount by rememberUpdatedState(blocks.size)
     LaunchedEffect(addedBlock) {
-        if (addedBlock != null && addedBlock != shownFirst) listState.showBlock(addedBlock.index) { blockCount }
+        if (addedBlock != null && !addedBlock.isShown) {
+            addedBlock.isShown = true
+            listState.showBlock(addedBlock.index) { blockCount }
+        }
     }
     LaunchedEffect(highlight?.key) {
         highlight?.blockIndex?.let { index -> listState.showBlock(index) { blockCount } }

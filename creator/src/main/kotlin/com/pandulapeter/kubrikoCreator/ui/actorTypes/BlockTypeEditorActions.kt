@@ -174,6 +174,11 @@ internal class BlockTypeEditorActions(
 
     fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent)), onAdded)
 
+    /**
+     * Adds an Event of [type], a custom Block's giving back [result], with [blocks] in it, as one step.
+     */
+    fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks)), onAdded)
+
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
         Invocation(
             AddEvent,
@@ -291,12 +296,19 @@ internal class BlockTypeEditorActions(
      * added after it goes inside its section.
      */
     fun addBlock(eventIndex: Int, block: BlockDefinition, gap: Int? = null, onSuccess: () -> Unit = {}) {
-        val event = definition.events.getOrNull(eventIndex)
-        if (event != null && block.opensSection) {
-            dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, gap ?: event.blocks.size, blocks = listOf(block, BlockDefinition.End))), onSuccess)
+        if (definition.events.getOrNull(eventIndex) != null && block.opensSection) {
+            addBlocks(eventIndex, block.withItsEnd(), gap, onSuccess)
         } else {
             dispatch(Invocation(AddBlock, AddBlock.Input(name, eventIndex, block, index = gap)), onSuccess)
         }
+    }
+
+    /**
+     * Adds [blocks] to the Event at [eventIndex] at [gap], or last, as one step.
+     */
+    fun addBlocks(eventIndex: Int, blocks: List<BlockDefinition>, gap: Int? = null, onSuccess: () -> Unit = {}) {
+        val event = definition.events.getOrNull(eventIndex) ?: return
+        dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, gap ?: event.blocks.size, blocks = blocks)), onSuccess)
     }
 
     fun moveBlock(eventIndex: Int, index: Int, gap: Int) {
