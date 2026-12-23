@@ -22,7 +22,7 @@ import java.io.IOException
  * The files of the project-wide definitions of [kind], one each, named after the one it holds.
  */
 internal class NamedDefinitionFiles<T : Any>(
-    private val kind: DefinitionKind<T>,
+    val kind: DefinitionKind<T>,
     private val rootDirectory: File,
     private val ownWrites: OwnWrites,
     private val overwritten: OverwrittenDefinitions,

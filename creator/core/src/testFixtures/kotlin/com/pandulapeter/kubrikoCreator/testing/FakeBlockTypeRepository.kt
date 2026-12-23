@@ -13,7 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -102,7 +104,10 @@ public class FakeBlockTypeRepository(
 
     override fun read(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents, kotlinManagers, wordHistory)
+        val definitions = DefinitionSets.EMPTY
+            .with(DefinitionKinds.PROJECT_BLOCKS, storedProjectBlocks.values.sortedBy { it.name })
+            .with(DefinitionKinds.CUSTOM_EVENTS, storedCustomEvents.values.sortedBy { it.name })
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory)
         onLoad()
         return loaded
     }

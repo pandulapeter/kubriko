@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
@@ -92,12 +93,12 @@ public class BlockTypeStore private constructor(
         val texts = HashMap<File, String?>()
         val types = typeFiles.read(unreadable, texts)
         val convertedTypes = converted.read(unreadable)
-        val projectBlocks = projectBlockFiles.read(unreadable, texts)
-        val customEvents = customEventFiles.read(unreadable, texts)
+        fun <T : Any> DefinitionSets.withReadOf(files: NamedDefinitionFiles<T>) = with(files.kind, files.read(unreadable, texts))
+        val definitions = DefinitionSets.EMPTY.withReadOf(projectBlockFiles).withReadOf(customEventFiles)
         val kotlin = wordFiles.read()
-        val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
+        val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, definitions[DefinitionKinds.PROJECT_BLOCKS]), kotlin.words)
         overwritten.onRead(texts)
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, definitions, words, kotlin.parents, kotlin.managers, kotlin.history)
     }
 
     @Synchronized
