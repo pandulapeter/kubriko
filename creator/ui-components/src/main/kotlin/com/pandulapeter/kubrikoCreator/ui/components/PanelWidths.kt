@@ -26,7 +26,7 @@ public object PanelWidths {
         public val id: String,
         public val side: PanelSide,
     ) {
-        SIDEBAR(260.dp, "sidebar", PanelSide.START),
+        SIDEBAR(280.dp, "sidebar", PanelSide.START),
         AI(360.dp, "ai", PanelSide.END),
         VERSION_CONTROL(300.dp, "versionControl", PanelSide.END),
         SEARCH(320.dp, "search", PanelSide.END),

@@ -95,10 +95,10 @@ class ProjectSidebarTest {
         onNodeWithText("Bat").assertDoesNotExist()
         onNode(hasSetTextAction()).performTextInput("bat")
         onNodeWithText("Bat").assertExists()
-        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared custom Blocks").forEach { onNodeWithText(it).assertDoesNotExist() }
+        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared Blocks").forEach { onNodeWithText(it).assertDoesNotExist() }
         saveSnapshot("sidebar-filtered")
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
-        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared custom Blocks").forEach { onNodeWithText(it).assertExists() }
+        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared Blocks").forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Bat").assertDoesNotExist()
         onNode(hasSetTextAction()).performTextInput("zzz")
         onNodeWithText("Nothing matches.").assertExists()
@@ -490,7 +490,7 @@ class ProjectSidebarTest {
                 dragState = SidebarDragState(),
             )
         }
-        onNodeWithText("Shared custom Blocks").performMouseInput { rightClick() }
+        onNodeWithText("Shared Blocks").performMouseInput { rightClick() }
         onNodeWithText("New shared custom Block").performClick()
         assertEquals(1, newOnes)
     }
@@ -512,10 +512,10 @@ class ProjectSidebarTest {
         }
         assertTrue(topOf("Game") < topOf("Custom Events"))
         assertTrue(topOf("Custom Events") < topOf("Actor types"))
-        assertTrue(topOf("Actor types") < topOf("Shared custom Blocks"))
+        assertTrue(topOf("Actor types") < topOf("Shared Blocks"))
         onNodeWithText("Custom Events").assertIsNotSelected().performClick()
         onNodeWithText("Game map").assertIsNotSelected().performClick()
-        onNodeWithText("Shared custom Blocks").performClick()
+        onNodeWithText("Shared Blocks").performClick()
         assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
         selection = WorkspaceSelection.CustomEvents
         onNodeWithText("Custom Events").assertIsSelected()
@@ -544,9 +544,9 @@ class ProjectSidebarTest {
         onNodeWithText("Custom Events").assertDoesNotExist()
         filter.query = "custom ev"
         listOf("Game", "Custom Events").forEach { onNodeWithText(it).assertExists() }
-        listOf("Game map", "Actor types", "Shared custom Blocks", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
+        listOf("Game map", "Actor types", "Shared Blocks", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
         filter.query = "shared"
-        listOf("Actor types", "Shared custom Blocks").forEach { onNodeWithText(it).assertExists() }
+        listOf("Actor types", "Shared Blocks").forEach { onNodeWithText(it).assertExists() }
         listOf("Game", "Custom Events", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
         filter.query = ""
         onNodeWithText("Game").assertExists()

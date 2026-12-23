@@ -276,7 +276,7 @@ class WorkspaceScreenTest {
         field("-300").performTextInput("7")
         waitUntil(timeoutMillis = 5_000) { velocityOfTheBall() == 2005f to -3007f }
 
-        field("Filter types, Scenes, and files").performTextInput("Brick")
+        field("Filter").performTextInput("Brick")
         waitForIdle()
         undoIn("Brick")
         onNode(hasSetTextAction() and hasText("Brick")).assertDoesNotExist()

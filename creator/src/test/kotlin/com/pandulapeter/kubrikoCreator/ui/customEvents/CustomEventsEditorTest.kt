@@ -119,7 +119,7 @@ class CustomEventsEditorTest {
     fun aTypeThatSendsOrReceivesItIsOpenedFromItsName() = showingEditor {
         onNodeWithText("Player").performClick()
         onNodeWithText("Enemy").performClick()
-        onNodeWithText("Shared custom Blocks").performClick()
+        onNodeWithText("Shared Blocks").performClick()
         assertEquals(listOf("Player", "Enemy", ProjectCustomBlocks.TYPE_NAME), opened)
     }
 

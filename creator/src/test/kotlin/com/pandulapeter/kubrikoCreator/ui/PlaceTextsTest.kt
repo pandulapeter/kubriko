@@ -39,7 +39,7 @@ class PlaceTextsTest {
         onNodeWithText("Ball").assertExists()
         onNodeWithText("Ball, Event 2").assertExists()
         onNodeWithText("Ball, Event 2, Block 1").assertExists()
-        onNodeWithText("Shared custom Blocks, Event 1").assertExists()
+        onNodeWithText("Shared Blocks, Event 1").assertExists()
     }
 
     @Test

@@ -66,6 +66,7 @@ import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_file
 import kubriko.creator.generated.resources.ic_sprite
 import kubriko.creator.generated.resources.sidebar_filter
+import kubriko.creator.generated.resources.sidebar_filter_placeholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -401,6 +402,6 @@ private fun SidebarFilterField(
     modifier = modifier.clearedByEscape(query) { onQueryChange("") },
     value = query,
     onValueChange = onQueryChange,
-    placeholder = stringResource(Res.string.sidebar_filter),
+    placeholder = stringResource(Res.string.sidebar_filter_placeholder),
     isClearable = true,
 )

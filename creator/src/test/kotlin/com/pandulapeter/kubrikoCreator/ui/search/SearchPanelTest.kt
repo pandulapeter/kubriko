@@ -136,7 +136,7 @@ class SearchPanelTest {
         onNode(hasSetTextAction()).performTextInput("wall")
         awaitText("Page story, line 3")
         onNodeWithText("Ball, Event 2, Block 1").assertExists()
-        onNodeWithText("Shared custom Blocks, Event 1, Block 3").assertExists()
+        onNodeWithText("Shared Blocks, Event 1, Block 3").assertExists()
         onNodeWithText("And 3 more: search for something longer to see them.").assertExists()
         val line = onNodeWithText("The ball breaks every wall.").fetchSemanticsNode().config[SemanticsProperties.Text].single { it.text == "The ball breaks every wall." }
         assertEquals(listOf(22 to 26), line.spanStyles.map { it.start to it.end })
