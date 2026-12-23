@@ -12,8 +12,10 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 @OptIn(EditorMutation::class)
 class ReplaceFilesTest {
@@ -32,5 +34,16 @@ class ReplaceFilesTest {
     fun itsTargetsAreEveryFileItReplaces() = runTest {
         val input = ReplaceFiles.Input(linkedMapOf("notes.txt" to null, "more.txt" to byteArrayOf(1)))
         assertEquals(setOf<CommandTarget>(CommandTarget.File("notes.txt"), CommandTarget.File("more.txt")), ReplaceFiles.targets(commandContext(), input))
+    }
+
+    @Test
+    fun filesWrittenBeforeOneThatCantBeArePutBack() = runTest {
+        val context = commandContext()
+        val root = context.project.rootDirectory
+        val before = mapOf("deleted.bin" to listOf<Byte>(0, -1, 2), "replaced.bin" to listOf<Byte>(3, 13, 10), "file" to listOf<Byte>(4))
+        before.forEach { (path, bytes) -> File(root, path).writeBytes(bytes.toByteArray()) }
+        val input = ReplaceFiles.Input(linkedMapOf("replaced.bin" to byteArrayOf(9), "new.bin" to byteArrayOf(9), "file/inside.bin" to byteArrayOf(9), "deleted.bin" to null))
+        assertFailsWith<IOException> { ReplaceFiles.apply(context, input) }
+        assertEquals(before, root.listFiles().orEmpty().filter { it.isFile }.associate { it.name to it.readBytes().toList() })
     }
 }
