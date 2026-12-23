@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_override_event
 import kubriko.creator.generated.resources.actor_type_inherited_events
@@ -55,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Events of an Actor type or Manager type, as in GameMaker's object window: selecting one shows its Blocks next to it.
  *
  * @param addableEvents The Events that can be added.
+ * @param selectedIndex The Event selected, which the list scrolls to when it is another one.
  * @param scope The type's, which knows what its Events react to.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
@@ -119,6 +122,10 @@ internal fun EventList(
             )
         }
         val listState = rememberLazyListState()
+        val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+        LaunchedEffect(selectedIndex?.let(keys::getOrNull)) {
+            currentSelectedIndex?.let { listState.keepInView(it) }
+        }
         val draggedKey = rememberLastDraggedKey(dragState.dragged)
         val gap = dragState.gap
         Box {
