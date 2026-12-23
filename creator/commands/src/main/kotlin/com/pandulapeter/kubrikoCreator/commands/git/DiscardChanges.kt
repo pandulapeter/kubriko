@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
-import com.pandulapeter.kubrikoCreator.git.GitStatus
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -40,7 +39,7 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
-        if (!context.git.discard(input.paths)) return Applied.failed(GitStatus.FAILED)
+        context.git.discard(input.paths).rejection()?.let { return Applied.failed(it) }
         context.reloadTypes()
         return Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = input.paths.toSet())
     }

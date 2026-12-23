@@ -52,7 +52,7 @@ public class FakeGitRepository(
         return if (isFailing) throw failure() else status
     }
 
-    override fun commitAll(message: String) {
+    override fun commitAll(message: String, isCancelled: () -> Boolean) {
         if (isFailing) throw failure()
         commits += message
         status = status.copy(changes = emptyList())

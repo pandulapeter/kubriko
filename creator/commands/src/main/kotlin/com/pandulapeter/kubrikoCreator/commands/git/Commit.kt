@@ -16,9 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.git.CommitResult
 import com.pandulapeter.kubrikoCreator.git.GitState
-import com.pandulapeter.kubrikoCreator.git.GitStatus
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -41,12 +39,7 @@ public object Commit : WriteCommand<Commit.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
-        return when (context.git.commit(input.message)) {
-            CommitResult.Committed -> Applied(inverse = null)
-            CommitResult.NothingToCommit -> Applied.failed(CommandProblem.NOTHING_TO_COMMIT)
-            CommitResult.Conflicts -> Applied.failed(CommandProblem.COMMIT_CONFLICTS)
-            CommitResult.Failed -> Applied.failed(GitStatus.FAILED)
-        }
+        return context.git.commit(input.message).rejection()?.let { Applied.failed(it) } ?: Applied(inverse = null)
     }
 
     @Serializable

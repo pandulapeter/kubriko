@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
-import com.pandulapeter.kubrikoCreator.git.GitStatus
 import kotlinx.serialization.KSerializer
 
 @OptIn(EditorMutation::class)
@@ -35,6 +34,6 @@ public object StartVersionControl : WriteCommand<NoInput> {
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
-        return if (context.git.startVersionControl()) Applied(inverse = null) else Applied.failed(GitStatus.FAILED)
+        return context.git.startVersionControl().rejection()?.let { Applied.failed(it) } ?: Applied(inverse = null)
     }
 }

@@ -16,6 +16,6 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
  */
 public enum class GitStatus(override val english: String) : DomainText {
     COMMITTED("The changes are committed."),
-    FAILED("The version control operation failed."),
+    FAILED("The version control operation failed: %1\$s"),
     REPOSITORY_CREATED("The project is now under version control."),
 }

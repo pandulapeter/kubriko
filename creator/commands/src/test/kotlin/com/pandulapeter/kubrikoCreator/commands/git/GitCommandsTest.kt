@@ -102,7 +102,7 @@ class GitCommandsTest {
         val executor = CommandExecutor(context, testScope(), onRejected = { rejections += it })
         repository.isFailing = true
         executor.dispatch(Invocation(Commit, Commit.Input("Write the README.")))
-        assertEquals(listOf(Rejection(GitStatus.FAILED)), rejections)
+        assertEquals(listOf(Rejection(GitStatus.FAILED, "Broken.")), rejections)
         assertNull(executor.history.value.nextUndoCommandName)
     }
 

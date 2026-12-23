@@ -20,6 +20,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,12 +35,13 @@ import java.io.IOException
  * waits however many are requested.
  *
  * @param openRepository The project's repository, or null if it has none.
- * @param createRepository Makes the project a repository, committing everything with the given message.
+ * @param createRepository Makes the project a repository, committing everything with the given message
+ *   ([GitRepository.commitAll] says when it is given up).
  * @param generatedPath Where the project's generated code lives, for grouping it with its Actor types.
  */
 public class GitController(
     private val openRepository: () -> GitRepository?,
-    private val createRepository: (message: String) -> GitRepository,
+    private val createRepository: (message: String, isCancelled: () -> Boolean) -> GitRepository,
     private val generatedPath: String?,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
@@ -58,9 +60,8 @@ public class GitController(
         scope.launch {
             for (request in refreshes) {
                 try {
-                    if (perform { repository -> (repository?.let { readState(it) } ?: GitState.NoRepository) to Unit } == null) {
-                        report(ConsoleEntry.Status(GitStatus.FAILED, isError = true))
-                    }
+                    val result = perform { repository, _ -> (repository?.let { readState(it) } ?: GitState.NoRepository) to GitResult.Done }
+                    if (result is GitResult.Failed) report(ConsoleEntry.Status(GitStatus.FAILED, isError = true, arguments = listOf(result.reason)))
                 } catch (exception: Throwable) {
                     if (exception is CancellationException) throw exception
                     currentCoroutineContext()[CoroutineExceptionHandler]?.handleException(currentCoroutineContext(), exception)
@@ -84,42 +85,54 @@ public class GitController(
      * @return What happened. Only a commit is reported; the caller reports the rest.
      */
     @EditorMutation
-    public suspend fun commit(message: String): CommitResult {
-        val result = perform { repository ->
-            if (repository == null) return@perform GitState.NoRepository to CommitResult.Failed
+    public suspend fun commit(message: String): GitResult {
+        val result = change { repository, isCancelled ->
+            if (repository == null) return@change GitState.NoRepository to GitResult.NoRepository
             val status = repository.status()
             when {
-                status.changes.isEmpty() -> readState(repository, status) to CommitResult.NothingToCommit
-                status.changes.any { it.kind == ChangeKind.CONFLICTING } -> readState(repository, status) to CommitResult.Conflicts
+                status.changes.isEmpty() -> readState(repository, status) to GitResult.NothingToCommit
+                status.changes.any { it.kind == ChangeKind.CONFLICTING } -> readState(repository, status) to GitResult.Conflicts
                 else -> {
-                    repository.commitAll(message.trim())
-                    readState(repository) to CommitResult.Committed
+                    repository.commitAll(message.trim(), isCancelled)
+                    readState(repository) to GitResult.Done
                 }
             }
-        } ?: CommitResult.Failed
-        if (result == CommitResult.Committed) report(ConsoleEntry.Status(GitStatus.COMMITTED))
+        }
+        if (result == GitResult.Done) report(ConsoleEntry.Status(GitStatus.COMMITTED))
         return result
     }
 
     /**
      * Restores [paths] to how the last commit has them.
-     *
-     * @return Whether the changes were discarded.
      */
     @EditorMutation
-    public suspend fun discard(paths: Collection<String>): Boolean = perform { repository ->
-        repository?.discard(paths)
-        (repository?.let { readState(it) } ?: GitState.NoRepository) to Unit
-    } != null
+    public suspend fun discard(paths: Collection<String>): GitResult = change { repository, _ ->
+        if (repository == null) return@change GitState.NoRepository to GitResult.NoRepository
+        repository.discard(paths)
+        readState(repository) to GitResult.Done
+    }
 
     /**
-     * @return Whether the repository was created.
+     * Makes the project a repository with everything in it committed. Only success is reported, as by [commit].
      */
     @EditorMutation
-    public suspend fun startVersionControl(): Boolean {
-        val isCreated = perform { readState(createRepository(firstCommitMessage)) to Unit } != null
-        if (isCreated) report(ConsoleEntry.Status(GitStatus.REPOSITORY_CREATED))
-        return isCreated
+    public suspend fun startVersionControl(): GitResult {
+        val result = change { _, isCancelled -> readState(createRepository(firstCommitMessage, isCancelled)) to GitResult.Done }
+        if (result == GitResult.Done) report(ConsoleEntry.Status(GitStatus.REPOSITORY_CREATED))
+        return result
+    }
+
+    /**
+     * Runs [operation] as [perform] does, reading the repository again when it failed or was cancelled, since a part of it
+     * may have been made.
+     */
+    private suspend fun change(operation: (repository: GitRepository?, isCancelled: () -> Boolean) -> Pair<GitState, GitResult>): GitResult {
+        var isFinished = false
+        try {
+            return perform(operation).also { isFinished = it !is GitResult.Failed }
+        } finally {
+            if (!isFinished) refresh()
+        }
     }
 
     private fun readState(repository: GitRepository, status: RepositoryStatus = repository.status()) = GitState.Ready(
@@ -131,24 +144,32 @@ public class GitController(
     /**
      * Runs [operation] on the repository, one at a time and off the main thread, and takes the state it returns.
      *
-     * @return What [operation] returned besides the state, or null if git failed.
+     * @return What [operation] returned besides the state, or why git failed.
      */
-    private suspend fun <T : Any> perform(operation: (GitRepository?) -> Pair<GitState, T>): T? {
-        val outcome = operations.withLock {
+    private suspend fun perform(operation: (repository: GitRepository?, isCancelled: () -> Boolean) -> Pair<GitState, GitResult>): GitResult {
+        val (state, result) = operations.withLock {
             withContext(ioDispatcher) {
                 try {
-                    operation(openRepository())
-                } catch (_: GitAPIException) {
-                    null
-                } catch (_: JGitInternalException) {
-                    null
-                } catch (_: IOException) {
-                    null
+                    operation(openRepository()) { !isActive }
+                } catch (exception: GitAPIException) {
+                    null to GitResult.Failed(reasonOf(exception))
+                } catch (exception: JGitInternalException) {
+                    null to GitResult.Failed(reasonOf(exception))
+                } catch (exception: IOException) {
+                    null to GitResult.Failed(reasonOf(exception))
                 }
             }
-        } ?: return null
-        _state.value = outcome.first
-        return outcome.second
+        }
+        state?.let { _state.value = it }
+        return result
+    }
+
+    /**
+     * What went wrong in words: JGit wraps the reason (a locked index, a full disk) in exceptions that only name the operation.
+     */
+    private fun reasonOf(exception: Exception): String {
+        val cause = generateSequence<Throwable>(exception) { it.cause }.last()
+        return (cause.message ?: exception.message)?.trim()?.ifEmpty { null } ?: cause.toString()
     }
 
     private companion object {

@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.eclipse.jgit.api.errors.JGitInternalException
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
@@ -41,7 +42,7 @@ class GitControllerTest {
         var current: GitRepository? = repository
         return GitController(
             openRepository = { current },
-            createRepository = { message -> created.also { it.commitAll(message); current = it } },
+            createRepository = { message, _ -> created.also { it.commitAll(message); current = it } },
             generatedPath = generated,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler) + onUnexpectedProblem),
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -55,7 +56,7 @@ class GitControllerTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val controller = GitController(
             openRepository = { repository },
-            createRepository = { repository },
+            createRepository = { _, _ -> repository },
             generatedPath = generated,
             scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ioDispatcher = dispatcher,
@@ -103,7 +104,7 @@ class GitControllerTest {
             RepositoryStatus("main", listOf(FileChange(".kubriko/actors/Ball.json", ChangeKind.MODIFIED), FileChange("$generated/Ball.kt", ChangeKind.MODIFIED))),
         )
         val controller = createController(repository)
-        assertTrue(controller.discard(assertIs<GitState.Ready>(controller.state.value).changes.single().paths))
+        assertEquals(GitResult.Done, controller.discard(assertIs<GitState.Ready>(controller.state.value).changes.single().paths))
         assertEquals(listOf<Collection<String>>(listOf(".kubriko/actors/Ball.json", "$generated/Ball.kt")), repository.discarded)
         assertTrue(assertIs<GitState.Ready>(controller.state.value).changes.isEmpty())
     }
@@ -124,9 +125,8 @@ class GitControllerTest {
         val controller = createController(repository)
         val before = controller.state.value
         repository.isFailing = true
-        assertEquals(CommitResult.Failed, controller.commit("Broken"))
+        assertEquals(GitResult.Failed("Broken."), controller.commit("Broken"))
         assertEquals(before, controller.state.value)
-        assertTrue(reports.isEmpty())
     }
 
     @Test
@@ -134,8 +134,35 @@ class GitControllerTest {
         val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.ADDED))))
         val controller = createController(repository)
         repository.isFailing = true
-        repository.failure = { JGitInternalException("Cannot lock the index.") }
-        assertEquals(CommitResult.Failed, controller.commit("Locked"))
+        repository.failure = { JGitInternalException("Exception caught during execution of add command", IOException("Cannot lock the index.")) }
+        assertEquals(GitResult.Failed("Cannot lock the index."), controller.commit("Locked"))
+    }
+
+    @Test
+    fun aFirstCommitThatFailsLeavesTheRepositoryItIsInShown() = runTest {
+        val created = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.ADDED))))
+        var current: GitRepository? = null
+        val controller = GitController(
+            openRepository = { current },
+            createRepository = { _, _ ->
+                current = created
+                throw IOException("No secret key.")
+            },
+            generatedPath = generated,
+            scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            report = { reports += it },
+        )
+        assertEquals(GitResult.Failed("No secret key."), controller.startVersionControl())
+        assertEquals(listOf("README.md"), assertIs<GitState.Ready>(controller.state.value).changes.map { it.title })
+        assertTrue(reports.isEmpty())
+    }
+
+    @Test
+    fun aRepositoryThatIsGoneIsSaidToBe() = runTest {
+        val controller = createController(repository = null)
+        assertEquals(GitResult.NoRepository, controller.commit("Message"))
+        assertEquals(GitResult.NoRepository, controller.discard(listOf("README.md")))
     }
 
     @Test
@@ -143,7 +170,7 @@ class GitControllerTest {
         val repository = FakeGitRepository()
         val controller = createController(repository)
         val statusCalls = repository.statusCalls
-        assertEquals(CommitResult.NothingToCommit, controller.commit("Nothing"))
+        assertEquals(GitResult.NothingToCommit, controller.commit("Nothing"))
         assertTrue(repository.statusCalls > statusCalls)
         assertEquals(emptyList(), repository.commits)
         assertTrue(reports.isEmpty())
@@ -153,7 +180,7 @@ class GitControllerTest {
     fun conflictsArentCommitted() = runTest {
         val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange("README.md", ChangeKind.CONFLICTING))))
         val controller = createController(repository)
-        assertEquals(CommitResult.Conflicts, controller.commit("Merge"))
+        assertEquals(GitResult.Conflicts, controller.commit("Merge"))
         assertEquals(emptyList(), repository.commits)
         assertTrue(reports.isEmpty())
     }
@@ -180,6 +207,6 @@ class GitControllerTest {
         repository.isFailing = true
         repository.status = repository.status.copy(branch = "other")
         controller.refresh()
-        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(GitStatus.FAILED, isError = true)), reports)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(GitStatus.FAILED, isError = true, arguments = listOf("Broken."))), reports)
     }
 }

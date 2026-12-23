@@ -62,7 +62,7 @@ public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinitio
 
 public fun TestScope.gitController(repository: FakeGitRepository?) = GitController(
     openRepository = { repository },
-    createRepository = { message -> FakeGitRepository().apply { commitAll(message) } },
+    createRepository = { message, _ -> FakeGitRepository().apply { commitAll(message) } },
     generatedPath = null,
     scope = testScope(),
     ioDispatcher = UnconfinedTestDispatcher(testScheduler),

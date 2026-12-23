@@ -9,7 +9,9 @@
 -->
 # git
 
-Version control through JGit, so nothing has to be installed, kept out of this module's API.
+Version control through JGit, so nothing has to be installed, kept out of this module's API. Only a commit that git is set
+to sign is made by the `git` program (`SystemGit`), as JGit runs none of the user's signing setup; it is never made
+without its signature instead.
 
 - Every `GitRepository` call blocks, so `GitController` runs them off the main thread, one at a time.
 - The file watcher leaves `.git` out, so git is read again whenever the window gets the focus back, as well as after

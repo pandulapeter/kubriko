@@ -16,11 +16,12 @@ import java.io.File
  * Opens the project's repository, or makes the project one.
  *
  * @param open The project's repository, or null if it has none.
- * @param create Makes the project a repository, committing everything with the given message.
+ * @param create Makes the project a repository, committing everything with the given message
+ *   ([GitRepository.commitAll] says when it is given up).
  */
 public class GitRepositories(
     internal val open: () -> GitRepository?,
-    internal val create: (message: String) -> GitRepository,
+    internal val create: (message: String, isCancelled: () -> Boolean) -> GitRepository,
 ) {
     public companion object {
         /**
@@ -28,7 +29,7 @@ public class GitRepositories(
          */
         public fun of(rootDirectory: File): GitRepositories = GitRepositories(
             open = { JGitRepository.open(rootDirectory) },
-            create = { JGitRepository.create(rootDirectory, it) },
+            create = { message, isCancelled -> JGitRepository.create(rootDirectory, message, isCancelled) },
         )
     }
 }

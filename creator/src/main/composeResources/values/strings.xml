@@ -915,7 +915,7 @@
     <string name="block_palette_hint">Select an Event to add Blocks to it.</string>
     <string name="status_git_committed">The changes are committed.</string>
     <string name="status_git_repository_created">The project is now under version control.</string>
-    <string name="status_git_failed">The version control operation failed.</string>
+    <string name="status_git_failed">The version control operation failed: %1$s</string>
     <string name="git_title">Version control</string>
     <string name="search_title">Search</string>
     <string name="search_usages_title">Usages of %1$s</string>

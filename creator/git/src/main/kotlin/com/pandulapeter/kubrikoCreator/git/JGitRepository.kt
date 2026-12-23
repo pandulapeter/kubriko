@@ -12,15 +12,20 @@ package com.pandulapeter.kubrikoCreator.git
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.NoHeadException
 import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.GpgConfig
 import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
+import java.io.IOException
 
 /**
  * A git repository on disk, through JGit, so that nothing has to be installed and every platform behaves the same.
- * Commits use the author configured for git (`user.name` and `user.email`), as the git command line would.
+ * Commits use the author configured for git (`user.name` and `user.email`), as the git command line would. Where git is set
+ * to sign commits, the `git` program makes them, as only it runs the user's own signing setup; without it, or when signing
+ * fails, nothing is committed, rather than a commit without its signature.
  */
-public class JGitRepository private constructor(
+public class JGitRepository internal constructor(
     private val rootDirectory: File,
+    private val findGit: () -> SystemGit? = SystemGit::find,
 ) : GitRepository {
 
     override fun status(): RepositoryStatus = git { git ->
@@ -37,10 +42,17 @@ public class JGitRepository private constructor(
         )
     }
 
-    override fun commitAll(message: String): Unit = git { git ->
+    override fun commitAll(message: String, isCancelled: () -> Boolean): Unit = git { git ->
+        val systemGit = findGit()
+        val isSigning = GpgConfig(git.repository.config).isSignCommits || systemGit?.isSigning(rootDirectory) == true
+        if (isSigning && systemGit == null) throw IOException("git is set to sign commits, which needs the git program, and it isn't installed.")
         git.add().addFilepattern(".").call()
         git.add().setUpdate(true).addFilepattern(".").call()
-        git.commit().setMessage(message).call()
+        if (isSigning) {
+            checkNotNull(systemGit).commit(rootDirectory, message, isCancelled)
+        } else {
+            git.commit().setMessage(message).call()
+        }
     }
 
     override fun history(limit: Int): List<CommitSummary> = git { git ->
@@ -88,11 +100,12 @@ public class JGitRepository private constructor(
         public fun open(directory: File): JGitRepository? = if (File(directory, Constants.DOT_GIT).exists()) JGitRepository(directory) else null
 
         /**
-         * Makes [directory] a repository on a `main` branch, with everything in it committed with [message].
+         * Makes [directory] a repository on a `main` branch, with everything in it committed with [message]
+         * ([commitAll] says when it is given up).
          */
-        public fun create(directory: File, message: String): JGitRepository {
+        public fun create(directory: File, message: String, isCancelled: () -> Boolean = { false }): JGitRepository {
             Git.init().setDirectory(directory).setInitialBranch("main").call().close()
-            return JGitRepository(directory).apply { commitAll(message) }
+            return JGitRepository(directory).apply { commitAll(message, isCancelled) }
         }
     }
 }

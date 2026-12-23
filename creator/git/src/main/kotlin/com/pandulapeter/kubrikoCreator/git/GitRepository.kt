@@ -20,9 +20,12 @@ public interface GitRepository {
     public fun status(): RepositoryStatus
 
     /**
-     * Records every change (new, changed, and deleted files alike) in a new commit.
+     * Records every change (new, changed, and deleted files alike) in a new commit, signed where git is set to sign commits.
+     *
+     * @param isCancelled Asked while the user's signing program runs, which may wait for a passphrase: once true, the commit
+     *   is given up with a [kotlin.coroutines.cancellation.CancellationException].
      */
-    public fun commitAll(message: String)
+    public fun commitAll(message: String, isCancelled: () -> Boolean = { false })
 
     /**
      * The most recent commits, newest first; nothing for a repository without commits.
