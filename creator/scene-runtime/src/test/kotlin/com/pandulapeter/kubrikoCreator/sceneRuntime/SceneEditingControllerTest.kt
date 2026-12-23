@@ -242,6 +242,9 @@ class SceneEditingControllerTest {
         val open = assertIs<SceneEditingState.Open>(controller.state.value)
         controller.onViewFailed(open.revision, NoClassDefFoundError("com/example/Gone"), isShowingOlderClasses = true)
         assertEquals(open.copy(isOutdated = true), controller.state.value)
+        assertEquals(open.revision, controller.shownRevision.value, "The older ones are drawn, so nothing holds Creator up.")
+        controller.onViewShown(open.revision - 1)
+        assertEquals(open.revision, controller.shownRevision.value)
     }
 
     @Test

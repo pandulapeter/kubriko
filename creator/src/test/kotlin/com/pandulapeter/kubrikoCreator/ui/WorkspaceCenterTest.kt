@@ -95,6 +95,7 @@ class WorkspaceCenterTest {
                         onCloseScene = { closes++ },
                         markdown = markdown,
                         onSceneViewFailed = { _, _, _ -> },
+                        onSceneViewShown = {},
                     )
                 }
             }

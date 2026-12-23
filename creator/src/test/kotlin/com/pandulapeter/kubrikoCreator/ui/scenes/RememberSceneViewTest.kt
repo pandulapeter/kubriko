@@ -107,6 +107,39 @@ class RememberSceneViewTest {
     }
 
     @Test
+    fun aViewCountsAsShownOnlyOnceItWasOnTheScreenForAWhile() = uiTest {
+        var state by mutableStateOf(openState(PlainEntryPoint))
+        val shown = mutableListOf<Int>()
+        var view: SceneView? = null
+        mainClock.autoAdvance = false
+        showing {
+            view = rememberSceneView(state, onShown = { shown += it }) { exception, _ -> throw exception }
+        }
+        waitUntil(timeoutMillis = 5_000) { mainClock.advanceTimeByFrame().let { view != null } }
+        mainClock.advanceTimeBy(SETTLING_TIME_IN_MILLISECONDS / 2)
+        assertEquals(emptyList(), shown)
+        val first = view
+        state = openState(PlainEntryPoint, revision = 2)
+        waitForIdle()
+        waitUntil(timeoutMillis = 5_000) { mainClock.advanceTimeByFrame().let { view !== first } }
+        mainClock.advanceTimeBy(SETTLING_TIME_IN_MILLISECONDS * 2)
+        assertEquals(2, shown.last())
+    }
+
+    @Test
+    fun aViewThatCantBeCreatedIsNeverShown() = uiTest {
+        val state = openState(ThrowingEntryPoint)
+        val shown = mutableListOf<Int>()
+        val failures = mutableListOf<Throwable>()
+        showing {
+            rememberSceneView(state, onShown = { shown += it }) { exception, _ -> failures += exception }
+        }
+        waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
+        mainClock.advanceTimeBy(SETTLING_TIME_IN_MILLISECONDS * 2)
+        assertEquals(emptyList(), shown)
+    }
+
+    @Test
     fun noViewIsCreatedFromClassesAlreadyReleased() = uiTest {
         val state = openState(ThrowingEntryPoint)
         state.classes.release()

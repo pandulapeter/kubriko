@@ -76,6 +76,7 @@ import org.jetbrains.compose.resources.stringResource
  *   shows it, unless it is the Scene settings.
  * @param onRename Renames the Scene, in the folder it is in, or returns why it can't be.
  * @param onViewFailed Called when the project's code threw while the view of the Scene was being created.
+ * @param onViewShown Called once a view of the Scene has been on the screen for a while ([rememberSceneView]).
  * @param pictureHost Offered a picture of the Scene while it is shown.
  * @param highlight Actors to light up on the canvas and in the Actor list, as the AI changed them, or the user went
  *   to them (the first of which is selected).
@@ -97,6 +98,7 @@ internal fun SceneEditorPane(
     onRename: (newName: String) -> Rejection?,
     onViewFailed: (exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onViewShown: (revision: Int) -> Unit = {},
     pictureHost: ScenePictureHost? = null,
     highlight: SceneHighlight? = null,
 ) = Column(
@@ -105,7 +107,7 @@ internal fun SceneEditorPane(
     val selection = rememberSceneSelection(state, broughtBack, highlight)
     val managerTypeNames = remember(managerTypes) { managerTypes.mapTo(HashSet()) { it.name } }
     val flash = rememberSceneFlash(highlight)
-    val view = rememberSceneView(state, onViewFailed) ?: return@Column ProgressScreen(stringResource(Res.string.scene_preparing, state.sceneName))
+    val view = rememberSceneView(state, onViewShown, onViewFailed) ?: return@Column ProgressScreen(stringResource(Res.string.scene_preparing, state.sceneName))
     SelectingRestoredActor(selection, view)
     var isActorListShown by remember { mutableStateOf(false) }
     val grid = LocalSceneGrid.current

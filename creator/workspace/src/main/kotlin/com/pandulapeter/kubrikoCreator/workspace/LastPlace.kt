@@ -10,10 +10,15 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingController
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -25,12 +30,18 @@ import java.io.File
  * open when it was closed. That is shown once the project is read, unless something is shown by then; where it no longer
  * exists nothing is, and what is kept stays until something else is shown.
  *
+ * Showing a Scene runs the project's code, which may hang Creator or keep throwing until it closes. So a Scene is kept as
+ * [StoredPlace.isOpening] from before its classes are loaded until its view was shown for a while
+ * ([SceneEditingController.shownRevision]), and one kept like that isn't shown again by itself: it would lock the user
+ * out of the project.
+ *
  * @param isProjectRead Whether everything the center can show was read once.
  * @param exists Whether the page, document, or sprite of a selection is there; [selection] knows of the others.
  */
 internal class LastPlace(
     rootDirectory: File,
     private val selection: SelectionController,
+    private val sceneEditing: SceneEditingController,
     isProjectRead: StateFlow<Boolean>,
     exists: (WorkspaceSelection) -> Boolean,
     scope: CoroutineScope,
@@ -54,15 +65,19 @@ internal class LastPlace(
         isProjectRead.first { it }
         val place = kept.await()?.toSelection()
         if (selection.current.value == WorkspaceSelection.None && place != null && exists(place)) selection.show(place)
-        selection.current.collect(::keep)
+        combine(selection.current, sceneEditing.state, sceneEditing.shownRevision, ::placeOf).filterNotNull().distinctUntilChanged().collect(::keep)
     }
 
     /**
-     * Keeps what is shown now and stops following it, since closing the workspace closes the Scene too.
+     * Keeps what is shown now and stops following it, since closing the workspace closes the Scene too. A Scene still
+     * being built is kept as any other place, since none of its code was drawn yet, but one drawn that wasn't shown for
+     * a while isn't: Creator may be closing because of it.
      */
     fun stopFollowing() {
         following.cancel()
-        keep(selection.current.value)
+        val shown = selection.current.value
+        val state = sceneEditing.state.value
+        keep(shown.toStored(isOpening = shown is WorkspaceSelection.Scene && state is SceneEditingState.Open && state.revision != sceneEditing.shownRevision.value))
     }
 
     /**
@@ -72,9 +87,23 @@ internal class LastPlace(
         saves.closeAndFlush()
     }
 
-    private fun keep(shown: WorkspaceSelection) {
-        wasAnythingShown = wasAnythingShown || shown != WorkspaceSelection.None
-        if (wasAnythingShown) saves.save(shown.toStored())
+    /**
+     * What to keep while [shown] is, or null when that is a Scene closed already, which [shown] is about to follow.
+     */
+    private fun placeOf(shown: WorkspaceSelection, state: SceneEditingState, shownRevision: Int): StoredPlace? = if (shown is WorkspaceSelection.Scene) {
+        when (state) {
+            SceneEditingState.Closed -> null
+            is SceneEditingState.Preparing -> shown.toStored(isOpening = true)
+            is SceneEditingState.Open -> shown.toStored(isOpening = state.isUpdating || state.revision != shownRevision)
+            is SceneEditingState.Failed, is SceneEditingState.Unsupported -> shown.toStored()
+        }
+    } else {
+        shown.toStored()
+    }
+
+    private fun keep(place: StoredPlace) {
+        wasAnythingShown = wasAnythingShown || place.kind != null
+        if (wasAnythingShown) saves.save(place)
     }
 
     companion object {
@@ -84,16 +113,17 @@ internal class LastPlace(
 
 /**
  * A [WorkspaceSelection] as it is kept: its [kind], none of them for nothing, and the name or path of what it shows. A kind
- * a newer Kubriko Creator kept is nothing here.
+ * a newer Kubriko Creator kept is nothing here, and so is a Scene that was still [isOpening] when Creator last ran.
  */
 @Serializable
 internal data class StoredPlace(
     @SerialName("kind") val kind: String? = null,
     @SerialName("name") val name: String? = null,
+    @SerialName("isOpening") val isOpening: Boolean = false,
 ) {
     fun toSelection(): WorkspaceSelection? = when (kind) {
         TYPE -> name?.let(WorkspaceSelection::BlockType)
-        SCENE -> name?.let(WorkspaceSelection::Scene)
+        SCENE -> name?.takeUnless { isOpening }?.let(WorkspaceSelection::Scene)
         PAGE -> name?.let(WorkspaceSelection::Page)
         DOCUMENT -> name?.let(WorkspaceSelection::Document)
         SPRITE -> name?.let(WorkspaceSelection::Sprite)
@@ -114,11 +144,11 @@ internal data class StoredPlace(
 }
 
 /**
- * [this] as it is kept.
+ * [this] as it is kept, a Scene that [isOpening] as one.
  */
-internal fun WorkspaceSelection.toStored(): StoredPlace = when (this) {
+internal fun WorkspaceSelection.toStored(isOpening: Boolean = false): StoredPlace = when (this) {
     is WorkspaceSelection.BlockType -> StoredPlace(StoredPlace.TYPE, name)
-    is WorkspaceSelection.Scene -> StoredPlace(StoredPlace.SCENE, name)
+    is WorkspaceSelection.Scene -> StoredPlace(StoredPlace.SCENE, name, isOpening)
     is WorkspaceSelection.Page -> StoredPlace(StoredPlace.PAGE, name)
     is WorkspaceSelection.Document -> StoredPlace(StoredPlace.DOCUMENT, path)
     is WorkspaceSelection.Sprite -> StoredPlace(StoredPlace.SPRITE, path)

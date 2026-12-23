@@ -9,12 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.sceneRuntime.LoadedEntryPoint
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
+import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +30,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 
 /**
  * A project opens on what was open when it was closed.
@@ -36,14 +43,23 @@ import kotlin.test.assertFalse
 class LastPlaceTest {
     private val root = testDirectory()
     private val file = File(root, "${LocalProjectStore.FOLDER}/${LastPlace.FILE_NAME}")
+    private val classpathFile = SessionInitScript.classpathFileOf(root)
     private val scenePath = "src/commonMain/composeResources/files/scenes/level.json"
     private val spritePath = "src/commonMain/composeResources/drawable/ball.png"
 
-    private fun TestScope.open(typeName: String = "Ball", hasFiles: Boolean = true, ioDispatcher: CoroutineDispatcher? = null): WorkspaceController {
+    @AfterTest
+    fun deleteClasspathFile() {
+        classpathFile.delete()
+    }
+
+    private fun TestScope.open(typeName: String = "Ball", hasFiles: Boolean = true, ioDispatcher: CoroutineDispatcher? = null, build: FakeProjectBuild = FakeProjectBuild()): WorkspaceController {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         fun resource(group: ResourceGroup, path: String) = group to listOf(ProjectResource(group, File(root, path), path))
         return workspaceController(
             project = CreatorProject(rootDirectory = root, name = "game"),
+            build = build,
+            creatorKubrikoVersion = KUBRIKO_VERSION,
+            entryPointLoader = { LoadedEntryPoint(entryPoint = NoEntryPoint, close = {}) },
             parentScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ioDispatcher = ioDispatcher ?: dispatcher,
             scanResources = { _, _ ->
@@ -68,6 +84,20 @@ class LastPlaceTest {
             controller.close()
             runCurrent()
         }
+    }
+
+    /**
+     * Opens the Scene and lets its classes load, which leaves its view to be drawn.
+     */
+    private fun TestScope.openedScene(): WorkspaceController {
+        val build = FakeProjectBuild()
+        val controller = open(build = build).also { runCurrent() }
+        controller.selection.openScene("level")
+        classpathFile.writeText("kubrikoVersion=$KUBRIKO_VERSION\n")
+        build.currentRun.finish(isSuccessful = true)
+        runCurrent()
+        assertIs<SceneEditingState.Open>(controller.sceneEditing.state.value)
+        return controller
     }
 
     private fun keep(text: String) {
@@ -112,6 +142,36 @@ class LastPlaceTest {
     }
 
     @Test
+    fun aSceneCreatorHungOnIsNotOpenedByItselfAgain() = runTest {
+        val hung = openedScene()
+        assertEquals(WorkspaceSelection.None, reopened(), "Creator was killed while the Scene was being drawn.")
+        assertEquals(WorkspaceSelection.None, reopened(), "It isn't opened the time after either.")
+        hung.sceneEditing.onViewShown(assertIs<SceneEditingState.Open>(hung.sceneEditing.state.value).revision)
+        runCurrent()
+        assertEquals(WorkspaceSelection.Scene("level"), reopened())
+    }
+
+    @Test
+    fun aSceneThatMadeCreatorCloseIsNotOpenedByItselfAgainButOneShownIs() = runTest {
+        openedScene().close()
+        runCurrent()
+        assertEquals(WorkspaceSelection.None, reopened())
+        val controller = openedScene()
+        controller.sceneEditing.onViewShown(assertIs<SceneEditingState.Open>(controller.sceneEditing.state.value).revision)
+        controller.close()
+        runCurrent()
+        assertEquals(WorkspaceSelection.Scene("level"), reopened())
+    }
+
+    @Test
+    fun aSceneRestoredButNeverShownIsNotOpenedTheNextTime() = runTest {
+        leaveAt(WorkspaceSelection.Scene("level"))
+        val hung = open().also { runCurrent() }
+        assertEquals(WorkspaceSelection.Scene("level"), hung.selection.current.value)
+        assertEquals(WorkspaceSelection.None, reopened(), "Creator was killed before the Scene was shown.")
+    }
+
+    @Test
     fun whatIsShownBeforeTheProjectIsReadStays() = runTest {
         leaveAt(WorkspaceSelection.BlockType("Ball"))
         val controller = open(ioDispatcher = StandardTestDispatcher(testScheduler))
@@ -143,5 +203,13 @@ class LastPlaceTest {
     fun aProjectNothingWasShownInKeepsNothing() = runTest {
         assertEquals(WorkspaceSelection.None, reopened())
         assertFalse(file.exists())
+    }
+
+    private object NoEntryPoint : CreatorEntryPoint {
+        override fun createSerializationManager() = throw NotImplementedError()
+    }
+
+    private companion object {
+        const val KUBRIKO_VERSION = "1.0.0"
     }
 }

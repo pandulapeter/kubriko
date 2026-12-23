@@ -117,6 +117,7 @@ internal fun WorkspaceCenter(
     onReloadScene: () -> Unit,
     onCloseScene: () -> Unit,
     onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onSceneViewShown: (revision: Int) -> Unit,
     editorAttention: EditorAttention? = null,
     markdown: OpenMarkdown? = null,
     onSaveMarkdown: PageSaving = { _, onResult -> onResult(false) },
@@ -152,6 +153,7 @@ internal fun WorkspaceCenter(
         onReloadScene = onReloadScene,
         onCloseScene = onCloseScene,
         onSceneViewFailed = onSceneViewFailed,
+        onSceneViewShown = onSceneViewShown,
         editorAttention = editorAttention,
     )
     val selectedBlockType = selectedBlockTypeOf(selection, blockTypes, vocabulary)
@@ -207,9 +209,7 @@ internal fun WorkspaceCenter(
     } else if (selection == WorkspaceSelection.GameMap && sceneEditing == SceneEditingState.Closed) {
         gameMap(contentModifier)
     } else if (selection == WorkspaceSelection.None) {
-        WorkspaceHint(
-            modifier = contentModifier,
-        )
+        WorkspaceHint(contentModifier)
     }
 }
 
@@ -305,6 +305,7 @@ private fun SceneContent(
     onReloadScene: () -> Unit,
     onCloseScene: () -> Unit,
     onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
+    onSceneViewShown: (revision: Int) -> Unit,
     editorAttention: EditorAttention?,
 ) {
     // Kept here rather than in the Scene's pane, so that a Scene opened again goes on with its flash instead of starting it anew.
@@ -329,6 +330,7 @@ private fun SceneContent(
                     onCommandIfValid(Invocation(RenameScene, RenameScene.Input(sceneEditing.sceneName, FolderPaths.child(FolderPaths.parentOf(sceneEditing.sceneName), newName))))
                 },
                 onViewFailed = { exception, isShowingOlderClasses -> onSceneViewFailed(sceneEditing.revision, exception, isShowingOlderClasses) },
+                onViewShown = onSceneViewShown,
                 pictureHost = editorAttention,
                 highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)
                     ?: shownAiStep?.let { it.step.highlightInScene(sceneEditing.sceneName, it.flashKey, flashStartedAt) },

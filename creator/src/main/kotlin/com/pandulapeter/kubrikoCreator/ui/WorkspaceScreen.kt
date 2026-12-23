@@ -448,6 +448,7 @@ private fun WorkspaceCenterOf(
     onReloadScene = controller::reloadScene,
     onCloseScene = controller.selection::clear,
     onSceneViewFailed = controller.sceneEditing::onViewFailed,
+    onSceneViewShown = controller.sceneEditing::onViewShown,
     editorAttention = uiState.editorAttention,
     markdown = markdown,
     onSaveMarkdown = { text, onResult -> controller.commands.dispatchTelling(markdownEditOf(selection, text), onResult) },

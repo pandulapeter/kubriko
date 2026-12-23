@@ -57,6 +57,13 @@ public class SceneEditingController(
      * The Scene being edited, if any, and how far it got.
      */
     public val state: StateFlow<SceneEditingState> = _state.asStateFlow()
+    private val _shownRevision = MutableStateFlow(0)
+
+    /**
+     * The newest [SceneEditingState.Open.revision] whose view was on the screen for a while without holding Creator up, or
+     * couldn't be created while an older one was ([onViewShown]), 0 for none.
+     */
+    public val shownRevision: StateFlow<Int> = _shownRevision.asStateFlow()
 
     /**
      * The Actor types of the classes loaded last, which placing an Actor of a hand-written type reads.
@@ -263,7 +270,17 @@ public class SceneEditingController(
         val problem = if (isLibraryMissing) SceneProblem.VIEW_FAILED_NEWER_LIBRARY else SceneProblem.VIEW_FAILED
         val arguments = listOfNotNull(exception.toString(), open.newerLibraries.joinToString().takeIf { isLibraryMissing })
         report(ConsoleEntry.Status(problem, isError = true, arguments = arguments))
+        // The older view goes on being shown, so these classes don't hold Creator up.
+        if (isShowingOlderClasses) onViewShown(revision)
         _state.value = if (isShowingOlderClasses) open.copy(isOutdated = true) else SceneEditingState.Failed(open.scene, problem, arguments)
+    }
+
+    /**
+     * Notes that the view of [revision]'s classes is on the screen and Creator goes on.
+     */
+    public fun onViewShown(revision: Int) {
+        // An older view goes on being shown after a newer one failed.
+        _shownRevision.update { maxOf(it, revision) }
     }
 
     private fun currentPreviews() = ActorTypeLook.previewsOf(sources.actorTypeLooks(), shownLooks)

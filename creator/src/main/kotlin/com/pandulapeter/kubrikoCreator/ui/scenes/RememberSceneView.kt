@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.createDisposingIfCancelled
 import com.pandulapeter.kubrikoCreator.sceneRuntime.disposeLeftOver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -37,16 +38,21 @@ import kotlinx.coroutines.sync.withLock
  * nothing more than the Actors changing. Each view is disposed once it is gone, and holds its classes until then
  * ([SceneEditingState.Open.classes]), as an older one stays on screen when the newer one can't be created.
  *
+ * [onShown] is called with the revision of a view that was on the screen for [SETTLING_TIME_IN_MILLISECONDS], which one
+ * whose Actors hang or keep throwing as they are drawn never is, since that is counted on the thread drawing them.
+ *
  * Call it before the Composables that draw the view, so that their viewport is torn down before the instance it draws.
  */
 @Composable
 internal fun rememberSceneView(
     state: SceneEditingState.Open,
+    onShown: (revision: Int) -> Unit = {},
     onFailed: (exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
 ): SceneView? {
     val slot = remember(state.scene.file) { mutableStateOf<HeldSceneView?>(null) }
     var shown by slot
     val currentOnFailed by rememberUpdatedState(onFailed)
+    val currentOnShown by rememberUpdatedState(onShown)
     val preparing = remember { Mutex() }
     LaunchedEffect(state.scene.file, state.revision) {
         // An effect cancelled by a newer revision still disposes its view, which the newer one waits for.
@@ -72,7 +78,7 @@ internal fun rememberSceneView(
                 currentOnFailed.reportUnlessFatal(throwable, isShowingOlderClasses = true)
                 return@LaunchedEffect
             }
-            shown = HeldSceneView(next, state.classes)
+            shown = HeldSceneView(next, state.classes, state.revision)
         }
     }
     DisposableEffect(slot) {
@@ -83,13 +89,18 @@ internal fun rememberSceneView(
     DisposableEffect(held) {
         onDispose { held?.dispose() }
     }
+    LaunchedEffect(held) {
+        if (held == null) return@LaunchedEffect
+        delay(SETTLING_TIME_IN_MILLISECONDS)
+        currentOnShown(held.revision)
+    }
     return held?.view
 }
 
 /**
- * A [view] and the classes it was created from, which it holds until it is disposed, on the main thread.
+ * A [view] and the classes of [revision] it was created from, which it holds until it is disposed, on the main thread.
  */
-private class HeldSceneView(val view: SceneView, private val classes: SceneClasses) {
+private class HeldSceneView(val view: SceneView, private val classes: SceneClasses, val revision: Int) {
     private var isDisposed = false
 
     fun dispose() {
@@ -111,3 +122,8 @@ private fun ((Throwable, Boolean) -> Unit).reportUnlessFatal(throwable: Throwabl
     if (throwable is CancellationException || throwable is VirtualMachineError) throw throwable
     invoke(throwable, isShowingOlderClasses)
 }
+
+/**
+ * How long a view has to be on the screen before its Actors are taken to draw as they should.
+ */
+internal const val SETTLING_TIME_IN_MILLISECONDS = 2_000L

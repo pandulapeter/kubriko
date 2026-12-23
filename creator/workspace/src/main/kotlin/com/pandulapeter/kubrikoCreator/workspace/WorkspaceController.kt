@@ -345,7 +345,7 @@ public class WorkspaceController(
         folderMoves = commands.context.folderMoves,
         isProjectRead = isProjectRead,
     )
-    private val lastPlace = LastPlace(project.rootDirectory, selection, isProjectRead, ::hasFileOf, scope, ioDispatcher)
+    private val lastPlace = LastPlace(project.rootDirectory, selection, sceneEditing, isProjectRead, ::hasFileOf, scope, ioDispatcher)
     private val missingReferences = MissingReferencesReport.of(blockTypes, resources, commands, scope, ::appendToConsole, ::reportUnexpectedProblem)
 
     private val watching = files.startWatching(::onProjectChanged, folder::onRootPresence)
