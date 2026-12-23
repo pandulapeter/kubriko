@@ -175,6 +175,19 @@ class BlocksElsewhereTest {
     }
 
     @Test
+    fun anEventLimitedToAStateIsPassedOver() {
+        val cat = ActorTypeDefinition("Cat", states = listOf("sleeping"))
+        val scope = BlockScope.of(cat, listOf(cat))
+        val always = EventDefinition(EventType.EVERY_FRAME)
+        val sleeping = always.copy(state = "sleeping")
+        val place = BlockPlace.Event(EventType.EVERY_FRAME)
+        val blocks = listOf(BlockDefinition.MoveWithKeys())
+        assertEquals(1, place.indexIn(listOf(sleeping, always), scope, blocks))
+        assertEquals(0, place.indexIn(listOf(always, sleeping), scope, blocks))
+        assertNull(place.indexIn(listOf(sleeping), scope, blocks))
+    }
+
+    @Test
     fun aBlockGoesIntoTheFirstEventThatTakesIt() {
         val scope = BlockScope.of(ball, listOf(ball))
         val events = listOf(added, EventDefinition(EventType.CUSTOM_BLOCK, name = "a"), EventDefinition(EventType.CUSTOM_BLOCK, name = "b", result = CustomBlockResult.NUMBER))

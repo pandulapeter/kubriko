@@ -95,11 +95,12 @@ private fun BlockKind.placeIn(typeKind: BlockTypeKind, eventTypes: Collection<Ev
 
 /**
  * The index of the first of [events], of the type [scope] is about, that is one of this place and takes [blocks], or null if the
- * type has none yet. Every routine is as good as another.
+ * type has none yet. One limited to a state isn't, as what is added there would run only then, but every routine is as good as
+ * another.
  */
 internal fun BlockPlace.Event.indexIn(events: List<EventDefinition>, scope: BlockScope, blocks: List<BlockDefinition>): Int? = events
     .indexOfFirst { event ->
-        (event.type == type || (type.isRoutine && event.type.isRoutine)) && (result == null || event.result == result) && !event.kotlinBody && scope.allows(blocks, event)
+        (if (type.isRoutine) event.type.isRoutine else event.type == type && !event.isLimitedToState) && (result == null || event.result == result) && !event.kotlinBody && scope.allows(blocks, event)
     }
     .takeIf { it >= 0 }
 
@@ -107,3 +108,5 @@ internal fun BlockPlace.Event.indexIn(events: List<EventDefinition>, scope: Bloc
  * [this] Block as it is added, with its end Block if it opens a section, so that what is added after it goes inside.
  */
 internal fun BlockDefinition.withItsEnd(): List<BlockDefinition> = if (opensSection) listOf(this, BlockDefinition.End) else listOf(this)
+
+private val EventDefinition.isLimitedToState: Boolean get() = type.canBeLimitedToState && state != null
