@@ -56,6 +56,8 @@ their own.
   name. So every row is listed through `SidebarListScope`, which gathers the order the arrows follow, does what keys ask of
   it through `sidebarRow` (never its own `clickable`), and gives its buttons `sidebarRowButton`. A naming ends through
   `SidebarNamingState.finish`, which gives the focus back to the row of what was named.
+- A type's copy is verbatim, so Blocks of it that name the original go on naming the original, as Actors of one kind
+  meeting each other need.
 - What belongs to the whole game rather than to one kind of type is a `SidebarFixedRow` of the Game group (`gameSection`),
   first in the module holding the game. The shared custom Blocks stay under Actor types, the only ones that call them. The
   filter finds both by their titles, and keeps their group for them.

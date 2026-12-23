@@ -53,7 +53,14 @@ internal class SidebarWalk(
         val actions: List<ContextAction>,
         val menu: RightClickMenuState,
         val isSelected: Boolean,
-    )
+    ) {
+        /**
+         * Does what the row's menu offers with [shortcut] written after it, if anything.
+         */
+        fun run(shortcut: String) {
+            actions.firstOrNull { it.shortcut == shortcut && it.isEnabled }?.onClick?.invoke()
+        }
+    }
 
     /**
      * What is being named in the sidebar; once it is, or isn't after all, the list has the focus again, at the named row.
@@ -156,17 +163,21 @@ internal class SidebarWalk(
 
     /**
      * Takes the keys that walk the sidebar while nothing is being named: those that [step], Enter or Space for the row's click,
-     * [RENAME_SHORTCUT] for its Rename, and Shift+F10 or the menu key for its menu.
+     * [RENAME_SHORTCUT] for its Rename, those of [ROW_SHORTCUTS] for the action of its menu that has them, and Shift+F10 or
+     * the menu key for its menu.
      *
      * @return Whether [event] was one of them.
      */
     fun onKeyEvent(event: KeyEvent, tree: SidebarTree): Boolean {
-        if (event.type != KeyEventType.KeyDown || naming.current != null || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
+        if (event.type != KeyEventType.KeyDown || naming.current != null) return false
+        val shortcut = ListShortcut.of(event)?.takeIf { it in ROW_SHORTCUTS }
+        if (shortcut == null && (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed)) return false
         val move = SidebarMove.of(event.key)
         when {
+            shortcut != null -> act { handle -> handle.run(shortcut.shortcut.label()) }
             event.isMenuKey -> act { handle -> if (handle.actions.isNotEmpty()) handle.menu.openByKey() }
             event.isShiftPressed -> return false
-            event.key == Key.F2 -> act { handle -> handle.actions.firstOrNull { it.shortcut == RENAME_SHORTCUT }?.onClick?.invoke() }
+            event.key == Key.F2 -> act { handle -> handle.run(RENAME_SHORTCUT) }
             event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> act { handle -> handle.onClick?.invoke() }
             move != null -> {
                 // The button of the row the keys were at can't keep the focus once they are at another.
@@ -221,6 +232,10 @@ internal class SidebarWalk(
             }
             handles[row.key]?.let(action)
         }
+    }
+
+    private companion object {
+        val ROW_SHORTCUTS = setOf(ListShortcut.DUPLICATE)
     }
 }
 

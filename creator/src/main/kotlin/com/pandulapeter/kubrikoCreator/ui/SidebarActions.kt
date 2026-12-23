@@ -147,6 +147,7 @@ internal fun rememberFolderTreeActions(
             )
         },
         onFindUsages = { group, name -> uiState.findUsages(usageSubjectOf(group, name)) },
+        onDuplicate = { _, name, onCreated -> creation.duplicateType(name, onCreated) },
     )
 }
 

@@ -46,6 +46,33 @@ public class WorkspaceCreation internal constructor(
     public fun createManagerType(name: String): Rejection? = commands.dispatchIfValid(Invocation(CreateManagerType, ManagerTypeDefinition(name = name))) { selection.selectType(name) }
 
     /**
+     * Copies the type [name] as it is into the same folder, and selects the copy, closing the Scene shown. The Blocks of the copy
+     * go on naming what the original's do, the original itself included. Only one Actor type of a game can interact with
+     * what Actors offer, so the copy of that one doesn't. A copy that is refused is reported.
+     *
+     * @param onCreated Given the copy's name once it is selected.
+     */
+    public fun duplicateType(name: String, onCreated: (copyName: String) -> Unit): Unit = selection.leaving {
+        // Only now, since leaving the type applies what was still being typed into it.
+        commands.context.blockTypes?.get(name)?.let { definition ->
+            val copyName = freeTypeNameFor(name)
+            val invocation = when (definition) {
+                is ActorTypeDefinition -> Invocation(CreateActorType, definition.copy(name = copyName, interacts = null))
+                is ManagerTypeDefinition -> Invocation(CreateManagerType, definition.copy(name = copyName))
+            }
+            commands.dispatch(invocation) {
+                selection.selectType(copyName)
+                onCreated(copyName)
+            }
+        }
+    }
+
+    private fun freeTypeNameFor(name: String): String {
+        val takenNames = commands.context.blockTypes?.takenNames.orEmpty() + commands.context.handWrittenActorTypes.typeIds
+        return freeCopyName(name, TYPE_COPY_SUFFIX, numberSeparator = "") { copy -> takenNames.any { it.equals(copy, ignoreCase = true) } }
+    }
+
+    /**
      * Creates an empty Scene.
      *
      * @return Why [name] can't be used, or null if the Scene is being created.
@@ -80,5 +107,9 @@ public class WorkspaceCreation internal constructor(
     public fun moveDocument(path: String, newPath: String): Rejection? {
         val wasShown = selection.current.value == WorkspaceSelection.Document(path)
         return commands.dispatchIfValid(Invocation(MoveDocument, MoveDocument.Input(path, newPath))) { if (wasShown) selection.openDocument(newPath) }
+    }
+
+    private companion object {
+        const val TYPE_COPY_SUFFIX = "Copy"
     }
 }

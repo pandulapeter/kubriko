@@ -14,13 +14,16 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 
 /**
  * What the sidebar shows of a block-built type.
+ *
+ * @param kotlinBlock One of its custom Blocks written in Kotlin, which keeps the type from being copied, if it has any.
  */
 internal data class SidebarType(
     val kind: BlockTypeKind,
     val name: String,
     val folder: String,
+    val kotlinBlock: String? = null,
 ) {
     companion object {
-        fun of(definition: BlockTypeDefinition) = SidebarType(definition.kind, definition.name, definition.folder)
+        fun of(definition: BlockTypeDefinition) = SidebarType(definition.kind, definition.name, definition.folder, definition.events.firstOrNull { it.kotlinBody }?.name)
     }
 }

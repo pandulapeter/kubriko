@@ -2276,6 +2276,7 @@
     <string name="action_move_up">Move up</string>
     <string name="action_move_down">Move down</string>
     <string name="action_duplicate">Duplicate</string>
+    <string name="duplicate_has_kotlin_block">Its custom Block %1$s is written in Kotlin, which can't be copied.</string>
     <string name="action_cut">Cut</string>
     <string name="action_paste_after">Paste after this</string>
     <string name="blocks_none_copied">No Blocks have been copied.</string>

@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 /**
  * What is being named in the sidebar, if anything.
  *
- * @param onFinished Told when a naming is over, with the key of the row of what was named, or null when it was given up.
+ * @param onFinished Told when a naming is over, with the key of the row of what was named, or null when it named nothing.
  */
 @Stable
 internal class SidebarNamingState(

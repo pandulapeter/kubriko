@@ -25,7 +25,7 @@ import kubriko.creator.generated.resources.new_folder_hint
 /**
  * A name being typed in [group]'s tree, at [depth], looking like the row it names: a folder's when [isFolder], an item's
  * otherwise. [onName] says why a name can't be used, or null once it is used, which ends the [naming], with the key of the
- * row it names put together by [rowKeyOf].
+ * row it names put together by [rowKeyOf]; one given up ends it at the row of its [initialName], if it has one.
  */
 @Composable
 internal fun SidebarNameField(
@@ -46,6 +46,6 @@ internal fun SidebarNameField(
         icon = if (isFolder) Res.drawable.ic_folder_open else group.icon,
         iconTint = if (isFolder) Color.Unspecified else group.accent.color,
         onCreate = { name -> onName(name).also { if (it == null) naming.finish(rowKeyOf(name)) }?.toFieldError() },
-        onCancel = { naming.finish(null) },
+        onCancel = { naming.finish(initialName.ifEmpty { null }?.let(rowKeyOf)) },
     )
 }

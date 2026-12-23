@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
@@ -45,7 +47,7 @@ import org.jetbrains.compose.resources.stringResource
  * Names something new (an Actor type, a Scene, a folder), or names something again: Enter creates or renames it, Escape
  * cancels, and a rejected name shows why. It fades in, since it always takes the place of a row or a name.
  *
- * @param initialName The name it starts with, for renaming.
+ * @param initialName The name it starts with, for renaming, selected so that typing replaces it.
  * @param confirmLabel What its confirming button is called.
  * @param icon The icon of what it names, so it looks like the row it becomes, in [iconTint] (the muted content color by default).
  * @param indent How far it is from the start, to line up with the rows around it.
@@ -63,10 +65,15 @@ public fun NewNameField(
 ): Unit = Column(
     modifier = Modifier.fadeInOnChange(Unit).fillMaxWidth().padding(start = indent, end = 4.dp, bottom = 4.dp),
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var error by remember { mutableStateOf<FieldError?>(null) }
+    val state = rememberTextFieldState(initialName, initialSelection = TextRange(0, initialName.length))
+    val name = state.text.toString()
+    var refused by remember { mutableStateOf<Pair<String, FieldError>?>(null) }
+    val error = refused?.takeIf { (refusedName, _) -> refusedName == name }?.second
     val focusRequester = remember { FocusRequester() }
-    val create = { if (name.isNotBlank()) error = onCreate(name.trim()) }
+    val create = {
+        val typed = state.text.toString()
+        if (typed.isNotBlank()) refused = onCreate(typed.trim())?.let { typed to it }
+    }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     Row(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -85,11 +92,7 @@ public fun NewNameField(
                 .weight(1f)
                 .focusRequester(focusRequester)
                 .confirmingOnEnter(onConfirm = create, onCancel = onCancel),
-            value = name,
-            onValueChange = {
-                name = it
-                error = null
-            },
+            state = state,
             placeholder = stringResource(placeholder),
             isError = error != null,
         )

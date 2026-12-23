@@ -42,6 +42,8 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -60,6 +62,7 @@ class SidebarWalkTest {
     private val opened = mutableListOf<String>()
     private val renamed = mutableListOf<Pair<String, String>>()
     private val keysLeft = mutableListOf<Key>()
+    private var offersCopies = false
     private var types by mutableStateOf(listOf(ActorTypeDefinition(name = "Ball"), ActorTypeDefinition(name = "Bat", folder = "enemies"), ActorTypeDefinition(name = "Paddle")))
     private var sounds by mutableStateOf(listOf("files/hit.wav", "files/win.wav"))
 
@@ -86,6 +89,10 @@ class SidebarWalkTest {
                         onDeleteFolder = { _, _, _ -> },
                         onRenameItem = { _, name, newName -> null.also { renamed += name to newName } },
                         onDeleteItem = { _, name -> types = types.filter { it.name != name } },
+                        onDuplicate = { _, name, onCreated ->
+                            types = types.flatMap { if (it.name == name) listOf(it, it.copy(name = "${name}Copy")) else listOf(it) }
+                            onCreated("${name}Copy")
+                        }.takeIf { offersCopies },
                     ),
                     documentActions = DocumentActions(onOpen = {}, onCreate = { _, _ -> null }, onRename = { _, _ -> null }, onDelete = {}, onAddToScreenplay = {}),
                     dragState = SidebarDragState(),
@@ -254,9 +261,55 @@ class SidebarWalkTest {
         walkTo("Ball")
         keysLeft.clear()
         onAllNodes(isRoot()).onFirst().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.DirectionDown) } }
-        press(Key.Delete)
+        press(Key.Insert)
         press(Key.DirectionDown)
-        assertEquals(setOf(Key.CtrlLeft, Key.DirectionDown, Key.Delete), keysLeft.toSet())
+        assertEquals(setOf(Key.CtrlLeft, Key.DirectionDown, Key.Insert), keysLeft.toSet())
         onNodeWithText("Paddle").assertIsFocused()
+    }
+
+    @Test
+    fun theDuplicateKeyCopiesTheRowAndNamesTheCopyWhichEscapeLeavesAsItIs() {
+        offersCopies = true
+        showingTheSidebar {
+            walkTo("Ball")
+            pressWithPrimary(Key.D)
+            onNode(field and hasText("BallCopy")).assertExists()
+            saveSnapshot("sidebar-duplicated-naming")
+            pressWithPrimary(Key.D)
+            assertEquals(listOf("Ball", "BallCopy", "Bat", "Paddle"), types.map { it.name })
+            press(Key.Escape)
+            onNodeWithText("BallCopy").assertIsFocused()
+            assertEquals(emptyList(), renamed)
+        }
+    }
+
+    @Test
+    fun typingOverACopysNameRenamesIt() {
+        offersCopies = true
+        showingTheSidebar {
+            walkTo("Ball")
+            pressWithPrimary(Key.D)
+            onNode(field).performTextInput("Bomb")
+            press(Key.Enter)
+            assertEquals(listOf("BallCopy" to "Bomb"), renamed)
+        }
+    }
+
+    @Test
+    fun aTypeWithABlockWrittenInKotlinSaysWhyItIsNotCopied() {
+        offersCopies = true
+        types = listOf(ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", kotlinBody = true))))
+        showingTheSidebar {
+            walkTo("Ball")
+            pressWithPrimary(Key.D)
+            assertEquals(listOf("Ball"), types.map { it.name })
+            onNodeWithText("Ball").performMouseInput { rightClick() }
+            onNodeWithText("Its custom Block half is written in Kotlin, which can't be copied.").assertExists()
+        }
+    }
+
+    private fun ComposeUiTest.pressWithPrimary(key: Key) {
+        onAllNodes(isRoot()).onFirst().performKeyInput { withKeyDown(if (isRunningOnMacOs) Key.MetaLeft else Key.CtrlLeft) { pressKey(key) } }
+        waitForIdle()
     }
 }

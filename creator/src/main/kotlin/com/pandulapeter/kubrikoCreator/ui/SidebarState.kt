@@ -85,11 +85,17 @@ internal fun folderTreeGroups(
 ): Map<FolderGroup, FolderTreeGroupState> = buildMap {
     put(FolderGroup.PAGES, pages)
     if (types != null) {
-        put(FolderGroup.ACTOR_TYPES, FolderTreeGroupState(types.filter { it.kind == BlockTypeKind.ACTOR }.map { it.name to it.folder }, typeFolders[FolderGroup.ACTOR_TYPES.kind].orEmpty(), selectedTypeName))
-        put(FolderGroup.MANAGER_TYPES, FolderTreeGroupState(types.filter { it.kind == BlockTypeKind.MANAGER }.map { it.name to it.folder }, typeFolders[FolderGroup.MANAGER_TYPES.kind].orEmpty(), selectedTypeName))
+        listOf(FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES).forEach { group -> put(group, typeGroupState(types.filter { it.kind == group.kind }, typeFolders[group.kind].orEmpty(), selectedTypeName)) }
     }
     put(FolderGroup.SCENES, FolderTreeGroupState(sceneNames.map { it to FolderPaths.parentOf(it) }, sceneFolders, openSceneName))
 }
+
+private fun typeGroupState(types: List<SidebarType>, folders: Set<String>, selectedTypeName: String?) = FolderTreeGroupState(
+    items = types.map { it.name to it.folder },
+    folders = folders,
+    selectedName = selectedTypeName,
+    kotlinBlocks = types.mapNotNull { type -> type.kotlinBlock?.let { type.name to it } }.toMap(),
+)
 
 /**
  * What the Screenplay group shows: the pages [names], each in the folder its path names, the [folders], and the page

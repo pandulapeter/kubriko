@@ -37,8 +37,10 @@ import kubriko.creator.generated.resources.action_new_manager_type
 import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
+import kubriko.creator.generated.resources.duplicate_has_kotlin_block
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
+import kubriko.creator.generated.resources.ic_duplicate
 import kubriko.creator.generated.resources.ic_font
 import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
@@ -68,16 +70,20 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedName The item shown in the center, if it is one of these.
  * @param root The folder holding everything shown, which isn't shown itself ([trimmedTo]): `sounds` while every sound
  *   is in it, so the Sounds group doesn't open on a folder of that name; empty for none.
+ * @param kotlinBlocks A custom Block written in Kotlin of each type that has one ([SidebarType.kotlinBlock]).
  */
 internal data class FolderTreeGroupState(
     val items: List<Pair<String, String>>,
     val folders: Set<String>,
     val selectedName: String? = null,
     val root: String = "",
+    val kotlinBlocks: Map<String, String> = emptyMap(),
 )
 
 /**
  * What the sidebar's groups with folders do. The ones that return a [Rejection] say why a name can't be used, or null.
+ *
+ * @param onDuplicate Copies an item, giving the copy's name once there is one. It isn't offered when null.
  */
 internal class FolderTreeActions(
     val onSelected: (FolderGroup, name: String) -> Unit,
@@ -91,6 +97,7 @@ internal class FolderTreeActions(
     val onFindUsages: (FolderGroup, name: String) -> Unit = { _, _ -> },
     val onNewSharedCustomBlock: () -> Unit = {},
     val onFixedRowSelected: (SidebarFixedRow) -> Unit = {},
+    val onDuplicate: ((FolderGroup, name: String, onCreated: (copyName: String) -> Unit) -> Unit)? = null,
 )
 
 /**
@@ -222,6 +229,8 @@ internal fun SidebarListScope.folderTreeSection(
                 folder = folderOfItem[row.name].orEmpty(),
                 isSelected = row.name == state.selectedName,
                 isRenaming = naming.current == SidebarNaming.RenamedItem(group, row.name),
+                isCreating = isCreating,
+                kotlinBlock = state.kotlinBlocks[row.name],
                 actions = actions,
                 dragState = dragState,
                 naming = naming,
@@ -233,7 +242,7 @@ internal fun SidebarListScope.folderTreeSection(
 
 /**
  * An item of [group]'s tree in [module], in [folder], [indent] levels further in, or the field renaming it while
- * [isRenaming].
+ * [isRenaming]. What can be created in the group ([isCreating]) can be duplicated, unless it has a [kotlinBlock].
  */
 @Composable
 private fun FolderTreeItem(
@@ -245,6 +254,8 @@ private fun FolderTreeItem(
     folder: String,
     isSelected: Boolean,
     isRenaming: Boolean,
+    isCreating: Boolean,
+    kotlinBlock: String?,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
     naming: SidebarNamingState,
@@ -282,13 +293,26 @@ private fun FolderTreeItem(
         },
         flashKey = flashKey,
         hints = LocalHealthHints.current.ofRow(group, row.name),
-        actions = listOf(
+        actions = listOfNotNull(
             ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { actions.onFindUsages(group, row.name) },
             renameAction { naming.start(SidebarNaming.RenamedItem(group, row.name)) },
+            actions.onDuplicate?.takeIf { isCreating && group.hasCopies }?.let { onDuplicate ->
+                duplicateAction(kotlinBlock) { onDuplicate(group, row.name) { copyName -> naming.start(SidebarNaming.RenamedItem(group, copyName)) } }
+            },
             ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
         ),
     )
 }
+
+@Composable
+private fun duplicateAction(kotlinBlock: String?, onDuplicate: () -> Unit) = ListShortcut.DUPLICATE.action(
+    icon = Res.drawable.ic_duplicate,
+    description = kotlinBlock?.let { stringResource(Res.string.duplicate_has_kotlin_block, it) },
+    isEnabled = kotlinBlock == null,
+    onClick = onDuplicate,
+)
+
+private val FolderGroup.hasCopies get() = kind != null
 
 internal val FolderGroup.icon
     get() = when (this) {
