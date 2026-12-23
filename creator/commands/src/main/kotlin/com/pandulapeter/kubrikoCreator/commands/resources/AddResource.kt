@@ -49,21 +49,36 @@ public object AddResource : WriteCommand<AddResource.Input> {
 
     private suspend fun change(context: CommandContext, input: Input): Applied {
         val failure = withContext(context.ioDispatcher) {
-            val bytes = try {
-                File(input.file).readBytes()
-            } catch (_: IOException) {
-                return@withContext Rejection(CommandProblem.RESOURCE_SOURCE_UNREADABLE, input.file)
-            }
-            when {
-                !ResourceKind.isContentOf(bytes, input.path.substringAfterLast('.')) -> Rejection(CommandProblem.RESOURCE_CONTENT_MISMATCH, input.file, input.path.substringAfterLast('.').lowercase())
+            val bytes = bytesOf(input.file)
+            sourceProblem(input.file, bytes) ?: when {
                 context.resourceFilesOnDisk().isTaken(input.path) -> Rejection(CommandProblem.RESOURCE_TAKEN, input.path)
                 else -> {
-                    ReplaceFiles.writeNew(context, context.projectPathOf(File(context.scenes.resourcesDirectory, input.path)), bytes)
+                    ReplaceFiles.writeNew(context, context.projectPathOf(File(context.scenes.resourcesDirectory, input.path)), checkNotNull(bytes))
                     null
                 }
             }
         }
         return if (failure == null) Applied(inverse = Invocation(DeleteResource, DeleteResource.Input(input.path, keepsUsages = true))) else Applied.failed(failure)
+    }
+
+    /**
+     * Why the game couldn't read [file], or null if it can be added.
+     */
+    internal suspend fun problemOf(context: CommandContext, file: File): Rejection? = withContext(context.ioDispatcher) { sourceProblem(file.path, bytesOf(file.path)) }
+
+    private fun bytesOf(file: String): ByteArray? = try {
+        File(file).readBytes()
+    } catch (_: IOException) {
+        null
+    }
+
+    private fun sourceProblem(file: String, bytes: ByteArray?): Rejection? {
+        val extension = File(file).extension.lowercase()
+        return when {
+            bytes == null -> Rejection(CommandProblem.RESOURCE_SOURCE_UNREADABLE, file)
+            !ResourceKind.isContentOf(bytes, extension) -> Rejection(CommandProblem.RESOURCE_CONTENT_MISMATCH, file, extension)
+            else -> null
+        }
     }
 
     @Serializable

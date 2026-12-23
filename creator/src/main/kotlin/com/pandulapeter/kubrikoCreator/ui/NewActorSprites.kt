@@ -17,13 +17,13 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.drawingActorAsAddedSprites
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.drawingActorAsNewSprite
-import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.resources.CreateSprite
-import com.pandulapeter.kubrikoCreator.commands.resources.newResourcePathsOf
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
 import com.pandulapeter.kubrikoCreator.ui.sprites.makeSprite
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
+import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_sprite
 import org.jetbrains.compose.resources.stringResource
@@ -33,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param onDraw Makes a new, see-through sprite of a name and size, draws the Actor type as it, and opens it to be drawn on,
  *   unless it is refused, returning why.
- * @param onAdd Asks for image files, adds them, and draws the Actor type as the first.
+ * @param onAdd Asks for image files, adds those the game can read, and draws the Actor type as the first.
  */
 internal class NewActorSprites(
     val onDraw: (actorType: String, name: String, width: Int, height: Int) -> Rejection?,
@@ -57,9 +57,8 @@ internal fun rememberNewActorSprites(commands: CommandExecutor, selection: Selec
                 commands.makeSprite(drawingActorAsNewSprite(actorType, path, listOf(Invocation(CreateSprite, CreateSprite.Input(path, width, height)))), path, selection, spriteEditor, scope)
             },
             onAdd = { actorType ->
-                val sources = fileChoosing.resourceFiles(ResourceKind.SPRITE, chooseTitle)
-                val adding = sources.zip(commands.context.newResourcePathsOf(sources.map { it.name })).mapNotNull { (source, path) -> path?.let { AddResource.Input(source.file.path, it) } }
-                adding.firstOrNull()?.let { first -> commands.dispatch(drawingActorAsNewSprite(actorType, first.path, adding.map { Invocation(AddResource, it) })) }
+                val files = fileChoosing.resourceFiles(ResourceKind.SPRITE, chooseTitle).map { it.file }
+                scope.launch { commands.context.drawingActorAsAddedSprites(actorType, files)?.let { commands.dispatch(it) } }
             },
         )
     }
