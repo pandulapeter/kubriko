@@ -29,6 +29,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -224,6 +225,50 @@ class SessionControllerTest {
         assertTrue(games[0].isCancelled, "the first session")
         assertFalse(games.last().isCancelled)
         assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+    }
+
+    /**
+     * Games that take until [isGone] to end once they are stopped.
+     */
+    private fun TestScope.createControllerOfSlowlyEndingGames(isGone: CompletableDeferred<Unit>) = createController(
+        runGame = { launch, properties ->
+            val game = Game(launch, properties).also { games += it }
+            try {
+                game.exit.await()
+            } finally {
+                withContext(NonCancellable) { isGone.await() }
+                game.isCancelled = true
+            }
+        },
+    )
+
+    @Test
+    fun aSessionReplacedTwiceIsWaitedForByTheThirdWhichStaysRunning() = runTest {
+        val isGone = CompletableDeferred<Unit>()
+        val controller = createControllerOfSlowlyEndingGames(isGone)
+        controller.play()
+        controller.play()
+        controller.play()
+        assertEquals(1, games.size, "the first game is still ending")
+        isGone.complete(Unit)
+        assertEquals(2, games.size, "the second was replaced before its turn came")
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+        runCurrent()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun closingWaitsForAGameThatWasReplacedAndIsStillEnding() = runTest {
+        val isGone = CompletableDeferred<Unit>()
+        val controller = createControllerOfSlowlyEndingGames(isGone)
+        controller.play()
+        controller.play()
+        val closing = async(UnconfinedTestDispatcher(testScheduler)) { controller.closeAndJoin() }
+        assertFalse(closing.isCompleted)
+        isGone.complete(Unit)
+        closing.await()
+        assertEquals(listOf(true), games.map { it.isCancelled })
     }
 
     @Test

@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
@@ -53,6 +55,12 @@ internal class SessionController(
      */
     var job: Job? = null
         private set
+
+    /**
+     * Held by a session until everything it started is gone. A session replaced before its turn came never takes it, so
+     * the next one waits for whichever still ends, not only for the one it replaced.
+     */
+    private val sessionLock = Mutex()
     private var lastFirstScene: String? = null
 
     /**
@@ -111,23 +119,23 @@ internal class SessionController(
     }
 
     /**
-     * Replaces the session that runs, if any, with one on [target] that runs [session] once the previous one is gone (a
-     * game started with Compose Hot Reload writes where it can be reached into a file the previous one deletes as it
+     * Replaces the session that runs, if any, with one on [target] that runs [session] once those before it are gone (a
+     * game started with Compose Hot Reload writes where it can be reached into a file an earlier one deletes as it
      * ends), and is idle again once it returns whether it ended well.
      */
     private fun launchSession(target: PlayTarget, session: suspend () -> Boolean) {
         sessionTarget = target
         isAwaitingHello = false
-        val previousJob = job
-        previousJob?.cancel()
+        job?.cancel()
         job = scope.launch {
-            previousJob?.join()
-            try {
-                if (session()) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))
-            } catch (exception: IOException) {
-                console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_STARTED, isError = true, arguments = listOf(exception.message ?: exception.toString())))
-            } finally {
-                _state.value = SessionState.Idle
+            sessionLock.withLock {
+                try {
+                    if (session()) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))
+                } catch (exception: IOException) {
+                    console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_STARTED, isError = true, arguments = listOf(exception.message ?: exception.toString())))
+                } finally {
+                    _state.value = SessionState.Idle
+                }
             }
         }
     }
@@ -244,11 +252,12 @@ internal class SessionController(
     }
 
     /**
-     * Closes like [close], then waits until the game that played is gone, with every process it started.
+     * Closes like [close], then waits until every game that played is gone, with every process it started: one replaced
+     * may still be ending.
      */
     suspend fun closeAndJoin() {
-        val running = job
         close()
-        running?.join()
+        job?.join()
+        sessionLock.withLock { }
     }
 }
