@@ -289,6 +289,21 @@ class TurnUndoTest {
     }
 
     @Test
+    fun aTurnWhoseEndFailsRunsNoMoreAndLeavesWhatItChangedToApprove() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        File(root, "Notes.kt").writeText("the turn's")
+        isAwaitingWritesFailing = true
+        assertFailsWith<IOException> { executor.turns.end("conversation", revision) }
+        isAwaitingWritesFailing = false
+        assertTrue(executor.runApprovals.needsApproval.value)
+        assertNull(executor.turns.undo("conversation", revision))
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
     fun keepingTheTurnAfterTheLastCheckStillLetsTheNextTurnBeUndone() = runTest {
         val executor = executor()
         val notes = File(root, "Notes.kt")

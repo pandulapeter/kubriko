@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -582,6 +583,18 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aTurnWhoseEndIsCancelledLeavesWhatItMayHaveChangedToApprove() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin(assistant.conversationId, revision)
+        code.writeText("fun main() = println()\n")
+        launch(Job().apply { cancel() }, start = CoroutineStart.UNDISPATCHED) { executor.turns.end(assistant.conversationId, revision) }.join()
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
     fun whatAnAgentChangesAfterTheUserAllowedItIsToldApartWhileItsTurnStillRuns() = runTest {
         val executor = executor()
         assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges(), "no agent worked yet")
@@ -817,8 +830,8 @@ class RunApprovalsTest {
     @Test
     fun codeChangedDuringTheBuildOfARunIsAskedAboutWithoutRoomForACheckpointToo() = runTest {
         val executor = executor()
-        executor.turn {}
         breakCheckpoints()
+        executor.turn {}
         runner.onGameBuilt = { File(root, "src/Later.kt").writeText("val later = 1\n") }
         executor.turn {
             code.writeText("fun main() = println()\n")

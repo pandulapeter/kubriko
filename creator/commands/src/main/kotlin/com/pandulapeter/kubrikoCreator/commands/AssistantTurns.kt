@@ -203,20 +203,29 @@ public class AssistantTurns internal constructor(
      */
     public suspend fun end(conversationId: String, revision: Int): List<Int> {
         val turn = turns[conversationId to revision]
-        val lastLook = turn?.lastLook
-        val after = lastLook?.takeIf { it.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision } ?: checkpoint()
-        if (lastLook != null && lastLook !== after) {
-            context.checkpoints.release(lastLook)
-            turn.lastLook = null
-        }
+        var after: FileCheckpoint? = null
         try {
+            after = lookAtEnd(turn)
             if (turn == null) return emptyList()
             keepEnded(turn, conversationId, revision, after)
             return forgetOldest(conversationId)
         } finally {
-            runApprovals.onTurnEnded(conversationId, revision, after)
             if (turn == null) after?.let(context.checkpoints::release)
+            // Its files couldn't even be looked at, so there is nothing to undo it to.
+            if (turn?.isRunning == true) drop(conversationId to revision)
+            runApprovals.onTurnEnded(conversationId, revision, after)
         }
+    }
+
+    /**
+     * The files as [turn] leaves them: as its last check found them, if nothing changed since.
+     */
+    private suspend fun lookAtEnd(turn: Turn?): FileCheckpoint? {
+        val lastLook = turn?.lastLook ?: return checkpoint()
+        if (lastLook.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision) return lastLook
+        turn.lastLook = null
+        context.checkpoints.release(lastLook)
+        return checkpoint()
     }
 
     private fun forgetOldest(conversationId: String): List<Int> {

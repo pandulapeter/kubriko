@@ -280,13 +280,19 @@ public class RunApprovals internal constructor(
     /**
      * Notes that a turn that began at [revision] ended, with the files as they are at [after] (null if they couldn't be
      * kept), so a turn that changed nothing but the user's files leaves nothing to approve. What a call left in the
-     * background changed until then is compared with it ([AgentWork.onTurnLeft]).
+     * background changed until then is compared with it ([AgentWork.onTurnLeft]). What couldn't be compared, as when this
+     * fails or is cancelled, waits for the user.
      */
     internal suspend fun onTurnEnded(conversationId: String, revision: Int, after: FileCheckpoint?) {
+        var isCompared = false
         try {
             recheck(after)
+            isCompared = true
         } finally {
-            onTurnLeft(conversationId, revision)
+            synchronized(lock) {
+                if (!isCompared) noteUncompared()
+                onTurnLeft(conversationId, revision)
+            }
         }
     }
 
