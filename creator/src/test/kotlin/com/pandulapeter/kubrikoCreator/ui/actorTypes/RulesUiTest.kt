@@ -80,8 +80,8 @@ class RulesUiTest {
             )
         }
         onNodeWithText("Switch to fleeing, kept for a minimum time").assertExists()
-        onNodeWithText("If the distance to the nearest Actor of Goblin").assertExists()
-        onNodeWithText("Unless the game").assertExists()
+        onNodeWithText("If the distance to the nearest Actor of Goblin is less than 100").assertExists()
+        onNodeWithText("Unless the game is paused").assertExists()
         onNodeWithText("Group calm").assertExists()
         assertEquals(2, onAllNodesWithText("The rules of Animal", substring = true).fetchSemanticsNodes().size, "Where Run the parent's Event stands, and for the group the child has no rules of.")
         saveSnapshot("rules-section")
@@ -150,7 +150,7 @@ class RulesUiTest {
                 scrollState = rememberLazyListState(),
             )
         }
-        onNodeWithText("If the state angry (Goblin)", substring = true).assertExists()
+        onNodeWithText("If the other Actor is of Goblin, in the state angry", substring = true).assertExists()
     }
 
     @Test
@@ -177,7 +177,7 @@ class RulesUiTest {
                 scrollState = rememberLazyListState(),
             )
         }
-        onNodeWithText("If it can see an Actor of Goblin", substring = true, ignoreCase = true).assertExists()
+        onNodeWithText("If it can see an Actor of Goblin within 300", substring = true).assertExists()
     }
 
     @Test

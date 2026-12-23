@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import com.pandulapeter.kubrikoCreator.actors.ConditionPhrase
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -17,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.resources.SpriteProblem
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
+import com.pandulapeter.kubrikoCreator.foundation.Phrase
 import com.pandulapeter.kubrikoCreator.git.GitStatus
 import com.pandulapeter.kubrikoCreator.project.GameSettingsProblem
 import com.pandulapeter.kubrikoCreator.project.IdentityProblem
@@ -41,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 internal val DomainText.resource: StringResource
     get() = when (this) {
         is NameProblem -> toResource()
+        is ConditionPhrase -> toResource()
         is IdentityProblem -> toResource()
         is GameSettingsProblem -> toResource()
         is ProjectProblem -> toResource()
@@ -65,6 +68,15 @@ internal val DomainText.resource: StringResource
  */
 @Composable
 internal fun DomainText.text(arguments: List<String> = emptyList()) = stringResource(resource, *arguments.toTypedArray())
+
+/**
+ * This phrase as the user is shown it.
+ */
+@Composable
+internal fun Phrase.text(): String = when (this) {
+    is Phrase.Name -> text
+    is Phrase.Of -> text.text(arguments.map { it.text() })
+}
 
 /**
  * This text as a field shows it under what was typed, with [arguments] put into its placeholders.

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import com.pandulapeter.kubrikoCreator.actors.ConditionPhrase
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -41,6 +42,7 @@ import kotlin.test.assertTrue
 class DomainTextsTest {
     private val enums = listOf<Pair<KClass<*>, List<DomainText>>>(
         NameProblem::class to NameProblem.entries,
+        ConditionPhrase::class to ConditionPhrase.entries,
         IdentityProblem::class to IdentityProblem.entries,
         GameSettingsProblem::class to GameSettingsProblem.entries,
         ProjectProblem::class to ProjectProblem.entries,

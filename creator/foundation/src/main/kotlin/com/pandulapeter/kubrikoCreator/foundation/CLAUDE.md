@@ -27,7 +27,7 @@ Files, the settings folder, typed texts, and small helpers without a project. Us
   matches.
 - `DomainText` for every text both the user and the AI get: the AI reads its `english`, never a UI string. A new error
   or status is an entry of its owner's enum with its English, and a string in the app's `strings.xml` mapped in
-  `ui/texts`.
+  `ui/texts`. A sentence put together from several is a `Phrase` of them, never a string built where it is shown.
 - `openInBrowser` and `openInSystemEditor` for everything the system opens, off the main thread: whatever keeps it from
   opening is an `IOException`, and Linux falls back to `xdg-open`. Only web and mail addresses go to the browser, since
   the system runs some of what others point at.
