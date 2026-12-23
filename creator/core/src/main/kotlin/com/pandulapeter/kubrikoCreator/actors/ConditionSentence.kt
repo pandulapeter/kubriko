@@ -65,7 +65,7 @@ private fun ConditionDefinition.CanSee.sightPhrase(): Phrase {
     } else {
         Phrase.Of(ConditionPhrase.CAN_SEE_ANGLE, named(actorType), distance.phrase(), angle.phrase(), facing.phrase())
     }
-    return if (blockedBy.isEmpty()) seen else Phrase.Of(ConditionPhrase.SIGHT_BLOCKED, seen, joined(blockedBy.map(::named), ConditionPhrase.AND, ConditionPhrase.LAST_AND))
+    return if (blockedBy.isEmpty()) seen else Phrase.Of(ConditionPhrase.SIGHT_BLOCKED, seen, joined(blockedBy.map(::named), ConditionPhrase.OR, ConditionPhrase.LAST_OR))
 }
 
 private fun joined(phrases: List<Phrase>, ofTwo: ConditionPhrase, last: ConditionPhrase): Phrase = when (phrases.size) {

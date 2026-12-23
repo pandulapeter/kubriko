@@ -32,7 +32,7 @@ public enum class ConditionPhrase(override val english: String) : DomainText {
     NOT_HELD("%1\$s isn't held"),
     CAN_SEE("it can see an Actor of %1\$s within %2\$s"),
     CAN_SEE_ANGLE("it can see an Actor of %1\$s within %2\$s and an angle of %3\$s, facing %4\$s"),
-    SIGHT_BLOCKED("%1\$s, its sight blocked by %2\$s"),
+    SIGHT_BLOCKED("%1\$s, with no Actor of %2\$s in between"),
     CHANCE("a chance of %1\$s percent comes up"),
     PAUSED("the game is paused"),
     NOT_PAUSED("the game isn't paused"),

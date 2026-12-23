@@ -2308,7 +2308,7 @@
     <string name="condition_phrase_not_held">%1$s isn't held</string>
     <string name="condition_phrase_can_see">it can see an Actor of %1$s within %2$s</string>
     <string name="condition_phrase_can_see_angle">it can see an Actor of %1$s within %2$s and an angle of %3$s, facing %4$s</string>
-    <string name="condition_phrase_sight_blocked">%1$s, its sight blocked by %2$s</string>
+    <string name="condition_phrase_sight_blocked">%1$s, with no Actor of %2$s in between</string>
     <string name="condition_phrase_chance">a chance of %1$s percent comes up</string>
     <string name="condition_phrase_paused">the game is paused</string>
     <string name="condition_phrase_not_paused">the game isn't paused</string>

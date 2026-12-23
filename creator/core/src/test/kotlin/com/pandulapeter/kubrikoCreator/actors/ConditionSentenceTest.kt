@@ -28,7 +28,7 @@ class ConditionSentenceTest {
         ConditionKind.ACTOR_COUNT to (ConditionDefinition.ActorCount("Brick") to "the number of Actors of Brick is 0"),
         ConditionKind.DISTANCE to (ConditionDefinition.Distance(ActorTypeValue.Fixed("Goblin")) to "the distance to the nearest Actor of Goblin is less than 100"),
         ConditionKind.CAN_SEE to (ConditionDefinition.CanSee("Goblin", angle = NumberValue.Fixed(90f), blockedBy = listOf("Wall", "Door", "Tree")) to
-            "it can see an Actor of Goblin within 300 and an angle of 90, facing 0, its sight blocked by Wall, Door, and Tree"),
+            "it can see an Actor of Goblin within 300 and an angle of 90, facing 0, with no Actor of Wall, Door, or Tree in between"),
         ConditionKind.COMPARE to (ConditionDefinition.Compare(NumberValue.Edge(SceneEdge.LEFT, -50f), Comparison.NOT_EQUAL, NumberValue.Random(1f, 6f, isWhole = true)) to
             "the left edge - 50 isn't a random whole number from 1 to 6"),
         ConditionKind.CHANCE to (ConditionDefinition.Chance(fifty) to "a chance of 50 percent comes up"),
