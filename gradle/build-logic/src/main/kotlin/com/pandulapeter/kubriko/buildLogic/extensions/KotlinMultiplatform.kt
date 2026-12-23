@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.buildLogic.extensions
 
 import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.Project
+import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -93,6 +94,10 @@ internal fun Project.configureDesktopKotlinMultiplatform(
     sourceSets.getByName("commonTest").dependencies {
         implementation(libs.findLibrary("kotlin-test").get())
         implementation(libs.findLibrary("kotlinx-coroutines-test").get())
+    }
+    // Gradle doesn't know that the tests read it, and would take a stress run right after an ordinary one for up to date.
+    tasks.withType(Test::class.java).configureEach {
+        inputs.property("KUBRIKO_STRESS", providers.environmentVariable("KUBRIKO_STRESS").orElse(""))
     }
     if (path != ":tools:test-fixtures") {
         sourceSets.getByName("desktopTest").dependencies {
