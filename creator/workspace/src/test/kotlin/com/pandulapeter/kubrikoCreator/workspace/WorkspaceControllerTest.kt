@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ProjectSnapshot
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ClassLoaderEntryPointLoader
 import com.pandulapeter.kubrikoCreator.sceneRuntime.EntryPointLoader
 import com.pandulapeter.kubrikoCreator.sceneRuntime.LoadedEntryPoint
@@ -693,6 +694,77 @@ class WorkspaceControllerTest {
         val local = File(root, LocalProjectStore.FOLDER)
         assertTrue(File(local, PlayTargetChoice.FILE_NAME).isFile)
         assertEquals("""{"choices":{"module:game":false}}""", File(local, SidebarFolderExpansion.FILE_NAME).readText().filterNot { it.isWhitespace() })
+    }
+
+    /**
+     * Opens the project in [root], whose files are scanned as the app scans them, with the block types [types].
+     */
+    private fun TestScope.openProject(root: File, types: List<String> = listOf("Ball"), ioDispatcher: CoroutineDispatcher? = null) = createController(
+        rootDirectory = root,
+        scanResources = { directory, snapshot -> ResourceScanner.scan(directory, snapshot = snapshot) },
+        blockTypeRepository = FakeBlockTypeRepository(types.map { ActorTypeDefinition(name = it) }),
+        ioDispatcher = ioDispatcher,
+    )
+
+    private fun TestScope.closeProject(controller: WorkspaceController) {
+        controller.close()
+        runCurrent()
+    }
+
+    @Test
+    fun aProjectClosedAndOpenedAgainShowsWhatItShowedForAsLongAsThatIsThere() = runTest {
+        val root = testDirectory()
+        val resources = File(root, "src/commonMain/composeResources")
+        val scene = File(resources, "files/scenes/caves/level.json")
+        val sprite = File(resources, "drawable/ball.png")
+        val document = File(root, "docs/notes.md")
+        val page = File(root, "screenplay/hero.md")
+        listOf(scene to "[]", sprite to "", document to "# Notes\n", page to "# The hero\n").forEach { (file, text) -> file.apply { parentFile.mkdirs() }.writeText(text) }
+        mapOf(
+            WorkspaceSelection.Scene("caves/level") to scene,
+            WorkspaceSelection.Sprite("drawable/ball.png") to sprite,
+            WorkspaceSelection.Document("docs/notes.md") to document,
+            WorkspaceSelection.Page("hero") to page,
+        ).forEach { (place, file) ->
+            closeProject(openProject(root).apply { selection.show(place) })
+            val reopened = openProject(root)
+            assertEquals(place, reopened.selection.current.value)
+            closeProject(reopened)
+            assertTrue(file.delete())
+            val withoutIt = openProject(root)
+            assertEquals(WorkspaceSelection.None, withoutIt.selection.current.value, "$place is gone")
+            closeProject(withoutIt)
+        }
+    }
+
+    @Test
+    fun aTypeDeletedWhileTheProjectWasClosedLeavesTheCenterEmpty() = runTest {
+        val root = testDirectory()
+        closeProject(openProject(root).apply { selection.show(WorkspaceSelection.BlockType("Ball")) })
+        val withoutIt = openProject(root, types = listOf("Paddle"))
+        assertEquals(WorkspaceSelection.None, withoutIt.selection.current.value)
+        closeProject(withoutIt)
+        assertEquals(WorkspaceSelection.BlockType("Ball"), openProject(root).selection.current.value)
+    }
+
+    @Test
+    fun whatTheUserOpensWhileTheProjectIsReadIsNotReplacedByWhatWasOpenLast() = runTest {
+        val root = testDirectory()
+        closeProject(openProject(root).apply { selection.show(WorkspaceSelection.BlockType("Ball")) })
+        val reopened = openProject(root, ioDispatcher = StandardTestDispatcher(testScheduler))
+        reopened.selection.openGameMap()
+        runCurrent()
+        assertEquals(WorkspaceSelection.GameMap, reopened.selection.current.value)
+    }
+
+    @Test
+    fun aProjectClosedWithNothingOpenOpensOnNothing() = runTest {
+        val root = testDirectory()
+        val controller = openProject(root)
+        controller.selection.show(WorkspaceSelection.BlockType("Ball"))
+        controller.selection.clear()
+        closeProject(controller)
+        assertEquals(WorkspaceSelection.None, openProject(root).selection.current.value)
     }
 
     @Test
