@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeFalse
 import java.io.File
+import java.io.IOException
 import java.util.ServiceConfigurationError
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -63,6 +64,7 @@ class SceneEditingControllerTest {
     private val reports = mutableListOf<ConsoleEntry>()
     private val sceneReads = mutableListOf<ProjectResource>()
     private var buildGate: CompletableDeferred<Unit>? = null
+    private var buildFailure: Exception? = null
     private var cleanBuildRequests = 0
     private var sceneProblem: SceneFileProblem? = null
     private var warmUpCount = 0
@@ -100,6 +102,7 @@ class SceneEditingControllerTest {
 
             override suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean {
                 tasks += taskName to properties
+                buildFailure?.let { throw it }
                 buildGate?.await()
                 writtenClasspath("kubrikoVersion=$projectVersion\n/game/build/libs/game.jar$projectLibraries")?.let { written ->
                     File(properties.getValue("kubrikoCreatorClasspathFile")).apply { writeText(written); setReadable(isClasspathFileReadable) }
@@ -177,6 +180,34 @@ class SceneEditingControllerTest {
         advanceTimeBy(6_000)
         runCurrent()
         assertEquals(1, closedCount)
+    }
+
+    @Test
+    fun aBuildThatThrowsFailsTheSceneWhichIsBuiltAgainOnceTriedAgain() = runTest {
+        buildFailure = IOException("No space left on device")
+        val controller = createController()
+        controller.open(scene)
+        val arguments = listOf("java.io.IOException: No space left on device")
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.NOT_PREPARED, arguments), controller.state.value)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.NOT_PREPARED, isError = true, arguments = arguments)), reports)
+        buildFailure = null
+        controller.open(scene)
+        assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(2, tasks.size)
+    }
+
+    @Test
+    fun aBuildThatThrowsAfterAChangeLeavesTheOpenSceneOutdatedUntilTheNextOne() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        buildFailure = IOException("No space left on device")
+        controller.markOutdated()
+        val outdated = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertTrue(outdated.isOutdated)
+        assertFalse(outdated.isUpdating)
+        buildFailure = null
+        controller.markOutdated()
+        assertFalse(assertIs<SceneEditingState.Open>(controller.state.value).isOutdated)
     }
 
     @Test

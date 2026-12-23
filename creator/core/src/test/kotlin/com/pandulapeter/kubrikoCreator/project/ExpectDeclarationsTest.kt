@@ -9,9 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -74,6 +76,23 @@ class ExpectDeclarationsTest {
     fun aPackageNamedLikeAFolderBuildsWriteStillCounts() {
         root.resolve("src/commonMain/kotlin/com/example/build/Platform.kt").apply { parentFile.mkdirs() }.writeText("expect fun name(): String\n")
         assertTrue(declarations.any())
+    }
+
+    @Test
+    fun aSourceDeletedBeforeItIsReadCountsAsDeclaringNoneAndTheRestAreRead() {
+        val deleted = root.resolve("src/commonMain/kotlin/A.kt").apply { parentFile.mkdirs() }
+        deleted.writeText("expect fun name(): String\n")
+        val other = root.resolve("src/commonMain/kotlin/B.kt").apply { writeText("fun other() = Unit\n") }
+        val read = mutableSetOf<File>()
+        val declarations = ExpectDeclarations(root) { file ->
+            read += file
+            deleted.delete()
+            file.readText()
+        }
+        assertFalse(declarations.any())
+        assertEquals(setOf(deleted, other), read)
+        deleted.writeText("expect fun name(): String\n")
+        assertTrue(ExpectDeclarations(root).any())
     }
 
     @Test

@@ -10,13 +10,16 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
+import java.io.IOException
 
 /**
  * Whether a project's sources (in the `src` folder of any of its modules) declare an `expect` anywhere, reading again only the files that changed since the last
  * check. Text that only looks like a declaration (in a raw string, say) counts too, which errs on the safe side.
+ * A file that can't be read (deleted since the folder was listed, say) counts as declaring none, and is read again by the next check.
  */
 public class ExpectDeclarations(
     private val rootDirectory: File,
+    private val readText: (File) -> String = File::readText,
 ) {
     private val declaresExpectBySource = HashMap<File, Pair<FileStamp, Boolean>>()
 
@@ -29,8 +32,15 @@ public class ExpectDeclarations(
         return sources.any { file ->
             val stamp = FileStamp.of(file)
             declaresExpectBySource[file]?.takeIf { it.first == stamp }?.second
-                ?: declaresExpect(file.readText()).also { declaresExpectBySource[file] = stamp to it }
+                ?: readOrNull(file)?.let(::declaresExpect)?.also { declaresExpectBySource[file] = stamp to it }
+                ?: false
         }
+    }
+
+    private fun readOrNull(file: File) = try {
+        readText(file)
+    } catch (_: IOException) {
+        null
     }
 
     internal companion object {

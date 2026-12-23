@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
@@ -44,9 +45,20 @@ internal class SceneClassesLoader(
     private var lastReportedNewer: List<String> = emptyList()
 
     /**
-     * Builds the project and loads its classes, or says why it couldn't.
+     * Builds the project and loads its classes, or says why it couldn't, whatever went wrong: a Scene waiting for a result
+     * that never comes couldn't be tried again.
      */
-    suspend fun buildAndLoad(): LoadResult = when (val built = build()) {
+    suspend fun buildAndLoad(): LoadResult = try {
+        tryBuildingAndLoading()
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (throwable: Throwable) {
+        val arguments = listOf(throwable.toString())
+        report(ConsoleEntry.Status(SceneProblem.NOT_PREPARED, isError = true, arguments = arguments))
+        LoadResult.Failed(SceneProblem.NOT_PREPARED, arguments)
+    }
+
+    private suspend fun tryBuildingAndLoading(): LoadResult = when (val built = build()) {
         Built.Failed -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
         is Built.Unread -> {
             report(ConsoleEntry.Status(built.reason, isError = true, arguments = built.arguments))

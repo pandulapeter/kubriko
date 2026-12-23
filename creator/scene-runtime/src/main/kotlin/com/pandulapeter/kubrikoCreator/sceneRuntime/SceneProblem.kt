@@ -25,6 +25,7 @@ public enum class SceneProblem(override val english: String) : DomainText {
     CLASSPATH_MISSING("The project built, but the build didn't say which classes it built: %1\$s is missing, so this Scene can't be shown. Try again builds it once more."),
     CLASSPATH_INVALID("The project built, but %1\$s doesn't list the classes it built, so this Scene can't be shown. Try again builds it once more."),
     CLASSPATH_NOT_READ("The project built, but Kubriko Creator couldn't read which classes it built, so this Scene can't be shown. Try again builds it once more. (%1\$s: %2\$s)"),
+    NOT_PREPARED("Something unexpected went wrong while the project's classes were built for this Scene: %1\$s. Try again builds them once more."),
     UNSUPPORTED("Kubriko Creator can only edit the Scenes of projects on its own Kubriko version, %1\$s. This project uses %2\$s."),
     WAITING_FOR_APPROVAL("The project's code changed since you last ran the game, so this Scene is shown once you reload it."),
     UNSUPPORTED_LIBRARY("Kubriko Creator can't draw this project's Scenes: it uses %1\$s %2\$s, newer than the %3\$s Kubriko Creator runs with. Playing the game still works."),

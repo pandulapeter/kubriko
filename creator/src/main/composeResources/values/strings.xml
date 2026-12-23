@@ -892,6 +892,7 @@
     <string name="scene_classpath_missing">The project built, but the build didn't say which classes it built: %1$s is missing, so this Scene can't be shown. Try again builds it once more.</string>
     <string name="scene_classpath_invalid">The project built, but %1$s doesn't list the classes it built, so this Scene can't be shown. Try again builds it once more.</string>
     <string name="scene_classpath_not_read">The project built, but Kubriko Creator couldn't read which classes it built, so this Scene can't be shown. Try again builds it once more. (%1$s: %2$s)</string>
+    <string name="scene_not_prepared">Something unexpected went wrong while the project's classes were built for this Scene: %1$s. Try again builds them once more.</string>
     <string name="action_try_again">Try again</string>
     <string name="scene_unsupported">Kubriko Creator can only edit the Scenes of projects on its own Kubriko version, %1$s. This project uses %2$s.</string>
     <string name="scene_unsupported_library">Kubriko Creator can't draw this project's Scenes: it uses %1$s %2$s, newer than the %3$s Kubriko Creator runs with. Playing the game still works.</string>
