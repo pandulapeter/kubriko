@@ -92,7 +92,7 @@ internal class WebPlayer(
 
     private suspend fun rebuild(server: WebGameServer) {
         try {
-            if (runTask(DISTRIBUTION_TASK_NAME, emptyMap())) {
+            if (runTask(DISTRIBUTION_TASK_NAME, emptyMap()) && heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) {
                 server.reload()
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED))
             }

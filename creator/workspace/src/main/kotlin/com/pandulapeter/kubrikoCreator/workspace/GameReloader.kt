@@ -88,10 +88,11 @@ internal class GameReloader(
         if (!isGameRunning()) return
         // Read once the game is up, since one that starts is known only after its build, which the change may have missed.
         val game = game ?: return
-        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isGameJustStarted, retry = ::onCodeChanged)) return
+        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isAllowed = isGameJustStarted, retry = ::onCodeChanged)) return
         val folders = buildClasses() ?: return
         val built = readShapes(folders)
         if (!isStillPlaying(game)) return
+        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) return
         val changedClasses = ClassShape.changesNeedingRestart(game.shapes, built)
         if (changedClasses.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RESTARTING, arguments = listOf(typeNamesOf(changedClasses).joinToString())))

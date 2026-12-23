@@ -211,6 +211,26 @@ class GameReloaderTest {
     }
 
     @Test
+    fun whatAnAgentChangesWhileAnAllowedChangeIsBuiltHoldsIt() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        buildResult = {
+            mayLoadChangedCode = false
+            hasChangedSinceApproval = { true }
+            folders
+        }
+        reloader.onCodeChanged()
+        assertEquals(1, builds)
+        assertEquals(emptyList(), reloads)
+        assertTrue(heldChange.isWaiting.value)
+        buildResult = { folders }
+        hasChangedSinceApproval = { false }
+        heldChange.applyApproved()
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
+        assertFalse(heldChange.isWaiting.value)
+    }
+
+    @Test
     fun aGameThatEndsWhileItsAllowedChangeIsLookedAtLeavesNothingWaiting() = runTest {
         val reloader = createReloader()
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))

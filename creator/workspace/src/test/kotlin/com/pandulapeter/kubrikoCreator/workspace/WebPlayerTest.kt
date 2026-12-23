@@ -174,6 +174,31 @@ class WebPlayerTest {
     }
 
     @Test
+    fun whatAnAgentChangesWhileAChangeIsBuiltKeepsThePageAsItIs() = runTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        var buildCount = 0
+        val heldChange = HeldGameChange(console, { true }) { buildCount < 2 }
+        val player = WebPlayer(
+            runTask = { _, _ -> true.also { buildCount++ } },
+            moduleDirectory = { moduleDirectory },
+            openBrowser = { true },
+            console = console,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            heldChange = heldChange,
+        )
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        isUp.await()
+        player.onCodeChanged()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(2, buildCount)
+        assertTrue(heldChange.isWaiting.value)
+        assertEquals(0, statuses.count { it == WorkspaceStatus.WEB_GAME_RELOADED })
+        playing.cancelAndJoin()
+    }
+
+    @Test
     fun itIsBuiltOnceAllowed() = runTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0

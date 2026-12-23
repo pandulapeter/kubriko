@@ -66,8 +66,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   game from the console, or answers a request of `start_game` or `play`; each of those approves the files as they are
   before it builds, and what an agent changed during the build of either is asked about before the game runs
   (`mayStart`). When the gate opens, all load what waited. A game holding a change (`HeldGameChange`) is updated with it
-  once allowed, even while a turn still runs, as long as no agent changed anything after that: what was allowed is the
-  files as they were.
+  once allowed, even while a turn still runs, as long as no agent changed anything after that, the build of the change
+  included: what was allowed is the files as they were.
 - **Android:** an emulator is named by its virtual device, since its serial changes with every start, and started
   detached, writing to a file rather than a pipe, so it outlives the game and Creator. The console shows what the app's
   process prints and its errors (`logcat --pid`), never the rest of the device's log. A change while it plays reaches it

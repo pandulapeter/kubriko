@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * The change the game playing now isn't updated with yet, since code an agent changed waits for the user to allow
  * running it. One game plays at a time, so its player ([GameReloader] or [WebPlayer]) is the only one asking.
  *
- * @param hasChangedSinceApproval Whether an agent changed anything since the user last allowed code to run.
+ * @param hasChangedSinceApproval Whether an agent changed anything since the user last allowed code to run, or that can't
+ *   be told.
  * @param mayLoadChangedCode Whether the project's code as it is now may run without the user allowing it ([RunGate]).
  */
 internal class HeldGameChange(
@@ -46,13 +47,14 @@ internal class HeldGameChange(
      * [retry] is called, and the console says so with [waitingStatus], once however many changes follow, and once more
      * each time the user allowed it in vain.
      *
-     * @param isGameJustStarted Whether the change was made while the game was starting, which the user allowed too.
+     * @param isAllowed Whether the change was allowed already, unless an agent changed something since: it was made while the
+     *   game was starting, which the user allowed too, or is built by now, which took a while.
      */
-    suspend fun mayApply(waitingStatus: WorkspaceStatus, isGameJustStarted: Boolean = false, retry: () -> Unit): Boolean {
+    suspend fun mayApply(waitingStatus: WorkspaceStatus, isAllowed: Boolean = false, retry: () -> Unit): Boolean {
         val wasApproved = isApproved
         isApproved = false
         val gameCount = endedGameCount
-        val mayApply = mayLoadChangedCode() || ((wasApproved || isGameJustStarted) && !hasChangedSinceApproval())
+        val mayApply = mayLoadChangedCode() || ((wasApproved || isAllowed) && !hasChangedSinceApproval())
         if (gameCount != endedGameCount) return false
         if (!mayApply && (wasApproved || !_isWaiting.value)) {
             apply = retry
