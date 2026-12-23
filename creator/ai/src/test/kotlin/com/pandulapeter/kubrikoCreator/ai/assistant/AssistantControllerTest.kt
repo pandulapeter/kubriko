@@ -577,12 +577,11 @@ class AssistantControllerTest {
         val controller = controller()
         onMain { controller.setProject(projectDirectory) }
         val saved = controller.savedConversations.first { it.isNotEmpty() }.single()
-        val openBefore = controller.chats.value.size
         onMain {
             controller.resume(saved)
             controller.resume(saved)
         }
-        assertEquals(openBefore + 1, controller.chats.value.size)
+        assertEquals(1, controller.chats.value.count { it.conversationId.value == saved.id })
         val resumed = controller.currentChat.value!!
         assertEquals(saved.id, resumed.conversationId.value)
         resumed.state.first { it == ChatState.Ready }

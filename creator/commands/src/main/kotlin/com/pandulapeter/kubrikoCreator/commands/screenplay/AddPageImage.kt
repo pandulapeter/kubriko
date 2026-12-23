@@ -90,7 +90,7 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
             val taken = folder.list().orEmpty().mapTo(HashSet()) { it.lowercase() }
             PageImages.nextPathOf(input.page, image.extension) { File(it).name.lowercase() in taken }
         }
-        val label = input.description.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]").replace("\n", " ")
+        val label = input.description.lines().joinToString(" ").replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
         val withImage = PageImages.withLine(text, "![$label](${PageLinks.destinationOf(pagePath, imagePath)})", input.section)
             ?: return Applied.failed(missingSection(input.page, input.section.orEmpty(), text))
         val restoring = Invocation(RestoreMarkdown, RestoreMarkdown.Input(mapOf(pagePath to text)))

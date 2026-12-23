@@ -134,7 +134,8 @@ public suspend fun <T> CommandContext.assertWritesAreItsOwn(change: suspend () -
 
 /**
  * Applies [invocation], checks that its inverse reverts it and that the inverse of the inverse makes it again, and
- * returns what [snapshot] says after the change.
+ * returns what [snapshot] says after the change. As the last expression of a block that returns nothing it is called with
+ * `<Any?>`, or the compiler takes [snapshot] for one that returns nothing either.
  */
 public suspend fun <T> CommandContext.assertRoundTrip(invocation: Invocation<*>, snapshot: () -> T): T {
     val before = snapshot()

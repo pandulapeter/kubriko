@@ -63,7 +63,7 @@ class AddPageImageTest {
         val context = context()
         File(context.project.rootDirectory, "screenplay/levels/Cave-1.png").writeBytes(png())
         val source = File(testDirectory(), "shot.PNG").apply { writeBytes(png()) }
-        val after = context.assertRoundTrip(Invocation(AddPageImage, AddPageImage.Input("levels/cave", "The [dark] cave", file = source.path))) { context.files() }
+        val after = context.assertRoundTrip(Invocation(AddPageImage, AddPageImage.Input("levels/cave", "The\r[dark]\ncave", file = source.path))) { context.files() }
         assertEquals("# Cave\n\nDark.\n\n![The \\[dark\\] cave](cave-2.png)\n\n## Planned\n\n- Bats\n", after.getValue("screenplay/levels/cave.md"))
         assertEquals(png().size.toString(), after.getValue("screenplay/levels/cave-2.png"))
     }
