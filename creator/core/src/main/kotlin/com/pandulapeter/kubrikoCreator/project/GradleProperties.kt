@@ -22,37 +22,57 @@ public object GradleProperties {
      * The value of [key] in [text], or null if it isn't set. A value continued on the next line is read whole, and a key
      * set more than once has its last value, as Gradle reads it.
      */
-    public fun valueOf(text: String, key: String): String? {
+    public fun valueOf(text: String, key: String): String? =
+        entryOf(text, key)?.let { entry -> Properties().apply { load(StringReader("$entry\n")) }.getProperty(key) }
+
+    /**
+     * The lines [valueOf] reads the value of [key] from, as they are in [text], or null if it isn't set.
+     */
+    public fun entryOf(text: String, key: String): String? {
         val lines = text.lines()
-        val index = lineOf(lines, key) ?: return null
-        val entry = buildString {
-            var line = index
-            while (line < lines.size) {
-                append(lines[line]).append('\n')
-                if (!lines[line].continuesOnNextLine()) break
-                line++
-            }
-        }
-        return Properties().apply { load(StringReader(entry)) }.getProperty(key)
+        return linesOf(lines, key)?.let { lines.subList(it.first, it.last + 1).joinToString("\n") }
     }
 
     /**
      * [text] with [key] set to [value]: its line replaced where Gradle reads it (with any continuation lines), or added at
      * the end.
      */
-    public fun withValue(text: String, key: String, value: String): String {
-        val lines = text.lines().toMutableList()
-        val line = "$key=${escape(value)}"
-        val index = lineOf(lines, key) ?: -1
-        if (index < 0) {
-            val content = lines.dropLastWhile { it.isBlank() }
-            return (content + line).joinToString("\n", postfix = "\n")
+    public fun withValue(text: String, key: String, value: String): String = withEntry(text, key, "$key=${escape(value)}")
+
+    /**
+     * [text] with [entry] ([entryOf]) where Gradle reads [key], or added at the end if it isn't set, or, if null, without
+     * the lines that set it there.
+     */
+    public fun withEntry(text: String, key: String, entry: String?): String {
+        val lines = text.lines()
+        val replaced = linesOf(lines, key)
+        return when {
+            replaced != null -> (lines.take(replaced.first) + listOfNotNull(entry) + lines.drop(replaced.last + 1)).joinToString("\n")
+            entry == null -> text
+            else -> (lines.withoutBlankEnd() + entry).joinToString("\n", postfix = "\n")
         }
-        var end = index
+    }
+
+    /**
+     * The blank lines [text] ends with, its last line break included, which adding a key ([withEntry]) doesn't keep.
+     */
+    public fun endingOf(text: String): String = text.substring(text.lines().withoutBlankEnd().joinToString("\n").length)
+
+    /**
+     * [text] ending with [ending] ([endingOf]).
+     */
+    public fun withEnding(text: String, ending: String): String = text.lines().withoutBlankEnd().joinToString("\n") + ending
+
+    private fun List<String>.withoutBlankEnd() = dropLastWhile { it.isBlank() }
+
+    /**
+     * The indices of the lines that set [key] where Gradle reads it, or null if none does.
+     */
+    private fun linesOf(lines: List<String>, key: String): IntRange? {
+        val start = lineOf(lines, key) ?: return null
+        var end = start
         while (end < lines.lastIndex && lines[end].continuesOnNextLine()) end++
-        repeat(end - index) { lines.removeAt(index + 1) }
-        lines[index] = line
-        return lines.joinToString("\n")
+        return start..end
     }
 
     /**

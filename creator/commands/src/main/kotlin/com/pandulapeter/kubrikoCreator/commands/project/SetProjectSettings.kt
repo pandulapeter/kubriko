@@ -57,34 +57,28 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = false)
-
-    /**
-     * Brings back a value whatever it is, since the user may have written one into the file that Kubriko Creator wouldn't take.
-     */
-    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = true)
-
-    private suspend fun change(context: CommandContext, input: Input, isRestoring: Boolean): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val root = context.project.rootDirectory
         val identity = if (input.namesIdentity()) GameIdentity.read(root) ?: return@withContext Applied.failed(CommandProblem.PROJECT_SETTINGS_UNAVAILABLE) else null
         val reading = if (input.namesGame()) GameSettings.read(root) ?: return@withContext Applied.failed(CommandProblem.GAME_SETTINGS_UNAVAILABLE) else null
         val game = reading?.settings
         val changedIdentity = identity?.let(input::appliedTo)
         val changedGame = game?.let(input::appliedTo)
-        if (!isRestoring) input.identityProblem()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
+        input.identityProblem()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
         changedGame?.validate()?.let { (reason, arguments) -> return@withContext Applied.failed(Rejection(reason, arguments)) }
         val targets = context.buildFiles.targets
         val applicationId = changedIdentity?.applicationId?.takeIf { it != identity.applicationId }
         applicationId?.let { targets?.refusalOfApplicationId(it) }?.let { return@withContext Applied.failed(Rejection(it.problem, it.arguments)) }
+        val gameKeys = input.gameKeys() + input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
+        val restoring = RestoreProjectSettings.currentOf(context, input.identityKeys() + gameKeys)
         context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
             GradlePropertiesFile.update(root) { text ->
                 val withIdentity = changedIdentity?.writtenTo(text, input.identityKeys()) ?: text
-                val sizeKeys = input.aspectRatio?.let { reading?.unreadableSizeKeysOf(it) }.orEmpty()
-                changedGame?.writtenTo(withIdentity, input.gameKeys() + sizeKeys) ?: withIdentity
+                changedGame?.writtenTo(withIdentity, gameKeys) ?: withIdentity
             }
             applicationId?.let { targets?.writeApplicationId(it) }
         }
-        Applied(inverse = Invocation(SetProjectSettings, input.revertedTo(identity, game)))
+        Applied(inverse = Invocation(RestoreProjectSettings, restoring))
     }
 
     override fun mergeKey(input: Input): Any? = if (input.firstScene == null && input.aspectRatio == null && input.frameRate == null) input.namedSettings() to name else null
@@ -125,23 +119,6 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
          * What it leaves alone isn't looked at: a value broken by hand would otherwise keep every other one from changing.
          */
         public fun identityProblem(): Pair<IdentityProblem, List<String>>? = appliedTo(validIdentity).validate()
-
-        /**
-         * What sets the settings this changes back to their values in [identity] and [settings].
-         */
-        internal fun revertedTo(identity: GameIdentity?, settings: GameSettings?) = Input(
-            name = name?.let { identity?.name },
-            versionName = versionName?.let { identity?.versionName },
-            versionNumber = versionNumber?.let { identity?.versionNumber },
-            applicationId = applicationId?.let { identity?.applicationId },
-            vendor = vendor?.let { identity?.vendor },
-            description = description?.let { identity?.description },
-            firstScene = firstScene?.let { settings?.firstScene },
-            aspectRatio = aspectRatio?.let { settings?.aspectRatio },
-            viewportWidth = viewportWidth?.let { settings?.viewportWidth },
-            viewportHeight = viewportHeight?.let { settings?.viewportHeight },
-            frameRate = frameRate?.let { settings?.frameRate },
-        )
 
         internal fun namesIdentity() = identityKeys().isNotEmpty()
 

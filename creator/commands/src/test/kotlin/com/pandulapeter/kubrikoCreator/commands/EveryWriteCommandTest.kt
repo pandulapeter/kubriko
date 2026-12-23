@@ -114,6 +114,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
@@ -579,6 +580,6 @@ class EveryWriteCommandTest {
          * The building blocks naming one thing at most, which the steps of the commands here are made of, or which do what one of
          * them does.
          */
-        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles, UndoRename, FollowNames)
+        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles, UndoRename, FollowNames, RestoreProjectSettings)
     }
 }

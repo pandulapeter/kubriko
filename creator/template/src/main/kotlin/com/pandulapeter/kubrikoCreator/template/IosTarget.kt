@@ -55,8 +55,23 @@ internal object IosTarget : TargetEdits {
      * its own.
      */
     fun withBundleIdentifier(text: String, applicationId: String) = text.lines().joinToString("\n") { line ->
-        if (line.substringBefore('=').trim() == BUNDLE_IDENTIFIER && '=' in line) "$BUNDLE_IDENTIFIER=$applicationId" else line
+        if (line.setsBundleIdentifier()) "$BUNDLE_IDENTIFIER=$applicationId" else line
     }
+
+    /**
+     * The lines of [text] (an `.xcconfig` file) that set the bundle ID.
+     */
+    fun bundleIdentifierLinesOf(text: String): List<String> = text.lines().filter { it.setsBundleIdentifier() }
+
+    /**
+     * [text] with [lines] in place of those that set the bundle ID, in their order.
+     */
+    fun withBundleIdentifierLines(text: String, lines: List<String>): String {
+        val remaining = lines.iterator()
+        return text.lines().joinToString("\n") { if (it.setsBundleIdentifier() && remaining.hasNext()) remaining.next() else it }
+    }
+
+    private fun String.setsBundleIdentifier() = substringBefore('=').trim() == BUNDLE_IDENTIFIER && '=' in this
 
     override fun turnedOff(files: TargetFiles): Map<String, String>? {
         val build = files.build ?: return null

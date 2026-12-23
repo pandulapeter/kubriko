@@ -173,4 +173,54 @@ class ProjectSettingsCommandsTest {
         val after = context.assertRoundTrip(Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Breakout"))) { properties.readText() }
         assertEquals("game.name=Breakout\n$rest", after)
     }
+
+    /**
+     * The file is the user's own: a value may be written in a way Kubriko Creator wouldn't, be one it can't read, or not be
+     * there at all.
+     */
+    @Test
+    fun whateverTheFileHeldComesBackByteForByte() = runTest {
+        projectReadingItsSettings()
+        val written = """
+            # The game.
+            game.name : My \
+                Game
+            game.versionName=1.0.0.0
+            game.versionNumber = 1
+            game.applicationId=game
+            game.vendor=
+            game.frameRate = fast
+            game.viewportWidth=wide
+        """.trimIndent()
+        val inputs = listOf(
+            SetProjectSettings.Input(name = "Breakout"),
+            SetProjectSettings.Input(versionName = "1.1.0", versionNumber = 2),
+            SetProjectSettings.Input(applicationId = "com.example.other"),
+            SetProjectSettings.Input(vendor = "Studio"),
+            SetProjectSettings.Input(description = "Bricks."),
+            SetProjectSettings.Input(frameRate = 30),
+            SetProjectSettings.Input(aspectRatio = AspectRatio.FIT_HORIZONTAL),
+            SetProjectSettings.Input(firstScene = "cave", viewportHeight = 720f),
+            SetProjectSettings.Input(name = "Breakout", description = "Bricks.", firstScene = "cave", aspectRatio = AspectRatio.FIXED, viewportWidth = 1280f, frameRate = 0),
+        )
+        val context = commandContext(rootDirectory = root).apply { scenes.write("cave", "[]") }
+        listOf(written, "$written\n", "$written\n\n\n", "$written\n".replace("\n", "\r\n")).forEach { text ->
+            inputs.forEach { input ->
+                properties.writeText(text)
+                context.assertRoundTrip<Any?>(Invocation(SetProjectSettings, input)) { properties.readText() }
+            }
+        }
+    }
+
+    @Test
+    fun undoingASettingLeavesWhatElseChangedInTheFileSince() = runTest {
+        projectReadingItsIdentity()
+        properties.writeText("org.gradle.caching=true\ngame.name=Game\ngame.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.game\n")
+        val before = properties.readText()
+        val executor = CommandExecutor(commandContext(rootDirectory = root), testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Breakout", vendor = "Studio"))))
+        properties.writeText(properties.readText().replace("caching=true", "caching=false") + "org.gradle.parallel=true\n")
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(before.replace("caching=true", "caching=false") + "org.gradle.parallel=true\n", properties.readText())
+    }
 }

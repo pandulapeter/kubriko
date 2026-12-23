@@ -105,6 +105,22 @@ class TargetCommandsTest {
         assertEquals("PRODUCT_BUNDLE_IDENTIFIER=com.example.other\n", File(root, "iosApp/Configuration/Config.xcconfig").readText())
     }
 
+    /**
+     * An application ID iOS wouldn't take, and an Xcode project of another one, may both have been written by hand.
+     */
+    @Test
+    fun theXcodeProjectGetsItsOwnApplicationIdBack() = runTest {
+        val context = commandContext(rootDirectory = root, targets = targets)
+        SetTarget.apply(context, SetTarget.Input(GameTarget.IOS, isOn = true))
+        val properties = File(root, "gradle.properties")
+        properties.writeText(properties.readText().replace(Regex("game.applicationId=.*"), "game.applicationId=com.example.my_game"))
+        val configuration = File(root, "iosApp/Configuration/Config.xcconfig")
+        configuration.writeText("// Signing\nPRODUCT_BUNDLE_IDENTIFIER = com.example.beta\nTEAM_ID=\n")
+        val invocation = Invocation(SetProjectSettings, SetProjectSettings.Input(applicationId = "com.example.other"))
+        val (_, changed) = context.assertRoundTrip(invocation) { properties.readText() to configuration.readText() }
+        assertEquals("// Signing\nPRODUCT_BUNDLE_IDENTIFIER=com.example.other\nTEAM_ID=\n", changed)
+    }
+
     private fun newBuild() = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = File(parentDirectory, "other")))
         .resolve("build.gradle.kts").readText()

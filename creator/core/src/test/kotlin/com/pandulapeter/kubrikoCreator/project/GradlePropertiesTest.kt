@@ -62,4 +62,16 @@ class GradlePropertiesTest {
         assertEquals("game.name=\\ P\\u00E9ter's \\\\ game: #1 = \\u65E5\\u672C\n", text)
         assertEquals(value, GradleProperties.valueOf(text, "game.name"))
     }
+
+    @Test
+    fun puttingAnEntryBackLeavesTheTextAsItWas() {
+        val texts = listOf("", "\n", "a=1", "a=1\n", "a=1\n\n \n", "# game.name=No\ngame.name : My \\\n    Game\nb=2\n", "game.name=First\nb=2\ngame.name", "a=1\\\ngame.name=Inside\n", "game.name=\n\n")
+        texts.forEach { text ->
+            val changed = GradleProperties.withValue(text, "game.name", "Changed")
+            assertEquals("Changed", GradleProperties.valueOf(changed, "game.name"))
+            val entry = GradleProperties.entryOf(text, "game.name")
+            val restored = GradleProperties.withEntry(changed, "game.name", entry)
+            assertEquals(text, if (entry == null) GradleProperties.withEnding(restored, GradleProperties.endingOf(text)) else restored)
+        }
+    }
 }

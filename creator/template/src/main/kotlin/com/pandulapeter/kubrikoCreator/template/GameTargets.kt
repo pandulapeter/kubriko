@@ -119,13 +119,28 @@ public class GameTargets(
      * hand it, if the project has one.
      */
     @EditorMutation
-    public fun writeApplicationId(applicationId: String) {
+    public fun writeApplicationId(applicationId: String): Unit = changeXcodeConfiguration { IosTarget.withBundleIdentifier(it, applicationId) }
+
+    @EditorMutation
+    private fun changeXcodeConfiguration(change: (String) -> String) {
         val file = File(rootDirectory, APPLICATION_ID_PATH)
         if (!file.isFile) return
         val raw = file.readText()
-        val changed = IosTarget.withBundleIdentifier(raw.withUnixLineBreaks(), applicationId)
+        val changed = change(raw.withUnixLineBreaks())
         if (changed != raw.withUnixLineBreaks()) file.writeTextAtomically(changed.withLineBreaksOf(raw))
     }
+
+    /**
+     * The lines [writeApplicationId] changes, as the Xcode project has them, none if there is no such project.
+     */
+    public fun applicationIdLines(): List<String> =
+        File(rootDirectory, APPLICATION_ID_PATH).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()?.let(IosTarget::bundleIdentifierLinesOf).orEmpty()
+
+    /**
+     * Puts [lines] ([applicationIdLines]) back where the Xcode project names the application ID now, leaving the rest of it as it is.
+     */
+    @EditorMutation
+    public fun restoreApplicationIdLines(lines: List<String>): Unit = changeXcodeConfiguration { IosTarget.withBundleIdentifierLines(it, lines) }
 
     private fun refusalOfTurningOn(target: GameTarget, files: TargetFiles) = when (target) {
         GameTarget.ANDROID -> if (files.androidSdk == null) TargetChange.Refused(TargetProblem.ANDROID_SDK_MISSING) else null
