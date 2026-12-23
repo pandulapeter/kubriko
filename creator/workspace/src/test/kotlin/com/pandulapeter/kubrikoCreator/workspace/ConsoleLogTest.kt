@@ -225,8 +225,9 @@ class ConsoleLogTest {
         log.append(ConsoleEntry.BuildOutput(text))
         val shown = log.texts().single()
         assertTrue(shown.length in 1_000..20_000, "${shown.length} characters are shown.")
-        assertTrue(shown.endsWith("…") && text.startsWith(shown.dropLast(1)))
-        assertFalse(shown.dropLast(1).last().isHighSurrogate(), "Half a character is left at the end.")
+        val (first, last) = shown.split("…")
+        assertTrue(text.startsWith(first) && text.endsWith(last) && minOf(first.length, last.length) > 500)
+        assertFalse(first.last().isHighSurrogate() || last.first().isLowSurrogate(), "Half a character is left at the cut.")
     }
 
     @Test
@@ -252,5 +253,34 @@ class ConsoleLogTest {
         val shown = ConsoleEntry.Problem("Type mismatch", "Ball.kt:12")
         assertEquals(listOf<ConsoleEntry>(shown), recorded)
         assertEquals<Any?>(listOf(shown, shown), log.lines.value.let { listOf(it.latestProblem, it.firstProblem) })
+    }
+
+    @Test
+    fun aTextOfManyLinesKeepsItsFirstAndLastOnesWholeAndTheAiIsToldMoreOfIt() = runBlocking {
+        val log = ConsoleLog(capacity = 3)
+        val lines = List(20_000) { "Line $it" }
+        val problem = ConsoleEntry.Problem(lines.take(2_000).joinToString("\n"), location = null)
+        val (_, recorded) = log.record {
+            log.append(problem)
+            log.append(ConsoleEntry.Log(lines.joinToString("\n"), source = null, isImportant = false))
+        }
+        val shown = (log.lines.value.entries.last() as ConsoleEntry.Log).message.lines()
+        val cut = shown.indexOf("…")
+        assertEquals(lines.take(cut) + "…" + lines.takeLast(shown.size - cut - 1), shown)
+        assertTrue(cut > 100 && shown.size - cut > 100, "$cut of ${shown.size}")
+        assertEquals<ConsoleEntry>(problem, recorded.first(), "told in full")
+        assertTrue((recorded.last() as ConsoleEntry.Log).message.length < lines.sumOf { it.length }, "but not without end")
+    }
+
+    @Test
+    fun aCarriageReturnBreaksTheLineOfWhatIsNoProgress() {
+        val log = ConsoleLog(capacity = 10)
+        fun entries(text: String) = listOf(
+            ConsoleEntry.Problem(text, location = null),
+            ConsoleEntry.Log(text, source = null, isImportant = false),
+            ConsoleEntry.SessionFailure(text),
+        )
+        entries("Expected: a\rActual: b\r\nDone\r").forEach(log::append)
+        assertEquals(entries("Expected: a\nActual: b\nDone"), log.lines.value.entries)
     }
 }

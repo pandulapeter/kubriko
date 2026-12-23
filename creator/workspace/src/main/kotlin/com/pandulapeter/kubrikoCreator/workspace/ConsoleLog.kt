@@ -45,10 +45,11 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     }
 
     /**
-     * Adds [added] as the console keeps it ([asKept]).
+     * Adds [added] as plain text, with the middle left out of a very long one, of which the recordings keep more.
      */
     fun append(added: ConsoleEntry) {
-        val entry = added.asKept()
+        val whole = added.asPlainText()
+        val entry = whole.shortenedTo(MAXIMUM_CONSOLE_TEXT_LENGTH)
         synchronized(lock) {
             if (end == storage.size) {
                 // The lines shown so far keep the old array, so the ones kept move to a new one rather than within it.
@@ -73,7 +74,10 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
             addedCount++
             publish()
         }
-        recordings.forEach { it += entry }
+        if (recordings.isNotEmpty()) {
+            val recorded = whole.shortenedTo(MAXIMUM_RECORDED_TEXT_LENGTH)
+            recordings.forEach { it += recorded }
+        }
     }
 
     fun clear() {
