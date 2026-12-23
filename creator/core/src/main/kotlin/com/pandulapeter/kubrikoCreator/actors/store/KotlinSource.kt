@@ -17,17 +17,21 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
  * The [text] of a Kotlin file with what everything reading it needs to know, worked out once.
  */
 internal class KotlinSource(val text: String) {
-    private val scanner by lazy { KotlinScanner(text) }
+
+    /**
+     * [code] and [codeWithStrings], from a scan nothing of which is kept.
+     */
+    private val views by lazy { KotlinScanner(text).let { KotlinText.codeOf(it) to KotlinText.withoutComments(it) } }
 
     /**
      * The text with its comments and strings blanked out, each other character being where it was.
      */
-    val code by lazy { KotlinText.codeOf(scanner) }
+    val code get() = views.first
 
     /**
      * The text with only its comments blanked out.
      */
-    val codeWithStrings by lazy { KotlinText.withoutComments(scanner) }
+    val codeWithStrings get() = views.second
 
     /**
      * The package the file declares, or empty for none.

@@ -37,11 +37,13 @@ internal class KotlinScanner(private val text: String, private val isGroovy: Boo
     /**
      * Whether a comment or string never ends.
      */
-    val isUnfinished get() = memory != null
+    val isUnfinished: Boolean
 
     init {
         var index = 0
         while (index < text.length) index = scanAt(index)
+        isUnfinished = memory != null
+        memory = null
     }
 
     /**
