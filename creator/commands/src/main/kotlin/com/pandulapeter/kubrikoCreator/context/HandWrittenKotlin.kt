@@ -11,44 +11,67 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
 /**
- * The project's Kotlin files outside what Kubriko Creator generates, which it never rewrites, only names.
+ * The Kotlin files of the project in [rootDirectory] outside what Kubriko Creator generates, which it never rewrites, only
+ * names. A file whose size and time are as when it was last read isn't read again, since the health check looks through
+ * all of them at every pause in editing.
  */
-internal object HandWrittenKotlin {
-    private val creatorDirectories = setOf(".kubriko", "generated")
+internal class HandWrittenKotlin(
+    private val rootDirectory: File,
+) {
+    private class ReadFile(val stamp: FileStamp, val isSettled: Boolean, val text: String)
+
+    private var lastRead = emptyMap<String, ReadFile>()
 
     /**
-     * The text of each hand-written Kotlin file of the project in [rootDirectory], by its path from there, leaving out a
-     * file that can't be read.
+     * The text of each hand-written Kotlin file, by its path from the project's root, leaving out one that can't be read.
      */
-    fun read(rootDirectory: File): Map<String, String> = ProjectTree.walk(rootDirectory, skipped = creatorDirectories)
-        .filter { it.isFile && it.extension == "kt" }
-        .mapNotNull { file ->
-            try {
-                file.relativeTo(rootDirectory).invariantSeparatorsPath to file.readText()
-            } catch (_: IOException) {
-                null
+    @Synchronized
+    fun read(): Map<String, String> {
+        val now = System.currentTimeMillis()
+        lastRead = ProjectTree.walk(rootDirectory, skipped = creatorDirectories)
+            .filter { it.isFile && it.extension == "kt" }
+            .mapNotNull { file ->
+                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+                val stamp = FileStamp.of(file)
+                val read = lastRead[path]?.takeIf { it.isSettled && it.stamp == stamp } ?: try {
+                    ReadFile(stamp, isSettled = now - stamp.lastModified > SETTLING_MILLISECONDS, file.readText())
+                } catch (_: IOException) {
+                    null
+                }
+                read?.let { path to it }
             }
-        }
-        .toMap()
+            .toMap()
+        return lastRead.mapValues { it.value.text }
+    }
+
+    private companion object {
+        val creatorDirectories = setOf(".kubriko", "generated")
+
+        /**
+         * How long after a file was last changed its time still can't tell a second change of the same length apart.
+         */
+        const val SETTLING_MILLISECONDS = 2_000L
+    }
 }
 
 /**
  * The project's hand-written Kotlin ([HandWrittenKotlin.read]), or what [withKotlinFilesHeld] holds. Reads the disk.
  */
-internal fun CommandContext.handWrittenKotlin(): Map<String, String> = heldKotlinFiles ?: HandWrittenKotlin.read(project.rootDirectory)
+internal fun CommandContext.handWrittenKotlin(): Map<String, String> = heldKotlinFiles ?: handWrittenKotlinFiles.read()
 
 /**
  * Runs [block], which rewrites none of the hand-written Kotlin, with that read once for all of it.
  */
 internal suspend fun <T> CommandContext.withKotlinFilesHeld(block: suspend () -> T): T {
     if (heldKotlinFiles != null) return block()
-    heldKotlinFiles = withContext(ioDispatcher) { HandWrittenKotlin.read(project.rootDirectory) }
+    heldKotlinFiles = withContext(ioDispatcher) { handWrittenKotlinFiles.read() }
     try {
         return block()
     } finally {

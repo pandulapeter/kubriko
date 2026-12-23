@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderMoves
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.KeyedCache
 import com.pandulapeter.kubrikoCreator.context.ScreenplayTexts
 import com.pandulapeter.kubrikoCreator.git.GitController
@@ -35,13 +36,13 @@ import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * What commands read and change: the parts of the open project.
@@ -207,6 +208,11 @@ public class CommandContext(
      * The project's Markdown as last read ([com.pandulapeter.kubrikoCreator.context.screenplayTexts]).
      */
     internal val screenplayTextsCache = KeyedCache<ScreenplayTexts>()
+
+    /**
+     * The hand-written Kotlin as last read ([com.pandulapeter.kubrikoCreator.context.handWrittenKotlin]).
+     */
+    internal val handWrittenKotlinFiles = HandWrittenKotlin(project.rootDirectory)
 
     /**
      * The hand-written Kotlin read once for a change that looks through it many times

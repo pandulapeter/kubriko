@@ -18,13 +18,13 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
-import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
+import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import kotlinx.coroutines.withContext
 
 /**
  * Moves each Scene of [renamed] (each old name with its new one), leaving what names them ([followScenes]). It stops at
@@ -74,7 +74,7 @@ internal suspend fun CommandContext.followScenes(renamed: Map<String, String>): 
  */
 private suspend fun CommandContext.reportScenesNamedInCode(renamed: Map<String, String>) {
     val namesByPath = withContext(ioDispatcher) {
-        HandWrittenKotlin.read(project.rootDirectory).mapValues { (_, text) -> quotedTexts(text).filter { it in renamed } }
+        handWrittenKotlin().mapValues { (_, text) -> quotedTexts(text).filter { it in renamed } }
     }
     renamed.forEach { (oldName, newName) ->
         namesByPath.filterValues { oldName in it }.keys.sorted().forEach { path ->

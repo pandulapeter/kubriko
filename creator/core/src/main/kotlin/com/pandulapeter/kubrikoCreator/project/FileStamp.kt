@@ -19,9 +19,12 @@ public data class FileStamp(
     val length: Long,
     val lastModified: Long,
 ) {
-    internal companion object {
+    public companion object {
         internal val MISSING = FileStamp(length = -1, lastModified = -1)
 
+        /**
+         * The stamp of [file] as it is now.
+         */
         public fun of(file: File): FileStamp = if (file.isFile) FileStamp(file.length(), file.lastModified()) else MISSING
     }
 }

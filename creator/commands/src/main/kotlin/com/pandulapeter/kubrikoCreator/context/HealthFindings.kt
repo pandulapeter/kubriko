@@ -22,9 +22,9 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val types = typesWithWordsFollowed()
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
-    val handWritten = withContext(ioDispatcher) { handWrittenKotlin().values }
-    val findings = HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten, spriteAndFontPaths()) +
-        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWrittenKotlin() + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, blockTypes?.words?.value.orEmpty()) + screenplay
+    val handWritten = withContext(ioDispatcher) { handWrittenKotlin() }
+    val findings = HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten.values, spriteAndFontPaths()) +
+        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, blockTypes?.words?.value.orEmpty()) + screenplay
     return findings.distinct()
 }
 
