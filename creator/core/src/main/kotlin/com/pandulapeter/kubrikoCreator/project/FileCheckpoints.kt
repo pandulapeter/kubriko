@@ -87,13 +87,15 @@ public class FileCheckpoint internal constructor(
 /**
  * Keeps the files of the project in [rootDirectory], byte for byte, as they are at some moments, for putting back what
  * changed between two of them, whether or not the project has version control. Each content is kept once, and a file
- * whose size and time are as at the last checkpoint isn't read again. Build and tool folders ([ProjectTree.walkWithStamps]) and
- * what belongs to this computer alone aren't kept.
+ * whose size and time are as at the last checkpoint isn't read again ([Known]). Build and tool folders
+ * ([ProjectTree.walkWithStamps]) and what belongs to this computer alone aren't kept.
  *
  * Every function blocks, and they run one at a time, except [release]. A content is deleted once no checkpoint holding it
  * is held any longer. Only comparing moments keeps nothing ([takeForComparing]).
  *
  * @param storeDirectory Emptied before the first checkpoint, since those of an earlier session can't be reached any more.
+ * @param currentTimeMillis Tells which files' times are still to come.
+ * @param readFile Reads what a file of the project holds.
  * @param writeFile Writes a content to a file in one step, forced to the disk when durable, which only what is put back into
  *   the project is.
  */
@@ -101,17 +103,19 @@ public class FileCheckpoints(
     private val rootDirectory: File,
     private val storeDirectory: File,
     private val ownWrites: OwnWrites = OwnWrites(),
+    private val currentTimeMillis: () -> Long = System::currentTimeMillis,
+    private val readFile: (File) -> ByteArray = File::readBytes,
     private val writeFile: (file: File, content: ByteArray, isDurable: Boolean) -> Unit = { file, content, isDurable -> file.writeBytesAtomically(content, isDurable = isDurable) },
 ) {
     /**
-     * What each file held when its content was last kept, by path, with its size and time then.
+     * What each file held when its content was last kept, by path.
      */
-    private val known = HashMap<String, Pair<FileStamp, String>>()
+    private val known = HashMap<String, Known>()
 
     /**
      * As [known], for the files last read only for comparing, whose contents aren't kept.
      */
-    private val compared = HashMap<String, Pair<FileStamp, String>>()
+    private val compared = HashMap<String, Known>()
     private var isPrepared = false
     private var takenCount = 0L
 
@@ -144,12 +148,12 @@ public class FileCheckpoints(
         }
         deleteReleased()
         val generation = ownWrites.generation
-        var walk = Walk(isKeeping = true)
+        var walk = Walk(isKeeping = true, currentTimeMillis())
         try {
             walkInto(walk)
             if (walk.isMoving) {
                 unheld += walk.hashes.values.filter { it !in holderCounts }
-                walk = Walk(isKeeping = true)
+                walk = Walk(isKeeping = true, currentTimeMillis())
                 walkInto(walk)
             }
             // A folder that went away during the walk ends it early rather than failing it.
@@ -177,10 +181,10 @@ public class FileCheckpoints(
     public fun takeForComparing(): FileCheckpoint {
         ProjectRoot.requirePresent(rootDirectory)
         val generation = ownWrites.generation
-        var walk = Walk(isKeeping = false)
+        var walk = Walk(isKeeping = false, currentTimeMillis())
         walkInto(walk)
         if (walk.isMoving) {
-            walk = Walk(isKeeping = false)
+            walk = Walk(isKeeping = false, currentTimeMillis())
             walkInto(walk)
         }
         ProjectRoot.requirePresent(rootDirectory)
@@ -189,14 +193,33 @@ public class FileCheckpoints(
     }
 
     /**
+     * What a file held when it was read ([hashOf]), which it holds as long as its size and time stay as they were then, but for
+     * a change made in the same moment that time names.
+     *
+     * @param isDatedAhead Whether that moment was still to come, as it is after a computer's clock was set back or an archive
+     *   from another one was unpacked: nothing is changed at it until then.
+     */
+    private class Known(val stamp: FileStamp, val hash: String, val isDatedAhead: Boolean)
+
+    /**
+     * What a file read as [known] holds if its size and time are now as at [stamp], or null if that can't be told without
+     * reading it.
+     */
+    private fun hashOf(known: Known?, stamp: FileStamp) = known?.takeIf { it.stamp == stamp && (!it.isDatedAhead || isAhead(stamp)) }?.hash
+
+    /**
+     * Whether the time of [stamp] is still to come, so that no change made by now has it.
+     */
+    private fun isAhead(stamp: FileStamp) = stamp.lastModified > currentTimeMillis() + TIME_PRECISION_IN_MILLISECONDS
+
+    /**
      * What a walk of the project found.
      *
      * @param isKeeping Whether what the files hold is kept too, rather than only its hash taken.
      */
-    private class Walk(val isKeeping: Boolean) {
+    private class Walk(val isKeeping: Boolean, val startedAt: Long) {
         val hashes = HashMap<String, String>()
         val unread = HashMap<String, FileStamp?>()
-        val startedAt = System.currentTimeMillis()
 
         /**
          * Whether a file was gone when the walk reached it, or was halfway through a rename that changes the case of a name
@@ -234,13 +257,13 @@ public class FileCheckpoints(
      * Notes what [file], the one at [path], holds in [walk].
      */
     private fun keepFile(path: String, file: File, stamp: FileStamp, walk: Walk) {
-        val knownHash = (known[path]?.takeIf { it.first == stamp } ?: compared[path]?.takeIf { !walk.isKeeping && it.first == stamp })?.second
+        val knownHash = hashOf(known[path], stamp) ?: if (walk.isKeeping) null else hashOf(compared[path], stamp)
         if (knownHash != null) {
             walk.hashes[path] = knownHash
             return
         }
         val content = try {
-            file.readBytes()
+            readFile(file)
         } catch (_: IOException) {
             if (file.exists()) walk.unread[path] = stamp else walk.isMoving = true
             return
@@ -248,7 +271,8 @@ public class FileCheckpoints(
         val hash = if (walk.isKeeping) keep(content) else contentHashOf(content)
         walk.hashes[path] = hash
         val read = if (walk.isKeeping) known else compared
-        if (stamp.lastModified < walk.startedAt - TIME_PRECISION_IN_MILLISECONDS) read[path] = stamp to hash else read -= path
+        val isDatedAhead = isAhead(stamp)
+        if (isDatedAhead || stamp.lastModified < walk.startedAt - TIME_PRECISION_IN_MILLISECONDS) read[path] = Known(stamp, hash, isDatedAhead) else read -= path
     }
 
     private fun isUnfinishedWrite(path: String) = path.endsWith(ATOMIC_WRITE_SUFFIX) && nameBeforeInterruptedRename(path.substringAfterLast('/')) == null
@@ -305,7 +329,7 @@ public class FileCheckpoints(
             }
         }
         if (unheld.isEmpty()) return
-        val stillKnown = known.values.mapTo(HashSet()) { it.second }
+        val stillKnown = known.values.mapTo(HashSet()) { it.hash }
         unheld.removeAll { hash -> hash !in stillKnown && contentFile(hash).let { !it.exists() || it.delete() } }
     }
 

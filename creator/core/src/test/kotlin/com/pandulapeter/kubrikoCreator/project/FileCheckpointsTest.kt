@@ -315,6 +315,8 @@ class FileCheckpointsTest {
     @Test
     fun contentStillKnownIsKeptAfterItsCheckpointIsReleased() {
         write("a.txt", "same")
+        // A file written a moment ago is read again, so its content wouldn't have to be known.
+        assertTrue(file("a.txt").setLastModified(System.currentTimeMillis() - 60_000))
         checkpoints.release(checkpoints.take())
         val before = checkpoints.take()
         assertEquals(setOf("same"), storedContents())
@@ -369,5 +371,39 @@ class FileCheckpointsTest {
         val before = checkpoints.take()
         write("build/out.txt", "b")
         assertEquals(emptyList(), before.changesUntil(checkpoints.take()))
+    }
+
+    @Test
+    fun onlyFilesWrittenAMomentAgoAreReadAgainNotThoseDatedAhead() {
+        val now = System.currentTimeMillis()
+        mapOf("old.txt" to now - 60_000, "ahead.txt" to now + 3_600_000, "new.txt" to now).forEach { (name, time) ->
+            write(name, "text")
+            assertTrue(file(name).setLastModified(time))
+        }
+        val reads = ArrayList<String>()
+        fun checkpoints() = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints"), currentTimeMillis = { now }, readFile = { it.readBytes().also { _ -> reads += it.name } })
+        listOf(checkpoints().let { { it.take() } }, checkpoints().let { { it.takeForComparing() } }).forEach { take ->
+            val first = take()
+            assertEquals(setOf("ahead.txt", "new.txt", "old.txt"), reads.toSet())
+            reads.clear()
+            assertEquals(emptyList(), first.changesUntil(take()))
+            assertEquals(listOf("new.txt"), reads)
+            reads.clear()
+        }
+    }
+
+    @Test
+    fun aFileDatedAheadIsReadAgainOnceThatTimeComes() {
+        val time = System.currentTimeMillis() + 60_000
+        var now = time - 30_000
+        val checkpoints = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints"), currentTimeMillis = { now })
+        write("a.txt", "early")
+        assertTrue(file("a.txt").setLastModified(time))
+        val before = checkpoints.take()
+        now = time
+        write("a.txt", "later")
+        assertTrue(file("a.txt").setLastModified(time))
+        assertEquals(listOf("a.txt"), before.changesUntil(checkpoints.take()))
+        assertEquals(listOf("a.txt"), before.changesUntil(checkpoints.takeForComparing()))
     }
 }
