@@ -194,8 +194,11 @@ class SpatialHashGrid {
         val minCellY = cellCoordinate(minYRaw)
         val maxCellY = cellCoordinate(maxYRaw)
         // A rectangle covering most of the world touches more cells than the grid holds masks, so walking
-        // it would cost more than simply testing every mask - and an unbounded one would not terminate.
-        if ((maxCellX.toLong() - minCellX + 1) * (maxCellY.toLong() - minCellY + 1) > MAXIMUM_CELLS_PER_QUERY) {
+        // it would cost more than simply testing every mask - and an unbounded one would not terminate. Each side is
+        // compared by itself first, since the product of two unbounded ones overflows.
+        val columnCount = maxCellX.toLong() - minCellX + 1
+        val rowCount = maxCellY.toLong() - minCellY + 1
+        if (columnCount > MAXIMUM_CELLS_PER_QUERY || rowCount > MAXIMUM_CELLS_PER_QUERY || columnCount * rowCount > MAXIMUM_CELLS_PER_QUERY) {
             for (maskIndex in masks.indices) {
                 if (queryStamps[maskIndex] != currentStamp && isOverlapping(maskIndex, minXRaw, minYRaw, maxXRaw, maxYRaw)) {
                     results[count] = maskIndex

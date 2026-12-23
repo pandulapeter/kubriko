@@ -46,6 +46,14 @@ class SpatialHashGridTest {
     )
 
     @Test
+    fun anUnboundedQueryFindsEveryMask() {
+        val grid = SpatialHashGrid()
+        repeat(3) { grid.add(box(x = it * 100f, y = 0f)) }
+        grid.rebuild()
+        assertEquals(listOf(0, 1, 2), grid.query(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY).sorted())
+    }
+
+    @Test
     fun movedMaskIsFoundAtItsNewPositionAfterARebuild() {
         val grid = SpatialHashGrid()
         val mask = box(x = 0f, y = 0f)
