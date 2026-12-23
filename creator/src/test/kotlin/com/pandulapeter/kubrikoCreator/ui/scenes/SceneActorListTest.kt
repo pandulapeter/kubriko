@@ -15,11 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -132,6 +134,26 @@ class SceneActorListTest {
         onNodeWithText("Remove 1").performClick()
         assertEquals(listOf(listOf("b1", "x7"), listOf("brk2")), removed)
         assertEquals(listOf("brk2"), selected)
+    }
+
+    @Test
+    fun aChangeToTheSceneLeavesTheListWhereItWasScrolledToAndANewSelectionScrolls() = uiTest(width = 300, height = 300) {
+        val bricks = List(100) { SceneActorEntry("Brick", "{}", "id-$it") }
+        var entries by mutableStateOf(bricks)
+        var selected by mutableStateOf(listOf("id-1"))
+        showing { SceneActorList(entries, uncreatedIds = emptySet(), selectedIds = selected, onSelect = {}, onSelectionChange = {}, rowActions = { emptyList() }) }
+        onNode(hasScrollToIndexAction()).performScrollToIndex(60)
+        entries = bricks + brick
+        waitForIdle()
+        onNodeWithText("id-60").assertExists()
+        selected = listOf("id-20")
+        waitForIdle()
+        onNodeWithText("id-20").assertExists()
+        selected = listOf("placed")
+        waitForIdle()
+        entries = bricks + SceneActorEntry("Brick", "{}", "placed")
+        waitForIdle()
+        onNodeWithText("placed").assertExists()
     }
 
     @Test

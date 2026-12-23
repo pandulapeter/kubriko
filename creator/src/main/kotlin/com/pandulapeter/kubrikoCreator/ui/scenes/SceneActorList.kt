@@ -64,10 +64,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Actors of the open Scene in the order they are added, by type, name, and ID, filtered by what is typed, for Scenes too
- * dense to click into. The selected one is scrolled to whenever it is selected elsewhere, and those that couldn't be
- * created ([uncreatedIds]) say so. The rows of the Actors [flash] names light up with it. The values the Scene gives a
- * Manager type (an entry of one of [managerTypeNames]) are named as such. A row's menu offers [rowActions] for the
- * selection it is in, or for it alone, which selects it.
+ * dense to click into. The selected one is scrolled to when it is selected elsewhere or starts to show, never because the
+ * Scene changed, so the list can be browsed meanwhile. Those that couldn't be created ([uncreatedIds]) say so, and the rows
+ * of the Actors [flash] names light up with it. The values the Scene gives a Manager type (an entry of one of
+ * [managerTypeNames]) are named as such. A row's menu offers [rowActions] for the selection it is in, or for it alone,
+ * which selects it.
  *
  * @param onSelect A click on one, which also asks to see it.
  * @param onSelectionChange The selection as Ctrl or Cmd, Shift, or opening a row's menu changed it.
@@ -90,7 +91,8 @@ internal fun SceneActorList(
     val shown = remember(entries, query) { matchingSceneActors(entries, query) }
     val listState = rememberLazyListState()
     val lastSelectedId = selectedIds.lastOrNull()
-    LaunchedEffect(lastSelectedId, shown) {
+    val isSelectedShown = remember(shown, lastSelectedId) { shown.any { it.id == lastSelectedId } }
+    LaunchedEffect(lastSelectedId, query, isSelectedShown) {
         val index = shown.indexOfFirst { it.id == lastSelectedId }
         if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.animateScrollToItem(index)
     }
