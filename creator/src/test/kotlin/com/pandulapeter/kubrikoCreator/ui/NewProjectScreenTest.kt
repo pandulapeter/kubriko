@@ -43,6 +43,7 @@ class NewProjectScreenTest {
                 error = TemplateProblem.NOT_CREATED_OFFLINE.resource,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
+                onFormChange = {},
                 onCreate = { created += it },
                 onCancel = {},
             )
@@ -67,6 +68,7 @@ class NewProjectScreenTest {
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
+                onFormChange = {},
                 onCreate = {},
                 onCancel = {},
             )
@@ -84,6 +86,7 @@ class NewProjectScreenTest {
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
+                onFormChange = {},
                 onCreate = {},
                 onCancel = {},
             )
@@ -103,6 +106,7 @@ class NewProjectScreenTest {
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
+                onFormChange = {},
                 onCreate = { events += "create ${it.name}" },
                 onCancel = { events += "cancel" },
             )
@@ -121,6 +125,7 @@ class NewProjectScreenTest {
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
+                onFormChange = {},
                 onCreate = {},
                 onCancel = {},
             )

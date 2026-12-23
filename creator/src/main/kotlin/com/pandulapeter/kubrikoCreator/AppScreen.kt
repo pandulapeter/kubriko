@@ -26,7 +26,7 @@ internal sealed interface AppScreen {
     ) : AppScreen
 
     /**
-     * @param form The form as it was filled in when creating its project failed, which it starts from again.
+     * @param form The form as it was filled in before, which it starts from again, or null for a new one.
      */
     data class NewProject(
         val form: NewProjectForm? = null,

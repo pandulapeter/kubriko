@@ -117,9 +117,18 @@ internal class AppController(
     private var job: Job? = null
     private var closing: Job? = null
 
+    /**
+     * The New project form as it was last filled in, kept however it was left until a project is created from it.
+     */
+    private var newProjectForm: NewProjectForm? = null
+
     fun showNewProject() {
         closeProject()
-        _screen.value = AppScreen.NewProject()
+        _screen.value = AppScreen.NewProject(newProjectForm)
+    }
+
+    fun keepNewProjectForm(form: NewProjectForm) {
+        newProjectForm = form
     }
 
     /**
@@ -128,6 +137,7 @@ internal class AppController(
     fun createProject(form: NewProjectForm) {
         val request = form.request ?: return
         closeProject()
+        newProjectForm = form
         val activity = CreationActivity(startedAt = timeSource.markNow())
         _creation.value = activity
         _screen.value = AppScreen.CreatingProject(form)
@@ -145,6 +155,7 @@ internal class AppController(
                 ensureActive()
                 return@launchOperation
             }
+            newProjectForm = null
             openProject(directory, writersRoomPitch = request.pitch)
         }
     }

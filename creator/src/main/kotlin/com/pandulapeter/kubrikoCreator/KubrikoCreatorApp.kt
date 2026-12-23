@@ -147,6 +147,7 @@ fun main(args: Array<String>) {
                         defaultParentDirectory = defaultParentDirectory,
                         onNewProject = onNewProject,
                         onForgetRecentProject = controller::forgetRecentProject,
+                        onNewProjectFormChange = controller::keepNewProjectForm,
                         onCreateProject = controller::createProject,
                         onCancelCreatingProject = controller::cancelCreatingProject,
                         onOpenProject = onOpenProject,

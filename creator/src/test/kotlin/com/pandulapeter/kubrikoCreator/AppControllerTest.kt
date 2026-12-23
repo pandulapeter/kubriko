@@ -326,6 +326,26 @@ class AppControllerTest {
     }
 
     @Test
+    fun newProjectKeepsWhatWasFilledInUntilAProjectIsCreatedFromIt() = runTest {
+        var failure: Exception? = ProjectCreationException(TemplateProblem.NOT_CREATED_OFFLINE)
+        val controller = createController(creator = { _, _ -> failure?.let { throw it } ?: File("/projects/my-game") })
+        val pitched = form.copy(pitch = "A cat who herds sheep.")
+        controller.showNewProject()
+        controller.keepNewProjectForm(pitched)
+        controller.closeProject()
+        controller.showNewProject()
+        assertEquals(AppScreen.NewProject(pitched), controller.screen.value)
+        controller.createProject(pitched)
+        controller.closeProject()
+        controller.showNewProject()
+        assertEquals(AppScreen.NewProject(pitched), controller.screen.value)
+        failure = null
+        controller.createProject(pitched)
+        controller.showNewProject()
+        assertEquals(AppScreen.NewProject(), controller.screen.value)
+    }
+
+    @Test
     fun aCreatedProjectIsOpenedRightAway() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val created = mutableListOf<NewProjectRequest>()

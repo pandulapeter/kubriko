@@ -72,7 +72,8 @@ import java.io.File
 
 /**
  * The form a new project is made from. It scrolls when the window is shorter than it is, starts with the name focused,
- * and is sent by Enter in any of its fields and left by Escape.
+ * and is sent by Enter in any of its fields and left by Escape, with every change told to [onFormChange], so that leaving
+ * it loses nothing.
  */
 @Composable
 internal fun NewProjectScreen(
@@ -80,10 +81,15 @@ internal fun NewProjectScreen(
     error: StringResource?,
     errorArguments: List<String>,
     defaultParentDirectory: File,
+    onFormChange: (NewProjectForm) -> Unit,
     onCreate: (NewProjectForm) -> Unit,
     onCancel: () -> Unit,
 ) {
     var form by remember(initialForm) { mutableStateOf(initialForm ?: NewProjectForm(parentDirectory = defaultParentDirectory)) }
+    val change = { changed: NewProjectForm ->
+        form = changed
+        onFormChange(changed)
+    }
     var areMoreOptionsShown by remember(initialForm) { mutableStateOf(form.isPackageNameEdited) }
     val pickerTitle = stringResource(Res.string.choose_parent_folder)
     val fileChoosing = LocalFileChoosing.current
@@ -102,14 +108,14 @@ internal fun NewProjectScreen(
                 text = stringResource(Res.string.new_project_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
-            ProjectStartChoice(form = form, onFormChange = { form = it })
-            NewProjectTargets(form = form, canBuild = rememberBuildableTargets(form.parentDirectory), onFormChange = { form = it })
+            ProjectStartChoice(form = form, onFormChange = change)
+            NewProjectTargets(form = form, canBuild = rememberBuildableTargets(form.parentDirectory), onFormChange = change)
             ValidatedTextField(
                 modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
                 label = Res.string.new_project_name,
                 value = form.name,
                 error = form.nameError,
-                onValueChange = { form = form.withName(it) },
+                onValueChange = { change(form.withName(it)) },
                 onSubmit = create,
             )
             Row(
@@ -121,16 +127,16 @@ internal fun NewProjectScreen(
                     label = Res.string.new_project_location,
                     value = form.parentDirectory.path,
                     error = null,
-                    onValueChange = { form = form.copy(parentDirectory = File(it)) },
+                    onValueChange = { change(form.copy(parentDirectory = File(it))) },
                     onSubmit = create,
                 )
                 OutlinedButton(
-                    onClick = { fileChoosing.folder(pickerTitle, form.parentDirectory)?.let { form = form.copy(parentDirectory = it) } },
+                    onClick = { fileChoosing.folder(pickerTitle, form.parentDirectory)?.let { change(form.copy(parentDirectory = it)) } },
                 ) {
                     Text(stringResource(Res.string.action_browse))
                 }
             }
-            VersionControlChoice(isOn = form.isUnderVersionControl, onChange = { form = form.copy(isUnderVersionControl = it) })
+            VersionControlChoice(isOn = form.isUnderVersionControl, onChange = { change(form.copy(isUnderVersionControl = it)) })
             TextButton(
                 onClick = { areMoreOptionsShown = !areMoreOptionsShown },
             ) {
@@ -141,7 +147,7 @@ internal fun NewProjectScreen(
                     label = Res.string.new_project_package,
                     value = form.packageName,
                     error = form.packageNameError,
-                    onValueChange = { form = form.withPackageName(it) },
+                    onValueChange = { change(form.withPackageName(it)) },
                     onSubmit = create,
                 )
                 Text(
