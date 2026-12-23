@@ -39,7 +39,7 @@ internal fun CommandContext.targetOfPath(path: String): CommandTarget {
  * What the commands name the definition of [kind] called [name] as. The project custom Blocks are all one target, the type
  * standing in for them, and a kind without an answer here fails `DefinitionKindsTest`.
  */
-internal fun targetOf(kind: DefinitionKind<*>, name: String): CommandTarget = when (kind) {
+public fun targetOf(kind: DefinitionKind<*>, name: String): CommandTarget = when (kind) {
     DefinitionKinds.PROJECT_BLOCKS -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
     DefinitionKinds.CUSTOM_EVENTS -> CommandTarget.CustomEvent(name)
     else -> error("No command target for a definition of the kind $kind.")

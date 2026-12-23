@@ -15,11 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.targetOf
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
@@ -95,17 +95,14 @@ internal class PlaceOpening(
     private fun targetAt(path: String): CommandTarget? {
         codeLocation?.typeGeneratedInto(path)?.let { type -> return CommandTarget.BlockType(type) }
         val name = path.substringAfterLast('/').substringBeforeLast('.')
-        return when (path) {
-            DefinitionPaths.customEventPath(name) -> CommandTarget.CustomEvent(name)
-            DefinitionPaths.projectBlockPath(name) -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
-            else -> when (val mention = Mention.of(path)) {
-                is Mention.ActorType -> CommandTarget.BlockType(mention.name)
-                is Mention.ManagerType -> CommandTarget.BlockType(mention.name)
-                is Mention.Scene -> CommandTarget.Scene(mention.name)
-                is Mention.Page -> CommandTarget.Page(mention.name)
-                is Mention.Document -> CommandTarget.Document(mention.path)
-                is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> null
-            }
+        DefinitionKinds.all.firstOrNull { it.pathOf(name) == path }?.let { kind -> return targetOf(kind, name) }
+        return when (val mention = Mention.of(path)) {
+            is Mention.ActorType -> CommandTarget.BlockType(mention.name)
+            is Mention.ManagerType -> CommandTarget.BlockType(mention.name)
+            is Mention.Scene -> CommandTarget.Scene(mention.name)
+            is Mention.Page -> CommandTarget.Page(mention.name)
+            is Mention.Document -> CommandTarget.Document(mention.path)
+            is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> null
         }
     }
 }

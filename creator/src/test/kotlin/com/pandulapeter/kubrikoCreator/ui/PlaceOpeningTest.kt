@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -168,6 +170,15 @@ class PlaceOpeningTest {
         assertOpens("screenplay/hero.md", WorkspaceSelection.Page("hero"))
         assertOpens("NOTES.md", WorkspaceSelection.Document("NOTES.md"))
         assertOpens("src/commonMain/composeResources/drawable/ball.png", WorkspaceSelection.Sprite("drawable/ball.png"))
+    }
+
+    @Test
+    fun aFileOfEachKindOfDefinitionIsOpened() = runTest {
+        val selection = createSelection()
+        DefinitionKinds.all.forEach { kind ->
+            selection.clear()
+            assertTrue(selection.opening().openPath(kind.pathOf(DefinitionKindSamples.nameOf(kind))), "$kind")
+        }
     }
 
     @Test
