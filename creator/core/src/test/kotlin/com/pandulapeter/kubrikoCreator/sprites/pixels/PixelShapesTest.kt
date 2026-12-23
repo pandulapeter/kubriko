@@ -80,4 +80,27 @@ class PixelShapesTest {
         assertTrue(bytesPerPixel < 40, "Filling took $bytesPerPixel bytes for each pixel.")
         assertEquals(PixelImage(size, size, IntArray(size * size) { a }), image.with(filled))
     }
+
+    @Test
+    fun goingThroughAFilledImageMakesNoObjectPerPixel() {
+        val size = 1024
+        val filled: List<Pixel> = PixelShapes.floodFill(PixelImage(size, size), a, 0, 0)
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        var sum = 0L
+        val before = threads.currentThreadAllocatedBytes
+        filled.forEachPixel { x, y, color -> if (color == a) sum += x + y }
+        val bytes = threads.currentThreadAllocatedBytes - before
+        assertEquals(size.toLong() * size * (size - 1), sum)
+        assertTrue(bytes < size * size, "Going through $size x $size pixels took $bytes bytes.")
+    }
+
+    @Test
+    fun thePixelsOfAnyListAreGoneThroughInTheirOrder() {
+        val pixels = listOf(Pixel(2, 0, a), Pixel(1, 3, colorOf('b')))
+        listOf(pixels, PackedPixels.Builder(blank).apply { pixels.forEach { add(it.x, it.y, it.color) } }.build()).forEach { list ->
+            val seen = mutableListOf<Pixel>()
+            list.forEachPixel { x, y, color -> seen += Pixel(x, y, color) }
+            assertEquals(pixels, seen)
+        }
+    }
 }

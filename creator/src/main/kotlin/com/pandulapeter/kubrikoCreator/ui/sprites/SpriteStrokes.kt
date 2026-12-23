@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.sprites.pixels.PackedPixels
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelShapes
+import com.pandulapeter.kubrikoCreator.sprites.pixels.forEachPixel
 
 /**
  * The pixels a stroke of [tool] through [points] (the pixels the pointer passed, in order) turns to [color] on [frame]:
@@ -106,16 +107,16 @@ internal fun overlayOf(pixels: List<Pixel>): SpriteOverlay? {
     var top = Int.MAX_VALUE
     var right = 0
     var bottom = 0
-    pixels.forEach {
-        left = minOf(left, it.x)
-        top = minOf(top, it.y)
-        right = maxOf(right, it.x)
-        bottom = maxOf(bottom, it.y)
+    pixels.forEachPixel { x, y, _ ->
+        left = minOf(left, x)
+        top = minOf(top, y)
+        right = maxOf(right, x)
+        bottom = maxOf(bottom, y)
     }
     val width = right - left + 1
     val height = bottom - top + 1
     val bytes = ByteArray(width * height * BYTES_PER_PIXEL)
-    pixels.forEach { bytes.setPixel((it.y - top) * width + it.x - left, if (it.color == PixelImage.TRANSPARENT) ERASED else it.color) }
+    pixels.forEachPixel { x, y, color -> bytes.setPixel((y - top) * width + x - left, if (color == PixelImage.TRANSPARENT) ERASED else color) }
     return SpriteOverlay(left, top, imageBitmapOf(width, height, bytes))
 }
 

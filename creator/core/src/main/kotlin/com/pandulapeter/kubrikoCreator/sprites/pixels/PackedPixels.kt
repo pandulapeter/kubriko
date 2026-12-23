@@ -14,9 +14,9 @@ package com.pandulapeter.kubrikoCreator.sprites.pixels
  * [Pixel] is made only as it is asked for.
  */
 public class PackedPixels private constructor(
-    private val imageWidth: Int,
-    private val indices: IntArray,
-    private val colors: IntArray,
+    @PublishedApi internal val imageWidth: Int,
+    @PublishedApi internal val indices: IntArray,
+    @PublishedApi internal val colors: IntArray,
     override val size: Int,
 ) : AbstractList<Pixel>(),
     RandomAccess {
@@ -24,6 +24,13 @@ public class PackedPixels private constructor(
     override fun get(index: Int): Pixel {
         if (index !in 0 until size) throw IndexOutOfBoundsException("$index of $size pixels")
         return Pixel(indices[index] % imageWidth, indices[index] / imageWidth, colors[index])
+    }
+
+    /**
+     * Calls [action] with where each pixel is and its color, making no [Pixel].
+     */
+    public inline fun forEachPixel(action: (x: Int, y: Int, color: Int) -> Unit) {
+        for (index in 0 until size) action(indices[index] % imageWidth, indices[index] / imageWidth, colors[index])
     }
 
     /**
@@ -78,4 +85,11 @@ public class PackedPixels private constructor(
     private companion object {
         const val INITIAL_CAPACITY = 64
     }
+}
+
+/**
+ * Calls [action] with where each pixel is and its color, making no [Pixel] when they are [PackedPixels].
+ */
+public inline fun List<Pixel>.forEachPixel(action: (x: Int, y: Int, color: Int) -> Unit) {
+    if (this is PackedPixels) forEachPixel(action) else forEach { action(it.x, it.y, it.color) }
 }

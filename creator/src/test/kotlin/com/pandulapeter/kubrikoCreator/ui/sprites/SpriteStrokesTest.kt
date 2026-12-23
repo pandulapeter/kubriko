@@ -13,10 +13,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelShapes
 import com.pandulapeter.kubrikoCreator.ui.components.CHECKERBOARD_LIGHT
+import com.sun.management.ThreadMXBean
+import java.lang.management.ManagementFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SpriteStrokesTest {
     private val blue = 0xFF0000FF.toInt()
@@ -39,5 +43,17 @@ class SpriteStrokesTest {
         val pixels = overlay.bitmap.toPixelMap()
         assertEquals(CHECKERBOARD_LIGHT, pixels[0, 0])
         assertEquals(Color(0x80FF0000), pixels[1, 0])
+    }
+
+    @Test
+    fun theOverlayOfALargeShapeTakesNoObjectPerPixel() {
+        val size = 1024
+        val filled = PixelShapes.floodFill(PixelImage(size, size), blue, 0, 0)
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val before = threads.currentThreadAllocatedBytes
+        val overlay = overlayOf(filled)!!
+        val bytesPerPixel = (threads.currentThreadAllocatedBytes - before).toDouble() / (size * size)
+        assertEquals(size to size, overlay.bitmap.width to overlay.bitmap.height)
+        assertTrue(bytesPerPixel < 12, "The overlay took $bytesPerPixel bytes for each pixel.")
     }
 }
