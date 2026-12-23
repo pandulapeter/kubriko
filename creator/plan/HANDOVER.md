@@ -52,6 +52,9 @@ and the fix of unbounded `SpatialHashGrid` queries.
 
 After it, the rest of `01-gameplay-in-words.md` in its Order.
 
+- `BlockDefinition`, `ActorTypeValidation`, `SessionController`, `BlockTypesController`, and `CommandExecutor` are just under the size limit:
+  a feature that has to add to one starts with a commit that only splits it by cohesion.
+
 - Each part that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
   `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
 - The next live run of the assistant (`EvalSetLiveTest`) also tries the requests not run yet: `rename-brick`, `named-brick`,
