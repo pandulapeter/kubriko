@@ -255,6 +255,23 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun whatAnAgentChangesWhileTheUserIsAskedIsAskedAboutToo() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        val started = async { executor.startGame() }
+        val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        assertEquals(1 to emptyList(), first.changedCount to first.changedMeanwhile)
+        File(root, "src/Later.kt").writeText("val later = 1\n")
+        executor.runApprovals.answer(first.id, isAllowed = true)
+        val second = executor.runApprovals.requests.first { requests -> requests.any { it.id != first.id } }.single()
+        assertEquals(2 to listOf("src/Later.kt"), second.changedCount to second.changedMeanwhile)
+        assertEquals(0, starts())
+        executor.runApprovals.answer(second.id, isAllowed = true)
+        assertTrue(started.await() is CommandOutcome.Success)
+        assertEquals(1, starts())
+    }
+
+    @Test
     fun aDeclinedRunIsRejected() = runTest {
         val executor = executor()
         executor.turn { code.writeText("fun main() = println()\n") }

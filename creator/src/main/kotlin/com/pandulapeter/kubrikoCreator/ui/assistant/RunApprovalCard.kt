@@ -25,11 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.RunApprovals
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.components.StartEllipsisText
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_run_allow
 import kubriko.creator.generated.resources.assistant_run_decline
 import kubriko.creator.generated.resources.assistant_run_request
+import kubriko.creator.generated.resources.assistant_run_request_again
 import kubriko.creator.generated.resources.assistant_run_request_files
+import kubriko.creator.generated.resources.assistant_run_request_more_files
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -51,7 +54,12 @@ internal fun RunApprovalCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text = stringResource(Res.string.assistant_run_request), style = MaterialTheme.typography.bodyMedium)
+        val isAskedAgain = request.changedMeanwhile.isNotEmpty()
+        Text(
+            text = stringResource(if (isAskedAgain) Res.string.assistant_run_request_again else Res.string.assistant_run_request),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (isAskedAgain) ChangedFiles(request.changedMeanwhile)
         request.changedCount?.let { count ->
             Text(
                 text = pluralStringResource(Res.plurals.assistant_run_request_files, count, count),
@@ -65,3 +73,15 @@ internal fun RunApprovalCard(
         }
     }
 }
+
+/**
+ * The [paths] that changed, the first ones by name and the rest counted, so the answers stay in sight.
+ */
+@Composable
+private fun ChangedFiles(paths: List<String>) = Column {
+    paths.take(MAXIMUM_NAMED_FILES).forEach { StartEllipsisText(text = it, style = MaterialTheme.typography.bodySmall) }
+    val rest = paths.size - MAXIMUM_NAMED_FILES
+    if (rest > 0) Text(text = pluralStringResource(Res.plurals.assistant_run_request_more_files, rest, rest), style = MaterialTheme.typography.bodySmall)
+}
+
+private const val MAXIMUM_NAMED_FILES = 5

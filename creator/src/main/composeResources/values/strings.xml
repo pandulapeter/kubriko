@@ -943,6 +943,11 @@
     <string name="question_other_answer">Another answer</string>
     <string name="action_answer">Answer</string>
     <string name="assistant_run_request">The assistant wants to start the game with code an agent changed since you last ran it. Look at the changes first if you aren't sure what they do.</string>
+    <string name="assistant_run_request_again">More changed while you were asked, so the game hasn't started yet. Changed since then:</string>
+    <plurals name="assistant_run_request_more_files">
+        <item quantity="one">and %1$d more file</item>
+        <item quantity="other">and %1$d more files</item>
+    </plurals>
     <plurals name="assistant_run_request_files">
         <item quantity="one">%1$d file changed</item>
         <item quantity="other">%1$d files changed</item>

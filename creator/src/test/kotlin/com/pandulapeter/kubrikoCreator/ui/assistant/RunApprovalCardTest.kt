@@ -48,6 +48,18 @@ class RunApprovalCardTest {
     }
 
     @Test
+    fun aRunAskedAboutAgainNamesWhatChangedMeanwhile() = uiTest {
+        val paths = (1..7).map { "src/commonMain/kotlin/com/example/breakout/levels/Level$it.kt" }
+        showing { RunApprovalCard(request = request.copy(changedCount = 9, changedMeanwhile = paths), onAnswer = {}) }
+        onNodeWithText("More changed", substring = true).assertExists()
+        onNodeWithText("Level5.kt", substring = true).assertExists()
+        onNodeWithText("Level6.kt", substring = true).assertDoesNotExist()
+        onNodeWithText("and 2 more files").assertExists()
+        onNodeWithText("9 files changed").assertExists()
+        saveSnapshot("run-approval-card-again")
+    }
+
+    @Test
     fun aRequestWhoseChangesCantBeCountedSaysNoCount() = uiTest {
         showing { RunApprovalCard(request = request.copy(changedCount = null), onAnswer = {}) }
         onNodeWithText("changed", substring = true).assertExists()

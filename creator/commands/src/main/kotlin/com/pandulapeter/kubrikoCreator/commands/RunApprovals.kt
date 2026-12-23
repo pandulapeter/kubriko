@@ -44,11 +44,14 @@ public class RunApprovals internal constructor(
      *
      * @param origin The assistant's conversation and tool call that asked to run.
      * @param changedCount How many files an agent changed since the last approval, or null if that couldn't be told.
+     * @param changedMeanwhile The files an agent changed while the user was already asked about this run, by their paths,
+     *   when it is asked again because of them.
      */
     public data class RunRequest(
         val id: Long,
         val origin: AiStepOrigin,
         val changedCount: Int?,
+        val changedMeanwhile: List<String> = emptyList(),
     )
 
     private class Pending(
@@ -85,23 +88,43 @@ public class RunApprovals internal constructor(
     /**
      * Returns whether the project's code may run for [origin]: at once for an outside client (null), whose own permission
      * prompts cover its tools, and when no agent changed anything since the last approval; otherwise once the user
-     * answers. A cancelled caller takes its request away. When the files can't be compared, it asks.
+     * answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
+     * A cancelled caller takes its request away. When the files can't be compared, it asks.
      */
     public suspend fun approve(origin: AiStepOrigin?): Boolean {
         if (origin == null) return true
         val from = synchronized(lock) { if (isBaselineKnown) baseline ?: return true else null }
-        val now = checkpoint()
-        val changed = if (from == null || now == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, now) }
-        if (changed?.isEmpty() == true) {
-            approved(now)
-            return true
+        var changedMeanwhile = emptyList<String>()
+        while (true) {
+            val now = checkpoint()
+            val changed = changesBetween(from, now)
+            if (changed?.isEmpty() == true) {
+                approved(now)
+                return true
+            }
+            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.size, changedMeanwhile))) return false
+            val meanwhile = if (now == null) emptyList() else changesBetween(now, checkpoint())
+            if (meanwhile?.isEmpty() == true) {
+                approved(now)
+                return true
+            }
+            changedMeanwhile = meanwhile.orEmpty()
         }
-        val pending = Pending(RunRequest(ids.incrementAndGet(), origin, changed?.size), CompletableDeferred())
+    }
+
+    private suspend fun changesBetween(from: FileCheckpoint?, now: FileCheckpoint?): List<String>? =
+        if (from == null || now == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, now) }
+
+    /**
+     * Shows [request], and returns the user's answer.
+     */
+    private suspend fun ask(request: RunRequest): Boolean {
+        val pending = Pending(request, CompletableDeferred())
         synchronized(lock) {
             waiting += pending
             publishRequests()
         }
-        val isAllowed = try {
+        return try {
             pending.answer.await()
         } finally {
             synchronized(lock) {
@@ -109,8 +132,6 @@ public class RunApprovals internal constructor(
                 publishRequests()
             }
         }
-        if (isAllowed) approved(now)
-        return isAllowed
     }
 
     /**
