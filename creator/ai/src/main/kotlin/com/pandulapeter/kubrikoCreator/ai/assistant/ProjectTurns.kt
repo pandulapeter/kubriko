@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 import com.agentclientprotocol.model.ContentBlock
 import com.agentclientprotocol.model.PromptResponse
 import com.agentclientprotocol.model.StopReason
+import com.agentclientprotocol.model.ToolCallStatus
 import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,20 @@ internal class ProjectTurns(
         val edited = toolCall?.editedPaths.orEmpty()
         val toolsId = toolsId.value
         if (edited.isNotEmpty() && revision != null && toolsId != null) project.noteEdits(toolsId, revision, edited)
+    }
+
+    /**
+     * Shows what the agent reports while no turn of the conversation runs, and has what a task it left in the background
+     * changes wait for the user before it is run. Never returns.
+     */
+    suspend fun followBetweenTurns(conversation: AgentConversation) {
+        val calls = RunningToolCalls()
+        conversation.updates.collect { update ->
+            transcript.update { it.withUpdate(update) }
+            val call = calls.follow(update)?.takeIf { it.mayChangeFiles } ?: return@collect
+            val isOver = call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED
+            runIgnoringFailure { project.noteLateWork(call.editedPaths, isOver) }
+        }
     }
 
     /**

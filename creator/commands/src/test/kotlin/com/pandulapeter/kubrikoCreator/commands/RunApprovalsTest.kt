@@ -500,6 +500,27 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun whatAnAgentChangesOnceItsTurnIsOverIsAskedAboutToo() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.turns.noteLateWork(listOf("src/Game.kt"), isOver = false)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        code.writeText("fun main() = println()\n")
+        executor.turns.noteLateWork(listOf("src/Game.kt"), isOver = true)
+        executor.assertAsks()
+    }
+
+    @Test
+    fun workAfterATurnThatChangesNothingLeavesNothingToApprove() = runTest {
+        val executor = executor()
+        executor.turn {}
+        executor.turns.noteLateWork(emptyList(), isOver = false)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.turns.noteLateWork(emptyList(), isOver = true)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
     fun anUndoneTurnLeavesNothingToApprove() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision

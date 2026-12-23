@@ -132,6 +132,13 @@ public class AssistantTurns internal constructor(
     }
 
     /**
+     * Notes that an agent works on the project with no turn running, editing the files at [paths] itself, until it [isOver].
+     */
+    public suspend fun noteLateWork(paths: Collection<String>, isOver: Boolean) {
+        runApprovals.onLateWork(paths, isOver)
+    }
+
+    /**
      * The mistakes in the project's files that weren't there when the turn began, each on a line, and where the pages the
      * turn changed newly break the screenplay's writing rules: the other pages are the user's own. A mistake whose place
      * changed (an Event was added above it, or its type was renamed) was there before.

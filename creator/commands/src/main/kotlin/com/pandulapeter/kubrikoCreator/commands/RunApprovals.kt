@@ -127,8 +127,9 @@ public class RunApprovals internal constructor(
     private val _needsApproval = MutableStateFlow(false)
 
     /**
-     * Whether code an agent changed may wait to be run: while a turn of the assistant runs, and once one ended having
-     * changed more than the user's own files, until the user allows a run. Cheap to read.
+     * Whether code an agent changed may wait to be run: while a turn of the assistant runs, or a task one left in
+     * the background, and once either ended having changed more than the user's own files, until the user allows a run.
+     * Cheap to read.
      */
     public val needsApproval: StateFlow<Boolean> = _needsApproval.asStateFlow()
 
@@ -343,6 +344,20 @@ public class RunApprovals internal constructor(
         val hasChanges = unapprovedAt(if (now == null) moment() else Moment(now.orNullUnlessComplete(), uncoveredEdits.latest))?.all?.isEmpty() != true
         synchronized(lock) {
             hasAgentChanges = hasChanges
+            publishNeedsApproval()
+        }
+    }
+
+    /**
+     * Notes that an agent works on the files, those at [paths] among them, with no turn running: what it changes waits for
+     * the user's approval from now on, and once the work [isOver] only if it changed anything.
+     */
+    internal suspend fun onLateWork(paths: Collection<String>, isOver: Boolean) {
+        if (!hasBaselines()) return
+        uncoveredEdits.note(paths)
+        if (isOver) return recheck()
+        synchronized(lock) {
+            hasAgentChanges = true
             publishNeedsApproval()
         }
     }

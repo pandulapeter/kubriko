@@ -431,7 +431,7 @@ public class AssistantChat(
             _conversationId.value = started.id.value
             _state.value = ChatState.Ready
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.currentId.collect { _conversationId.value = it?.value } }
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { started.updates.collect { update -> _transcript.update { it.withUpdate(update) } } }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { turns.followBetweenTurns(started) }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.configOptions.collect { _configOptions.value = it } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.availableCommands.collect { _availableCommands.value = it } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {

@@ -911,6 +911,12 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun claudeAgentLeavesNoTaskInTheBackgroundPastItsTurn() = blockingTest {
+        controller().startChat().state.first { it == ChatState.Ready }
+        assertEquals("1", commands.single().environment["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"])
+    }
+
+    @Test
     fun claudeAgentWaitsForCreatorsToolsAsLongAsTheUserTakesUnlessTheirConfigurationSaysOtherwise() = blockingTest {
         runner.aliases["claude-patient"] = "MCP_TOOL_TIMEOUT=5000 claude"
         val controller = controller()

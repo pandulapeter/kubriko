@@ -33,7 +33,11 @@ public data class AgentProfile(
             alwaysUsesHttpTools = true,
             usesAnthropicApiKey = true,
             // Claude Code gives up on a tool call after a minute, and ask_user waits for as long as the user takes.
-            environment = mapOf("MCP_TOOL_TIMEOUT" to TOOL_CALL_TIMEOUT_IN_MILLISECONDS.toString()),
+            // What a task left in the background changes once its turn is over would be in no turn's Undo.
+            environment = mapOf(
+                "MCP_TOOL_TIMEOUT" to TOOL_CALL_TIMEOUT_IN_MILLISECONDS.toString(),
+                "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS" to "1",
+            ),
         )
         internal val fallback = AgentProfile(
             sessionMeta = null,

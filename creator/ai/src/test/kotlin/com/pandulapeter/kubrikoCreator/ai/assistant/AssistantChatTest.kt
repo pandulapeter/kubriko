@@ -99,6 +99,10 @@ class AssistantChatTest {
                     notedEdits += paths
                 }
 
+                override suspend fun noteLateWork(paths: List<String>, isOver: Boolean) {
+                    lateWork += paths to isOver
+                }
+
                 override suspend fun newMistakes(toolsId: String, revision: Int): List<String> {
                     mistakesChecked?.let {
                         isChecking.complete(Unit)
@@ -144,6 +148,7 @@ class AssistantChatTest {
     private var mistakesChecked: CompletableDeferred<Unit>? = null
     private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
+    private val lateWork = CopyOnWriteArrayList<Pair<List<String>, Boolean>>()
 
     /**
      * How many prompts the agent had been sent when each turn ended.
@@ -691,6 +696,16 @@ class AssistantChatTest {
         assertEquals(emptyList<String>(), notedEdits)
         chat.sendAndWait("write")
         assertEquals(listOf(FakeAgent.WRITTEN_FILE), notedEdits.distinct())
+    }
+
+    @Test
+    fun theFilesATaskLeftInTheBackgroundEditsAreNotedToo() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("write later")
+        withTimeout(10.seconds) { while (lateWork.size < 2) delay(10) }
+        assertEquals(listOf(listOf(FakeAgent.WRITTEN_FILE) to false, listOf(FakeAgent.WRITTEN_FILE) to true), lateWork)
+        assertEquals(emptyList<String>(), notedEdits)
+        assertEquals(ToolCallStatus.COMPLETED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
     }
 
     @Test
