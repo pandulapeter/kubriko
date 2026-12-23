@@ -10,12 +10,9 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.agent.AgentInfo
-import com.agentclientprotocol.client.Client
 import com.agentclientprotocol.client.ClientInfo
 import com.agentclientprotocol.client.ClientSession
 import com.agentclientprotocol.common.SessionCreationParameters
-import com.agentclientprotocol.model.AcpMethod
-import com.agentclientprotocol.model.AcpNotification
 import com.agentclientprotocol.model.AgentCapabilities
 import com.agentclientprotocol.model.AuthMethodId
 import com.agentclientprotocol.model.ClientCapabilities
@@ -24,32 +21,20 @@ import com.agentclientprotocol.model.McpServer
 import com.agentclientprotocol.model.PROTOCOL_VERSION_V1
 import com.agentclientprotocol.model.SessionId
 import com.agentclientprotocol.model.SessionUpdate
-import com.agentclientprotocol.protocol.Protocol
-import com.agentclientprotocol.transport.StdioTransport
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -58,7 +43,6 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
@@ -114,7 +98,7 @@ public class AcpAgent(
     private val lifecycle = Mutex()
 
     @Volatile
-    private var connection: Connection? = null
+    private var connection: AgentConnection? = null
 
     /**
      * The process that hasn't answered `initialize` yet, for [close] to stop.
@@ -126,28 +110,19 @@ public class AcpAgent(
 
     @Volatile
     private var isClosed = false
-
-    /**
-     * @param outputEnded Completed once the agent's output ends, which a crashing process's does a moment before it exits.
-     */
-    private class Connection(
-        val channel: AgentChannel,
-        val scope: CoroutineScope,
-        val client: Client,
-        val info: AgentInfo,
-        val errorReader: Job,
-        val startedAt: TimeMark,
-        val outputEnded: Deferred<Unit>,
+    private val connector = AgentConnector(
+        command = command,
+        clientInfo = clientInfo,
+        scope = scope,
+        ioDispatcher = ioDispatcher,
+        timeSource = timeSource,
+        initializeTimeout = initializeTimeout,
+        onError = { line, lastLines ->
+            errorLog?.append(line)
+            _errorOutput.value = lastLines
+        },
+        onAuthStatus = { _authStatus.value = it },
     )
-
-    private sealed interface InitializeOutcome {
-
-        class Answered(val info: AgentInfo) : InitializeOutcome
-
-        data object Failed : InitializeOutcome
-
-        data object TimedOut : InitializeOutcome
-    }
 
     /**
      * Starts the agent unless it runs already.
@@ -248,7 +223,7 @@ public class AcpAgent(
         }
     }
 
-    private suspend fun connected(): Connection {
+    private suspend fun connected(): AgentConnection {
         if (isClosed) throw AgentClosedException()
         connection?.let { return it }
         if (_state.value is AgentState.Failed) crashesInARow = 0
@@ -257,7 +232,7 @@ public class AcpAgent(
         this.connection = connection
         if (isClosed) {
             this.connection = null
-            shutDown(connection.scope, connection.channel)
+            connection.shutDown(ioDispatcher)
             throw closedWhileStarting()
         }
         scope.launch {
@@ -269,7 +244,7 @@ public class AcpAgent(
         return connection
     }
 
-    private suspend fun connect(): Connection {
+    private suspend fun connect(): AgentConnection {
         _state.value = AgentState.Starting
         _errorOutput.value = emptyList()
         errorLog?.started(command)
@@ -280,7 +255,14 @@ public class AcpAgent(
                 withContext(ioDispatcher + NonCancellable) { channel.stop() }
                 throw closedWhileStarting()
             }
-            return initialize(channel)
+            return connector.connect(channel).also {
+                _signInMethods.value = SignInMethod.of(it.info.authMethods, command)
+                _capabilities.value = it.info.capabilities
+            }
+        } catch (exception: AgentStartException) {
+            if (isClosed) throw closedWhileStarting()
+            _state.value = AgentState.Failed(exception.exitCode, exception.errorOutput)
+            throw exception
         } catch (exception: IOException) {
             if (isClosed) throw closedWhileStarting()
             _state.value = AgentState.Failed(null, emptyList())
@@ -302,82 +284,10 @@ public class AcpAgent(
         return AgentClosedException()
     }
 
-    private suspend fun initialize(channel: AgentChannel): Connection {
-        val connectionScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
-        val errorReader = connectionScope.launch(ioDispatcher) {
-            channel.errors.bufferedReader().forEachLine { line ->
-                errorLog?.append(line)
-                _errorOutput.update { (it + line).takeLast(ERROR_OUTPUT_SIZE) }
-            }
-        }
-        val outputEnded = CompletableDeferred<Unit>()
-        val reader = channel.fromAgent.bufferedReader()
-        val writer = channel.toAgent.bufferedWriter()
-        val transport = StdioTransport(
-            parentScope = connectionScope,
-            ioDispatcher = ioDispatcher,
-            input = flow {
-                try {
-                    while (true) emit(reader.readLine() ?: break)
-                } finally {
-                    outputEnded.complete(Unit)
-                }
-            },
-            output = { line ->
-                writer.write(line)
-                writer.newLine()
-                writer.flush()
-            },
-            name = command.program,
-        )
-        val protocol = Protocol(connectionScope, transport)
-        protocol.setNotificationHandlerRaw(authStatusUpdate, connectionScope.coroutineContext) { notification ->
-            AuthStatus.parse(notification.params)?.let { _authStatus.value = it }
-        }
-        val client = Client(protocol)
-        protocol.start()
-        val exit = connectionScope.async(ioDispatcher) { channel.awaitExit() }
-        val initializing = connectionScope.async { client.initialize(clientInfo) }
-        val outcome = try {
-            withTimeoutOrNull(initializeTimeout) {
-                select<InitializeOutcome> {
-                    initializing.onAwait { InitializeOutcome.Answered(it) }
-                    exit.onAwait { InitializeOutcome.Failed }
-                }
-            } ?: InitializeOutcome.TimedOut
-        } catch (exception: CancellationException) {
-            // The SDK fails a request with a CancellationException of its own when the process closes its streams.
-            if (currentCoroutineContext().isActive) {
-                InitializeOutcome.Failed
-            } else {
-                withContext(NonCancellable) { shutDown(connectionScope, channel) }
-                throw exception
-            }
-        } catch (exception: Exception) {
-            InitializeOutcome.Failed
-        }
-        if (outcome !is InitializeOutcome.Answered) {
-            val isTimedOut = outcome == InitializeOutcome.TimedOut
-            val cause = initializing.failure()
-            val exitCode = if (isTimedOut || isClosed) null else withTimeoutOrNull(EXIT_WAIT) { exit.await() }
-            if (exitCode != null) withTimeoutOrNull(EXIT_WAIT) { errorReader.join() }
-            shutDown(connectionScope, channel)
-            if (isClosed) throw closedWhileStarting()
-            val errorOutput = _errorOutput.value
-            _state.value = AgentState.Failed(exitCode, errorOutput)
-            throw AgentStartException(exitCode, errorOutput, cause, isTimedOut)
-        }
-        val info = outcome.info
-        exit.cancel()
-        _signInMethods.value = SignInMethod.of(info.authMethods, command)
-        _capabilities.value = info.capabilities
-        return Connection(channel, connectionScope, client, info, errorReader, timeSource.markNow(), outputEnded)
-    }
-
     /**
      * Loads every conversation of an earlier process into [connection], and gives up on those it can't load.
      */
-    private suspend fun reload(connection: Connection) {
+    private suspend fun reload(connection: AgentConnection) {
         for (conversation in conversations) {
             if (conversation.currentSession()?.client === connection.client) continue
             if (!connection.info.capabilities.loadSession) {
@@ -394,7 +304,7 @@ public class AcpAgent(
         conversations.removeAll { it.isLost.value }
     }
 
-    private suspend fun onExit(connection: Connection, exitCode: Int) = lifecycle.withLock { handleExit(connection, exitCode) }
+    private suspend fun onExit(connection: AgentConnection, exitCode: Int) = lifecycle.withLock { handleExit(connection, exitCode) }
 
     /**
      * Handles the exit of the process whose output has ended already rather than handing out its conversations'
@@ -414,11 +324,11 @@ public class AcpAgent(
     /**
      * What [onExit] does, for a caller that holds the lifecycle lock.
      */
-    private suspend fun handleExit(connection: Connection, exitCode: Int) {
+    private suspend fun handleExit(connection: AgentConnection, exitCode: Int) {
         if (this.connection !== connection) return
         this.connection = null
         withTimeoutOrNull(EXIT_WAIT) { connection.errorReader.join() }
-        shutDown(connection.scope, connection.channel)
+        connection.shutDown(ioDispatcher)
         if (isClosed) return
         crashesInARow = if (connection.startedAt.elapsedNow() < STABLE_UPTIME) crashesInARow + 1 else 1
         when {
@@ -431,11 +341,6 @@ public class AcpAgent(
                 // Closed while the process ended, which close() doesn't wait for.
             }
         }
-    }
-
-    private suspend fun shutDown(connectionScope: CoroutineScope, channel: AgentChannel) {
-        connectionScope.cancel()
-        withContext(ioDispatcher + NonCancellable) { channel.stop() }
     }
 
     /**
@@ -453,7 +358,6 @@ public class AcpAgent(
     }
 
     public companion object {
-        private const val ERROR_OUTPUT_SIZE = 50
         private const val MAXIMUM_RESTARTS = 3
         private val STABLE_UPTIME = 30.seconds
         private val EXIT_WAIT = 2.seconds
@@ -471,17 +375,5 @@ public class AcpAgent(
         )
 
         private const val TERMINAL_AUTH = "terminal-auth"
-        private val authStatusUpdate = AcpMethod.AcpNotificationMethod(AuthStatus.METHOD, AuthStatusNotification.serializer())
     }
 }
-
-/**
- * The shape the SDK needs for an extension notification; [AuthStatus.parse] reads its parameters.
- */
-@Serializable
-private class AuthStatusNotification(
-    @Suppress("PropertyName") override val _meta: JsonElement? = null,
-) : AcpNotification
-
-@OptIn(ExperimentalCoroutinesApi::class)
-private fun Deferred<*>.failure() = if (isCompleted) getCompletionExceptionOrNull() else null
