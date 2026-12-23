@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.spriteImageFile
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
@@ -427,16 +428,44 @@ class CommandExecutorTest {
     }
 
     @Test
-    fun aThrowingUndoStepIsDropped() = runTest {
+    fun aStepThatFailsStaysUntilItFailsAgain() = runTest {
         val (executor, context) = executor()
         val throwing = command("throwing") { error("Broken.") }
         val revertedByThrowing = command("revertedByThrowing") { Applied(inverse = Invocation(throwing, NoInput)) }
         executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Ball")))
         executor.execute(Invocation(revertedByThrowing, NoInput))
-        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.FAILED, "Broken.")), executor.step(isUndo = true))
+        val broken = CommandOutcome.Rejected(Rejection(CommandProblem.FAILED, "Broken."))
+        assertEquals(broken, executor.step(isUndo = true))
+        assertEquals(2, executor.history.value.undoable.size)
+        executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Wall")))
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(broken, executor.step(isUndo = true), "A change made since starts it over.")
+        assertEquals(2, executor.history.value.undoable.size)
+        assertEquals(broken, executor.step(isUndo = true))
         assertEquals(1, executor.history.value.undoable.size)
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
         assertEquals(emptyList(), context.names())
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun whatWasDeletedComesBackOnceWhatIsInItsWayIsGone() = runTest {
+        val (executor, context) = executor()
+        context.scenes.write("cave", "[]")
+        executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Ball")))
+        executor.execute(Invocation(DeleteScene, DeleteScene.Input("cave")))
+        context.scenes.write("cave", "[ ]")
+        val taken = changedOutside("cave")
+        assertEquals(taken, executor.step(isUndo = true))
+        assertEquals(listOf("create_actor_type", "delete_scene"), executor.history.value.undoable.map { it.commandName })
+        context.scenes.delete("cave")
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals("[]", context.scenes.read("cave"))
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = false))
+        context.scenes.write("cave", "[ ]")
+        repeat(2) { assertEquals(taken, executor.step(isUndo = true)) }
+        assertEquals("[ ]", context.scenes.read("cave"), "Nothing is written over what took its place.")
+        assertEquals(listOf("create_actor_type"), executor.history.value.undoable.map { it.commandName })
     }
 
     private class FailingDelivery {

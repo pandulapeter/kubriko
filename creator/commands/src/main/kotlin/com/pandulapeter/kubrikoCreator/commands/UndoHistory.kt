@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.foundation.DomainText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,22 @@ internal class UndoHistory(private val context: CommandContext) {
      * How many bytes the undoable steps may hold together ([withinBudget]), lower in tests.
      */
     var bytes = HISTORY_BYTES
+
+    /**
+     * The step refused last, and what for, until another change is recorded.
+     */
+    private var refused: Pair<HistoryEntry, DomainText>? = null
+
+    /**
+     * Whether [entry], refused for [rejection], stays the newest step: it may hold the only copy of what was deleted, while
+     * what is in its way (another thing in its place, a file that can't be written) may be cleared. Refused again for the
+     * same reason, it goes, since the older steps wait behind it.
+     */
+    fun keepsRefused(entry: HistoryEntry, rejection: Rejection): Boolean {
+        val isRefusedAgain = refused?.let { (step, reason) -> step === entry && reason == rejection.reason } == true
+        refused = if (isRefusedAgain) null else entry to rejection.reason
+        return !isRefusedAgain
+    }
 
     /**
      * Forgets the undoable steps the conversation [conversationId] made after [sinceRevision], up to and including
@@ -64,6 +81,7 @@ internal class UndoHistory(private val context: CommandContext) {
      * is left to redo then.
      */
     suspend fun record(change: HistoryEntry) {
+        refused = null
         val entry = withContentHashes(change)
         val undoable = current.undoable
         val previous = undoable.lastOrNull()
@@ -84,22 +102,36 @@ internal class UndoHistory(private val context: CommandContext) {
     }
 
     /**
-     * The name of the type, Scene, or file [entry] touches that changed since it was made or stepped, if one did. One that can't
-     * be read right now isn't taken for changed.
+     * The type, Scene, or file [entry] touches that changed since it was made or stepped, if one did. One that can't be read
+     * right now isn't taken for changed.
      */
-    suspend fun changedOutside(entry: HistoryEntry): String? {
+    suspend fun changedOutside(entry: HistoryEntry): OutsideChange? {
         if (entry.contentHashes.isEmpty()) return null
         val current = context.contentHashesOf(entry.contentHashes.keys)
-        val changed = entry.contentHashes.entries.firstOrNull { (target, hash) -> current[target].let { it != null && it != hash } }?.key
-        return when (changed) {
-            is CommandTarget.BlockType -> changed.name
-            is CommandTarget.Scene -> changed.name
-            is CommandTarget.SceneDescription -> changed.name
-            is CommandTarget.Page -> changed.name
-            is CommandTarget.Document -> changed.path
-            is CommandTarget.File -> changed.path
-            is CommandTarget.CustomEvent -> changed.name
-            CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
+        val changed = entry.contentHashes.filter { (target, hash) -> current[target].let { it != null && it != hash } }
+        val name = when (val target = changed.keys.firstOrNull()) {
+            is CommandTarget.BlockType -> target.name
+            is CommandTarget.Scene -> target.name
+            is CommandTarget.SceneDescription -> target.name
+            is CommandTarget.Page -> target.name
+            is CommandTarget.Document -> target.path
+            is CommandTarget.File -> target.path
+            is CommandTarget.CustomEvent -> target.name
+            CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> return null
         }
+        return OutsideChange(name, isInTheWay = changed.values.all { it == GONE })
+    }
+
+    /**
+     * That what is called [name] changed: only by being where the step left nothing, if it [isInTheWay], so that taking it
+     * away again lets the step be made.
+     */
+    class OutsideChange(val name: String, val isInTheWay: Boolean)
+
+    private companion object {
+        /**
+         * What a thing that isn't there hashes as ([CommandContext.contentHashesOf]).
+         */
+        const val GONE = 0
     }
 }
