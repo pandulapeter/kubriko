@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 
 /**
@@ -47,11 +49,31 @@ internal object UndoRename : WriteCommand<UndoRename.Input> {
 
 /**
  * Makes [change], which renames or moves something and puts everything back when it is undone, and whose undo then makes
- * what has come to name the thing meanwhile follow it, as [following] says, but not what named it so before [change].
+ * what has come to name the thing meanwhile follow it, as [following] says, but not what named it so before [change]. Should
+ * that not be found out after [change] was made, nothing more follows, as [change] stays made and can be undone.
  */
 internal suspend fun CommandContext.undoneByFollowing(following: Following, change: suspend () -> Applied): Applied {
-    val left = following.back(this).targets
+    val named = following.back(this)
     val applied = change()
     val undo = applied.inverse ?: return applied
+    val left = try {
+        named.targets + leftOnDisk(named, undo)
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        return applied
+    }
     return applied.copy(inverse = Invocation(UndoRename, UndoRename.Input(undo.copy(isRestoring = true), following, left)))
+}
+
+/**
+ * The Scenes and pages that named the thing so before the change [undo] undoes, found once it is made: all that name it so
+ * now, apart from those the change made name it so, which [undo] puts back as they were, and so are left alone all the same.
+ */
+private suspend fun CommandContext.leftOnDisk(named: FollowedPlaces, undo: Invocation<*>): Set<CommandTarget> {
+    val find = named.onDisk ?: return emptySet()
+    return withContext(ioDispatcher) {
+        val putBack = undo.targets(this@leftOnDisk).filter { it is CommandTarget.Scene || it is CommandTarget.Page || it is CommandTarget.Document }
+        find().targets + putBack
+    }
 }

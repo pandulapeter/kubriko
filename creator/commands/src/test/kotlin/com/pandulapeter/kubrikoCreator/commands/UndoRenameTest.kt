@@ -45,6 +45,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 /**
  * Undoing a rename after something else came to name what was renamed, as an agent's edit of a file does: it names the thing
@@ -143,6 +144,27 @@ class UndoRenameTest {
             undone = scene("Enemy", "speed"),
             add = { scenes.write("added", scene("Enemy", "pace")) },
         ) { scenes.read("added") }
+    }
+
+    @Test
+    fun aSceneKeepingAValueByTheNewNameAlreadyIsLeftAsItWas() = runTest {
+        val context = project()
+        val executor = CommandExecutor(context, testScope())
+        val left = "[{\"typeId\":\"Enemy\",\"state\":\"{\\\"pace\\\":2}\",\"id\":\"a\"}]"
+        context.scenes.write("main", left)
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(EditProperty, EditProperty.Input("Enemy", "speed", PropertyDefinition.Number("pace", 3f)))))
+        executor.assertStepped(isUndo = true)
+        assertEquals(left, context.scenes.read("main"))
+        executor.assertStepped(isUndo = false)
+        executor.assertStepped(isUndo = true)
+        assertEquals(left, context.scenes.read("main"))
+    }
+
+    @Test
+    fun aChangeAfterWhichTheDiskCantBeReadStaysMadeAndIsUndoneByItsOwnInverse() = runTest {
+        val unreadable = following("speed", "pace") { _, _ -> FollowedPlaces(onDisk = { throw IllegalStateException("Locked.") }) }
+        val inverse = Invocation(RenameActorType, RenameActorType.Input("Foe", "Enemy"))
+        assertSame(inverse, project().undoneByFollowing(unreadable) { Applied(inverse = inverse) }.inverse)
     }
 
     @Test

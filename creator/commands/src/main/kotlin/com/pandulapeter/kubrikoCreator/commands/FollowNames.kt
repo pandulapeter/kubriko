@@ -33,7 +33,7 @@ internal object FollowNames : WriteCommand<FollowNames.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.left)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val parts = input.following.back(context).without(input.left).asParts()
+        val parts = input.following.back(context).withOnDisk(context.ioDispatcher).without(input.left).asParts()
         if (parts.isEmpty()) return Applied(inverse = null, isUnchanged = true)
         val applied = try {
             CompositeCommand.apply(context, CompositeCommand.Input(parts))

@@ -19,6 +19,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownTargetOf
 import com.pandulapeter.kubrikoCreator.context.customEvents
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 /**
  * Everything that names something by another name, each as it is once it names it by the right one.
@@ -26,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
  * @param scenes The whole text of each Scene, by its name.
  * @param markdown The whole text of each page and document, by its path from the project's root.
  * @param firstScene The Scene the game starts from, if that changes.
+ * @param onDisk Finds the Scenes and pages, for something in memory, whose new name shows before anything is read from the
+ *   disk, so that they are only looked for afterwards. Blocks.
  */
 internal data class FollowedPlaces(
     val types: List<BlockTypeDefinition> = emptyList(),
@@ -33,6 +37,7 @@ internal data class FollowedPlaces(
     val scenes: Map<String, String> = emptyMap(),
     val markdown: Map<String, String> = emptyMap(),
     val firstScene: String? = null,
+    val onDisk: (() -> FollowedPlaces)? = null,
 ) {
     /**
      * What each of these is in.
@@ -45,6 +50,15 @@ internal data class FollowedPlaces(
             markdown.keys.mapTo(this, ::markdownTargetOf)
             if (firstScene != null) add(settings)
         }
+
+    /**
+     * These with the Scenes and pages [onDisk] finds.
+     */
+    suspend fun withOnDisk(ioDispatcher: CoroutineDispatcher): FollowedPlaces {
+        val find = onDisk ?: return this
+        val found = withContext(ioDispatcher) { find() }
+        return copy(scenes = found.scenes, markdown = found.markdown, onDisk = null)
+    }
 
     fun without(left: Set<CommandTarget>): FollowedPlaces = FollowedPlaces(
         types = types.filter { CommandTarget.BlockType(it.name) !in left },

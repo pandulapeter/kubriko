@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -51,8 +50,9 @@ public object MoveToFolder : WriteCommand<MoveToFolder.Input> {
     /**
      * The pages mentioning the type [type] in the folder [folder], as they are once they mention it where it is.
      */
-    private suspend fun CommandContext.placesMentioningTypeIn(folder: String, type: String) = withContext(ioDispatcher) {
-        FollowedPlaces(markdown = markdownFollowing(typeMoves(type, newFolder = folder).map { it.reversed() }))
+    private fun CommandContext.placesMentioningTypeIn(folder: String, type: String): FollowedPlaces {
+        val moves = typeMoves(type, newFolder = folder).map { it.reversed() }
+        return FollowedPlaces(onDisk = { FollowedPlaces(markdown = markdownFollowing(moves)) })
     }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {

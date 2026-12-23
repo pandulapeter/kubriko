@@ -72,7 +72,8 @@ internal suspend fun CommandContext.relocateFolder(
  * What names something in the folder [from] of [group], as it is once it names it in [to], where the folder is now.
  */
 private suspend fun CommandContext.placesNamingFolder(group: FolderGroup, from: String, to: String): FollowedPlaces = when (group) {
-    FolderGroup.PAGES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> withContext(ioDispatcher) { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) }
+    FolderGroup.PAGES -> withContext(ioDispatcher) { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) }
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> FollowedPlaces(onDisk = { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) })
     FolderGroup.SCENES -> placesNamingScenes(
         withContext(ioDispatcher) { scenes.scanNames() }.filter { FolderPaths.isWithin(FolderPaths.parentOf(it), to) }.associateBy { from + it.removePrefix(to) },
     )

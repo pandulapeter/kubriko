@@ -59,18 +59,21 @@ internal suspend fun CommandContext.renameType(oldName: String, newName: String,
 /**
  * What names the type [from], as it is once it names [to], the type's name now.
  */
-private suspend fun CommandContext.placesNamingType(from: String, to: String): FollowedPlaces {
+private fun CommandContext.placesNamingType(from: String, to: String): FollowedPlaces {
     val type = requireBlockTypes[to] ?: return FollowedPlaces()
     val isManagerType = type is ManagerTypeDefinition
     val references = actorTypeReferenceProperties(requireBlockTypes.types.value)
-    return withContext(ioDispatcher) {
-        FollowedPlaces(
-            types = typesChangedBy { if (isManagerType) it.withManagerRenamed(from, to) else it.withOtherActorTypeRenamed(from, to) },
-            customEvents = if (isManagerType) emptyList() else customEventsChangedBy(renaming(NamedKind.TYPE, from, to)),
-            scenes = scenesChangedBy { SceneDocument.withTypeRenamed(it, from, to, references) },
-            markdown = markdownFollowing(typeMoves(to, newName = from).map { it.reversed() }),
-        )
-    }
+    val moves = typeMoves(to, newName = from).map { it.reversed() }
+    return FollowedPlaces(
+        types = typesChangedBy { if (isManagerType) it.withManagerRenamed(from, to) else it.withOtherActorTypeRenamed(from, to) },
+        customEvents = if (isManagerType) emptyList() else customEventsChangedBy(renaming(NamedKind.TYPE, from, to)),
+        onDisk = {
+            FollowedPlaces(
+                scenes = scenesChangedBy { SceneDocument.withTypeRenamed(it, from, to, references) },
+                markdown = markdownFollowing(moves),
+            )
+        },
+    )
 }
 
 @EditorMutation
