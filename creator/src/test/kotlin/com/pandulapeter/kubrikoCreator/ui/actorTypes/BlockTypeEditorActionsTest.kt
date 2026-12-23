@@ -145,38 +145,6 @@ class BlockTypeEditorActionsTest {
     }
 
     @Test
-    fun duplicatingAnIfCopiesItsWholeSection() {
-        val section = listOf(BlockKind.IF.createDefault(), BlockDefinition.Stop(), BlockDefinition.Else, BlockDefinition.RemoveSelf, BlockDefinition.End)
-        val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()) + section + BlockDefinition.Log("after")))))
-
-        actions.duplicateBlock(0, 1)
-
-        assertEquals<List<Invocation<*>>>(listOf(Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 6, blocks = section))), dispatched)
-    }
-
-    @Test
-    fun duplicatingASectionWithoutItsEndEndsItBeforeTheCopy() {
-        val section = listOf(BlockKind.IF.createDefault(), BlockKind.REPEAT.createDefault(), BlockDefinition.Stop())
-        val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = section))))
-
-        actions.duplicateBlock(0, 0)
-
-        assertEquals<List<Invocation<*>>>(listOf(Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 3, blocks = listOf(BlockDefinition.End, BlockDefinition.End) + section))), dispatched)
-    }
-
-    @Test
-    fun duplicatingAPlainBlockInsertsItAfterIt() {
-        val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("a"), BlockDefinition.Log("b"), BlockDefinition.End)))))
-
-        actions.duplicateBlock(0, 0)
-        actions.duplicateBlock(0, 2)
-        actions.duplicateBlock(0, 3)
-        actions.duplicateBlock(1, 0)
-
-        assertEquals<List<Invocation<*>>>(listOf(Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 1, blocks = listOf(BlockDefinition.Log("a"))))), dispatched)
-    }
-
-    @Test
     fun aChoiceIsDispatchedAsNotTyped() {
         actionsOf(ball).editBlock(0, 1, BlockDefinition.StartTimer("blink"))
         actionsOf(ManagerTypeDefinition("Hud")).editText(0, ScreenTextDefinition("Score", isBold = true))

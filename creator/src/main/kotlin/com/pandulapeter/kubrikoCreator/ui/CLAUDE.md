@@ -31,6 +31,8 @@ their own.
   steps the project's history instead of the field's own text, which would be one more command. A field with text of its
   own (a search, a name before it is committed, what isn't a number) keeps its own undo, as does every field in a dialog, past which the
   history must not be stepped.
+- The keys of the editor's lists are one table, `ListShortcut`, which their key handlers and menus both read; a list that
+  takes keys holds the focus for its rows (`listFocus`).
 - The workspace's shortcuts read `isPrimaryModifierPressed` (Cmd on macOS, Ctrl elsewhere), never either key, since
   the other one belongs to the system or the text field.
 - A shortcut runs by one path: the system's menu bar takes those marked `AppAction.isMenuAccelerator` (the window's key

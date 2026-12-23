@@ -1,0 +1,225 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.ui.ListFocus
+import com.pandulapeter.kubrikoCreator.ui.ListShortcut
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.keepInView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Selecting the Blocks of the Event shown, and what the keys and the menus do to those selected.
+ *
+ * @param scope Where the list is scrolled to the Block the keys are at.
+ */
+@Stable
+internal class BlockListState(
+    private val listState: LazyListState,
+    private val scope: CoroutineScope,
+) {
+    /**
+     * What the keys reach in the row of a Block: its menu, and its [fields] when it [hasFields].
+     */
+    class Row {
+        val menu = RightClickMenuState()
+        val fields = FocusRequester()
+        var hasFields = false
+    }
+
+    val selection = BlockSelection()
+    val focus = ListFocus()
+
+    /**
+     * Why the last thing asked for couldn't be done, until the next one or [dismissNote].
+     */
+    var note by mutableStateOf<Rejection?>(null)
+        private set
+    private val rows = HashMap<Long, Row>()
+    private var keys: List<Long> = emptyList()
+    private var actions: BlockRangeActions? = null
+    private var isDragging = false
+
+    /**
+     * Takes what the list shows now: its [blocks], with their [keys] and [nesting], what changes them, and whether one is
+     * being dragged, when the keys do nothing.
+     */
+    fun follow(blocks: List<BlockDefinition>, keys: List<Long>, nesting: List<BlockNesting>, actions: BlockRangeActions, isDragging: Boolean) {
+        this.keys = keys
+        this.actions = actions
+        this.isDragging = isDragging
+        if (selection.follow(blocks, keys, nesting)) selection.placeIn(keys)?.let(::show)
+    }
+
+    fun register(key: Long, row: Row) {
+        rows[key] = row
+    }
+
+    fun unregister(key: Long, row: Row) {
+        if (rows[key] === row) rows.remove(key)
+    }
+
+    /**
+     * Selects the Block of [key] as it is clicked, or everything up to it while [isExtending].
+     */
+    fun onClicked(key: Long, isExtending: Boolean) {
+        note = null
+        if (isExtending) selection.extendTo(key) else selection.select(key)
+        focus.take()
+    }
+
+    /**
+     * Selects nothing, as empty space is clicked.
+     */
+    fun onEmptySpaceClicked() {
+        note = null
+        selection.clear()
+        focus.take()
+    }
+
+    /**
+     * Selects the Block of [key] as its menu opens, unless it is selected already, when the menu is for all that are.
+     */
+    fun onMenuOpened(key: Long) {
+        if (!isSelected(key)) selection.select(key)
+        if (!focus.isHeld) focus.take()
+    }
+
+    /**
+     * Does what the menu of the Block of [key] offers.
+     */
+    fun onChosen(key: Long, shortcut: ListShortcut) {
+        if (!isSelected(key)) selection.select(key)
+        note = null
+        act(shortcut)
+    }
+
+    /**
+     * Removes the Block of [key] alone, whichever are selected.
+     */
+    fun onRemoveOnly(key: Long) {
+        note = null
+        keys.indexOf(key).takeIf { it >= 0 }?.let { index -> take(actions?.removeOnly(selection.blocks, index)) }
+    }
+
+    /**
+     * Selects the Block of [key] when [event] leaves its fields, before it gives the focus back to the list ([onKeyEvent]).
+     */
+    fun onKeyEventInRow(key: Long, event: KeyEvent): Boolean {
+        if (event.isEscape) selection.select(key)
+        return false
+    }
+
+    fun dismissNote() {
+        note = null
+    }
+
+    /**
+     * Takes the keys pressed while the list holds the focus ([BlockListKey]). Escape in one of its fields, which the field
+     * left, gives the focus back to the list, and every other key in a field is the field's.
+     *
+     * @return Whether [event] was taken.
+     */
+    fun onKeyEvent(event: KeyEvent): Boolean {
+        if (!focus.isHeld) return event.isEscape && focus.take()
+        if (isDragging) return false
+        val key = BlockListKey.of(event) ?: return false
+        val hadNote = note != null
+        note = null
+        when (key) {
+            is BlockListKey.Move -> selection.move(key.by, key.isExtending)?.let(::show)
+            is BlockListKey.Jump -> selection.jump(key.isToEnd, key.isExtending)?.let(::show)
+            is BlockListKey.Act -> act(key.shortcut)
+            BlockListKey.OpenMenu -> withRowAtKeys { it.menu.openByKey() }
+            BlockListKey.EnterFields -> withRowAtKeys { if (it.hasFields) it.fields.requestFocus() }
+            BlockListKey.Clear -> {
+                if (!hadNote && selection.range == null) return false
+                if (!hadNote) selection.clear()
+            }
+        }
+        return true
+    }
+
+    private fun act(shortcut: ListShortcut) {
+        if (shortcut == ListShortcut.SELECT_ALL) return selection.selectAll()
+        val actions = actions ?: return
+        val blocks = selection.blocks
+        val range = selection.range ?: return
+        when (shortcut) {
+            ListShortcut.DUPLICATE -> if (blocks.canBeCopied(range)) take(actions.duplicate(blocks, range))
+            ListShortcut.MOVE_UP -> take(actions.move(blocks, range, isUp = true))
+            ListShortcut.MOVE_DOWN -> take(actions.move(blocks, range, isUp = false))
+            ListShortcut.REMOVE -> take(actions.remove(blocks, range))
+            ListShortcut.SELECT_ALL -> Unit
+        }
+    }
+
+    private fun take(outcome: BlockRangeOutcome?) {
+        when (outcome) {
+            is BlockRangeOutcome.Done -> outcome.selected?.let { selection.selectAfter(outcome.blocks, it) }
+            is BlockRangeOutcome.Refused -> note = outcome.rejection
+            null -> Unit
+        }
+    }
+
+    private fun isSelected(key: Long) = selection.range?.contains(keys.indexOf(key)) == true
+
+    private fun show(index: Int) {
+        scope.launch { listState.keepInView(ITEMS_ABOVE_BLOCKS + index) }
+    }
+
+    /**
+     * Does [action] with the row the keys are at, once it is scrolled into view.
+     */
+    private fun withRowAtKeys(action: (Row) -> Unit) {
+        val index = selection.placeIn(keys) ?: return
+        val key = keys[index]
+        scope.launch {
+            listState.keepInView(ITEMS_ABOVE_BLOCKS + index)
+            if (key !in rows) withFrameNanos { }
+            rows[key]?.let(action)
+        }
+    }
+}
+
+private val KeyEvent.isEscape get() = type == KeyEventType.KeyDown && key == Key.Escape
+
+/**
+ * Whether a copy of the Blocks at [range] means anything: one of an else or end Block alone would mark no section.
+ */
+internal fun List<BlockDefinition>.canBeCopied(range: IntRange) = range.first != range.last || (this[range.first] != BlockDefinition.Else && this[range.first] != BlockDefinition.End)
+
+/**
+ * Remembers the [BlockListState] of the list scrolled by [listState].
+ */
+@Composable
+internal fun rememberBlockListState(listState: LazyListState): BlockListState {
+    val scope = rememberCoroutineScope()
+    return remember(listState, scope) { BlockListState(listState, scope) }
+}

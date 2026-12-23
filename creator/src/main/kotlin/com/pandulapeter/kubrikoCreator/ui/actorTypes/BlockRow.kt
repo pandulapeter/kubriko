@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActingBlock
@@ -58,7 +60,6 @@ import com.pandulapeter.kubrikoCreator.ui.components.accentEdge
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
-import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
@@ -66,6 +67,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_drag_block
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_remove
+import kubriko.creator.generated.resources.action_remove_section_start
 import kubriko.creator.generated.resources.block_else_stray
 import kubriko.creator.generated.resources.block_end_of
 import kubriko.creator.generated.resources.block_end_stray
@@ -89,6 +91,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One Block of an Event: its icon and name with the buttons that rearrange it, and its parameters under them.
  *
+ * @param row What the list's keys reach in it.
+ * @param selection How it shows the selection it is in.
+ * @param onClick Called when it is clicked beside what is in it, with whether Shift was held, or null when it can't be selected.
  * @param actions What its menu offers ([blockRowActions]).
  * @param endedSection The kind of the Block whose section this one ends, if it is an end Block, which names it.
  */
@@ -102,12 +107,18 @@ internal fun BlockRow(
     onBlockChange: (BlockDefinition) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    row: BlockListState.Row = remember { BlockListState.Row() },
+    selection: BlockRowSelection = BlockRowSelection(),
+    onClick: ((isShiftPressed: Boolean) -> Unit)? = null,
     actions: List<ContextAction> = emptyList(),
     flashKey: Any? = null,
     endedSection: BlockKind? = null,
 ) {
     val hover = rememberHoverRevealState()
-    val menu = rememberRightClickMenuState()
+    val menu = row.menu
+    val kind = BlockKind.of(block)
+    val isPointedAt = hover.isActive || menu.isOpen || selection.isAtKeys
+    row.hasFields = kind.hasInlineParameters || block is BlockDefinition.Kotlin
     val customBlocks = if (block is BlockDefinition.CallBlock) remember(scope) { callableCustomBlocks(scope) } else emptyList()
     val accent = blockAccent(block, customBlocks)
     Column(
@@ -117,6 +128,7 @@ internal fun BlockRow(
             .alpha(if ((dragState.dragged as? DraggedBlock.Existing)?.index == index) 0.4f else 1f)
             .clip(MaterialTheme.shapes.small)
             .background(if (nesting.role == BlockNesting.Role.PLAIN) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (onClick == null) Modifier else Modifier.selectedAs(selection).clickedAround(onClick))
             .accentEdge(accent.color)
             .flashBackground(flashKey, accent.color)
             .hoverReveal(hover)
@@ -124,7 +136,6 @@ internal fun BlockRow(
             .padding(start = 8.dp, top = 2.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        val kind = BlockKind.of(block)
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -149,22 +160,22 @@ internal fun BlockRow(
             if (block is ActingBlock) ActedOnChoice(block, scope, onBlockChange)
             if (actions.isNotEmpty()) {
                 RowActionsButton(
-                    modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                    modifier = Modifier.revealedWhen(isPointedAt),
                     menu = menu,
                     actions = actions,
                     label = Res.string.action_more_options,
                 )
             }
             IconActionButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.revealedWhen(isPointedAt),
                 icon = Res.drawable.ic_close,
-                label = Res.string.action_remove,
+                label = if (nesting.role == BlockNesting.Role.OPENS) Res.string.action_remove_section_start else Res.string.action_remove,
                 onClick = onRemove,
             )
         }
         if (kind.hasInlineParameters) {
             Box(
-                modifier = Modifier.padding(start = 46.dp, end = 8.dp),
+                modifier = Modifier.padding(start = 46.dp, end = 8.dp).focusRequester(row.fields).focusGroup(),
             ) {
                 InlineParameters(block, scope, onBlockChange)
             }
@@ -187,7 +198,7 @@ internal fun BlockRow(
         }
         if (block is BlockDefinition.Kotlin) {
             BufferedTextField(
-                modifier = Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, bottom = 4.dp).heightIn(min = 72.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, bottom = 4.dp).heightIn(min = 72.dp).focusRequester(row.fields),
                 value = block.code,
                 onValueChange = { onBlockChange(block.copy(code = it)) },
                 placeholder = stringResource(Res.string.block_parameter_code),

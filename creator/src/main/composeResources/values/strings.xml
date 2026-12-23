@@ -699,6 +699,7 @@
     <string name="action_add_to_screenplay">Add to the screenplay</string>
     <string name="action_add_event">Add Event</string>
     <string name="action_remove">Remove</string>
+    <string name="action_remove_section_start">Remove, but keep the Blocks in it</string>
     <string name="action_remove_new_actor_value">Don't give it %1$s</string>
     <string name="actor_type_appearance">Appearance</string>
     <string name="gamepad_button_none">No gamepad button</string>
@@ -2273,7 +2274,8 @@
     <string name="state_name_placeholder">State name, like fleeing</string>
     <string name="action_move_up">Move up</string>
     <string name="action_move_down">Move down</string>
-    <string name="action_duplicate_block">Duplicate</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_select_all">Select all</string>
     <string name="state_choose">Choose a state</string>
     <string name="state_every">In every state</string>
     <string name="routine_of_type">The routine %1$s of %2$s</string>

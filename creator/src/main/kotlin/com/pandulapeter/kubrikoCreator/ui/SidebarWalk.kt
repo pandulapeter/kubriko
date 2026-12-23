@@ -164,7 +164,7 @@ internal class SidebarWalk(
         if (event.type != KeyEventType.KeyDown || naming.current != null || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
         val move = SidebarMove.of(event.key)
         when {
-            event.key == CONTEXT_MENU_KEY || (event.key == Key.F10 && event.isShiftPressed) -> act { handle -> if (handle.actions.isNotEmpty()) handle.menu.openByKey() }
+            event.isMenuKey -> act { handle -> if (handle.actions.isNotEmpty()) handle.menu.openByKey() }
             event.isShiftPressed -> return false
             event.key == Key.F2 -> act { handle -> handle.actions.firstOrNull { it.shortcut == RENAME_SHORTCUT }?.onClick?.invoke() }
             event.key == Key.Enter || event.key == Key.NumPadEnter || event.key == Key.Spacebar -> act { handle -> handle.onClick?.invoke() }
@@ -223,11 +223,6 @@ internal class SidebarWalk(
         }
     }
 }
-
-/**
- * The key beside the right Ctrl that opens the menu of what is focused, which Compose has no name for.
- */
-private val CONTEXT_MENU_KEY = Key(java.awt.event.KeyEvent.VK_CONTEXT_MENU)
 
 /**
  * Remembers the [SidebarWalk] of the list scrolled by [listState].

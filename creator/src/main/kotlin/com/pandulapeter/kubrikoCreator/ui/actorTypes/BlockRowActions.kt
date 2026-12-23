@@ -10,34 +10,29 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_duplicate_block
-import kubriko.creator.generated.resources.action_move_down
-import kubriko.creator.generated.resources.action_move_up
-import kubriko.creator.generated.resources.action_remove
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_copy
 import kubriko.creator.generated.resources.ic_move_down
 import kubriko.creator.generated.resources.ic_move_up
-import org.jetbrains.compose.resources.stringResource
+import kubriko.creator.generated.resources.ic_select
 
 /**
- * What the menu of the Block at [index] of an Event's [count] offers. Moving is the single-Block move a drag makes, to the
- * [onMove] gap; an else or end Block ([role]) has no Duplicate, since its copy would mark no section.
+ * What the menu of one of an Event's [blocks] offers to do ([onChosen]) with the [run] of them it is for: those selected, or
+ * what the Block opens. An else or end Block alone has no Duplicate, since its copy would mark no section.
  */
 @Composable
 internal fun blockRowActions(
-    index: Int,
-    count: Int,
-    role: BlockNesting.Role,
-    onMove: (gap: Int) -> Unit,
-    onDuplicate: () -> Unit,
-    onRemove: () -> Unit,
+    blocks: List<BlockDefinition>,
+    run: IntRange,
+    onChosen: (ListShortcut) -> Unit,
 ): List<ContextAction> = listOfNotNull(
-    ContextAction(stringResource(Res.string.action_move_up), Res.drawable.ic_move_up, isEnabled = index > 0) { onMove(index - 1) },
-    ContextAction(stringResource(Res.string.action_move_down), Res.drawable.ic_move_down, isEnabled = index < count - 1) { onMove(index + 2) },
-    ContextAction(stringResource(Res.string.action_duplicate_block), Res.drawable.ic_copy, onClick = onDuplicate).takeIf { role == BlockNesting.Role.PLAIN || role == BlockNesting.Role.OPENS },
-    ContextAction(stringResource(Res.string.action_remove), Res.drawable.ic_close, isDestructive = true, isSeparated = true, onClick = onRemove),
+    if (blocks.canBeCopied(run)) ListShortcut.DUPLICATE.action(Res.drawable.ic_copy) { onChosen(ListShortcut.DUPLICATE) } else null,
+    ListShortcut.SELECT_ALL.action(Res.drawable.ic_select) { onChosen(ListShortcut.SELECT_ALL) },
+    ListShortcut.MOVE_UP.action(Res.drawable.ic_move_up, isEnabled = run.first > 0, isSeparated = true) { onChosen(ListShortcut.MOVE_UP) },
+    ListShortcut.MOVE_DOWN.action(Res.drawable.ic_move_down, isEnabled = run.last < blocks.lastIndex) { onChosen(ListShortcut.MOVE_DOWN) },
+    ListShortcut.REMOVE.action(Res.drawable.ic_close, isDestructive = true, isSeparated = true) { onChosen(ListShortcut.REMOVE) },
 )

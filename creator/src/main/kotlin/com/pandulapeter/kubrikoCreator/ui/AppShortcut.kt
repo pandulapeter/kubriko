@@ -12,7 +12,8 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.ui.input.key.Key
 
 /**
- * A key pressed with the system's shortcut key ([isPrimaryModifier]), and with Shift when [isShift].
+ * A key pressed with the system's shortcut key ([isPrimaryModifier]) unless [isPrimary] is false, with Shift when
+ * [isShift], and with Alt when [isAlt].
  *
  * @param keyName How the key is written, which is the same on every system.
  */
@@ -20,13 +21,15 @@ internal class AppShortcut(
     val key: Key,
     val keyName: String,
     val isShift: Boolean = false,
+    val isPrimary: Boolean = true,
+    val isAlt: Boolean = false,
 ) {
     /**
      * This shortcut as the system writes its own: `⇧⌘R` on macOS, and `Ctrl+Shift+R` elsewhere.
      */
     fun label(isMacOs: Boolean = isRunningOnMacOs) = if (isMacOs) {
-        (if (isShift) "⇧⌘" else "⌘") + keyName
+        (if (isAlt) "⌥" else "") + (if (isShift) "⇧" else "") + (if (isPrimary) "⌘" else "") + keyName
     } else {
-        (if (isShift) "Ctrl+Shift+" else "Ctrl+") + keyName
+        (if (isPrimary) "Ctrl+" else "") + (if (isAlt) "Alt+" else "") + (if (isShift) "Shift+" else "") + keyName
     }
 }

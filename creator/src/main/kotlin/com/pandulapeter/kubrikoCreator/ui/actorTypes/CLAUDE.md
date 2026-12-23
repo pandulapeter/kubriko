@@ -24,6 +24,11 @@ The editor of Actor types and Manager types.
   which finds the Event by its key when let go, since the rows' indexes shift under it): a Block starting a section
   takes its whole section (`BlockNesting.movingBetweenEvents`), and an else or end Block stays in its Event, since alone
   it would end or split a section it doesn't belong to.
+- **An Event's Blocks are one Tab stop with a selection** (`BlockListState`): a run of whole Blocks (`closedRange`; an else
+  or end Block only alone) kept by `ListItemKeys` keys, which the keys, the menus, and `BlockRangeActions` act on, each
+  as one undo step. The keys act only while the list itself holds the focus (`ListFocus.isHeld`), never while a field in a
+  row does. What someone else removes is deselected rather than replaced by its neighbor, which the next Delete would
+  take, and an action on Blocks that are no longer the current ones does nothing. Dragging still moves one Block.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
   lose their room, and Block parameters wrap.
 - An Event's own fields are the first item of its Blocks' list (`EventBlocks`), so however tall they are they scroll away

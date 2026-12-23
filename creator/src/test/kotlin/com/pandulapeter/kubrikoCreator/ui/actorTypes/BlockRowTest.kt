@@ -195,11 +195,14 @@ class BlockRowTest {
 
         openMenu(0)
         choose("Move down")
-        assertEquals(listOf(BlockDefinition.End, BlockDefinition.If(), BlockDefinition.Stop()), blocks())
+        assertEquals(listOf(BlockDefinition.Stop(), BlockDefinition.If(), BlockDefinition.End), blocks())
 
-        openMenu(2)
+        openMenu(1)
         choose("Remove")
-        assertEquals(listOf(BlockDefinition.End, BlockDefinition.If()), blocks())
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.Stop()), blocks())
+        edited.commands.undo()
+        waitForIdle()
+        assertEquals(listOf(BlockDefinition.Stop(), BlockDefinition.If(), BlockDefinition.End), blocks())
     }
 
     private fun ComposeUiTest.showAudioBlock(block: BlockDefinition, audioFiles: AudioFiles?) = showing {
