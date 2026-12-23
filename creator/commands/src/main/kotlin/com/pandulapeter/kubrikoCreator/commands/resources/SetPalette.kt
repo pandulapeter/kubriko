@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.allOrNothing
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -47,7 +48,7 @@ public object SetPalette : WriteCommand<SetPalette.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val previous = context.paletteFiles()
         try {
-            context.palette.set(input.colors.distinct())
+            context.scenes.ownWrites.allOrNothing(previous.keys.map { File(context.project.rootDirectory, it) }) { context.palette.set(input.colors.distinct()) }
         } catch (exception: IOException) {
             return@withContext Applied.failed(Rejection(SpriteProblem.PALETTE_NOT_WRITTEN, exception.message ?: exception.toString()))
         }

@@ -9,11 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.project
 
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.NewProjectRequest
@@ -24,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.testing.testAndroidVersions
 import com.pandulapeter.kubrikoCreator.testing.testConfiguration
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -119,6 +123,32 @@ class TargetCommandsTest {
         val invocation = Invocation(SetProjectSettings, SetProjectSettings.Input(applicationId = "com.example.other"))
         val (_, changed) = context.assertRoundTrip(invocation) { properties.readText() to configuration.readText() }
         assertEquals("// Signing\nPRODUCT_BUNDLE_IDENTIFIER=com.example.other\nTEAM_ID=\n", changed)
+    }
+
+    /**
+     * The game's identity is in two files, of which only `gradle.properties` can be written here.
+     */
+    @Test
+    fun settingsWhoseXcodeProjectCantBeWrittenStayAsTheyWere() = runTest {
+        val context = commandContext(rootDirectory = root, targets = targets)
+        SetTarget.apply(context, SetTarget.Input(GameTarget.IOS, isOn = true))
+        val executor = CommandExecutor(context, testScope())
+        fun changing(name: String, applicationId: String) = Invocation(SetProjectSettings, SetProjectSettings.Input(name = name, applicationId = applicationId))
+        assertIs<CommandOutcome.Success>(executor.execute(changing("First", "com.example.first")))
+        val configuration = File(root, "iosApp/Configuration/Config.xcconfig")
+        fun settings() = File(root, "gradle.properties").readText() to configuration.readText()
+        val first = settings()
+        val locked = configuration.parentFile
+        locked.setWritable(false)
+        try {
+            assumeFalse("the folder still takes new files", runCatching { File(locked, "probe").createNewFile() }.getOrDefault(false))
+            assertIs<CommandOutcome.Rejected>(executor.execute(changing("Second", "com.example.second")))
+            assertEquals(first, settings())
+            assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
+            assertEquals(first, settings())
+        } finally {
+            locked.setWritable(true)
+        }
     }
 
     private fun newBuild() = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })

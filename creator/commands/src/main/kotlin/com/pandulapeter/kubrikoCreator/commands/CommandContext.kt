@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.project.FontFolderStore
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.project.VirtualFolderStore
+import com.pandulapeter.kubrikoCreator.project.allOrNothing
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentStore
@@ -248,9 +249,13 @@ public class CommandContext(
 
     /**
      * Runs [edit], which changes the files at [paths] (from the project's root) in place and which the watcher reports
-     * ([com.pandulapeter.kubrikoCreator.project.OwnWrites.editing]), as whoever the command runs for.
+     * ([com.pandulapeter.kubrikoCreator.project.OwnWrites.editing]), as whoever the command runs for. One that throws
+     * leaves every one of them as it was ([allOrNothing]).
      */
-    internal fun <T> editing(paths: Collection<String>, edit: () -> T): T = scenes.ownWrites.editing(paths.map { File(project.rootDirectory, it) }, edit = edit)
+    internal fun <T> editing(paths: Collection<String>, edit: () -> T): T {
+        val files = paths.map { File(project.rootDirectory, it) }
+        return scenes.ownWrites.editing(files) { scenes.ownWrites.allOrNothing(files, edit) }
+    }
 
     /**
      * Reads the types again after a change rewrote their files, returning once they are in memory, so that the next

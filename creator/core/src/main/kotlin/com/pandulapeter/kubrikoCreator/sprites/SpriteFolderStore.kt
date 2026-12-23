@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.VirtualFolderStore
 import com.pandulapeter.kubrikoCreator.project.VirtualFolders
+import com.pandulapeter.kubrikoCreator.project.allOrNothing
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -61,15 +62,15 @@ public class SpriteFolderStore(
         val text = textOf(JsonObject(if (sheet == null) content - SHEET else content + (SHEET to json.encodeToJsonElement(SpriteSheet.serializer(), sheet))))
         val folder = state.value.folderOf[name].orEmpty()
         val target = files.firstOrNull() ?: entryOf(name, folder)
-        if (text == DEFAULT_TEXT && folder.isEmpty()) {
-            files.forEach { file ->
-                file.delete()
-                ownWrites.record(file)
-            }
-        } else {
-            files.ifEmpty { listOf(target) }.forEach { file ->
-                file.parentFile.mkdirs()
-                file.writeTextAtomically(text)
+        val changed = files.ifEmpty { listOf(target) }
+        ownWrites.allOrNothing(changed) {
+            changed.forEach { file ->
+                if (text == DEFAULT_TEXT && folder.isEmpty()) {
+                    if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
+                } else {
+                    file.parentFile.mkdirs()
+                    file.writeTextAtomically(text)
+                }
                 ownWrites.record(file)
             }
         }

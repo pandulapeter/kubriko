@@ -147,6 +147,26 @@ class SpriteFolderStoreTest {
         assertEquals("{\"later\":", file.readText())
     }
 
+    /**
+     * Two branches moving a sprite, merged, leave it a file in both folders.
+     */
+    @Test
+    fun aSheetIsWrittenIntoEveryFileOfTheSpriteOrIntoNone() {
+        val files = listOf("bat.json", "enemies/bat.json").map { File(root, ".kubriko/sprites/$it").apply { parentFile.mkdirs() } }
+        files.forEach { it.writeText(SpriteFolderStore.DEFAULT_TEXT) }
+        store.refresh()
+        val locked = files.last().parentFile
+        locked.setWritable(false)
+        try {
+            assumeFalse("the folder still takes new files", runCatching { File(locked, "probe").createNewFile() }.getOrDefault(false))
+            assertFailsWith<IOException> { store.setSheet("bat", SpriteSheet(frameWidth = 8, frameHeight = 8, frameCount = 2, framesPerRow = 2)) }
+        } finally {
+            locked.setWritable(true)
+        }
+        assertEquals(files.map { SpriteFolderStore.DEFAULT_TEXT }, files.map { it.readText() })
+        assertEquals(emptyMap(), store.refresh().sheets)
+    }
+
     @Test
     fun removingASheetKeepsTheFolderAndWhatElseTheFileHolds() {
         File(root, ".kubriko/sprites/enemies").mkdirs()
