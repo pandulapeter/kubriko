@@ -75,6 +75,7 @@ import kotlin.time.Duration
  * - `edit`: asks for permission to edit, then says which option was chosen (or `cancelled`);
  * - `wait`: works until cancelled;
  * - `fail`: a message, then an error;
+ * - `expire`: a message, then the `authRequired` error, since the sign-in ran out ([isSignedIn] turns false);
  * - `crash`: the process ends with exit code 1;
  * - `later`: ends the turn, then sends a message outside any prompt;
  * - `tool`: a plan, a tool call of Kubriko Creator's that completes, and a message;
@@ -288,6 +289,11 @@ public class FakeAgent(
                 "fail" -> {
                     emit(Event.SessionUpdateEvent(message("Working")))
                     throw JsonRpcException(JsonRpcErrorCode.INTERNAL_ERROR.code, "Usage limit reached")
+                }
+                "expire" -> {
+                    emit(Event.SessionUpdateEvent(message("Working")))
+                    isSignedIn.set(false)
+                    throw JsonRpcException(JsonRpcErrorCode.AUTH_REQUIRED.code, "Authentication required")
                 }
                 "crash" -> {
                     channel.writeError("Fake agent crashed.")

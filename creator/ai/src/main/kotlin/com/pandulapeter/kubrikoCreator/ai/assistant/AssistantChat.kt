@@ -202,14 +202,16 @@ public class AssistantChat(
 
     /**
      * Sends the last prompt again if the agent refused it for want of a sign-in, or starts the conversation again if it
-     * refused that, now that the user has signed in.
+     * refused that, now that the user has signed in. An agent whose sign-in ran out in the middle of its turn is asked to go
+     * on instead, since doing all of it again would repeat what it already changed.
      */
     internal fun resendAfterSignIn() {
         if ((_state.value as? ChatState.Failed)?.reason == FailureReason.AUTH_REQUIRED) return retry()
         if (_isBusy.value || _state.value != ChatState.Ready || !_transcript.value.needsSignIn) return
         val text = _transcript.value.items.filterIsInstance<TranscriptItem.UserMessage>().lastOrNull()?.text ?: return
-        _transcript.update { it.withoutLastItem() }
-        prompt(text, lastModel) { lastContext }
+        val hasWorked = _transcript.value.hasTurnWorked
+        _transcript.update { if (hasWorked) it.withoutLastItem().withParagraphEnded() else it.withoutLastItem() }
+        if (hasWorked) prompt(GO_ON_AFTER_SIGN_IN) { emptyList() } else prompt(text, lastModel) { lastContext }
     }
 
     private fun prompt(text: String, model: SmallerModel? = null, context: suspend () -> List<ContentBlock>) {
@@ -220,6 +222,8 @@ public class AssistantChat(
         val log = project.changeLog()
         val since = seenRevision
         val turnStart = log?.revision
+        val itemsBefore = _transcript.value.items
+        fun hasWorked() = _transcript.value.let { it.hasTurnWorked && it.items != itemsBefore }
         val turn = scope.launch(start = CoroutineStart.LAZY) {
             var isSent = false
             try {
@@ -252,11 +256,11 @@ public class AssistantChat(
                 _transcript.update { it.withFailure(FailureReason.CONVERSATION_LOST) }
                 _state.value = ChatState.Failed(FailureReason.CONVERSATION_LOST)
             } catch (exception: AgentStartException) {
-                val hasWorked = _transcript.value.hasTurnWorked
+                val hasWorked = hasWorked()
                 _transcript.update { it.withFailure(exception.failureReason, exception.errorOutput.lastOrNull()) }
                 if (hasWorked) saveTurn(conversation)
             } catch (exception: Exception) {
-                val hasWorked = _transcript.value.hasTurnWorked
+                val hasWorked = hasWorked()
                 // The agent never saw what the refused prompt told it.
                 if (exception.isAuthRequired() && !hasWorked) seenRevision = since
                 _transcript.update {
@@ -440,6 +444,11 @@ public class AssistantChat(
         }
     }
 }
+
+/**
+ * What an agent whose sign-in ran out in the middle of its turn is told once the user signed in again.
+ */
+internal const val GO_ON_AFTER_SIGN_IN = "I signed in again. Go on with my last request from where you stopped: what you did so far is still in place."
 
 private const val MODEL_SWITCH_TIMEOUT_IN_MILLISECONDS = 30_000L
 

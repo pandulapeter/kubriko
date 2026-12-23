@@ -446,6 +446,25 @@ class AssistantChatTest {
     }
 
     @Test
+    fun anAgentWhoseSignInRanOutMidTurnIsAskedToGoOnRatherThanToStartOver() = blockingTest {
+        val changeLog = ChangeLog()
+        val chat = newChat(changeLog).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("expire")
+        assertTrue(chat.transcript.value.needsSignIn)
+        changeLog.record("add_block", CommandTarget.BlockType("Ball"))
+        withContext(mainThread) { chat.resendAfterSignIn() }
+        chat.isBusy.first { !it }
+        assertTrue(chat.transcript.value.needsSignIn, "The user hasn't signed in yet.")
+        isSignedIn.set(true)
+        withContext(mainThread) { chat.resendAfterSignIn() }
+        chat.isBusy.first { !it }
+        assertEquals(listOf("expire", GO_ON_AFTER_SIGN_IN, GO_ON_AFTER_SIGN_IN), launcher.agents.single().prompts)
+        assertEquals(listOf(TranscriptItem.UserMessage("expire")), chat.transcript.value.items.filterIsInstance<TranscriptItem.UserMessage>())
+        assertFalse(chat.transcript.value.needsSignIn)
+        assertContains(launcher.agents.single().leadingTexts.last(), "add_block at Ball")
+    }
+
+    @Test
     fun anAgentThatStopsMidTurnEndsItWithAFailureAndTheConversationGoesOn() = blockingTest {
         val chat = readyChat()
         chat.sendAndWait("crash")

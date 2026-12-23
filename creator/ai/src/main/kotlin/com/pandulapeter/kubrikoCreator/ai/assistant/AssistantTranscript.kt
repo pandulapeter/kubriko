@@ -119,6 +119,14 @@ public data class AssistantTranscript(
     internal fun withoutLastItem() = copy(items = items.dropLast(1))
 
     /**
+     * Ends the paragraph the agent was writing, if it was, so that what it says once it goes on isn't run together with it.
+     */
+    internal fun withParagraphEnded(): AssistantTranscript {
+        val message = items.lastOrNull() as? TranscriptItem.AgentMessage ?: return this
+        return copy(items = items.replacing(items.lastIndex, TranscriptItem.AgentMessage(message.text.trimEnd() + "\n\n")))
+    }
+
+    /**
      * Whether the last prompt was refused until the user signs in.
      */
     public val needsSignIn: Boolean get() = (items.lastOrNull() as? TranscriptItem.Failure)?.reason == FailureReason.AUTH_REQUIRED

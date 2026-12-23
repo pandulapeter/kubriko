@@ -51,7 +51,7 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   so it signs in to the same configuration, and the API key lives in the system's secret store, passed to the secret
   tool on standard input (never its arguments) and to the agent only as `ANTHROPIC_API_KEY`. Claude Agent reports a new
   identity only at the next prompt, so after a terminal sign-in `needsSignIn` stays false until it reports something
-  new.
+  new. Signing in again sends a refused prompt again, or, once the turn had done something, asks the agent to go on.
 - The system's terminal (`SystemTerminalLauncher`) is offered on every terminal sign-in, first when the output says a
   device was needed. Its script, readable only by the user, deletes itself before anything else, since it holds the
   agent's variables; the sign-in it replaces keeps running until the terminal opened.
