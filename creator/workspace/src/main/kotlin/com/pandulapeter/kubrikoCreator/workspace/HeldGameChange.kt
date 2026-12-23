@@ -65,6 +65,16 @@ internal class HeldGameChange(
     }
 
     /**
+     * Whether a game that starts again to take a change in may start now that it is built once more, saying so in the
+     * console if not.
+     */
+    suspend fun mayRestart(): Boolean {
+        val mayRestart = mayLoadChangedCode() || !hasChangedSinceApproval()
+        if (!mayRestart) console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_RESTARTED))
+        return mayRestart
+    }
+
+    /**
      * Applies the change held, if any, which the user allowed to run as the project's files are now, or which may run now.
      */
     fun applyApproved() {

@@ -43,6 +43,7 @@ class GameReloaderTest {
     private var builds = 0
     private var shapesFailure: Exception? = null
     private var restarts = 0
+    private var mayRestart: suspend () -> Boolean = { true }
     private var mayLoadChangedCode = true
     private var hasChangedSinceApproval: suspend () -> Boolean = { false }
     private val heldChange = HeldGameChange(console, { hasChangedSinceApproval() }) { mayLoadChangedCode }
@@ -67,7 +68,10 @@ class GameReloaderTest {
             reloads += it
             reloadResult()
         },
-        restartGame = { restarts++ },
+        restartGame = { mayStart ->
+            restarts++
+            mayRestart = mayStart
+        },
         console = console,
         heldChange = heldChange,
         currentTimeMillis = { 0L },
@@ -208,6 +212,21 @@ class GameReloaderTest {
         heldChange.applyApproved()
         assertEquals(1, builds)
         assertFalse(heldChange.isWaiting.value)
+    }
+
+    @Test
+    fun whatAnAgentChangesWhileTheGameIsBuiltToStartAgainKeepsItFromStarting() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        builtShapes = mapOf("game/Ball" to ballWithLabel)
+        reloader.onCodeChanged()
+        assertEquals(1, restarts)
+        assertTrue(mayRestart())
+        mayLoadChangedCode = false
+        assertTrue(mayRestart(), "an agent at work changed nothing yet")
+        hasChangedSinceApproval = { true }
+        assertFalse(mayRestart())
+        assertEquals(WorkspaceStatus.GAME_NOT_RESTARTED, statuses.last().text)
     }
 
     @Test

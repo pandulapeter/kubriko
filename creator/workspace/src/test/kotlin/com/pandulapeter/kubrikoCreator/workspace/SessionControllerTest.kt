@@ -358,6 +358,16 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aGameThatMayNotStartOnceBuiltAgainIsNotRestarted() = runTest {
+        val controller = createController()
+        controller.play()
+        controller.restart { false }
+        assertEquals(1, games.size)
+        assertTrue(games.single().isCancelled)
+        assertEquals(SessionState.Idle, controller.state.value)
+    }
+
+    @Test
     fun aGameStoppedOrEndedIsntStartedAgainByARestart() = runTest {
         val controller = createController()
         controller.play()

@@ -42,6 +42,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     BUILT("Built in %1\$s seconds."),
     GAME_CHANGES_NOT_APPLIED("The changes couldn't be applied to the running game, and the next change tries again: %1\$s"),
     GAME_FAILED("The game stopped with an error (exit code %1\$s). The last lines it printed:"),
+    GAME_NOT_RESTARTED("The game's code changed again since you allowed it to run, so the game wasn't started again. Play it to run the changed code."),
     GAME_NOT_STARTED("The game couldn't be started: %1\$s"),
     GAME_RELOAD_FAILED("The changes couldn't be applied to the running game, so it starts again."),
     GAME_RELOADED("Changes applied to the running game in %1\$s seconds."),

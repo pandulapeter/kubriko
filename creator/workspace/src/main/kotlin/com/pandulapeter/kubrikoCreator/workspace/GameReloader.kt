@@ -28,7 +28,7 @@ import java.io.File
  * @param isGameRunning Waits until the game that plays has started, returning whether one plays.
  * @param isGamePlaying Whether a game plays right now, without waiting for one that starts.
  * @param reload Runs the reload task with the given name, returning whether it succeeded.
- * @param restartGame Starts the game again, as it was started last time.
+ * @param restartGame Builds the game and starts it again, as it was started last time, if its argument says it may once built.
  * @param heldChange Holds the changes while code an agent changed waits for the user to allow running it.
  */
 internal class GameReloader(
@@ -38,7 +38,7 @@ internal class GameReloader(
     private val isGameRunning: suspend () -> Boolean,
     private val isGamePlaying: () -> Boolean,
     private val reload: suspend (taskName: String) -> Boolean,
-    private val restartGame: () -> Unit,
+    private val restartGame: (mayStart: suspend () -> Boolean) -> Unit,
     private val console: ConsoleLog,
     private val heldChange: HeldGameChange = HeldGameChange(console),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
@@ -96,7 +96,7 @@ internal class GameReloader(
         val changedClasses = ClassShape.changesNeedingRestart(game.shapes, built)
         if (changedClasses.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RESTARTING, arguments = listOf(typeNamesOf(changedClasses).joinToString())))
-            restartGame()
+            restartGame(heldChange::mayRestart)
             return
         }
         val startTime = currentTimeMillis()
@@ -107,7 +107,7 @@ internal class GameReloader(
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOADED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
         } else {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOAD_FAILED, isError = true))
-            restartGame()
+            restartGame(heldChange::mayRestart)
         }
     }
 

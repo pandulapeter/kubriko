@@ -190,10 +190,12 @@ internal class SessionController(
     /**
      * Plays the game again, from the Scene it was started with last time, prepared as it was then, if a desktop session
      * runs: a game stopped since the restart was asked for stays stopped.
+     *
+     * @param mayStart As in [play].
      */
-    fun restart() {
+    fun restart(mayStart: suspend () -> Boolean = { true }) {
         val prepareLaunch = lastPrepareLaunch ?: return
-        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, prepareLaunch = prepareLaunch)
+        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, mayStart, prepareLaunch)
     }
 
     private fun systemPropertiesOf(firstScene: String?) = mapOf(

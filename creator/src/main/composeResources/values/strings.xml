@@ -226,6 +226,7 @@
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>
     <string name="status_game_failed">The game stopped with an error (exit code %1$s). The last lines it printed:</string>
     <string name="status_game_without_main_class">The project was built, but its build doesn't say how to start the game. Set mainClass under compose.desktop in the game module's build.gradle.kts, then play again.</string>
+    <string name="status_game_not_restarted">The game's code changed again since you allowed it to run, so the game wasn't started again. Play it to run the changed code.</string>
     <string name="status_game_not_started">The game couldn't be started: %1$s</string>
     <string name="status_game_changes_not_applied">The changes couldn't be applied to the running game, and the next change tries again: %1$s</string>
     <string name="status_game_reloaded">Changes applied to the running game in %1$s seconds.</string>
