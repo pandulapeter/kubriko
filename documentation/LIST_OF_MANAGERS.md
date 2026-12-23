@@ -21,6 +21,9 @@ Read the KDoc comments of the linked files for more information.
 ## Keyboard Input plugin
 - [KeyboardInputManager](https://github.com/pandulapeter/kubriko/blob/main/plugins/keyboard-input/src/commonMain/kotlin/com/pandulapeter/kubriko/keyboardInput/KeyboardInputManager.kt)
 
+## Navigation plugin
+- [NavigationManager](https://github.com/pandulapeter/kubriko/blob/main/plugins/navigation/src/commonMain/kotlin/com/pandulapeter/kubriko/navigation/NavigationManager.kt)
+
 ## Particles plugin
 - [ParticleManager](https://github.com/pandulapeter/kubriko/blob/main/plugins/particles/src/commonMain/kotlin/com/pandulapeter/kubriko/particles/ParticleManager.kt)
 

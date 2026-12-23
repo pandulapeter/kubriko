@@ -1,0 +1,247 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.navigation
+
+import com.pandulapeter.kubriko.collision.mask.CollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class NavigatorTest {
+
+    @Test
+    fun itWalksAroundAWallAndArrives() = scene {
+        val wall = box(200f, -300f, 220f, 100f)
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = listOf(wall))
+        add(Wall(wall), walker)
+
+        assertTrue(tickUntil(4_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+        assertEquals(at(400f, 0f), walker.position)
+        assertEquals(at(400f, 0f), walker.navigator.end)
+    }
+
+    @Test
+    fun itWaitsAtTheNearestPlaceUntilADoorOpens() = scene {
+        val door = Wall(box(300f, -30f, 320f, 30f))
+        val walls = roomAround(door)
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
+        add(door, walker, *walls)
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+        assertTrue(walker.position.x.raw in 270f..281f, "It waits at ${walker.position}")
+        assertEquals(walker.position.x.raw, walker.navigator.end.x.raw, 0.2f)
+
+        door.isNavigationObstacle = false
+        assertTrue(tickUntil(4_000) { distance(walker.position, at(400f, 0f)) < 0.1f }, "It is at ${walker.position}")
+        tick()
+        assertTrue(walker.navigator.hasArrived)
+    }
+
+    @Test
+    fun itTurnsBackFromADoorThatCloses() = scene {
+        val door = Wall(box(300f, -30f, 320f, 30f), isNavigationObstacle = false)
+        // A way around the back is left open.
+        val walls = roomAround(door).dropLast(1).toTypedArray()
+        val walker = Walker(manager, at(0f, 0f), at(500f, 0f))
+        add(door, walker, *walls)
+        tickUntil(2_000) { walker.position.x.raw > 200f }
+
+        door.isNavigationObstacle = true
+
+        assertTrue(tickUntil(12_000) { walker.navigator.hasArrived })
+        assertEquals(at(500f, 0f), walker.position)
+        assertTrue(walker.navigator.path.reachesDestination)
+    }
+
+    @Test
+    fun itTakesAShorterWayOnceThereIsOne() = scene {
+        val door = Wall(box(300f, -30f, 320f, 30f))
+        val walls = roomAround(door).dropLast(1).toTypedArray()
+        val walker = Walker(manager, at(0f, 0f), at(500f, 0f))
+        add(door, walker, *walls)
+        tickUntil(1_000) { walker.navigator.path.count > 2 }
+        val longWay = walker.navigator.path.length
+
+        door.isNavigationObstacle = false
+        tick(100)
+
+        assertTrue(walker.navigator.path.length < longWay / 1.5f, "$longWay became ${walker.navigator.path.length}")
+    }
+
+    private fun roomAround(door: Wall): Array<Wall> {
+        val x = door.collisionMask.position.x.raw
+        return arrayOf(
+            Wall(box(x - 10, -200f, x + 10, -30f)),
+            Wall(box(x - 10, 30f, x + 10, 200f)),
+            Wall(box(x - 10, -200f, x + 400, -180f)),
+            Wall(box(x - 10, 180f, x + 400, 200f)),
+            Wall(box(x + 380, -200f, x + 400, 200f)),
+        )
+    }
+
+    @Test
+    fun itWalksAroundWhatComesToStandOnItsWay() = scene {
+        val cart = Wall(circle(200f, 300f, 40f))
+        val walker = Walker(manager, at(0f, 0f), at(600f, 0f), speed = 100f, walls = listOf(cart.collisionMask))
+        add(cart, walker)
+        tick(200)
+        assertEquals(2, walker.navigator.path.count)
+
+        cart.collisionMask.position = at(300f, 0f)
+
+        // One that only just moved isn't in the way yet, nor once it stands there for a while.
+        tick(200)
+        assertEquals(2, walker.navigator.path.count)
+        tick(500)
+        assertTrue(walker.navigator.path.count > 2)
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived })
+        assertEquals(at(600f, 0f), walker.position)
+    }
+
+    @Test
+    fun somethingThatCrossesTheWayOnlyHoldsItUp() = scene {
+        val cart = Wall(circle(300f, -200f, 40f))
+        val walker = Walker(manager, at(0f, 0f), at(600f, 0f), walls = listOf(cart.collisionMask))
+        add(cart, walker)
+
+        val hasArrived = tickUntil(8_000) {
+            cart.collisionMask.position += at(0f, 2f)
+            walker.navigator.hasArrived
+        }
+
+        assertTrue(hasArrived)
+        assertEquals(at(600f, 0f), walker.position)
+    }
+
+    @Test
+    fun twoThatMeetHeadOnPassEachOther() = scene {
+        val masks = mutableListOf<CollisionMask>()
+        val first = Walker(manager, at(0f, 0f), at(600f, 0f), walls = masks)
+        val second = Walker(manager, at(600f, 0f), at(0f, 0f), walls = masks)
+        masks += first.collisionMask
+        masks += second.collisionMask
+        add(first, second)
+
+        assertTrue(tickUntil(20_000) { first.navigator.hasArrived && second.navigator.hasArrived }, "They are at ${first.position} and ${second.position}")
+        assertEquals(at(600f, 0f), first.position)
+        assertEquals(at(0f, 0f), second.position)
+    }
+
+    @Test
+    fun itKeepsItsSpeedAroundCorners() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
+        add(Wall(circle(200f, 0f, 100f)), walker)
+        tickUntil(1_000) { walker.navigator.path.count > 0 }
+
+        while (distance(walker.position, walker.destination) > 5f) {
+            val before = walker.position
+            tick()
+            assertEquals(3.2f, distance(before, walker.position), 0.1f)
+        }
+    }
+
+    @Test
+    fun itFollowsADestinationThatMoves() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(100f, 0f))
+        val wall = box(250f, -300f, 270f, 100f)
+        add(Wall(wall), walker)
+
+        repeat(300) {
+            walker.destination += at(2f, 0f)
+            tick()
+        }
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived && distance(walker.position, at(700f, 0f)) < 0.1f }, "It is at ${walker.position}")
+    }
+
+    @Test
+    fun aFarDestinationIsReached() = scene {
+        val wall = box(4_500f, -300f, 4_520f, 300f)
+        val walker = Walker(manager, at(0f, 0f), at(9_000f, 0f), speed = 2_000f)
+        add(Wall(wall), Wall(box(300f, -100f, 320f, 100f)), walker)
+
+        assertTrue(tickUntil(15_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+        assertEquals(at(9_000f, 0f), walker.position)
+    }
+
+    @Test
+    fun aCrowdSentToOnePlaceArrivesAroundIt() = scene {
+        val walkers = List(12) { Walker(manager, at(it * 45f, if (it % 2 == 0) 0f else 300f), at(250f, 150f)) }
+        add(*walkers.toTypedArray())
+
+        assertTrue(tickUntil(30_000) { walkers.all { it.navigator.hasArrived } })
+        assertTrue(walkers.all { distance(it.position, at(250f, 150f)) < 160f })
+    }
+
+    @Test
+    fun aSearchGoesOnOverTicks() {
+        val limited = NavigationManager.newInstance(maximumCellsPerTick = 20)
+        scene(limited) {
+            val walker = Walker(manager, at(0f, 0f), at(400f, 0f), speed = 10f)
+            add(Wall(box(200f, -300f, 220f, 100f)), walker)
+            tick(16)
+            assertEquals(0, walker.navigator.path.count)
+
+            assertTrue(tickUntil(2_000) { walker.navigator.path.count > 0 })
+            assertTrue(walker.navigator.path.reachesDestination)
+        }
+    }
+
+    @Test
+    fun oneThatStopsAskingLetsTheOthersThrough() {
+        val limited = NavigationManager.newInstance(maximumCellsPerTick = 20)
+        scene(limited) {
+            val first = Walker(manager, at(0f, 0f), at(400f, 0f))
+            val second = Walker(manager, at(0f, 50f), at(400f, 50f), speed = 10f)
+            add(Wall(box(200f, -300f, 220f, 100f)), first, second)
+            tick(32)
+            first.isWalking = false
+
+            assertTrue(tickUntil(2_000) { second.navigator.path.count > 0 })
+            assertEquals(0, first.navigator.path.count)
+            first.isWalking = true
+            assertTrue(tickUntil(2_000) { first.navigator.path.count > 0 })
+        }
+    }
+
+    @Test
+    fun aGroundThatChangesIsAskedAgain() {
+        var isFlooded = false
+        val ground = NavigationGround { place -> (if (isFlooded && place.x.raw in 200f..260f && place.y.raw < 100f) 0f else Float.POSITIVE_INFINITY).sceneUnit }
+        scene(NavigationManager.newInstance(ground)) {
+            val walker = Walker(manager, at(0f, 0f), at(400f, 0f), speed = 100f)
+            add(walker)
+            tick(100)
+            assertEquals(2, walker.navigator.path.count)
+            assertTrue(manager.isFree(at(230f, 0f), 20f.sceneUnit))
+
+            isFlooded = true
+            manager.onGroundChanged(at(200f, -1_000f), at(260f, 100f))
+            tick(100)
+
+            assertTrue(walker.navigator.path.count > 2)
+            assertFalse(manager.isFree(at(230f, 0f), 20f.sceneUnit))
+        }
+    }
+
+    @Test
+    fun aDestinationThatIsNowhereIsReturnedAsItIs() = scene {
+        val navigator = manager.newNavigator(20f.sceneUnit)
+        val nowhere = at(Float.NaN, 0f)
+
+        assertTrue(navigator.update(at(0f, 0f), nowhere, 1f.sceneUnit, 16).x.raw.isNaN())
+        assertFalse(navigator.hasArrived)
+        assertFailsWith<IllegalArgumentException> { manager.newNavigator(0f.sceneUnit) }
+        assertFailsWith<IllegalArgumentException> { NavigationManager.newInstance(maximumCellsPerTick = 0) }
+    }
+}

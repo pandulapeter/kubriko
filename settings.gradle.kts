@@ -92,6 +92,7 @@ include(
     ":plugins:collision",
     ":plugins:gamepad-input",
     ":plugins:keyboard-input",
+    ":plugins:navigation",
     ":plugins:particles",
     ":plugins:persistence",
     ":plugins:physics",

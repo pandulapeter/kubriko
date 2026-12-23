@@ -250,6 +250,7 @@ Each plugin requires its Manager to be passed to `Kubriko.newInstance()`. Omitti
 | `collision` | `CollisionManager` | `Collidable` (defines `CollisionMask`), `CollisionDetector : Collidable` (receives `onCollisionDetected`) | `plugin-collision` |
 | `gamepad-input` | `GamepadInputManager` | `GamepadInputAware` (`handleGamepadState`, `onGamepadButtonPressed`/`Released`, `onGamepadConnected`/`Disconnected`) | `plugin-gamepad-input` |
 | `keyboard-input` | `KeyboardInputManager` | `KeyboardInputAware` (`onKeyPressed`, `onKeyReleased`, `handleActiveKeys`) | `plugin-keyboard-input` |
+| `navigation` | `NavigationManager` | `NavigationObstacle : Collidable` (is in the way of others while it stands still) | `plugin-navigation` |
 | `particles` | `ParticleManager(cacheSize)` | `ParticleEmitter<S>` (continuous or burst emission, pooled `ParticleState`) | `plugin-particles` |
 | `persistence` | `PersistenceManager(fileName)` | — | `plugin-persistence` |
 | `physics` | `PhysicsManager(initialGravity)` | `RigidBody` (mass, friction, forces/impulses), `JointWrapper` | `plugin-physics` |
@@ -259,6 +260,8 @@ Each plugin requires its Manager to be passed to `Kubriko.newInstance()`. Omitti
 | `sprites` | `SpriteManager` | — | `plugin-sprites` |
 
 **Collision masks**: `PointCollisionMask`, `CircleCollisionMask`, `BoxCollisionMask` (rotatable), `EllipseCollisionMask` (an oval, as a 16-sided polygon), `PolygonCollisionMask`. A circle's `radius` and a box's or ellipse's `size` change in place without allocating, and a physics body's mass follows them.
+
+**Navigation**: an actor keeps a `Navigator` (`navigationManager.newNavigator(radius)`) and goes straight to what its `update(position, destination, maximumStep, deltaTimeInMilliseconds)` returns on every frame, around the `NavigationObstacle`s; `hasArrived` tells it is there, or as near as it gets. A `NavigationGround` blocks what no mask shows. Built on the collision plugin's masks, without needing its Manager.
 
 **Audio formats**: SFX → WAV (max 48k bitrate for Android). Music → MP3 (max 320 kbps). Audio plays on every platform; on the web it starts with the page's first user gesture, which browsers require.
 

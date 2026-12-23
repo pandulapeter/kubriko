@@ -23,6 +23,9 @@ Read the KDoc comments of the linked files for more information.
 ## Keyboard Input plugin
 - [KeyboardInputAware](https://github.com/pandulapeter/kubriko/blob/main/plugins/keyboard-input/src/commonMain/kotlin/com/pandulapeter/kubriko/keyboardInput/KeyboardInputAware.kt)
 
+## Navigation plugin
+- [NavigationObstacle](https://github.com/pandulapeter/kubriko/blob/main/plugins/navigation/src/commonMain/kotlin/com/pandulapeter/kubriko/navigation/NavigationObstacle.kt)
+
 ## Particles plugin
 - [ParticleEmitter](https://github.com/pandulapeter/kubriko/blob/main/plugins/particles/src/commonMain/kotlin/com/pandulapeter/kubriko/particles/ParticleEmitter.kt)
 

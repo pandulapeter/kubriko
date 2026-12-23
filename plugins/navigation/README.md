@@ -1,0 +1,112 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# Navigation Plugin
+
+The `navigation` plugin finds the ways of actors around what is in their way, on top of the shapes of the [collision](https://github.com/pandulapeter/kubriko/tree/main/plugins/collision) plugin.
+
+## Features
+
+- **Ways Around Any Mask**: Around circles, boxes, ovals, and polygons, through gaps just wide enough for the actor, with no map to draw or bake.
+- **Kept Up to Date**: A way is looked for again when the destination moves, something comes to stand on it, a door opens, or the actor is held up.
+- **Always Somewhere to Go**: Where no way leads to the destination, the actor goes to the nearest place that can be reached.
+- **A Limited Cost**: Searching is spread over ticks, so a crowd doesn't make a frame longer, and nothing allocates per frame.
+- **Your Own Ground**: Water, slopes, or anything else no collision mask shows can be blocked through a function.
+
+## Usage
+
+### 1. Register the Manager
+
+Add the `NavigationManager` to your `Kubriko` instance. It doesn't need the `CollisionManager`.
+
+```kotlin
+val kubriko = Kubriko.newInstance(
+    NavigationManager.newInstance(),
+    // ... other managers
+)
+```
+
+### 2. Mark What Is in the Way
+
+An actor others walk around implements `NavigationObstacle`, which is a `Collidable`:
+
+```kotlin
+class Door : NavigationObstacle {
+    override val body = BoxBody(/* ... */)
+    override val collisionMask = BoxCollisionMask(/* ... */)
+    override val isNavigationObstacle get() = !isOpen
+    // ...
+}
+```
+
+One that moves is only in the way once it has stood still for half a second. Until then the game has to keep others from walking into it, for example with the collision plugin's `slidingMovement`.
+
+### 3. Walk
+
+An actor that finds its way keeps a `Navigator`, and asks it on every frame where to go next:
+
+```kotlin
+class Villager(private val destination: SceneOffset) : Actor, Dynamic {
+    val body = PointBody()
+    private lateinit var navigator: Navigator
+
+    override fun onAdded(kubriko: Kubriko) {
+        navigator = kubriko.get<NavigationManager>().newNavigator(radius = 20f.sceneUnit)
+    }
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        val step = 0.1f.sceneUnit * deltaTimeInMilliseconds
+        val next = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
+        val offset = next - body.position
+        val distance = offset.length()
+        body.position = if (distance <= step) next else body.position + offset * (step / distance)
+    }
+}
+```
+
+- `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets.
+- `navigator.path` is the whole way, for drawing it.
+- An actor that is a `NavigationObstacle` itself passes `walker = this` to `newNavigator`, so that it isn't in its own way.
+- `NavigationManager.isFree(position, radius)` tells whether an actor fits somewhere before it is sent there.
+
+The way is found a few frames after it is first asked for in a crowded scene. Until then the actor goes straight.
+
+### 4. Block Places of Your Own (Optional)
+
+A `NavigationGround` tells how far a place is from the nearest one that can't be walked on:
+
+```kotlin
+val navigationManager = NavigationManager.newInstance(
+    ground = { position -> lake.distanceToShore(position) },
+)
+```
+
+Its answers are kept, so call `navigationManager.onGroundChanged(topLeft, bottomRight)` when they change.
+
+### 5. Search by Hand (Optional)
+
+`PathFinder` answers at once, for a game that keeps its own list of what is in the way in a `SpatialHashGrid`:
+
+```kotlin
+val pathFinder = PathFinder(grid)
+val path = NavigationPath()
+if (pathFinder.findPath(from, to, radius = 20f.sceneUnit, path)) {
+    for (index in 0 until path.count) path.pointAt(index)
+}
+```
+
+## Limits
+
+- An actor counts as a circle of its radius. For a box, half of its shorter side is a good radius if it slides along what it touches.
+- One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found.
+
+## Public Artifact
+
+The artifact for this module is:
+`io.github.pandulapeter.kubriko:plugin-navigation`

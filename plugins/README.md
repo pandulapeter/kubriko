@@ -19,6 +19,7 @@ Some plugins also introduce new [Actor](https://github.com/pandulapeter/kubriko/
 - [collision](https://github.com/pandulapeter/kubriko/tree/main/plugins/collision) - For detecting overlapping Actors.
 - [gamepad-input](https://github.com/pandulapeter/kubriko/tree/main/plugins/gamepad-input) - For detecting game controller input.
 - [keyboard-input](https://github.com/pandulapeter/kubriko/tree/main/plugins/keyboard-input) - For detecting key presses.
+- [navigation](https://github.com/pandulapeter/kubriko/tree/main/plugins/navigation) - For finding the ways of Actors around obstacles.
 - [particles](https://github.com/pandulapeter/kubriko/tree/main/plugins/particles) - For drawing particle effects.
 - [persistence](https://github.com/pandulapeter/kubriko/tree/main/plugins/persistence) - For loading and saving data from / to local storage.
 - [physics](https://github.com/pandulapeter/kubriko/tree/main/plugins/physics) - For simulating physics interactions.
