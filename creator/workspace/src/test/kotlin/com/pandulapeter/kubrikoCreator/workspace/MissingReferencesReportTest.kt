@@ -9,12 +9,20 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -108,5 +116,32 @@ class MissingReferencesReportTest {
         isFailing = false
         change()
         assertEquals(1, console.size)
+    }
+
+    @Test
+    fun aCustomEventAloneReadAfterTheFirstCheckIsReported() = runTest {
+        val repository = FakeBlockTypeRepository()
+        val blockTypes = blockTypesController(repository = repository).apply { reload() }
+        val report = MissingReferencesReport.of(
+            blockTypes = blockTypes,
+            resources = MutableStateFlow(0),
+            commands = CommandExecutor(commandContext(blockTypes = blockTypes), testScope()),
+            scope = CoroutineScope(backgroundScope.coroutineContext + StandardTestDispatcher(testScheduler)),
+            report = { console += it },
+            reportFailure = { failures += it },
+            computeDispatcher = StandardTestDispatcher(testScheduler),
+            now = { testScheduler.currentTime },
+        )
+        runCurrent()
+        report.onChangedOutside()
+        advanceTimeBy(MissingReferencesReport.DEBOUNCE_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(emptyList(), console)
+        repository.storedCustomEvents["Spawn"] = CustomEventDefinition("Spawn", parameters = listOf(PropertyDefinition.ActorType("spawned", "Ghost")))
+        blockTypes.reload()
+        advanceTimeBy(MissingReferencesReport.DEBOUNCE_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(listOf("Ghost"), console.map { (it as ConsoleEntry.Status).arguments.last() })
+        assertEquals(emptyList(), failures)
     }
 }

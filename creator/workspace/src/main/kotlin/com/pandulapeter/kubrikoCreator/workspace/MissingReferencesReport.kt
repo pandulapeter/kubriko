@@ -111,14 +111,25 @@ internal class MissingReferencesReport(
         const val REPORT_WINDOW_IN_MILLISECONDS = 5_000L
 
         /**
-         * The report of a workspace, whose references may change with its types and resources.
+         * The report of a workspace, whose references may change with its types, what they share, and resources.
          */
-        fun of(blockTypes: BlockTypesController?, resources: StateFlow<*>, commands: CommandExecutor, scope: CoroutineScope, report: (ConsoleEntry) -> Unit, reportFailure: (Throwable) -> Unit) = MissingReferencesReport(
-            changes = merge(blockTypes?.types?.drop(1) ?: emptyFlow(), resources.drop(1)),
+        fun of(
+            blockTypes: BlockTypesController?,
+            resources: StateFlow<*>,
+            commands: CommandExecutor,
+            scope: CoroutineScope,
+            report: (ConsoleEntry) -> Unit,
+            reportFailure: (Throwable) -> Unit,
+            computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
+            now: () -> Long = System::currentTimeMillis,
+        ) = MissingReferencesReport(
+            changes = merge(blockTypes?.model?.drop(1) ?: emptyFlow(), resources.drop(1)),
             compute = { commands.context.missingReferences() },
             scope = scope,
             report = report,
             reportFailure = reportFailure,
+            computeDispatcher = computeDispatcher,
+            now = now,
         )
     }
 }

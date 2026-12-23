@@ -9,10 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -164,5 +171,31 @@ class GameMapStateTest {
         runCurrent()
         assertEquals(0L, testScheduler.currentTime)
         assertEquals(mapNamed("map 1"), state.gameMap.value)
+    }
+
+    @Test
+    fun aCustomEventAloneReadAgainIsAChange() = runTest {
+        val repository = FakeBlockTypeRepository()
+        val blockTypes = blockTypesController(repository = repository).apply { reload() }
+        val context = commandContext(blockTypes = blockTypes)
+        val state = GameMapState.of(
+            blockTypes = blockTypes,
+            resources = MutableStateFlow(0),
+            scenes = context.scenes,
+            commands = CommandExecutor(context, testScope()),
+            changedOutside = emptyFlow(),
+            findings = findings,
+            scope = CoroutineScope(backgroundScope.coroutineContext + StandardTestDispatcher(testScheduler)),
+            report = { reports += it },
+            computeDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        collect(state)
+        runCurrent()
+        assertEquals(emptyList(), state.gameMap.value?.digest?.customEvents)
+        repository.storedCustomEvents["Hit"] = CustomEventDefinition("Hit")
+        blockTypes.reload()
+        advanceTimeBy(GameMapState.DEBOUNCE_IN_MILLISECONDS + 1)
+        assertEquals(listOf("Hit"), state.gameMap.value?.digest?.customEvents?.map { it.name })
+        assertEquals(emptyList(), reports)
     }
 }

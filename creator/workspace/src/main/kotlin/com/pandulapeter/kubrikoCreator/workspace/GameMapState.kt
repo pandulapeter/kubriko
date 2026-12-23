@@ -65,7 +65,7 @@ public class GameMapState internal constructor(
         const val DEBOUNCE_IN_MILLISECONDS = 250L
 
         /**
-         * The Game map of a workspace, which may change with its types, resources, Scene descriptions, undo history, AI
+         * The Game map of a workspace, which may change with its types and what they share, resources, Scene descriptions, undo history, AI
          * steps, pages, documents, and files changed outside Kubriko Creator ([changedOutside]), with [findings].
          */
         fun of(
@@ -77,9 +77,10 @@ public class GameMapState internal constructor(
             findings: StateFlow<List<HealthFinding>?>,
             scope: CoroutineScope,
             report: (Throwable) -> Unit,
+            computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
         ) = GameMapState(
             changes = merge(
-                blockTypes?.types?.drop(1) ?: emptyFlow(),
+                blockTypes?.model?.drop(1) ?: emptyFlow(),
                 resources.drop(1),
                 scenes.descriptions.current.drop(1),
                 commands.history.drop(1),
@@ -92,6 +93,7 @@ public class GameMapState internal constructor(
             findings = findings,
             scope = scope,
             report = report,
+            computeDispatcher = computeDispatcher,
         )
     }
 }
