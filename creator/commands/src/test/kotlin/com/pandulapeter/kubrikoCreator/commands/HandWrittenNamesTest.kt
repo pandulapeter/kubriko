@@ -11,11 +11,20 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -38,11 +47,13 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePageToDocument
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
@@ -74,11 +85,14 @@ class HandWrittenNamesTest {
             context.spriteFolders.move("ship (1)", INNER)
             context.fontFolders.move("pixel (1)", INNER)
             context.screenplay.refresh()
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition("CollisionWithWall", parameters = listOf(PropertyDefinition.Number("class"))))
+            context.blockTypes.putCustomEvent(CustomEventDefinition("EnemyBase"))
         }
     }
 
     private fun CommandContext.snapshot(): Map<String, Any?> = mapOf(
         "types" to blockTypes!!.types.value,
+        "custom Events" to blockTypes.customEvents.value,
         "folders" to FolderGroup.entries.associateWith { foldersOf(it) },
     ) + project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readText() }
 
@@ -103,6 +117,23 @@ class HandWrittenNamesTest {
             Invocation(RenameResource, RenameResource.Input(MUSIC, "files/music/theme.mp3")),
         ) + listOf(SPRITE, FONT, SOUND, MUSIC).map { Invocation(DeleteResource, DeleteResource.Input(it)) }
         invocations.forEach { invocation -> project().run { assertRoundTrip<Any?>(invocation) { snapshot() } } }
+    }
+
+    @Test
+    fun aCustomEventNamedOutsideCreatorIsChangedAndDeletedAndGetsItsNameBack() = runTest {
+        assertEquals(Rejection(NameProblem.CUSTOM_EVENT_RESERVED), CreateCustomEvent.validate(project(), CreateCustomEvent.Input("CollisionWithFloor")))
+        listOf("CollisionWithWall", "EnemyBase").flatMap { name ->
+            listOf<Invocation<*>>(
+                Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, "Alarm")),
+                Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name)),
+                Invocation(SetCustomEventDetails, SetCustomEventDetails.Input(name, description = "Rings.")),
+            )
+        }.plus(
+            listOf<Invocation<*>>(
+                Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("CollisionWithWall", "class", PropertyDefinition.Number("power"))),
+                Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input("CollisionWithWall", "class")),
+            ),
+        ).forEach { invocation -> project().run { assertRoundTrip<Any?>(invocation) { snapshot() } } }
     }
 
     @Test

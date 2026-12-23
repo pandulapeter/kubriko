@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.receives
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -49,6 +50,13 @@ internal fun CommandContext.validateCustomEvent(name: String): Rejection? = when
 
 private fun unknownCustomEvent(name: String, names: Collection<String>) =
     SimilarNames.rejection(LookupProblem.CUSTOM_EVENT_UNKNOWN, LookupProblem.CUSTOM_EVENT_UNKNOWN_SIMILAR, name, names, name)
+
+/**
+ * Whether something besides the custom Events is called [name], which only a custom Event whose file was written by hand
+ * may share: a type, the file of one that can't be read, or a type converted to code.
+ */
+internal fun BlockTypes.isCustomEventNameTakenElsewhere(name: String): Boolean =
+    (types.value.map { it.name } + unreadableFiles.value.map { it.name } + convertedNames.value).any { it.equals(name, ignoreCase = true) }
 
 /**
  * Why the custom Event [customEvent] has no parameter called [parameter] to change.

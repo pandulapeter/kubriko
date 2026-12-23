@@ -33,6 +33,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
@@ -217,6 +220,42 @@ class RestoringChangesTest {
             executor.assertStepped(isUndo = true)
             assertEquals(listOf("Bat", "Game"), context.names().sorted())
         }
+    }
+
+    @Test
+    fun aCustomEventDoesntComeBackOverWhatTookItsNameSince() = runTest {
+        val receiver = ActorTypeDefinition("Player", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val changes = listOf(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input("Hit")), Invocation(RenameCustomEvent, RenameCustomEvent.Input("Hit", "Strike")))
+        changes.forEach { change ->
+            listOf(true, false).forEach { isTakenByType ->
+                val context = commandContext(receiver)
+                val blockTypes = context.blockTypes!!
+                blockTypes.putCustomEvent(CustomEventDefinition("Hit"))
+                val executor = executor(context)
+                executor.assertSuccess(change)
+                if (isTakenByType) blockTypes.put(ActorTypeDefinition("HIT")) else blockTypes.putCustomEvent(CustomEventDefinition("HIT"))
+                val types = blockTypes.types.value
+                val customEvents = blockTypes.customEvents.value
+                assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.CUSTOM_EVENT_TAKEN)), executor.step(isUndo = true))
+                assertEquals(types.toSet(), blockTypes.types.value.toSet())
+                assertEquals(customEvents, blockTypes.customEvents.value)
+                if (isTakenByType) blockTypes.delete("HIT") else blockTypes.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = emptyList(), delete = listOf("HIT"))
+                executor.assertStepped(isUndo = true)
+                assertEquals(listOf(CustomEventDefinition("Hit")), blockTypes.customEvents.value)
+                assertEquals<List<BlockTypeDefinition>>(listOf(receiver), blockTypes.types.value)
+            }
+        }
+    }
+
+    @Test
+    fun aCreatedCustomEventIsntMadeAgainOverATypeMadeSince() = runTest {
+        val context = commandContext()
+        val executor = executor(context)
+        executor.assertSuccess(Invocation(CreateCustomEvent, CreateCustomEvent.Input("Bat")))
+        executor.assertStepped(isUndo = true)
+        context.blockTypes!!.put(bat)
+        assertEquals(CommandOutcome.Rejected(Rejection(NameProblem.CUSTOM_EVENT_TAKEN)), executor.step(isUndo = false))
+        assertEquals(emptyList(), context.blockTypes.customEvents.value)
     }
 
     @Test
