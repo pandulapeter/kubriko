@@ -219,7 +219,7 @@ private fun LeaveDialog(path: String, state: SpriteEditorState, onSave: () -> Un
 /**
  * Saves the draft through [onCommand] (putting down what floats on [frame], frame [frameIndex], first), calling [onSaved]
  * once it is saved, or at once when there is nothing to save. The draft counts as saved only once the save succeeded,
- * so one refused or failing leaves it, and its steps, as they were.
+ * so one refused or failing leaves it, its steps, and the offer to load an [SpriteEditorState.outsideChange] as they were.
  *
  * @return Why the save was refused, or null.
  */
@@ -232,9 +232,9 @@ internal fun SpriteEditorState.save(
 ): Rejection? {
     draw(frameIndex, settle(frame))
     val frames = draft?.takeIf { it.isChanged }?.current ?: return null.also { onSaved() }
-    keepOwnChanges()
+    val overwritten = outsideChange
     val onSuccess = {
-        markSaved(path, frames)
+        markSaved(path, frames, overwritten)
         onSaved()
     }
     return onCommand(Invocation(SaveSprite, SaveSprite.Input(path, frames)), onSuccess) {}

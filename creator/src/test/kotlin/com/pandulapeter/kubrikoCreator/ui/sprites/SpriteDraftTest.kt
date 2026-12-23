@@ -212,6 +212,34 @@ class SpriteDraftTest {
     }
 
     @Test
+    fun aChangeElsewhereStaysOfferedUntilASaveOverItSucceeded() {
+        state.draw(0, listOf(Pixel(0, 0, red)))
+        val elsewhere = SpriteFrames.of(PixelImage(4, 4).with(listOf(Pixel(3, 3, red))), sheet = null)
+        state.onRead(elsewhere)
+        state.save(path, shown(), 0, { _, _, _ -> Rejection(SpriteProblem.SPRITE_FRAME_MISSING, path, "1", "0") }) {}
+        assertSame(elsewhere, state.outsideChange, "refused")
+        var succeed: () -> Unit = {}
+        state.save(path, shown(), 0, { _, onSuccess, _ -> null.also { succeed = onSuccess } }) {}
+        assertSame(elsewhere, state.outsideChange, "not saved yet")
+        succeed()
+        assertNull(state.outsideChange)
+        assertFalse(state.hasChanges)
+        assertEquals(red, shown()[0, 0])
+    }
+
+    @Test
+    fun aChangeElsewhereReadWhileSavingIsTakenInOnceSaved() {
+        state.draw(0, listOf(Pixel(0, 0, red)))
+        var succeed: () -> Unit = {}
+        state.save(path, shown(), 0, { _, onSuccess, _ -> null.also { succeed = onSuccess } }) {}
+        val since = SpriteFrames.of(PixelImage(4, 4).with(listOf(Pixel(3, 3, red))), sheet = null)
+        state.onRead(since)
+        succeed()
+        assertSame(since, state.draft!!.current)
+        assertNull(state.outsideChange)
+    }
+
+    @Test
     fun discardingGoesBackToWhatWasSavedAndDropsWhatFloats() {
         state.draw(0, listOf(Pixel(0, 0, red)))
         state.floating = FloatingPixels(PixelImage(1, 1), androidx.compose.ui.unit.IntOffset.Zero)

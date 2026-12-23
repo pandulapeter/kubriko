@@ -268,10 +268,16 @@ internal class SpriteEditorState : EditorHistory {
     }
 
     /**
-     * Marks [frames] of the sprite at [path] saved, once their save succeeded, unless another sprite is shown by then.
+     * Marks [frames] of the sprite at [path] saved, once their save succeeded, unless another sprite is shown by then. The
+     * [outsideChange] there was when the save started ([overwritten]) is gone with it, while one read since is taken in as
+     * [onRead] does.
      */
-    fun markSaved(path: String, frames: SpriteFrames) {
-        if (path == shownSprite) draft = draft?.savedAs(frames)
+    fun markSaved(path: String, frames: SpriteFrames, overwritten: SpriteFrames?) {
+        if (path != shownSprite) return
+        draft = draft?.savedAs(frames)
+        val change = outsideChange
+        outsideChange = null
+        if (change != null && change !== overwritten) onRead(change)
     }
 
     /**
