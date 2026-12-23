@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.commands.RunMoments.Baselines
 import com.pandulapeter.kubrikoCreator.commands.RunMoments.Changes
 import com.pandulapeter.kubrikoCreator.commands.RunMoments.Moment
 import com.pandulapeter.kubrikoCreator.commands.RunMoments.Scope
+import com.pandulapeter.kubrikoCreator.foundation.ConflatedRefresh
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,10 +34,12 @@ import java.util.concurrent.atomic.AtomicLong
  * is always asked about ([UncoveredEdits]).
  *
  * @param changes The change lock, held while a checkpoint is taken, so it never catches a change half made.
+ * @param scope Where what a task left in the background changed is compared once it ended.
  */
 public class RunApprovals internal constructor(
     private val context: CommandContext,
     changes: Mutex,
+    scope: CoroutineScope,
 ) {
 
     /**
@@ -86,6 +90,7 @@ public class RunApprovals internal constructor(
     private var lastUncompared = 0L
     private val work = AgentWork()
     private val moments = RunMoments(context, changes, work, uncoveredEdits)
+    private val lateComparison = ConflatedRefresh(scope) { recheck() }
     private val lock = Any()
     private val ids = AtomicLong()
     private val waiting = ArrayList<Pending>()
@@ -338,28 +343,22 @@ public class RunApprovals internal constructor(
     /**
      * Notes that the tool call [callId] of the conversation [conversationId] works on the files, those at [paths] among them,
      * with no turn running: what it changes waits for the user's approval from now on, and once the call [isOver] only if it
-     * changed anything, or what it changed couldn't be compared. Whatever else is compared or approved meanwhile tells
-     * nothing of what it still changes.
+     * changed anything, or what it changed couldn't be compared. The files are compared once the last such call ended,
+     * without keeping the caller. Whatever else is compared or approved meanwhile tells nothing of what it still changes.
      */
-    internal suspend fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
+    internal fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         if (!hasBaselines()) return
+        noteEdits(paths)
         synchronized(lock) {
-            work.onLateCallHeardOf(conversationId, callId)
+            if (isOver) {
+                work.onLateCallEnded(conversationId, callId)
+                noteUncompared()
+            } else {
+                work.onLateCallHeardOf(conversationId, callId)
+            }
             publishNeedsApproval()
         }
-        noteEdits(paths)
-        if (!isOver) return
-        var isCompared = false
-        try {
-            recheck()
-            isCompared = true
-        } finally {
-            synchronized(lock) {
-                work.onLateCallEnded(conversationId, callId)
-                if (!isCompared) noteUncompared()
-                publishNeedsApproval()
-            }
-        }
+        if (isOver && !work.isLateCallRunning) lateComparison.request()
     }
 
     /**

@@ -100,7 +100,7 @@ class AssistantChatTest {
                     notedEdits += paths
                 }
 
-                override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
+                override fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
                     lateWork += Triple(callId, paths, isOver)
                 }
 

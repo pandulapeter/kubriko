@@ -45,7 +45,7 @@ public interface OpenProjectAccess {
      *
      * @param isOver Whether the call ended, so that nothing waits for it if it changed nothing.
      */
-    public suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean)
+    public fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean)
 
     /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
     public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
@@ -85,7 +85,7 @@ public interface OpenProjectAccess {
 
             override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) = Unit
 
-            override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) = Unit
+            override fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) = Unit
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
 
@@ -116,7 +116,7 @@ public interface OpenProjectAccess {
                 executor()?.turns?.noteEdits(toolsId, revision, paths)
             }
 
-            override suspend fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
+            override fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) {
                 executor()?.turns?.noteLateWork(toolsId, callId, paths, isOver)
             }
 

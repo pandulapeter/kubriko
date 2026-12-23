@@ -7,9 +7,8 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.workspace
+package com.pandulapeter.kubrikoCreator.foundation
 
-import com.pandulapeter.kubrikoCreator.foundation.reportProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
@@ -20,7 +19,7 @@ import kotlinx.coroutines.launch
  * one. The requests made during a run are answered by one more run after it, which sees what they were made about.
  * What [refresh] throws is reported ([reportProblem]), and the next request runs it again.
  */
-internal class ConflatedRefresh(
+public class ConflatedRefresh(
     scope: CoroutineScope,
     private val refresh: suspend () -> Unit,
 ) {
@@ -41,7 +40,10 @@ internal class ConflatedRefresh(
         }
     }
 
-    fun request() {
+    /**
+     * Has [refresh] run once more, without waiting for it.
+     */
+    public fun request() {
         requests.trySend(Unit)
     }
 }

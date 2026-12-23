@@ -75,7 +75,7 @@ internal class ProjectTurns(
             val call = calls.follow(update) ?: return@collect
             if (!call.hasEnded && call.toolCallId !in calls.ids) return@collect
             val toolsId = toolsId.value ?: return@collect
-            runIgnoringFailure { project.noteLateWork(toolsId, call.toolCallId.value, call.editedPaths, isOver = call.hasEnded) }
+            project.noteLateWork(toolsId, call.toolCallId.value, call.editedPaths, isOver = call.hasEnded)
         }
     }
 

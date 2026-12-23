@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -608,7 +607,7 @@ class RunApprovalsTest {
         executor.assertAsks()
     }
 
-    private suspend fun CommandExecutor.noteLateWork(callId: String, paths: List<String> = emptyList(), isOver: Boolean) =
+    private fun CommandExecutor.noteLateWork(callId: String, paths: List<String> = emptyList(), isOver: Boolean) =
         turns.noteLateWork(assistant.conversationId, callId, paths, isOver)
 
     @Test
@@ -622,7 +621,20 @@ class RunApprovalsTest {
         executor.runApprovals.approveCurrent()
         assertTrue(executor.runApprovals.needsApproval.value, "what the user allowed isn't what it still changes")
         executor.noteLateWork("first", isOver = true)
-        assertFalse(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.needsApproval.first { !it }
+    }
+
+    @Test
+    fun theFilesAreComparedOnceForAllTheTasksInTheBackgroundThatEnded() = runTest {
+        val executor = executor()
+        executor.turn {}
+        val calls = List(5) { "call-$it" }
+        calls.forEach { executor.noteLateWork(it, isOver = false) }
+        val checkpoints = executor.context.checkpoints
+        val before = checkpoints.takeForComparing().order
+        calls.forEach { executor.noteLateWork(it, isOver = true) }
+        executor.runApprovals.needsApproval.first { !it }
+        assertEquals(before + 2, checkpoints.takeForComparing().order, "one comparison, and this one")
     }
 
     @Test
@@ -655,7 +667,14 @@ class RunApprovalsTest {
     fun aTaskInTheBackgroundWhoseChangesCouldNotBeComparedLeavesThemToApprove() = runTest {
         val executor = executor()
         executor.turn {}
-        launch(Job().apply { cancel() }, start = CoroutineStart.UNDISPATCHED) { executor.noteLateWork("call", isOver = true) }.join()
+        try {
+            root.setReadable(false)
+            assumeTrue(root.listFiles() == null)
+            executor.noteLateWork("call", isOver = true)
+            runCurrent()
+        } finally {
+            root.setReadable(true)
+        }
         assertTrue(executor.runApprovals.needsApproval.value)
         executor.runApprovals.approveCurrent()
         assertFalse(executor.runApprovals.needsApproval.value)
@@ -667,7 +686,8 @@ class RunApprovalsTest {
         executor.turn {}
         val earlier = executor.context.checkpoints.take()
         code.writeText("fun main() = println()\n")
-        launch(Job().apply { cancel() }, start = CoroutineStart.UNDISPATCHED) { executor.noteLateWork("call", isOver = true) }.join()
+        executor.noteLateWork("call", isOver = false)
+        executor.turns.forget(assistant.conversationId)
         executor.runApprovals.recheck(earlier)
         assertTrue(executor.runApprovals.needsApproval.value)
     }
@@ -690,7 +710,7 @@ class RunApprovalsTest {
         executor.noteLateWork("call", isOver = false)
         assertTrue(executor.runApprovals.needsApproval.value)
         executor.noteLateWork("call", isOver = true)
-        assertFalse(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.needsApproval.first { !it }
     }
 
     @Test

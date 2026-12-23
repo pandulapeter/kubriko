@@ -142,7 +142,7 @@ public class AssistantTurns internal constructor(
      * Notes that the tool call [callId] of the conversation works on the project with no turn running, editing the files at
      * [paths] itself, until it [isOver].
      */
-    public suspend fun noteLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
+    public fun noteLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         runApprovals.onLateWork(conversationId, callId, paths, isOver)
     }
 

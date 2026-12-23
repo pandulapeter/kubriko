@@ -98,7 +98,7 @@ public class CommandExecutor(
     /**
      * Whether the project's code may run after an agent changed it, which `start_game` asks the user before.
      */
-    public val runApprovals: RunApprovals = RunApprovals(context, changes)
+    public val runApprovals: RunApprovals = RunApprovals(context, changes, scope)
 
     /**
      * The turns of the assistant's conversations, which can be undone.

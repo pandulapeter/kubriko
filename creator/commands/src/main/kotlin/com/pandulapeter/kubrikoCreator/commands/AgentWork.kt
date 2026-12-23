@@ -45,6 +45,12 @@ internal class AgentWork {
     val isGoingOn: Boolean
         @Synchronized get() = runningTurns.isNotEmpty() || runningLateCalls.isNotEmpty()
 
+    /**
+     * Whether a tool call left in the background runs.
+     */
+    val isLateCallRunning: Boolean
+        @Synchronized get() = runningLateCalls.isNotEmpty()
+
     @Synchronized
     fun onTurnBegun(conversationId: String, revision: Int) {
         runningTurns[conversationId to revision] = ++count
