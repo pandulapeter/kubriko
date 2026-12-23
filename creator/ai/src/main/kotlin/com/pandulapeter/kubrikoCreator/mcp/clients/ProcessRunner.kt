@@ -10,7 +10,8 @@
 package com.pandulapeter.kubrikoCreator.mcp.clients
 
 /**
- * Runs the command-line programs of AI tools. Every call blocks.
+ * Runs the command-line programs of AI tools. Every call blocks, and throws a [ProcessTimeoutException] when the program or
+ * the user's shell doesn't end in time.
  */
 public interface ProcessRunner {
 

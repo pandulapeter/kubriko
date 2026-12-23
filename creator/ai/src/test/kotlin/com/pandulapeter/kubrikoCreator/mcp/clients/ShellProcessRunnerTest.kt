@@ -11,12 +11,16 @@ package com.pandulapeter.kubrikoCreator.mcp.clients
 
 import org.junit.Assume.assumeFalse
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTimedValue
 
 /**
  * Runs real processes through a real shell, so it only runs where there is one (not on Windows).
@@ -100,6 +104,24 @@ class ShellProcessRunnerTest {
         assumeFalse(isWindows)
         assertSameFile("/bin/sh", runner.locate("sh"))
         assertNull(runner.locate("kubriko-creator-no-such-program"))
+    }
+
+    @Test
+    fun whatAStartupFileLeavesRunningDoesntHoldUpTheAnswer() {
+        assumeFalse(isWindows)
+        val result = measureTimedValue { runner.run("(sleep 60 &); echo", listOf("x")) }
+        assertEquals(ProcessRunner.Result(0, "x"), result.value)
+        assertTrue(result.duration < 30.seconds, "It took ${result.duration}.")
+    }
+
+    @Test
+    fun aShellThatNeverAnswersIsStoppedAndToldApartFromAMissingProgram() {
+        assumeFalse(isWindows)
+        val runner = ShellProcessRunner(shell = "/bin/sh", timeoutInSeconds = 1)
+        val marker = "61.${System.nanoTime()}"
+        assertFailsWith<ProcessTimeoutException> { runner.run("sh", listOf("-c", "sleep $marker; true")) }
+        val left = ProcessHandle.allProcesses().filter { process -> process.info().commandLine().map { marker in it }.orElse(false) }.toList()
+        left.forEach { it.onExit().get(5, TimeUnit.SECONDS) }
     }
 
     /**

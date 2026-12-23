@@ -439,6 +439,16 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun aShellThatDoesntAnswerIsntTakenForAMissingNode() = blockingTest {
+        runner.isShellHanging = true
+        val chat = controller().startChat()
+        assertEquals(ChatState.Failed(FailureReason.SHELL_NOT_ANSWERING), chat.state.first { it is ChatState.Failed })
+        runner.isShellHanging = false
+        onMain { chat.retry() }
+        chat.state.first { it == ChatState.Ready }
+    }
+
+    @Test
     fun anAgentRunByUvxNeedsUv() = blockingTest {
         val registry = registry(FAST_AGENT)
         registry.refresh()

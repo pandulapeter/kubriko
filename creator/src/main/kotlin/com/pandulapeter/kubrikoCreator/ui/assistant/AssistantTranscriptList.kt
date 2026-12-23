@@ -69,6 +69,7 @@ import kubriko.creator.generated.resources.assistant_failure_conversation_lost
 import kubriko.creator.generated.resources.assistant_failure_model_not_switched
 import kubriko.creator.generated.resources.assistant_failure_node_missing
 import kubriko.creator.generated.resources.assistant_failure_prompt_failed
+import kubriko.creator.generated.resources.assistant_failure_shell_not_answering
 import kubriko.creator.generated.resources.assistant_failure_uv_missing
 import kubriko.creator.generated.resources.assistant_thinking
 import kubriko.creator.generated.resources.assistant_tool_failed
@@ -387,6 +388,7 @@ internal fun FailureReason.description(): String = stringResource(
     when (this) {
         FailureReason.NODE_MISSING -> Res.string.assistant_failure_node_missing
         FailureReason.UV_MISSING -> Res.string.assistant_failure_uv_missing
+        FailureReason.SHELL_NOT_ANSWERING -> Res.string.assistant_failure_shell_not_answering
         FailureReason.AGENT_NOT_STARTED -> Res.string.assistant_failure_agent_not_started
         FailureReason.AGENT_NOT_ANSWERING -> Res.string.assistant_failure_agent_not_answering
         FailureReason.AGENT_STOPPED -> Res.string.assistant_failure_agent_stopped

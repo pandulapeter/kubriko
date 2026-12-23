@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
+import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessTimeoutException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,8 +38,16 @@ internal class AgentCommands(
 
     /**
      * The user's `npx`, if their shell finds it, otherwise the one of the Node.js Creator downloaded, if it did.
+     *
+     * @throws ProcessTimeoutException If the shell didn't answer, and Creator downloaded none.
      */
-    suspend fun npx() = withContext(ioDispatcher) { runner.locate(NPX)?.let(::File) ?: node?.installedNpx() }
+    suspend fun npx() = withContext(ioDispatcher) {
+        try {
+            runner.locate(NPX)?.let(::File) ?: node?.installedNpx()
+        } catch (exception: ProcessTimeoutException) {
+            node?.installedNpx() ?: throw exception
+        }
+    }
 
     /**
      * Whether Creator can download a Node.js of its own.

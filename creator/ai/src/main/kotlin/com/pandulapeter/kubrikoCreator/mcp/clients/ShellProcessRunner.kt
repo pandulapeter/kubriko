@@ -61,21 +61,42 @@ public class ShellProcessRunner(
 
     private fun run(commandLine: List<String>) = try {
         val process = ProcessBuilder(commandLine).apply { environment().putAll(environment) }.redirectErrorStream(true).redirectInput(ProcessBuilder.Redirect.from(File(if (isWindows) "NUL" else "/dev/null"))).start()
-        val output = StringBuilder()
-        val reader = Thread { output.append(process.inputStream.bufferedReader().readText()) }.apply { start() }
-        if (process.waitFor(timeoutInSeconds, TimeUnit.SECONDS)) {
-            reader.join()
-            ProcessRunner.Result(process.exitValue(), output.lines().filterNot { jobControlNotice.matches(it) }.joinToString("\n").trim())
-        } else {
+        val output = StringBuffer()
+        val reader = readInBackground(process, output)
+        if (!process.waitFor(timeoutInSeconds, TimeUnit.SECONDS)) {
+            process.descendants().forEach { it.destroyForcibly() }
             process.destroyForcibly()
-            ProcessRunner.Result(TIMED_OUT, "")
+            throw ProcessTimeoutException()
         }
+        // The output stays open for as long as anything the shell's startup files left in the background runs.
+        reader.join(REST_OF_OUTPUT_TIMEOUT_IN_MILLISECONDS)
+        ProcessRunner.Result(process.exitValue(), output.toString().lines().filterNot { jobControlNotice.matches(it) }.joinToString("\n").trim())
+    } catch (exception: ProcessTimeoutException) {
+        throw exception
     } catch (exception: IOException) {
         ProcessRunner.Result(NOT_STARTED, exception.message.orEmpty())
     }
 
+    private fun readInBackground(process: Process, output: StringBuffer) = Thread {
+        try {
+            val reader = process.inputStream.bufferedReader()
+            val buffer = CharArray(BUFFER_SIZE)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                output.append(buffer, 0, count)
+            }
+        } catch (_: IOException) {
+            // What was read so far is all there is.
+        }
+    }.apply {
+        isDaemon = true
+        start()
+    }
+
     private companion object {
-        const val TIMED_OUT = -1
+        const val BUFFER_SIZE = 8_192
+        const val REST_OF_OUTPUT_TIMEOUT_IN_MILLISECONDS = 1_000L
         const val NOT_STARTED = -2
         val whitespace = Regex("\\s+")
 

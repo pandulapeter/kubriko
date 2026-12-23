@@ -1748,6 +1748,7 @@
     <string name="diff_too_large">Too large a change to show here.</string>
     <string name="assistant_failure_node_missing">%1$s needs Node.js, which your shell can't find. Install it, then try again.</string>
     <string name="assistant_failure_uv_missing">%1$s needs uv, which your shell can't find. Install it, then try again.</string>
+    <string name="assistant_failure_shell_not_answering">Your terminal's shell took too long to start, so what %1$s runs with couldn't be looked up. Check what the shell's startup files run, then try again.</string>
     <string name="assistant_failure_agent_not_started">%1$s couldn't be started.</string>
     <string name="assistant_failure_agent_not_answering">%1$s didn't answer when it started. Try again, or choose another agent.</string>
     <string name="assistant_failure_agent_stopped">%1$s stopped while answering. Send your message again to go on.</string>

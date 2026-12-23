@@ -69,7 +69,11 @@ public class AiClientsController(
      */
     public fun refresh() {
         scope.launch {
-            val aliases = withContext(ioDispatcher) { runner.aliases() }
+            val aliases = try {
+                withContext(ioDispatcher) { runner.aliases() }
+            } catch (_: IOException) {
+                emptyMap()
+            }
             _setups.value = AiClientSetup.discover(aliases, mcp.settings.value::commandOf)
             _statuses.value = emptyMap()
             _setups.value.forEach { setup -> perform(setup.id) { status(setup) } }
@@ -178,7 +182,11 @@ public class AiClientsController(
         scope.launch {
             operations.withLock {
                 _statuses.update { it + (id to AiClientStatus.Checking) }
-                val status = operation()
+                val status = try {
+                    operation()
+                } catch (exception: IOException) {
+                    AiClientStatus.Failed(exception.message.orEmpty())
+                }
                 _statuses.update { it + (id to status) }
             }
         }

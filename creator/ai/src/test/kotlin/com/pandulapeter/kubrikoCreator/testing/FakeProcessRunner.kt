@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.testing
 
 import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
+import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessTimeoutException
 import java.io.IOException
 
 /**
@@ -37,9 +38,14 @@ internal class FakeProcessRunner(
 
     override fun aliases() = if (areAliasesFailing) throw IOException("No shell") else aliases.toMap()
 
-    override fun exists(command: String) = command in installed
+    /**
+     * Whether looking a program up takes too long, as with a shell whose startup files hang.
+     */
+    var isShellHanging = false
 
-    override fun locate(command: String) = "/opt/tools/bin/$command".takeIf { command in installed }
+    override fun exists(command: String) = if (isShellHanging) throw ProcessTimeoutException() else command in installed
+
+    override fun locate(command: String) = if (isShellHanging) throw ProcessTimeoutException() else "/opt/tools/bin/$command".takeIf { command in installed }
 
     override fun run(command: String, arguments: List<String>): ProcessRunner.Result {
         calls += (listOf(command) + arguments).joinToString(" ")

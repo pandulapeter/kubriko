@@ -24,6 +24,11 @@ public enum class FailureReason {
     UV_MISSING,
 
     /**
+     * The user's shell, which finds the program the agent runs with, never answered.
+     */
+    SHELL_NOT_ANSWERING,
+
+    /**
      * The agent's process couldn't be started, or ended before answering.
      */
     AGENT_NOT_STARTED,

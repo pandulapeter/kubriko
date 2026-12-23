@@ -86,6 +86,17 @@ class AiClientsControllerTest {
     private suspend fun AiClientsController.awaitStatus(client: AiClient, expected: AiClientStatus) = awaitStatus(setup(client), expected)
 
     @Test
+    fun aShellThatDoesntAnswerIsAFailureRatherThanAMissingTool() = runTest {
+        runner.isShellHanging = true
+        val controller = controller()
+        controller.refresh()
+        controller.awaitStatus(AiClient.CODEX, AiClientStatus.Failed("It took too long to answer."))
+        runner.isShellHanging = false
+        controller.refresh()
+        controller.awaitStatus(AiClient.CODEX, AiClientStatus.NotConnected)
+    }
+
+    @Test
     fun refreshingTellsInstalledToolsApartAndFindsTheConnectedOnes() = runTest {
         runner.registered["codex"] = "mcp add kubriko-creator"
         val controller = controller()

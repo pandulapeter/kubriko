@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
+import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessTimeoutException
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -41,6 +42,7 @@ public sealed interface ChatState {
             fun of(exception: Exception) = when (exception) {
                 is NodeMissingException -> Failed(FailureReason.NODE_MISSING)
                 is UvMissingException -> Failed(FailureReason.UV_MISSING)
+                is ProcessTimeoutException -> Failed(FailureReason.SHELL_NOT_ANSWERING)
                 is ConversationLostException -> Failed(FailureReason.CONVERSATION_LOST)
                 is AgentStartException -> Failed(exception.failureReason, exception.errorOutput)
                 // Not a cancellation of the conversation's own: a request the SDK gave up on.
