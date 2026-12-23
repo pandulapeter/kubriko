@@ -14,8 +14,10 @@ import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
+import com.pandulapeter.kubrikoCreator.project.FileCheckpoints
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.keepOnly
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -24,6 +26,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The turns of the assistant's conversations, each undone by putting the files it changed back, whichever way the agent
@@ -59,7 +62,13 @@ public class AssistantTurns internal constructor(
      * @param unapproved The files that waited for the user's approval already when the turn began
      *   ([RunApprovals.onTurnBegun]), or null if that couldn't be told.
      */
-    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?, val unapproved: Set<String>?) {
+    private class Turn(before: FileCheckpoint, val mistakes: List<ProjectMistake>?, val unapproved: Set<String>?) {
+        /**
+         * The files as they were before the turn and as it left them, those it changed alone once it ended, since a project
+         * has many more ([keepOnlyChanged]).
+         */
+        var before = before
+            private set
         var after: FileCheckpoint? = null
         var isRunning = true
 
@@ -71,20 +80,30 @@ public class AssistantTurns internal constructor(
         var lastLookRevision = 0
 
         /**
-         * The turns of other conversations that ran at any time during this one.
-         */
-        val overlapping: MutableSet<Turn> = ConcurrentHashMap.newKeySet()
-
-        /**
          * The files the agent said it edits, as it named them.
          */
         val editedPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * The [editedPaths] of each turn of another conversation that ran at any time during this one.
+         */
+        val editedMeanwhile: MutableList<Set<String>> = CopyOnWriteArrayList()
 
         /**
          * What someone else changed during the turn, and what the turn changed itself, once it ended.
          */
         var othersFiles = emptySet<String>()
         var changes = emptyList<ChangeRecord>()
+
+        /**
+         * Lets go of what [before] and [after] hold of the files that aren't among [changed].
+         */
+        fun keepOnlyChanged(changed: Set<String>, checkpoints: FileCheckpoints) {
+            val left = checkNotNull(after)
+            before = checkpoints.keepOnly(before, changed)
+            after = checkpoints.keepOnly(left, changed)
+            if (lastLook === left) lastLook = null
+        }
     }
 
     /**
@@ -97,8 +116,8 @@ public class AssistantTurns internal constructor(
         if (before == null) return
         val turn = Turn(before, look.mistakes, unapproved)
         turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
-            other.overlapping += turn
-            turn.overlapping += other
+            other.editedMeanwhile += turn.editedPaths
+            turn.editedMeanwhile += other.editedPaths
         }
         turns[conversationId to revision] = turn
     }
@@ -208,6 +227,7 @@ public class AssistantTurns internal constructor(
             drop(conversationId to revision)
             return
         }
+        turn.keepOnlyChanged(changed.toSet(), context.checkpoints)
         val known = withContext(context.ioDispatcher) {
             turn.othersFiles = turn.filesOthersChanged(conversationId)
             turn.writersSinceBegun().keys.filterNotTo(HashSet()) { turn.isBuildFileEdited(it) } + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
@@ -336,7 +356,7 @@ public class AssistantTurns internal constructor(
         return path.startsWith("$generated/")
     }
 
-    private fun Turn.filesOtherTurnsEdited() = overlapping.flatMapTo(HashSet()) { it.editedPaths.toProjectPaths() }
+    private fun Turn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { it.toProjectPaths() }
 
     private fun Collection<String>.toProjectPaths(): List<String> {
         if (isEmpty()) return emptyList()

@@ -114,6 +114,26 @@ class TurnUndoTest {
     }
 
     @Test
+    fun anEndedTurnKeepsOnlyTheFilesItChanged() = runTest {
+        val executor = executor()
+        val other = File(root, "Other.kt").apply { writeText("held by nothing but a checkpoint of all files") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        File(root, "Notes.kt").writeText("new")
+        executor.turns.end("conversation", revision)
+        other.writeText("changed since")
+        // The first take after a content was let go sees that no file holds it any more, and the second deletes it.
+        repeat(2) { executor.context.checkpoints.release(executor.context.checkpoints.take()) }
+        val kept = File(root, ".kubriko/local").walkTopDown().filter { it.isFile }.map { it.readText() }.toList()
+        assertFalse("held by nothing but a checkpoint of all files" in kept)
+        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertNull(executor.widthOf("Ball"))
+        assertFalse(File(root, "Notes.kt").exists())
+        assertEquals("changed since", other.readText())
+    }
+
+    @Test
     fun aTurnIsUndoneOnceThoughUndoIsAskedForAgainMeanwhile() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision
