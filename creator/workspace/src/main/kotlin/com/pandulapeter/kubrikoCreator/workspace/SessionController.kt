@@ -102,16 +102,17 @@ internal class SessionController(
      *
      * @param firstScene The Scene the game starts with instead of its first one, which only projects on template version 7
      *   or later honor.
+     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
      * @param prepareLaunch Builds the project for the session, saying how to start the game.
      */
-    fun play(firstScene: String?, prepareLaunch: suspend () -> GameLaunchPreparation) {
+    fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, prepareLaunch: suspend () -> GameLaunchPreparation) {
         lastFirstScene = firstScene
         lastPrepareLaunch = prepareLaunch
         launchSession(PlayTarget.DESKTOP) {
             channel.expectSession()
             isAwaitingHello = true
             when (val preparation = prepareLaunch()) {
-                is GameLaunchPreparation.Ready -> runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
+                is GameLaunchPreparation.Ready -> mayStart() && runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
                 GameLaunchPreparation.Failed -> false
             }
         }
@@ -170,7 +171,7 @@ internal class SessionController(
      */
     fun restart() {
         val prepareLaunch = lastPrepareLaunch ?: return
-        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, prepareLaunch)
+        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, prepareLaunch = prepareLaunch)
     }
 
     private fun systemPropertiesOf(firstScene: String?) = mapOf(

@@ -54,10 +54,11 @@ internal class WebPlayer(
      * Builds and serves the game, starting in [firstScene] (its first Scene when null), calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
-     * @return False if it couldn't be built; it never returns otherwise.
+     * @param mayStart Asked once the game is built, before it is served, which it isn't if this returns false.
+     * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
-    suspend fun play(firstScene: String?, onUp: () -> Unit): Boolean {
+    suspend fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds = it }
         try {
             if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return false
@@ -66,6 +67,7 @@ internal class WebPlayer(
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
                 return false
             }
+            if (!mayStart()) return false
             val server = startServer(directory)
             try {
                 val address = server.addressOf(firstScene)

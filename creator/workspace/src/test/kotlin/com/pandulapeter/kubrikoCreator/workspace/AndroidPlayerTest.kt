@@ -90,6 +90,16 @@ class AndroidPlayerTest {
     }
 
     @Test
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotInstalled() = blockingTest {
+        built()
+        connected("R58M12345 device usb:1-1 model:Pixel_7")
+        startsOn("R58M12345")
+        assertFalse(player().play(phone, firstScene = null, mayStart = { false }) {})
+        assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
+        assertFalse(tools.commands.any { "install" in it })
+    }
+
+    @Test
     fun stoppingTheGameStopsTheApp() = blockingTest {
         built()
         connected("R58M12345 device usb:1-1 model:Pixel_7")

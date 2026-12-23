@@ -954,11 +954,11 @@
     <string name="question_other_answer">Another answer</string>
     <string name="action_answer">Answer</string>
     <string name="assistant_build_request">The assistant wants to build the project, and an agent changed files that run on this computer during a build since you last allowed one. Look at the changes first if you aren't sure what they do.</string>
-    <string name="assistant_build_request_again">More changed while you were asked, so the build hasn't started yet. Changed since then:</string>
+    <string name="assistant_build_request_again">More changed meanwhile, so the build hasn't started yet. Changed since then:</string>
     <string name="assistant_build_allow">Build</string>
     <string name="assistant_build_decline">Don't build</string>
     <string name="assistant_run_request">The assistant wants to start the game with code an agent changed since you last ran it. Look at the changes first if you aren't sure what they do.</string>
-    <string name="assistant_run_request_again">More changed while you were asked, so the game hasn't started yet. Changed since then:</string>
+    <string name="assistant_run_request_again">More changed meanwhile, so the game hasn't started yet. Changed since then:</string>
     <plurals name="assistant_run_request_more_files">
         <item quantity="one">and %1$d more file</item>
         <item quantity="other">and %1$d more files</item>

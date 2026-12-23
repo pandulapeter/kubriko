@@ -59,7 +59,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   and its logs are. `-Dkubriko.creator.browser=none` keeps the browser closed.
 - **Running what an agent changed** waits for the user (`RunGate` on `RunApprovals`): the Scene editor, the desktop game's Hot
   Reload, and the web game load no code an agent changed until the user plays, reloads the Scene, updates the game from
-  the console, or answers `start_game`'s request; each of those approves the files as they are before it builds.
+  the console, or answers `start_game`'s request; each of those approves the files as they are before it builds,
+  and what an agent changed during the build of a `start_game` is asked about before the game runs (`mayStart`).
   When the gate opens, all load what waited. A game holding a change (`HeldGameChange`) is updated with it once allowed,
   even while a turn still runs, as long as no agent changed anything after that: what was allowed is the
   files as they were.

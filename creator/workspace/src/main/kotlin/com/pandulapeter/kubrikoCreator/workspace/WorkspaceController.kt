@@ -447,13 +447,13 @@ public class WorkspaceController(
     /** Updates the game playing with the change it holds, approving it. */
     public fun runWaitingGameChange(): Unit = runGate.approvingCurrent(heldGameChange::applyApproved)
 
-    private fun startPlaying(firstScene: String?, target: PlayTarget) {
+    private fun startPlaying(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean = { true }) {
         if (firstScene != null && _projectUpgrade.value is TemplateUpgrade.Needed) {
             appendToConsole(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
         }
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, gameBuilds::prepareLaunch)
-            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { onUp -> players.play(target, firstScene, onUp) }
+            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, mayStart, gameBuilds::prepareLaunch)
+            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { onUp -> players.play(target, firstScene, mayStart, onUp) }
         }
     }
 

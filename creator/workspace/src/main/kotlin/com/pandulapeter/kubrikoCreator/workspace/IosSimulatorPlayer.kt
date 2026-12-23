@@ -41,9 +41,10 @@ internal class IosSimulatorPlayer(
     /**
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
+     * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, onUp: () -> Unit): Boolean {
+    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
         val name = target.name ?: target.id
         val udid = target.id.removePrefix(IosSimulators.PREFIX)
         val simulators = withContext(ioDispatcher) { simulators() } ?: run {
@@ -56,6 +57,7 @@ internal class IosSimulatorPlayer(
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(File(BUILD_PATH, PRODUCTS_PATH).path)))
             return false
         }
+        if (!mayStart()) return false
         val installed = tools.run(listOf("xcrun", "simctl", "install", udid, app.path), INSTALL_TIMEOUT_IN_MILLISECONDS)
         if (!installed.isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_INSTALL_FAILED, isError = true, arguments = listOf(name, failureReasonOf(installed.output, installed.exitCode))))

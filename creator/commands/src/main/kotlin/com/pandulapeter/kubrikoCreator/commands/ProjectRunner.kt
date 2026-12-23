@@ -38,9 +38,10 @@ public interface ProjectRunner {
      * [captureScreen], until [stopGame].
      *
      * @param firstScene The Scene the game starts in instead of its first one.
+     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun startGame(firstScene: String? = null, target: PlayTarget = PlayTarget.DESKTOP): RunResult
+    public suspend fun startGame(firstScene: String? = null, target: PlayTarget = PlayTarget.DESKTOP, mayStart: suspend () -> Boolean = { true }): RunResult
 
     /**
      * @return Whether a game was running, and what the console showed while it stopped.

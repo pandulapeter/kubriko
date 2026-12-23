@@ -289,6 +289,22 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun whatAnAgentChangesWhileTheGameIsBuiltIsAskedAboutBeforeItStarts() = runTest {
+        val executor = executor()
+        executor.turn { editByHand(code) }
+        runner.onGameBuilt = { File(root, "src/Later.kt").writeText("val later = 1\n") }
+        val started = async { executor.startGame() }
+        val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        executor.runApprovals.answer(first.id, isAllowed = true)
+        val second = executor.runApprovals.requests.first { requests -> requests.any { it.id != first.id } }.single()
+        assertEquals(1 to listOf("src/Later.kt"), second.changedCount to second.changedMeanwhile)
+        assertEquals(0, starts())
+        executor.runApprovals.answer(second.id, isAllowed = false)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), started.await())
+        assertEquals(0, starts())
+    }
+
+    @Test
     fun aBuildIsAskedAboutOnlyWhenAnAgentChangedABuildFile() = runTest {
         val plugin = File(root, "build-logic/src/main/kotlin/Convention.kt").apply { parentFile.mkdirs() }.apply { writeText("class Convention\n") }
         File(root, "settings.gradle.kts").writeText("pluginManagement { includeBuild(\"build-logic\") }\n")

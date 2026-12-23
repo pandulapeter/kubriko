@@ -105,10 +105,12 @@ edit the project's files instead, and exactly the commands with a `description` 
   nothing in it that someone else wrote (`OwnWrites.noteFound`, called before every change to a definition or Scene,
   which keeps what the file held), and it is as Creator left it, so code Creator regenerates is written as the writers
   whose types it follows. A file an agent said it edited where no checkpoint sees it (`node_modules`, outside the
-  project; `UncoveredEdits`) can't be compared, so it is asked about until allowed, undone turn or not. One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last
-  approval, or any code while a build script hands one of the project's modules to a processor (`BuildFiles.runModules`). A request nobody answered is declined when its turn or conversation ends. What an agent may only ask the user for
-  is refused through `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no file from outside
-  the project.
+  project; `UncoveredEdits`) can't be compared, so it is asked about until allowed, undone turn or not. What
+  changed while the project was built is asked about once more before the game starts (`reject` in `ActionCommand.run`).
+  One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last approval, or any code
+  while a build script hands one of the project's modules to a processor (`BuildFiles.runModules`). A request nobody
+  answered is declined when its turn or conversation ends. What an agent may only ask the user for is refused through
+  `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no file from outside the project.
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers, or its turn is
   stopped or its conversation ends, which takes the question away. An agent may stop waiting without telling the server
   (Claude Code's timeout sends no cancellation), so a question whose call or turn ended (`isLate`) is answered as the

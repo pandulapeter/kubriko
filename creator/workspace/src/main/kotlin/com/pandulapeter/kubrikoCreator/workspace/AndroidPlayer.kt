@@ -44,9 +44,10 @@ internal class AndroidPlayer(
     /**
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
+     * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, onUp: () -> Unit): Boolean {
+    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
         val name = target.name ?: target.id
         val devices = withContext(ioDispatcher) { devices() } ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_SDK_MISSING, isError = true))
@@ -60,6 +61,7 @@ internal class AndroidPlayer(
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_APP_MISSING, isError = true, arguments = listOf(AndroidApp.OUTPUT_PATH)))
             return false
         }
+        if (!mayStart()) return false
         val shell = listOf(devices.adb, "-s", serial)
         try {
             if (!install(shell, app, name)) return false

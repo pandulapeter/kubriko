@@ -68,6 +68,7 @@ class WorkspaceRunnerTest {
      * How the game played ends, if it does by itself.
      */
     private val gameExit = CompletableDeferred<GameProcess.Exit>()
+    private var gamesRun = 0
 
     /**
      * What a game stopped waits for before it is gone.
@@ -80,6 +81,7 @@ class WorkspaceRunnerTest {
             console = console,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
             runGame = { _, _ ->
+                gamesRun++
                 try {
                     gameExit.await()
                 } finally {
@@ -88,7 +90,7 @@ class WorkspaceRunnerTest {
             },
         )
         val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
-        val startSession = { firstScene: String?, _: PlayTarget -> sessions.play(firstScene) { GameLaunchPreparation.Ready(launch) } }
+        val startSession: (String?, PlayTarget, suspend () -> Boolean) -> Unit = { firstScene, _, mayStart -> sessions.play(firstScene, mayStart) { GameLaunchPreparation.Ready(launch) } }
         return WorkspaceRunner(sessions = sessions, startSession = startSession, runTask = runTask, console = console, classpathFile = classpathFile)
     }
 
@@ -101,6 +103,19 @@ class WorkspaceRunnerTest {
         runCurrent()
         hello(protocolVersion)
         return started.await()
+    }
+
+    @Test
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotRun() = runTest {
+        val runner = createRunner()
+        val answer = CompletableDeferred<Boolean>()
+        val started = async { runner.startGame(mayStart = answer::await) }
+        runCurrent()
+        assertFalse(started.isCompleted)
+        answer.complete(false)
+        assertFalse(started.await().isSuccessful)
+        assertEquals(0, gamesRun)
+        assertEquals(SessionState.Idle, sessions.state.value)
     }
 
     @Test

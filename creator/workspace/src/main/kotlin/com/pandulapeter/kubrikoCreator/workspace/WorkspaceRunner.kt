@@ -33,7 +33,7 @@ import java.util.Base64
  */
 internal class WorkspaceRunner(
     private val sessions: SessionController,
-    private val startSession: (firstScene: String?, target: PlayTarget) -> Unit,
+    private val startSession: (firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
     private val console: ConsoleLog,
@@ -58,8 +58,8 @@ internal class WorkspaceRunner(
         hasStarted
     }
 
-    override suspend fun startGame(firstScene: String?, target: PlayTarget) = recordConsole {
-        startAndAwait(firstScene, target).also { hasStarted ->
+    override suspend fun startGame(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean) = recordConsole {
+        startAndAwait(firstScene, target, mayStart).also { hasStarted ->
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
                 // So that a screenshot taken right away shows the first Scene; a game that can't tell starts all the same.
@@ -144,9 +144,9 @@ internal class WorkspaceRunner(
      *
      * @return Whether it is up.
      */
-    private suspend fun startAndAwait(firstScene: String? = null, target: PlayTarget): Boolean {
+    private suspend fun startAndAwait(firstScene: String? = null, target: PlayTarget, mayStart: suspend () -> Boolean = { true }): Boolean {
         stopAndAwait()
-        startSession(firstScene, target)
+        startSession(firstScene, target, mayStart)
         val session = checkNotNull(sessions.job)
         return merge(
             sessions.state.filterIsInstance<SessionState.Running>().map { true },

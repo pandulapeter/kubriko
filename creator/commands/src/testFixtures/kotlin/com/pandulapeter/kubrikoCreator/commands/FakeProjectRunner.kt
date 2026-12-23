@@ -24,8 +24,17 @@ public class FakeProjectRunner(
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget) = result.also { calls += "play $durationInMilliseconds" + target.suffix }
 
-    override suspend fun startGame(firstScene: String?, target: PlayTarget) =
-        result.also { calls += (if (firstScene == null) "start" else "start $firstScene") + target.suffix }
+    /**
+     * Called by [startGame] while it builds, before it asks whether the game may start.
+     */
+    var onGameBuilt: () -> Unit = {}
+
+    override suspend fun startGame(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean): ProjectRunner.RunResult {
+        onGameBuilt()
+        if (!mayStart()) return ProjectRunner.RunResult(isSuccessful = false, console = emptyList())
+        calls += (if (firstScene == null) "start" else "start $firstScene") + target.suffix
+        return result
+    }
 
     override suspend fun stopGame() = result.also { calls += "stop" }
 

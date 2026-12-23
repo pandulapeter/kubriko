@@ -42,13 +42,13 @@ internal class TargetPlayers(
     )
 
     /**
-     * Plays the game on [target], as [SessionController.playElsewhere] runs it.
+     * Plays the game on [target], as [SessionController.playElsewhere] runs it, if [mayStart] allows it once it is built.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, onUp: () -> Unit): Boolean = when (target.kind) {
+    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
-        PlayTarget.Kind.WEB -> web.play(firstScene, onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, firstScene, onUp)
+        PlayTarget.Kind.WEB -> web.play(firstScene, mayStart, onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, mayStart, onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, firstScene, mayStart, onUp)
     }
 
     /**

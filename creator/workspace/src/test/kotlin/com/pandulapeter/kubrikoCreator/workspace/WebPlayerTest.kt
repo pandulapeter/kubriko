@@ -246,6 +246,14 @@ class WebPlayerTest {
     }
 
     @Test
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotServed() = blockingTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        assertFalse(player().play(firstScene = null, mayStart = { false }) { error("Up without being allowed to") })
+        builds.receive()
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
     fun aFailedBuildOrAMissingPageServesNothing() = blockingTest {
         isBuildSuccessful = false
         assertFalse(player().play(firstScene = null) { error("Up without a build") })

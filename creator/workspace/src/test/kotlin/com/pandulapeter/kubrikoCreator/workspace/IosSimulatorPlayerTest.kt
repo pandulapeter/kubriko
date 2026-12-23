@@ -110,6 +110,15 @@ class IosSimulatorPlayerTest {
     }
 
     @Test
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotInstalled() = blockingTest {
+        tools.answer("simctl list devices available --json", simulator("Booted"))
+        builds()
+        assertFalse(player().play(target, firstScene = null, mayStart = { false }) {})
+        assertEquals(1, outsideBuilds)
+        assertFalse(tools.commands.any { "install" in it })
+    }
+
+    @Test
     fun aFailedBuildShowsItsErrorsAndNothingIsInstalled() = blockingTest {
         tools.answer("simctl list devices available --json", simulator("Booted"))
         tools.stream(build, listOf("noise", "/game/Game.kt:3: error: Unresolved reference", "** BUILD FAILED **"), keepsRunning = false, exitCode = 65)

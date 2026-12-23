@@ -47,8 +47,8 @@ public class RunApprovals internal constructor(
      * @param origin The assistant's conversation and tool call that asked to run.
      * @param changedCount How many files an agent changed since the last approval, or null if that couldn't be told.
      * @param isBuildOnly Whether the project would only be built, so what changed is what building runs.
-     * @param changedMeanwhile The files an agent changed while the user was already asked about this run, by their paths,
-     *   when it is asked again because of them.
+     * @param changedMeanwhile The files an agent changed while the user was already asked about this run, or while the
+     *   project was built for it, by their paths, when it is asked again because of them.
      * @param uncovered The files among those changed that Undo doesn't reach and version control may not show, by their
      *   paths ([UncoveredEdits]).
      */
@@ -140,8 +140,10 @@ public class RunApprovals internal constructor(
      *
      * @param isBuildOnly Whether the project is only built, which runs its build files, and the modules they hand to a
      *   processor.
+     * @param hasBegun Whether the run was allowed already and the project built since, so that what an agent changed is what
+     *   it changed meanwhile.
      */
-    public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false): Boolean {
+    public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false, hasBegun: Boolean = false): Boolean {
         if (origin == null || !hasBaselines()) return true
         var changedMeanwhile = emptyList<String>()
         while (true) {
@@ -152,6 +154,7 @@ public class RunApprovals internal constructor(
                 approved(now, scope)
                 return true
             }
+            if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
             if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty()))) return false
             // Files that can't be compared were allowed as such.
             val meanwhile = if (now.files == null) uncoveredSince(now.edit) else changesBetween(Baselines(now), moment(), scope)?.all

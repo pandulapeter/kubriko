@@ -10,9 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands.game
 
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
+import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.toJsonArray
@@ -42,7 +42,9 @@ public object StartGame : ActionCommand<StartGame.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
 
-    override suspend fun run(context: CommandContext, input: Input): CommandOutcome {
+    override suspend fun run(context: CommandContext, input: Input): CommandOutcome = run(context, input, origin = null) { null }
+
+    override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?, reject: suspend () -> Rejection?): CommandOutcome {
         if (input.scene != null && !context.scenes.exists(input.scene)) {
             return CommandOutcome.Rejected(context.missingScene(input.scene))
         }
@@ -50,7 +52,12 @@ public object StartGame : ActionCommand<StartGame.Input> {
             is PlayTargetLookup.Found -> lookup.target
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        val result = context.runner.startGame(firstScene = input.scene, target = target)
+        var rejection: Rejection? = null
+        val result = context.runner.startGame(firstScene = input.scene, target = target) {
+            rejection = reject()
+            rejection == null
+        }
+        rejection?.let { return CommandOutcome.Rejected(it) }
         return CommandOutcome.Success(
             buildJsonObject {
                 put("hasStarted", result.isSuccessful)
