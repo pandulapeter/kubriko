@@ -1638,7 +1638,7 @@
     <string name="health_interaction_never_offered">Its reach and interacted with Events never run, since it never offers an interaction. Add an Offer an interaction Event with an Offer Block.</string>
     <string name="health_text_never_shown">Text %1$s never shows, since the condition it is shown while has no Property chosen.</string>
     <string name="health_reference_missing">Names %1$s, which no longer exists.</string>
-    <string name="health_kotlin_block_return">return in a Kotlin Block now ends only its Event, not the rest of the frame.</string>
+    <string name="health_kotlin_block_return">A Kotlin Block's return now ends only its Event, not the rest of the frame.</string>
     <string name="health_kotlin_block_removed_local">A Kotlin Block uses %1$s, which its Event no longer has. Read it from body or kubriko instead.</string>
     <string name="game_map_title">Game map</string>
     <string name="action_toggle_ai">AI</string>

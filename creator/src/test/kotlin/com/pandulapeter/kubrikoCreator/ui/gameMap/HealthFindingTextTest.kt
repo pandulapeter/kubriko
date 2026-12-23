@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.KotlinBlockScopeChecks
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -54,6 +55,12 @@ class HealthFindingTextTest {
             assertFalse(text.startsWith("Game"), "$kind: $text")
             assertFalse(text.first().isLowerCase(), "$kind: $text")
         }
+    }
+
+    @Test
+    fun aReturnInAKotlinBlockIsASentenceOfItsOwn() = uiTest {
+        showing { Text(HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Game"), detail = "$place", usage = KotlinBlockScopeChecks.RETURN, place = place).text()) }
+        onNodeWithText("A Kotlin Block's return now ends only its Event, not the rest of the frame.").assertExists()
     }
 
     @Test
