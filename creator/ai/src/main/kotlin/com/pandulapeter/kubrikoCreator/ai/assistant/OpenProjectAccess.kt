@@ -61,7 +61,7 @@ public interface OpenProjectAccess {
     /** The plan the conversation at a tool address lays out with Kubriko Creator's tool, each time it sets one ([ConversationPlans]). */
     public fun planOf(toolsId: String): Flow<List<PlanStep>>
 
-    /** Forgets the plan and the turns of the conversation at a tool address, once it ended. */
+    /** Forgets the plan, the questions, and the turns of the conversation at a tool address, once it ended. */
     public fun forgetConversation(toolsId: String)
 
     public companion object {
@@ -121,6 +121,7 @@ public interface OpenProjectAccess {
             override fun forgetConversation(toolsId: String) {
                 executor()?.let { executor ->
                     executor.context.plans.forget(toolsId)
+                    executor.context.questions.endAll(toolsId)
                     executor.turns.forget(toolsId)
                 }
             }

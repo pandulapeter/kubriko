@@ -12,10 +12,13 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.UserQuestions
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.context.ConversationStart
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -43,6 +46,18 @@ class OpenProjectAccessTest {
 
         assertSame(executor.changeLog, access.changeLog())
         assertEquals(ConversationStart.of(executor.context), access.digest())
+    }
+
+    @Test
+    fun aForgottenConversationLeavesNothingToAnswer() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val questions = executor.context.questions
+        val asked = async(start = CoroutineStart.UNDISPATCHED) { questions.ask("How many lives?", listOf("Three"), AiStepOrigin("conversation")) }
+        val other = async(start = CoroutineStart.UNDISPATCHED) { questions.ask("How fast?", listOf("Fast"), AiStepOrigin("other")) }
+        OpenProjectAccess.of { executor }.forgetConversation("conversation")
+        assertEquals(listOf("How fast?"), questions.pending.value.map { it.text })
+        assertEquals(UserQuestions.LEFT_UNANSWERED, asked.await())
+        other.cancel()
     }
 
     @Test

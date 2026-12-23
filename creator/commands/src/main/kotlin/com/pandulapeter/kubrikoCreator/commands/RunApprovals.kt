@@ -172,6 +172,17 @@ public class RunApprovals internal constructor(
     }
 
     /**
+     * Declines the run requests of the conversation [conversationId], whose turn runs no more, since an agent whose process
+     * ended never cancels its calls, and allowing one later would run the game for nobody.
+     */
+    private fun declineAll(conversationId: String) {
+        val declined = waiting.filter { it.request.origin.conversationId == conversationId }
+        waiting -= declined.toSet()
+        publishRequests()
+        declined.forEach { it.answer.complete(false) }
+    }
+
+    /**
      * Approves the project as it is now, which the user is about to run: their own Play, or the Scene's Reload. Does
      * nothing before any turn, so playing a project no agent worked on keeps no checkpoint.
      */
@@ -215,10 +226,12 @@ public class RunApprovals internal constructor(
     }
 
     /**
-     * Notes that the turn that began at [revision] runs no more, leaving what it changed to approve as it was.
+     * Notes that the turn that began at [revision] runs no more, leaving what it changed to approve as it was, and taking
+     * back what it asked to run.
      */
     internal fun onTurnLeft(conversationId: String, revision: Int): Unit = synchronized(lock) {
         runningTurns -= conversationId to revision
+        declineAll(conversationId)
         publishNeedsApproval()
     }
 
@@ -227,6 +240,7 @@ public class RunApprovals internal constructor(
      */
     internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
         runningTurns.removeAll { it.first == conversationId }
+        declineAll(conversationId)
         publishNeedsApproval()
     }
 

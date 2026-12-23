@@ -83,6 +83,17 @@ public class UserQuestions {
         synchronized(lock) { waiting.firstOrNull { it.question.id == id } }?.answer?.complete(answer)
     }
 
+    /**
+     * Ends the questions of the conversation [conversationId], which is gone, and with it where they were shown: an agent
+     * whose process ended never cancels its calls. Only its turn having ended leaves them, to be answered with a message.
+     */
+    public fun endAll(conversationId: String): Unit = synchronized(lock) {
+        val ended = waiting.filter { it.question.origin?.conversationId == conversationId }
+        waiting -= ended.toSet()
+        publish()
+        ended.forEach { it.answer.complete(LEFT_UNANSWERED) }
+    }
+
     private fun publish() {
         _pending.value = waiting.map { it.question }
     }

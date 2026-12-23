@@ -397,6 +397,23 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aRunNobodyAnsweredEndsWithItsTurnOrConversation() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        val byTurn = async { executor.startGame() }
+        executor.runApprovals.requests.first { it.isNotEmpty() }
+        executor.turn { }
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), byTurn.await())
+        val byConversation = async { executor.startGame() }
+        executor.runApprovals.requests.first { it.isNotEmpty() }
+        executor.turns.forget(assistant.conversationId)
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), byConversation.await())
+        assertEquals(0, starts())
+    }
+
+    @Test
     fun aConversationThatEndsMidTurnStopsWaiting() = runTest {
         val executor = executor()
         executor.turns.begin(assistant.conversationId, executor.changeLog.revision)
