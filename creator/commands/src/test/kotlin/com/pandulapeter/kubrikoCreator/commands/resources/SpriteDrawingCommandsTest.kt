@@ -224,4 +224,11 @@ class SpriteDrawingCommandsTest {
         assertNull(SaveSprite.validate(context, SaveSprite.Input("drawable/ship.png", frames)))
         assertNotNull(SaveSprite.validate(context, SaveSprite.Input("drawable/gone.png", frames)))
     }
+
+    @Test
+    fun aPaletteLargerThanCreatorTakesComesBackWhenItsChangeIsUndone() = runTest {
+        val context = context()
+        context.palette.set(List(70) { 0xFF000000L + it } + 0xFF000000L)
+        assertEquals(listOf(red), context.assertRoundTrip(Invocation(SetPalette, SetPalette.Input(listOf(red)))) { context.palette.colors.value })
+    }
 }
