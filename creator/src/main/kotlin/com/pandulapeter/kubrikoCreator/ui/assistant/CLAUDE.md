@@ -28,6 +28,8 @@ The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
   and every other card keeps a field of its own, so there is always one field to type each answer in.
 - **The first prompts** (`StarterPrompts`) only fill the composer, so nothing is sent by a click, and leave once the draft
   holds the user's own words, which a click would replace.
+- **Undoing a turn** is offered in one place only: on the card of its changes, or on the review card after the answer while
+  the settings show it. The turn's review is in the transcript either way, so both read its state.
 - The panel lists open and saved conversations together, the one talked in last first (`AssistantChat.lastMessageAt`).
 - The links agents write are paths from the project's root, absolute ones, or `file:` addresses, with either system's
   separators, and often a line after them (`agentFilesOf`), and are followed like a page's (`rememberTranscriptLinks`).

@@ -1759,6 +1759,7 @@
     <string name="assistant_context_none">Nothing else goes with your message</string>
     <string name="assistant_conversation_earlier">%1$s (earlier)</string>
     <string name="assistant_changes_title">What changed</string>
+    <string name="action_undo_turn_changes">Undo these changes</string>
     <string name="assistant_changes_more">and %1$d more</string>
     <string name="assistant_changes_show_all">Show all %1$d</string>
     <string name="assistant_changes_show_some">Show %1$d of %2$d</string>

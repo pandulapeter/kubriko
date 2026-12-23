@@ -82,6 +82,19 @@ internal fun toolCallsOf(items: List<TranscriptItem>, previous: List<TranscriptI
 }
 
 /**
+ * What became of each turn's changes among [items], by the revision the turn began at, whether or not the list shows the
+ * turns' Keep and Undo: [previous] itself while it still holds.
+ */
+internal fun turnReviewStatesOf(
+    items: List<TranscriptItem>,
+    previous: Map<Int, TranscriptItem.TurnReview.State> = emptyMap(),
+): Map<Int, TranscriptItem.TurnReview.State> {
+    var count = 0
+    val isPreviousKept = items.all { it !is TranscriptItem.TurnReview || previous[it.sinceRevision].also { count++ } == it.state } && count == previous.size
+    return if (isPreviousKept) previous else items.filterIsInstance<TranscriptItem.TurnReview>().associate { it.sinceRevision to it.state }
+}
+
+/**
  * [items] as the list shows them: without the turns' Keep and Undo unless [isTurnReviewShown], and [items] itself when
  * that leaves nothing out.
  */

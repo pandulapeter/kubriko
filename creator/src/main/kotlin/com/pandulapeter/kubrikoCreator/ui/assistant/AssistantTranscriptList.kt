@@ -126,6 +126,7 @@ internal fun AssistantTranscriptList(
     val shownItems = remember(items, isTurnReviewShown) { shownItemsOf(items, isTurnReviewShown) }
     val keys = rememberReusing(shownItems, emptyList(), ::transcriptKeysOf)
     val toolCalls = rememberReusing(shownItems, emptyList(), ::toolCallsOf)
+    val turnReviewStates = rememberReusing(items, emptyMap(), ::turnReviewStatesOf)
     val isWaitingForAnswer = remember(questions, toolCalls, isBusy, runRequests) { runRequests.requests.isNotEmpty() || questions.waitingQuestions(toolCalls, isBusy).isNotEmpty() }
     val listState = rememberLazyListState()
     val last = shownItems.lastOrNull()
@@ -175,7 +176,12 @@ internal fun AssistantTranscriptList(
                         TranscriptQuestion(question, isLate(item, isBusy), canSendMessage, question.id == composerQuestionId, onAnswer)
                     }
                 }
-                is TranscriptItem.TurnChanges -> TurnChangesCard(changes = item)
+                is TranscriptItem.TurnChanges -> TurnChangesCard(
+                    changes = item,
+                    review = turnReviewStates[item.sinceRevision],
+                    showsUndo = !isTurnReviewShown,
+                    onUndo = { onUndoChanges(item.sinceRevision) },
+                )
                 is TranscriptItem.TurnReview -> TurnReviewCard(
                     review = item,
                     onKeep = { onKeepChanges(item.sinceRevision) },

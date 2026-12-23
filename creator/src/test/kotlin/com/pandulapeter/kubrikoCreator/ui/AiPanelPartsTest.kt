@@ -96,13 +96,16 @@ class AiPanelPartsTest {
         assertEquals(2, onAllNodesWithText("Edit Block", substring = true).fetchSemanticsNodes().size)
         onNodeWithText("kubriko-creator_edit_block").assertDoesNotExist()
         onNodeWithText("Done: the Ball now starts at 360.").assertExists()
+        onNodeWithText("Undo").assertExists()
+        onNodeWithText("Undo these changes").assertDoesNotExist()
         onNodeWithText("Keep").performClick()
         assertEquals(listOf(4), kept)
         saveSnapshot("transcript")
     }
 
     @Test
-    fun keepAndUndoAreLeftOutUnlessTurnedOn() = uiTest {
+    fun withoutKeepAndUndoATurnIsUndoneFromTheCardOfItsChanges() = uiTest {
+        val undone = mutableListOf<Int>()
         showing {
             AssistantTranscriptList(
                 items = listOf(
@@ -114,11 +117,14 @@ class AiPanelPartsTest {
                 isBusy = false,
                 steps = emptyMap(),
                 onShowStep = {},
+                onUndoChanges = { undone += it },
             )
         }
         onNodeWithText("What changed").assertExists()
         onNodeWithText("Keep").assertDoesNotExist()
         onNodeWithText("Undo").assertDoesNotExist()
+        onNodeWithText("Undo these changes").performClick()
+        assertEquals(listOf(4), undone)
     }
 
     @Test

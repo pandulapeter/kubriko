@@ -91,4 +91,16 @@ class TranscriptStructureTest {
         assertEquals(turn, shownItemsOf(reviewed, isTurnReviewShown = false))
         assertSame(turn, shownItemsOf(turn, isTurnReviewShown = false))
     }
+
+    @Test
+    fun whatBecameOfEachTurnIsKnownWhetherOrNotItsReviewIsShown() {
+        val states = turnReviewStatesOf(turn + TranscriptItem.TurnReview(3) + turn + TranscriptItem.TurnReview(9, TranscriptItem.TurnReview.State.UNDONE))
+        assertEquals(mapOf(3 to TranscriptItem.TurnReview.State.OFFERED, 9 to TranscriptItem.TurnReview.State.UNDONE), states)
+        val streamed = listOf(TranscriptItem.TurnReview(3), TranscriptItem.TurnReview(9, TranscriptItem.TurnReview.State.UNDONE), TranscriptItem.AgentMessage("Do"))
+        assertSame(states, turnReviewStatesOf(streamed, states))
+        val undone = listOf(TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.PARTLY_UNDONE), streamed[1])
+        assertEquals(TranscriptItem.TurnReview.State.PARTLY_UNDONE, turnReviewStatesOf(undone, states)[3])
+        assertEquals(mapOf(3 to TranscriptItem.TurnReview.State.OFFERED), turnReviewStatesOf(streamed.take(1), states))
+        assertEquals(emptyMap(), turnReviewStatesOf(turn, states))
+    }
 }

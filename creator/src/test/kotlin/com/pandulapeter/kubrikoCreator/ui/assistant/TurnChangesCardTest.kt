@@ -10,12 +10,17 @@
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -106,6 +111,47 @@ class TurnChangesCardTest {
             waitForIdle()
             assertEquals(RevealedPlace.InType("Ball", 0, 1), selection.revealed.value?.place)
         }
+    }
+
+    @Test
+    fun aTurnIsUndoneFromItsCardOnceWhileThatCanBeDone() = uiTest {
+        var review by mutableStateOf<TranscriptItem.TurnReview.State?>(null)
+        var undos = 0
+        mainClock.autoAdvance = false
+        showing { TurnChangesCard(changes = changes, review = review, showsUndo = true, onUndo = { undos++ }) }
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Undo these changes").assertDoesNotExist()
+        review = TranscriptItem.TurnReview.State.OFFERED
+        mainClock.advanceTimeByFrame()
+        saveSnapshot("turn-changes-undo")
+        onNodeWithText("Undo these changes").performClick()
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Undo these changes").assertIsNotEnabled().performClick()
+        assertEquals(1, undos)
+        mainClock.advanceTimeBy(11_000)
+        onNodeWithText("Undo these changes").assertIsEnabled()
+        review = TranscriptItem.TurnReview.State.UNDONE
+        mainClock.advanceTimeBy(500)
+        onNodeWithText("Undone.").assertExists()
+        onNodeWithText("Undo these changes").assertDoesNotExist()
+        saveSnapshot("turn-changes-undone")
+    }
+
+    @Test
+    fun whatBecameOfATurnIsSaidWithoutOfferingTheUndoTwice() = uiTest {
+        var review by mutableStateOf(TranscriptItem.TurnReview.State.OFFERED)
+        showing { TurnChangesCard(changes = changes, review = review, showsUndo = false) }
+        onNodeWithText("Undo these changes").assertDoesNotExist()
+        review = TranscriptItem.TurnReview.State.PARTLY_UNDONE
+        waitForIdle()
+        onNodeWithText("Undone up to a later change of yours, which stays. Undo it first to undo the rest.").assertExists()
+        review = TranscriptItem.TurnReview.State.NOT_UNDONE
+        waitForIdle()
+        onNodeWithText("These changes can't be undone any more, so they stay.").assertExists()
+        review = TranscriptItem.TurnReview.State.KEPT
+        waitForIdle()
+        onNodeWithText("Kept.").assertDoesNotExist()
+        onNodeWithText("so they stay", substring = true).assertDoesNotExist()
     }
 
     @Test
