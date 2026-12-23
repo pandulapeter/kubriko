@@ -28,6 +28,11 @@ internal class DefinitionCollection<T : Any>(
     val names: List<String> get() = _all.value.map(::nameOf)
 
     /**
+     * [sets] with these as those of the kind.
+     */
+    fun addedTo(sets: DefinitionSets) = sets.with(kind, _all.value)
+
+    /**
      * Takes what [loaded] holds of the kind as it is, for the first load.
      */
     fun setLoaded(loaded: DefinitionSets) {

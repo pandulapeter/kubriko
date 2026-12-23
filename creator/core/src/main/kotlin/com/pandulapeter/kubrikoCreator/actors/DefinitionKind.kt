@@ -24,6 +24,8 @@ import kotlinx.serialization.KSerializer
  * @param keepsShownOrder Whether they stay in the order they were added and moved in, which a reload keeps for those that
  *   stay, rather than sorted by name.
  * @param sharesNamesWithTypes Whether a type can't have the name of one, nor one a type's.
+ * @param isReadByTypeCode Whether the code generated for a type depends on more of them than its own definition holds once
+ *   the project custom Blocks it calls are merged into it, so that a change of one has every type's generated again.
  */
 public class DefinitionKind<T : Any> internal constructor(
     public val id: String,
@@ -36,6 +38,7 @@ public class DefinitionKind<T : Any> internal constructor(
     internal val withNames: (T, NameTransform) -> T,
     internal val keepsShownOrder: Boolean,
     internal val sharesNamesWithTypes: Boolean,
+    internal val isReadByTypeCode: Boolean,
 ) {
     private val pathPrefix = "$directory/"
 

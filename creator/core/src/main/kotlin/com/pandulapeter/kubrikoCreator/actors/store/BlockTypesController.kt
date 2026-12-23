@@ -415,10 +415,10 @@ public class BlockTypesController(
         batch.writes.forEach { write -> if (write is PendingWrite.Overwrite) overwriting += write.name }
         val completed = try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, projectBlocks.value)
-            val customEvents = customEvents.value
+            val projectDefinitions = definitions.toSets()
             // While changes are dropped but not yet out of memory, the code would be generated with them.
             val isRegenerating = _unreadableFiles.value.isEmpty() && refused.isEmpty() && !isReadOnly()
-            val written = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, overwriting.toSet(), unregenerated = if (isRegenerating) null else findings.unchanged()) }
+            val written = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, projectDefinitions, overwriting.toSet(), unregenerated = if (isRegenerating) null else findings.unchanged()) }
             if (isRegenerating && written.regenerated != null) overwriting.clear()
             if (written.refused.isEmpty()) written else writes.leaveOutQueuedSince(batch, written).let { result -> withContext(NonCancellable + ioDispatcher) { batchWriter.keepLeftOut(result) } }
         } catch (exception: Throwable) {

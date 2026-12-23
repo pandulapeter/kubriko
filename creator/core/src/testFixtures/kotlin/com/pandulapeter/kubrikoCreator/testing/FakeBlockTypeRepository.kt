@@ -159,23 +159,16 @@ public class FakeBlockTypeRepository(
         private set
 
     /**
-     * The custom Events the code was last regenerated with.
-     */
-    var lastRegeneratedCustomEvents: List<CustomEventDefinition> = emptyList()
-        private set
-
-    /**
      * The names of the types of every regeneration, in order.
      */
     val regeneratedNames = mutableListOf<List<String>>()
 
-    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
+    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, projectDefinitions: DefinitionSets): RegeneratedCode {
         if (isFailing) throw IOException("Disk full.")
         regenerateFailure?.let { throw it }
         writes += if (overwriting.isEmpty()) "regenerate" else "regenerate overwriting ${overwriting.sorted().joinToString()}"
         lastRegenerated = definitions
         regeneratedNames += definitions.map { it.name }
-        lastRegeneratedCustomEvents = customEvents
         return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated, supportFilesChangedByHand - overwriting)
     }
 

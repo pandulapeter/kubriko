@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -33,7 +33,7 @@ internal data class ProjectShape(
     val converted: List<ActorTypeDefinition>,
     val kubrikoVersion: String?,
     val spriteSheets: Map<String, SpriteSheet>,
-    val customEvents: List<CustomEventDefinition>,
+    val definitions: DefinitionSets,
     val words: List<KotlinWord>,
     val kotlinParents: List<KotlinParent>,
     val kotlinManagers: List<String>,
@@ -55,6 +55,7 @@ internal data class ProjectShape(
             converted: List<ActorTypeDefinition>,
             kotlin: ProjectKotlin,
             kubrikoVersion: String?,
+            definitions: DefinitionSets,
             families: GeneratedFamilies,
         ) = ProjectShape(
             packageName = packageName,
@@ -62,7 +63,7 @@ internal data class ProjectShape(
             converted = converted,
             kubrikoVersion = kubrikoVersion,
             spriteSheets = families.spriteSheets,
-            customEvents = families.customEvents,
+            definitions = definitions.readByTypeCode(),
             words = kotlin.words,
             kotlinParents = kotlin.parents,
             kotlinManagers = kotlin.managers,

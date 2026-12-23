@@ -12,8 +12,8 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 
@@ -150,17 +150,17 @@ public interface BlockTypeRepository {
     /**
      * Brings the generated code of [definitions] (every type of the project, as they are now) in line with them and with
      * what this version of Kubriko Creator generates, except where it was changed by hand, unless that type is in
-     * [overwriting], sending and receiving the project's [customEvents]. Code that didn't change isn't written, and generated
+     * [overwriting], with the project-wide [projectDefinitions]. Code that didn't change isn't written, and generated
      * files of types that no longer exist are deleted, unless they were changed by hand.
      */
-    public fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String> = emptySet(), customEvents: List<CustomEventDefinition> = emptyList()): RegeneratedCode
+    public fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String> = emptySet(), projectDefinitions: DefinitionSets = DefinitionSets.EMPTY): RegeneratedCode
 
     /**
      * [regenerate] with the definitions [load] reads, or nothing while any can't be read, since code generated without a
      * type would break the build of the types that name it.
      */
     public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { it.copy(types = ProjectCustomBlocks.mergedInto(it.types, it.projectBlocks)) }.let { loaded ->
-        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting, loaded.customEvents) else RegeneratedCode()
+        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting, loaded.definitions) else RegeneratedCode()
     }
 
     /**

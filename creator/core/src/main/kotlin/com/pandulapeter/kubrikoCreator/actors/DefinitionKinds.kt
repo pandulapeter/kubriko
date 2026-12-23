@@ -29,6 +29,7 @@ public object DefinitionKinds {
         // Event indices address them, in the editor and in the undo history.
         keepsShownOrder = true,
         sharesNamesWithTypes = false,
+        isReadByTypeCode = false,
     )
 
     /**
@@ -45,6 +46,7 @@ public object DefinitionKinds {
         withNames = { event, transform -> event.withNames(transform) },
         keepsShownOrder = false,
         sharesNamesWithTypes = true,
+        isReadByTypeCode = true,
     )
 
     /**

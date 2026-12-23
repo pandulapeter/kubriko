@@ -26,6 +26,11 @@ public class DefinitionSets private constructor(private val byKind: Map<Definiti
      */
     public fun <T : Any> with(kind: DefinitionKind<T>, definitions: List<T>): DefinitionSets = DefinitionSets(if (definitions.isEmpty()) byKind - kind else byKind + (kind to definitions))
 
+    /**
+     * Those of the kinds the code generated for a type reads.
+     */
+    internal fun readByTypeCode() = DefinitionSets(byKind.filterKeys { it.isReadByTypeCode })
+
     override fun equals(other: Any?): Boolean = other is DefinitionSets && other.byKind == byKind
 
     override fun hashCode(): Int = byKind.hashCode()

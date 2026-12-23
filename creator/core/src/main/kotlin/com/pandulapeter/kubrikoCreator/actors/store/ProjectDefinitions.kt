@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
@@ -55,6 +56,11 @@ internal class ProjectDefinitions(queue: (PendingWrite) -> Unit) {
      */
     @Suppress("UNCHECKED_CAST")
     operator fun <T : Any> get(kind: DefinitionKind<T>): DefinitionCollection<T> = collections.getValue(kind) as DefinitionCollection<T>
+
+    /**
+     * Every definition, as they are now.
+     */
+    fun toSets(): DefinitionSets = collections.values.fold(DefinitionSets.EMPTY) { sets, collection -> collection.addedTo(sets) }
 
     /**
      * The names of the definitions no type may be called.

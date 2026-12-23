@@ -12,9 +12,14 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
+import com.pandulapeter.kubrikoCreator.actors.FixtureProjectWriter
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -44,14 +49,29 @@ class GeneratedTypeCodeTest {
                 // The project it would leave is the unchanged one, already generated, so the next change would find no cache to be wrong.
                 if (mutated == changed) return@forEach
                 val project = types.map { if (it.name == changed.name) mutated else it }
-                store.regenerate(types, customEvents = loaded.customEvents)
-                store.regenerate(project, customEvents = loaded.customEvents)
+                store.regenerate(types, projectDefinitions = loaded.definitions)
+                store.regenerate(project, projectDefinitions = loaded.definitions)
                 val cached = generatedTexts()
                 // What is overwritten is generated without the cache. A store of its own would read all the code again.
-                store.regenerate(project, overwriting = everyGeneratedFile, customEvents = loaded.customEvents)
+                store.regenerate(project, overwriting = everyGeneratedFile, projectDefinitions = loaded.definitions)
                 assertEquals(generatedTexts(), cached, "The code generated from the cache differs once the Blocks of ${changed.name} are $change.")
             }
         }
+    }
+
+    @Test
+    fun theCacheIsNotUsedOnceDefinitionsATypesCodeReadsChanged() = DefinitionKinds.all.forEach { kind ->
+        val store = FixtureProjectWriter.openProject(File(root, kind.id), "com.example.game")
+        val sender = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent(DefinitionKindSamples.nameOf(DefinitionKinds.CUSTOM_EVENTS))))))
+        fun <T : Any> DefinitionSets.withSampleOf(sampled: DefinitionKind<T>) = with(sampled, listOf(DefinitionKindSamples.of(sampled)))
+        val all = DefinitionKinds.all.fold(DefinitionSets.EMPTY) { sets, sampled -> sets.withSampleOf(sampled) }
+        val withoutKind = DefinitionKinds.all.filter { it != kind }.fold(DefinitionSets.EMPTY) { sets, sampled -> sets.withSampleOf(sampled) }
+        fun generatedText() = File(root, "${kind.id}/${store.generatedPath}/Ball.kt").readText()
+        store.regenerate(listOf(sender), projectDefinitions = all)
+        store.regenerate(listOf(sender), projectDefinitions = withoutKind)
+        val cached = generatedText()
+        store.regenerate(listOf(sender), overwriting = setOf("Ball"), projectDefinitions = withoutKind)
+        assertEquals(generatedText(), cached, "$kind")
     }
 
     @Test
@@ -87,7 +107,7 @@ class GeneratedTypeCodeTest {
         converted = emptyList(),
         kubrikoVersion = null,
         spriteSheets = emptyMap(),
-        customEvents = emptyList(),
+        definitions = DefinitionSets.EMPTY,
         words = emptyList(),
         kotlinParents = emptyList(),
         kotlinManagers = emptyList(),

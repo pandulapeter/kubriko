@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
@@ -268,7 +267,7 @@ public class BlockTypeStore private constructor(
         val sceneMusic: Set<String>,
         val spriteSheets: Map<String, SpriteSheet>,
         val kubrikoVersion: String?,
-        val customEvents: List<CustomEventDefinition>,
+        val projectDefinitions: DefinitionSets,
         val kotlin: ProjectKotlin,
     )
 
@@ -276,12 +275,13 @@ public class BlockTypeStore private constructor(
      * Synchronized with the writes, since [delete] and [convertToCode] change what it knows of the generated files.
      */
     @Synchronized
-    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
+    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, projectDefinitions: DefinitionSets): RegeneratedCode {
         requireRoot()
         val typeNames = definitions.mapTo(HashSet()) { it.name }
-        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), customEvents, wordFiles.read())
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), projectDefinitions, wordFiles.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
         lastGeneration = null
+        val customEvents = projectDefinitions[DefinitionKinds.CUSTOM_EVENTS]
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
         val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
@@ -306,7 +306,7 @@ public class BlockTypeStore private constructor(
             navigatingActorTypeNames = pluginManagers.navigatingActorTypeNames,
         )
         generatedDirectory.mkdirs()
-        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, families))
+        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, projectDefinitions, families))
         receivable.forEach { definition ->
             val isInFamily = family.parentOf(definition.name) != null || family.hasChildren(definition.name)
             generatedCode.writeUnlessChangedByHand(
