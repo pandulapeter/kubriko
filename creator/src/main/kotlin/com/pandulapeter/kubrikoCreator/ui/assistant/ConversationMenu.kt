@@ -123,5 +123,5 @@ internal fun conversationChoices(open: List<ConversationChoice.Open>, earlier: L
     (open + earlier.map(ConversationChoice::Earlier)).sortedByDescending { it.lastMessageAt }
 
 @Composable
-private fun AssistantChat.title() = transcript.collectAsState().value.title?.let(::conversationTitle)
+private fun AssistantChat.title() = title.collectAsState().value?.let(::conversationTitle)
     ?: stringResource(Res.string.action_new_conversation)

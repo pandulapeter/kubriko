@@ -34,9 +34,12 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
@@ -93,6 +96,12 @@ public class AssistantChat(
      * What was said in the conversation so far.
      */
     public val transcript: StateFlow<AssistantTranscript> = _transcript.asStateFlow()
+
+    /**
+     * What names the conversation: the first thing the user asked in it, or null while they haven't. Unlike the
+     * [transcript], it doesn't change with every chunk the agent streams.
+     */
+    public val title: StateFlow<String?> = _transcript.map { it.title ?: continued?.title }.stateIn(scope, SharingStarted.Eagerly, continued?.title)
     private val _isBusy = MutableStateFlow(false)
 
     /**
