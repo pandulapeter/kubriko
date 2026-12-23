@@ -124,12 +124,9 @@ internal class TypeDefinitionFiles(
      * @throws IOException If its file can't be opened or written, or another one can't be deleted.
      */
     fun write(definition: BlockTypeDefinition) {
-        val encoded = when (definition) {
-            is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
-            is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
-        }
+        val encoded = DefinitionJson.encode(definition)
         val file = File(rootDirectory, definitionPath(definition))
-        requireReadable(definition.kind, file)
+        requireReadable(file)
         overwritten.keepIfChanged(file, replacement = encoded)
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
@@ -203,9 +200,12 @@ internal class TypeDefinitionFiles(
 
     /**
      * Reads [file] again if the last [read] taken couldn't read it, since it may have been fixed since.
+     *
+     * @throws UnreadableDefinitionException If what it holds can't be read now either.
+     * @throws IOException If it can't be opened.
      */
-    private fun requireReadable(kind: BlockTypeKind, file: File) = unreadableFiles.filter { it.isSameFileAs(file) }.forEach { unreadable ->
-        problemOf(kind, unreadable)?.let { throw UnreadableDefinitionException(UnreadableBlockTypeFile(unreadable.relativeTo(rootDirectory).invariantSeparatorsPath, it)) }
+    fun requireReadable(file: File) = unreadableFiles.filter { it.isSameFileAs(file) }.forEach { unreadable ->
+        problemOf(BlockTypeKind.entries.first { unreadable.startsWith(directory(it)) }, unreadable)?.let { throw UnreadableDefinitionException(UnreadableBlockTypeFile(unreadable.relativeTo(rootDirectory).invariantSeparatorsPath, it)) }
         known.current?.unreadableFiles?.remove(unreadable)
     }
 

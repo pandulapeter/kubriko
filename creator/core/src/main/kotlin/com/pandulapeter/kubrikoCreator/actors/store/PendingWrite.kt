@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 
 /**
@@ -31,15 +32,20 @@ internal sealed interface PendingWrite {
     val writers: Set<String>
 
     /**
-     * What has to be on disk before this write is made, or null: a renamed definition under its new name, before its old
-     * file is deleted.
+     * What the renames this write is part of make of what it moves or deletes: the new names, which have to be saved
+     * before an old file goes, and without which this isn't made either ([LeftOutWrites]).
      */
-    val follows: FailedWrite.Subject? get() = null
+    val renamedTo: Set<FailedWrite.Subject> get() = emptySet()
 
     /**
-     * Whether this write is left out with those of the [refused] subjects.
+     * Where the definition this write saves goes, relative to the project root, or null when it saves none.
      */
-    fun isLeftOutWith(refused: Map<FailedWrite.Subject, *>) = subject in refused || follows in refused
+    val definitionPath: String? get() = null
+
+    /**
+     * What it writes there.
+     */
+    fun definitionText(): String? = null
 
     /**
      * This write, also queued by [writers].
@@ -47,20 +53,29 @@ internal sealed interface PendingWrite {
     fun writtenBy(writers: Set<String>): PendingWrite
 
     /**
-     * Writes [definition], standing for a [Delete] of its name before it too when [isReplacing].
+     * Writes [definition], standing for a [Delete] of its name before it too when [isReplacing], which may have been part of
+     * a rename ([renamedTo]).
      */
-    data class Save(val definition: BlockTypeDefinition, val isReplacing: Boolean = false, override val writers: Set<String> = emptySet()) : PendingWrite {
+    data class Save(
+        val definition: BlockTypeDefinition,
+        val isReplacing: Boolean = false,
+        override val writers: Set<String> = emptySet(),
+        override val renamedTo: Set<FailedWrite.Subject> = emptySet(),
+    ) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(definition.name)
+        override val definitionPath get() = DefinitionPaths.definitionPath(definition)
+
+        override fun definitionText() = DefinitionJson.encode(definition)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     /**
-     * Deletes the type [name], after it was saved as [newName] if it was renamed.
+     * Deletes the type [name], after those of [newNames] were saved if it was renamed.
      */
-    data class Delete(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
+    data class Delete(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(name)
-        override val follows get() = newName?.let(FailedWrite.Subject::Type)
+        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.Type(it) }
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
@@ -72,38 +87,45 @@ internal sealed interface PendingWrite {
      */
     data class RenameCase(val kind: BlockTypeKind, val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(newName)
+        override val renamedTo get() = setOf(subject)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     data class SaveProjectBlock(val block: EventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(checkNotNull(block.name))
+        override val definitionPath get() = DefinitionPaths.projectBlockPath(checkNotNull(block.name))
+
+        override fun definitionText() = DefinitionJson.encode(EventDefinition.serializer(), block)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     /**
-     * Deletes the project custom Block [name], after it was saved as [newName] if it was renamed.
+     * Deletes the project custom Block [name], after those of [newNames] were saved if it was renamed.
      */
-    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
+    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(name)
-        override val follows get() = newName?.let(FailedWrite.Subject::ProjectBlock)
+        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.ProjectBlock(it) }
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     data class SaveCustomEvent(val event: CustomEventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(event.name)
+        override val definitionPath get() = DefinitionPaths.customEventPath(event.name)
+
+        override fun definitionText() = DefinitionJson.encode(CustomEventDefinition.serializer(), event)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     /**
-     * Deletes the custom Event [name], after it was saved as [newName] if it was renamed.
+     * Deletes the custom Event [name], after those of [newNames] were saved if it was renamed.
      */
-    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet(), val newName: String? = null) : PendingWrite {
+    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(name)
-        override val follows get() = newName?.let(FailedWrite.Subject::CustomEvent)
+        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.CustomEvent(it) }
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
@@ -156,9 +178,10 @@ internal sealed interface PendingWrite {
                         val saveIndex = openSaveIndices[name]
                         val deleteIndex = openDeleteIndices.remove(name)
                         when {
-                            saveIndex != null -> merged[saveIndex] = (merged[saveIndex] as Save).let { saved -> write.copy(isReplacing = saved.isReplacing).writtenBy(saved.writers) }
+                            saveIndex != null -> merged[saveIndex] = (merged[saveIndex] as Save).let { saved -> write.copy(isReplacing = saved.isReplacing, renamedTo = saved.renamedTo).writtenBy(saved.writers) }
                             deleteIndex != null -> {
-                                merged[deleteIndex] = write.copy(isReplacing = true).writtenBy(checkNotNull(merged[deleteIndex]).writers)
+                                val deleted = checkNotNull(merged[deleteIndex])
+                                merged[deleteIndex] = write.copy(isReplacing = true, renamedTo = deleted.renamedTo).writtenBy(deleted.writers)
                                 openSaveIndices[name] = deleteIndex
                             }
                             else -> {
@@ -171,11 +194,11 @@ internal sealed interface PendingWrite {
                         val dropped = openSaveIndices.remove(write.name)?.let { index -> merged[index].also { merged[index] = null } }
                         val delete = write.writtenBy(dropped?.writers.orEmpty())
                         // Renamed twice, the first name's file goes only once the last name's is written.
-                        val renamedToThis = if (write.newName == null) emptyList() else merged.filterIsInstance<Delete>().filter { it.newName == write.name }
+                        val renamedToThis = if (write.newNames.isEmpty()) emptyList() else merged.filterIsInstance<Delete>().filter { write.name in it.newNames }
                         renamedToThis.forEach { earlier ->
                             merged[merged.indexOf(earlier)] = null
                             if (earlier.name in openDeleteIndices) openDeleteIndices[earlier.name] = merged.size
-                            merged += earlier.copy(newName = write.newName)
+                            merged += earlier.copy(newNames = earlier.newNames - write.name + write.newNames)
                         }
                         val deleteIndex = openDeleteIndices[write.name]
                         if (deleteIndex == null) {

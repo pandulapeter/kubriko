@@ -109,6 +109,23 @@ public interface BlockTypeRepository {
     public fun deleteCustomEvent(name: String)
 
     /**
+     * Reads the definition file at [path], relative to the project root, again if it couldn't be read before, since a write
+     * would refuse to write over it.
+     *
+     * @throws UnreadableDefinitionException If what it holds can't be read now either.
+     * @throws java.io.IOException If it can't be opened.
+     */
+    public fun requireReadable(path: String)
+
+    /**
+     * Keeps definitions that won't be saved: [texts], by the path each would have had.
+     *
+     * @return Where each is kept, relative to the project root, in the same order.
+     * @throws java.io.IOException If one can't be kept.
+     */
+    public fun keepDropped(texts: Map<String, String>): List<String>
+
+    /**
      * The definitions a write or a delete since the last call found changed by someone else since they were last read, each
      * with where what its file held was kept.
      */

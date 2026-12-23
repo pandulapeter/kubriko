@@ -37,8 +37,10 @@ internal class BlockTypesReport(
 
     override fun onFileUnreadable(file: UnreadableBlockTypeFile) = console.append(file.toConsoleEntry())
 
-    override fun onChangesDropped(file: UnreadableBlockTypeFile) =
-        console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(file.path)))
+    override fun onChangesDropped(file: UnreadableBlockTypeFile, keptPaths: List<String>) {
+        val shownPaths = keptPaths.take(MAXIMUM_KEPT_PATHS).joinToString() + if (keptPaths.size > MAXIMUM_KEPT_PATHS) ", …" else ""
+        console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(file.path, shownPaths)))
+    }
 
     override fun onOverwritten(definition: OverwrittenDefinition) =
         console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGED_OUTSIDE_OVERWRITTEN, isError = true, arguments = listOf(definition.name, definition.keptPath)))
@@ -81,5 +83,9 @@ internal class BlockTypesReport(
         if (changes.removedArtifacts.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_REMOVED, arguments = listOf(changes.removedArtifacts.joinToString())))
         }
+    }
+
+    private companion object {
+        const val MAXIMUM_KEPT_PATHS = 3
     }
 }

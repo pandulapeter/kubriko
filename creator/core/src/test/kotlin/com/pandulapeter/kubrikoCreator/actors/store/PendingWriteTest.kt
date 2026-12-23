@@ -64,9 +64,9 @@ class PendingWriteTest {
         val puck = ActorTypeDefinition(name = "Puck")
         val disc = ActorTypeDefinition(name = "Disc")
         assertEquals(
-            listOf(PendingWrite.Save(disc), PendingWrite.Delete("Ball", newName = "Disc"), PendingWrite.Delete("Puck", newName = "Disc")),
+            listOf(PendingWrite.Save(disc), PendingWrite.Delete("Ball", newNames = setOf("Disc")), PendingWrite.Delete("Puck", newNames = setOf("Disc"))),
             PendingWrite.withoutOverwrittenSaves(
-                listOf(PendingWrite.Save(puck), PendingWrite.Delete("Ball", newName = "Puck"), PendingWrite.Save(disc), PendingWrite.Delete("Puck", newName = "Disc")),
+                listOf(PendingWrite.Save(puck), PendingWrite.Delete("Ball", newNames = setOf("Puck")), PendingWrite.Save(disc), PendingWrite.Delete("Puck", newNames = setOf("Disc"))),
             ),
         )
     }

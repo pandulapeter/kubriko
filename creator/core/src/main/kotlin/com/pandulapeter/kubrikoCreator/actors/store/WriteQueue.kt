@@ -67,8 +67,19 @@ internal class WriteQueue {
     }
 
     /**
-     * Takes how writing [batch] went, queuing again, before everything queued since, what failed, and dropping what was
-     * queued since for a subject that was refused; [result] is null when it was cancelled.
+     * [result] of writing [batch] with what was queued since and can't be made for the same reason left out too, which is
+     * taken off the queue.
+     */
+    fun leaveOutQueuedSince(batch: Batch, result: BatchResult): BatchResult {
+        val refused = LeftOutWrites.subjectsOf(batch.writes + pending, result.refused)
+        val queuedSince = pending.filter { it.subject in refused }
+        pending.removeAll { it.subject in refused }
+        return result.copy(refused = refused, leftOut = result.leftOut + queuedSince)
+    }
+
+    /**
+     * Takes how writing [batch] went, queuing again, before everything queued since, what failed; [result] is null when it
+     * was cancelled.
      */
     fun finish(batch: Batch, result: BatchResult?) {
         inFlight = emptyList()
@@ -78,7 +89,6 @@ internal class WriteQueue {
         } else if (result != null && result.refused.isEmpty()) {
             writtenGeneration = batch.generation
         }
-        if (result != null) pending.removeAll { it.isLeftOutWith(result.refused) }
         updateUnwrittenCount()
         attemptedGeneration.value = if (pending.isEmpty()) queuedGeneration else batch.generation
     }

@@ -16,9 +16,10 @@ import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
 
 /**
- * Keeps what a definition file held when a write or a delete takes the place of a change made outside Kubriko Creator that
- * was never read, as one made in the second before the watcher looks. The last [MAXIMUM_COUNT] are kept, numbered, in
- * [FOLDER].
+ * Keeps what would be lost otherwise ([keep]): what a definition file held when a write or a delete takes the place of a
+ * change made outside Kubriko Creator that was never read, as one made in the second before the watcher looks
+ * ([keepIfChanged]), and what a write would have saved that can't be made. The last [MAXIMUM_COUNT] times are kept, numbered,
+ * in [FOLDER].
  */
 internal class OverwrittenDefinitions(private val rootDirectory: File) {
 
@@ -70,16 +71,30 @@ internal class OverwrittenDefinitions(private val rootDirectory: File) {
         val content = file.readBytes()
         val hash = hashOf(content.decodeToString())
         if (hash == hashes[file] || (replacement != null && hash == hashOf(replacement))) return
-        LocalProjectStore.prepareFolder(rootDirectory)
-        val folder = File(rootDirectory, FOLDER)
-        val earlier = folder.listFiles().orEmpty().mapNotNull { copy -> copy.name.substringBefore('-').toIntOrNull()?.let { it to copy } }.sortedBy { it.first }
-        val number = (earlier.lastOrNull()?.first ?: 0) + 1
-        val copy = File(folder, "$number-${file.name}")
-        copy.writeBytesAtomically(content)
-        earlier.dropLast(MAXIMUM_COUNT - 1).forEach { it.second.delete() }
+        val keptPath = keep(listOf(file.name to content)).single()
         // A write that fails after this and is tried again doesn't keep it twice.
         hashes[file] = hash
-        kept += OverwrittenDefinition(name = file.nameWithoutExtension, keptPath = "$FOLDER/${copy.name}")
+        kept += OverwrittenDefinition(name = file.nameWithoutExtension, keptPath = keptPath)
+    }
+
+    /**
+     * Keeps [files], each a name and what it holds, all under one number unless two share a name, and returns where, relative
+     * to the project root.
+     *
+     * @throws java.io.IOException If one can't be kept.
+     */
+    fun keep(files: List<Pair<String, ByteArray>>): List<String> {
+        LocalProjectStore.prepareFolder(rootDirectory)
+        val folder = File(rootDirectory, FOLDER)
+        val earlier = folder.listFiles().orEmpty().mapNotNull { copy -> copy.name.substringBefore('-').toIntOrNull()?.let { it to copy } }
+        var number = (earlier.maxOfOrNull { it.first } ?: 0) + 1
+        val paths = files.map { (name, content) ->
+            if (File(folder, "$number-$name").exists()) number++
+            File(folder, "$number-$name").writeBytesAtomically(content)
+            "$FOLDER/$number-$name"
+        }
+        earlier.forEach { (earlierNumber, copy) -> if (earlierNumber <= number - MAXIMUM_COUNT) copy.delete() }
+        return paths
     }
 
     /**

@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -31,6 +34,11 @@ internal object DefinitionJson {
     }
 
     fun <T> decode(serializer: KSerializer<T>, text: String): T = json.decodeFromString(serializer, text)
+
+    fun encode(definition: BlockTypeDefinition): String = when (definition) {
+        is ActorTypeDefinition -> encode(ActorTypeDefinition.serializer(), definition)
+        is ManagerTypeDefinition -> encode(ManagerTypeDefinition.serializer(), definition)
+    }
 
     /**
      * [value] as the text of its file, ending in a line break.

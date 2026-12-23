@@ -88,8 +88,16 @@ class BlockTypesReportTest {
 
     @Test
     fun changesDroppedForAnUnreadableFileAreReportedAsAnError() {
-        report.onChangesDropped(UnreadableBlockTypeFile(".kubriko/actors/Ball.json", BlockTypeFileProblem.Unparsable("Broken.")))
-        assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(".kubriko/actors/Ball.json"))), console.lines.value.entries)
+        val file = UnreadableBlockTypeFile(".kubriko/actors/Ball.json", BlockTypeFileProblem.Unparsable("Broken."))
+        report.onChangesDropped(file, listOf("1-Ball.json"))
+        report.onChangesDropped(file, listOf("2-Ball.json", "2-Bat.json", "2-Box.json", "2-Wall.json"))
+        assertEquals(
+            listOf(
+                ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(".kubriko/actors/Ball.json", "1-Ball.json")),
+                ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(".kubriko/actors/Ball.json", "2-Ball.json, 2-Bat.json, 2-Box.json, …")),
+            ),
+            console.lines.value.entries,
+        )
     }
 
     @Test

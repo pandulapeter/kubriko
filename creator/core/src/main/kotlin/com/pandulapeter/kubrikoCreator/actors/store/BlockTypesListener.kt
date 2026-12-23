@@ -30,8 +30,12 @@ public interface BlockTypesListener {
     /** Called for each definition file found unreadable, once until it changes. */
     public fun onFileUnreadable(file: UnreadableBlockTypeFile) {}
 
-    /** Called with the definition file changes were dropped for, since it was found unreadable only as they were written. */
-    public fun onChangesDropped(file: UnreadableBlockTypeFile) {}
+    /**
+     * Called with the definition file changes were dropped for, since it was found unreadable only as they were written, and
+     * where what they would have saved is kept ([keptPaths], relative to the project root), the types a rename to the file's
+     * name changed with it among them.
+     */
+    public fun onChangesDropped(file: UnreadableBlockTypeFile, keptPaths: List<String>) {}
 
     /** Called with each change made outside Kubriko Creator that a write took the place of, and where it was kept. */
     public fun onOverwritten(definition: OverwrittenDefinition) {}

@@ -115,19 +115,18 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         queueReplacing(
             deleted = before.mapNotNull { it.name }.filter { it !in keptNames },
             saves = kept.filter { it !in before }.associate { checkNotNull(it.name) to PendingWrite.SaveProjectBlock(it) },
-            delete = { name, newName -> PendingWrite.DeleteProjectBlock(name, newName = newName) },
+            delete = { name, newNames -> PendingWrite.DeleteProjectBlock(name, newNames = newNames) },
         )
     }
 
     /**
      * Queues [saves], by the names they concern, and then a [delete] of each of the [deleted] names, so that a renamed
-     * definition's old file goes only once the new one is written: one of each is a rename. One whose name changed only in
+     * definition's old file goes only once the new ones are written, whichever of them it became. One whose name changed only in
      * capital letters is deleted first instead, since a disk ignoring them would delete what the save wrote.
      */
-    private fun queueReplacing(deleted: List<String>, saves: Map<String, PendingWrite>, delete: (name: String, newName: String?) -> PendingWrite) {
+    private fun queueReplacing(deleted: List<String>, saves: Map<String, PendingWrite>, delete: (name: String, newNames: Set<String>) -> PendingWrite) {
         val (recased, gone) = deleted.partition { name -> saves.keys.any { it.equals(name, ignoreCase = true) } }
-        val newName = saves.keys.singleOrNull()
-        (recased.map { delete(it, null) } + saves.values + gone.map { delete(it, newName) }).forEach(queue)
+        (recased.map { delete(it, emptySet()) } + saves.values + gone.map { delete(it, saves.keys) }).forEach(queue)
     }
 
     fun deleteProjectBlock(name: String) {
@@ -145,7 +144,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         queueReplacing(
             deleted = delete,
             saves = put.associate { it.name to PendingWrite.SaveCustomEvent(it) },
-            delete = { name, newName -> PendingWrite.DeleteCustomEvent(name, newName = newName) },
+            delete = { name, newNames -> PendingWrite.DeleteCustomEvent(name, newNames = newNames) },
         )
     }
 }

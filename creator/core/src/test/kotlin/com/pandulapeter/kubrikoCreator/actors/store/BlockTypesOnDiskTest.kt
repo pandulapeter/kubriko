@@ -53,8 +53,8 @@ class BlockTypesOnDiskTest {
 
             override fun onSaveFailed(failure: FailedWrite) = Unit
 
-            override fun onChangesDropped(file: UnreadableBlockTypeFile) {
-                dropped += file.path
+            override fun onChangesDropped(file: UnreadableBlockTypeFile, keptPaths: List<String>) {
+                dropped += keptPaths
             }
 
             override fun onOverwritten(definition: OverwrittenDefinition) {
@@ -130,5 +130,19 @@ class BlockTypesOnDiskTest {
         advance(2_200)
         assertEquals(listOf(ball.copy(width = 5f)), store.load().types)
         assertEquals(listOf(ball.copy(width = 5f)), controller.types.value)
+    }
+
+    @Test
+    fun aRenameToTheNameOfABrokenFileIsDroppedWithWhatItWouldHaveSavedKept() = runTest {
+        store.save(ball)
+        val brickFile = File(root, ".kubriko/actors/Brick.json").apply { writeText("{") }
+        val controller = controller()
+        controller.rename("Ball", "Brick")
+        advance(200)
+        assertEquals("{", brickFile.readText())
+        assertEquals(DefinitionJson.encode(ball), ballFile.readText())
+        assertEquals(listOf(".kubriko/local/overwritten/1-Brick.json"), dropped)
+        assertEquals(DefinitionJson.encode(ball.withName("Brick")), File(root, dropped.single()).readText())
+        assertEquals(listOf(ball), controller.types.value)
     }
 }

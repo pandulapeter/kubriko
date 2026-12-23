@@ -130,12 +130,7 @@ internal class NamedDefinitionFiles<T : Any>(
      */
     fun write(name: String, definition: T) {
         val file = fileOf(name)
-        if (file in unreadableFiles.current.orEmpty()) {
-            val problems = ArrayList<UnreadableBlockTypeFile>()
-            readInto(problems)
-            problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
-            unreadableFiles.current?.remove(file)
-        }
+        requireReadable(file)
         val encoded = DefinitionJson.encode(serializer, definition)
         overwritten.keepIfChanged(file, replacement = encoded)
         file.parentFile.mkdirs()
@@ -143,6 +138,20 @@ internal class NamedDefinitionFiles<T : Any>(
         file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
         overwritten.onWritten(file, encoded)
+    }
+
+    /**
+     * Reads [file] again if the last [read] taken couldn't read it, since it may have been fixed since.
+     *
+     * @throws UnreadableDefinitionException If what it holds can't be read now either.
+     * @throws IOException If it can't be opened.
+     */
+    fun requireReadable(file: File) {
+        if (file !in unreadableFiles.current.orEmpty()) return
+        val problems = ArrayList<UnreadableBlockTypeFile>()
+        readInto(problems)
+        problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
+        unreadableFiles.current?.remove(file)
     }
 
     fun delete(file: File) {

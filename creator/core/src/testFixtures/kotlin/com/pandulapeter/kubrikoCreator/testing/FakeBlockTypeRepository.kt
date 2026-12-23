@@ -70,10 +70,22 @@ public class FakeBlockTypeRepository(
      */
     var onRefused: () -> Unit = {}
 
-    private fun requireReadable(path: String) {
+    override fun requireReadable(path: String) {
         val unreadable = unreadableFiles.firstOrNull { it.path == path } ?: return
         onRefused()
         throw UnreadableDefinitionException(unreadable)
+    }
+
+    /**
+     * What was kept of the definitions that weren't saved, by path, and whether keeping more fails.
+     */
+    val keptDropped = LinkedHashMap<String, String>()
+    var isKeepingFailing = false
+
+    override fun keepDropped(texts: Map<String, String>): List<String> {
+        if (isKeepingFailing) throw IOException("Disk full.")
+        keptDropped += texts
+        return texts.keys.map { "kept/${it.substringAfterLast('/')}" }
     }
 
     var wordHistory = KotlinWordHistory()

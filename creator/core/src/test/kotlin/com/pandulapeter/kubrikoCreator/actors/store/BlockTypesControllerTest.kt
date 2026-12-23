@@ -101,7 +101,7 @@ class BlockTypesControllerTest {
                 unreadableReports += file.path
             }
 
-            override fun onChangesDropped(file: UnreadableBlockTypeFile) {
+            override fun onChangesDropped(file: UnreadableBlockTypeFile, keptPaths: List<String>) {
                 droppedReports += file.path
             }
 
@@ -631,6 +631,94 @@ class BlockTypesControllerTest {
         assertEquals(listOf(brokenFile.path), droppedReports)
         assertEquals(emptyList(), repository.writes)
         assertEquals(listOf(ball), controller.types.value)
+    }
+
+    @Test
+    fun aTypeRenamedToTheNameOfAFileThatCannotBeReadIsStillCalledTheOldNameByTheOthers() = runTest {
+        val bouncer = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
+        val other = ActorTypeDefinition(name = "Other")
+        val repository = FakeBlockTypeRepository(listOf(ball, bouncer, other))
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(brokenFile)
+        controller.put(other.copy(width = 5f))
+        controller.rename("Ball", "Brick")
+        advance(200)
+        assertEquals(listOf("save Other"), repository.writes)
+        assertEquals(listOf(ball, other.copy(width = 5f), bouncer), controller.types.value)
+        assertEquals(setOf(brokenFile.path, ".kubriko/actors/Wall.json"), repository.keptDropped.keys)
+        assertEquals(listOf(brokenFile.path), droppedReports)
+    }
+
+    @Test
+    fun aCustomEventRenamedToTheNameOfAFileThatCannotBeReadIsStillReceivedByItsOldName() = runTest {
+        val receiver = ball.copy(events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val repository = FakeBlockTypeRepository(listOf(receiver)).apply { storedCustomEvents["Hit"] = CustomEventDefinition("Hit") }
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt")), delete = listOf("Hit"))
+        controller.put(ball.copy(events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hurt"))))
+        advance(200)
+        assertEquals(emptyList(), repository.writes)
+        assertEquals(listOf(receiver), controller.types.value)
+        assertEquals(listOf("Hit"), controller.customEvents.value.map { it.name })
+    }
+
+    @Test
+    fun whatADroppedChangeWouldHaveSavedIsKeptAsItWasLast() = runTest {
+        val brick = ActorTypeDefinition(name = "Brick")
+        val repository = FakeBlockTypeRepository(listOf(brick))
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(brokenFile)
+        repository.stored.clear()
+        repository.onRefused = {
+            repository.onRefused = {}
+            controller.put(brick.copy(width = 9f))
+        }
+        controller.put(brick.copy(width = 5f))
+        advance(300)
+        assertEquals(mapOf(brokenFile.path to DefinitionJson.encode(brick.copy(width = 9f))), repository.keptDropped.toMap())
+        assertEquals(listOf(brokenFile.path), droppedReports)
+        assertEquals(emptyList(), controller.types.value)
+        assertEquals(0, controller.unwrittenCount.value)
+    }
+
+    @Test
+    fun aChangeThatCanNeitherBeSavedNorKeptIsntDropped() = runTest {
+        val brick = ActorTypeDefinition(name = "Brick")
+        val repository = FakeBlockTypeRepository(listOf(brick)).apply { isKeepingFailing = true }
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(brokenFile)
+        repository.stored.clear()
+        controller.put(brick.copy(width = 5f))
+        advance(200)
+        assertEquals(emptyList(), droppedReports)
+        assertEquals(listOf(FailedWrite(FailedWrite.Subject.Type("Brick"), "Disk full.")), failures)
+        assertEquals(listOf(brick.copy(width = 5f)), controller.types.value)
+        repository.isKeepingFailing = false
+        advance(2_200)
+        assertEquals(listOf(brokenFile.path), droppedReports)
+        assertEquals(setOf(brokenFile.path), repository.keptDropped.keys)
+        assertEquals(emptyList(), controller.types.value)
+    }
+
+    @Test
+    fun changesMadeByHandAreStillDiscardedAfterABatchThatCouldNotRegenerate() = runTest {
+        val brick = ActorTypeDefinition(name = "Brick")
+        val repository = FakeBlockTypeRepository(listOf(brick, wall)).apply { changedByHand = setOf("Wall") }
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(brokenFile)
+        repository.stored.remove("Brick")
+        controller.discardChangesMadeByHand("Wall")
+        controller.put(brick.copy(width = 5f))
+        advance(300)
+        assertEquals(emptyList(), repository.writes)
+        repository.unreadableFiles = emptyList()
+        controller.reloadFromDisk()
+        advance(200)
+        assertEquals(listOf("regenerate overwriting Wall"), repository.writes)
+        controller.regenerate()
+        advance(200)
+        assertEquals("regenerate", repository.writes.last())
     }
 
     @Test

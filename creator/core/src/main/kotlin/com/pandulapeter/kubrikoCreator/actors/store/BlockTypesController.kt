@@ -62,7 +62,8 @@ import java.io.IOException
  * While a definition file can't be read, the code isn't regenerated, nor are the build files synced, since code generated
  * without that type would break the build; the file is never written over or deleted. Neither happens while [isReadOnly]
  * either: the project was saved by a newer Kubriko Creator, whose code this one would generate wrongly. The changes to a
- * type whose file turns out to be unreadable only when they are written are dropped, and the files are read again.
+ * type whose file turns out to be unreadable only when they are written are kept aside and dropped, with the rest of a
+ * rename they were part of, and the files are read again.
  *
  * @param listener Told what the controller did; see [BlockTypesListener].
  */
@@ -127,6 +128,11 @@ public class BlockTypesController(
      * What the last batch left out because its files can't be read, until the reload it asks for has the code regenerated.
      */
     private var refused = emptyMap<FailedWrite.Subject, UnreadableDefinitionException>()
+
+    /**
+     * The names whose changes made by hand the next regeneration writes over, however many batches end without one.
+     */
+    private val overwriting = LinkedHashSet<String>()
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
     private val readRetries = ReadRetries(scope, ::reloadFromDisk)
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
@@ -202,7 +208,7 @@ public class BlockTypesController(
 
     override fun unsavedWrites(): UnsavedWrites = UnsavedWrites(
         subjects = unsavedNames().ifEmpty { listOfNotNull((failure.value?.subject as? FailedWrite.Subject.Folder)?.path) }
-            .ifEmpty { refused.values.map { it.file.name } }
+            .ifEmpty { refused.values.map { it.file.name }.distinct() }
             .joinToString().ifEmpty { null },
         reason = failure.value?.reason ?: refused.values.firstOrNull()?.message.orEmpty(),
     )
@@ -293,7 +299,7 @@ public class BlockTypesController(
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
         definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
         if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(::putCustomEvent) }
-        if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newName = newName))
+        if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newNames = setOf(newName)))
     }
 
     @EditorMutation
@@ -411,11 +417,15 @@ public class BlockTypesController(
         val batch = writes.take() ?: return
         // This batch covers the requests made so far, so a failed one waits for its retry rather than going again at once.
         writeRequests.tryReceive()
+        batch.writes.forEach { write -> if (write is PendingWrite.Overwrite) overwriting += write.name }
         val completed = try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
             val customEvents = definitions.customEvents.value
-            val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else findings.unchanged()
-            withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, unregenerated) }
+            // While changes are dropped but not yet out of memory, the code would be generated with them.
+            val isRegenerating = _unreadableFiles.value.isEmpty() && refused.isEmpty() && !isReadOnly()
+            val written = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, overwriting.toSet(), unregenerated = if (isRegenerating) null else findings.unchanged()) }
+            if (isRegenerating && written.regenerated != null) overwriting.clear()
+            if (written.refused.isEmpty()) written else writes.leaveOutQueuedSince(batch, written).let { result -> withContext(NonCancellable + ioDispatcher) { batchWriter.keepLeftOut(result) } }
         } catch (exception: Throwable) {
             if (exception is CancellationException) {
                 writes.finish(batch, result = null)
@@ -429,7 +439,7 @@ public class BlockTypesController(
             isReloadRequested = true
         }
         try {
-            completed.refused.values.forEach { listener.onChangesDropped(it.file) }
+            completed.dropped.forEach { listener.onChangesDropped(it.file, it.keptPaths) }
             completed.overwritten.forEach(listener::onOverwritten)
             val failure = completed.failure
             if (failure != null) {

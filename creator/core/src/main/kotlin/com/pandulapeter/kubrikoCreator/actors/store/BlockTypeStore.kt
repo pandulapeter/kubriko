@@ -109,6 +109,20 @@ public class BlockTypeStore private constructor(
     }
 
     @Synchronized
+    override fun requireReadable(path: String) {
+        val file = File(rootDirectory, path)
+        typeFiles.requireReadable(file)
+        projectBlockFiles.requireReadable(file)
+        customEventFiles.requireReadable(file)
+    }
+
+    @Synchronized
+    override fun keepDropped(texts: Map<String, String>): List<String> {
+        requireRoot()
+        return overwritten.keep(texts.map { (path, text) -> path.substringAfterLast('/') to text.encodeToByteArray() })
+    }
+
+    @Synchronized
     override fun takeOverwritten(): List<OverwrittenDefinition> = overwritten.take()
 
     @Synchronized
