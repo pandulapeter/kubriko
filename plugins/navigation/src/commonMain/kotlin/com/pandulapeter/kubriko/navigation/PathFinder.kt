@@ -156,12 +156,14 @@ class PathFinder(
     internal fun advance(maximumCellCount: Int) = search.advance(maximumCellCount)
 
     /**
-     * Writes what the search found into [path].
+     * Writes what the search found into [path], and returns how many cells it led over, which is what this costs.
      */
-    internal fun finish(path: NavigationPath) {
+    internal fun finish(path: NavigationPath): Int {
         search.trace(path)
+        val cellCount = path.count
         pullTaut(path)
         endSearch()
+        return cellCount
     }
 
     /**

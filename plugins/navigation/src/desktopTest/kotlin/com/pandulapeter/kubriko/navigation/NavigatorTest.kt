@@ -265,6 +265,31 @@ class NavigatorTest {
     }
 
     @Test
+    fun lookingForTheNearestPlaceToAnEndNobodyFitsAtIsSpreadOverTicksToo() {
+        var askedCount = 0
+        val ground = NavigationGround {
+            askedCount++
+            Float.POSITIVE_INFINITY.sceneUnit
+        }
+        scene(NavigationManager.newInstance(ground, maximumCellsPerTick = 50)) {
+            val houses = Array(6) { Wall(box(300f, it * 1_000f, 1_100f, it * 1_000f + 800f)) }
+            val walkers = Array(6) { Walker(manager, at(0f, it * 1_000f + 400f), at(700f, it * 1_000f + 400f), speed = 1f) }
+            add(*houses, *walkers)
+            var mostAsked = 0
+            assertTrue(
+                tickUntil(16_000) {
+                    mostAsked = maxOf(mostAsked, askedCount)
+                    askedCount = 0
+                    walkers.all { it.navigator.path.count > 0 }
+                },
+            )
+
+            assertTrue(mostAsked < 1_000, "The ground was asked $mostAsked times in a tick")
+            assertTrue(walkers.all { it.navigator.path.isComplete })
+        }
+    }
+
+    @Test
     fun oneThatStopsAskingLetsTheOthersThrough() {
         val limited = NavigationManager.newInstance(maximumCellsPerTick = 20)
         scene(limited) {

@@ -53,6 +53,11 @@ internal class RouteSearch(private val surroundings: Surroundings) {
      */
     private var nearestFreeDistance = 0f
 
+    /**
+     * The next square around the end to look for that cell in, or [NONE] once there is no need to.
+     */
+    private var ring = NONE
+
     private var bestCell = 0
     private var bestDistance = 0f
 
@@ -96,7 +101,8 @@ internal class RouteSearch(private val surroundings: Surroundings) {
         startCell = (fromCellY - windowY) * WINDOW_SIZE + fromCellX - windowX
         startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
         isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
-        nearestFreeDistance = if (isEndFree || !isEndInWindow) Float.POSITIVE_INFINITY else findNearestFreeDistance(toCellX, toCellY)
+        nearestFreeDistance = Float.POSITIVE_INFINITY
+        ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
         bestDistance = distanceBetween(fromX, fromY, toX, toY)
         borderCell = NONE
@@ -122,22 +128,26 @@ internal class RouteSearch(private val surroundings: Surroundings) {
     }
 
     /**
-     * Looks through the cells around the end in growing squares, until no cell farther out can be nearer than the one found.
+     * Looks through the cells of the next square around the end, each larger than the one before, until no cell farther out can be
+     * nearer than the one found, and returns how many it looked at.
      */
-    private fun findNearestFreeDistance(toCellX: Int, toCellY: Int): Float {
-        var nearest = Float.POSITIVE_INFINITY
-        for (ring in 0..MAXIMUM_RING_COUNT) {
-            if ((ring - 2) * layer.cellSize > nearest) break
-            for (x in -ring..ring) {
-                // The first and last columns of the square whole, and only the ends of those between.
-                val step = if (x == -ring || x == ring || ring == 0) 1 else ring * 2
-                for (y in -ring..ring step step) {
-                    val index = layer.indexOf(toCellX + x, toCellY + y)
-                    if (layer.rooms[index] >= layer.fittingRoom) nearest = min(nearest, distanceBetween(layer.xs[index], layer.ys[index], endX, endY))
+    private fun lookAroundEnd(): Int {
+        val toCellX = layer.cellOf(endX)
+        val toCellY = layer.cellOf(endY)
+        var count = 0
+        for (x in -ring..ring) {
+            // The first and last columns of the square whole, and only the ends of those between.
+            val step = if (x == -ring || x == ring) 1 else ring * 2
+            for (y in -ring..ring step step) {
+                val index = layer.indexOf(toCellX + x, toCellY + y)
+                if (layer.rooms[index] >= layer.fittingRoom) {
+                    nearestFreeDistance = min(nearestFreeDistance, distanceBetween(layer.xs[index], layer.ys[index], endX, endY))
                 }
+                count++
             }
         }
-        return nearest
+        ring = if (ring == MAXIMUM_RING_COUNT || (ring - 1) * layer.cellSize > nearestFreeDistance) NONE else ring + 1
+        return count
     }
 
     private fun load(cell: Int) {
@@ -159,6 +169,10 @@ internal class RouteSearch(private val surroundings: Surroundings) {
      */
     fun advance(maximumCellCount: Int): Int {
         var left = maximumCellCount
+        while (ring != NONE) {
+            if (left <= 0) return NOT_OVER
+            left -= lookAroundEnd()
+        }
         while (queue.size > 0) {
             if (left <= 0) return NOT_OVER
             val cell = queue.removeFirst()

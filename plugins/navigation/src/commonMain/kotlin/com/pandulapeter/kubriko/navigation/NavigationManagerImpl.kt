@@ -92,8 +92,7 @@ internal class NavigationManagerImpl(
             }
             val unused = pathFinder.advance(maxOf(cellsLeft, 1))
             if (unused == RouteSearch.NOT_OVER) return
-            cellsLeft = unused
-            pathFinder.finish(foundPath)
+            cellsLeft = unused - pathFinder.finish(foundPath)
             searching = null
             navigator.onPlanned(foundPath)
         }
