@@ -11,18 +11,23 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.agent.AgentInfo
 import com.agentclientprotocol.client.Client
+import com.agentclientprotocol.client.ClientSession
+import com.agentclientprotocol.model.SessionId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -65,6 +70,39 @@ internal class AgentConnection(
             throw AgentStartException(exitCode, errorOutput.value, exception)
         }
         return opened ?: throw AgentStartException(exitCode = null, errorOutput = errorOutput.value, isTimedOut = true)
+    }
+
+    /**
+     * A load nobody waits for any more, which the agent may still be answering.
+     *
+     * @param over Completes once the agent answered and the session it opened was let go of.
+     */
+    private class AbandonedLoad(
+        val loading: Deferred<ClientSession>,
+        val over: Job,
+    )
+
+    private val abandonedLoads = ConcurrentHashMap<SessionId, AbandonedLoad>()
+
+    /**
+     * Runs [request], which loads the conversation [id], as [opening] does. One given up on goes on until the agent answers
+     * it, and the next one for [id] waits for that, for [timeout] at most: the agent replays the history under the same ID
+     * for both, so that the rest of the first replay would be taken for the second's.
+     *
+     * @throws AgentStartException If the process ended meanwhile, or didn't answer in time.
+     */
+    suspend fun load(id: SessionId, timeout: Duration, request: suspend () -> ClientSession): ClientSession {
+        abandonedLoads[id]?.let { abandoned ->
+            withTimeoutOrNull(timeout) { abandoned.over.join() } ?: abandoned.loading.cancel()
+            abandoned.over.join()
+        }
+        val loading = scope.async { request() }
+        try {
+            return opening(timeout) { loading.await() }
+        } catch (exception: Exception) {
+            abandonedLoads[id] = AbandonedLoad(loading, over = scope.launch { runIgnoringFailure { loading.await().forget() } })
+            throw exception
+        }
     }
 
     /**

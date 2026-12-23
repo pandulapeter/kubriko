@@ -29,6 +29,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +38,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * What a conversation goes through when its agent's process ends, hangs, or refuses to open it.
@@ -126,6 +128,38 @@ class SessionLifecycleTest {
         isAnswering.set(true)
         chat.tryAgain()
         chat.awaitReady()
+        assertEquals(1, launcher.agents.size)
+    }
+
+    @Test
+    fun aLoadGivenUpOnEndsBeforeTheConversationIsLoadedAgain() = blockingTest {
+        val gate = CompletableDeferred<Unit>()
+        val events = ConcurrentLinkedQueue<String>()
+        nextAgents += FakeAgent(
+            onLoadSession = {
+                events += "begun"
+                gate.await()
+                events += "answered"
+            },
+        )
+        val chat = agent(sessionTimeout = 1.seconds).continuedChat()
+        assertEquals(FailureReason.AGENT_NOT_ANSWERING, chat.awaitFailure().reason)
+        gate.complete(Unit)
+        chat.tryAgain()
+        chat.awaitReady()
+        assertEquals(listOf("begun", "answered", "begun", "answered"), events.toList())
+        assertEquals(listOf<TranscriptItem>(TranscriptItem.AgentMessage(FakeAgent.HISTORY)), chat.transcript.value.items)
+    }
+
+    @Test
+    fun aLoadTheAgentNeverAnswersDoesntKeepTheConversationFromBeingLoadedAgain() = blockingTest {
+        val loads = AtomicInteger()
+        nextAgents += FakeAgent(onLoadSession = { if (loads.incrementAndGet() == 1) awaitCancellation() })
+        val chat = agent(sessionTimeout = 500.milliseconds).continuedChat()
+        assertEquals(FailureReason.AGENT_NOT_ANSWERING, chat.awaitFailure().reason)
+        chat.tryAgain()
+        chat.awaitReady()
+        assertEquals(2, loads.get())
         assertEquals(1, launcher.agents.size)
     }
 

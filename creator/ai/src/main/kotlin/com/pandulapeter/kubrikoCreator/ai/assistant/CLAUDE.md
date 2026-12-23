@@ -63,6 +63,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   agent that says it doesn't have a conversation, or can't load any, loses it; every other failure (offline, signed out,
   no answer in time) is one the user can try again. The SDK fails a request with a `CancellationException` of its own when
   the process ends, so one is the caller's only while the caller is cancelled (`ensureActive`, `runIgnoringFailure`).
+  A load given up on is let end before the conversation is loaded again (`AgentConnection.load`), so that two replays
+  never mix.
 - **Processes:** one that ends unasked is started again with its conversations; one that exits soon after starting
   several times in a row is `Failed` until used again. One that doesn't answer `initialize` for minutes is stopped
   and `Failed`: the wait is that long since `npx` and `uvx` download agents before they can answer. Ending them all

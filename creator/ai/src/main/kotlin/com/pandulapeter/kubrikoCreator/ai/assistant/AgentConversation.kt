@@ -118,10 +118,17 @@ public class AgentConversation internal constructor(
     private var waitingForSession: Job? = null
     private var isStoppedWhileWaiting = false
 
-    @Volatile
-    private var historyCollector: (suspend (SessionUpdate) -> Unit)? = null
+    /**
+     * Takes what the agent sends once it is asked to open the conversation: the history it replays goes to [onHistory],
+     * until [isReplayOver], and everything after it to [updates]. Once it [isGivenUp], nothing does.
+     */
+    private inner class Operations(private val onHistory: (suspend (SessionUpdate) -> Unit)? = null) : ClientSessionOperations {
+        @Volatile
+        var isReplayOver = false
 
-    internal val operations = object : ClientSessionOperations {
+        @Volatile
+        var isGivenUp = false
+
         override suspend fun requestPermissions(
             toolCall: SessionUpdate.ToolCallUpdate,
             permissions: List<PermissionOption>,
@@ -130,11 +137,9 @@ public class AgentConversation internal constructor(
 
         override suspend fun notify(event: SessionEvent) {
             val notification = (event as? SessionEvent.Update)?.update ?: return
+            if (isGivenUp) return
             note(notification)
-            historyCollector?.let { collect ->
-                collect(notification)
-                return
-            }
+            if (onHistory != null && !isReplayOver) return onHistory(notification)
             toolCalls.follow(notification)
             _updates.emit(notification)
         }
@@ -244,7 +249,7 @@ public class AgentConversation internal constructor(
     internal suspend fun sessionOn(connection: AgentConnection, onHistory: suspend (SessionUpdate) -> Unit = {}): ClientSession = opening.withLock {
         if (isLost.value) throw ConversationLostException()
         session.value?.takeIf { it.client === connection.client }?.let { return it }
-        val opened = if (isPrompted) load(connection, onHistory) else connection.opening(openingTimeout) { connection.client.newSession(parameters) { _, _ -> operations } }
+        val opened = if (isPrompted) load(connection, onHistory) else connection.opening(openingTimeout) { connection.client.newSession(parameters) { _, _ -> Operations() } }
         if (!attach(opened)) {
             if (connection.canCloseSessions) withTimeoutOrNull(openingTimeout) { runIgnoringFailure { opened.close() } }
             throw ConversationLostException()
@@ -254,13 +259,14 @@ public class AgentConversation internal constructor(
 
     private suspend fun load(connection: AgentConnection, onHistory: suspend (SessionUpdate) -> Unit): ClientSession {
         if (!connection.info.capabilities.loadSession) throw lost()
-        historyCollector = onHistory
+        val operations = Operations(onHistory)
         try {
-            return connection.opening(openingTimeout) { connection.client.loadSession(id, parameters, operations) }
+            return connection.load(id, openingTimeout) {
+                connection.client.loadSession(id, parameters, operations).also { operations.isReplayOver = true }
+            }
         } catch (exception: Exception) {
+            operations.isGivenUp = true
             throw if (exception.isNotFound()) lost() else exception
-        } finally {
-            historyCollector = null
         }
     }
 
