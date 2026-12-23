@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -80,7 +82,25 @@ internal class SidebarDragState(
         val bounds: Rect,
     )
 
-    val dropTargets = HashMap<Any, DropTarget>()
+    private val dropTargets = HashMap<Any, DropTarget>()
+
+    /**
+     * Raised when a target is placed or goes during a drag, which [hoveredFolder] follows, as the list may scroll under a
+     * pointer that is held still.
+     */
+    private var targetsRevision by mutableIntStateOf(0)
+
+    private val currentTargets get() = targetsRevision.let { dropTargets.values }
+
+    fun placeTarget(id: Any, target: DropTarget) {
+        dropTargets[id] = target
+        if (dragged != null) targetsRevision++
+    }
+
+    fun removeTarget(id: Any) {
+        dropTargets.remove(id)
+        if (dragged != null) targetsRevision++
+    }
 
     /**
      * Moves the type, Scene, or page called [name] of [group], or the document at [name] for a null group, to [folder].
@@ -101,16 +121,17 @@ internal class SidebarDragState(
     /**
      * The folder what is dragged would move to if it were dropped now.
      */
-    val hoveredFolder: FolderKey?
-        get() {
-            val dragged = dragged ?: return null
-            return dropTargets.values.firstOrNull { target ->
-                target.folder.group == dragged.group &&
-                    (dragged.group == null || target.folder.module == dragged.module) &&
-                    !(dragged.isFolder && FolderPaths.isWithin(target.folder.path, dragged.name)) &&
-                    target.bounds.contains(pointer)
-            }?.folder
-        }
+    val hoveredFolder: FolderKey? by derivedStateOf { folderAtPointer() }
+
+    private fun folderAtPointer(): FolderKey? {
+        val dragged = dragged ?: return null
+        return currentTargets.firstOrNull { target ->
+            target.folder.group == dragged.group &&
+                (dragged.group == null || target.folder.module == dragged.module) &&
+                !(dragged.isFolder && FolderPaths.isWithin(target.folder.path, dragged.name)) &&
+                target.bounds.contains(pointer)
+        }?.folder
+    }
 
     fun start(dragged: Dragged, at: Offset) {
         this.dragged = dragged

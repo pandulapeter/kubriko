@@ -33,7 +33,7 @@ class SidebarDragStateTest {
     }
 
     private fun SidebarDragState.target(folder: SidebarDragState.FolderKey, bounds: Rect, id: Any = folder) {
-        dropTargets[id] = SidebarDragState.DropTarget(folder, bounds)
+        placeTarget(id, SidebarDragState.DropTarget(folder, bounds))
     }
 
     @Test
@@ -44,6 +44,16 @@ class SidebarDragStateTest {
         assertEquals(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, ""), state.hoveredFolder)
         state.end()
         assertEquals(listOf("Bat" to ""), moved)
+    }
+
+    @Test
+    fun aFolderScrolledUnderAPointerHeldStillIsHovered() {
+        state.start(ball, Offset(10f, 210f))
+        assertNull(state.hoveredFolder)
+        state.target(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, "toys"), Rect(0f, 200f, 260f, 230f))
+        assertEquals(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, "toys"), state.hoveredFolder)
+        state.removeTarget(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, "toys"))
+        assertNull(state.hoveredFolder)
     }
 
     @Test
