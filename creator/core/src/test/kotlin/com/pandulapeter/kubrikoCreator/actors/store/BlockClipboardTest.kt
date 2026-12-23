@@ -76,7 +76,7 @@ class BlockClipboardTest {
         """{"kubrikoCreator": "blocks", "blocks": [{"type": "removeSelf"}, {"type": "fromTheFuture"}]}""",
         """{"kubrikoCreator": "event", "event": {"blocks": []}}""",
         BlockClipboard.textOf(everyBlock.first()).dropLast(3),
-        BlockClipboard.textOf(listOf(BlockDefinition.RemoveSelf)) + " ".repeat(2_000_000),
+        BlockClipboard.textOf(listOf(BlockDefinition.RemoveSelf)) + " ".repeat(20_000_000),
     ).forEach { assertEquals(BlockClipboard.Content.Unreadable, BlockClipboard.read(it), it.take(100)) }
 
     @Test

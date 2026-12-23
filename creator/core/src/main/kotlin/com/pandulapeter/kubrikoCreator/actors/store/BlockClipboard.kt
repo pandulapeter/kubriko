@@ -30,9 +30,9 @@ public object BlockClipboard {
 
     /**
      * The longest text that is read, and how deep what it holds may be nested, since whatever is on the clipboard is parsed as
-     * soon as a menu opens. No Block gets near either.
+     * soon as a menu opens.
      */
-    private const val MAXIMUM_LENGTH = 2_000_000
+    private const val MAXIMUM_LENGTH = 20_000_000
     private const val MAXIMUM_DEPTH = 256
     private const val START_LENGTH = 100
 
@@ -75,11 +75,16 @@ public object BlockClipboard {
     public fun textOf(event: EventDefinition): String = textOf(EVENT, JsonObject(mapOf(EVENT to DefinitionJson.json.encodeToJsonElement(EventDefinition.serializer(), event))))
 
     /**
+     * Whether [text], made by [textOf], is one that [read] takes, so that nothing is cut that couldn't be pasted again.
+     */
+    public fun canBeRead(text: String): Boolean = text.length <= MAXIMUM_LENGTH && !isTooDeep(text)
+
+    /**
      * What [text] holds, or null when that isn't something copied in Kubriko Creator. A text of the version before they were
      * written says none, and counts as this one's. It takes a while for a long one, so it isn't for the main thread.
      */
     public fun read(text: String): Content? {
-        val content = if (text.length > MAXIMUM_LENGTH || KIND !in text || isTooDeep(text)) null else parsed(text)
+        val content = if (KIND in text && canBeRead(text)) parsed(text) else null
         return content ?: Content.Unreadable.takeIf { isCopied(text) }
     }
 

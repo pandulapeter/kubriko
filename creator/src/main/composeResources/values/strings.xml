@@ -2293,6 +2293,8 @@
     <string name="events_none_copied">No Event has been copied.</string>
     <string name="copied_newer">What was copied is from a newer Kubriko Creator, which this one can't read.</string>
     <string name="copied_unreadable">What was copied can't be read: it isn't whole, or it holds something this Kubriko Creator doesn't know.</string>
+    <string name="copy_too_large">This is too much to be pasted again, so nothing was copied or cut. Take fewer Blocks at once.</string>
+    <string name="copy_clipboard_busy">Another app is using the clipboard, so nothing was copied or cut. Try again in a moment.</string>
     <string name="paste_refused">Can't paste here: %1$s</string>
     <string name="action_select_all">Select all</string>
     <string name="state_choose">Choose a state</string>

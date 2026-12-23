@@ -70,7 +70,7 @@ internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
 
 @Composable
 private fun RefusedChange.text() = when (this) {
-    is RefusedChange.NothingToPaste -> stringResource(reason)
+    is RefusedChange.ClipboardProblem -> stringResource(reason)
     is RefusedChange.Rejected -> {
         val reason = rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
         if (isPaste) stringResource(Res.string.paste_refused, reason) else reason

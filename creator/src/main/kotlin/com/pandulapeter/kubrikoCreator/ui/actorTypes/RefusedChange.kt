@@ -24,7 +24,7 @@ internal sealed interface RefusedChange {
     class Rejected(val rejection: Rejection, val isPaste: Boolean) : RefusedChange
 
     /**
-     * There was nothing to paste ([Copied.Missing]).
+     * There was nothing to paste ([Copied.Missing]), or nothing could be copied, for the [reason] given.
      */
-    class NothingToPaste(val reason: StringResource) : RefusedChange
+    class ClipboardProblem(val reason: StringResource) : RefusedChange
 }

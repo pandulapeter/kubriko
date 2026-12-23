@@ -225,7 +225,14 @@ internal class BlockListState(
         }
     }
 
-    private fun copy(blocks: List<BlockDefinition>, range: IntRange) = blocks.canBeCopied(range) && lists.clipboard.copy(blocks.slice(range))
+    /**
+     * Copies the Blocks at [range], returning whether they are on the clipboard, and can be pasted from there.
+     */
+    private fun copy(blocks: List<BlockDefinition>, range: IntRange): Boolean {
+        if (!blocks.canBeCopied(range)) return false
+        note = lists.clipboard.copy(blocks.slice(range))?.let(RefusedChange::ClipboardProblem)
+        return note == null
+    }
 
     /**
      * Adds the Blocks on the clipboard after those selected once it is read, or at the Event's end.
@@ -233,7 +240,7 @@ internal class BlockListState(
     private fun paste() {
         scope.launch {
             when (val copied = lists.clipboard.blocks()) {
-                is Copied.Missing -> note = RefusedChange.NothingToPaste(copied.reason)
+                is Copied.Missing -> note = RefusedChange.ClipboardProblem(copied.reason)
                 is Copied.Found -> {
                     val blocks = selection.blocks
                     take(actions?.paste(blocks, index = selection.range?.let { it.last + 1 } ?: blocks.size, copied.value), isPaste = true)

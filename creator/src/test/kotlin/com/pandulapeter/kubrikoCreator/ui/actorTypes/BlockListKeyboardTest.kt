@@ -219,6 +219,7 @@ class BlockListKeyboardTest {
         edited.clipboard.isBusy = true
         press(Key.X, shortcutKey)
         assertEquals(3, edited.blocks.size)
+        onNodeWithText("Another app is using the clipboard, so nothing was copied or cut.", substring = true).assertExists()
         edited.clipboard.isBusy = false
         press(Key.X, shortcutKey)
         assertEquals(listOf<BlockDefinition>(a, c), edited.blocks)

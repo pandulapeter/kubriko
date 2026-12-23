@@ -171,7 +171,7 @@ internal class EventListState(
     }
 
     fun copy(event: EventDefinition) {
-        lists.clipboard.copy(event)
+        note = lists.clipboard.copy(event)?.let(RefusedChange::ClipboardProblem)
     }
 
     /**
@@ -235,7 +235,7 @@ internal class EventListState(
         scope.launch {
             val event = when (val copied = lists.clipboard.event()) {
                 is Copied.Missing -> {
-                    note = RefusedChange.NothingToPaste(copied.reason)
+                    note = RefusedChange.ClipboardProblem(copied.reason)
                     return@launch
                 }
                 is Copied.Found -> copied.value

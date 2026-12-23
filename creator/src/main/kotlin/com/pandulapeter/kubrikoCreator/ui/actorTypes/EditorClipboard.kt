@@ -17,6 +17,8 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.blocks_none_copied
 import kubriko.creator.generated.resources.copied_newer
 import kubriko.creator.generated.resources.copied_unreadable
+import kubriko.creator.generated.resources.copy_clipboard_busy
+import kubriko.creator.generated.resources.copy_too_large
 import kubriko.creator.generated.resources.events_none_copied
 import org.jetbrains.compose.resources.StringResource
 
@@ -28,9 +30,21 @@ internal class EditorClipboard(private val clipboard: TextClipboard) {
     @Volatile
     private var lastRead: Pair<String, BlockClipboard.Content>? = null
 
-    fun copy(blocks: List<BlockDefinition>) = clipboard.copy(BlockClipboard.textOf(blocks))
+    /**
+     * Copies [blocks], returning why they aren't, or null once they are.
+     */
+    fun copy(blocks: List<BlockDefinition>): StringResource? = copy(BlockClipboard.textOf(blocks))
 
-    fun copy(event: EventDefinition) = clipboard.copy(BlockClipboard.textOf(event))
+    /**
+     * Copies [event], returning why it isn't, or null once it is.
+     */
+    fun copy(event: EventDefinition): StringResource? = copy(BlockClipboard.textOf(event))
+
+    private fun copy(text: String) = when {
+        !BlockClipboard.canBeRead(text) -> Res.string.copy_too_large
+        !clipboard.copy(text) -> Res.string.copy_clipboard_busy
+        else -> null
+    }
 
     suspend fun blocks(): Copied<List<BlockDefinition>> = read(Res.string.blocks_none_copied) { (it as? BlockClipboard.Content.Blocks)?.blocks }
 
