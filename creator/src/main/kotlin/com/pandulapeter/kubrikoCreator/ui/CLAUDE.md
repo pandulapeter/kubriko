@@ -60,6 +60,8 @@ their own.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
   (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes
   in and scrolls its name field into view (`revealItem`, since a lazy list knows only what it laid out).
+- Whatever else offers to make something asks the sidebar to (`WorkspaceUiState.newItemRequest`), so a new thing is always
+  named in one place, where it goes.
 - The filter shows the folders that hold matches opened; the ones the user collapsed come back once it is cleared.
 - Opening a closed folder, container, group, or module opens it with every folder in it closed, so a deep tree opens a
   level at a time.

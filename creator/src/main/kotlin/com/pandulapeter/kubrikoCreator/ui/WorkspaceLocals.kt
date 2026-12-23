@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
+import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.flow.StateFlow
 
@@ -44,6 +45,7 @@ internal fun WorkspaceLocals(
     selection: SelectionController,
     blockTypes: BlockTypesController?,
     resources: StateFlow<Map<ResourceGroup, List<ProjectResource>>>,
+    layout: StateFlow<ProjectLayout>,
     health: StateFlow<List<HealthFinding>?>,
     outsideChanges: StateFlow<Int>,
     assistant: AssistantPanelModel,
@@ -52,6 +54,9 @@ internal fun WorkspaceLocals(
     content: @Composable () -> Unit,
 ) {
     val rootDirectory = commands.context.project.rootDirectory
+    val currentResources = resources.collectAsState().value
+    val types = blockTypes?.types?.collectAsState()?.value.orEmpty()
+    val gameSettings = rememberGameSettings(rootDirectory, commands.history, outsideChanges)
     CompositionLocalProvider(
         LocalDescriptionWriter provides rememberDescriptionWriter(assistant, uiState::showAssistant),
         LocalMentionedIn provides rememberMentionedIn(commands.context, selection),
@@ -63,10 +68,11 @@ internal fun WorkspaceLocals(
         LocalRunApprovals provides commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, commands),
         LocalUsageFinder provides uiState::findUsages,
-        LocalGameSettings provides rememberGameSettings(rootDirectory, commands.history, outsideChanges),
+        LocalGameSettings provides gameSettings,
+        LocalWorkspaceStart provides rememberWorkspaceStart(types, currentResources, layout.collectAsState().value, gameSettings, selection, uiState.newItemRequest),
         LocalOpenEdits provides selection.openEdits,
         LocalNewActorSprites provides rememberNewActorSprites(commands, selection, uiState.spriteEditor),
-        *kotlinLocals(resources.collectAsState().value, blockTypes, rootDirectory, onUnexpectedProblem),
+        *kotlinLocals(currentResources, blockTypes, rootDirectory, onUnexpectedProblem),
         content = content,
     )
 }

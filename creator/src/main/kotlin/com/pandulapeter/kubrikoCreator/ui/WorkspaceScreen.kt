@@ -41,7 +41,6 @@ import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
-import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.ui.assistant.StartingTheWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.components.AnimatedSidePanel
@@ -67,6 +66,7 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.rememberSpriteEditing
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
+import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -97,6 +97,7 @@ internal fun WorkspaceScreen(
         selection = controller.selection,
         blockTypes = controller.blockTypes,
         resources = controller.resources,
+        layout = controller.layout,
         health = controller.health.findings,
         outsideChanges = controller.outsideChanges,
         assistant = assistant,
@@ -144,7 +145,7 @@ private fun WorkspaceContent(
     val shownAiStep = shownAiStep(followedAiStep, uiState.revisitedAiStep, aiSteps.newestChange()?.id)?.takeIf { isAiEnabled }
     val projectUpgrade = controller.projectUpgrade.collectAsState().value as? TemplateUpgrade.Needed
     val sidebarDragState = rememberSidebarDragState(controller.commands, controller.creation)
-    val sceneNames = remember(resources) { resources[ResourceGroup.SCENES].orEmpty().map { SceneStore.nameOf(it.file) }.distinct().sorted() }
+    val sceneNames = remember(resources) { sceneNamesOf(resources) }
     val openSceneName = (selection as? WorkspaceSelection.Scene)?.name
     val markdown = rememberOpenMarkdown(controller.commands.context, controller.selection, selection)
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
@@ -197,6 +198,7 @@ private fun WorkspaceContent(
                         flashedName = shownAiStep?.step?.sidebarName(),
                         flashKey = shownAiStep?.flashKey,
                         filter = uiState.sidebarFilter,
+                        newItemRequest = uiState.newItemRequest,
                     )
                     PanelSplitter(sidebarWidth, row)
                     WorkspaceCenterOf(
@@ -369,17 +371,27 @@ private fun WorkspaceSidePanel(
     row: PanelRow,
 ) = AnimatedSidePanel(panel) { shown ->
     when (shown) {
-        SidePanel.AI -> WorkspaceAiSidePanelOf(
-            controller = controller,
+        SidePanel.AI -> WorkspaceAiSidePanel(
             uiState = uiState,
             mcp = mcp,
             aiClients = aiClients,
             assistant = assistant,
+            acceptsImages = assistant.acceptsImages,
+            console = controller.console,
             aiSteps = aiSteps,
             openSceneName = openSceneName,
             selectedBlockType = selectedBlockType,
             sessionState = sessionState,
+            onTypeSelected = { controller.selection.selectType(it) },
+            onSceneSelected = { controller.selection.openScene(it) },
+            onPageSelected = controller.selection::openPage,
+            onDocumentSelected = controller.selection::openDocument,
+            onCustomEventSelected = controller.selection::openCustomEvents,
+            onGameMapSelected = controller.selection::openGameMap,
+            captureScreen = controller::captureGameScreen,
             width = rememberPanelWidth(Panel.AI, panelLayout),
+            screenplayOffer = controller.screenplayOffer,
+            questions = controller.commands.context.questions,
             row = row,
         )
         SidePanel.VERSION_CONTROL -> WorkspaceGitSidePanel(

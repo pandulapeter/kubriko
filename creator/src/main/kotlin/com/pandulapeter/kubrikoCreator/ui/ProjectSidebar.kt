@@ -90,6 +90,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param folderExpansion Where what is open is kept for the next session, if anywhere, and what it follows.
  * @param filter What the filter field holds and the request for it to take the focus (Cmd/Ctrl+F), which its caller
  *   keeps so that they outlive the composition.
+ * @param newItemRequest Asks for a new item to be named here, as the New menu does.
  */
 @Composable
 internal fun ProjectSidebar(
@@ -108,6 +109,7 @@ internal fun ProjectSidebar(
     flashedName: String? = null,
     flashKey: Any? = null,
     filter: SidebarFilterState = remember { SidebarFilterState() },
+    newItemRequest: NewItemRequest = remember { NewItemRequest() },
 ) = Column(
     modifier = modifier,
 ) {
@@ -143,6 +145,19 @@ internal fun ProjectSidebar(
         withFrameNanos { }
         walk.settle()
     }
+    val startNew = { item: SidebarNewItem ->
+        item.target(modules)?.let { target ->
+            filter.query = ""
+            target.openedKeys.forEach(tree::expand)
+            naming.start(target.naming)
+            revealedKey = target.revealKey
+        }
+        Unit
+    }
+    LaunchedEffect(newItemRequest.group) {
+        newItemRequest.group?.let { startNew(SidebarNewItem.GroupItem(it)) }
+        newItemRequest.consume()
+    }
     SidebarTopRow(
         query = query,
         onQueryChange = { filter.query = it },
@@ -150,14 +165,7 @@ internal fun ProjectSidebar(
         onWalked = walk::enterFromAbove,
         newItems = remember(modules) { sidebarNewItems(modules) },
         resourceActions = resourceActions,
-        onNew = { item ->
-            item.target(modules)?.let { target ->
-                filter.query = ""
-                target.openedKeys.forEach(tree::expand)
-                naming.start(target.naming)
-                revealedKey = target.revealKey
-            }
-        },
+        onNew = startNew,
     )
     CompositionLocalProvider(LocalSidebarFilter provides query, LocalSidebarWalk provides walk, LocalSidebarMoving provides remember(modules, dragState) { SidebarMoving(modules, dragState) }) {
         LazyColumn(

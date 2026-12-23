@@ -61,12 +61,8 @@ internal fun FollowingAiSteps(
  */
 internal fun SelectionController.follow(step: AiStep) {
     when (val target = step.selectionToFollow()) {
-        is WorkspaceSelection.BlockType -> selectType(target.name)
-        is WorkspaceSelection.Scene -> openScene(target.name)
-        is WorkspaceSelection.Page -> openPage(target.name)
-        is WorkspaceSelection.Document -> openDocument(target.path)
-        is WorkspaceSelection.Sprite -> openSprite(target.path)
+        null -> Unit
         WorkspaceSelection.CustomEvents -> openCustomEvents((step.target as? CommandTarget.CustomEvent)?.name)
-        WorkspaceSelection.GameMap, WorkspaceSelection.None, null -> Unit
+        else -> show(target)
     }
 }

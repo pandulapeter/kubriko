@@ -62,7 +62,7 @@ internal fun sidebarModules(
     val sceneModules = resources[ResourceGroup.SCENES].orEmpty().groupBy({ SceneStore.nameOf(it.file) }, { it.module })
     val built = ordered.map { path ->
         val usesKubriko = layout.modules[path]?.usesKubriko == true
-        val isSceneHome = path == layout.sceneModule && (usesKubriko || layout.typeModule != null || layout.modules.isEmpty())
+        val isSceneHome = path == layout.sceneModule && layout.takesNewScenes
         val groups = folderGroups.mapNotNull { (group, state) ->
             when {
                 group == FolderGroup.PAGES -> state.takeIf { path == home && (layout.typeModule != null || it.items.isNotEmpty() || it.folders.isNotEmpty()) }
@@ -106,6 +106,22 @@ internal fun sidebarModules(
     }
     return listed.singleOrNull()?.let { only -> listOf(only.copy(resourceGroups = (shownResourceGroups(only.resources) + only.resourceGroups).distinct().sortedBy { it.ordinal })) } ?: listed
 }
+
+/**
+ * Whether new Scenes can be made in the project: it has block-built types, or its Scene module uses Kubriko, which isn't
+ * asked while the modules aren't read yet.
+ */
+private val ProjectLayout.takesNewScenes get() = typeModule != null || modules.isEmpty() || modules[sceneModule]?.usesKubriko == true
+
+/**
+ * The groups of what the workspace's center tells about that a new item can be made in.
+ */
+internal val ProjectLayout.newItemGroups: Set<FolderGroup>
+    get() = setOfNotNull(
+        FolderGroup.ACTOR_TYPES.takeIf { typeModule != null },
+        FolderGroup.MANAGER_TYPES.takeIf { typeModule != null },
+        FolderGroup.SCENES.takeIf { takesNewScenes },
+    )
 
 /**
  * [modules] narrowed to what matches [query], and to the [matchingFixedRows] ([SidebarModule.filtered]), with the modules holding one that does kept

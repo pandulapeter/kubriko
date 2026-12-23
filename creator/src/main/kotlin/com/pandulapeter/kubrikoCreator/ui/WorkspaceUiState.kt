@@ -131,6 +131,11 @@ internal class WorkspaceUiState(
     val sidebarFilter = SidebarFilterState()
 
     /**
+     * Asks the sidebar to start naming a new item.
+     */
+    val newItemRequest = NewItemRequest()
+
+    /**
      * Where the Game map is scrolled to, which coming back from what it led to keeps.
      */
     val gameMapScroll = LazyGridState()

@@ -117,4 +117,38 @@ class SidebarNewMenuTest {
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals(listOf("" to "docs/plan"), createdDocuments)
     }
+
+    @Test
+    fun aNewItemAskedForElsewhereIsNamedInItsGroupOnce() = uiTest(width = 300, height = 600) {
+        val request = NewItemRequest()
+        val filter = SidebarFilterState()
+        showing {
+            ProjectSidebar(
+                modifier = Modifier.fillMaxSize(),
+                resources = resources,
+                folderGroups = folderGroups,
+                folderActions = folderActions,
+                dragState = SidebarDragState(),
+                documentActions = documentActions,
+                layout = layout,
+                filter = filter,
+                newItemRequest = request,
+            )
+        }
+        onNodeWithText("game").performClick()
+        filter.query = "nothing"
+        request.request(FolderGroup.SCENES)
+        waitForIdle()
+        assertEquals("", filter.query)
+        assertNull(request.group)
+        onNodeWithText("Ball").assertExists()
+        onNode(hasSetTextAction() and isFocused()).performTextInput("Outro")
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf(FolderGroup.SCENES to "Outro"), createdItems)
+        request.request(FolderGroup.ACTOR_TYPES)
+        waitForIdle()
+        onNode(hasSetTextAction() and isFocused()).performTextInput("Bat")
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf(FolderGroup.SCENES to "Outro", FolderGroup.ACTOR_TYPES to "Bat"), createdItems)
+    }
 }

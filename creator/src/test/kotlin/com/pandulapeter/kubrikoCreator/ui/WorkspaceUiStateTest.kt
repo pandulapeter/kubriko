@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
@@ -84,6 +85,15 @@ class WorkspaceUiStateTest {
         assertTrue(uiState.isMakingIosSimulator)
         uiState.finishMakingIosSimulator()
         assertFalse(uiState.isMakingIosSimulator)
+    }
+
+    @Test
+    fun aNewItemStaysAskedForUntilTheSidebarTakesIt() {
+        assertNull(uiState.newItemRequest.group)
+        uiState.newItemRequest.request(FolderGroup.SCENES)
+        assertEquals(FolderGroup.SCENES, uiState.newItemRequest.group)
+        uiState.newItemRequest.consume()
+        assertNull(uiState.newItemRequest.group)
     }
 
     @Test
