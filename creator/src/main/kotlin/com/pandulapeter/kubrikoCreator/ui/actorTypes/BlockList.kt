@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
@@ -45,11 +47,18 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.ui.ListShortcut
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
+import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
+import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
+import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
+import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.event_blocks_empty
 import org.jetbrains.compose.resources.stringResource
 
@@ -111,7 +120,7 @@ internal fun BlockList(
             }
         }
         if (blocks.isEmpty()) {
-            item(key = EMPTY_KEY) { NoBlocks(isAtKeys = list.focus.isHeld) }
+            item(key = EMPTY_KEY) { NoBlocks(list) }
         }
         items(count = blocks.size, key = { keys[it] }, contentType = { BLOCK_CONTENT_TYPE }) { index ->
             val key = keys[index]
@@ -135,6 +144,7 @@ internal fun BlockList(
                     onClick = { isExtending -> list.onClicked(key, isExtending) },
                     actions = blockRowActions(
                         blocks = blocks,
+                        canPaste = list.canPaste,
                         run = (if (selection.isSelected) selected.value else null) ?: nesting.closedRange(index, index),
                         onChosen = { shortcut -> list.onChosen(key, shortcut) },
                     ),
@@ -181,18 +191,36 @@ private fun rememberSelection(list: BlockListState, index: Int, selected: State<
 }
 
 /**
- * What the list shows in an Event without Blocks, outlined while the list holds the focus ([isAtKeys]).
+ * What the [list] shows in an Event without Blocks, outlined while it holds the focus, with a menu to paste some.
  */
 @Composable
-private fun NoBlocks(isAtKeys: Boolean) = Text(
-    modifier = Modifier
-        .blockListPadding()
-        .then(if (isAtKeys) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small) else Modifier)
-        .padding(4.dp),
-    text = stringResource(Res.string.event_blocks_empty),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+private fun NoBlocks(list: BlockListState) {
+    val hover = rememberHoverRevealState()
+    LaunchedEffect(list.emptyMenu.isOpen) { if (list.emptyMenu.isOpen) list.onMenuOpened() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .blockListPadding()
+            .then(if (list.focus.isHeld) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small) else Modifier)
+            .hoverReveal(hover)
+            .rightClickMenu(list.emptyMenu)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.weight(1f),
+            text = stringResource(Res.string.event_blocks_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        RowActionsButton(
+            modifier = Modifier.revealedWhen(hover.isActive || list.emptyMenu.isOpen),
+            menu = list.emptyMenu,
+            actions = listOf(pasteAction(list.canPaste) { list.onChosen(ListShortcut.PASTE) }),
+            label = Res.string.action_more_options,
+        )
+    }
+}
 
 /**
  * Scrolls the Block at [index] into view, waiting a moment for one just added, which the list of [blockCount] Blocks may

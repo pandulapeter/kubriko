@@ -21,9 +21,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_copy
+import kubriko.creator.generated.resources.action_cut
 import kubriko.creator.generated.resources.action_duplicate
 import kubriko.creator.generated.resources.action_move_down
 import kubriko.creator.generated.resources.action_move_up
+import kubriko.creator.generated.resources.action_paste
 import kubriko.creator.generated.resources.action_remove
 import kubriko.creator.generated.resources.action_select_all
 import org.jetbrains.compose.resources.DrawableResource
@@ -41,6 +44,9 @@ internal enum class ListShortcut(
     val shortcut: AppShortcut,
     private val otherKey: Key? = null,
 ) {
+    COPY(Res.string.action_copy, AppShortcut(Key.C, "C")),
+    CUT(Res.string.action_cut, AppShortcut(Key.X, "X")),
+    PASTE(Res.string.action_paste, AppShortcut(Key.V, "V")),
     DUPLICATE(Res.string.action_duplicate, AppShortcut(Key.D, "D")),
     SELECT_ALL(Res.string.action_select_all, AppShortcut(Key.A, "A")),
     MOVE_UP(Res.string.action_move_up, AppShortcut(Key.DirectionUp, "↑", isPrimary = false, isAlt = true)),

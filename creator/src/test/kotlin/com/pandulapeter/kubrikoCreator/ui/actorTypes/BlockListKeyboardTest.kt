@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -194,6 +195,75 @@ class BlockListKeyboardTest {
         onNodeWithText("Remove").performClick()
         waitForIdle()
         assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
+    }
+
+    @Test
+    fun aCopiedRunIsPastedAfterTheSelection() = editing(a, b, c) { edited ->
+        clickRow(0)
+        press(Key.DirectionDown, Key.ShiftLeft)
+        press(Key.C, shortcutKey)
+        press(Key.MoveEnd)
+        press(Key.V, shortcutKey)
+        assertEquals(listOf<BlockDefinition>(a, b, c, a, b), edited.blocks)
+        assertEquals(1, edited.undoableSteps)
+        press(Key.Delete)
+        assertEquals(listOf<BlockDefinition>(a, b, c), edited.blocks, "what is pasted is selected")
+    }
+
+    @Test
+    fun aCutRunIsRemovedOnlyOnceItIsOnTheClipboard() = editing(a, b, c) { edited ->
+        clickRow(1)
+        edited.clipboard.isBusy = true
+        press(Key.X, shortcutKey)
+        assertEquals(3, edited.blocks.size)
+        edited.clipboard.isBusy = false
+        press(Key.X, shortcutKey)
+        assertEquals(listOf<BlockDefinition>(a, c), edited.blocks)
+        press(Key.Escape)
+        press(Key.V, shortcutKey)
+        assertEquals(listOf<BlockDefinition>(a, c, b), edited.blocks, "at the end with nothing selected")
+        assertEquals(2, edited.undoableSteps)
+    }
+
+    @Test
+    fun aFieldsCopyAndCutAreItsOwn() = editing(a, b) { edited ->
+        clickRow(0)
+        press(Key.C, shortcutKey)
+        val copied = edited.clipboard.text
+        onNodeWithText("beta").performClick()
+        press(Key.C, shortcutKey)
+        press(Key.X, shortcutKey)
+        assertEquals(2, edited.blocks.size)
+        assertEquals(copied, edited.clipboard.text)
+    }
+
+    @Test
+    fun anEmptyEventTakesBlocksFromItsMenu() = editing { edited ->
+        onNodeWithText("No Blocks yet", substring = true).performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("No Blocks have been copied.").assertExists()
+        press(Key.Escape)
+        edited.clipboard.text = BlockClipboard.textOf(listOf(a, b))
+        onNodeWithText("No Blocks yet", substring = true).performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("Paste").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
+        assertEquals(1, edited.undoableSteps)
+    }
+
+    @Test
+    fun aRefusedPasteSaysWhy() = editing(a) { edited ->
+        clickRow(0)
+        edited.clipboard.text = BlockClipboard.textOf(listOf(BlockDefinition.RemoveOther))
+        press(Key.V, shortcutKey)
+        onNodeWithText("Can't paste here: ", substring = true).assertExists()
+        saveSnapshot("blocks-paste-refused")
+        assertEquals(listOf<BlockDefinition>(a), edited.blocks)
+        press(Key.DirectionDown)
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        onNodeWithText("Can't paste here: ", substring = true).assertDoesNotExist()
     }
 
     @Test

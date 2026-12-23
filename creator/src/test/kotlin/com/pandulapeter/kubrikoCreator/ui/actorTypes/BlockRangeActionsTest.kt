@@ -73,6 +73,13 @@ class BlockRangeActionsTest {
     }
 
     @Test
+    fun whatIsPastedIsSelectedAndItsOpenSectionsAreEnded() {
+        assertChange(listOf(a, b), listOf(a, c, c, b), selected = 1..2) { paste(it, 1, listOf(c, c)) }
+        assertChange(emptyList(), listOf(c), selected = 0..0) { paste(it, 0, listOf(c)) }
+        assertChange(listOf(a, b), listOf(a, BlockDefinition.If(), c, BlockDefinition.End, b), selected = 1..3) { paste(it, 1, listOf(BlockDefinition.If(), c)) }
+    }
+
+    @Test
     fun aRunMovesPastTheBlockBesideIt() {
         assertChange(listOf(a, b, c), listOf(b, a, c), selected = 1..1) { move(it, 0..0, isUp = false) }
         assertChange(listOf(a, b, c), listOf(b, c, a), selected = 0..1) { move(it, 1..2, isUp = true) }

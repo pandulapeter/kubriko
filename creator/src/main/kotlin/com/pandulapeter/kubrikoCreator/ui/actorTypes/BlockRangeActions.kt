@@ -56,6 +56,15 @@ internal class BlockRangeActions(
     }
 
     /**
+     * Adds the [pasted] Blocks at [index], and selects them. Sections in them without an end Block are ended, or what comes
+     * after them would run inside them.
+     */
+    fun paste(blocks: List<BlockDefinition>, index: Int, pasted: List<BlockDefinition>): BlockRangeOutcome? {
+        val added = pasted + pasted.missingEnds()
+        return dispatch(blocks, blocks.replaced(index, 0, added), index until index + added.size, replacement(index, 0, added))
+    }
+
+    /**
      * Moves the Blocks at [range] past the Block above or below them, into or out of a section where that opens or ends one.
      * Sections in them without an end Block are ended as they are moved up, or the Block they pass would run inside them.
      */

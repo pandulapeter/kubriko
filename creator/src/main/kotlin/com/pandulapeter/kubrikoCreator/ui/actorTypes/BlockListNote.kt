@@ -25,29 +25,29 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.rememberLast
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_warning
+import kubriko.creator.generated.resources.paste_refused
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Why what the keys or a menu asked of a list couldn't be done ([rejection]), above the list for a while, after which
+ * Why what the keys or a menu asked of a list couldn't be done ([refused]), above the list for a while, after which
  * [onDone] is called. Screen readers say it as it appears.
  */
 @Composable
-internal fun BlockListNote(rejection: Rejection?, onDone: () -> Unit) {
-    LaunchedEffect(rejection) {
-        if (rejection != null) {
+internal fun BlockListNote(refused: RefusedChange?, onDone: () -> Unit) {
+    LaunchedEffect(refused) {
+        if (refused != null) {
             delay(NOTE_DURATION_IN_MILLISECONDS)
             onDone()
         }
     }
-    val shown = rememberLast(rejection)?.toFieldError()
-    AnimatedVisibility(visible = rejection != null) {
+    val shown = rememberLast(refused)
+    AnimatedVisibility(visible = refused != null) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -59,8 +59,9 @@ internal fun BlockListNote(rejection: Rejection?, onDone: () -> Unit) {
                 tint = MaterialTheme.colorScheme.tertiary,
             )
             if (shown != null) {
+                val reason = shown.rejection.toFieldError().let { stringResource(it.text, *it.arguments.toTypedArray()) }
                 Text(
-                    text = stringResource(shown.text, *shown.arguments.toTypedArray()),
+                    text = if (shown.isPaste) stringResource(Res.string.paste_refused, reason) else reason,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

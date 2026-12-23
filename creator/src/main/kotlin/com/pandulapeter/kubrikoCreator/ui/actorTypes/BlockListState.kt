@@ -26,9 +26,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
-import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.ui.ListFocus
 import com.pandulapeter.kubrikoCreator.ui.ListShortcut
+import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
+import com.pandulapeter.kubrikoCreator.ui.TextClipboard
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kotlinx.coroutines.CoroutineScope
@@ -37,12 +39,13 @@ import kotlinx.coroutines.launch
 /**
  * Selecting the Blocks of the Event shown, and what the keys and the menus do to those selected.
  *
- * @param scope Where the list is scrolled to the Block the keys are at.
+ * @param scope Where the list is scrolled to the Block the keys are at, and the [clipboard] is read.
  */
 @Stable
 internal class BlockListState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
+    private val clipboard: TextClipboard,
 ) {
     /**
      * What the keys reach in the row of a Block: its menu, and its [fields] when it [hasFields].
@@ -59,8 +62,19 @@ internal class BlockListState(
     /**
      * Why the last thing asked for couldn't be done, until the next one or [dismissNote].
      */
-    var note by mutableStateOf<Rejection?>(null)
+    var note by mutableStateOf<RefusedChange?>(null)
         private set
+
+    /**
+     * Whether there were Blocks on the clipboard when a menu was last opened.
+     */
+    var canPaste by mutableStateOf(false)
+        private set
+
+    /**
+     * The menu of the list while it has no Blocks.
+     */
+    val emptyMenu = RightClickMenuState()
     private val rows = HashMap<Long, Row>()
     private var keys: List<Long> = emptyList()
     private var actions: BlockRangeActions? = null
@@ -108,7 +122,15 @@ internal class BlockListState(
      */
     fun onMenuOpened(key: Long) {
         if (!isSelected(key)) selection.select(key)
+        onMenuOpened()
+    }
+
+    /**
+     * Learns what the menu just opened can paste.
+     */
+    fun onMenuOpened() {
         if (!focus.isHeld) focus.take()
+        scope.launch { canPaste = copiedBlocks() != null }
     }
 
     /**
@@ -116,6 +138,13 @@ internal class BlockListState(
      */
     fun onChosen(key: Long, shortcut: ListShortcut) {
         if (!isSelected(key)) selection.select(key)
+        onChosen(shortcut)
+    }
+
+    /**
+     * Does what the menu of the list without Blocks offers.
+     */
+    fun onChosen(shortcut: ListShortcut) {
         note = null
         act(shortcut)
     }
@@ -156,7 +185,7 @@ internal class BlockListState(
             is BlockListKey.Move -> selection.move(key.by, key.isExtending)?.let(::show)
             is BlockListKey.Jump -> selection.jump(key.isToEnd, key.isExtending)?.let(::show)
             is BlockListKey.Act -> act(key.shortcut)
-            BlockListKey.OpenMenu -> withRowAtKeys { it.menu.openByKey() }
+            BlockListKey.OpenMenu -> if (keys.isEmpty()) emptyMenu.openByKey() else withRowAtKeys { it.menu.openByKey() }
             BlockListKey.EnterFields -> withRowAtKeys { if (it.hasFields) it.fields.requestFocus() }
             BlockListKey.Clear -> {
                 if (!hadNote && selection.range == null) return false
@@ -167,23 +196,46 @@ internal class BlockListState(
     }
 
     private fun act(shortcut: ListShortcut) {
-        if (shortcut == ListShortcut.SELECT_ALL) return selection.selectAll()
+        when (shortcut) {
+            ListShortcut.SELECT_ALL -> selection.selectAll()
+            ListShortcut.PASTE -> paste()
+            else -> selection.range?.let { actOn(it, shortcut) }
+        }
+    }
+
+    private fun actOn(range: IntRange, shortcut: ListShortcut) {
         val actions = actions ?: return
         val blocks = selection.blocks
-        val range = selection.range ?: return
         when (shortcut) {
+            ListShortcut.COPY -> copy(blocks, range)
+            ListShortcut.CUT -> if (copy(blocks, range)) take(actions.remove(blocks, range))
             ListShortcut.DUPLICATE -> if (blocks.canBeCopied(range)) take(actions.duplicate(blocks, range))
             ListShortcut.MOVE_UP -> take(actions.move(blocks, range, isUp = true))
             ListShortcut.MOVE_DOWN -> take(actions.move(blocks, range, isUp = false))
             ListShortcut.REMOVE -> take(actions.remove(blocks, range))
-            ListShortcut.SELECT_ALL -> Unit
+            ListShortcut.SELECT_ALL, ListShortcut.PASTE -> Unit
         }
     }
 
-    private fun take(outcome: BlockRangeOutcome?) {
+    private fun copy(blocks: List<BlockDefinition>, range: IntRange) = blocks.canBeCopied(range) && clipboard.copy(BlockClipboard.textOf(blocks.slice(range)))
+
+    /**
+     * Adds the Blocks on the clipboard after those selected once it is read, or at the Event's end.
+     */
+    private fun paste() {
+        scope.launch {
+            val pasted = copiedBlocks() ?: return@launch
+            val blocks = selection.blocks
+            take(actions?.paste(blocks, index = selection.range?.let { it.last + 1 } ?: blocks.size, pasted), isPaste = true)
+        }
+    }
+
+    private suspend fun copiedBlocks() = (clipboard.read()?.let(BlockClipboard::read) as? BlockClipboard.Content.Blocks)?.blocks
+
+    private fun take(outcome: BlockRangeOutcome?, isPaste: Boolean = false) {
         when (outcome) {
             is BlockRangeOutcome.Done -> outcome.selected?.let { selection.selectAfter(outcome.blocks, it) }
-            is BlockRangeOutcome.Refused -> note = outcome.rejection
+            is BlockRangeOutcome.Refused -> note = RefusedChange(outcome.rejection, isPaste)
             null -> Unit
         }
     }
@@ -221,5 +273,6 @@ internal fun List<BlockDefinition>.canBeCopied(range: IntRange) = range.first !=
 @Composable
 internal fun rememberBlockListState(listState: LazyListState): BlockListState {
     val scope = rememberCoroutineScope()
-    return remember(listState, scope) { BlockListState(listState, scope) }
+    val clipboard = LocalTextClipboard.current
+    return remember(listState, scope, clipboard) { BlockListState(listState, scope, clipboard) }
 }

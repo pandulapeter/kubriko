@@ -21,6 +21,9 @@ class ListShortcutTest {
 
     @Test
     fun everyKeyAsksForItsOwnAction() {
+        assertEquals(ListShortcut.COPY, shortcutOf(Key.C, isPrimary = true))
+        assertEquals(ListShortcut.CUT, shortcutOf(Key.X, isPrimary = true))
+        assertEquals(ListShortcut.PASTE, shortcutOf(Key.V, isPrimary = true))
         assertEquals(ListShortcut.DUPLICATE, shortcutOf(Key.D, isPrimary = true))
         assertEquals(ListShortcut.SELECT_ALL, shortcutOf(Key.A, isPrimary = true))
         assertEquals(ListShortcut.MOVE_UP, shortcutOf(Key.DirectionUp, isAlt = true))

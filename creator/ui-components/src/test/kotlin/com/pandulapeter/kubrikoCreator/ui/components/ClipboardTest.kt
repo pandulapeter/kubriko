@@ -12,16 +12,20 @@ package com.pandulapeter.kubrikoCreator.ui.components
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.ClipboardOwner
 import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ClipboardTest {
 
     @Test
     fun aTextIsPutOnTheClipboardAsItIs() {
         val clipboard = Clipboard("test")
-        clipboard.copy("first\nsecond")
+        assertTrue(clipboard.copy("first\nsecond"))
         assertEquals("first\nsecond", clipboard.getData(DataFlavor.stringFlavor))
     }
 
@@ -35,7 +39,19 @@ class ClipboardTest {
                 throw IllegalStateException("cannot open system clipboard")
             }
         }
-        clipboard.copy("text")
+        assertFalse(clipboard.copy("text"))
         assertEquals(1, clipboard.attempts)
+    }
+
+    @Test
+    fun theTextOnTheClipboardIsReadAndAnythingElseIsNot() {
+        val clipboard = Clipboard("test")
+        assertNull(clipboard.text(), "It is empty.")
+        clipboard.setContents(StringSelection("copied elsewhere"), null)
+        assertEquals("copied elsewhere", clipboard.text())
+        val busy = object : Clipboard("busy") {
+            override fun getData(flavor: DataFlavor?): Any = throw IllegalStateException("cannot open system clipboard")
+        }
+        assertNull(busy.text())
     }
 }
