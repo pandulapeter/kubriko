@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import kotlinx.coroutines.withContext
 
 internal fun CommandContext.validateScene(name: String): Rejection? = when {
@@ -25,6 +26,20 @@ internal fun CommandContext.validateScene(name: String): Rejection? = when {
     scenes.isValid(name) -> null
     else -> Rejection(CommandProblem.SCENE_INVALID, name)
 }
+
+/**
+ * Why [name] can't be the name of a new Scene (or of [renamed] renamed), or null if it can.
+ */
+internal fun CommandContext.validateNewSceneName(name: String, renamed: String? = null): Rejection? = SceneNaming.validate(name)?.let(::Rejection)
+    ?: SceneNaming.reservedFolderOf(name)?.let { Rejection(CommandProblem.SCENE_FOLDER_RESERVED, it) }
+    ?: validateFreeSceneName(name, renamed)
+
+/**
+ * Why [name] is taken by another Scene than [renamed], or null if it is free: all that undoing a delete or a rename
+ * checks, since the user may have named the file in a way Kubriko Creator wouldn't.
+ */
+internal fun CommandContext.validateFreeSceneName(name: String, renamed: String? = null): Rejection? =
+    if (scenes.names().any { it != renamed && it.equals(name, ignoreCase = true) }) Rejection(CommandProblem.SCENE_NAME_TAKEN) else null
 
 internal fun CommandContext.validateSceneActor(sceneName: String, actorId: String): Rejection? = validateScene(sceneName)
     ?: readScene(sceneName).let { actors -> if (actors.none { it.id == actorId }) missingActor(sceneName, actorId, actors) else null }

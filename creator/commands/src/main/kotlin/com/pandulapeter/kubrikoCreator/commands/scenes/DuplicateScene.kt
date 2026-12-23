@@ -32,7 +32,7 @@ public object DuplicateScene : WriteCommand<DuplicateScene.Input> {
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = sceneTargets(input.newName)
 
     override fun validate(context: CommandContext, input: Input): Rejection? =
-        context.validateScene(input.scene) ?: CreateScene.validateRestoring(context, CreateScene.Input(input.newName))
+        context.validateScene(input.scene) ?: context.validateNewSceneName(input.newName)
 
     override fun retainedBytes(input: Input): Long = 0
 

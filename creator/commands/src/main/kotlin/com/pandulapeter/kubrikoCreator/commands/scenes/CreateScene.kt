@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
-import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -37,14 +36,13 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
 
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = sceneTargets(input.scene)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input)
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewSceneName(input.scene)
         ?: if (!SceneDocument.isValid(input.content)) Rejection(CommandProblem.SCENE_CONTENT_INVALID) else null
 
-    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = SceneNaming.validate(input.scene)?.let(::Rejection) ?: when {
-        SceneNaming.reservedFolderOf(input.scene) != null -> Rejection(CommandProblem.SCENE_FOLDER_RESERVED, SceneNaming.reservedFolderOf(input.scene).orEmpty())
-        context.scenes.names().any { it.equals(input.scene, ignoreCase = true) } -> Rejection(CommandProblem.SCENE_NAME_TAKEN)
-        else -> null
-    }
+    /**
+     * Brings a deleted Scene back under its name, which the user may have given it outside Kubriko Creator.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateFreeSceneName(input.scene)
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.content)
 

@@ -217,4 +217,29 @@ class SceneRenamingCommandsTest {
         context.startingWith("intro")
         assertEquals(listOf("intro", "level-2", "main"), context.assertRoundTrip(Invocation(CreateScene, CreateScene.Input("intro", "[]"))) { context.scenes.names() })
     }
+
+    @Test
+    @OptIn(EditorMutation::class)
+    fun aSceneNamedOutsideCreatorGetsItsNameBack() = runTest {
+        val context = context()
+        context.scenes.write("level 1", "[]")
+        context.scenes.write("level 3", "[]")
+        assertEquals(Rejection(NameProblem.SCENE_CHARACTERS), CreateScene.validate(context, CreateScene.Input("level 4")))
+        context.assertRoundTrip(Invocation(RenameScene, RenameScene.Input("level 1", "level-1"))) { context.scenes.names() }
+        context.assertRoundTrip(Invocation(DeleteScene, DeleteScene.Input("level 3"))) { context.scenes.names() }
+        assertEquals(listOf("level-1", "level-2", "main"), context.scenes.names())
+    }
+
+    @Test
+    @OptIn(EditorMutation::class)
+    fun aSceneGetsNoNameBackThatAnotherTookSince() = runTest {
+        val context = context()
+        context.scenes.write("spare", "[]")
+        val undoingTheRename = RenameScene.apply(context, RenameScene.Input("level-2", "start")).inverse!!.copy(isRestoring = true)
+        val undoingTheDelete = DeleteScene.apply(context, DeleteScene.Input("spare")).inverse!!.copy(isRestoring = true)
+        context.scenes.write("Level-2", "[]")
+        context.scenes.write("Spare", "[]")
+        assertEquals(Rejection(CommandProblem.SCENE_NAME_TAKEN), undoingTheRename.validate(context))
+        assertEquals(Rejection(CommandProblem.SCENE_NAME_TAKEN), undoingTheDelete.validate(context))
+    }
 }

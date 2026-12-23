@@ -26,7 +26,6 @@ import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -44,14 +43,14 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         !context.scenes.exists(input.scene) -> context.missingScene(input.scene)
-        else -> validateRenamed(input.scene, input.newName) ?: SceneNaming.validate(input.newName)?.let(::Rejection) ?: validateFreeName(context, input)
+        else -> validateRenamed(input.scene, input.newName) ?: context.validateNewSceneName(input.newName, renamed = input.scene)
     }
 
-    private fun validateFreeName(context: CommandContext, input: Input): Rejection? = when {
-        SceneNaming.reservedFolderOf(input.newName) != null -> Rejection(CommandProblem.SCENE_FOLDER_RESERVED, SceneNaming.reservedFolderOf(input.newName).orEmpty())
-        context.scenes.names().any { it != input.scene && it.equals(input.newName, ignoreCase = true) } -> Rejection(CommandProblem.SCENE_NAME_TAKEN)
-        else -> null
-    }
+    /**
+     * Gives a Scene its name back, which the user may have given it outside Kubriko Creator.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
+        if (context.scenes.exists(input.scene)) context.validateFreeSceneName(input.newName, renamed = input.scene) else context.missingScene(input.scene)
 
     override fun retainedBytes(input: Input): Long = 0
 
