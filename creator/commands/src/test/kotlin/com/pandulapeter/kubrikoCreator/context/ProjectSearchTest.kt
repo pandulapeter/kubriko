@@ -10,16 +10,24 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ProjectSearchTest {
     private val ball = ActorTypeDefinition(
@@ -70,6 +78,38 @@ class ProjectSearchTest {
         val guard = ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks)))
         val hits = ProjectSearch.search("gate", listOf(guard), emptyMap(), limit = 10).hits
         assertEquals(listOf("Guard#0.0 (Block text): Gate"), hits.map { it.toString() })
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun theTextOfASharedCustomBlockIsFound() = runTest {
+        val context = commandContext(ball)
+        context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", blocks = listOf(BlockDefinition.Log("Well met"))))
+        assertEquals(listOf(UsagePlace.InModel(RelationPlace.Type(ProjectCustomBlocks.TYPE_NAME, 0, 0))), context.searchProject("well met", limit = 10).hits.map { it.place })
+    }
+
+    @Test
+    fun whatABlockOffersAndGivesACustomBlockIsFound() {
+        val blocks = listOf(
+            OfferInteraction(prompt = TextValue.Fixed("Talk to the smith")),
+            BlockDefinition.CallBlock("say", arguments = listOf(BlockArgument.Text("line", TextValue.Fixed("The smith nods")))),
+        )
+        val smith = ActorTypeDefinition("Smith", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks)))
+        val hits = ProjectSearch.search("the smith", listOf(smith), emptyMap(), limit = 10).hits
+        assertEquals(listOf("Smith#0.0 (Block text): Talk to the smith", "Smith#0.1 (Block text): The smith nods"), hits.map { it.toString() })
+    }
+
+    @Test
+    fun everyTextWrittenInABlockIsFound() {
+        // Read from what each Block says it holds, so that a text of a new kind of Block counts without being named here.
+        val written = Regex("""(?:Fixed\(text|Log\(message|Kotlin\(code)=([^)\n]+)""")
+        val blocks = EveryBlockTypes.all.flatMap { type -> type.events.flatMap { it.blocks } }.associateWith { block -> written.findAll(block.toString()).map { it.groupValues[1] }.toList() }
+        assertTrue(blocks.values.sumOf { it.size } > 10)
+        val missed = blocks.mapNotNull { (block, texts) ->
+            val type = ActorTypeDefinition("Every", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(block))))
+            texts.filter { text -> ProjectSearch.search(text, listOf(type), emptyMap(), limit = 1).total == 0 }.ifEmpty { null }?.let { "$it of $block" }
+        }
+        assertEquals(emptyList(), missed)
     }
 
     @Test

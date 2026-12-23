@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -30,6 +31,7 @@ import kubriko.creator.generated.resources.delete_confirmation_title_timer
 import kubriko.creator.generated.resources.delete_confirmation_title_type
 import kubriko.creator.generated.resources.document_delete_title
 import kubriko.creator.generated.resources.page_delete_title
+import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.usage_effect_actors_removed
 import kubriko.creator.generated.resources.usage_effect_block_removed
 import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
@@ -101,10 +103,11 @@ internal fun UsagePlace.text() = when (val place = this) {
         is RelationPlace.Type -> {
             val eventIndex = inModel.eventIndex
             val blockIndex = inModel.blockIndex
+            val name = if (inModel.name == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.project_custom_blocks) else inModel.name
             when {
-                eventIndex == null -> inModel.name
-                blockIndex == null -> stringResource(Res.string.usage_place_event, inModel.name, eventIndex + 1)
-                else -> stringResource(Res.string.usage_place_block, inModel.name, eventIndex + 1, blockIndex + 1)
+                eventIndex == null -> name
+                blockIndex == null -> stringResource(Res.string.usage_place_event, name, eventIndex + 1)
+                else -> stringResource(Res.string.usage_place_block, name, eventIndex + 1, blockIndex + 1)
             }
         }
         is RelationPlace.Text -> stringResource(if (inModel.isCondition) Res.string.usage_place_text_condition else Res.string.usage_place_text, inModel.manager, inModel.textIndex + 1)

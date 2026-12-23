@@ -271,6 +271,18 @@ public val BlockDefinition.fixedKeys: List<KeyChoice>
     get() = values.keys.mapNotNull { it.fixedKey }
 
 /**
+ * The texts written in [this] Block: the fixed ones among its values, those it gives a custom Block too, a Log message, and
+ * Kotlin code. The name a with-actors Block keeps while it doesn't look for one isn't among them, since it isn't shown.
+ */
+public val BlockDefinition.fixedTexts: List<String>
+    get() = when {
+        this is BlockDefinition.Log -> listOf(message)
+        this is BlockDefinition.Kotlin -> listOf(code)
+        this is BlockDefinition.WithActors && which != WhichActors.NAMED -> emptyList()
+        else -> values.texts.mapNotNull { (it as? TextValue.Fixed)?.text }
+    }
+
+/**
  * Every number [this] Block takes, in the order its fields are declared.
  */
 public val BlockDefinition.numberValues: List<NumberValue>

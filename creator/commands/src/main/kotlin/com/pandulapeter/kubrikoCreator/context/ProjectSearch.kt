@@ -12,15 +12,14 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.TextValue
-import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.actors.fixedTexts
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.foundation.TextSnippet
 import kotlinx.coroutines.withContext
 
 /**
- * Finds a query in the project's texts, for the Search panel: descriptions, Log Blocks and texts set by Blocks, Kotlin
- * Blocks and Kotlin UI, screen texts, and the pages and documents, where they contain it, ignoring case, line by line.
+ * Finds a query in the project's texts, for the Search panel: descriptions, the texts and Kotlin written in Blocks
+ * ([fixedTexts]), Kotlin UI, screen texts, and the pages and documents, where they contain it, ignoring case, line by line.
  */
 internal object ProjectSearch {
 
@@ -60,13 +59,8 @@ internal object ProjectSearch {
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
                     val place = UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex))
-                    when (block) {
-                        is BlockDefinition.Log -> addLines(block.message, query, place, SearchHit.Kind.BLOCK_TEXT)
-                        is BlockDefinition.SetText -> (block.value as? TextValue.Fixed)?.let { addLines(it.text, query, place, SearchHit.Kind.BLOCK_TEXT) }
-                        is BlockDefinition.WithActors -> (block.name as? TextValue.Fixed)?.takeIf { block.which == WhichActors.NAMED }?.let { addLines(it.text, query, place, SearchHit.Kind.BLOCK_TEXT) }
-                        is BlockDefinition.Kotlin -> addLines(block.code, query, place, SearchHit.Kind.KOTLIN, isNumbered = true)
-                        else -> Unit
-                    }
+                    val isKotlin = block is BlockDefinition.Kotlin
+                    block.fixedTexts.forEach { addLines(it, query, place, if (isKotlin) SearchHit.Kind.KOTLIN else SearchHit.Kind.BLOCK_TEXT, isNumbered = isKotlin) }
                 }
             }
             if (type is ManagerTypeDefinition) {
@@ -99,7 +93,7 @@ internal object ProjectSearch {
  * Reads the pages and documents, so it runs off the main thread.
  */
 internal suspend fun CommandContext.searchProject(query: String, limit: Int): SearchResults {
-    val types = blockTypes?.types?.value.orEmpty()
+    val types = typesWithProject()
     return withContext(ioDispatcher) {
         ProjectSearch.search(query, types, screenplayTexts().markdown, limit)
     }

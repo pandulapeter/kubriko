@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -116,6 +117,7 @@ class SearchPanelTest {
     @Test
     fun theFieldSearchesTheTextsListingEachLineFoundUnderWhereItIs() = uiTest(width = 360, height = 400) {
         val hit = SearchHit(UsagePlace.Markdown("screenplay/story.md"), SearchHit.Kind.MARKDOWN, "The ball breaks every wall.", listOf(22..25), line = 3)
+        val sharedHit = SearchHit(UsagePlace.InModel(RelationPlace.Type(ProjectCustomBlocks.TYPE_NAME, 0, 2)), SearchHit.Kind.BLOCK_TEXT, "Shake the wall", listOf(10..13))
         val logHit = SearchHit(UsagePlace.InModel(RelationPlace.Type("Ball", 1, 0)), SearchHit.Kind.BLOCK_TEXT, "Hit a wall", listOf(6..9))
         var query by mutableStateOf("")
         val selected = mutableListOf<SearchHit>()
@@ -126,7 +128,7 @@ class SearchPanelTest {
                 onUsageSelected = {},
                 query = query,
                 onQueryChange = { query = it },
-                texts = rememberTextSearch(query, revision = 0) { SearchResults(listOf(logHit, hit), total = 5) },
+                texts = rememberTextSearch(query, revision = 0) { SearchResults(listOf(logHit, sharedHit, hit), total = 6) },
                 onHitSelected = { selected += it },
             )
         }
@@ -134,6 +136,7 @@ class SearchPanelTest {
         onNode(hasSetTextAction()).performTextInput("wall")
         awaitText("Page story, line 3")
         onNodeWithText("Ball, Event 2, Block 1").assertExists()
+        onNodeWithText("Shared custom Blocks, Event 1, Block 3").assertExists()
         onNodeWithText("And 3 more: search for something longer to see them.").assertExists()
         val line = onNodeWithText("The ball breaks every wall.").fetchSemanticsNode().config[SemanticsProperties.Text].single { it.text == "The ball breaks every wall." }
         assertEquals(listOf(22 to 26), line.spanStyles.map { it.start to it.end })
