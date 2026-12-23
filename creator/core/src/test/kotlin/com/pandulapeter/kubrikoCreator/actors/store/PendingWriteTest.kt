@@ -60,6 +60,18 @@ class PendingWriteTest {
     }
 
     @Test
+    fun aTypeRenamedTwiceKeepsItsFirstFileUntilItsLastNameIsSaved() {
+        val puck = ActorTypeDefinition(name = "Puck")
+        val disc = ActorTypeDefinition(name = "Disc")
+        assertEquals(
+            listOf(PendingWrite.Save(disc), PendingWrite.Delete("Ball", newName = "Disc"), PendingWrite.Delete("Puck", newName = "Disc")),
+            PendingWrite.withoutOverwrittenSaves(
+                listOf(PendingWrite.Save(puck), PendingWrite.Delete("Ball", newName = "Puck"), PendingWrite.Save(disc), PendingWrite.Delete("Puck", newName = "Disc")),
+            ),
+        )
+    }
+
+    @Test
     fun aSaveFollowedByADeleteKeepsOnlyTheDelete() {
         assertEquals(
             listOf(PendingWrite.Delete("Ball")),

@@ -141,9 +141,9 @@ internal sealed interface PendingWrite {
          * between, keeps its own place with the later definition, and one followed by a later delete of it is dropped. A
          * delete followed by a later save of the same type becomes that save, in the delete's place, replacing what the
          * delete would have removed, so that the type's file is never gone while the save waits. A save never moves after
-         * a write that came after it, so a renamed type's old file is still deleted only after the new ones are written,
-         * and no save or delete of either name merges across a [RenameCase], which moves the files they write.
-         * A write standing for several carries the writers of each.
+         * a write that came after it, so a renamed type's old file is still deleted only after the new ones are written, those
+         * of a type renamed again included, whose first new name is never saved, and no save or delete of either name merges
+         * across a [RenameCase], which moves the files they write. A write standing for several carries the writers of each.
          */
         fun withoutOverwrittenSaves(writes: List<PendingWrite>): List<PendingWrite> {
             val merged = ArrayList<PendingWrite?>(writes.size)
@@ -170,6 +170,13 @@ internal sealed interface PendingWrite {
                     is Delete -> {
                         val dropped = openSaveIndices.remove(write.name)?.let { index -> merged[index].also { merged[index] = null } }
                         val delete = write.writtenBy(dropped?.writers.orEmpty())
+                        // Renamed twice, the first name's file goes only once the last name's is written.
+                        val renamedToThis = if (write.newName == null) emptyList() else merged.filterIsInstance<Delete>().filter { it.newName == write.name }
+                        renamedToThis.forEach { earlier ->
+                            merged[merged.indexOf(earlier)] = null
+                            if (earlier.name in openDeleteIndices) openDeleteIndices[earlier.name] = merged.size
+                            merged += earlier.copy(newName = write.newName)
+                        }
                         val deleteIndex = openDeleteIndices[write.name]
                         if (deleteIndex == null) {
                             openDeleteIndices[write.name] = merged.size
