@@ -22,9 +22,11 @@ import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -215,6 +217,29 @@ class GoingAroundTest {
         // Straight back is closed too.
         wall(60f, -60f, 80f, 60f)
         advanceUntil { courier.distanceTo(0f, 0f) < 0.1f }
+    }
+
+    @Test
+    fun oneThatLeftASlotDoesNotGoBackInWhileItsWayIsLookedFor() = playableGameTest {
+        slot()
+        wall(500f, -21f, 520f, 21f)
+        val courier = longCourier().walkingTo(280f, 0f)
+        advanceUntil { courier.arrivals == 1f }
+        // Looking for a way to a place walled in all around takes long, so the turn of the first one comes late.
+        wall(-300f, 2_900f, 300f, 2_920f)
+        wall(-300f, 3_080f, 300f, 3_100f)
+        wall(-300f, 2_900f, -280f, 3_100f)
+        wall(280f, 2_900f, 300f, 3_100f)
+        repeat(4) { place(Courier.metadata, x = it * 100f, y = 1_500f).walkingTo(0f, 3_000f) }
+        courier.walkingTo(700f, 0f)
+        advanceUntil { courier.x < 167f }
+
+        advanceUntil {
+            assertFalse(courier.x in 180f..500f && abs(courier.y) < 21f, "It went back in to ${courier.x}, ${courier.y}.")
+            courier.arrivals == 2f
+        }
+
+        assertAt(700f, 0f, courier)
     }
 
     @Test

@@ -55,6 +55,11 @@ object GeneratedNavigation {
          */
         private var stretchStart = SceneOffset.Zero
         private var hasToGoBack = false
+
+        /**
+         * Whether it got out of there, and stays where it is until its way is found, since going straight would lead back in.
+         */
+        private var isWaitingForWay = false
         private var lastPlace = SceneOffset.Zero
         private var nearest = Float.POSITIVE_INFINITY
         private var heldUpFor = 0
@@ -81,6 +86,7 @@ object GeneratedNavigation {
             isAtEnd = false
             isOnLastStretch = false
             hasToGoBack = false
+            isWaitingForWay = false
             nearest = Float.POSITIVE_INFINITY
         }
 
@@ -109,9 +115,14 @@ object GeneratedNavigation {
             if (hasToGoBack && ((!isOnLastStretch && position == stretchStart) || managerOf().isFree(position + toCenter, radius.sceneUnit, obstacleOf(actor)))) {
                 hasToGoBack = false
                 // The way it has was looked for from where it was stuck, and leads back there.
-                if (!isOnLastStretch) navigator.reset()
+                if (!isOnLastStretch) {
+                    navigator.reset()
+                    isWaitingForWay = true
+                }
             }
             val next = navigator.update(position + toCenter, destination, step.sceneUnit, deltaTimeInMilliseconds)
+            isWaitingForWay = isWaitingForWay && navigator.path.count == 0
+            if (isWaitingForWay) return position
             val endsAtPlace = navigator.end == destination
             if (!hasToGoBack && (endsAtPlace || !(navigator.hasArrived || isOnLastStretch))) {
                 isOnLastStretch = false
