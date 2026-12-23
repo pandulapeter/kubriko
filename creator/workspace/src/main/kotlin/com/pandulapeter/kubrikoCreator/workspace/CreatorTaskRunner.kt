@@ -44,6 +44,7 @@ internal class CreatorTaskRunner(
 ) {
     /**
      * Keeps builds from overlapping each other, since one that starts while another runs needs a Gradle daemon of its own.
+     * Asking Gradle for the game's module needs one too, so builds wait for [gameModule] while they hold it.
      */
     private val buildLock = Mutex()
     private val _runningBuilds = MutableStateFlow(0)
@@ -105,21 +106,10 @@ internal class CreatorTaskRunner(
 
     private suspend fun buildWith(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
         startBuild()
-        val modulePath = try {
-            gameModule.await()
-        } catch (exception: ProjectInspectionException) {
-            console.append(ConsoleEntry.Status(exception.reason, isError = true))
-            return false
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (_: Exception) {
-            console.append(ConsoleEntry.Status(ProjectProblem.NOT_A_GRADLE_PROJECT, isError = true))
-            return false
-        }
         var startTime = 0L
         val outputTail = OutputTail()
         val hasReportedProblems = AtomicBoolean(false)
-        suspend fun runBuild() = incrementalCompilation.build { mode ->
+        suspend fun runBuild(modulePath: String) = incrementalCompilation.build { mode ->
             startTime = currentTimeMillis()
             build.run(
                 taskPath = taskPathIn(modulePath),
@@ -137,7 +127,7 @@ internal class CreatorTaskRunner(
                 },
             )
         }
-        val isSuccessful = buildLock.withLock { runBuild() }
+        val isSuccessful = buildLock.withLock { runBuild(findGameModule() ?: return false) }
         if (!isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FAILED, isError = true))
             if (!hasReportedProblems.get()) outputTail.toList().forEach { console.append(ConsoleEntry.BuildOutput(it)) }
@@ -149,19 +139,39 @@ internal class CreatorTaskRunner(
     }
 
     /**
+     * The game's module, or null once the console says why there is none.
+     */
+    private suspend fun findGameModule(): String? = try {
+        gameModule.await()
+    } catch (exception: ProjectInspectionException) {
+        console.append(ConsoleEntry.Status(exception.reason, isError = true))
+        null
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: Exception) {
+        console.append(ConsoleEntry.Status(ProjectProblem.NOT_A_GRADLE_PROJECT, isError = true))
+        null
+    }
+
+    /**
+     * The Gradle path of the game's module, asked from Gradle, never alongside a build, only if it hasn't named it yet.
+     */
+    suspend fun gameModulePath(): String = gameModule.modules.value?.chosen ?: buildLock.withLock { gameModule.await() }
+
+    /**
      * Compiles one generated file next to the project's code, without a word in the console, so that Kotlin's compile
      * daemon runs and is warm before the first change: the build at opening starts it only when something needed
      * compiling, and a cold one makes the first change take seconds longer.
      */
     suspend fun warmUpCompiler() {
-        val modulePath = try {
-            gameModule.await()
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (_: Exception) {
-            return
-        }
         buildLock.withLock {
+            val modulePath = try {
+                gameModule.await()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                return
+            }
             build.run(
                 taskPath = taskPathOf(modulePath, SessionInitScript.WARM_UP_TASK_NAME),
                 arguments = SessionInitScript.gradleArguments(mapOf("kubrikoCreatorMode" to "warmUp"), incrementalCompilation.incrementalMode()),

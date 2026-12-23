@@ -219,7 +219,7 @@ public class WorkspaceController(
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
 
-    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, heldGameChange) { gameModule.await() }
+    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, heldGameChange, tasks::gameModulePath)
 
     /** Where the game can be played, and where Play plays it. */
     public val playTargets: PlayTargetChoice = PlayTargetChoice(

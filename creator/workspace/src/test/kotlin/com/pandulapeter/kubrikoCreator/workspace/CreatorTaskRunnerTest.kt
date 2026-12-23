@@ -44,6 +44,8 @@ class CreatorTaskRunnerTest {
     private val build = FakeProjectBuild()
     private val console = ConsoleLog()
 
+    private lateinit var gameModule: GameModuleChoice
+
     private fun TestScope.createRunner(
         rootDirectory: File = this@CreatorTaskRunnerTest.rootDirectory,
         findDesktopModulePath: suspend () -> String = { ":" },
@@ -52,16 +54,17 @@ class CreatorTaskRunnerTest {
         currentTimeMillis: () -> Long = { 0L },
     ): CreatorTaskRunner {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        gameModule = GameModuleChoice(
+            rootDirectory = rootDirectory,
+            scope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]) + dispatcher),
+            ioDispatcher = dispatcher,
+            findDesktopModulePaths = { listOf(findDesktopModulePath()) },
+            onChosen = {},
+        )
         return CreatorTaskRunner(
             rootDirectory = rootDirectory,
             build = build,
-            gameModule = GameModuleChoice(
-                rootDirectory = rootDirectory,
-                scope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]) + dispatcher),
-                ioDispatcher = dispatcher,
-                findDesktopModulePaths = { listOf(findDesktopModulePath()) },
-                onChosen = {},
-            ),
+            gameModule = gameModule,
             incrementalCompilation = IncrementalCompilationPolicy(hasExpectDeclarations),
             console = console,
             awaitWrites = awaitWrites,
@@ -116,6 +119,39 @@ class CreatorTaskRunnerTest {
             console.lines.value.entries,
         )
         assertTrue(build.runs.isEmpty())
+    }
+
+    @Test
+    fun theGamesModuleIsntAskedFromGradleAgainWhileABuildRuns() = runTest {
+        var lookupCount = 0
+        val runner = createRunner(findDesktopModulePath = { ":".also { lookupCount++ } })
+        val first = start(runner)
+        gameModule.onBuildFilesChanged()
+        val second = start(runner)
+        val warmUp = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.warmUpCompiler() }
+        assertEquals(1, lookupCount, "the build that runs asked, and the others wait for it")
+        build.currentRun.finish(isSuccessful = true)
+        assertTrue(first.await())
+        assertEquals(2, lookupCount)
+        build.currentRun.finish(isSuccessful = true)
+        assertTrue(second.await())
+        build.currentRun.finish(isSuccessful = true)
+        warmUp.await()
+        assertEquals(2, lookupCount)
+    }
+
+    @Test
+    fun whereTheGameIsWaitsForABuildOnlyWhileGradleHasntSaid() = runTest {
+        val lookups = mutableListOf<CompletableDeferred<String>>()
+        val runner = createRunner(findDesktopModulePath = { CompletableDeferred<String>().also(lookups::add).await() })
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.gameModulePath() }
+        assertFalse(path.isCompleted)
+        lookups.single().complete(":app:desktop")
+        assertEquals(":app:desktop", path.await())
+        start(runner)
+        gameModule.onBuildFilesChanged()
+        assertEquals(":app:desktop", runner.gameModulePath(), "the module that was built")
+        assertEquals(1, lookups.size)
     }
 
     @Test
