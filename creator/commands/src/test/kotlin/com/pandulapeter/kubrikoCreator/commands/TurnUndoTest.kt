@@ -67,6 +67,7 @@ class TurnUndoTest {
     }
 
     private var isAwaitingWritesFailing = false
+    private var heldWrites: CompletableDeferred<Unit>? = null
 
     private suspend fun TestScope.executor(rescan: suspend () -> Unit = {}): CommandExecutor {
         File(root, ".kubriko").mkdirs()
@@ -78,6 +79,7 @@ class TurnUndoTest {
         val types = object : BlockTypes by controller {
             override suspend fun awaitWrites(): Boolean {
                 if (isAwaitingWritesFailing) throw IOException("The disk is gone.")
+                heldWrites?.await()
                 return controller.awaitWrites()
             }
         }
@@ -270,6 +272,33 @@ class TurnUndoTest {
         repeat(2) { executor.context.checkpoints.take() }
         assertTrue("the user's" in storedContents())
         assertEquals(emptySet(), storedContents().intersect(setOf("before the turn", "between the turns", "the turn's")))
+    }
+
+    @Test
+    fun aTurnForgottenWhileItIsUndoneStaysForgottenAndLeavesNoCheckpoints() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val more = File(root, "More.kt").apply { writeText("more before the turn") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        more.writeText("more of the turn's")
+        executor.turns.end("conversation", revision)
+        more.writeText("the user's")
+        val writes = CompletableDeferred<Unit>().also { heldWrites = it }
+        val undoing = async { executor.turns.undo("conversation", revision) }
+        runCurrent()
+        executor.turns.forget("conversation")
+        heldWrites = null
+        writes.complete(Unit)
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), undoing.await())
+        assertEquals("before the turn", notes.readText())
+        more.writeText("more of the turn's")
+        assertNull(executor.turns.undo("conversation", revision))
+        listOf(notes, more).forEach { it.writeText("the user's") }
+        repeat(2) { executor.context.checkpoints.take() }
+        assertTrue("the user's" in storedContents())
+        assertEquals(emptySet(), storedContents().intersect(setOf("before the turn", "the turn's", "more before the turn", "more of the turn's")))
     }
 
     @Test

@@ -14,10 +14,8 @@ import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
-import com.pandulapeter.kubrikoCreator.project.FileCheckpoints
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
-import com.pandulapeter.kubrikoCreator.project.keepOnly
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -25,8 +23,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The turns of the assistant's conversations, each undone by putting the files it changed back, whichever way the agent
@@ -52,66 +48,13 @@ public class AssistantTurns internal constructor(
      * The turns that can still be undone, by conversation and revision. A plain map, since only the assistant's chats use it,
      * from their scope.
      */
-    private val turns = HashMap<Pair<String, Int>, Turn>()
+    private val turns = HashMap<Pair<String, Int>, AssistantTurn>()
 
     /**
      * The project's last health check, with the files as they were when it was made, so a turn beginning with nothing
      * changed since doesn't check again. Only compared ([FileCheckpoint.forComparing]).
      */
     private var lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>? = null
-
-    /**
-     * @param unapproved The files that waited for the user's approval already when the turn began
-     *   ([RunApprovals.onTurnBegun]), or null if that couldn't be told.
-     */
-    private class Turn(before: FileCheckpoint, val mistakes: List<ProjectMistake>?, val unapproved: Set<String>?) {
-        /**
-         * The files as they were before the turn and as it left them, those it changed alone once it ended, since a project
-         * has many more ([keepOnlyChanged]).
-         */
-        var before = before
-            private set
-        var after: FileCheckpoint? = null
-        var isRunning = true
-
-        /**
-         * The files as the last check for the turn's mistakes found them, when it found none, and the change log's revision
-         * then: the turn's [after] if nothing changed before it ended.
-         */
-        var lastLook: FileCheckpoint? = null
-        var lastLookRevision = 0
-
-        /**
-         * The files the agent said it edits, as it named them.
-         */
-        val editedPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-        /**
-         * The [editedPaths] of each turn of another conversation that ran at any time during this one.
-         */
-        val editedMeanwhile: MutableList<Set<String>> = CopyOnWriteArrayList()
-
-        /**
-         * What someone else changed during the turn, and what the turn changed itself, once it ended.
-         */
-        var othersFiles = emptySet<String>()
-        var changes = emptyList<ChangeRecord>()
-
-        /**
-         * The project's revision once the turn ended, which tells its undo steps from a later turn's.
-         */
-        var endRevision = 0
-
-        /**
-         * Lets go of what [before] and [after] hold of the files that aren't among [changed].
-         */
-        fun keepOnlyChanged(changed: Set<String>, checkpoints: FileCheckpoints) {
-            val left = checkNotNull(after)
-            before = checkpoints.keepOnly(before, changed)
-            after = checkpoints.keepOnly(left, changed)
-            if (lastLook === left) lastLook = null
-        }
-    }
 
     /**
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
@@ -121,7 +64,7 @@ public class AssistantTurns internal constructor(
         val before = look.checkpoint
         val unapproved = before.releasedOnFailure { runApprovals.onTurnBegun(conversationId, revision, before) }
         if (before == null) return
-        val turn = Turn(before, look.mistakes, unapproved)
+        val turn = AssistantTurn(before, look.mistakes, unapproved)
         turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
             other.editedMeanwhile += turn.editedPaths
             turn.editedMeanwhile += other.editedPaths
@@ -166,7 +109,7 @@ public class AssistantTurns internal constructor(
         return mistakes
     }
 
-    private suspend fun Turn.newFileMistakes(now: List<ProjectMistake>?): List<ProjectMistake> {
+    private suspend fun AssistantTurn.newFileMistakes(now: List<ProjectMistake>?): List<ProjectMistake> {
         val known = mistakes ?: return emptyList()
         if (now == null) return emptyList()
         val moved = (known - now.toSet()).toMutableList()
@@ -179,9 +122,9 @@ public class AssistantTurns internal constructor(
         }
     }
 
-    private fun Turn.isRenamed(oldPath: String, newPath: String) = newPath !in before && !File(context.project.rootDirectory, oldPath).exists()
+    private fun AssistantTurn.isRenamed(oldPath: String, newPath: String) = newPath !in before && !File(context.project.rootDirectory, oldPath).exists()
 
-    private suspend fun Turn.newPageMistakes(conversationId: String, now: FileCheckpoint): List<String> =
+    private suspend fun AssistantTurn.newPageMistakes(conversationId: String, now: FileCheckpoint): List<String> =
         withContext(context.ioDispatcher) {
             val changed = before.changesUntil(now)
             (changed.filter { PageNaming.nameOf(it) != null } - filesOthersChanged(conversationId)).flatMap { path ->
@@ -220,7 +163,7 @@ public class AssistantTurns internal constructor(
     /**
      * The files as [turn] leaves them: as its last check found them, if nothing changed since.
      */
-    private suspend fun lookAtEnd(turn: Turn?): FileCheckpoint? {
+    private suspend fun lookAtEnd(turn: AssistantTurn?): FileCheckpoint? {
         val lastLook = turn?.lastLook ?: return checkpoint()
         if (lastLook.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision) return lastLook
         turn.lastLook = null
@@ -234,17 +177,18 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * Forgets the turn at [key], letting go of the contents its checkpoints hold.
+     * Forgets the turn at [key], letting go of the contents its checkpoints hold, once its undo is over if it is being
+     * undone.
      */
     private fun drop(key: Pair<String, Int>) {
-        turns.remove(key)?.release()
+        turns.remove(key)?.takeUnless { it.isBeingUndone }?.release()
     }
 
-    private fun Turn.release() {
+    private fun AssistantTurn.release() {
         listOfNotNull(before, after, lastLook).distinct().forEach(context.checkpoints::release)
     }
 
-    private suspend fun keepEnded(turn: Turn, conversationId: String, revision: Int, after: FileCheckpoint?) {
+    private suspend fun keepEnded(turn: AssistantTurn, conversationId: String, revision: Int, after: FileCheckpoint?) {
         turn.after = after
         turn.isRunning = false
         val changed = after?.let(turn.before::changesUntil).orEmpty()
@@ -273,43 +217,45 @@ public class AssistantTurns internal constructor(
      *
      * Once it holds the change lock, it puts every file back even if its caller is cancelled meanwhile.
      *
-     * @return Null if there is no such turn to undo: it is undone or kept already, still runs, its files couldn't be kept, or
-     *   the project is being closed.
+     * @return Null if there is no such turn to undo: it is undone, being undone, or kept already, still runs, its files
+     *   couldn't be kept, or the project is being closed.
      */
     public suspend fun undo(conversationId: String, revision: Int): UndoneTurn? {
         if (inFlight.isClosed) return null
         val key = conversationId to revision
         val turn = turns[key]
         val after = turn?.after ?: return null
-        turns -= key
-        val left = try {
+        if (turn.isBeingUndone) return null
+        turn.isBeingUndone = true
+        val undone = try {
             inFlight.counting {
                 changes.withLock {
                     context.blockTypes?.awaitWrites()
-                    withContext(NonCancellable) {
-                        withContext(context.ioDispatcher) {
-                            context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles, isUsers = { turn.unapproved != null && it !in turn.unapproved })
-                        }
-                            .also { context.reloadTypes() }
-                            // The generated code follows its definitions, whatever became of its files.
-                            .filterNot(::isGenerated)
-                    }
+                    withContext(NonCancellable) { putBack(turn, after, conversationId, revision) }
                 }
             }
-        } catch (exception: Exception) {
-            turns[key] = turn
-            throw exception
+        } finally {
+            turn.isBeingUndone = false
+            if (turns[key] !== turn) turn.release()
         }
+        runApprovals.recheck()
+        return undone
+    }
+
+    /**
+     * Puts back what [undo] does of [turn], and forgets the turn unless some of the rest can still be put back.
+     */
+    private suspend fun putBack(turn: AssistantTurn, after: FileCheckpoint, conversationId: String, revision: Int): UndoneTurn {
+        val left = withContext(context.ioDispatcher) {
+            context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles, isUsers = { turn.unapproved != null && it !in turn.unapproved })
+        }
+            .also { context.reloadTypes() }
+            // The generated code follows its definitions, whatever became of its files.
+            .filterNot(::isGenerated)
         val rest = turn.before.changesUntil(after).toSet().intersect(left.toSet()) - turn.othersFiles
-        if (rest.isEmpty()) {
-            turn.release()
-        } else {
-            turn.keepOnlyChanged(rest, context.checkpoints)
-            turns[key] = turn
-        }
+        if (rest.isEmpty()) drop(conversationId to revision) else turn.keepOnlyChanged(rest, context.checkpoints)
         turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
         forgetSteps(conversationId, revision, turn.endRevision)
-        runApprovals.recheck()
         return UndoneTurn(leftFileCount = left.size, isRestUndoable = rest.isNotEmpty())
     }
 
@@ -352,7 +298,7 @@ public class AssistantTurns internal constructor(
      * What the page at [path], one of the files [changed] from before the turn to [after], held before it: an empty text if
      * the turn created it, and null if the turn only moved or deleted it.
      */
-    private fun Turn.contentBefore(path: String, after: FileCheckpoint, changed: List<String>): String? {
+    private fun AssistantTurn.contentBefore(path: String, after: FileCheckpoint, changed: List<String>): String? {
         context.checkpoints.contentAt(before, path)?.let { return it.decodeToString() }
         val text = context.checkpoints.contentAt(after, path)?.decodeToString() ?: return null
         val removed = changed.filter { PageNaming.nameOf(it) != null && it !in after }.associateWith { context.checkpoints.contentAt(before, it)?.decodeToString().orEmpty() }
@@ -366,13 +312,13 @@ public class AssistantTurns internal constructor(
      * they are put back. Nor are the build files Creator only brought in line with the sources, synced again then. Reads the
      * disk.
      */
-    private fun Turn.filesOthersChanged(conversationId: String): Set<String> =
+    private fun AssistantTurn.filesOthersChanged(conversationId: String): Set<String> =
         writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && (writers - conversationId - listOfNotNull(OwnWrites.CREATOR.takeIf { path in KubrikoBuildFiles.PATHS })).isNotEmpty() }.keys + filesOtherTurnsEdited()
 
     /**
      * Who wrote each file Kubriko Creator wrote since the turn began, by its path from the project's root.
      */
-    private fun Turn.writersSinceBegun(): Map<String, Set<String>> {
+    private fun AssistantTurn.writersSinceBegun(): Map<String, Set<String>> {
         val root = context.project.rootDirectory.absoluteFile
         return context.scenes.ownWrites.writersSince(before.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
     }
@@ -381,7 +327,7 @@ public class AssistantTurns internal constructor(
      * Whether [path] is a build file that also changed since the turn began in a way Creator didn't make while keeping it in
      * line with the sources ([KubrikoBuildFiles]).
      */
-    private fun Turn.isBuildFileEdited(path: String): Boolean {
+    private fun AssistantTurn.isBuildFileEdited(path: String): Boolean {
         if (path !in KubrikoBuildFiles.PATHS) return false
         val root = context.project.rootDirectory
         val ownWrites = context.scenes.ownWrites
@@ -393,7 +339,7 @@ public class AssistantTurns internal constructor(
         return path.startsWith("$generated/")
     }
 
-    private fun Turn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { it.toProjectPaths() }
+    private fun AssistantTurn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { it.toProjectPaths() }
 
     private fun Collection<String>.toProjectPaths(): List<String> {
         if (isEmpty()) return emptyList()
