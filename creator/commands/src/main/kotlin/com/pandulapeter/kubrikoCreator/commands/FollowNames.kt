@@ -10,12 +10,12 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
-import java.io.IOException
 
 /**
  * Makes what names a renamed or moved thing by its former name follow it ([Following.back]), apart from what is left as it
- * is ([Input.left]): the last part of [UndoRename]. What can't be written is said in the console, since the thing itself is
+ * is ([Input.left]): the last part of [UndoRename]. Whatever goes wrong is said in the console, since the thing itself is
  * back already. Kubriko Creator's own building block; not a tool.
  */
 internal object FollowNames : WriteCommand<FollowNames.Input> {
@@ -33,11 +33,13 @@ internal object FollowNames : WriteCommand<FollowNames.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.left)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val parts = input.following.back(context).withOnDisk(context.ioDispatcher).without(input.left).asParts()
-        if (parts.isEmpty()) return Applied(inverse = null, isUnchanged = true)
         val applied = try {
+            val parts = input.following.back(context).withOnDisk(context.ioDispatcher).without(input.left).asParts()
+            if (parts.isEmpty()) return Applied(inverse = null, isUnchanged = true)
             CompositeCommand.apply(context, CompositeCommand.Input(parts))
-        } catch (exception: IOException) {
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
             Applied.failed(Rejection(CommandProblem.FAILED, exception.message ?: exception.toString()))
         }
         val failure = applied.failure ?: return applied

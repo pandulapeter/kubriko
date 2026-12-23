@@ -37,14 +37,15 @@ internal object ReplaceScenes : WriteCommand<ReplaceScenes.Input> {
      */
     override fun validate(context: CommandContext, input: Input) = input.contents.keys.firstOrNull { !context.scenes.exists(it) }?.let(context::missingScene)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val previous = withContext(context.ioDispatcher) {
-            // What was undone before it in the same step may have brought a Scene back already.
-            input.contents.mapValues { (scene, _) -> checkNotNull(context.scenes.read(scene)) }.filter { (scene, text) -> text != input.contents[scene] }
-                .also { changed -> context.scenes.writeAllTexts(input.contents.filterKeys { it in changed }) }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+        val current = input.contents.mapValues { (scene, _) ->
+            context.scenes.read(scene) ?: return@withContext Applied.failed(Rejection(if (context.scenes.fileOf(scene).isFile) CommandProblem.SCENE_INVALID else LookupProblem.SCENE_MISSING, scene))
         }
-        if (previous.isEmpty()) return Applied(inverse = null, isUnchanged = true)
-        return Applied(inverse = Invocation(ReplaceScenes, Input(previous)))
+        // What was undone before it in the same step may have brought a Scene back already.
+        val previous = current.filter { (scene, text) -> text != input.contents[scene] }
+        if (previous.isEmpty()) return@withContext Applied(inverse = null, isUnchanged = true)
+        context.scenes.writeAllTexts(input.contents.filterKeys { it in previous })
+        Applied(inverse = Invocation(ReplaceScenes, Input(previous)))
     }
 
     /**

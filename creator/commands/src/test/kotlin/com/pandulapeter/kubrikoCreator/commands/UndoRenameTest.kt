@@ -37,13 +37,17 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -165,6 +169,54 @@ class UndoRenameTest {
         val unreadable = following("speed", "pace") { _, _ -> FollowedPlaces(onDisk = { throw IllegalStateException("Locked.") }) }
         val inverse = Invocation(RenameActorType, RenameActorType.Input("Foe", "Enemy"))
         assertSame(inverse, project().undoneByFollowing(unreadable) { Applied(inverse = inverse) }.inverse)
+    }
+
+    @Test
+    fun anUndoCountsEvenIfAnActorAddedSinceCantFollowIt() = runTest {
+        var isLocked = false
+        val console = mutableListOf<ConsoleEntry>()
+        val context = commandContext(
+            enemy,
+            sceneWriteText = { file, text -> if (isLocked) throw IllegalStateException("Locked.") else file.writeTextAtomically(text) },
+            report = { console += it },
+        )
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe"))))
+        val added = "[{"typeId":"Foe","state":"{}","id":"a"}]"
+        context.scenes.write("added", added)
+        isLocked = true
+        executor.assertStepped(isUndo = true)
+        assertEquals(enemy, context.blockTypes!!["Enemy"])
+        assertEquals(added, context.scenes.read("added"))
+        assertEquals(1, executor.history.value.redoable.size)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(CommandProblem.FAILED, isError = true, arguments = listOf("Locked."))), console)
+    }
+
+    /**
+     * What the console says once names that [find] finds the places of are followed.
+     */
+    private suspend fun TestScope.reportedFollowing(find: CommandContext.() -> FollowedPlaces): List<ConsoleEntry> {
+        val console = mutableListOf<ConsoleEntry>()
+        val context = commandContext(enemy, report = { console += it })
+        val applied = FollowNames.apply(context, FollowNames.Input(following("Enemy", "Foe") { _, _ -> find() }, left = emptySet()))
+        assertEquals(true to null, applied.isUnchanged to applied.failure)
+        return console
+    }
+
+    @Test
+    fun whateverKeepsNamesFromFollowingIsToldButACancellation() = runTest {
+        assertEquals(
+            listOf<ConsoleEntry>(ConsoleEntry.Status(CommandProblem.FAILED, isError = true, arguments = listOf("Broken."))),
+            reportedFollowing { throw IllegalStateException("Broken.") },
+        )
+        val vanished = reportedFollowing {
+            scenes.write("gone", "[]")
+            scenes.refresh()
+            scenes.fileOf("gone").delete()
+            FollowedPlaces(scenes = mapOf("gone" to "[ ]"))
+        }
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(LookupProblem.SCENE_MISSING, isError = true, arguments = listOf("gone"))), vanished)
+        assertFailsWith<CancellationException> { reportedFollowing { throw CancellationException("Cancelled.") } }
     }
 
     @Test
