@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.RunApprovals
+import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -34,9 +35,9 @@ internal class RunGate(
     fun mayLoadChangedCode() = approvals?.needsApproval?.value != true
 
     /**
-     * Whether an agent changed anything since the user last allowed code to run, or that can't be told. Reads the disk.
+     * What an agent changed since the user last allowed code to run. Reads the disk.
      */
-    suspend fun hasChangedSinceApproval() = approvals?.hasUnapprovedChanges() == true
+    suspend fun unapprovedChanges(): UnapprovedChanges = approvals?.unapprovedChanges() ?: UnapprovedChanges.NONE
 
     /**
      * Starts following [approvals].

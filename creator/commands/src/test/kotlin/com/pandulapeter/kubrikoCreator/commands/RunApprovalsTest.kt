@@ -171,7 +171,7 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun aFolderThatCanNotBeListedIsNamedOnceForEachRunAndOnceMoreWhileAnAgentWorks() = runTest {
+    fun aFolderThatCanNotBeListedIsNamedOnceForEachRunAndOnceMoreOnlyIfAnAgentEditsSomething() = runTest {
         val executor = executor()
         val locked = File(root, "src/locked").apply { mkdirs() }
         try {
@@ -185,17 +185,45 @@ class RunApprovalsTest {
                 assertEquals(0 to listOf("src/locked"), request.changedCount to request.unread)
                 executor.runApprovals.answer(request.id, isAllowed = true)
                 assertTrue(started.await() is CommandOutcome.Success)
-                assertFalse(executor.runApprovals.hasUnapprovedChanges())
+                assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
             }
             assertEquals(2, starts())
             executor.turn {
+                val allowed = async { executor.startGame() }
+                val only = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+                executor.runApprovals.answer(only.id, isAllowed = true)
+                assertTrue(allowed.await() is CommandOutcome.Success, "an agent at work alone takes nothing back")
+                runner.onGameBuilt = { executor.noteEdit("src/locked/Game.kt") }
                 val started = async { executor.startGame() }
                 val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
                 executor.runApprovals.answer(first.id, isAllowed = true)
                 val second = executor.requestAfter(first)
-                assertEquals(listOf("src/locked"), second.unread, "an agent at work may have changed what is in it during the build")
+                assertEquals(listOf("src/locked"), second.unread, "it may have changed what is in it during the build")
                 executor.runApprovals.answer(second.id, isAllowed = true)
                 assertTrue(started.await() is CommandOutcome.Success)
+            }
+        } finally {
+            locked.setReadable(true)
+        }
+    }
+
+    @Test
+    fun allowingWhatCanNotBeToldIsNotInVainWhileAnAgentWorks() = runTest {
+        val executor = executor()
+        val locked = File(root, "src/locked").apply { mkdirs() }
+        try {
+            locked.setReadable(false)
+            assumeTrue(locked.listFiles() == null)
+            executor.turn {
+                assertEquals(UnapprovedChanges.UNKNOWN, executor.runApprovals.unapprovedChanges(), "nobody allowed anything yet")
+                executor.runApprovals.approveCurrent()
+                assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
+                executor.noteEdit("src/locked/Game.kt")
+                assertEquals(UnapprovedChanges.UNKNOWN, executor.runApprovals.unapprovedChanges())
+                executor.runApprovals.approveCurrent()
+                assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
+                executor.setWidth(30, assistant)
+                assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
             }
         } finally {
             locked.setReadable(true)
@@ -557,15 +585,15 @@ class RunApprovalsTest {
     @Test
     fun whatAnAgentChangesAfterTheUserAllowedItIsToldApartWhileItsTurnStillRuns() = runTest {
         val executor = executor()
-        assertFalse(executor.runApprovals.hasUnapprovedChanges(), "no agent worked yet")
+        assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges(), "no agent worked yet")
         executor.turn {
             code.writeText("fun main() = println()\n")
-            assertTrue(executor.runApprovals.hasUnapprovedChanges())
+            assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
             executor.runApprovals.approveCurrent()
             assertTrue(executor.runApprovals.needsApproval.value)
-            assertFalse(executor.runApprovals.hasUnapprovedChanges())
+            assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
             code.writeText("fun main() = println(1)\n")
-            assertTrue(executor.runApprovals.hasUnapprovedChanges())
+            assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
         }
     }
 
@@ -781,15 +809,15 @@ class RunApprovalsTest {
             val started = async { executor.startGame() }
             executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true)
             assertTrue(started.await() is CommandOutcome.Success)
-            assertFalse(executor.runApprovals.hasUnapprovedChanges())
+            assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
             code.writeText("fun main() = println(1)\n")
-            assertTrue(executor.runApprovals.hasUnapprovedChanges())
+            assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
         }
         assertEquals(1, starts())
     }
 
     @Test
-    fun aProjectThatCanNotBeListedIsAskedAboutAgainOnceBuiltAndNothingElseRuns() = runTest {
+    fun aProjectThatCanNotBeListedIsAskedAboutAgainOnceItCan() = runTest {
         val executor = executor()
         executor.turn {
             try {
@@ -799,16 +827,16 @@ class RunApprovalsTest {
                 val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
                 assertNull(first.changedCount)
                 executor.runApprovals.answer(first.id, isAllowed = true)
-                executor.runApprovals.answer(executor.requestAfter(first).id, isAllowed = true)
                 assertTrue(started.await() is CommandOutcome.Success)
+                assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
             } finally {
                 root.setReadable(true)
             }
         }
-        assertTrue(executor.runApprovals.hasUnapprovedChanges())
+        assertEquals(UnapprovedChanges.UNKNOWN, executor.runApprovals.unapprovedChanges(), "nobody saw the files the user allowed")
         assertTrue(executor.runApprovals.needsApproval.value)
         executor.runApprovals.approveCurrent()
-        assertFalse(executor.runApprovals.hasUnapprovedChanges())
+        assertEquals(UnapprovedChanges.NONE, executor.runApprovals.unapprovedChanges())
         assertFalse(executor.runApprovals.needsApproval.value)
     }
 }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,6 +126,35 @@ class WorkspaceRunGateTest {
         runCurrent()
         assertTrue(build.currentRun.taskPath.endsWith("hotReloadDesktopMain"), build.currentRun.taskPath)
         controller.playing.stop()
+    }
+
+    @Test
+    fun theDesktopGameIsUpdatedOnceAllowedThoughAFolderCanNotBeListedAndAnAgentStillWorks() = runTest {
+        val controller = controller()
+        val locked = File(root, "src/locked").apply { mkdirs() }
+        try {
+            locked.setReadable(false)
+            assumeTrue(locked.listFiles() == null)
+            controller.playing.play()
+            runCurrent()
+            finishClasspathBuild()
+            channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
+            controller.commands.turns.begin("conversation", controller.commands.changeLog.revision)
+            val runsBefore = build.runs.size
+            controller.onProjectChanged(setOf(ProjectChange.SOURCES))
+            runCurrent()
+            assertEquals(1, controller.console.value.entries.count { it == ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_UNCOMPARED) })
+            controller.playing.runWaitingGameChange()
+            runCurrent()
+            assertFalse(controller.playing.isGameWaitingForApproval.value)
+            assertEquals(runsBefore + 1, build.runs.size)
+            finishClasspathBuild()
+            runCurrent()
+            assertTrue(build.currentRun.taskPath.endsWith("hotReloadDesktopMain"), build.currentRun.taskPath)
+        } finally {
+            locked.setReadable(true)
+            controller.playing.stop()
+        }
     }
 
     @Test

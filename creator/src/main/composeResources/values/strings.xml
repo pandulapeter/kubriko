@@ -227,12 +227,14 @@
     <string name="status_game_failed">The game stopped with an error (exit code %1$s). The last lines it printed:</string>
     <string name="status_game_without_main_class">The project was built, but its build doesn't say how to start the game. Set mainClass under compose.desktop in the game module's build.gradle.kts, then play again.</string>
     <string name="status_game_not_restarted">The game's code changed again since you allowed it to run, so the game wasn't started again. Play it to run the changed code.</string>
+    <string name="status_game_not_restarted_uncompared">Kubriko Creator can't read everything in the project, so it can't tell whether the game's code changed again since you allowed it to run, and the game wasn't started again. Play it to run the code as it is.</string>
     <string name="status_game_not_started">The game couldn't be started: %1$s</string>
     <string name="status_game_changes_not_applied">The changes couldn't be applied to the running game, and the next change tries again: %1$s</string>
     <string name="status_game_reloaded">Changes applied to the running game in %1$s seconds.</string>
     <string name="status_game_restarting">The game starts again, since %1$s changed in a way the running game can't take in, such as a new Property.</string>
     <string name="status_game_starting">Starting the game…</string>
     <string name="status_game_waiting_for_approval">The game's code changed since you last ran it, so the running game is updated once you allow the changed code to run.</string>
+    <string name="status_game_waiting_uncompared">Kubriko Creator can't read everything in the project, so it can't tell whether the game's code changed since you last ran it. The running game is updated once you allow the code to run.</string>
     <string name="status_game_reload_failed">The changes couldn't be applied to the running game, so it starts again.</string>
     <string name="status_build_failed">The build failed.</string>
     <string name="status_build_not_stopped">Gradle didn't stop the cancelled build within %1$s seconds, so it may still be running beside the next one.</string>

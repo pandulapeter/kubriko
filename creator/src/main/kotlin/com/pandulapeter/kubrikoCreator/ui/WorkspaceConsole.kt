@@ -81,4 +81,4 @@ internal fun waitingGameActionOf(isGameWaiting: Boolean, onRun: () -> Unit): (Co
     return { entry -> runIt.takeIf { isGameWaiting && (entry as? ConsoleEntry.Status)?.text in waitingGameStatuses } }
 }
 
-private val waitingGameStatuses = setOf(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)
+private val waitingGameStatuses = setOf(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, WorkspaceStatus.GAME_WAITING_UNCOMPARED, WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)

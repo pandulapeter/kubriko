@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
@@ -177,7 +178,7 @@ class WebPlayerTest {
     fun whatAnAgentChangesWhileAChangeIsBuiltKeepsThePageAsItIs() = runTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0
-        val heldChange = HeldGameChange(console, { true }) { buildCount < 2 }
+        val heldChange = HeldGameChange(console, { UnapprovedChanges.FOUND }) { buildCount < 2 }
         val player = WebPlayer(
             runTask = { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },

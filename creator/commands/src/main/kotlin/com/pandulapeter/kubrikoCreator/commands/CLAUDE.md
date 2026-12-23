@@ -118,8 +118,9 @@ edit the project's files instead, and exactly the commands with a `description` 
   and a file that can't be read, once its size or time changed. Comparing keeps nothing, so it works on a full disk too
   (`FileCheckpoints.takeForComparing`); where the project can't be listed, every run is asked about, and nothing but the
   run allowed goes on. What changed while the project was built is asked about once more before the game starts
-  (`reject` in `ActionCommand.run`), what still can't be compared too, unless no agent worked since the user allowed it
-  (`AgentWork`). One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last
+  (`reject` in `ActionCommand.run`). What can't be told never takes back what the user allowed while an agent merely
+  runs, only once one wrote or said it edits something since (`RunMoments.hasAgentWrittenSince`), so allowing it is
+  never in vain. One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last
   approval, or any code while a build script hands one of the project's modules to a processor
   (`BuildFiles.runModules`). A request nobody answered is declined when its turn or conversation ends, and one that
   would come later is never shown. What an agent may only ask the user for is refused through

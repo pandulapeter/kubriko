@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,13 +19,12 @@ import kotlinx.coroutines.flow.asStateFlow
  * The change the game playing now isn't updated with yet, since code an agent changed waits for the user to allow
  * running it. One game plays at a time, so its player ([GameReloader] or [WebPlayer]) is the only one asking.
  *
- * @param hasChangedSinceApproval Whether an agent changed anything since the user last allowed code to run, or that can't
- *   be told.
+ * @param unapprovedChanges What an agent changed since the user last allowed code to run.
  * @param mayLoadChangedCode Whether the project's code as it is now may run without the user allowing it ([RunGate]).
  */
 internal class HeldGameChange(
     private val console: ConsoleLog,
-    private val hasChangedSinceApproval: suspend () -> Boolean = { false },
+    private val unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE },
     private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
     private val _isWaiting = MutableStateFlow(false)
@@ -45,7 +45,7 @@ internal class HeldGameChange(
      * Whether the game may be updated with the project's code as it is now: code the user allowed to run as it was then
      * may still be asked about, once an agent changed something since. If not, the change is held until it may, when
      * [retry] is called, and the console says so with [waitingStatus], once however many changes follow, and once more
-     * each time the user allowed it in vain.
+     * each time the user allowed it in vain; where that can't be told, it says that instead.
      *
      * @param isAllowed Whether the change was allowed already, unless an agent changed something since: it was made while the
      *   game was starting, which the user allowed too, or is built by now, which took a while.
@@ -54,11 +54,15 @@ internal class HeldGameChange(
         val wasApproved = isApproved
         isApproved = false
         val gameCount = endedGameCount
-        val mayApply = mayLoadChangedCode() || ((wasApproved || isAllowed) && !hasChangedSinceApproval())
+        val isSaid = wasApproved || !_isWaiting.value
+        val mayLoad = mayLoadChangedCode()
+        val changes = if (!mayLoad && (isSaid || isAllowed)) unapprovedChanges() else UnapprovedChanges.NONE
+        // Asked again, since comparing took a while, and nothing calls this once the code may run in the meantime.
+        val mayApply = mayLoadChangedCode() || (!mayLoad && (wasApproved || isAllowed) && changes == UnapprovedChanges.NONE)
         if (gameCount != endedGameCount) return false
-        if (!mayApply && (wasApproved || !_isWaiting.value)) {
+        if (!mayApply && isSaid) {
             apply = retry
-            console.append(ConsoleEntry.Status(waitingStatus))
+            console.append(ConsoleEntry.Status(if (changes == UnapprovedChanges.UNKNOWN) WorkspaceStatus.GAME_WAITING_UNCOMPARED else waitingStatus))
         }
         _isWaiting.value = !mayApply
         return mayApply
@@ -69,9 +73,14 @@ internal class HeldGameChange(
      * console if not.
      */
     suspend fun mayRestart(): Boolean {
-        val mayRestart = mayLoadChangedCode() || !hasChangedSinceApproval()
-        if (!mayRestart) console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_RESTARTED))
-        return mayRestart
+        if (mayLoadChangedCode()) return true
+        val status = when (unapprovedChanges()) {
+            UnapprovedChanges.NONE -> return true
+            UnapprovedChanges.FOUND -> WorkspaceStatus.GAME_NOT_RESTARTED
+            UnapprovedChanges.UNKNOWN -> WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED
+        }
+        console.append(ConsoleEntry.Status(status))
+        return false
     }
 
     /**

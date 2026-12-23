@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import kotlinx.coroutines.CompletableDeferred
@@ -45,8 +46,8 @@ class GameReloaderTest {
     private var restarts = 0
     private var mayRestart: suspend () -> Boolean = { true }
     private var mayLoadChangedCode = true
-    private var hasChangedSinceApproval: suspend () -> Boolean = { false }
-    private val heldChange = HeldGameChange(console, { hasChangedSinceApproval() }) { mayLoadChangedCode }
+    private var unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE }
+    private val heldChange = HeldGameChange(console, { unapprovedChanges() }) { mayLoadChangedCode }
 
     private fun TestScope.createReloader() = GameReloader(
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
@@ -203,12 +204,12 @@ class GameReloaderTest {
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
         mayLoadChangedCode = false
         reloader.onCodeChanged()
-        hasChangedSinceApproval = { true }
+        unapprovedChanges = { UnapprovedChanges.FOUND }
         heldChange.applyApproved()
         assertEquals(0, builds)
         assertTrue(heldChange.isWaiting.value)
         assertEquals(2, statuses.count { it.text == WorkspaceStatus.GAME_WAITING_FOR_APPROVAL }, "the console says why nothing ran")
-        hasChangedSinceApproval = { false }
+        unapprovedChanges = { UnapprovedChanges.NONE }
         heldChange.applyApproved()
         assertEquals(1, builds)
         assertFalse(heldChange.isWaiting.value)
@@ -224,9 +225,35 @@ class GameReloaderTest {
         assertTrue(mayRestart())
         mayLoadChangedCode = false
         assertTrue(mayRestart(), "an agent at work changed nothing yet")
-        hasChangedSinceApproval = { true }
+        unapprovedChanges = { UnapprovedChanges.FOUND }
         assertFalse(mayRestart())
         assertEquals(WorkspaceStatus.GAME_NOT_RESTARTED, statuses.last().text)
+    }
+
+    @Test
+    fun whatCantBeToldIsNotSaidToHaveChanged() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        mayLoadChangedCode = false
+        unapprovedChanges = { UnapprovedChanges.UNKNOWN }
+        reloader.onCodeChanged()
+        assertTrue(heldChange.isWaiting.value)
+        assertFalse(heldChange.mayRestart())
+        assertEquals(listOf(WorkspaceStatus.GAME_WAITING_UNCOMPARED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED), statuses.map { it.text })
+    }
+
+    @Test
+    fun aChangeThatMayRunByTheTimeTheFilesAreComparedIsNotHeld() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        mayLoadChangedCode = false
+        unapprovedChanges = {
+            mayLoadChangedCode = true
+            UnapprovedChanges.NONE
+        }
+        reloader.onCodeChanged()
+        assertFalse(heldChange.isWaiting.value)
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
     }
 
     @Test
@@ -235,7 +262,7 @@ class GameReloaderTest {
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
         buildResult = {
             mayLoadChangedCode = false
-            hasChangedSinceApproval = { true }
+            unapprovedChanges = { UnapprovedChanges.FOUND }
             folders
         }
         reloader.onCodeChanged()
@@ -243,7 +270,7 @@ class GameReloaderTest {
         assertEquals(emptyList(), reloads)
         assertTrue(heldChange.isWaiting.value)
         buildResult = { folders }
-        hasChangedSinceApproval = { false }
+        unapprovedChanges = { UnapprovedChanges.NONE }
         heldChange.applyApproved()
         assertEquals(listOf("hotReloadDesktopMain"), reloads)
         assertFalse(heldChange.isWaiting.value)
@@ -255,12 +282,12 @@ class GameReloaderTest {
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
         mayLoadChangedCode = false
         reloader.onCodeChanged()
-        val answer = CompletableDeferred<Boolean>()
-        hasChangedSinceApproval = { answer.await() }
+        val answer = CompletableDeferred<UnapprovedChanges>()
+        unapprovedChanges = { answer.await() }
         heldChange.applyApproved()
         isGameRunning = false
         heldChange.clear()
-        answer.complete(true)
+        answer.complete(UnapprovedChanges.FOUND)
         assertFalse(heldChange.isWaiting.value)
         assertEquals(0, builds)
     }
@@ -275,7 +302,7 @@ class GameReloaderTest {
         isUp.complete(Unit)
         assertEquals(1, builds)
         isUp = CompletableDeferred()
-        hasChangedSinceApproval = { true }
+        unapprovedChanges = { UnapprovedChanges.FOUND }
         reloader.onCodeChanged()
         reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
         isUp.complete(Unit)

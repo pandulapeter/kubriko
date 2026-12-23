@@ -29,6 +29,13 @@ internal class AgentWork {
         private set
 
     /**
+     * Raised by everything an agent says it edits.
+     */
+    var reportedEdits = 0L
+        @Synchronized get
+        private set
+
+    /**
      * Whether any agent works now.
      */
     val isGoingOn: Boolean
@@ -60,6 +67,7 @@ internal class AgentWork {
 
     @Synchronized
     fun onEdits() {
+        reportedEdits++
         count++
     }
 
@@ -79,10 +87,4 @@ internal class AgentWork {
     @Synchronized
     fun isGoingOnIn(conversationId: String): Boolean =
         runningTurns.any { it.first == conversationId } || runningLateCalls.any { it.first == conversationId }
-
-    /**
-     * Whether an agent works now or did since the [count] was [earlier].
-     */
-    @Synchronized
-    fun hasGoneOnSince(earlier: Long): Boolean = isGoingOn || count != earlier
 }

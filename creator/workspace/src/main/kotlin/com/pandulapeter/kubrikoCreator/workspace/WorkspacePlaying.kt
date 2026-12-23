@@ -40,7 +40,7 @@ public class WorkspacePlaying internal constructor(
     private val gameTargets: () -> GameTargets?,
     private val projectUpgrade: () -> TemplateUpgrade,
 ) {
-    private val heldChange = HeldGameChange(console, runGate::hasChangedSinceApproval, runGate::mayLoadChangedCode)
+    private val heldChange = HeldGameChange(console, runGate::unapprovedChanges, runGate::mayLoadChangedCode)
 
     /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
     public val isGameWaitingForApproval: StateFlow<Boolean> = heldChange.isWaiting
