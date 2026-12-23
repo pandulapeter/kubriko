@@ -27,11 +27,12 @@ public interface ProjectRunner {
     public suspend fun playTargets(): PlayTargets
 
     /**
-     * Starts the game on [target], lets it run for [durationInMilliseconds] once it is up, and stops it.
+     * Builds and starts the game on [target], lets it run for [durationInMilliseconds] once it is up, and stops it.
      *
+     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun play(durationInMilliseconds: Long, target: PlayTarget = PlayTarget.DESKTOP): RunResult
+    public suspend fun play(durationInMilliseconds: Long, target: PlayTarget = PlayTarget.DESKTOP, mayStart: suspend () -> Boolean = { true }): RunResult
 
     /**
      * Builds and starts the game on [target], waits until it is up, and leaves it running for [pressKeys], [wait], and

@@ -106,10 +106,16 @@ class WorkspaceRunnerTest {
     }
 
     @Test
-    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotRun() = runTest {
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotRun() = runTest { assertNotRunUnlessItMay { runner, mayStart -> runner.startGame(mayStart = mayStart) } }
+
+    @Test
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotPlayedForAWhileEither() =
+        runTest { assertNotRunUnlessItMay { runner, mayStart -> runner.play(durationInMilliseconds = 2_000, mayStart = mayStart) } }
+
+    private suspend fun TestScope.assertNotRunUnlessItMay(run: suspend (runner: WorkspaceRunner, mayStart: suspend () -> Boolean) -> ProjectRunner.RunResult) {
         val runner = createRunner()
         val answer = CompletableDeferred<Boolean>()
-        val started = async { runner.startGame(mayStart = answer::await) }
+        val started = async { run(runner, answer::await) }
         runCurrent()
         assertFalse(started.isCompleted)
         answer.complete(false)

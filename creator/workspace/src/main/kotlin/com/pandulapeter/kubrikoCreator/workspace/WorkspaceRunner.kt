@@ -49,8 +49,8 @@ internal class WorkspaceRunner(
 
     override suspend fun playTargets() = playTargets.invoke()
 
-    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget) = recordConsole {
-        val hasStarted = startAndAwait(target = target)
+    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, mayStart: suspend () -> Boolean) = recordConsole {
+        val hasStarted = startAndAwait(firstScene = null, target, mayStart)
         if (hasStarted) {
             delay(durationInMilliseconds)
             stopAndAwait()
@@ -144,7 +144,7 @@ internal class WorkspaceRunner(
      *
      * @return Whether it is up.
      */
-    private suspend fun startAndAwait(firstScene: String? = null, target: PlayTarget, mayStart: suspend () -> Boolean = { true }): Boolean {
+    private suspend fun startAndAwait(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean): Boolean {
         stopAndAwait()
         startSession(firstScene, target, mayStart)
         val session = checkNotNull(sessions.job)

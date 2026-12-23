@@ -15,13 +15,10 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.project.toJsonArray
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 public object StartGame : ActionCommand<StartGame.Input> {
     override val name: String = "start_game"
@@ -52,17 +49,6 @@ public object StartGame : ActionCommand<StartGame.Input> {
             is PlayTargetLookup.Found -> lookup.target
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        var rejection: Rejection? = null
-        val result = context.runner.startGame(firstScene = input.scene, target = target) {
-            rejection = reject()
-            rejection == null
-        }
-        rejection?.let { return CommandOutcome.Rejected(it) }
-        return CommandOutcome.Success(
-            buildJsonObject {
-                put("hasStarted", result.isSuccessful)
-                put("console", result.console.toJsonArray())
-            },
-        )
+        return startUnlessRejected(reject) { mayStart -> context.runner.startGame(firstScene = input.scene, target = target, mayStart = mayStart) }
     }
 }

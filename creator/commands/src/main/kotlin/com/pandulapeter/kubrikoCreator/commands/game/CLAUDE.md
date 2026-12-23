@@ -13,8 +13,9 @@ The AI's tools for playing the game.
 
 - `play` and `start_game` take the desktop when no `target` is given, not the user's choice, so the same call always
   plays in the same place.
-- **`start_game` is gated by Creator itself** (`runsProjectCode`, `RunApprovals`): an agent may tell its client to allow
-  every tool, so code an agent changed runs only once the user allowed it, played the game, or reloaded the Scene.
+- **`start_game` and `play` are gated by Creator itself** (`runsProjectCode`, `RunApprovals`), before the build and once
+  more after it (`startUnlessRejected`): an agent may tell its client to allow every tool, so code an agent changed runs
+  only once the user allowed it, played the game, or reloaded the Scene.
   `press_keys`, `wait`, and `take_screenshot` use the game it started, so they need no gate, and `build` runs only
   the build files and the modules they hand to a processor (`runsBuildFiles`), so only a change to those is asked about.
 - A game played anywhere but the desktop is refused (`GameStep.Elsewhere`), since only the desktop's session answers.

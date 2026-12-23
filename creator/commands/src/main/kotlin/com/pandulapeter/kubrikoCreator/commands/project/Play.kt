@@ -10,17 +10,17 @@
 package com.pandulapeter.kubrikoCreator.commands.project
 
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
+import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.game.PlayTargetLookup
+import com.pandulapeter.kubrikoCreator.commands.game.startUnlessRejected
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 public object Play : ActionCommand<Play.Input> {
     override val name: String = "play"
@@ -29,19 +29,15 @@ public object Play : ActionCommand<Play.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
 
-    override suspend fun run(context: CommandContext, input: Input): CommandOutcome {
+    override suspend fun run(context: CommandContext, input: Input): CommandOutcome = run(context, input, origin = null) { null }
+
+    override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?, reject: suspend () -> Rejection?): CommandOutcome {
         if (input.seconds !in 1..MAXIMUM_SECONDS) return CommandOutcome.Rejected(Rejection(CommandProblem.PLAY_DURATION_INVALID, MAXIMUM_SECONDS.toString()))
         val target = when (val lookup = PlayTargetLookup.of(context, input.target)) {
             is PlayTargetLookup.Found -> lookup.target
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        val result = context.runner.play(durationInMilliseconds = input.seconds * 1000L, target = target)
-        return CommandOutcome.Success(
-            buildJsonObject {
-                put("hasStarted", result.isSuccessful)
-                put("console", result.console.toJsonArray())
-            },
-        )
+        return startUnlessRejected(reject) { mayStart -> context.runner.play(durationInMilliseconds = input.seconds * 1000L, target = target, mayStart = mayStart) }
     }
 
     private const val MAXIMUM_SECONDS = 60
