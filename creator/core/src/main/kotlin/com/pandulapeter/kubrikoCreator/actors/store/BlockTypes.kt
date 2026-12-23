@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.flow.StateFlow
 
@@ -35,6 +36,12 @@ public interface BlockTypes {
      * Where the project's Kotlin is, or null where it isn't known.
      */
     public val codeLocation: GeneratedCodeLocation? get() = null
+
+    /**
+     * The types and what they share, as one value that follows each change once, when all of it is made and after [types] and
+     * the other flows, each of which follows on its own. Whatever reads more than one of them reads or collects this.
+     */
+    public val model: StateFlow<ProjectModel>
 
     /**
      * Every Actor type and Manager type, sorted by name.

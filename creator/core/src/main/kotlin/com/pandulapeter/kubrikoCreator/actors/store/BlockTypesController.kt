@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
@@ -85,6 +86,14 @@ public class BlockTypesController(
     override val words: StateFlow<List<KotlinWord>> = definitions.words
     override val wordHistory: StateFlow<KotlinWordHistory> = definitions.wordHistory
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
+    private val _model = MutableStateFlow(ProjectModel.EMPTY)
+    override val model: StateFlow<ProjectModel> = _model.asStateFlow()
+
+    /**
+     * How many [changing] calls are being made, one inside the other, and whether one of them queued a write.
+     */
+    private var changeDepth = 0
+    private var isBatchRequested = false
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
     private val _selectionIdentity = MutableStateFlow(0)
@@ -158,8 +167,10 @@ public class BlockTypesController(
                     knownFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
-                    definitions.setLoaded(loaded)
-                    setTypes(loaded.types)
+                    changing {
+                        definitions.setLoaded(loaded)
+                        setTypes(loaded.types)
+                    }
                     withContext(ioDispatcher) { repository.onReadTaken() }
                     readAgainIfUnopened(loaded)
                 }
@@ -235,16 +246,16 @@ public class BlockTypesController(
     override fun <T : Any> definitions(kind: DefinitionKind<T>): StateFlow<List<T>> = definitions[kind].all
 
     @EditorMutation
-    override fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String>): Unit = definitions[kind].replace(put, delete)
+    override fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String>): Unit = changing { definitions[kind].replace(put, delete) }
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition): Unit = putAll(listOf(definition))
 
     @EditorMutation
-    override fun putAll(types: Collection<BlockTypeDefinition>) {
+    override fun putAll(types: Collection<BlockTypeDefinition>): Unit = changing {
         types.lastOrNull { it.name == ProjectCustomBlocks.TYPE_NAME }?.let { definitions[DefinitionKinds.PROJECT_BLOCKS].setAll(it.events) }
         val byName = types.filter { it.name != ProjectCustomBlocks.TYPE_NAME }.associateBy { it.name }
-        if (byName.isEmpty()) return
+        if (byName.isEmpty()) return@changing
         byName.values.filter { it.folder.isNotEmpty() }.forEach { knownFolders = knownFolders.withFolder(it.kind, it.folder) }
         setTypes(_types.value.filter { it.name !in byName } + byName.values)
         byName.values.forEach { queue(PendingWrite.Save(it)) }
@@ -253,19 +264,19 @@ public class BlockTypesController(
     @EditorMutation
     override fun createFolder(kind: BlockTypeKind, path: String) {
         knownFolders = knownFolders.withFolder(kind, path)
-        setTypes(_types.value)
+        updateFolders()
         queue(PendingWrite.CreateFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
     override fun deleteFolder(kind: BlockTypeKind, path: String) {
         knownFolders = knownFolders + (kind to knownFolders[kind].orEmpty().filterTo(mutableSetOf()) { it != path && !it.startsWith("$path/") })
-        setTypes(_types.value)
+        updateFolders()
         queue(PendingWrite.DeleteFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
-    override fun delete(name: String) {
+    override fun delete(name: String): Unit = changing {
         // A deleted type leaves its folder behind, as a type moved out of it does.
         get(name)?.takeIf { it.folder.isNotEmpty() }?.let { deleted -> knownFolders = knownFolders.withFolder(deleted.kind, deleted.folder) }
         setTypes(_types.value.filter { it.name != name })
@@ -274,7 +285,7 @@ public class BlockTypesController(
     }
 
     @EditorMutation
-    override fun rename(oldName: String, newName: String) {
+    override fun rename(oldName: String, newName: String): Unit = changing {
         val isManagerType = get(oldName) is ManagerTypeDefinition
         fun withReferencesRenamed(definition: BlockTypeDefinition) = if (isManagerType) definition.withManagerRenamed(oldName, newName) else definition.withOtherActorTypeRenamed(oldName, newName)
         val renamed = _types.value.mapNotNull { definition ->
@@ -306,7 +317,7 @@ public class BlockTypesController(
         writing.withLock {
             withContext(ioDispatcher) { repository.convertToCode(definition) }
             _convertedNames.value = (_convertedNames.value + name).sorted()
-            setTypes(_types.value.filter { it.name != name })
+            changing { setTypes(_types.value.filter { it.name != name }) }
         }
         if (_selectedName.value == name) _selectedName.value = null
         // Written already, so only the code of the others is brought in line, which marks the Scene outdated.
@@ -364,8 +375,10 @@ public class BlockTypesController(
             knownFolders = storedFolders
             setUnreadableFiles(loaded.unreadableFiles)
             _convertedNames.value = loaded.convertedNames
-            definitions.reload(loaded)
-            setTypes(loaded.types)
+            changing {
+                definitions.reload(loaded)
+                setTypes(loaded.types)
+            }
             refused = emptyMap()
             if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
             queue(PendingWrite.Regenerate)
@@ -387,13 +400,37 @@ public class BlockTypesController(
         if (files.isEmpty() && previous.isNotEmpty()) listener.onFilesReadableAgain()
     }
 
+    /**
+     * Makes [change], through which everything [model] holds is changed, as one change: [model] follows once, when all of it is
+     * made, and only then may a batch begin, which writes what [model] holds.
+     */
+    private inline fun changing(change: () -> Unit) {
+        changeDepth++
+        try {
+            change()
+        } finally {
+            changeDepth--
+            if (changeDepth == 0) {
+                _model.value = ProjectModel(_types.value, definitions.toSets(), words.value, wordHistory.value, kotlinParents.value)
+                if (isBatchRequested) requestBatch()
+            }
+        }
+    }
+
+    /**
+     * Shows [types]; only within [changing].
+     */
     private fun setTypes(types: List<BlockTypeDefinition>) {
         val sorted = types.sortedBy { it.name }
         _types.value = sorted
         _actorTypes.value = sorted.filterIsInstance<ActorTypeDefinition>()
         _managerTypes.value = sorted.filterIsInstance<ManagerTypeDefinition>()
+        updateFolders()
+    }
+
+    private fun updateFolders() {
         _folders.value = BlockTypeKind.entries.associateWith { kind ->
-            sorted.filter { it.kind == kind && it.folder.isNotEmpty() }.fold(knownFolders[kind].orEmpty().withParents()) { folders, type -> folders + setOf(type.folder).withParents() }
+            _types.value.filter { it.kind == kind && it.folder.isNotEmpty() }.fold(knownFolders[kind].orEmpty().withParents()) { folders, type -> folders + setOf(type.folder).withParents() }
         }
     }
 
@@ -402,7 +439,15 @@ public class BlockTypesController(
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
         writes.add(write.writtenBy(repository.currentWriters()), haveTypesChanged)
         retries.cancel()
-        writeRequests.trySend(Unit)
+        requestBatch()
+    }
+
+    /**
+     * Has what is queued written, once the change being made is whole.
+     */
+    private fun requestBatch() {
+        isBatchRequested = changeDepth > 0
+        if (!isBatchRequested) writeRequests.trySend(Unit)
     }
 
     /**

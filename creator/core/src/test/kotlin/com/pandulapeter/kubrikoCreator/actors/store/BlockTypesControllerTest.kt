@@ -18,10 +18,13 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
@@ -1359,6 +1362,58 @@ class BlockTypesControllerTest {
         repository.failingNames.clear()
         advance(2_200)
         assertEquals(listOf("rename case of block wobble to woBble", "save block woBble", "regenerate"), repository.writes)
+    }
+
+    @Test
+    fun theModelFollowsEachChangeOnceWithAllOfIt() = runTest {
+        val hitsBall = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
+        val repository = FakeBlockTypeRepository(listOf(ball, hitsBall))
+        val controller = createController(repository)
+        val published = mutableListOf<ProjectModel>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.model.collect { published += it } }
+        fun current() = ProjectModel(
+            types = controller.types.value,
+            definitions = DefinitionSets.EMPTY.with(DefinitionKinds.PROJECT_BLOCKS, controller.projectBlocks.value).with(DefinitionKinds.CUSTOM_EVENTS, controller.customEvents.value),
+            words = controller.words.value,
+            wordHistory = controller.wordHistory.value,
+            kotlinParents = controller.kotlinParents.value,
+        )
+        assertEquals(listOf(current()), published)
+        assertEquals(listOf(ball, hitsBall), published.single().types)
+
+        suspend fun assertPublishedOnce(name: String, change: suspend () -> Unit) {
+            published.clear()
+            change()
+            assertEquals(listOf(current()), published, name)
+        }
+        val projectBlock = DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS, actorType = "Ball")
+        assertPublishedOnce("a type with the shared custom Blocks") { controller.putAll(listOf(ball.copy(width = 5f), ProjectCustomBlocks.standIn(listOf(projectBlock)))) }
+        assertPublishedOnce("a custom Event") { controller.putCustomEvent(DefinitionKindSamples.of(DefinitionKinds.CUSTOM_EVENTS, actorType = "Ball")) }
+        assertPublishedOnce("a rename") { controller.rename("Ball", "Disc") }
+        assertEquals(DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS, actorType = "Disc"), published.single().projectBlocks.single())
+        assertPublishedOnce("a conversion") { controller.convertToCode("Disc") }
+        assertPublishedOnce("a delete") { controller.delete("Wall") }
+        assertPublishedOnce("a change on disk") {
+            repository.stored["Cat"] = ActorTypeDefinition("Cat")
+            repository.storedCustomEvents.clear()
+            repository.words = listOf(KotlinWord("game.bark", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Bark"))
+            controller.reload()
+        }
+        assertEquals(listOf("game.bark"), published.single().words.map { it.qualifiedName })
+        published.clear()
+        controller.createFolder(BlockTypeKind.ACTOR, "enemies")
+        controller.reload()
+        assertEquals(emptyList(), published, "what changes nothing of it")
+    }
+
+    @Test
+    fun aBatchBeginsOnlyOnceTheChangeItIsForIsWhole() = runTest {
+        val hitsBall = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
+        val repository = FakeBlockTypeRepository(listOf(ball, hitsBall))
+        val controller = createController(repository)
+        repository.writes.clear()
+        controller.rename("Ball", "Puck")
+        assertEquals(listOf("save Puck", "save Wall", "delete Ball", "regenerate"), repository.writes)
     }
 
     @Test

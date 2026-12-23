@@ -21,6 +21,9 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   - A file that can't be opened says nothing: the read takes everything else, while memory and the hash go by what the
     store last knew of that file (never by memory, which a refused write may have left ahead); it is reported
     (`Unopened`) and read again after a while (`ReadRetries`).
+- Whatever changes a part of `BlockTypes.model` does it within `BlockTypesController.changing`: the model follows once, when
+  the whole change is made (a rename changes the types, the shared custom Blocks, and the custom Events), and no batch
+  begins before that.
 - **Block type files:** `BlockTypesController` writes changes in batches, 100 ms after the last, with one regeneration
   and build file sync per batch. A write that fails stays queued with everything after it, is retried with the next
   change or after 2, 10, then every 30 seconds, and is named in the console once; nothing is regenerated meanwhile. A

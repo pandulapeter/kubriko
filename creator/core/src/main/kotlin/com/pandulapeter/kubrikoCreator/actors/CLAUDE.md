@@ -13,6 +13,17 @@ Actor types, Manager types, and the Events, Blocks, conditions, and values in th
 Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports either, so what both need
 (`GeneratedNames`, `DefinitionPaths`) is model.
 
+## The project as one value
+
+- **What reads more than one part of the project reads them from one `ProjectModel`** (`BlockTypes.model`), taken once: the
+  flows of its parts follow one after the other, so reading two of them off the main thread, or in a collector of one, may
+  mix two moments. A project as a change would leave it is another model (`withType`, `withTypes`).
+- What several readers work out from the whole project (the family, what calls what) is a lazy of the model, so it costs a
+  change nothing until something asks, and can't go stale. What changes without the types (the Scenes, the audio files)
+  isn't in it.
+- No command's input, cache, or `remember` keeps a model: it holds every type, and is another one after each letter typed.
+  The type editor keeps what it reads only as long as the types' outlines stay the same instead (`TypeEditorContextCache`).
+
 ## Blocks and Events
 
 - **A new Block** is its `BlockDefinition` subclass, its `BlockKind` entry (every fact that is the same for each Block
