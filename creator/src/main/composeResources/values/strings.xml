@@ -46,6 +46,7 @@
     <string name="new_ios_simulator_creating">Creating…</string>
     <string name="action_create_simulator">Create</string>
     <string name="action_check_again">Check again</string>
+    <string name="action_rename_scene">Rename Scene</string>
     <string name="action_play_from_scene">Play from this Scene</string>
     <string name="action_stop">Stop</string>
     <string name="action_clear_console">Clear</string>

@@ -20,8 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.RenamableName
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -29,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.HeaderDivider
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_close_scene
 import kubriko.creator.generated.resources.action_delete_scene
@@ -36,34 +39,38 @@ import kubriko.creator.generated.resources.action_hide_scene_actors
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_play_from_scene
 import kubriko.creator.generated.resources.action_reload_scene
+import kubriko.creator.generated.resources.action_rename_scene
 import kubriko.creator.generated.resources.action_show_scene_actors
 import kubriko.creator.generated.resources.action_snap_to_grid
 import kubriko.creator.generated.resources.action_stop_snapping_to_grid
 import kubriko.creator.generated.resources.action_zoom_in
 import kubriko.creator.generated.resources.action_zoom_out
 import kubriko.creator.generated.resources.action_zoom_to_fit
-import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_fit_screen
 import kubriko.creator.generated.resources.ic_grid
+import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_refresh
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_settings
 import kubriko.creator.generated.resources.ic_zoom_in
 import kubriko.creator.generated.resources.ic_zoom_out
+import kubriko.creator.generated.resources.new_scene_hint
 import kubriko.creator.generated.resources.scene_settings_title
 import kubriko.creator.generated.resources.scene_updating
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The line over an open Scene: its name and whether it shows older classes, then what can be done with it in groups (its
- * Actors, with [sceneTools], the grid, and the view), playing the game from it, the rest in a menu, and closing it.
+ * The line over an open Scene: its name, renamed in place, and whether it shows older classes, then what can be done with it
+ * in groups (its Actors, with [sceneTools], the grid and the edges, and the view), playing the game from it, the rest in a
+ * menu, and closing it.
  */
 @Composable
 internal fun SceneHeader(
     sceneName: String,
+    onRename: (newName: String) -> Rejection?,
     isOutdated: Boolean,
     isWaitingForApproval: Boolean,
     isUpdating: Boolean,
@@ -91,6 +98,7 @@ internal fun SceneHeader(
     SceneStatus(
         modifier = Modifier.weight(1f),
         sceneName = sceneName,
+        onRename = onRename,
         isOutdated = isOutdated,
         isWaitingForApproval = isWaitingForApproval,
         isUpdating = isUpdating,
@@ -98,7 +106,7 @@ internal fun SceneHeader(
     )
     HeaderDivider()
     IconActionButton(
-        icon = Res.drawable.ic_actor_type,
+        icon = Res.drawable.ic_list,
         label = if (isActorListShown) Res.string.action_hide_scene_actors else Res.string.action_show_scene_actors,
         onClick = onActorListToggled,
         tint = if (isActorListShown) MaterialTheme.colorScheme.primary else LocalContentColor.current,
@@ -117,7 +125,7 @@ internal fun SceneHeader(
     IconActionButton(icon = Res.drawable.ic_zoom_in, label = Res.string.action_zoom_in, onClick = { onZoom(ZOOM_STEP) })
     IconActionButton(icon = Res.drawable.ic_fit_screen, label = Res.string.action_zoom_to_fit, onClick = onZoomToFit)
     HeaderDivider()
-    IconActionButton(icon = Res.drawable.ic_play, label = Res.string.action_play_from_scene, onClick = onPlay)
+    IconActionButton(icon = Res.drawable.ic_play, label = Res.string.action_play_from_scene, onClick = onPlay, tint = Accent.ACTION.color)
     RowActionsButton(
         menu = rememberRightClickMenuState(),
         actions = listOf(
@@ -137,6 +145,7 @@ internal fun SceneHeader(
 @Composable
 private fun SceneStatus(
     sceneName: String,
+    onRename: (newName: String) -> Rejection?,
     isOutdated: Boolean,
     isWaitingForApproval: Boolean,
     isUpdating: Boolean,
@@ -147,12 +156,14 @@ private fun SceneStatus(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(
+    RenamableName(
         modifier = Modifier.weight(1f, fill = false),
-        text = sceneName,
+        name = FolderPaths.nameOf(sceneName),
+        shownName = sceneName,
+        placeholder = Res.string.new_scene_hint,
+        renameLabel = Res.string.action_rename_scene,
+        onRename = { onRename(it)?.toFieldError() },
         style = MaterialTheme.typography.titleSmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
     if (isOutdated) {
         SceneOutdatedNote(

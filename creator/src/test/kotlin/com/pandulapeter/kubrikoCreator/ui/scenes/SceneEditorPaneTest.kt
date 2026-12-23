@@ -58,7 +58,9 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
@@ -319,6 +321,24 @@ class SceneEditorPaneTest {
         onNodeWithContentDescription(REMOVE).assertExists()
         onRoot().performMouseInput { click(Offset(BALL_X - 120f, BALL_Y - 80f)) }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun theSceneIsTitledByItsNameWhichAClickRenames() = uiTest(width = 900, height = 400) {
+        val names = mutableListOf<String>()
+        showPane(MutableSharedFlow(), sceneName = { "castle/level" }, onRename = { name -> names.add(name).let { if (name == "taken") Rejection(CommandProblem.SCENE_NAME_TAKEN) else null } })
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("castle/level").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("level")).performTextReplacement("taken")
+        onNode(hasSetTextAction() and hasText("taken")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("taken")).performTextReplacement("cellar")
+        saveSnapshot("scene-editor-header-renaming")
+        onNode(hasSetTextAction() and hasText("cellar")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("taken", "cellar"), names)
+        onNodeWithText("castle/level").assertExists()
     }
 
     @Test
@@ -652,9 +672,10 @@ class SceneEditorPaneTest {
         isWaitingForApproval: Boolean = false,
         onReload: () -> Unit = {},
         pinches: MutableSharedFlow<Double> = MutableSharedFlow(),
+        onRename: (String) -> Rejection? = { null },
     ) = showing {
         CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid, LocalTrackpadPinches provides pinches) {
-            ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated(), isWaitingForApproval, onReload)
+            ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated(), isWaitingForApproval, onReload, onRename)
         }
     }
 
@@ -672,6 +693,7 @@ class SceneEditorPaneTest {
         isOutdated: Boolean,
         isWaitingForApproval: Boolean,
         onReload: () -> Unit,
+        onRename: (String) -> Rejection? = { null },
     ) {
         SceneEditorPane(
             state = SceneEditingState.Open(
@@ -695,6 +717,7 @@ class SceneEditorPaneTest {
             onPlay = {},
             onReload = onReload,
             onClose = {},
+            onRename = onRename,
             onViewFailed = { _, _ -> },
             highlight = highlight,
         )

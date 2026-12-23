@@ -87,11 +87,17 @@ class WorkspaceCenterTest {
 
     @Test
     fun aFailedSceneShowsItsReasonAndTryAgain() = showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MISSING)) {
+        onNodeWithText("level").assertExists()
         onNodeWithText("The project has no CreatorEntryPoint, so its Scenes can't be edited.").assertExists()
         onNodeWithText("Try again").performClick()
         waitForIdle()
         assertEquals(1, reloads)
         saveSnapshot("workspace-center-scene-failed")
+    }
+
+    @Test
+    fun aSceneBeingPreparedIsCalledByItsName() = showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Preparing(scene)) {
+        onNodeWithText("Preparing level…").assertExists()
     }
 
     @Test

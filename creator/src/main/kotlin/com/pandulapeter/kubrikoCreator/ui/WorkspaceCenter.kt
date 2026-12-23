@@ -15,9 +15,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -25,10 +25,12 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneProblem
+import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.sprites.sheetOfSprite
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ActorTypeHighlight
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.BlockTypeEditor
@@ -128,14 +130,12 @@ internal fun WorkspaceCenter(
     val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing, spriteIdentity))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
     val markdownTitle = markdownTitleOf(selection)
-    val actorTypes = remember(blockTypes, vocabulary.kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), vocabulary.kotlinParents) }
-    val managerTypes = remember(blockTypes) { blockTypes.filterIsInstance<ManagerTypeDefinition>() }
     val audioFiles = remember(resources) { AudioFiles.ofScanned(resources) }
     SceneContent(
         modifier = contentModifier,
         sceneEditing = sceneEditing,
-        actorTypes = actorTypes,
-        managerTypes = managerTypes,
+        blockTypes = blockTypes,
+        kotlinParents = vocabulary.kotlinParents,
         audioFiles = audioFiles,
         sceneDescriptions = sceneDescriptions,
         shownAiStep = shownAiStep,
@@ -143,6 +143,7 @@ internal fun WorkspaceCenter(
         actorTypeDragState = actorTypeDragState,
         panelLayout = panelLayout,
         onCommand = onCommand,
+        onCommandIfValid = onCommandIfValid,
         broughtBack = broughtBack,
         onPlayScene = onPlayScene,
         onReloadScene = onReloadScene,
@@ -279,8 +280,8 @@ private fun MarkdownContent(
 private fun SceneContent(
     modifier: Modifier,
     sceneEditing: SceneEditingState,
-    actorTypes: List<ActorTypeDefinition>,
-    managerTypes: List<ManagerTypeDefinition>,
+    blockTypes: List<BlockTypeDefinition>,
+    kotlinParents: List<KotlinParent>,
     audioFiles: AudioFiles?,
     sceneDescriptions: Map<String, String>,
     shownAiStep: ShownAiStep?,
@@ -288,6 +289,7 @@ private fun SceneContent(
     actorTypeDragState: SidebarDragState,
     panelLayout: PanelLayout,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+    onCommandIfValid: (Invocation<*>) -> Rejection?,
     broughtBack: Flow<ActorsBroughtBack>,
     onPlayScene: (sceneName: String) -> Unit,
     onReloadScene: () -> Unit,
@@ -305,14 +307,17 @@ private fun SceneContent(
                 onCommand = { onCommand(it) {} },
                 actorTypeDragState = actorTypeDragState,
                 panelLayout = panelLayout,
-                actorTypes = actorTypes,
-                managerTypes = managerTypes,
+                actorTypes = remember(blockTypes, kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), kotlinParents) },
+                managerTypes = remember(blockTypes) { blockTypes.filterIsInstance<ManagerTypeDefinition>() },
                 audioFiles = audioFiles,
                 description = sceneDescriptions[sceneEditing.sceneName],
                 broughtBack = broughtBack,
                 onPlay = { onPlayScene(sceneEditing.sceneName) },
                 onReload = onReloadScene,
                 onClose = onCloseScene,
+                onRename = { newName ->
+                    onCommandIfValid(Invocation(RenameScene, RenameScene.Input(sceneEditing.sceneName, FolderPaths.child(FolderPaths.parentOf(sceneEditing.sceneName), newName))))
+                },
                 onViewFailed = { exception, isShowingOlderClasses -> onSceneViewFailed(sceneEditing.revision, exception, isShowingOlderClasses) },
                 pictureHost = editorAttention,
                 highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)
@@ -321,14 +326,14 @@ private fun SceneContent(
         }
         is SceneEditingState.Unsupported -> CenterNotice(
             modifier = modifier,
-            title = sceneEditing.scene.name,
+            title = SceneStore.nameOf(sceneEditing.scene.file),
             message = sceneEditing.reason.text(sceneEditing.arguments),
             closeLabel = stringResource(Res.string.action_close_scene),
             onClose = onCloseScene,
         )
         is SceneEditingState.Failed -> CenterNotice(
             modifier = modifier,
-            title = sceneEditing.scene.name,
+            title = SceneStore.nameOf(sceneEditing.scene.file),
             message = sceneEditing.reason.text(sceneEditing.arguments),
             closeLabel = stringResource(Res.string.action_close_scene),
             onClose = onCloseScene,
@@ -336,7 +341,7 @@ private fun SceneContent(
             tryAgainLabel = if (sceneEditing.reason == SceneProblem.WAITING_FOR_APPROVAL) Res.string.action_reload_scene else Res.string.action_try_again,
         )
         is SceneEditingState.Preparing -> Box(modifier) {
-            ProgressScreen(stringResource(Res.string.scene_preparing, sceneEditing.scene.name))
+            ProgressScreen(stringResource(Res.string.scene_preparing, SceneStore.nameOf(sceneEditing.scene.file)))
         }
         SceneEditingState.Closed -> Unit
     }
@@ -369,9 +374,7 @@ private fun TypeEditorOf(
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
         typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words)
     }
-    val kotlinParent = remember(definition, blockTypes, vocabulary.kotlinParents) {
-        KotlinParent.of(definition, ActorTypeFamily(blockTypes.filterIsInstance<ActorTypeDefinition>()), vocabulary.kotlinParents)
-    }
+    val kotlinParent = remember(definition, context.scope, vocabulary.kotlinParents) { context.scope.family?.let { KotlinParent.of(definition, it, vocabulary.kotlinParents) } }
     ProjectBoundFields {
         BlockTypeEditor(
             modifier = modifier,
