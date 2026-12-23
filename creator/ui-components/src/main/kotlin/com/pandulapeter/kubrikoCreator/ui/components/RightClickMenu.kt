@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -58,6 +59,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -83,7 +86,7 @@ import org.jetbrains.compose.resources.painterResource
 public fun RightClickMenu(
     state: RightClickMenuState,
     actions: List<ContextAction>,
-): Unit = MenuLevel(state = state, actions = actions, onChosen = state::close, submenuKeys = null)
+): Unit = MenuLevel(state = state, actions = actions, onChosen = state::close, submenuKeys = null, pointer = remember(state.isOpen) { MenuPointer() })
 
 /**
  * One menu of [actions] open while [state] is, with the submenu of the entry that has one open beside it; [onChosen]
@@ -98,6 +101,7 @@ private fun MenuLevel(
     actions: List<ContextAction>,
     onChosen: () -> Unit,
     submenuKeys: SubmenuKeys?,
+    pointer: MenuPointer,
 ) {
     if (actions.isEmpty()) return
     val entries = entriesOf(actions)
@@ -172,7 +176,7 @@ private fun MenuLevel(
                         modifier = Modifier
                             .onGloballyPositioned { entryCoordinates[entry.id] = it }
                             .onFocusChanged { if (it.isFocused) focusedId = entry.id else if (focusedId == entry.id) focusedId = null }
-                            .onPointerEvent(PointerEventType.Enter) {
+                            .onPointerMoved(pointer, isIgnoringFirst = { state.isOpenedByKey || submenuKeys?.isInside == true }, openedAt = { state.positionInWindow }) {
                                 expand(entry.takeIf { it.action.children.isNotEmpty() })
                                 if (submenuKeys?.isInside == true && entry.action.isEnabled) submenuKeys.moveTo(entry)
                             },
@@ -195,6 +199,7 @@ private fun MenuLevel(
                 onChosen()
             },
             submenuKeys = keysOfSubmenu,
+            pointer = pointer,
         )
     }
 }
@@ -252,6 +257,44 @@ private class SubmenuKeys {
     fun leave() {
         current = null
     }
+}
+
+/**
+ * Where the pointer was last seen over a menu or its submenus: an entry that scrolls or opens under a pointer at rest gets
+ * the same events as one the pointer goes to.
+ */
+private class MenuPointer {
+    private var position: Offset? = null
+
+    /**
+     * Whether the pointer went to [newPosition], in the window. The first time it is seen tells that only by not being where
+     * the menu was [openedAt] with it, and not at all when [isIgnoringFirst].
+     */
+    fun hasMovedTo(newPosition: Offset, openedAt: Offset?, isIgnoringFirst: Boolean): Boolean {
+        val last = position ?: if (isIgnoringFirst) newPosition else openedAt
+        position = newPosition
+        return last == null || (newPosition - last).getDistance() > POINTER_REST_TOLERANCE
+    }
+}
+
+/**
+ * Calls [onMoved] when the pointer goes to this element or moves in it, rather than when this moves under the pointer.
+ */
+@Composable
+private fun Modifier.onPointerMoved(
+    pointer: MenuPointer,
+    isIgnoringFirst: () -> Boolean,
+    openedAt: () -> Offset?,
+    onMoved: () -> Unit,
+): Modifier {
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val onEvent: AwaitPointerEventScope.(PointerEvent) -> Unit = { event ->
+        val position = coordinates[0]?.takeIf { it.isAttached }?.localToWindow(event.changes.first().position)
+        if (position != null && pointer.hasMovedTo(position, openedAt(), isIgnoringFirst())) onMoved()
+    }
+    return onGloballyPositioned { coordinates[0] = it }
+        .onPointerEvent(PointerEventType.Enter, onEvent = onEvent)
+        .onPointerEvent(PointerEventType.Move, onEvent = onEvent)
 }
 
 private fun Key.choosesAnEntry() = this == Key.Enter || this == Key.NumPadEnter || this == Key.Spacebar
@@ -397,3 +440,4 @@ private fun Modifier.broughtIntoViewWhen(isAtKeys: Boolean): Modifier {
 private val MENU_MINIMUM_WIDTH = 140.dp
 private val MENU_MAXIMUM_WIDTH = 300.dp
 private val MENU_ENTRY_HEIGHT = 30.dp
+private const val POINTER_REST_TOLERANCE = 0.5f

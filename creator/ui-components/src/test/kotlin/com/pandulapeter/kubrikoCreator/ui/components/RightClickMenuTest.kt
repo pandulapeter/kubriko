@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -266,5 +267,18 @@ class RightClickMenuTest {
         pressKeys(Key.DirectionDown)
         onNodeWithText("Devices").assertExists()
         assertEquals(emptyList(), chosen)
+    }
+
+    @Test
+    fun anEntryScrolledUnderAPointerAtRestDoesNotTakeTheKeys() = uiTest(width = 480, height = 320) {
+        showDevices { (10..49).map { "Device $it" } }
+        onNodeWithText("Device 12").performMouseInput {
+            moveTo(center)
+            moveBy(Offset(2f, 0f))
+        }
+        waitForIdle()
+        onNode(hasText("Device 12") and isFocused()).assertExists()
+        pressKeys(Key.DirectionDown, count = 20)
+        onNode(hasText("Device 32") and isFocused()).assertExists()
     }
 }
