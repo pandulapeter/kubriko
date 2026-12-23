@@ -19,6 +19,8 @@ their own.
   commit message, the text for the assistant, one per conversation) and what it had open (the assistant's forms and
   its search of the conversations) is kept in `WorkspaceUiState` too, never in a `remember` of the panel. The
   sidebar's filter and whether the console is open are kept there for the window built again.
+- A composition local of the workspace is provided in `WorkspaceLocals`, from the controller's parts, so that
+  `WorkspaceScreen.kt`, the only part of it that may take the controller, doesn't grow.
 - The workspace takes the focus back when nothing in it is focused, also when what was focused goes, so Cmd/Ctrl+Z always
   reaches the undo history.
 - What commits something as it leaves the screen does it through `CommittingOpenEdit`, so that closing the project loses

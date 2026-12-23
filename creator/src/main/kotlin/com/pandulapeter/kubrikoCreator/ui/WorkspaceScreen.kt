@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,12 +43,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
-import com.pandulapeter.kubrikoCreator.ui.assistant.LocalRunApprovals
-import com.pandulapeter.kubrikoCreator.ui.assistant.LocalTranscriptLinks
-import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.StartingTheWritersRoom
-import com.pandulapeter.kubrikoCreator.ui.assistant.rememberTranscriptLinks
-import com.pandulapeter.kubrikoCreator.ui.assistant.rememberWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.components.AnimatedSidePanel
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
@@ -60,18 +54,14 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
 import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapCenter
 import com.pandulapeter.kubrikoCreator.ui.git.RefreshingGitOnWindowFocus
-import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
-import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.dispatchTelling
 import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownCreationOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownEditOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMarkdownIdentity
-import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberOpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageImageAdder
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageLinks
-import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.rememberSpriteEditing
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
@@ -102,20 +92,16 @@ internal fun WorkspaceScreen(
     writersRoom: WritersRoomRequest? = null,
 ) {
     StartingTheWritersRoom(writersRoom, uiState::showAssistant, assistant::startWritersRoom)
-    CompositionLocalProvider(
-        LocalDescriptionWriter provides rememberDescriptionWriter(assistant, uiState::showAssistant),
-        LocalMentionedIn provides rememberMentionedIn(controller.commands.context, controller.selection),
-        LocalHealthHints provides rememberHealthHints(controller.health.findings, controller.blockTypes?.types),
-        LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
-        LocalTranscriptLinks provides rememberTranscriptLinks(controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory),
-        LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
-        LocalRunApprovals provides controller.commands.runApprovals,
-        LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, controller.commands),
-        LocalUsageFinder provides uiState::findUsages,
-        LocalGameSettings provides rememberGameSettings(controller.project.rootDirectory, controller.commands.history, controller.outsideChanges),
-        LocalOpenEdits provides controller.selection.openEdits,
-        LocalNewActorSprites provides rememberNewActorSprites(controller.commands, controller.selection, uiState.spriteEditor),
-        *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),
+    WorkspaceLocals(
+        commands = controller.commands,
+        selection = controller.selection,
+        blockTypes = controller.blockTypes,
+        resources = controller.resources,
+        health = controller.health.findings,
+        outsideChanges = controller.outsideChanges,
+        assistant = assistant,
+        uiState = uiState,
+        onUnexpectedProblem = controller::reportUnexpectedProblem,
     ) {
         WorkspaceContent(
             controller = controller,
