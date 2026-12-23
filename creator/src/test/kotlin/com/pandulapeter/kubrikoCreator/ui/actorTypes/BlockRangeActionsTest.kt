@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -16,15 +20,19 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.gatedChange
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 /**
  * Each action is made by the real commands, and undone in one step.
  */
+@OptIn(ExperimentalTestApi::class)
 class BlockRangeActionsTest {
     private val a = BlockDefinition.Log("a")
     private val b = BlockDefinition.Log("b")
@@ -127,6 +135,23 @@ class BlockRangeActionsTest {
             gate.complete(Unit)
             assertEquals(shifted, edited.current.events.single().blocks)
         }
+    }
+
+    @Test
+    fun theActionsStayTheSameWhileTheTypeIsEditedAndActOnItsLatestBlocks() = uiTest {
+        var definition by mutableStateOf(ballOf(listOf(a)))
+        val remembered = mutableListOf<BlockRangeActions>()
+        showing {
+            val shown = definition
+            remembered += rememberRangeActions(rememberBlockTypeEditorActions(shown, { _, _ -> }, { null }), eventIndex = 0, currentDefinition = { shown })
+        }
+        val before = remembered.last()
+        remembered.clear()
+        definition = ballOf(listOf(a, b))
+        waitForIdle()
+        assertSame(before, remembered.last())
+        assertIs<BlockRangeOutcome.Done>(before.remove(listOf(a, b), 1..1))
+        assertNull(before.remove(listOf(a), 0..0))
     }
 
     @Test

@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -107,6 +111,16 @@ internal class BlockRangeActions(
 
     private fun replacement(typeName: String, index: Int, count: Int, blocks: List<BlockDefinition> = emptyList()) =
         Invocation(ReplaceBlocks, ReplaceBlocks.Input(typeName, eventIndex, index, count, blocks))
+}
+
+/**
+ * What the keys and menus do to the Blocks of the Event at [eventIndex], the same for as long as it is shown, so that typing in
+ * a Block or dragging one doesn't compose every row again.
+ */
+@Composable
+internal fun rememberRangeActions(actions: BlockTypeEditorActions, eventIndex: Int, currentDefinition: () -> BlockTypeDefinition?): BlockRangeActions {
+    val latestDefinition by rememberUpdatedState(currentDefinition)
+    return remember(actions, eventIndex) { actions.rangeActions(eventIndex, currentDefinition = { latestDefinition() }) }
 }
 
 /**

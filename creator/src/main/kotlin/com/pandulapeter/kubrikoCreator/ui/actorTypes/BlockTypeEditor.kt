@@ -268,16 +268,6 @@ private fun ShownEventBlocks(
 )
 
 /**
- * What the keys and menus do to the Blocks of the Event at [eventIndex], the same for as long as it is shown, so that typing in
- * a Block or dragging one doesn't compose every row again.
- */
-@Composable
-private fun rememberRangeActions(actions: BlockTypeEditorActions, eventIndex: Int, currentDefinition: () -> BlockTypeDefinition?): BlockRangeActions {
-    val latestDefinition by rememberUpdatedState(currentDefinition)
-    return remember(actions, eventIndex) { actions.rangeActions(eventIndex, currentDefinition = { latestDefinition() }) }
-}
-
-/**
  * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into
  * the latest [eventIndex] (or the Event of [eventKeys] they are let go over) of the latest [definition] through the latest
  * [actions]. Where a new one went in the Event shown is told to [onBlockAdded].
