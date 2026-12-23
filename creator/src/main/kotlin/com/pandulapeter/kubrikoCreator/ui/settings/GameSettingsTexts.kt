@@ -50,6 +50,7 @@ import kubriko.creator.generated.resources.project_settings_use_plays_music_prop
 import kubriko.creator.generated.resources.project_settings_use_plays_sound
 import kubriko.creator.generated.resources.project_settings_use_plays_sound_property
 import kubriko.creator.generated.resources.project_settings_use_scene_music
+import kubriko.creator.generated.resources.project_settings_use_solid
 import kubriko.creator.generated.resources.project_settings_use_sprite
 import kubriko.creator.generated.resources.project_settings_use_stops_music
 import org.jetbrains.compose.resources.StringResource
@@ -99,6 +100,7 @@ internal val AspectRatio.description: StringResource
 internal val PluginUse.text: StringResource
     get() = when (reason) {
         PluginReason.COLLISION_EVENT -> Res.string.project_settings_use_collision
+        PluginReason.SOLID -> Res.string.project_settings_use_solid
         PluginReason.KEY_EVENT -> Res.string.project_settings_use_key
         PluginReason.KEY_HELD_CONDITION -> Res.string.project_settings_use_key_held
         PluginReason.MOVES_WITH_KEYS -> Res.string.project_settings_use_moves_with_keys

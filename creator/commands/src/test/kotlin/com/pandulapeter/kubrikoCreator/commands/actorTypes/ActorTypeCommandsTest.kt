@@ -149,6 +149,8 @@ class ActorTypeCommandsTest {
     fun movementChangesOnlyWhatIsGivenAndIsUndoneTheSameWay() = runTest {
         val context = commandContext(ball)
         assertEquals(ball.copy(staysInsideScene = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", staysInsideScene = true))) { context.ball() })
+        assertEquals(ball.copy(staysInsideScene = true, isSolid = false), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", isSolid = false))) { context.ball() })
+        assertEquals(ball.copy(staysInsideScene = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", inheritsSolid = true))) { context.ball() })
         assertEquals(Rejection(LookupProblem.ACTOR_TYPE_MISSING, "Ghost"), context.rejection(SetMovement, SetMovement.Input("Ghost", staysInsideScene = true)))
     }
 

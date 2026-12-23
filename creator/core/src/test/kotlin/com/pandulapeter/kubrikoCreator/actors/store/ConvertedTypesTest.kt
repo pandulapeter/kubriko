@@ -104,6 +104,18 @@ class ConvertedTypesTest {
     }
 
     @Test
+    fun aConvertedSolidTypeStillHasWhatItMovesThrough() {
+        val store = store().withSparkAndWall()
+        val solid = spark.copy(isSolid = true)
+        store.save(solid)
+        store.regenerateAll()
+        store.convertToCode(solid)
+        store.regenerateAll()
+        assertContains(File(source, "Spark.kt").readText(), "import com.example.game.generated.GeneratedSolids\n")
+        assertTrue(File(generated, "GeneratedSolids.kt").isFile)
+    }
+
+    @Test
     fun aFileWhereTheClassGoesIsNeverWrittenOverAndNothingChanges() {
         val store = store().withSparkAndWall()
         File(source, "Spark.kt").writeText("class Spark")

@@ -114,6 +114,7 @@ internal object DigestText {
             append(type.name)
             type.description?.let { append(": ").append(it) }
             type.parent?.let { append(". Parent ").append(it) }
+            if (type.isSolid) append(". Solid")
             if (level == Level.FULL) {
                 if (type.properties.isNotEmpty()) append(". Properties ").append(type.properties.joinToString(", "))
                 if (type.events.isNotEmpty()) append(". Events: ").append(type.events.joinToString("; "))

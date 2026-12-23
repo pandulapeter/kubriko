@@ -709,6 +709,9 @@
     <string name="actor_type_stays_inside_scene">Stays inside the Scene</string>
     <string name="actor_type_stays_inside_scene_on">Pushed back whenever it reaches past an edge.</string>
     <string name="actor_type_stays_inside_scene_off">Moves on past the edges. When it leaves the Scene can remove it.</string>
+    <string name="actor_type_solid">Solid</string>
+    <string name="actor_type_solid_on">Stops at other solid Actors, or slides along them, and they do at it.</string>
+    <string name="actor_type_solid_off">Passes through other Actors.</string>
     <string name="actor_type_events">Events</string>
     <string name="type_editor_details">Details</string>
     <string name="actor_type_events_empty">This doesn't do anything yet. Add an Event, then give it Blocks to run.</string>
@@ -730,6 +733,7 @@
     <string name="action_use_inherited_color">Use the color of %1$s</string>
     <string name="action_use_inherited_shape">Use the shape of %1$s</string>
     <string name="action_use_inherited_size">Use the size of %1$s</string>
+    <string name="action_use_inherited_solid">Solid only if %1$s is</string>
     <string name="action_use_inherited_value">Start as in %1$s</string>
     <string name="action_override_event">Replace with an Event of its own</string>
     <string name="actor_type_sprite_none">None: draw the shape</string>
@@ -1878,6 +1882,7 @@
     <string name="project_settings_library_file">Used in %1$s</string>
     <string name="project_settings_library_more">And %1$s more.</string>
     <string name="project_settings_use_collision">%1$s collides with %2$s</string>
+    <string name="project_settings_use_solid">%1$s is solid</string>
     <string name="project_settings_use_key">%1$s reacts to the key %2$s</string>
     <string name="project_settings_use_key_held">%1$s checks whether %2$s is held</string>
     <string name="project_settings_use_interacts_by_key">%1$s interacts by %2$s</string>

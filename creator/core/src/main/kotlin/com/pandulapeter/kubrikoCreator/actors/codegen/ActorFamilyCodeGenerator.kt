@@ -66,7 +66,7 @@ internal object ActorFamilyCodeGenerator {
                 appendBase(definition, family, features, hookOf, imports, ruleGroups) { generatedFamily.scopeOf(name, it) }
                 appendLine()
             }
-            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(family.appearanceOf(name)), hookOf, packageName, imports, ruleGroups) { generatedFamily.scopeOf(name, it) }
+            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(family.appearanceOf(name)), hookOf, packageName, imports, ruleGroups, canMove = features.isSolid && SolidCode.canMove(name, families)) { generatedFamily.scopeOf(name, it) }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -127,6 +127,7 @@ internal object ActorFamilyCodeGenerator {
         packageName: String,
         imports: MutableSet<String>,
         ruleGroups: RuleGroupCode,
+        canMove: Boolean,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
         val name = definition.name
@@ -145,6 +146,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.hasMask) appendLine("    collisionMask = ${CollisionMaskCode.expressionOf(maskKinds, body = "state.body", center = "state.body.axisAlignedBoundingBox.let { (it.min + it.max) / 2 }")},")
         appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE} {")
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
+        if (features.isSolid) with(SolidCode) { appendOverrides(isSolid = family.isSolid(name), canMove = canMove) }
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")
             appendOverrides(definition, family, hookOf, imports, ruleGroups, scopeOf)

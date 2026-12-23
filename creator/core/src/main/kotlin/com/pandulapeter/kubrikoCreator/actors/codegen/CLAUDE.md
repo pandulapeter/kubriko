@@ -48,6 +48,10 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - Timers all count down first in a frame, before anything on it can start one, and finish after that, so one started by
   another Timer's Event (or a Manager type's added Event) takes its whole time whatever their names, and one an Event stops
   on the frame it would finish doesn't.
+- **Solid Actors** (`isSolid`) move by the step `GeneratedSolids` allows, which runs the collision Events of what stopped
+  it: solid Actors only ever touch, so `onCollisionDetected` leaves a pair that does to it, or an Event would run twice a
+  frame. Only a type something moves (`SolidCode.canMove`) is pushed out of an overlap, so a new Block that moves its Actor
+  belongs there. The file needs the collision plugin, so only a project with a solid type has it.
 - **Families** are Kotlin inheritance: an abstract `<Name>Base` with each Event an `open` hook, and a final class per
   type that keeps its state and look, since Kubriko registers `T : Editable<T>`, which a subclass can't implement again.
   The base is written by the same `ActorClassEmitter` as a type without one.

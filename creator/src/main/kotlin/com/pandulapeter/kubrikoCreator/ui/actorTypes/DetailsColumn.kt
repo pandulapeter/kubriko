@@ -132,6 +132,7 @@ private fun PropertiesColumn(
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 MovementColumn(
                     definition = definition,
+                    family = scope.family,
                     onChange = actions::setMovement,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))

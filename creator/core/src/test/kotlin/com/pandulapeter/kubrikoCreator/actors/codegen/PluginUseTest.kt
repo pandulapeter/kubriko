@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PluginUseTest {
@@ -68,6 +69,15 @@ class PluginUseTest {
         val game = ManagerTypeDefinition(name = "Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(nested), BlockDefinition.End))))
         assertEquals(listOf(PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.KEY_HELD_CONDITION, "Game", "A")), PluginUse.of(listOf(game)))
         assertTrue(PluginManagers.of(listOf(game)).usesKeyboard)
+    }
+
+    @Test
+    fun aSolidActorTypeUsesTheCollisionPluginWithoutACollisionEvent() {
+        val types = listOf(ActorTypeDefinition(name = "Wall", isSolid = true), ActorTypeDefinition(name = "Fence", parent = "Wall"), ActorTypeDefinition(name = "Smoke", parent = "Wall", isSolid = false))
+        assertEquals(listOf("Wall", "Fence").map { PluginUse(KubrikoArtifact.COLLISION, PluginReason.SOLID, it) }, PluginUse.of(types))
+        assertEquals(setOf("Wall", "Fence"), PluginManagers.of(types).collidableActorTypeNames)
+        assertTrue(PluginManagers.of(types).usesSolids)
+        assertFalse(PluginManagers.of(listOf(ActorTypeDefinition(name = "Wall", isSolid = false))).usesCollisions)
     }
 
     @Test

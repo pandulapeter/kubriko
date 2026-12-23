@@ -13,11 +13,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -35,6 +39,7 @@ class MovementColumnTest {
         showing {
             MovementColumn(
                 definition = definition,
+                family = null,
                 onChange = { changes += it },
             )
         }
@@ -45,5 +50,30 @@ class MovementColumnTest {
         waitForIdle()
         onNodeWithText("Pushed back whenever it reaches past an edge.").assertExists()
         saveSnapshot("movement-stays-inside")
+    }
+
+    @Test
+    fun beingSolidIsSwitchedAndTakenBackFromTheParent() = uiTest {
+        var enemy by mutableStateOf(ActorTypeDefinition(name = "Enemy", parent = "Character"))
+        val changes = mutableListOf<SetMovement.Input>()
+        showing {
+            MovementColumn(
+                definition = enemy,
+                family = ActorTypeFamily(listOf(ActorTypeDefinition(name = "Character", isSolid = true), enemy)),
+                onChange = { changes += it },
+            )
+        }
+        val switch = onNode(isToggleable() and hasText("Solid"))
+        switch.assertIsOn()
+        onNodeWithText("Stops at other solid Actors, or slides along them, and they do at it.").assertExists()
+        onNodeWithContentDescription("Solid only if Character is").assertDoesNotExist()
+        switch.performClick()
+        enemy = enemy.copy(isSolid = false)
+        waitForIdle()
+        switch.assertIsOff()
+        onNodeWithText("Passes through other Actors.").assertExists()
+        onNodeWithContentDescription("Solid only if Character is").performClick()
+        assertEquals(listOf(SetMovement.Input("Enemy", isSolid = false), SetMovement.Input("Enemy", inheritsSolid = true)), changes)
+        saveSnapshot("movement-solid")
     }
 }

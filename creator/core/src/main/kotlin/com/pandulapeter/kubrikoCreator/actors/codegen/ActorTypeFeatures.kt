@@ -96,7 +96,16 @@ internal class ActorTypeFeatures(
      * Whether the Actors may offer the Actor that interacts an interaction, which makes them `Interactable`s ([InteractionCode]).
      */
     val offersInteraction = interactionEvents.any { it.type == EventType.OFFER_INTERACTION }
-    val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
+
+    private val members = eventScopes.mapTo(HashSet()) { (_, eventScope) -> eventScope.typeName }
+    private val solidMembers = members.filter(project.family::isSolid)
+
+    /**
+     * Whether any of the Actors is solid ([SolidCode]), and whether anything moves one that is.
+     */
+    val isSolid = solidMembers.isNotEmpty()
+    val movesSolids = solidMembers.any { SolidCode.canMove(it, project) }
+    val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway || isSolid
 
     /**
      * Whether the class has a collision mask, rather than leaving it to the hand-written one.
@@ -154,8 +163,6 @@ internal class ActorTypeFeatures(
         events.filter(::isGenerated).fold(code) { eventsCode, event -> eventsCode + eventCode(event.blocks, event.type, eventScope.forEvent(event)) }
     }
 
-    private val members = eventScopes.mapTo(HashSet()) { (_, eventScope) -> eventScope.typeName }
-
     /**
      * What the Blocks of other Actors do to these.
      */
@@ -204,6 +211,8 @@ internal class ActorTypeFeatures(
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
+        // Its update pushes it out of those it overlaps.
+        if (movesSolids) add(BlockNeed.MOVEMENT)
         if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || InputTrait.isHeardBy(kotlinParent) || KotlinManagerCode.among(blockCode.managers + watches.map { it.manager }, scope).isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs

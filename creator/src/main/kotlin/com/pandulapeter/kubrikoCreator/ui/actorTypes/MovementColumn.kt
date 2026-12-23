@@ -18,24 +18,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_use_inherited_solid
 import kubriko.creator.generated.resources.actor_type_movement
+import kubriko.creator.generated.resources.actor_type_solid
+import kubriko.creator.generated.resources.actor_type_solid_off
+import kubriko.creator.generated.resources.actor_type_solid_on
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene_off
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene_on
 import kubriko.creator.generated.resources.ic_velocity
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, with what that means.
+ * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, and whether they are solid,
+ * each with what that means.
  */
 @Composable
 internal fun MovementColumn(
     definition: ActorTypeDefinition,
+    family: ActorTypeFamily?,
     onChange: (SetMovement.Input) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(
@@ -55,10 +63,26 @@ internal fun MovementColumn(
             checked = definition.staysInsideScene,
             onCheckedChange = { onChange(SetMovement.Input(definition.name, staysInsideScene = it)) },
         )
-        Text(
-            text = stringResource(if (definition.staysInsideScene) Res.string.actor_type_stays_inside_scene_on else Res.string.actor_type_stays_inside_scene_off),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Explanation(if (definition.staysInsideScene) Res.string.actor_type_stays_inside_scene_on else Res.string.actor_type_stays_inside_scene_off)
+        val isSolid = family?.isSolid(definition.name) ?: (definition.isSolid == true)
+        InheritedPartRow(
+            parent = family?.parentOf(definition.name),
+            useInherited = Res.string.action_use_inherited_solid,
+            onInherited = { onChange(SetMovement.Input(definition.name, inheritsSolid = true)) }.takeIf { definition.isSolid != null },
+        ) {
+            LabeledSwitch(
+                label = stringResource(Res.string.actor_type_solid),
+                checked = isSolid,
+                onCheckedChange = { onChange(SetMovement.Input(definition.name, isSolid = it)) },
+            )
+        }
+        Explanation(if (isSolid) Res.string.actor_type_solid_on else Res.string.actor_type_solid_off)
     }
 }
+
+@Composable
+private fun Explanation(text: StringResource) = Text(
+    text = stringResource(text),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)

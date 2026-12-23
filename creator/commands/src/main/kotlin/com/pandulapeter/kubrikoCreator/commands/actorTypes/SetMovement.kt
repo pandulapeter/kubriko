@@ -31,12 +31,22 @@ public object SetMovement : WriteCommand<SetMovement.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireActorType(input.actorType)
-        context.requireBlockTypes.put(definition.copy(staysInsideScene = input.staysInsideScene ?: definition.staysInsideScene))
+        context.requireBlockTypes.put(
+            definition.copy(
+                staysInsideScene = input.staysInsideScene ?: definition.staysInsideScene,
+                isSolid = input.isSolid ?: definition.isSolid.takeUnless { input.inheritsSolid },
+            ),
+        )
     }
 
+    /**
+     * @param inheritsSolid Whether the Actor type is solid only as its parent is again, unless [isSolid] is given too.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
         @SerialName("staysInsideScene") val staysInsideScene: Boolean? = null,
+        @SerialName("isSolid") val isSolid: Boolean? = null,
+        @SerialName("inheritsSolid") val inheritsSolid: Boolean = false,
     )
 }

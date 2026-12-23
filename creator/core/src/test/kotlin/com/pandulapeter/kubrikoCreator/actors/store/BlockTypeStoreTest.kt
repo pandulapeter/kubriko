@@ -505,6 +505,20 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun whatSolidActorsMoveThroughIsWrittenWhileAnActorTypeIsSolid() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val solids = File(generated, "GeneratedSolids.kt")
+        store.saveAndRegenerate(ball)
+        assertFalse(solids.exists())
+        store.saveAndRegenerate(ball.copy(isSolid = true))
+        assertContains(solids.readText(), "package com.example.game.generated\n")
+        assertContains(File(generated, "KubrikoWiring.kt").readText(), "CollisionManager.newInstance()")
+        store.saveAndRegenerate(ball)
+        assertFalse(solids.exists())
+    }
+
+    @Test
     fun theSpritesManagerIsWrittenWhileAnActorTypeHasASpriteAndRemovedAfterwards() {
         optIn()
         val store = BlockTypeStore.open(root)!!

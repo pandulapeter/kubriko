@@ -71,6 +71,7 @@ public data class PluginUse(
                     }
                 }
                 if (definition is ActorTypeDefinition) {
+                    if (sharedFamily.isSolid(definition.name)) uses += PluginUse(KubrikoArtifact.COLLISION, PluginReason.SOLID, definition.name)
                     definition.interacts?.let { interactor ->
                         if (interactor.key.isKnown) uses += PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.INTERACTS_BY_KEY, definition.name, interactor.key.composeKeyName)
                         interactor.button?.let { uses += PluginUse(KubrikoArtifact.GAMEPAD_INPUT, PluginReason.INTERACTS_BY_BUTTON, definition.name, it.name) }

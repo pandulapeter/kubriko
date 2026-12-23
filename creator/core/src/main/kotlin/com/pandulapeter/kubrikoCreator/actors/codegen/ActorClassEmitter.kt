@@ -170,6 +170,7 @@ internal class ActorClassEmitter(
         appendProperties(properties)
         appendCollisionMembers()
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
+        if (features.isSolid) with(SolidCode) { appendMembers(role.isFamily, features.movesSolids) }
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
@@ -260,7 +261,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SolidCode.INTERFACE.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -364,7 +365,8 @@ internal class ActorClassEmitter(
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")
         if (features.firesEdgeEvent || features.firesLeftSceneEvent) appendLine(REMOVED_GUARD)
-        appendLine(MOVEMENT_LINE)
+        if (features.isSolid) appendMaskUpdate()
+        appendLine(if (features.isSolid) SolidCode.MOVEMENT_LINE else MOVEMENT_LINE)
         if (features.checksSceneBounds) {
             if (features.containment != SceneContainment.NONE) imports += listOf(SCENE_UNIT_IMPORT, SCENE_OFFSET_IMPORT)
             appendBoundsHandling(
@@ -373,12 +375,20 @@ internal class ActorClassEmitter(
                 leftSceneCall = if (features.firesLeftSceneEvent) checkNotNull(callOf(features.leftSceneEvents)) else null,
             )
         }
+        appendMaskUpdate()
+        if (features.isSolid) appendLine(SolidCode.FINISH_LINE)
+        appendLine("    }")
+    }
+
+    /**
+     * Brings the collision mask, the class's own or its hand-written parent's, to where the Actor is.
+     */
+    private fun StringBuilder.appendMaskUpdate() {
         if (features.hasMask) {
             if (features.maskKinds.size > 1) imports += CollisionMaskCode.classImportsOf(features.maskKinds)
             appendCollisionMaskUpdate(features.maskKinds, followsSize = features.followsMaskSize)
         }
         if (features.hasMaskOfParent) appendMaskMovement()
-        appendLine("    }")
     }
 
     /**
@@ -418,13 +428,29 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun onCollisionDetected(collidables: List<Collidable>) {")
         appendLine("        for (index in collidables.indices) {")
-        appendLine("    $REMOVED_GUARD")
-        appendLine("            when (val other = collidables[index]) {")
-        features.collisionEvents.groupBy { it.trigger.otherActorType!! }.toSortedMap(collisionTargetOrder(family)).forEach { (other, events) ->
-            callOf(events)?.let { appendLine("                is ${scope.classOf(other)} -> if (!other.$REMOVED_FIELD) $it") }
+        if (features.isSolid) {
+            appendLine("            val other = collidables[index]")
+            appendLine("            if (!${SolidCode.ONLY_TOUCHES}) ${SolidCode.COLLIDE_FUNCTION}(other)")
+            appendLine("        }")
+            appendLine("    }")
+            appendLine()
+            appendLine("    override fun ${SolidCode.COLLIDE_FUNCTION}(other: Collidable) {")
+            appendLine(REMOVED_GUARD)
+            appendLine("        when (other) {")
+            appendCollisionCalls(indent = "            ")
+        } else {
+            appendLine("    $REMOVED_GUARD")
+            appendLine("            when (val other = collidables[index]) {")
+            appendCollisionCalls(indent = "                ")
+            appendLine("            }")
         }
-        appendLine("            }")
         appendLine("        }")
         appendLine("    }")
+    }
+
+    private fun StringBuilder.appendCollisionCalls(indent: String) {
+        features.collisionEvents.groupBy { it.trigger.otherActorType!! }.toSortedMap(collisionTargetOrder(family)).forEach { (other, events) ->
+            callOf(events)?.let { appendLine("${indent}is ${scope.classOf(other)} -> if (!other.$REMOVED_FIELD) $it") }
+        }
     }
 }

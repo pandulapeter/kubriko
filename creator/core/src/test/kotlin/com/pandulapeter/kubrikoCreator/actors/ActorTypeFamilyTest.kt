@@ -78,6 +78,13 @@ class ActorTypeFamilyTest {
     }
 
     @Test
+    fun aTypeIsSolidAsTheNearestOfItsLineThatSaysSo() {
+        val solid = ActorTypeFamily(listOf(enemy.copy(isSolid = true), flying.copy(isSolid = false), bat, ActorTypeDefinition(name = "Tank", parent = "Enemy"), wall))
+        assertEquals(listOf("Enemy", "Tank"), listOf("Enemy", "Flying", "Bat", "Tank", "Wall").filter(solid::isSolid))
+        assertFalse(family.isSolid("Bat"))
+    }
+
+    @Test
     fun anEventOfTheSameKindReplacesTheParentsOne() {
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall), family.eventsOf("Flying"))
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall.copy(blocks = listOf(BlockDefinition.RemoveSelf))), family.eventsOf("Bat"))

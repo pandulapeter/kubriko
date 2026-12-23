@@ -4,6 +4,7 @@
   "isOnlyParent": false,
   "shape": "rectangle",
   "staysInsideScene": true,
+  "isSolid": true,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},
     {"type": "number", "name": "extra", "initialValue": 2.0},

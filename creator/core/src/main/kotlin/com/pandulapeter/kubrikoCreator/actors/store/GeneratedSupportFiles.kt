@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.SolidCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 
 /**
@@ -57,6 +58,7 @@ internal class GeneratedSupportFiles(
         write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren))
         write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }
+        write(SolidCode.NAME, if (pluginManagers.usesSolids) SolidCode.generate(packageName) else null)
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))

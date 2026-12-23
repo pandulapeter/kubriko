@@ -40,8 +40,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-gameplay-in-words.md`, in its Order, starting with Moving, sensing, and reacting → Solid Actors, whose design is there. The
-question about navigation is answered in the item after it: a published plugin, on what the collision plugin already has.
+`01-gameplay-in-words.md`, in its Order, starting with Moving, sensing, and reacting → Going around solid Actors, whose design
+is there: a published plugin, on what the collision plugin already has. The moving Blocks' descriptions (`MovingBlock`) say that they
+don't go around solid Actors, which changes with it.
 
 - Each part that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
   `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.

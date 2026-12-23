@@ -116,6 +116,20 @@ class VillageTest {
     }
 
     @Test
+    fun theWallStopsThePlayerAndTheGuardChasingThem() = villageGameTest {
+        val player = actor<Player>()
+        val guard = actor<Guard>()
+        player.moveTo(300f, -100f)
+        hold(Key.DirectionRight, milliseconds = 1_000)
+        assertEquals(WALL_LEFT - SIZE / 2, player.body.position.x.raw, 0.1f)
+        player.moveTo(450f, 100f)
+        advanceUntil { guard.currentState == Guard.STATE_CHASING }
+        advanceUntil { guard.distanceTo(player) <= SIZE + 1f }
+        advanceFrames(30)
+        assertTrue(guard.distanceTo(player) >= SIZE - 0.1f, "They don't walk into each other.")
+    }
+
+    @Test
     fun noFrameOfADayAllocates() = villageGameTest { assertNoFrameAllocates() }
 
     /**
@@ -137,6 +151,7 @@ class VillageTest {
          */
         val homes = mapOf("field" to SceneOffset((-650f).sceneUnit, (-300f).sceneUnit), "well" to SceneOffset((-650f).sceneUnit, (-100f).sceneUnit))
         const val SIZE = 40f
+        const val WALL_LEFT = 380f
         const val WORK_DISTANCE = 40f
         const val SAFE_DISTANCE = 250f
     }

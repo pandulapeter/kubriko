@@ -20,7 +20,7 @@ import kotlinx.serialization.Transient
  * A block-built Actor type, as stored in `.kubriko/actors/<name>.json`. Kubriko Creator generates a Kotlin class from it.
  *
  * What its Actors look like is null where it takes its parent's, or the [ActorAppearance] every type starts with:
- * [ActorTypeFamily.appearanceOf] works out the whole of it.
+ * [ActorTypeFamily.appearanceOf] works out the whole of it. So is whether they are solid ([ActorTypeFamily.isSolid]).
  *
  * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
@@ -51,6 +51,9 @@ public data class ActorTypeDefinition(
     @SerialName("height") val height: Float? = null,
     @Description(STAYS_INSIDE_SCENE_DESCRIPTION)
     @SerialName("staysInsideScene") val staysInsideScene: Boolean = false,
+    @Description(IS_SOLID_DESCRIPTION)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("isSolid") val isSolid: Boolean? = null,
     @Description("The values each of its Actors keeps, like a score, which Blocks can change.")
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
     @Description("The states its Actors can be in, one at a time, each a name like fleeing (a letter, then letters and digits, starting lowercase), in order: an Actor starts in the first of its family line's, its parent's coming before its own. Events can be limited to one, a switchState Block changes it, and an inState condition checks it.")
@@ -96,5 +99,10 @@ public data class ActorTypeDefinition(
          * What [staysInsideScene] means, for every tool schema that sets it.
          */
         public const val STAYS_INSIDE_SCENE_DESCRIPTION: String = "Whether its Actors are pushed back inside the Scene's bounds whenever they reach past an edge, rather than moving on past it."
+
+        /**
+         * What [isSolid] means, for every tool schema that sets it.
+         */
+        public const val IS_SOLID_DESCRIPTION: String = "Whether its Actors and those of other solid types never move into each other: a moving one stops at the others and slides along them, running both collision Events, and those that overlap anyway are pushed apart. Types that aren't solid pass through. The parent's when left out, and off without one."
     }
 }

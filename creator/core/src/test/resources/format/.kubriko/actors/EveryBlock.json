@@ -10,6 +10,7 @@
   "width": 80.0,
   "height": 80.0,
   "staysInsideScene": true,
+  "isSolid": true,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},
     {"type": "text", "name": "title", "initialValue": "Say \"$hi\" \\ to\neveryone"},

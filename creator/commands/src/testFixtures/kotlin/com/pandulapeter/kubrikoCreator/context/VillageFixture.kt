@@ -63,6 +63,7 @@ public object VillageFixture {
         width = SIZE,
         height = SIZE,
         staysInsideScene = true,
+        isSolid = true,
         interacts = Interactor(),
         events = listOf(
             EventDefinition(
@@ -122,6 +123,7 @@ public object VillageFixture {
         color = 0xFFD03030,
         width = SIZE,
         height = SIZE,
+        isSolid = true,
         states = listOf("patrolling", "chasing"),
         carriedActors = listOf(CarriedActor(state = "chasing", name = "intruder", actorType = "Player")),
         events = listOf(
@@ -202,7 +204,7 @@ public object VillageFixture {
         ),
     )
 
-    val wall = ActorTypeDefinition(name = "Wall", description = "what the guard can't see through", shape = ActorShape.RECTANGLE, color = 0xFF505050, width = 40f, height = 300f)
+    val wall = ActorTypeDefinition(name = "Wall", description = "what the guard can't see through, and nobody walks through", shape = ActorShape.RECTANGLE, color = 0xFF505050, width = 40f, height = 300f, isSolid = true)
 
     val village = ManagerTypeDefinition(
         name = "Village",
@@ -270,7 +272,7 @@ public object VillageFixture {
             type.carriedActors.map { Invocation(SetCarriedActor, SetCarriedActor.Input(type.name, it.state, it.name, it.actorType)) } +
             listOfNotNull(
                 type.interacts?.let { Invocation(SetInteracts, SetInteracts.Input(type.name, interacts = true)) },
-                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = true)).takeIf { type.staysInsideScene },
+                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = type.staysInsideScene, isSolid = type.isSolid)).takeIf { type.staysInsideScene || type.isSolid != null },
             )
     } else {
         emptyList()

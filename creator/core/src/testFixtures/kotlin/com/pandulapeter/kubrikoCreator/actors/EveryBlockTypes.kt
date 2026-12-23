@@ -888,6 +888,7 @@ public object EveryBlockTypes {
         width = 80f,
         height = 80f,
         staysInsideScene = true,
+        isSolid = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
@@ -898,7 +899,8 @@ public object EveryBlockTypes {
     /**
      * Three generations of Actor types: every Event in each (so every hook is overridden, running the parent's Event
      * first), a new Property and a changed initial value in the child, collisions with the family by its parent, a
-     * sprite in the grandchild, and only the child staying inside the Scene.
+     * sprite in the grandchild, and only the child staying inside the Scene and being
+     * solid.
      */
     val family = listOf(
         ActorTypeDefinition(
@@ -914,6 +916,7 @@ public object EveryBlockTypes {
             interacts = Interactor(button = GamepadButtonChoice.SOUTH),
             shape = ActorShape.RECTANGLE,
             staysInsideScene = true,
+            isSolid = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),
             states = EveryStateUse.childStates,
             carriedActors = EveryStateUse.childCarriedActors,
@@ -925,6 +928,7 @@ public object EveryBlockTypes {
             name = "EveryGrandchild",
             parent = "EveryChild",
             sprite = "drawable/every-block.png",
+            isSolid = false,
             properties = listOf(PropertyDefinition.Toggle("isLast")),
             states = EveryStateUse.grandchildStates,
             events = listOf(

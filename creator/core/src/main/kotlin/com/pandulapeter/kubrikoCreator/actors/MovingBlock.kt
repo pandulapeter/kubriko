@@ -35,7 +35,7 @@ public sealed interface MovingBlock : TimeBlock {
 
     @Serializable
     @SerialName("walkTo")
-    @Description("Takes time: moves the Actor straight towards a place at a speed until it is there, stopping it there, when the routine goes on with the Blocks after it on the next frame. A place that is an Actor is followed as it moves; once it is removed, or where there is none, the routine goes on at once. It sets the velocity on each frame it moves, and clears it once the routine no longer runs it. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    @Description("Takes time: moves the Actor straight towards a place at a speed until it is there, stopping it there, when the routine goes on with the Blocks after it on the next frame. A place that is an Actor is followed as it moves; once it is removed, or where there is none, the routine goes on at once. It sets the velocity on each frame it moves, and clears it once the routine no longer runs it. It doesn't go around what is in the way: a solid Actor stops at other solid ones, or slides along them, and keeps trying. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
     public data class WalkTo(
         @Description("Where it goes.")
         @SerialName("place") override val place: PlaceValue = PlaceValue.Point(),
@@ -54,7 +54,7 @@ public sealed interface MovingBlock : TimeBlock {
 
     @Serializable
     @SerialName("follow")
-    @Description("Takes time: keeps the Actor within a distance of a place, moving it straight towards the place at a speed whenever it is farther, and leaving its velocity alone while it is near enough. It never ends on its own: a place that is an Actor is followed as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    @Description("Takes time: keeps the Actor within a distance of a place, moving it straight towards the place at a speed whenever it is farther, and leaving its velocity alone while it is near enough. It never ends on its own: a place that is an Actor is followed as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Like walkTo, it doesn't go around solid Actors. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
     public data class Follow(
         @Description("What it follows.")
         @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
@@ -66,7 +66,7 @@ public sealed interface MovingBlock : TimeBlock {
 
     @Serializable
     @SerialName("keepAway")
-    @Description("Takes time: keeps the Actor at least a distance away from a place, moving it straight away from the place at a speed whenever it is nearer, and leaving its velocity alone while it is far enough. It never ends on its own: a place that is an Actor is avoided as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    @Description("Takes time: keeps the Actor at least a distance away from a place, moving it straight away from the place at a speed whenever it is nearer, and leaving its velocity alone while it is far enough. It never ends on its own: a place that is an Actor is avoided as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Like walkTo, it doesn't go around solid Actors. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
     public data class KeepAway(
         @Description("What it keeps away from.")
         @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
@@ -78,7 +78,7 @@ public sealed interface MovingBlock : TimeBlock {
 
     @Serializable
     @SerialName("wander")
-    @Description("Takes time: walks the Actor at a speed to a random point within a distance of a place, pauses there, then on to another, and so on. It never ends on its own: a place that is an Actor is wandered around as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    @Description("Takes time: walks the Actor at a speed to a random point within a distance of a place, pauses there, then on to another, and so on. It never ends on its own: a place that is an Actor is wandered around as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Like walkTo, it doesn't go around solid Actors. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
     public data class Wander(
         @Description("What it wanders around.")
         @SerialName("place") override val place: PlaceValue = PlaceValue.Start,
@@ -102,7 +102,7 @@ public sealed interface MovingBlock : TimeBlock {
 
     @Serializable
     @SerialName("patrol")
-    @Description("Takes time: walks the Actor at a speed to each of its places in turn, then from the first again, and so on: it never ends on its own, until the routine stops. Each place is worked out as the Actor sets off for it, so a random point is another on each round; a place that is an Actor is followed as it moves, and one that is removed, or where there is none, is passed over. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    @Description("Takes time: walks the Actor at a speed to each of its places in turn, then from the first again, and so on: it never ends on its own, until the routine stops. Each place is worked out as the Actor sets off for it, so a random point is another on each round; a place that is an Actor is followed as it moves, and one that is removed, or where there is none, is passed over. Like walkTo, it doesn't go around solid Actors. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
     public data class Patrol(
         @Description("The places, in the order it walks to them. With none, it takes no time.")
         @SerialName("places") val places: List<PlaceValue> = listOf(PlaceValue.Point(), PlaceValue.Start),

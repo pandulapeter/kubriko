@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -67,6 +68,7 @@ public data class ProjectDigest(
 
     /**
      * @param folder Its folder, as a path of folder names, empty for none.
+     * @param isSolid Whether its Actors are solid, by itself or as its parent.
      * @param properties Its own Properties, as [TypeNotation] writes them.
      * @param events Its own Events, by title.
      */
@@ -77,6 +79,7 @@ public data class ProjectDigest(
         val parent: String?,
         val properties: List<String>,
         val events: List<String>,
+        val isSolid: Boolean = false,
     )
 
     /**
@@ -119,10 +122,11 @@ public data class ProjectDigest(
         ): ProjectDigest {
             val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents, words, kotlinParents)
             val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
+            val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
             val sorted = types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
                 projectName = projectName,
-                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map(::typeOf),
+                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it).copy(isSolid = family.isSolid(it.name)) },
                 managerTypes = sorted.filterIsInstance<ManagerTypeDefinition>().map(::typeOf),
                 scenes = sceneCounts.toSortedMap().map { (name, counts) ->
                     // The Scene settings and the values given to Manager types are no Actors of the Scene; the relations say what it gives values to.

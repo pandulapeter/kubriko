@@ -19,6 +19,11 @@ public enum class PluginReason {
     COLLISION_EVENT,
 
     /**
+     * An Actor type being solid.
+     */
+    SOLID,
+
+    /**
      * An Event reacting to a key: pressed, released, or held.
      */
     KEY_EVENT,

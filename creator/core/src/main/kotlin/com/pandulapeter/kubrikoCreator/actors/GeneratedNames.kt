@@ -26,6 +26,7 @@ public object GeneratedNames {
     public const val MOVEMENT: String = "GeneratedMovement"
     public const val MARKER: String = "SceneMarker"
     public const val INTERACTION: String = "GeneratedInteraction"
+    public const val SOLIDS: String = "GeneratedSolids"
 
-    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION)
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS)
 }

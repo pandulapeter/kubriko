@@ -31,8 +31,9 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * What the generated code needs from Kubriko's plugins, decided from every type of the project at once ([PluginUse]), so
  * that a game only depends on the plugins it uses.
  *
- * @param collidableActorTypeNames The Actor types that take part in a collision Event, on either side of it: only these
- *   get a collision mask.
+ * @param collidableActorTypeNames The Actor types that are solid or take part in a collision Event, on either side of it:
+ *   only these get a collision mask.
+ * @param usesSolids Whether any Actor type is solid, so the game has [SolidCode]'s file.
  * @param usesKeyboard Whether any type has an Event reacting to a key, checks whether a key is held, or has a hand-written parent
  *   hearing keys.
  * @param usesPointer Whether any type has a hand-written parent hearing the pointer.
@@ -48,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  */
 internal data class PluginManagers(
     val collidableActorTypeNames: Set<String> = emptySet(),
+    val usesSolids: Boolean = false,
     val usesKeyboard: Boolean = false,
     val usesPointer: Boolean = false,
     val usesGamepad: Boolean = false,
@@ -101,6 +103,7 @@ internal data class PluginManagers(
                     .filter { it.type == EventType.COLLISION && GeneratedCode.isGenerated(it, BlockTypeKind.ACTOR, actorTypeNames, family.familyStatesOf(definition.name)) }
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
+            val solidActorTypeNames = actorTypeNames.filter(family::isSolid)
             val pluginsInUse = PluginUse.of(definitions, family = family, customEvents = customEvents).mapTo(HashSet()) { it.artifact }
             val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
             val blocks = definitions.flatMap { definition ->
@@ -109,7 +112,8 @@ internal data class PluginManagers(
             }
             val inputTraits = if (kotlinParents.none { it.inputTraits.isNotEmpty() }) emptySet() else actorTypes.flatMapTo(HashSet()) { KotlinParent.of(it, family, kotlinParents)?.inputTraits.orEmpty() }
             return PluginManagers(
-                collidableActorTypeNames = collidableActorTypeNames,
+                collidableActorTypeNames = collidableActorTypeNames + solidActorTypeNames,
+                usesSolids = solidActorTypeNames.isNotEmpty(),
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,
                 usesGamepad = KubrikoArtifact.GAMEPAD_INPUT in pluginsInUse || InputTrait.GAMEPAD.trait in inputTraits,

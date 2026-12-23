@@ -35,7 +35,7 @@ internal object ActorClassCode {
      * frames per second a fast Actor moves up to three times as far between two checks as at 30, and can pass through a
      * thin one it would hit at 30 and up. `GeneratedMovement.MAXIMUM_STEP_IN_MILLISECONDS` is the same.
      */
-    private const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 100
+    const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 100
 
     const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost($MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS) / 1000f)"
 
