@@ -29,6 +29,7 @@ import java.io.File
  * @param isGamePlaying Whether a game plays right now, without waiting for one that starts.
  * @param reload Runs the reload task with the given name, returning whether it succeeded.
  * @param restartGame Starts the game again, as it was started last time.
+ * @param heldChange Holds the changes while code an agent changed waits for the user to allow running it.
  */
 internal class GameReloader(
     scope: CoroutineScope,
@@ -39,6 +40,7 @@ internal class GameReloader(
     private val reload: suspend (taskName: String) -> Boolean,
     private val restartGame: () -> Unit,
     private val console: ConsoleLog,
+    private val heldChange: HeldGameChange = HeldGameChange(console),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
     /**
@@ -83,7 +85,8 @@ internal class GameReloader(
 
     private suspend fun applyChanges() {
         val game = game ?: return
-        if (!isGameRunning()) return
+        if (!isGameRunning() || !isStillPlaying(game)) return
+        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) return
         val folders = buildClasses() ?: return
         val built = readShapes(folders)
         if (!isStillPlaying(game)) return

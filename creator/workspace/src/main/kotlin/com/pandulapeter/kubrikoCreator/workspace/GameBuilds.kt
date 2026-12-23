@@ -27,12 +27,14 @@ import java.io.File
  * and those that bring a game started so up to date with the changes made while it plays ([GameReloader]).
  *
  * @param runTask Runs one of the init script's tasks with Kubriko Creator's properties, returning whether it succeeded.
+ * @param heldChange Holds the changes the game may not be updated with yet.
  */
 internal class GameBuilds(
     private val rootDirectory: File,
     sessions: SessionController,
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
     private val console: ConsoleLog,
+    heldChange: HeldGameChange,
     scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     currentTimeMillis: () -> Long,
@@ -46,6 +48,7 @@ internal class GameBuilds(
         reload = { runTask(it, mapOf(MODE_PROPERTY to "reload")) },
         restartGame = sessions::restart,
         console = console,
+        heldChange = heldChange,
         currentTimeMillis = currentTimeMillis,
     )
 

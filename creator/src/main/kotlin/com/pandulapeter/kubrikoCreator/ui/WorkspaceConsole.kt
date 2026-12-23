@@ -26,7 +26,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelHeight
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_run_waiting_web_game
+import kubriko.creator.generated.resources.action_run_waiting_game
 
 /**
  * The workspace's console under a splitter that resizes it (opening it when it is closed), in a column [availableHeight]
@@ -34,8 +34,8 @@ import kubriko.creator.generated.resources.action_run_waiting_web_game
  * logs only for its first line since it was started or the console cleared. Whether it is open is its caller's to keep
  * ([expansion]), so that it outlives the composition.
  *
- * @param isWebGameWaiting Whether the game playing in the browser waits for the user to allow its changed code to run,
- *   which the lines saying so offer ([onRunWaitingWebGame]).
+ * @param isGameWaiting Whether the game playing waits for the user to allow its changed code to run, which the
+ *   lines saying so offer ([onRunWaitingGame]).
  * @param problemActions What the lines naming a build problem offer, if anything.
  */
 @Composable
@@ -45,8 +45,8 @@ internal fun WorkspaceConsole(
     panelLayout: PanelLayout,
     availableHeight: Dp,
     expansion: MutableState<Boolean>,
-    isWebGameWaiting: Boolean = false,
-    onRunWaitingWebGame: () -> Unit = {},
+    isGameWaiting: Boolean = false,
+    onRunWaitingGame: () -> Unit = {},
     problemActions: ConsoleProblemActions? = null,
 ) {
     val console by lines.collectAsState()
@@ -67,15 +67,17 @@ internal fun WorkspaceConsole(
         onExpandedChange = { isExpanded = it },
         onClear = onClear,
         listHeight = height.heightIn(availableHeight),
-        actionOf = remember(isWebGameWaiting, onRunWaitingWebGame) { webGameActionOf(isWebGameWaiting, onRunWaitingWebGame) },
+        actionOf = remember(isGameWaiting, onRunWaitingGame) { waitingGameActionOf(isGameWaiting, onRunWaitingGame) },
         problemActions = problemActions,
     )
 }
 
 /**
- * What the lines saying the web game waits for the user's permission offer while it does ([isWebGameWaiting]): to run it.
+ * What the lines saying the game waits for the user's permission offer while it does ([isGameWaiting]): to run it.
  */
-internal fun webGameActionOf(isWebGameWaiting: Boolean, onRun: () -> Unit): (ConsoleEntry) -> ConsoleLineAction? {
-    val runIt = ConsoleLineAction(Res.string.action_run_waiting_web_game, onRun)
-    return { entry -> runIt.takeIf { isWebGameWaiting && (entry as? ConsoleEntry.Status)?.text == WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL } }
+internal fun waitingGameActionOf(isGameWaiting: Boolean, onRun: () -> Unit): (ConsoleEntry) -> ConsoleLineAction? {
+    val runIt = ConsoleLineAction(Res.string.action_run_waiting_game, onRun)
+    return { entry -> runIt.takeIf { isGameWaiting && (entry as? ConsoleEntry.Status)?.text in waitingGameStatuses } }
 }
+
+private val waitingGameStatuses = setOf(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)

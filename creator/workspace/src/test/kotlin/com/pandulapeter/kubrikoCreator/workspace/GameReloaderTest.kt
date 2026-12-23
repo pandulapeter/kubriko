@@ -21,6 +21,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +38,8 @@ class GameReloaderTest {
     private var builds = 0
     private var shapesFailure: Exception? = null
     private var restarts = 0
+    private var mayLoadChangedCode = true
+    private val heldChange = HeldGameChange(console) { mayLoadChangedCode }
 
     private fun TestScope.createReloader() = GameReloader(
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
@@ -57,6 +60,7 @@ class GameReloaderTest {
         },
         restartGame = { restarts++ },
         console = console,
+        heldChange = heldChange,
         currentTimeMillis = { 0L },
     )
 
@@ -145,6 +149,55 @@ class GameReloaderTest {
         reloader.onCodeChanged()
         assertEquals(0, restarts)
         assertTrue(statuses.none { it.text == WorkspaceStatus.GAME_RESTARTING }, "$statuses")
+    }
+
+    @Test
+    fun changesWaitWhileTheCodeMayNotRunAndAreAppliedTogetherOnceItMay() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        heldChange.applyApproved()
+        mayLoadChangedCode = false
+        reloader.onCodeChanged()
+        reloader.onCodeChanged()
+        assertEquals(0, builds)
+        assertTrue(heldChange.isWaiting.value)
+        assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL)), statuses, "The console says so once.")
+        mayLoadChangedCode = true
+        heldChange.applyApproved()
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
+        assertFalse(heldChange.isWaiting.value)
+        assertEquals(WorkspaceStatus.GAME_RELOADED, statuses.last().text)
+    }
+
+    @Test
+    fun aChangeTheUserAllowedIsAppliedThoughAnAgentStillWorksAndTheNextOneWaits() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        mayLoadChangedCode = false
+        builtShapes = mapOf("game/Ball" to ballWithLabel)
+        reloader.onCodeChanged()
+        assertEquals(0, restarts)
+        heldChange.applyApproved()
+        assertEquals(1, restarts)
+        reloader.onCodeChanged()
+        assertEquals(1, builds)
+        assertTrue(heldChange.isWaiting.value)
+    }
+
+    @Test
+    fun aChangeForAGameThatEndedIsNotHeld() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", emptyMap())
+        mayLoadChangedCode = false
+        reloader.onCodeChanged()
+        isGameRunning = false
+        heldChange.clear()
+        reloader.onCodeChanged()
+        mayLoadChangedCode = true
+        heldChange.applyApproved()
+        assertFalse(heldChange.isWaiting.value)
+        assertEquals(1, statuses.size)
+        assertEquals(0, builds)
     }
 
     @Test

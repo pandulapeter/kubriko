@@ -262,8 +262,8 @@ private fun WorkspaceConsoleOf(
     panelLayout = panelLayout,
     availableHeight = availableHeight,
     expansion = uiState.consoleExpansion,
-    isWebGameWaiting = controller.isWebGameWaitingForApproval.collectAsState().value,
-    onRunWaitingWebGame = controller::runWaitingWebGame,
+    isGameWaiting = controller.isGameWaitingForApproval.collectAsState().value,
+    onRunWaitingGame = controller::runWaitingGameChange,
     problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
 )
 

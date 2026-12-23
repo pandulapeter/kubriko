@@ -27,7 +27,8 @@ import java.util.concurrent.atomic.AtomicLong
  * Kubriko Creator's own gate before the project's code runs, for every agent, since an agent in an auto-approve mode asks
  * nothing: the project's text reaches the model as instructions, so a cloned project could steer an agent into writing
  * code and running it. Code an agent changed since the user last played, reloaded the Scene, or allowed a run is run only
- * once the user allows it: `start_game` asks ([approve]), and the Scene editor and the web player wait ([needsApproval]).
+ * once the user allows it: `start_game` asks ([approve]), and the Scene editor and the game playing, on the desktop and in
+ * the browser, wait with their updates ([needsApproval]).
  * What the user changed through Creator (and the code Creator regenerated after it) is never asked about, nor are
  * screenplay pages, which aren't code.
  *

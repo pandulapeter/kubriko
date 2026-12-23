@@ -46,6 +46,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     GAME_RELOAD_FAILED("The changes couldn't be applied to the running game, so it starts again."),
     GAME_RELOADED("Changes applied to the running game in %1\$s seconds."),
     GAME_RESTARTING("The game starts again, since %1\$s changed in a way the running game can't take in, such as a new Property."),
+    GAME_WAITING_FOR_APPROVAL("The game's code changed since you last ran it, so the running game is updated once you allow the changed code to run."),
     GAME_WITHOUT_MAIN_CLASS("The project was built, but its build doesn't say how to start the game. Set mainClass under compose.desktop in the game module's build.gradle.kts, then play again."),
     MANAGERS_NOT_CREATED("KubrikoWiring.kt was changed by hand, so Kubriko Creator doesn't update it, and it doesn't create what the game needs now: %1\$s. Create it there, or the game may stop as soon as it starts."),
     REFERENCE_MISSING("%1\$s names %2\$s, which no longer exists. Choose something else there, or remove it."),

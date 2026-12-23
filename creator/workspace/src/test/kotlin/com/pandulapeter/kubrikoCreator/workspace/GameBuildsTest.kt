@@ -60,6 +60,7 @@ class GameBuildsTest {
             sessions = sessions,
             runTask = runTask,
             console = console,
+            heldChange = HeldGameChange(console),
             scope = scope,
             ioDispatcher = dispatcher,
             currentTimeMillis = { 0L },

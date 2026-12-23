@@ -80,14 +80,26 @@ class ConsoleTest {
     }
 
     @Test
+    fun theLineSayingTheDesktopGameWaitsOffersToRunItToo() = uiTest {
+        var runs = 0
+        val waiting = ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL)
+        showing {
+            Console(lines = ConsoleLines(1, listOf(waiting)), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, actionOf = waitingGameActionOf(isGameWaiting = true) { runs++ })
+        }
+        saveSnapshot("console-game-waiting")
+        onNodeWithText("Run it").performClick()
+        assertEquals(1, runs)
+    }
+
+    @Test
     fun theLineSayingTheWebGameWaitsOffersToRunItWhileItDoes() = uiTest {
         var runs = 0
         val waiting = ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)
         val other = ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED)
-        assertNull(webGameActionOf(isWebGameWaiting = false) {}(waiting))
-        assertNull(webGameActionOf(isWebGameWaiting = true) {}(other))
+        assertNull(waitingGameActionOf(isGameWaiting = false) {}(waiting))
+        assertNull(waitingGameActionOf(isGameWaiting = true) {}(other))
         showing {
-            Console(lines = ConsoleLines(1, listOf(other, waiting)), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, actionOf = webGameActionOf(isWebGameWaiting = true) { runs++ })
+            Console(lines = ConsoleLines(1, listOf(other, waiting)), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, actionOf = waitingGameActionOf(isGameWaiting = true) { runs++ })
         }
         saveSnapshot("console-web-game-waiting")
         onNodeWithText("Run it").performClick()

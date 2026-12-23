@@ -194,11 +194,21 @@ public class WorkspaceController(
         awaitWrites = { wordFollower.awaitWritesForBuild() },
         currentTimeMillis = currentTimeMillis,
     )
+    private val runGate: RunGate = RunGate(scope) {
+        sceneEditing.loadApprovedChanges()
+        heldGameChange.applyApproved()
+    }
+    private val heldGameChange = HeldGameChange(consoleLog, runGate::mayLoadChangedCode)
+
+    /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
+    public val isGameWaitingForApproval: StateFlow<Boolean> get() = heldGameChange.isWaiting
+
     private val sessions = SessionController(
         channel = processes.sessionChannel,
         console = consoleLog,
         scope = scope,
         runGame = processes.runGame,
+        onEnding = heldGameChange::clear,
     )
 
     /** Whether the session process is idle, starting, or running. */
@@ -209,14 +219,7 @@ public class WorkspaceController(
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
 
-    private val runGate: RunGate = RunGate(scope) {
-        sceneEditing.loadApprovedChanges()
-        players.loadApprovedChanges()
-    }
-    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, runGate::mayLoadChangedCode) { gameModule.await() }
-
-    /** Whether the game playing in the browser holds a change waiting for the user to allow it to run ([runWaitingWebGame]). */
-    public val isWebGameWaitingForApproval: StateFlow<Boolean> get() = players.isWebGameHoldingChange
+    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, heldGameChange) { gameModule.await() }
 
     /** Where the game can be played, and where Play plays it. */
     public val playTargets: PlayTargetChoice = PlayTargetChoice(
@@ -236,6 +239,7 @@ public class WorkspaceController(
         sessions = sessions,
         runTask = tasks::run,
         console = consoleLog,
+        heldChange = heldGameChange,
         scope = scope,
         ioDispatcher = ioDispatcher,
         currentTimeMillis = currentTimeMillis,
@@ -437,15 +441,11 @@ public class WorkspaceController(
      */
     public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent { startPlaying(firstScene, target) }
 
-    /**
-     * Opens the Scene again, or loads the changes it waits for the user to allow, approving them.
-     */
+    /** Opens the Scene again, or loads the changes it waits for the user to allow, approving them. */
     public fun reloadScene(): Unit = runGate.approvingCurrent(sceneEditing::reload)
 
-    /**
-     * Builds the game playing in the browser with the change it holds, approving it.
-     */
-    public fun runWaitingWebGame(): Unit = runGate.approvingCurrent(players::loadApprovedChanges)
+    /** Updates the game playing with the change it holds, approving it. */
+    public fun runWaitingGameChange(): Unit = runGate.approvingCurrent(heldGameChange::applyApproved)
 
     private fun startPlaying(firstScene: String?, target: PlayTarget) {
         if (firstScene != null && _projectUpgrade.value is TemplateUpgrade.Needed) {

@@ -150,13 +150,14 @@ class WebPlayerTest {
     fun aChangeWaitingForApprovalIsNotBuilt() = runTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0
+        val heldChange = HeldGameChange(console) { false }
         val player = WebPlayer(
             runTask = { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),
-            mayLoadChangedCode = { false },
+            heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
         val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
@@ -168,9 +169,8 @@ class WebPlayerTest {
         }
         assertEquals(1, buildCount, "Only the user's Play built it.")
         assertEquals(1, statuses.count { it == WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL }, "The console says so once.")
-        assertTrue(player.isHoldingChange.value)
+        assertTrue(heldChange.isWaiting.value)
         playing.cancelAndJoin()
-        assertFalse(player.isHoldingChange.value)
     }
 
     @Test
@@ -178,35 +178,36 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0
         var mayLoad = false
+        val heldChange = HeldGameChange(console) { mayLoad }
         val player = WebPlayer(
             runTask = { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),
-            mayLoadChangedCode = { mayLoad },
+            heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
         val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
         isUp.await()
-        player.loadApprovedChanges()
+        heldChange.applyApproved()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(1, buildCount, "Nothing waited, so nothing is built.")
         player.onCodeChanged()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
-        player.loadApprovedChanges()
+        heldChange.applyApproved()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(2, buildCount, "The user's permission builds it though the gate is still closed.")
-        assertFalse(player.isHoldingChange.value)
+        assertFalse(heldChange.isWaiting.value)
         player.onCodeChanged()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(2, buildCount, "The permission was for that change only.")
         mayLoad = true
-        player.loadApprovedChanges()
+        heldChange.applyApproved()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(3, buildCount)

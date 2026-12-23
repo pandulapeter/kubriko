@@ -66,11 +66,13 @@ class SessionControllerTest {
                 throw exception
             }
         },
+        onEnding: () -> Unit = {},
     ) = SessionController(
         channel = channel,
         console = console,
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         runGame = runGame,
+        onEnding = onEnding,
     )
 
     private fun SessionController.play(firstScene: String? = null) = play(firstScene) { GameLaunchPreparation.Ready(launch) }
@@ -269,6 +271,26 @@ class SessionControllerTest {
         isGone.complete(Unit)
         closing.await()
         assertEquals(listOf(true), games.map { it.isCancelled })
+    }
+
+    @Test
+    fun aSessionsEndIsToldAsSoonAsItIsStoppedReplacedOrOver() = runTest {
+        val statesAtEnd = mutableListOf<SessionState>()
+        lateinit var controller: SessionController
+        controller = createController(onEnding = { statesAtEnd += controller.state.value })
+        controller.play()
+        hello()
+        statesAtEnd.clear()
+        controller.play()
+        assertEquals(SessionState.Running(SessionMode.PLAY), statesAtEnd.first(), "while the game replaced still plays")
+        hello()
+        statesAtEnd.clear()
+        controller.stop()
+        assertTrue(statesAtEnd.isNotEmpty())
+        controller.play()
+        statesAtEnd.clear()
+        games.last().exit.complete(GameProcess.Exit(0, emptyList()))
+        assertEquals(1, statesAtEnd.size)
     }
 
     @Test

@@ -40,12 +40,14 @@ import java.util.concurrent.atomic.AtomicInteger
  * game (the preparation [play] is given), and [runGame] starts it, without Gradle.
  *
  * @param runGame Plays the game with the given system properties until it ends, and stops it when cancelled.
+ * @param onEnding Called when a session is stopped or replaced, and as each one ends, before the next one starts.
  */
 internal class SessionController(
     private val channel: SessionChannel,
     private val console: ConsoleLog,
     private val scope: CoroutineScope,
     private val runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
+    private val onEnding: () -> Unit = {},
 ) : AutoCloseable {
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
     val state = _state.asStateFlow()
@@ -127,6 +129,7 @@ internal class SessionController(
         sessionTarget = target
         isAwaitingHello = false
         job?.cancel()
+        onEnding()
         job = scope.launch {
             sessionLock.withLock {
                 try {
@@ -134,6 +137,7 @@ internal class SessionController(
                 } catch (exception: IOException) {
                     console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_STARTED, isError = true, arguments = listOf(exception.message ?: exception.toString())))
                 } finally {
+                    onEnding()
                     _state.value = SessionState.Idle
                 }
             }
@@ -163,6 +167,7 @@ internal class SessionController(
     fun stop() {
         if (job?.isActive == true) {
             job?.cancel()
+            onEnding()
             console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STOPPED))
         }
     }

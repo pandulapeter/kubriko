@@ -16,7 +16,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
- * Where the workspace's own runs of the project's code (the Scene editor's classes and the web game's rebuilds) meet
+ * Where the workspace's own runs of the project's code (the Scene editor's classes, and the changes the game playing is
+ * updated with, [HeldGameChange]) meet
  * [RunApprovals], which exists only once the commands do, after the parts that ask it.
  *
  * @param onApproved Called each time code that waited may run.
