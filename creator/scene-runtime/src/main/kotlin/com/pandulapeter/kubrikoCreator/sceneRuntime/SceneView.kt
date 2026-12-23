@@ -94,10 +94,14 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     public val viewportManager: ViewportManager = kubriko.get<ViewportManager>()
     private val actorManager = kubriko.get<ActorManager>()
 
+    init {
+        actorManager.add(SceneInputFrames(actorManager, frames::request))
+    }
+
     /**
      * Draws the Scene on the calling coroutine's frame clock while its viewport is shown: at first, and then on the frame
      * after each change (to the camera, the zoom, the viewport's size, the Actors, or the layer filter, a sprite that
-     * finished loading, or a [requestFrame]), whether or not Creator has the focus, and otherwise not at all.
+     * finished loading, input its Actors hear about, or a [requestFrame]), whether or not Creator has the focus, and otherwise not at all.
      */
     public suspend fun drawFrames(): Unit = frames.run(
         listOfNotNull(viewportManager.cameraPosition, viewportManager.scaleFactor, viewportManager.size, actorManager.allActors, _loadRevision, _layerFilter, loadedSpriteCount),

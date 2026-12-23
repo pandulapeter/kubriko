@@ -10,9 +10,19 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime
 
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerId
 import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.helpers.extensions.get
+import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
+import com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager
+import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
+import com.pandulapeter.kubriko.pointerInput.PointerInputAware
+import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.sprites.SpriteResource
 import kotlinx.coroutines.CoroutineScope
@@ -152,6 +162,51 @@ class SceneFramesTest {
         assertEquals(0, ticksWithin(60_000))
         show()
         assertEquals(1, ticksWithin(FRAME))
+    }
+
+    private class Listener : PointerInputAware, KeyboardInputAware
+
+    /**
+     * How often a settled Scene holding [listener], if any, is ticked for each kind of input.
+     */
+    private fun TestScope.ticksPerInput(listener: Actor?): List<Int> {
+        val sceneTicks = Ticks()
+        val view = SceneView(
+            object : CreatorEntryPoint {
+                override fun createSerializationManager() = EditableMetadata.newSerializationManagerInstance()
+
+                override fun createCustomManagers() = listOf(sceneTicks)
+            },
+        )
+        try {
+            if (listener != null) view.kubriko.get<ActorManager>().add(listener)
+            showing { view.drawFrames() }
+            val keyboard = view.kubriko.get<KeyboardInputManager>()
+            val pointer = view.kubriko.get<PointerInputManager>()
+            val mouse = PointerId(0)
+            return listOf<() -> Unit>(
+                { keyboard.pressKey(Key.A) },
+                { keyboard.releaseKey(Key.A) },
+                { pointer.movePointer(mouse, Offset(10f, 10f)) },
+                { pointer.pressPointer(mouse, Offset(10f, 10f)) },
+                { pointer.movePointer(mouse, Offset(20f, 10f)) },
+                { pointer.releasePointer(mouse) },
+            ).map { input ->
+                ticksWithin(60_000)
+                val before = sceneTicks.deltas.size
+                input()
+                ticksWithin(FRAME)
+                sceneTicks.deltas.size - before
+            }
+        } finally {
+            view.dispose()
+        }
+    }
+
+    @Test
+    fun inputDrawsASceneWhoseActorsHearItAndNoOther() = runTest {
+        assertEquals(List(6) { 1 }, ticksPerInput(Listener()))
+        assertEquals(List(6) { 0 }, ticksPerInput(listener = null))
     }
 
     @Test
