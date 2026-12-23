@@ -38,6 +38,8 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.newName)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.Scene(input.scene), CommandTarget.Scene(input.newName))
+
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         !context.scenes.exists(input.scene) -> context.missingScene(input.scene)
         else -> validateRenamed(input.scene, input.newName) ?: SceneNaming.validate(input.newName)?.let(::Rejection) ?: validateFreeName(context, input)

@@ -34,6 +34,8 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.managerType(input.newName) != null) input.newName else input.managerType)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.BlockType(input.managerType), CommandTarget.BlockType(input.newName))
+
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
         ?: validateRenamed(input.managerType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.managerType, BlockTypeKind.MANAGER)?.let(::Rejection)

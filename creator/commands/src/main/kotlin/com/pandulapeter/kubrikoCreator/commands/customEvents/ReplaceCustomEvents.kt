@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -34,7 +33,9 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<Input> = NotATool("ReplaceCustomEvents")
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = (input.put.firstOrNull()?.name ?: input.delete.firstOrNull())?.let(CommandTarget::CustomEvent) ?: CommandTarget.Project
+    override fun target(context: CommandContext, input: Input) = input.names.firstOrNull()?.let(CommandTarget::CustomEvent)
+
+    override fun targets(context: CommandContext, input: Input) = input.names.mapTo(LinkedHashSet(), CommandTarget::CustomEvent)
 
     override fun validate(context: CommandContext, input: Input) = Rejection(CommandProblem.NO_ACTOR_TYPES).takeIf { context.blockTypes == null }
 
@@ -42,8 +43,7 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val blockTypes = context.requireBlockTypes
-        val names = input.put.map { it.name } + input.delete
-        val previous = names.mapNotNull(blockTypes::customEvent)
+        val previous = input.names.mapNotNull(blockTypes::customEvent)
         blockTypes.replaceCustomEvents(put = input.put, delete = input.delete)
         val previousNames = previous.map { it.name }
         return Applied(inverse = Invocation(ReplaceCustomEvents, Input(put = previous, delete = input.put.map { it.name }.filter { it !in previousNames })))
@@ -52,5 +52,7 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
     data class Input(
         val put: List<CustomEventDefinition> = emptyList(),
         val delete: List<String> = emptyList(),
-    )
+    ) {
+        val names: List<String> get() = put.map { it.name } + delete
+    }
 }

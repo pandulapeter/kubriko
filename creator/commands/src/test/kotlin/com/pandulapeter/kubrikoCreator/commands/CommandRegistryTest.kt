@@ -28,8 +28,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.lang.reflect.Modifier
-import java.util.jar.JarFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,26 +42,12 @@ class CommandRegistryTest {
 
     @Test
     fun everyCommandClassIsRegistered() {
-        val commandClasses = classFilePaths(File(EditorCommand::class.java.protectionDomain.codeSource.location.toURI()))
-            .map { it.removeSuffix(".class").replace('/', '.') }
-            .filter { it.startsWith("com.pandulapeter.kubrikoCreator.") }
-            .map { Class.forName(it, false, javaClass.classLoader) }
-            .filter { EditorCommand::class.java.isAssignableFrom(it) && !it.isInterface && !Modifier.isAbstract(it.modifiers) }
+        val commandClasses = commandClasses()
             // Internal, not tools.
             .filter { it != CompositeCommand::class.java && it != ReplaceTypes::class.java && it != ReplaceScenes::class.java && it != MovePageToDocument::class.java && it != RestoreMarkdown::class.java && it != ReplaceFiles::class.java && it != RemoveCreatedFile::class.java && it != RestoreCreatedFile::class.java && it != RemovePage::class.java && it != RestorePage::class.java && it != RestoreDocument::class.java && it != UnlinkMentions::class.java && it != KeepPageImages::class.java && it != SaveSprite::class.java && it != SetActorStateValue::class.java && it != ReplaceCustomEvents::class.java && it != RemoveEmptyFolders::class.java && it != RescanFiles::class.java }
             .toSet()
         assertTrue(commandClasses.isNotEmpty())
         assertEquals(commandClasses.map { it.name }.sorted(), registry.commands.map { it.javaClass.name }.sorted())
-    }
-
-    /**
-     * The class files of [location], a classes folder or, on this module's test classpath (where the test fixtures put
-     * it first), the module's jar.
-     */
-    private fun classFilePaths(location: File): List<String> = if (location.isDirectory) {
-        location.walkTopDown().filter { it.extension == "class" }.map { it.relativeTo(location).invariantSeparatorsPath }.toList()
-    } else {
-        JarFile(location).use { jar -> jar.entries().asSequence().map { it.name }.filter { it.endsWith(".class") }.toList() }
     }
 
     @Test

@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
@@ -86,6 +87,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
@@ -95,6 +97,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.RemoveEmptyFolders
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.foldersOf
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
@@ -121,6 +124,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSpriteFrames
 import com.pandulapeter.kubrikoCreator.commands.resources.ImportSpriteFrames
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
+import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.SetPalette
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
@@ -136,6 +140,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorState
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorStateValue
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
@@ -149,14 +154,21 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.KeepPageImages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePageToDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.RemovePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.RestoreDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.RestoreMarkdown
+import com.pandulapeter.kubrikoCreator.commands.screenplay.RestorePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
+import com.pandulapeter.kubrikoCreator.commands.screenplay.UnlinkMentions
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
@@ -216,7 +228,7 @@ class EveryWriteCommandTest {
      */
     private val outside = testDirectory().also { directory ->
         File(directory, "import.wav").writeBytes("RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray())
-        File(directory, "frame.png").writeBytes(PixelImage(2, 2).toPng())
+        listOf("frame.png", "next.png").forEach { File(directory, it).writeBytes(PixelImage(2, 2).toPng()) }
     }
 
     private suspend fun TestScope.project(): CommandContext {
@@ -227,8 +239,8 @@ class EveryWriteCommandTest {
         listOf(SOUND, MUSIC, FONT, "files/all/other.wav").forEach { resource(it).writeBytes(byteArrayOf(1, 2, 3)) }
         file("build.gradle.kts").writeText("val gameName = providers.gradleProperty(\"game.name\")\nval gameFirstScene = providers.gradleProperty(\"game.firstScene\")\n")
         file("gradle.properties").writeText(GameSettings(firstScene = "main").writtenTo(GameIdentity("My Game", "1.0.0", 1, "com.example.mygame", "", "").writtenTo("org.gradle.caching=true\n")))
-        file("screenplay/levels/cave.md").writeText("# Cave\n\nThe [Enemy](../../.kubriko/actorTypes/Enemy.json) sleeps.\n")
-        file("notes.md").writeText("# Notes\n\nBats.\n")
+        file(CAVE_PAGE).writeText("# Cave\n\nThe [Enemy](../../.kubriko/actors/Enemy.json) sleeps.\n\n![Ship](../../src/commonMain/composeResources/$SPRITE)\n")
+        file("notes.md").writeText("# Notes\n\n[Bats](.kubriko/actors/Bat.json).\n")
         fun existing(vararg paths: String) = paths.filter { File(root, "src/commonMain/composeResources/$it").exists() }
         return commandContext(
             blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(enemy, bat, brick, loner, game), codeLocation = GeneratedCodeLocation("src/commonMain/kotlin", "com.example"))),
@@ -359,11 +371,11 @@ class EveryWriteCommandTest {
         Invocation(DeleteResource, DeleteResource.Input(FONT)),
         Invocation(SetSpriteSheet, SetSpriteSheet.Input(SPRITE, null)),
         Invocation(CreateSprite, CreateSprite.Input("drawable/new.png")),
-        Invocation(DrawPixels, DrawPixels.Input(SPRITE, pixels = listOf(DrawPixels.DrawnPixel(1, 0, 0xFF00FF00)))),
+        Invocation(DrawPixels, DrawPixels.Input(SPRITE, pixels = listOf(DrawPixels.DrawnPixel(1, 0, 0xFF00FF00), DrawPixels.DrawnPixel(0, 0, 0xFF0000FF)))),
         Invocation(EditSprite, EditSprite.Input(SPRITE, EditSprite.Operation.Flip())),
         Invocation(EditSpriteFrames, EditSpriteFrames.Input(SPRITE, EditSpriteFrames.Operation.Add())),
         Invocation(SetPalette, SetPalette.Input(listOf(0xFFFF0000, 0xFF00FF00))),
-        Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(listOf(File(outside, "frame.png").path), "drawable/imported.png")),
+        Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(listOf("frame.png", "next.png").map { File(outside, it).path }, "drawable/imported.png")),
         Invocation(PlaceActor, PlaceActor.Input("main", "Brick", 1f, 2f)),
         Invocation(PlaceActors, PlaceActors.Input("main", listOf(PlaceActors.Placement("Brick", 1f, 2f), PlaceActors.Placement("Enemy", 3f, 4f)))),
         Invocation(MoveActor, MoveActor.Input("main", "a", 5f, 6f)),
@@ -371,13 +383,19 @@ class EveryWriteCommandTest {
         Invocation(SetActorValues, SetActorValues.Input("main", "a", x = 3f, name = "Boss")),
         Invocation(SetActorState, SetActorState.Input("main", "a", """{"speed":1.0}""")),
         Invocation(SetActorsValues, SetActorsValues.Input("main", listOf(ActorValueChanges("a", x = 3f), ActorValueChanges("b", y = 3f)))),
-        Invocation(SetActorsState, SetActorsState.Input("main", listOf(SetActorsState.ActorState("a", "{}")))),
+        Invocation(SetActorsState, SetActorsState.Input("main", listOf(SetActorsState.ActorState("a", "{}"), SetActorsState.ActorState("b", "{}")))),
         Invocation(SetSceneSettings, SetSceneSettings.Input("main", width = 500f, music = MUSIC)),
         Invocation(SetSceneValues, SetSceneValues.Input("main", "Game", listOf(ActorValueChanges.PropertyValue("score", number = 5f)))),
         Invocation(RemoveActor, RemoveActor.Input("main", "a")),
         Invocation(RemoveActors, RemoveActors.Input("main", listOf("a", "c"))),
         Invocation(RestoreActor, RestoreActor.Input("main", 1, "Brick", "{}")),
-        Invocation(RestoreActors, RestoreActors.Input("main", listOf(RestoreActors.Restored(1, "Brick", "{}")))),
+        Invocation(RestoreActors, RestoreActors.Input("main", listOf(RestoreActors.Restored(1, "Brick", "{}"), RestoreActors.Restored(3, "Enemy", "{}")))),
+        Invocation(ReplaceTypes, ReplaceTypes.Input(listOf(enemy, game).map { it.withDescription("Changed.") })),
+        Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = listOf(CustomEventDefinition("Hit"), CustomEventDefinition("Lose")), delete = listOf("Win"))),
+        Invocation(ReplaceScenes, ReplaceScenes.Input(mapOf("main" to "[]", "other" to "[]"))),
+        Invocation(ReplaceFiles, ReplaceFiles.Input(mapOf("notes.md" to null, "more.txt" to byteArrayOf(1), SpritePalette.FILE to byteArrayOf(2)))),
+        Invocation(RestoreMarkdown, RestoreMarkdown.Input(mapOf(CAVE_PAGE to "# Cave\n", "notes.md" to "# Notes\n"))),
+        Invocation(UnlinkMentions, UnlinkMentions.Input(mapOf(CAVE_PAGE to listOf(".kubriko/actors/Enemy.json"), "notes.md" to listOf(".kubriko/actors/Bat.json")))),
     )
 
     private fun CommandContext.snapshot(): Map<String, Any?> = mapOf(
@@ -441,41 +459,66 @@ class EveryWriteCommandTest {
         context.blockTypes!!.types.value.forEach { context.blockTypes.put(it.withDescription(LONG_TEXT)) }
         context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
         context.scenes.write("main", sceneActors.map { it.copy(state = it.state.dropLast(1) + ""","note":"$LONG_TEXT"}""") })
-        listOf("screenplay/levels/cave.md", "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
+        listOf(CAVE_PAGE, "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
         context.screenplay.refresh()
     }
 
     /**
      * Through the history, a step is dropped when what it touches isn't as it left it, which its own changes never look like.
-     * A Kotlin file made for the user to write on isn't named, since a change to it is no reason to keep the step from being undone.
+     * So it names everything it changes, whichever way it is stepped: it would write over an edit someone else made to
+     * anything it doesn't name. A Kotlin file made for the user to write on isn't named, since a change to it is no reason to
+     * keep the step from being undone.
      */
     @Test
-    fun everyStepIsSteppedThroughTheHistoryAndNamesTheFilesItChanges() = runTest(timeout = 5.minutes) {
-        val madeForTheUser = setOf("src/commonMain/kotlin/com/example/ui/HudScreen.kt", "src/commonMain/kotlin/com/example/blocks/GameHalf.kt")
+    fun everyStepIsSteppedThroughTheHistoryAndNamesWhatItChanges() = runTest(timeout = 5.minutes) {
         val problems = invocations.flatMap { invocation ->
             val context = project()
             val name = "${invocation.command.name} ${invocation.input}"
             val executor = CommandExecutor(context, testScope())
-            val before = context.snapshot()
+            var before = context.contents()
+            fun unnamed(what: String, named: Set<CommandTarget>): List<String> {
+                val after = context.contents()
+                val changed = (before.keys + after.keys).filter { before[it] != after[it] }
+                before = after
+                return if (CommandTarget.Project in named) emptyList() else (changed - named).map { "$what $name changes $it without naming it." }
+            }
             executor.execute(invocation).let { if (it !is CommandOutcome.Success) return@flatMap listOf("$name: $it") }
-            val touched = executor.history.value.undoable.single().let { step -> step.contentHashes.keys + step.revert.targets(context) + step.reapply.targets(context) }
-            val after = context.snapshot()
-            val unnamed = (before.keys + after.keys).filter { it.contains('.') && it !in madeForTheUser && before[it] != after[it] && context.targetOfPath(it) !in touched.map { target -> context.withoutParts(target) } }
-            listOf(true, false, true).mapNotNull { isUndo ->
-                executor.step(isUndo).takeIf { it !is CommandOutcome.Success }?.let { "$name can't be ${if (isUndo) "undone" else "redone"}: $it" }
-            } + if (CommandTarget.Project in touched) emptyList() else unnamed.map { "$name changes $it without naming it." }
+            val found = unnamed("Making", context.namedBy(executor.history.value.undoable.single())).toMutableList()
+            for (isUndo in listOf(true, false, true)) {
+                val what = if (isUndo) "Undoing" else "Redoing"
+                val named = context.namedBy(executor.history.value.let { if (isUndo) it.undoable else it.redoable }.single())
+                val outcome = executor.step(isUndo)
+                if (outcome !is CommandOutcome.Success) return@flatMap found + "$what $name: $outcome"
+                found += unnamed(what, named)
+            }
+            found
         }
         assertEquals("", problems.joinToString("\n"))
     }
 
     /**
-     * [target] as [targetOfPath] names the file it is in.
+     * What [step] names, each as [targetOfPath] names the file it is in.
      */
-    private fun CommandContext.withoutParts(target: CommandTarget) = when (target) {
-        is CommandTarget.BlockType -> CommandTarget.BlockType(target.name)
-        is CommandTarget.Scene -> CommandTarget.Scene(target.name)
-        is CommandTarget.Document -> targetOfPath(target.path)
-        else -> target
+    private fun CommandContext.namedBy(step: HistoryEntry): Set<CommandTarget> = (step.contentHashes.keys + step.revert.targets(this) + step.reapply.targets(this)).mapTo(HashSet()) { target ->
+        when (target) {
+            is CommandTarget.BlockType -> CommandTarget.BlockType(target.name)
+            is CommandTarget.Scene -> CommandTarget.Scene(target.name)
+            is CommandTarget.Document -> targetOfPath(target.path)
+            else -> target
+        }
+    }
+
+    /**
+     * Everything the project holds, by the target that names it.
+     */
+    private fun CommandContext.contents(): Map<CommandTarget, Any?> = buildMap {
+        blockTypes!!.types.value.forEach { put(CommandTarget.BlockType(it.name), it) }
+        put(CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME), blockTypes.projectBlocks.value)
+        blockTypes.customEvents.value.forEach { put(CommandTarget.CustomEvent(it.name), it) }
+        project.rootDirectory.walkTopDown().filter { it.isFile }.forEach { file ->
+            val path = file.relativeTo(project.rootDirectory).invariantSeparatorsPath
+            if (path !in MADE_FOR_THE_USER) put(targetOfPath(path), file.readBytes().toList())
+        }
     }
 
     @Test
@@ -490,8 +533,9 @@ class EveryWriteCommandTest {
 
     @Test
     fun everyWriteCommandIsHereOrHasNoUndo() {
-        val writing = CommandRegistry.editor.commands.filterIsInstance<WriteCommand<*>>().mapTo(HashSet()) { it.name }
-        assertEquals(emptySet(), writing - invocations.mapTo(HashSet()) { it.command.name } - WITHOUT_UNDO, "These have no undo tested here.")
+        val writing = commandClasses().filter { WriteCommand::class.java.isAssignableFrom(it) }
+        val here = (invocations.map { it.command } + WITHOUT_UNDO + INSIDE_OTHERS).mapTo(HashSet<Class<*>>()) { it.javaClass }
+        assertEquals(emptyList(), writing.filter { it !in here }.map { it.simpleName }, "These have no undo tested here.")
     }
 
     private companion object {
@@ -500,11 +544,23 @@ class EveryWriteCommandTest {
         const val SOUND = "files/sounds/hit.wav"
         const val MUSIC = "files/music/theme.mp3"
         const val FONT = "font/pixel.ttf"
+        const val CAVE_PAGE = "screenplay/levels/cave.md"
+
+        /**
+         * The Kotlin files the commands here make for the user to write on.
+         */
+        val MADE_FOR_THE_USER = setOf("src/commonMain/kotlin/com/example/ui/HudScreen.kt", "src/commonMain/kotlin/com/example/blocks/GameHalf.kt")
 
         /**
          * What only clears the history, or is about git, whose steps aren't Kubriko Creator's to undo; a target's own test
          * ([com.pandulapeter.kubrikoCreator.commands.project.TargetCommandsTest]) has the build files it needs.
          */
-        val WITHOUT_UNDO = listOf<WriteCommand<*>>(ConvertToCode, DiscardChangesMadeByHand, DiscardGeneratedFileChanges, FollowKotlinWords, StartVersionControl, Commit, DiscardChanges, UpgradeProject, SetTarget).map { it.name }.toSet()
+        val WITHOUT_UNDO = listOf<WriteCommand<*>>(ConvertToCode, DiscardChangesMadeByHand, DiscardGeneratedFileChanges, FollowKotlinWords, StartVersionControl, Commit, DiscardChanges, UpgradeProject, SetTarget)
+
+        /**
+         * The building blocks naming one thing at most, which the steps of the commands here are made of, or which do what one of
+         * them does.
+         */
+        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles)
     }
 }

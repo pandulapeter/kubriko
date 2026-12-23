@@ -29,6 +29,8 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.actorType(input.newName) != null) input.newName else input.actorType)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.BlockType(input.actorType), CommandTarget.BlockType(input.newName))
+
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
         ?: validateRenamed(input.actorType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.actorType)?.let(::Rejection)
