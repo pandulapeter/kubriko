@@ -1,0 +1,117 @@
+#!/bin/bash
+
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# Opens every entry of the Showcase on the one connected Android device or emulator, plays with each a little, and fails if the entry
+# doesn't open, or the app crashes, stops responding, stops drawing, or closes. The app has to be installed: the release build, whose shrinking is worth checking.
+#
+#     android_smoke.sh <folder for the screenshots and the log>
+
+set -u
+OUTPUT="${1:?Where the screenshots and the log go.}"
+PACKAGE="com.pandulapeter.kubrikoShowcase"
+SECONDS_PER_ENTRY="${SECONDS_PER_ENTRY:-6}"
+LINKS="app/shared/src/commonMain/kotlin/com/pandulapeter/kubrikoShowcase/implementation/ShowcaseDeeplink.kt"
+mkdir -p "$OUTPUT"
+failures=0
+
+fail() {
+    echo "::error::$1"
+    failures=$((failures + 1))
+}
+
+# Where the button is that starts each game, on the screen the script sets. Nothing here notices a tap that missed, after which the
+# game's menu is played with instead: the -played screenshots tell.
+start_game() {
+    case "$1" in
+        wallbreaker) adb shell input tap 414 1358 ;;
+        space-squadron) adb shell input tap 385 1434 ;;
+        annoyed-penguins) adb shell input tap 320 1985 ;;
+        blockys-journey) adb shell input tap 540 1990 ;;
+    esac
+    sleep 3
+}
+
+# What a player does: a touch, a drag, and keys. Space only where it fires, since it may press a button that leaves the game elsewhere,
+# and no gamepad's keys, which Android turns into those that press buttons without a gamepad. Nothing where a touch may open a link.
+play() {
+    case "$1" in about | licenses) return ;; esac
+    adb shell input tap 540 1000
+    adb shell input swipe 300 1200 800 900 300
+    adb shell input keyboard keyevent KEYCODE_W KEYCODE_A
+    adb shell input keyboard keyevent --longpress KEYCODE_D
+    [ "$1" != space-squadron ] || adb shell input keyboard keyevent KEYCODE_SPACE KEYCODE_SPACE
+}
+
+drawn_frames() {
+    adb shell dumpsys gfxinfo "$PACKAGE" | tr -d '\r' | sed -n 's/^Total frames rendered: *//p' | head -1
+}
+
+# Every entry but the ones that are only text keeps drawing by itself.
+check_drawing() {
+    case "$1" in about | licenses) return ;; esac
+    local before after
+    # Lets what the last touch and key had drawn come to an end.
+    sleep 2
+    before=$(drawn_frames)
+    sleep 2
+    after=$(drawn_frames)
+    [ "${after:-0}" -gt "${before:-0}" ] || fail "$1 stopped drawing after it was left and opened again (${before:-no} and then ${after:-no} frames)."
+}
+
+check() {
+    local entry="$1" process="$2" log="$OUTPUT/$1.log"
+    adb logcat -d > "$log"
+    adb exec-out screencap -p > "$OUTPUT/$entry.png"
+    local shown
+    shown=$(sed -n 's/.*KubrikoShowcase: Showing //p' "$log" | tr -d '\r' | tail -1)
+    [ "$shown" = "$entry" ] || fail "Instead of $entry, ${shown:-nothing} is open."
+    if grep -qE "FATAL EXCEPTION|Fatal signal|ANR in $PACKAGE" "$log"; then
+        grep -E -A 30 "FATAL EXCEPTION|Fatal signal|ANR in $PACKAGE" "$log" | head -60
+        fail "$entry crashed or stopped responding."
+    elif [ "$(adb shell pidof "$PACKAGE" | tr -d '\r')" != "$process" ]; then
+        fail "$entry closed the app."
+    else
+        echo "$entry works."
+    fi
+}
+
+# A chatty entry would push the line that names it out of the default buffer.
+adb logcat -G 16M
+adb shell wm size 1080x2400
+adb shell wm density 420
+# Without it a phone's first hidden system bars explain themselves on top of the game.
+adb shell settings put secure immersive_mode_confirmations confirmed
+entries=$(sed -n 's/.*ShowcaseEntry\..* -> "\(.*\)"$/\1/p' "$LINKS")
+[ -n "$entries" ] || { echo "::error::Found no entries in $LINKS."; exit 1; }
+for entry in $entries; do
+    adb logcat -c
+    adb shell am start -W -S -n "$PACKAGE/.KubrikoShowcaseActivity" --es deeplink "$entry" > /dev/null
+    sleep "$SECONDS_PER_ENTRY"
+    process=$(adb shell pidof "$PACKAGE" | tr -d '\r')
+    if [ -z "$process" ]; then
+        check "$entry" "a running one"
+        continue
+    fi
+    start_game "$entry"
+    play "$entry"
+    adb exec-out screencap -p > "$OUTPUT/$entry-played.png"
+    # Losing the focus and coming back is when sounds, inputs, and the frame loop stop and start.
+    adb shell input keyevent KEYCODE_HOME
+    sleep 2
+    adb shell am start -W -n "$PACKAGE/.KubrikoShowcaseActivity" > /dev/null
+    sleep 2
+    play "$entry"
+    check_drawing "$entry"
+    # The system takes five seconds to tell that the app doesn't respond to the last input.
+    sleep 5
+    check "$entry" "$process"
+done
+echo "$(echo "$entries" | wc -w | tr -d ' ') entries, $failures failures."
+[ "$failures" -eq 0 ]

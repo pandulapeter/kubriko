@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoShowcase
 import android.animation.Animator
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.util.Log
 import android.view.animation.AccelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,6 +34,7 @@ class KubrikoShowcaseActivity : ComponentActivity() {
         handleSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) intent.getStringExtra(EXTRA_DEEPLINK)?.let(::openInShowcase)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
         isInFullscreenMode.onEach { isInFullscreenMode ->
             if (isInFullscreenMode) {
@@ -49,6 +51,8 @@ class KubrikoShowcaseActivity : ComponentActivity() {
                 isInFullscreenMode = isInFullscreenMode.collectAsState().value,
                 getIsInFullscreenMode = { isInFullscreenMode.value },
                 onFullscreenModeToggled = { isInFullscreenMode.update { currentValue -> !currentValue } },
+                // The smoke test reads this to know what it is looking at.
+                onDestinationChanged = { Log.i(LOG_TAG, "Showing ${it ?: "the menu"}") },
             )
         }
     }
@@ -72,3 +76,7 @@ class KubrikoShowcaseActivity : ComponentActivity() {
 }
 
 private val isInFullscreenMode = MutableStateFlow(false)
+
+/** The entry to start with, which `.github/scripts/android_smoke.sh` opens each of them by. */
+private const val EXTRA_DEEPLINK = "deeplink"
+private const val LOG_TAG = "KubrikoShowcase"

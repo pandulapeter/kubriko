@@ -58,9 +58,24 @@ internal fun Project.configureKotlinMultiplatform(
             }
         }
     }
-    // Running these needs a browser or an iOS simulator; their compilations still run, so commonTest must compile everywhere.
-    // A disabled task's dependencies still run, so the runs also drop their dependencies (the repo-wide npm install) and
-    // the test binaries they would have consumed are not linked.
+    // Running these needs a browser or an iOS simulator, so only the nightly tests ask for it.
+    if (providers.gradleProperty(RUN_COMMON_TESTS_EVERYWHERE).orNull == "true") configureBrowserTests() else disableBrowserAndSimulatorTests()
+    // The Android host compilation is declared only so that commonTest compiles for Android too; its tests run on the desktop JVM.
+    tasks.matching { it.name == "testAndroidHostTest" }.configureEach {
+        enabled = false
+        setDependsOn(emptyList<Any>())
+    }
+    // Libraries declare no Wasm executable, which this Compose check demands for browser test runs.
+    tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach { enabled = false }
+}
+
+/**
+ * Leaves the tests of the web and iOS out of the build. Their compilations still run, so commonTest must compile everywhere.
+ *
+ * A disabled task's dependencies still run, so the runs also drop their dependencies (the repo-wide npm install) and the test
+ * binaries they would have consumed are not linked.
+ */
+private fun Project.disableBrowserAndSimulatorTests() {
     tasks.withType(KotlinJsTest::class.java).configureEach {
         enabled = false
         setDependsOn(emptyList<Any>())
@@ -72,14 +87,17 @@ internal fun Project.configureKotlinMultiplatform(
     tasks.withType(KotlinNativeLink::class.java).matching { it.binary is TestExecutable }.configureEach { enabled = false }
     tasks.withType(KotlinJsIrLink::class.java).matching { it.name.startsWith("compileTest") }.configureEach { enabled = false }
     tasks.matching { it.name.startsWith("wasmJsTestTest") && it.name.endsWith("ExecutableCompileSync") }.configureEach { enabled = false }
-    // The Android host compilation is declared only so that commonTest compiles for Android too; its tests run on the desktop JVM.
-    tasks.matching { it.name == "testAndroidHostTest" }.configureEach {
-        enabled = false
-        setDependsOn(emptyList<Any>())
-    }
-    // Libraries declare no Wasm executable, which this Compose check demands only for the browser test runs disabled above.
-    tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach { enabled = false }
 }
+
+/** Runs them in headless Chrome, with the time limits of `gradle/karma.config.d`. */
+private fun Project.configureBrowserTests() = tasks.withType(KotlinJsTest::class.java).configureEach {
+    useKarma {
+        useChromeHeadless()
+        useConfigDirectory(rootDir.resolve("gradle/karma.config.d"))
+    }
+}
+
+private const val RUN_COMMON_TESTS_EVERYWHERE = "kubriko.runCommonTestsEverywhere"
 
 /**
  * The desktop (JVM) target alone, with the toolchain and test dependencies every Kubriko library shares.

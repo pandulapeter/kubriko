@@ -123,6 +123,12 @@ fun KubrikoShowcase(
     }
 }
 
+/**
+ * Opens the entry [deeplink] names, or the menu if there is none, for a shell that was started with one. The web's passes its address to
+ * [KubrikoShowcase] instead, since that keeps changing.
+ */
+fun openInShowcase(deeplink: String) = showcaseSession.select(deeplink.processDeeplink())
+
 internal val showcaseSession = ShowcaseSession()
 
 /**

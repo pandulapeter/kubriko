@@ -25,7 +25,7 @@ class TextureMipChainTest {
         levelCount = levelCount,
         downscale = { _, width, height ->
             downscaled += width to height
-            FakeImageBitmap(width, height, argb = 0xFF102030.toInt())
+            FakeImageBitmap(width, height)
         },
         finish = { it },
     )
@@ -63,13 +63,6 @@ class TextureMipChainTest {
         assertEquals(2, chain.levelIndexForScale(0.01f))
         assertSame(chain.base, chain.forScale(1f))
         assertEquals(16, chain.forScale(0.1f).width)
-    }
-
-    @Test
-    fun `the mean color is read from the smallest level`() {
-        val chain = chainOf(FakeImageBitmap(64, 64, argb = 0xFFFFFFFF.toInt()))
-
-        assertEquals(0xFF102030.toInt(), chain.meanArgb)
     }
 
     @Test

@@ -135,7 +135,7 @@ jobs:
     # desktopTest compiles the desktop target alone, so this is what catches a module that doesn't build or package for
     # another platform before a release does.
     runs-on: ${{ (github.event_name == 'schedule' || inputs.full) && 'macos-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps: &publish-check
       - name: Check out repository
         uses: actions/checkout@v7
@@ -154,6 +154,19 @@ jobs:
         env:
           KUBRIKO_CREATOR_INTEGRATION: 'true'
           KUBRIKO_CREATOR_VERSION: '0.0.0-check'
+      - name: Run the shared unit tests on an iOS simulator
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+        run: bash .github/scripts/gradlew_retrying.sh iosSimulatorArm64Test -Pkubriko.runCommonTestsEverywhere=true --continue --no-configuration-cache
+      - name: Check that the iOS tests ran
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+        run: bash .github/scripts/check_tests_ran.sh iosSimulatorArm64Test 10 300
+      - name: Upload the iOS test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-reports
+          path: '**/build/reports/tests/iosSimulatorArm64Test/'
+          if-no-files-found: ignore
       - name: Upload Kubriko Creator's integration test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -163,6 +176,82 @@ jobs:
             creator/template/build/reports/tests/
             creator/template/build/web-game/*.png
             creator/template/build/web-game/console.txt
+
+  web-tests:
+    name: Shared unit tests in a browser
+    # Only what is in commonTest. desktopTest runs that on the JVM alone, whose numbers, threads, and collections differ from Kotlin/Wasm's.
+    if: github.event_name == 'schedule' || inputs.full
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up JDK 21 and Gradle
+        uses: ./.github/actions/setup-jdk
+      - name: Run the shared unit tests in headless Chrome
+        run: bash .github/scripts/gradlew_retrying.sh wasmJsBrowserTest -Pkubriko.runCommonTestsEverywhere=true --continue --no-configuration-cache
+      - name: Check that they ran
+        run: bash .github/scripts/check_tests_ran.sh wasmJsBrowserTest 10 300
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-test-reports
+          path: '**/build/reports/tests/'
+
+  android-smoke:
+    name: Showcase on Android ${{ matrix.api }}
+    # Nothing else runs the Android code: the unit tests are the desktop's. The release build shows what shrinking breaks, and
+    # the oldest supported version what is missing there. It has the tools and tests the committed gradle.properties turn on.
+    if: github.event_name == 'schedule' || inputs.full
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [ 29, 35 ]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up JDK 21 and Gradle
+        uses: ./.github/actions/setup-jdk
+      - name: Build the Showcase
+        run: bash .github/scripts/gradlew_retrying.sh :app:android:assembleRelease --no-configuration-cache
+      - name: Let the emulator use the runner's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start an emulator
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+        run: |
+          TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$TOOLS/sdkmanager" --licenses > /dev/null || true
+          "$TOOLS/sdkmanager" --install platform-tools emulator "$IMAGE" > /dev/null
+          echo no | "$TOOLS/avdmanager" create avd --name smoke --package "$IMAGE" --device pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - name: Install the Showcase
+        # The package manager may need a moment more than the boot.
+        run: |
+          for attempt in 1 2 3; do
+            adb install -r app/android/build/outputs/apk/release/android-release.apk && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: Open every entry
+        run: bash .github/scripts/android_smoke.sh android-smoke
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-smoke-${{ matrix.api }}
+          path: |
+            android-smoke/
+            emulator.log
+          if-no-files-found: ignore
 
   # On macOS, a run that got no runner gets a second and a third try (find-unacquired.yml, which also waits before each).
   # The tries after the first run only on macOS, as only the nightly run asks for it.
@@ -183,7 +272,7 @@ jobs:
     needs: publish-check-unacquired
     if: ${{ !cancelled() && needs.publish-check-unacquired.outputs.retry == 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps: *publish-check
 
   publish-check-again-unacquired:
@@ -203,7 +292,7 @@ jobs:
     needs: publish-check-again-unacquired
     if: ${{ !cancelled() && needs.publish-check-again-unacquired.outputs.retry == 'true' }}
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps: *publish-check
 
   creator-end-to-end:
@@ -244,7 +333,7 @@ jobs:
   # may go on in spite of that asks this instead.
   verdict:
     name: Sum up
-    needs: [unit-tests, creator-windows, stress-tests, publish-check, publish-check-again, publish-check-third, creator-end-to-end]
+    needs: [unit-tests, creator-windows, stress-tests, publish-check, publish-check-again, publish-check-third, creator-end-to-end, web-tests, android-smoke]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
@@ -261,4 +350,4 @@ jobs:
           IS_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
         run: |
           python3 .github/scripts/tests_verdict.py --needs "$NEEDS" --full "$IS_FULL" --either publish-check,publish-check-again,publish-check-third \
-            --full-only stress-tests,creator-end-to-end | tee -a "$GITHUB_OUTPUT"
+            --full-only stress-tests,creator-end-to-end,web-tests,android-smoke | tee -a "$GITHUB_OUTPUT"
