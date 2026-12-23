@@ -22,9 +22,9 @@ with it; a finished item leaves here only what the next session has to do becaus
   `nice -n 20`, since the Mac was overwhelmed on 2026-12-16: this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
   whole suite to the commit hook. There is no hurry, and nothing is skipped for it. Agents that only read may
   run beside the one that builds.
-- 0.9.1 and 0.9.2 are on Maven Central, with every library change Creator uses (session protocol 4, `@BlockSentence` and
+- 0.9.1 and 0.9.2 are on Maven Central, with every library change Creator uses but `plugin-navigation` (session protocol 4, `@BlockSentence` and
   `@EventSentence` in `tool-creator-api`, and the game test kit with its headless hooks). `library.version` is 0.10.0,
-  unreleased. Kubriko has to be on Maven Central before a Creator release relies on it; until then
+  unreleased, and has that plugin. Kubriko has to be on Maven Central before a Creator release relies on it; until then
   `-Pcreator.localKubriko=true` publishes it to Maven Local (below).
 - `README.md` → Roadmap is in dependency order: every file depends only on the ones before it, so work goes file by file
   from the first. What waits on something outside this repository is under its file's Waiting on others.

@@ -43,6 +43,45 @@ What exists (states, rules, routines, and the rest) is in the actors and codegen
   - `09-debugger.md`'s Actors panel, its Inspector (which shows the rule that won), and its game tool read the same command.
   - Tested with the session's unit tests over a manual-tick instance, and once end to end on the Village.
 
+## Reading and writing in words
+
+- **The page:** an Actor type or Manager type shown as a page: a heading per state and Event, a sentence per Block, rules as
+  a numbered list, the sections indented. The same model as the cards, switched in the editor's header, with selection,
+  drag and drop, undo, and find usages working in both. It copies as plain text.
+- **Typing a line:** a new line anywhere on the page takes typed text and offers the Blocks, conditions, and words whose
+  sentences match it, with the values typed in place ("wait 2" offers Wait 2 seconds; "if hp < 3" offers If hp is less than
+  3). Enter takes the first, Tab goes from field to field. The card view's Palette search uses the same matcher.
+- **A line that matches nothing** offers what to do with it: make a custom Block with that sentence, to be filled in later,
+  so a mechanic can be written top down ("Greet the player" before saying how); ask the assistant to turn it into Blocks,
+  while AI features are on; or keep it as a note. A note is a Block of its own that generates a comment and counts as
+  unfinished in the health checks, so nothing typed is lost and nothing unfinished hides.
+- **Pasting a page** of several lines goes line by line through the same matcher, and shows what matched, what became a
+  note, and what was ambiguous before anything changes, in one undo step.
+- **Every sentence reads as one.** A pass over the built-in Blocks, conditions, values, and Events so each is a plain
+  sentence with its fields in place, said the same way on the card, on the page, in the Rules section (whose rows name
+  a condition by its kind and subject until then, `RuleTexts`), and to the AI, and pinned by a test listing them all.
+- **Tested:** the matcher over every sentence (each built-in Block's sentence typed back yields that Block, from the list the
+  sentence pass pins); a page copied as plain text and pasted back yields the same Blocks; notes counted by the health checks;
+  and offscreen snapshots of the page, a match list, and the paste preview.
+
+## At Tesselar's scale
+
+- **Sleeping while far off screen:** an Actor type setting, off by default, that leaves `isAlwaysActive` off (generated
+  Actors are always active today, which a streamed world can't afford), so `ActorManager`'s far-away sleep applies.
+  - Asleep, an Actor runs nothing: no rules, routines, Timers, watches, or sensing. When it wakes, its routine carries on
+    where it waited, and its Timers and time in its state go on from where they stopped (the game time it slept doesn't
+    count). The setting's sentence says so.
+  - It is still counted and found by others (the by-type lists keep it), receives custom Events sent to it, and leaves an
+    interactor's reach as an Actor removed from the game does.
+  - Tested by behavior tests moving the camera away and back, and by the benchmark with most of its 500 Actors asleep.
+- **Actors made by the game itself.** A game that spawns its Actors from its own records (Tesselar's chunks) creates a
+  generated type through the generated registry by its name with its Property values, and reads them back to save where a
+  mover ended up, without a Scene file. `GeneratedActorTypes.create(name, values)` returns null for an unknown type or a
+  value of the wrong kind, and logs it once rather than throwing in a running game; `valuesOf(actor)` gives back the
+  Properties, the state, and the position. Both are called where the game adds and removes Actors, never per frame, so a map
+  per call is allowed and its KDoc says so. A routine's progress and Timers aren't kept: an Actor created again starts its
+  state's routine afresh. Tested with a behavior test creating, reading back, and creating again.
+
 ## The Village fixture
 
 The fixture is `VillageFixture` (`../CLAUDE.md` → Modules). Each part of this file adds to it as
