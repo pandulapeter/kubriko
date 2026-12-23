@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -78,10 +80,22 @@ public interface BlockTypes {
     public val takenNames: List<String>
 
     /**
+     * The project-wide definitions of [kind]: sorted by name, or in the order they are shown in when the kind keeps it.
+     */
+    public fun <T : Any> definitions(kind: DefinitionKind<T>): StateFlow<List<T>>
+
+    /**
+     * Takes the definitions of [kind] named in [delete] away, deleting their files, and adds [put], each replacing the one of
+     * its name, and writes them. A renamed one is both, so that its old file is deleted only once the new one is written.
+     */
+    @EditorMutation
+    public fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String> = emptyList())
+
+    /**
      * The project's own custom Blocks ([ProjectCustomBlocks]): loaded sorted by name, then in the order they are added and
      * moved in, which a reload keeps for those that stay, since Event indices address them.
      */
-    public val projectBlocks: StateFlow<List<EventDefinition>>
+    public val projectBlocks: StateFlow<List<EventDefinition>> get() = definitions(DefinitionKinds.PROJECT_BLOCKS)
 
     /**
      * The project's hand-written functions its Blocks can call, sorted by name.
@@ -104,21 +118,9 @@ public interface BlockTypes {
     public fun projectBlock(name: String): EventDefinition? = projectBlocks.value.firstOrNull { it.name == name }
 
     /**
-     * Adds the project custom Block [block], or replaces the one of its name, and writes it.
-     */
-    @EditorMutation
-    public fun putProjectBlock(block: EventDefinition)
-
-    /**
-     * Takes the project custom Block [name] away, deleting its file.
-     */
-    @EditorMutation
-    public fun deleteProjectBlock(name: String)
-
-    /**
      * The project's custom Events ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]), sorted by name.
      */
-    public val customEvents: StateFlow<List<CustomEventDefinition>>
+    public val customEvents: StateFlow<List<CustomEventDefinition>> get() = definitions(DefinitionKinds.CUSTOM_EVENTS)
 
     /**
      * The custom Event called [name], if there is one.
@@ -132,11 +134,10 @@ public interface BlockTypes {
     public fun putCustomEvent(event: CustomEventDefinition): Unit = replaceCustomEvents(put = listOf(event), delete = emptyList())
 
     /**
-     * Takes the custom Events named in [delete] away, deleting their files, and adds [put], as [putCustomEvent] does. A
-     * renamed one is both, so that its old file is deleted only once the new one is written.
+     * Takes the custom Events named in [delete] away, and adds [put], as [replaceDefinitions] does.
      */
     @EditorMutation
-    public fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>)
+    public fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>): Unit = replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put, delete)
 
     /**
      * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project

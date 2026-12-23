@@ -12,9 +12,9 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
-import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.actors.withParents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -83,8 +82,6 @@ public class BlockTypesController(
     private val _managerTypes = MutableStateFlow(emptyList<ManagerTypeDefinition>())
     override val managerTypes: StateFlow<List<ManagerTypeDefinition>> = _managerTypes.asStateFlow()
     private val definitions = ProjectDefinitions { queue(it) }
-    override val projectBlocks: StateFlow<List<EventDefinition>> = definitions.projectBlocks
-    override val customEvents: StateFlow<List<CustomEventDefinition>> = definitions.customEvents
     override val words: StateFlow<List<KotlinWord>> = definitions.words
     override val wordHistory: StateFlow<KotlinWordHistory> = definitions.wordHistory
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
@@ -223,10 +220,10 @@ public class BlockTypesController(
 
     override val codeLocation: GeneratedCodeLocation? get() = repository.codeLocation
 
-    override val takenNames: List<String> get() = (_types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.customEvents.value.map { it.name }).distinct()
+    override val takenNames: List<String> get() = (_types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.namesSharedWithTypes).distinct()
 
     override operator fun get(name: String): BlockTypeDefinition? = if (name == ProjectCustomBlocks.TYPE_NAME) {
-        ProjectCustomBlocks.standIn(definitions.projectBlocks.value)
+        ProjectCustomBlocks.standIn(projectBlocks.value)
     } else {
         _types.value.firstOrNull { it.name == name }
     }
@@ -235,21 +232,17 @@ public class BlockTypesController(
 
     override fun managerType(name: String): ManagerTypeDefinition? = _types.value.firstOrNull { it.name == name } as? ManagerTypeDefinition
 
-    @EditorMutation
-    override fun putProjectBlock(block: EventDefinition): Unit = definitions.putProjectBlock(block)
+    override fun <T : Any> definitions(kind: DefinitionKind<T>): StateFlow<List<T>> = definitions[kind].all
 
     @EditorMutation
-    override fun deleteProjectBlock(name: String): Unit = definitions.deleteProjectBlock(name)
-
-    @EditorMutation
-    override fun replaceCustomEvents(put: List<CustomEventDefinition>, delete: List<String>): Unit = definitions.replaceCustomEvents(put, delete)
+    override fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String>): Unit = definitions[kind].replace(put, delete)
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition): Unit = putAll(listOf(definition))
 
     @EditorMutation
     override fun putAll(types: Collection<BlockTypeDefinition>) {
-        types.lastOrNull { it.name == ProjectCustomBlocks.TYPE_NAME }?.let { definitions.putProjectBlocks(it.events) }
+        types.lastOrNull { it.name == ProjectCustomBlocks.TYPE_NAME }?.let { definitions[DefinitionKinds.PROJECT_BLOCKS].setAll(it.events) }
         val byName = types.filter { it.name != ProjectCustomBlocks.TYPE_NAME }.associateBy { it.name }
         if (byName.isEmpty()) return
         byName.values.filter { it.folder.isNotEmpty() }.forEach { knownFolders = knownFolders.withFolder(it.kind, it.folder) }
@@ -297,8 +290,9 @@ public class BlockTypesController(
         setTypes(_types.value.filter { definition -> definition.name != oldName && renamed.none { it.name == definition.name } } + renamed)
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
-        definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
-        if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withNames(renaming(NamedKind.TYPE, oldName, newName)).takeIf { it != event }?.let(::putCustomEvent) }
+        // Through the stand-in, since the Kotlin of a custom Block names types too.
+        definitions[DefinitionKinds.PROJECT_BLOCKS].setAll(withReferencesRenamed(ProjectCustomBlocks.standIn(projectBlocks.value)).events)
+        if (!isManagerType) (DefinitionKinds.all - DefinitionKinds.PROJECT_BLOCKS).forEach { definitions[it].mapNames(renaming(NamedKind.TYPE, oldName, newName)) }
         if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newNames = setOf(newName)))
     }
 
@@ -420,8 +414,8 @@ public class BlockTypesController(
         writeRequests.tryReceive()
         batch.writes.forEach { write -> if (write is PendingWrite.Overwrite) overwriting += write.name }
         val completed = try {
-            val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
-            val customEvents = definitions.customEvents.value
+            val types = ProjectCustomBlocks.mergedInto(_types.value, projectBlocks.value)
+            val customEvents = customEvents.value
             // While changes are dropped but not yet out of memory, the code would be generated with them.
             val isRegenerating = _unreadableFiles.value.isEmpty() && refused.isEmpty() && !isReadOnly()
             val written = withContext(ioDispatcher) { batchWriter.write(batch.writes, types, customEvents, overwriting.toSet(), unregenerated = if (isRegenerating) null else findings.unchanged()) }

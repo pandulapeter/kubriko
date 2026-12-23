@@ -174,6 +174,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   and `withCustomBlockCalls` reach every call however deep. A value reading a result that isn't there reads its default,
   and a text's condition can't read one, since it isn't Compose state.
 - A family's custom Blocks can't be written in Kotlin (`KotlinBodies`), since an extension can't be overridden.
+- **What a project keeps in one file per name** is of a `DefinitionKind`, whose facts the store, the watcher, and the
+  file guide read, so a new kind is stated once, in `DefinitionKinds`. Where the compiler can't ask for it (the
+  commands' `targetOf`, a rename in `followInTypes`, the digest, and the guide's README), a `DefinitionKindsTest` fails.
 - **Shared ones** (`ProjectCustomBlocks`) are generated into every Actor type calling one, so they see only what every
   Actor type has. Commands reach them through a stand-in type named `project` (`standIn`), which `BlockTypes.get` and
   `put` resolve and only the Event, Block, and custom Block commands accept; `withStandIn` is how references and cleanup

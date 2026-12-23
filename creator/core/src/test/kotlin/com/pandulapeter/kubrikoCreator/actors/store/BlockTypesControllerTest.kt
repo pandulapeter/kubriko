@@ -14,6 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -24,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -1273,7 +1277,7 @@ class BlockTypesControllerTest {
         controller.reload()
         assertEquals(listOf(wobble), controller.projectBlocks.value)
         repository.writes.clear()
-        controller.deleteProjectBlock("wobble")
+        controller.replaceDefinitions(DefinitionKinds.PROJECT_BLOCKS, put = emptyList(), delete = listOf("wobble"))
         assertEquals(emptyList(), controller.projectBlocks.value)
         assertEquals(listOf("delete block wobble", "regenerate"), repository.writes)
         assertEquals(emptyMap(), repository.storedProjectBlocks)
@@ -1355,6 +1359,28 @@ class BlockTypesControllerTest {
         repository.failingNames.clear()
         advance(2_200)
         assertEquals(listOf("rename case of block wobble to woBble", "save block woBble", "regenerate"), repository.writes)
+    }
+
+    @Test
+    fun everyKindOfDefinitionFollowsARenamedType() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createController(repository)
+        fun <T : Any> put(kind: DefinitionKind<T>) = controller.replaceDefinitions(kind, put = listOf(DefinitionKindSamples.of(kind, actorType = "Ball")))
+        DefinitionKinds.all.forEach { put(it) }
+        controller.rename("Ball", "Disc")
+        DefinitionKinds.all.forEach { kind ->
+            val followed = listOf(DefinitionKindSamples.of(kind, actorType = "Disc"))
+            assertEquals<List<Any>>(followed, controller.definitions(kind).value, "$kind")
+            assertEquals<List<Any>>(followed, repository.storedDefinitions(kind).values.toList(), "$kind")
+        }
+    }
+
+    @Test
+    fun theNamesOfTheKindsSharingThemWithTypesAreTaken() = runTest {
+        val controller = createController(FakeBlockTypeRepository())
+        fun <T : Any> put(kind: DefinitionKind<T>) = controller.replaceDefinitions(kind, put = listOf(DefinitionKindSamples.of(kind)))
+        DefinitionKinds.all.forEach { put(it) }
+        assertEquals(DefinitionKinds.all.filter { it.sharesNamesWithTypes }.map { DefinitionKindSamples.nameOf(it) }, controller.takenNames)
     }
 
     @Test

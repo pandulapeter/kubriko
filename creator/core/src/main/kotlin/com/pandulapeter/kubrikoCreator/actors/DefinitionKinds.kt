@@ -26,6 +26,9 @@ public object DefinitionKinds {
         notOfKind = "It isn't a custom Block.",
         namedAs = NamedKind.CUSTOM_BLOCK,
         withNames = { block, transform -> block.withNames(transform) },
+        // Event indices address them, in the editor and in the undo history.
+        keepsShownOrder = true,
+        sharesNamesWithTypes = false,
     )
 
     /**
@@ -40,6 +43,8 @@ public object DefinitionKinds {
         notOfKind = "It isn't a custom Event.",
         namedAs = NamedKind.CUSTOM_EVENT,
         withNames = { event, transform -> event.withNames(transform) },
+        keepsShownOrder = false,
+        sharesNamesWithTypes = true,
     )
 
     /**
