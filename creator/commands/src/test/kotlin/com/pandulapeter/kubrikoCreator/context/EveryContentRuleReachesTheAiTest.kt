@@ -154,7 +154,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.ROUTINE_TAKEN -> InFiles { enemyWith(EventDefinition(EventType.STATE_ROUTINE, state = "idle"), EventDefinition(EventType.STATE_ROUTINE, state = "idle")) }
         CommandProblem.STATE_CARRYING_FIRST -> InFiles { actor("Enemy") { copy(carriedActors = listOf(CarriedActor(state = "idle", actorType = "Wall"))) } }
         CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL -> InFiles { enemyWith(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", locals = listOf(PropertyDefinition.Number("damage")))) }
-        CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER -> Missing { actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("damage"))) } }
+        CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER -> InFiles { actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("damage"))) } }
         CommandProblem.PARAMETER_TAKEN -> InFiles { enemyWith(roar(PropertyDefinition.Number("power"), PropertyDefinition.Number("Power"))) }
         CommandProblem.PARAMETER_IS_PROPERTY -> InFiles { enemyWith(roar(PropertyDefinition.Number("hp"))) }
         CommandProblem.PROPERTY_IS_PARAMETER -> InFiles { enemyWith(roar(PropertyDefinition.Number("hp"))) }
@@ -166,7 +166,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.LOCAL_KIND_NOT_ALLOWED -> InFiles { enemyWith(everyFrame(PropertyDefinition.Color("tint"))) }
         CommandProblem.LOCAL_TAKEN -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("count"), PropertyDefinition.Number("count"))) }
         CommandProblem.LOCAL_IS_PROPERTY -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("hp"))) }
-        CommandProblem.PROPERTY_IS_LOCAL -> Missing { enemyWith(everyFrame(PropertyDefinition.Number("count"))).actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("count"))) } }
+        CommandProblem.PROPERTY_IS_LOCAL -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("count"))).actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("count"))) } }
         CommandProblem.SENTENCE_INVALID -> Missing { enemyWith(roar().copy(sentence = "Two\nlines")) }
         CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> Missing { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar by {volume}")) }
         CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> Missing { enemyWith(roar().copy(sentence = "Roar by {power}")) }

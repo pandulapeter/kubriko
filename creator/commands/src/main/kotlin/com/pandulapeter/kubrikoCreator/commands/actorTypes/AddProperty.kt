@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
@@ -36,8 +35,7 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
         ?: context.requireType(input.actorType).let { type -> context.validateProperty(input.property, type.properties, type.kind) }
         ?: context.validateInheritedKind(input.actorType, input.property)
-        ?: context.validatePropertyAgainstParameters(input.actorType, input.property.name)
-        ?: context.validatePropertyAgainstCustomEvents(input.actorType, input.property.name)
+        ?: context.validatePropertyNotHidden(input.actorType, input.property.name)
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

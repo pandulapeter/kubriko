@@ -98,22 +98,6 @@ internal fun CommandContext.validateCustomEventParameters(event: String?, parame
 }
 
 /**
- * Why the type [typeName] (in the family it belongs to) can't have a Property called [propertyName]: it, or one of its
- * family, receives a custom Event with a parameter of that name, which would hide it.
- */
-internal fun CommandContext.validatePropertyAgainstCustomEvents(typeName: String, propertyName: String): Rejection? {
-    val definition = requireType(typeName)
-    val family = model.family
-    val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val customEvents = model.receivableEvents.associateBy { it.name }
-    return members.firstOrNull { member ->
-        requireType(member).events.any { event ->
-            event.type.isCustomEvent && customEvents[event.customEvent]?.parameters?.any { it.name.equals(propertyName, ignoreCase = true) } == true
-        }
-    }?.let { Rejection(CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER, it, propertyName) }
-}
-
-/**
  * Why [event] can't receive what it does in the type [scope] is about: a custom Event that doesn't exist, or whose
  * parameters a Property of the type's family would clash with.
  */

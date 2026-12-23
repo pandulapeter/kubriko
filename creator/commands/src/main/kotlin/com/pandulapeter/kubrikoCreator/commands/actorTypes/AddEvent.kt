@@ -51,7 +51,9 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
             val event = context.newEventOf(definition, input)
             validateEvent(event, context.scopeOf(definition))
                 ?: validateOneRoutinePerState(event, definition.events, definition.name)
-                ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
+                ?: (definition as? ActorTypeDefinition)?.copy(events = definition.events + event)?.let { changed ->
+                    (if (event.type.isCustomBlock) context.validateFamilyCustomBlocksWith(changed) else null) ?: context.validateNothingHiddenBy(listOf(changed), changed.name)
+                }
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)

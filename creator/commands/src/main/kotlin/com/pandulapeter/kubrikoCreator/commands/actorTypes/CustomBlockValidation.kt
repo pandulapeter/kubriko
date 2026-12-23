@@ -115,21 +115,6 @@ private fun validateActors(arguments: List<BlockArgument>, word: KotlinWord, sco
 private fun BlockScope.isOwnManager(manager: String?) = manager == null || manager == typeName
 
 /**
- * Why [parameterName] can't be the name of a Property of [typeName]: a custom Block of its family has a parameter of that
- * name, or an Event a local value, which would hide the Property in its Blocks.
- */
-internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, parameterName: String): Rejection? {
-    val definition = requireType(typeName)
-    val family = model.family
-    val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    fun List<PropertyDefinition>.names() = any { it.name.equals(parameterName, ignoreCase = true) }
-    return members.firstOrNull { member -> requireType(member).customBlocks.any { block -> block.parameters.names() } }
-        ?.let { Rejection(CommandProblem.PROPERTY_IS_PARAMETER, it, parameterName) }
-        ?: members.firstOrNull { member -> requireType(member).events.any { event -> event.locals.names() } }
-            ?.let { Rejection(CommandProblem.PROPERTY_IS_LOCAL, it, parameterName) }
-}
-
-/**
  * Why the relatives of [member] in [family] (the Actor types as they would be after a change of parents) can't keep its custom
  * Blocks: the first of [customBlockProblemsOf] their family.
  */
@@ -205,7 +190,7 @@ internal fun CommandContext.familyCustomBlockNames(typeName: String): List<Strin
 
 /**
  * Why a parameter of a custom Block of [typeName] can't be called [parameterName]: a type of its family has a Property of
- * that name, which the parameter would hide, as [validatePropertyAgainstParameters] says the other way round.
+ * that name, which the parameter would hide, as [validatePropertyNotHidden] says the other way round.
  */
 internal fun CommandContext.validateParameterAgainstFamily(typeName: String, parameterName: String): Rejection? {
     val family = model.family

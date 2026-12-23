@@ -28,7 +28,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
@@ -62,7 +61,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
                 context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
                     ?: (if (definition is ActorTypeDefinition && input.newProperty.name != input.property) context.validateFamilyRename(definition.name, input.property, input.newProperty.name) else null)
                     ?: (if (input.newProperty.name != input.property) context.validateNotNeeded(definition.name, input.property) ?: context.validateAgainstKotlinParent(definition.name, input.newProperty) else null)
-                    ?: if (input.newProperty.name != input.property) context.validatePropertyAgainstParameters(definition.name, input.newProperty.name) ?: context.validatePropertyAgainstCustomEvents(definition.name, input.newProperty.name) else null
+                    ?: if (input.newProperty.name != input.property) context.validatePropertyNotHidden(definition.name, input.newProperty.name) else null
             }
         }
 

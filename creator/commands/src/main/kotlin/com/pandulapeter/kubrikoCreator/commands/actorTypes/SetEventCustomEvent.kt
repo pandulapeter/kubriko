@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.withEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -32,6 +33,10 @@ public object SetEventCustomEvent : WriteCommand<SetEventCustomEvent.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input) ?: run {
         val definition = context.requireType(input.actorType)
         validateEvent(definition.events[input.eventIndex].copy(customEvent = input.customEvent), context.scopeOf(definition), otherCustomBlockNames = emptyList())
+            ?: (definition as? ActorTypeDefinition)?.let { type ->
+                val events = type.events.mapIndexed { index, event -> if (index == input.eventIndex) event.copy(customEvent = input.customEvent) else event }
+                context.validateNothingHiddenBy(listOf(type.copy(events = events)), type.name)
+            }
     }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)

@@ -34,7 +34,13 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
+    override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input)
+        ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { context.validateNothingHiddenBy(listOf(it.copy(parent = input.parent)), it.name) }
+
+    /**
+     * Everything but a Property the new family would hide, which a file edited by hand may have had before the change undone.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
         val type = context.requireType(input.actorType)
         if (type !is ActorTypeDefinition) return@let context.validateNewParent(type.name, parent, listOf(type))
         val family = context.model.family.familyOf(input.actorType)

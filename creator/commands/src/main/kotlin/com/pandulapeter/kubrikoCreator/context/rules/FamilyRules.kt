@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.customBlockProblemsOf
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.hiddenPropertiesOf
 
 /**
  * What the types of a family have to agree on, said once for each family, at the type that breaks it.
  */
 internal object FamilyRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> = project.familyRoots.asSequence().flatMap { root ->
-        customBlockProblemsOf(project.model.family, root).mapNotNull { (type, rejection) -> project.broken(type, "", rejection) }
+        customBlockProblemsOf(project.model.family, root).mapNotNull { (type, rejection) -> project.broken(type, "", rejection) } +
+            hiddenPropertiesOf(project.model.family, root, project.model.receivableEvents).mapNotNull { project.broken(it.type, " properties[${it.index}]", it.rejection) }
     }
 }
