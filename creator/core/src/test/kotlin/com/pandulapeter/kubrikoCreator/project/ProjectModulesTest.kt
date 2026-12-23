@@ -64,4 +64,11 @@ class ProjectModulesTest {
         write("build.gradle.kts", "packaging { excludes += \"META-INF/*\" }\ndependencies { implementation(\"io.github.pandulapeter.kubriko:engine:0.1.0\") }\nsources.include(\"**/*.kt\")\n")
         assertEquals(mapOf("" to ProjectModule(usesKubriko = true)), ProjectModules.find(root))
     }
+
+    @Test
+    fun groovysSingleQuotedPatternsHideNoLibraryEither() {
+        write("build.gradle", "exclude '**/*.kt'\ndependencies { implementation 'io.github.pandulapeter.kubriko:engine:0.1.0' }\nexclude '**/*.java'\n")
+        write("other/build.gradle", "url 'https://example.com' // implementation 'io.github.pandulapeter.kubriko:engine:0.1.0'\n")
+        assertEquals(mapOf("" to true, "other" to false), ProjectModules.find(root).mapValues { it.value.usesKubriko })
+    }
 }

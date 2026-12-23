@@ -34,7 +34,7 @@ public object ProjectModules {
         val buildFiles = snapshot?.stamps?.keys?.filter(ResourceScanner::isBuildFile)?.map { File(rootDirectory, it) }
             ?: ProjectTree.walk(rootDirectory, skipped = setOf("src", ".kubriko")).filter { it.isFile && ResourceScanner.isBuildFile(it.name) }.toList()
         return buildFiles.mapNotNull { buildFile ->
-            val text = read(buildFile)?.let(KotlinText::withoutComments) ?: return@mapNotNull null
+            val text = read(buildFile)?.let { KotlinText.withoutComments(it, isGroovy = buildFile.extension == "gradle") } ?: return@mapNotNull null
             val folder = buildFile.parentFile
             val path = folder.relativeTo(rootDirectory).invariantSeparatorsPath
             path to ProjectModule(
