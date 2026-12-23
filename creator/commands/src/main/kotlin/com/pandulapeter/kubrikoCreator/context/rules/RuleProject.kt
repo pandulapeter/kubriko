@@ -18,9 +18,10 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.BlockScopes
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
 
 /**
- * The project the rules read, as it is or as a change would leave it.
+ * The project the rules read, as it is or as a change would leave it. Made on the main thread, it can be read on any.
  *
  * @param types Those of [model]'s types the rules are about, the stand-in of the project custom Blocks among them when it is one.
  */
@@ -30,6 +31,12 @@ internal class RuleProject(
     val types: List<BlockTypeDefinition> = model.typesWithProjectBlocks,
 ) {
     private val scopes = BlockScopes(context, model)
+
+    /**
+     * The names only the shared custom Blocks may have ([sharedCustomBlockNames]), taken with [model], since their files that
+     * couldn't be read aren't in it.
+     */
+    val sharedNames: List<String> = context.sharedCustomBlockNames(model)
 
     /**
      * The Actor types among [types], without the stand-in, which only holds custom Blocks.

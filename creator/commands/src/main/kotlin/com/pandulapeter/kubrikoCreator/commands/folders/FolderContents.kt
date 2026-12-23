@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.folders
 
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -38,16 +39,16 @@ import kotlinx.coroutines.withContext
  * children can't be deleted. Scenes and pages are the ones their stores know, which is what each delete and the folder's
  * own last check go by; an audio folder holds both sounds and music, since they are in the same real folder.
  */
-internal fun CommandContext.contentsOf(folder: RelationSubject.Folder): List<RelationSubject> {
+internal fun CommandContext.contentsOf(folder: RelationSubject.Folder, model: ProjectModel = this.model): List<RelationSubject> {
     fun isIn(itemFolder: String) = FolderPaths.isWithin(itemFolder, folder.path)
     return when (folder.group) {
         FolderGroup.SCENES -> scenes.names().filter { isIn(FolderPaths.parentOf(it)) }.map(RelationSubject::Scene)
         FolderGroup.PAGES -> screenplay.names().filter { isIn(PageNaming.folderOf(it)) }.map(RelationSubject::Page)
         FolderGroup.ACTOR_TYPES -> {
             val family = model.family
-            blockTypes?.actorTypes?.value.orEmpty().filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
+            model.actorTypes.filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
         }
-        FolderGroup.MANAGER_TYPES -> blockTypes?.managerTypes?.value.orEmpty().filter { isIn(it.folder) }.map { RelationSubject.Type(it.name) }
+        FolderGroup.MANAGER_TYPES -> model.managerTypes.filter { isIn(it.folder) }.map { RelationSubject.Type(it.name) }
         FolderGroup.SPRITES, FolderGroup.FONTS -> itemsOf(folder.group).filter { (_, itemFolder) -> isIn(itemFolder) }.map { (path, _) -> RelationSubject.Resource(path) }
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> knownAudioFilesWithin(folder.path).map(RelationSubject::Resource)
     }

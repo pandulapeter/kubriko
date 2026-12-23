@@ -85,7 +85,7 @@ internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, 
  * The Actor types of the project with [changed] in place of those of their names.
  */
 internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): List<ActorTypeDefinition> =
-    changed.associateBy { it.name }.let { byName -> requireBlockTypes.actorTypes.value.map { byName[it.name] ?: it } }
+    changed.associateBy { it.name }.let { byName -> model.actorTypes.map { byName[it.name] ?: it } }
 
 /**
  * Why [after], Actor types as a change would leave them (with the same Events, of which only states may change), would take
@@ -97,7 +97,7 @@ internal fun CommandContext.validateCarryingKept(after: List<ActorTypeDefinition
     val changed = after.associateBy { it.name }
     val projectAfter = model.withTypes(model.types.map { changed[it.name] ?: it })
     val familyAfter = projectAfter.family
-    val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
+    val actorTypeNames = model.actorTypes.map { it.name }
     val family = model.family
     return family.familyOf(family.rootOf(typeName)).firstNotNullOfOrNull { name ->
         val before = requireActorType(name)

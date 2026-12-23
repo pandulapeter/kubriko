@@ -42,11 +42,11 @@ public object SetParent : WriteCommand<SetParent.Input> {
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
         val type = context.requireType(input.actorType)
-        if (type !is ActorTypeDefinition) return@let context.validateNewParent(type.name, parent, listOf(type))
+        if (type !is ActorTypeDefinition) return@let context.model.validateNewParent(type.name, parent, listOf(type), context.sharedCustomBlockNames())
         val family = context.model.family.familyOf(input.actorType)
-        context.validateNewParent(input.actorType, parent, family.map(context::requireActorType))
-            ?: context.requireBlockTypes.actorTypes.value.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
-                validateFamilyCustomBlocks(ActorTypeFamily(actorTypes), parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateCarryingFirstStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.requireBlockTypes.managerTypes.value)
+        context.model.validateNewParent(input.actorType, parent, family.map(context::requireActorType), context.sharedCustomBlockNames())
+            ?: context.model.actorTypes.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
+                validateFamilyCustomBlocks(ActorTypeFamily(actorTypes), parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateCarryingFirstStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.model.managerTypes)
             }
     } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.takeIf { input.parent == null }?.let { type ->
         validateCarryingFirstStates(context.actorTypesWith(listOf(type.copy(parent = null))), input.actorType)
@@ -69,7 +69,7 @@ public object SetParent : WriteCommand<SetParent.Input> {
      * What gives the type the Properties its new parent needs, if that is a hand-written class.
      */
     private fun CommandContext.propertiesToAdd(input: Input) = requireType(input.actorType).let { type ->
-        kotlinParentNamed(input.parent, type.kind)?.propertiesMissingFrom(type).orEmpty().map { Invocation(AddProperty, AddProperty.Input(type.name, it)) }
+        model.kotlinParentNamed(input.parent, type.kind)?.propertiesMissingFrom(type).orEmpty().map { Invocation(AddProperty, AddProperty.Input(type.name, it)) }
     }
 
     @Serializable

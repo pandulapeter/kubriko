@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.scenes.pathOfScene
 import com.pandulapeter.kubrikoCreator.context.rules.ProjectRules
@@ -25,13 +26,14 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     catchUpWithFiles()
+    val rules = RuleProject(this, model.withWordsFollowed())
+    val unreadable = blockTypes?.unreadableFiles?.value.orEmpty()
     return withContext(ioDispatcher) {
-        val project = model.withWordsFollowed()
-        unreadableFiles() + ruleMistakes(project) + sentencesTaken(project) + unreadableScenes()
+        unreadable.map(::mistakeOf) + ruleMistakes(rules) + sentencesTaken(rules.model) + unreadableScenes()
     }
 }
 
-private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
+private fun mistakeOf(file: UnreadableBlockTypeFile): ProjectMistake {
     val reason = when (val problem = file.problem) {
         is BlockTypeFileProblem.Unparsable -> "can't be read: ${problem.message}"
         is BlockTypeFileProblem.Unopened -> "can't be opened, so it is read again in a while: ${problem.message}"
@@ -42,7 +44,7 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
         is BlockTypeFileProblem.InvalidPropertyName -> "\"${problem.name}\" can't be a Property's name, or is there twice."
         is BlockTypeFileProblem.DuplicateName -> "has the same name as ${problem.otherPaths.joinToString()}, so none of them is loaded."
     }
-    ProjectMistake(file.path, place = "", reason)
+    return ProjectMistake(file.path, place = "", reason)
 }
 
 private fun sentencesTaken(project: ProjectModel) = KotlinSentenceChecks.of(project).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
@@ -56,6 +58,6 @@ private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name
     }
 }
 
-private fun CommandContext.ruleMistakes(project: ProjectModel) = ProjectRules.brokenIn(RuleProject(this, project)).map { (path, place, rejection) ->
+private fun ruleMistakes(project: RuleProject) = ProjectRules.brokenIn(project).map { (path, place, rejection) ->
     ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments), isNameMissing = rejection.reason.isMissingName, problem = rejection.reason)
 }.groupBy { it.path }.values.flatten()

@@ -133,6 +133,28 @@ class ProjectMistakesTest {
         )
     }
 
+    /**
+     * The audio files are asked for once the project is taken and before a rule looks at it, which stands in for a change made
+     * while the rules run on another thread.
+     */
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aChangeMadeWhileTheProjectIsCheckedIsLeftOutWhole() = runTest {
+        val blockTypes = blockTypesController(ActorTypeDefinition(name = "Animal"), ActorTypeDefinition(name = "Cat", parent = "Animal")).apply { reload() }
+        var isChecking = false
+        val context = commandContext(
+            blockTypes = blockTypes,
+            scannedAudioFiles = {
+                if (isChecking) blockTypes.delete("Animal")
+                null
+            },
+            rescan = { isChecking = true },
+        )
+        assertEquals(emptyList(), context.projectMistakes())
+        assertEquals(listOf("Cat"), blockTypes.model.value.types.map { it.name })
+        assertEquals(listOf(LookupProblem.ACTOR_TYPE_MISSING), context.projectMistakes().map { it.problem })
+    }
+
     private suspend fun TestScope.mistakesWith(vararg types: BlockTypeDefinition, customEvent: CustomEventDefinition): List<ProjectMistake> {
         val repository = FakeBlockTypeRepository(types.toList()).apply { storedCustomEvents[customEvent.name] = customEvent }
         return commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() }).projectMistakes()

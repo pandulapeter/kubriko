@@ -26,7 +26,7 @@ internal object TypeRules : ProjectRule {
         listOfNotNull(
             actorType?.let { project.broken(it, "", validateSize(it.width ?: ActorAppearance().width, it.height ?: ActorAppearance().height)) },
             type.parent?.let { parent ->
-                val rejection = project.context.validateNewParent(type.name, parent, listOf(type), project.model.family) ?: project.context.validateKotlinProperties(type)
+                val rejection = project.model.validateNewParent(type.name, parent, listOf(type), project.sharedNames) ?: project.model.validateKotlinProperties(type)
                 project.broken(type, " parent", rejection)
             },
             actorType?.sprite?.ifEmpty { null }?.let { project.broken(type, " sprite", project.context.validateSprite(it)) },

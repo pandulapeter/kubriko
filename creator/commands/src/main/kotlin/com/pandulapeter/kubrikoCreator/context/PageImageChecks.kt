@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
@@ -49,11 +50,11 @@ internal object PageImageChecks {
  * The pages are read again only once one changed ([screenplayTexts]); whether what they link to is there is looked at every
  * time, since a sprite or a sound they mention may be deleted without a page changing. Reads the disk.
  */
-internal fun CommandContext.screenplayFindings(): List<HealthFinding> {
+internal fun CommandContext.screenplayFindings(model: ProjectModel): List<HealthFinding> {
     val root = project.rootDirectory
     val texts = screenplayTexts()
     val subjects = LinkedHashMap<RelationSubject, String>()
-    blockTypes?.types?.value.orEmpty().sortedBy { it.name.lowercase() }.forEach { subjects[RelationSubject.Type(it.name)] = DefinitionPaths.definitionPath(it) }
+    model.types.sortedBy { it.name.lowercase() }.forEach { subjects[RelationSubject.Type(it.name)] = DefinitionPaths.definitionPath(it) }
     scenes.names().sorted().forEach { scene -> subjects[RelationSubject.Scene(scene)] = projectPathOf(scenes.fileOf(scene)) }
     val exists = { path: String -> File(root, path).exists() }
     return PageImageChecks.of(texts.markdown, texts.images, exists) +

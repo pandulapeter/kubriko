@@ -123,8 +123,10 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
     val types = model.typesWithProjectBlocks
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
+    // The files that are there, whatever [model] leaves of them.
+    val current = this.model
     return withContext(ioDispatcher) {
-        val mentionedPaths = subjects.map { mentionedPathOf(it) }
+        val mentionedPaths = subjects.map { mentionedPathOf(it, current) }
         val firstScene = firstSceneSettings(project.rootDirectory)?.firstScene
         val kotlinFiles = if (subjects.any(ProjectReferences::readsKotlinFiles)) handWrittenKotlin() else emptyMap()
         // Documents are the user's, which Creator changes only when asked to, so only pages are cleaned up; and

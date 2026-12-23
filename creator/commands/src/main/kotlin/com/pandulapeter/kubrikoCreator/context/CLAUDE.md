@@ -56,7 +56,7 @@ health checks, searches, and the evals' fixtures.
 
 - What works something out from the project takes a `ProjectModel`, read once from `CommandContext.model` before the first
   suspension, so a change made while the Scenes or files are read can't mix two moments (`ProjectInPiecesTest` lists who may
-  still take its parts). What a change would leave is a model too (`InheritanceAfterDeleting.projectAfter`).
+  still take its parts, and refuses a read of their flows here and in the validators the rules call). What a change would leave is a model too (`InheritanceAfterDeleting.projectAfter`).
 
 ## Health checks
 

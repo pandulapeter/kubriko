@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.folders.contentsOf
@@ -21,9 +22,9 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
  * The paths from the project's root of the files of the types and Scenes among [targets] that exist now: what a change
  * to them may leave a page saying about them. Reads the disk.
  */
-internal fun CommandContext.mentionPathsOf(targets: Collection<CommandTarget>): Set<String> = targets.mapNotNullTo(LinkedHashSet()) { target ->
+internal fun CommandContext.mentionPathsOf(targets: Collection<CommandTarget>, model: ProjectModel = this.model): Set<String> = targets.mapNotNullTo(LinkedHashSet()) { target ->
     when (target) {
-        is CommandTarget.BlockType -> blockTypes?.get(target.name)?.let(DefinitionPaths::definitionPath)
+        is CommandTarget.BlockType -> model[target.name]?.let(DefinitionPaths::definitionPath)
         is CommandTarget.Scene -> scenePathOf(target.name)
         is CommandTarget.SceneDescription -> scenePathOf(target.name)
         else -> null
@@ -36,8 +37,8 @@ private fun CommandContext.scenePathOf(name: String): String? = scenes.fileOf(na
  * The file a page links to to mention [subject], a path from the project's root, if it exists and can be mentioned. Reads
  * the disk.
  */
-internal fun CommandContext.mentionedPathOf(subject: RelationSubject): String? = when (subject) {
-    is RelationSubject.Type -> mentionPathsOf(listOf(CommandTarget.BlockType(subject.name))).firstOrNull()
+internal fun CommandContext.mentionedPathOf(subject: RelationSubject, model: ProjectModel = this.model): String? = when (subject) {
+    is RelationSubject.Type -> mentionPathsOf(listOf(CommandTarget.BlockType(subject.name)), model).firstOrNull()
     is RelationSubject.Scene -> mentionPathsOf(listOf(CommandTarget.Scene(subject.name))).firstOrNull()
     is RelationSubject.Page -> PageNaming.pathOf(subject.name)
     is RelationSubject.Resource -> resourceFilesAt(subject.path).minByOrNull { !it.startsWith(scenes.resourcesDirectory) }?.let(::projectPathOf)
@@ -49,11 +50,9 @@ internal fun CommandContext.mentionedPathOf(subject: RelationSubject): String? =
  * a folder), leaving out the pages it deletes too. Reads the disk.
  */
 internal fun CommandContext.pagesMentioningDeleted(subject: RelationSubject): List<String> {
-    val paths = if (subject is RelationSubject.Folder) {
-        contentsOf(subject).mapNotNull(::mentionedPathOf)
-    } else {
-        listOfNotNull(mentionedPathOf(subject))
-    }
+    val model = model
+    val deleted = if (subject is RelationSubject.Folder) contentsOf(subject, model) else listOf(subject)
+    val paths = deleted.mapNotNull { mentionedPathOf(it, model) }
     return pagesMentioning(paths) - paths.toSet()
 }
 

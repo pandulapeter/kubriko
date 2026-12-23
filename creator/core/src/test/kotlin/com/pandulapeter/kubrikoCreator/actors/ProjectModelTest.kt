@@ -38,6 +38,14 @@ class ProjectModelTest {
     }
 
     @Test
+    fun aPartIsFoundByItsNameAndTheStandInByItsOwn() {
+        assertEquals(listOf(ball, game, standIn, null), listOf("Ball", "Game", "project", "Nobody").map { model[it] })
+        assertEquals(ball to null, model.actorType("Ball") to model.actorType("Game"))
+        assertEquals(game to null, model.managerType("Game") to model.managerType("Ball"))
+        assertEquals(hit to null, model.customEvent("Hit") to model.customEvent("Miss"))
+    }
+
+    @Test
     fun aScopeReachesEverythingTheProjectShares() {
         val scope = model.scopeOf(wall, sceneNames = listOf("main"), audioFiles = null)
         assertEquals(listOf("wobble"), scope.customBlocks.map { it.name })

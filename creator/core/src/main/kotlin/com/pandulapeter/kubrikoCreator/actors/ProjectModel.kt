@@ -32,6 +32,7 @@ public data class ProjectModel(
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]
 
     public val actorTypes: List<ActorTypeDefinition> by lazy { types.filterIsInstance<ActorTypeDefinition>() }
+    public val managerTypes: List<ManagerTypeDefinition> by lazy { types.filterIsInstance<ManagerTypeDefinition>() }
 
     /**
      * How the Actor types inherit, the stand-in left out.
@@ -62,6 +63,19 @@ public data class ProjectModel(
 
     private val customBlockCalls by lazy { CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family) }
     private val customEventGraph by lazy { CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), customBlockCalls) }
+
+    /**
+     * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project
+     * custom Blocks.
+     */
+    public operator fun get(name: String): BlockTypeDefinition? =
+        if (name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(projectBlocks) else types.firstOrNull { it.name == name }
+
+    public fun actorType(name: String): ActorTypeDefinition? = family.definitionOf(name)
+
+    public fun managerType(name: String): ManagerTypeDefinition? = managerTypes.firstOrNull { it.name == name }
+
+    public fun customEvent(name: String): CustomEventDefinition? = customEvents.firstOrNull { it.name == name }
 
     /**
      * What the Blocks of [definition] can refer to in the project, whose Scenes and audio files aren't part of this.

@@ -23,5 +23,6 @@ What has to hold of a project's content, as one list (`ProjectRules`), so that w
   `EveryContentRuleReachesTheAiTest` asks of each new `CommandProblem` which of the two it is, and doesn't compile until
   it is told.
 - Rules read `RuleProject`, never the project's parts from the context, so that they also hold of a project a change would
-  leave. The project custom Blocks' stand-in is among its types, and has Events alone.
+  leave, and of one moment while they run on another thread: a validator they call takes the `ProjectModel`, or what it
+  needs of it. The project custom Blocks' stand-in is among its types, and has Events alone.
 - What a family has to agree on is said once for each family, at the type that breaks it, not once for each of its types.

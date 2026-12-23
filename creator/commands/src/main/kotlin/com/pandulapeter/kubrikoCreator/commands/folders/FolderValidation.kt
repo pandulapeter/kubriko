@@ -43,7 +43,7 @@ internal fun CommandContext.foldersOf(group: FolderGroup): Set<String> = when (g
 internal fun CommandContext.itemsOf(group: FolderGroup): List<Pair<String, String>> = when (group) {
     FolderGroup.SCENES -> scenes.names().map { it to FolderPaths.parentOf(it) }
     FolderGroup.PAGES -> screenplay.names().map { it to PageNaming.folderOf(it) }
-    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> blockTypes?.types?.value.orEmpty().filter { it.kind == group.kind }.map { it.name to it.folder }
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> model.types.filter { it.kind == group.kind }.map { it.name to it.folder }
     FolderGroup.SPRITES, FolderGroup.FONTS -> virtualFoldersOf(group).state.value.folderOf.let { folderOf ->
         knownResourcePaths().orEmpty().filter { ResourceKind.of(it) == group.resourceKind }.map { it to folderOf[ResourceKind.nameOf(it)].orEmpty() }
     }

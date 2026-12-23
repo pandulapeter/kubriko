@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
@@ -22,8 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
@@ -153,7 +152,7 @@ internal fun customBlockProblemsOf(family: ActorTypeFamily, root: String): Seque
  * ([validateFamilyCustomBlocks]).
  */
 internal fun CommandContext.validateFamilyCustomBlocksWith(changed: ActorTypeDefinition): Rejection? =
-    validateFamilyCustomBlocks(ActorTypeFamily(requireBlockTypes.actorTypes.value.map { if (it.name == changed.name) changed else it }), changed.name)
+    validateFamilyCustomBlocks(ActorTypeFamily(model.actorTypes.map { if (it.name == changed.name) changed else it }), changed.name)
 
 /**
  * Why the types [actorTypes] (as they would be after a change of parents) can't keep their custom Blocks' calls: one
@@ -166,9 +165,9 @@ internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
  * The names of the shared custom Blocks, with those of their files that couldn't be read, which keep their names, since a
  * save would otherwise fail on them until they are fixed.
  */
-internal fun CommandContext.sharedCustomBlockNames(): List<String> =
-    requireBlockTypes.projectBlocks.value.mapNotNull { it.name } +
-        requireBlockTypes.unreadableFiles.value.filter { DefinitionKinds.PROJECT_BLOCKS.holds(it.path) }.map { it.name }
+internal fun CommandContext.sharedCustomBlockNames(model: ProjectModel = this.model): List<String> =
+    model.projectBlocks.mapNotNull { it.name } +
+        blockTypes?.unreadableFiles?.value.orEmpty().filter { DefinitionKinds.PROJECT_BLOCKS.holds(it.path) }.map { it.name }
 
 /**
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
@@ -179,13 +178,13 @@ internal fun CommandContext.sharedCustomBlockNames(): List<String> =
 internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
     val projectNames = sharedCustomBlockNames()
     if (typeName == ProjectCustomBlocks.TYPE_NAME) {
-        val parentNames = requireBlockTypes.actorTypes.value.mapNotNull { it.parent }.distinct().flatMap { parent -> requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == parent }?.allNames.orEmpty() }
-        return (projectNames + parentNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
+        val parentNames = model.actorTypes.mapNotNull { it.parent }.distinct().flatMap { parent -> model.kotlinParents.firstOrNull { it.qualifiedName == parent }?.allNames.orEmpty() }
+        return (projectNames + parentNames + model.actorTypes.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
     }
     val family = model.family
     val isActorType = requireType(typeName) is ActorTypeDefinition
     val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val parentNames = kotlinParentOf(typeName)?.allNames.orEmpty()
+    val parentNames = model.kotlinParentOf(typeName)?.allNames.orEmpty()
     return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + parentNames + if (isActorType) projectNames else emptyList()).distinct()
 }
 

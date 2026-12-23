@@ -49,7 +49,7 @@ private fun CommandContext.validatePlacedType(actorType: String, handWritten: Se
     else -> validateActorType(actorType)
 }
 
-private fun CommandContext.validateHasActors(actorType: String): Rejection? = blockTypes?.actorType(actorType)?.let(::validateNotOnlyParent)
+private fun CommandContext.validateHasActors(actorType: String): Rejection? = model.actorType(actorType)?.let(::validateNotOnlyParent)
 
 /**
  * Why a Scene can't have Actors of [actorType]: it is only there to be inherited from.
@@ -63,7 +63,7 @@ internal fun validateNotOnlyParent(actorType: ActorTypeDefinition): Rejection? =
 internal fun CommandContext.handWrittenActorTypeIds(): Set<String> {
     val registered = handWrittenActorTypes.typeIds
     if (registered.isEmpty()) return registered
-    val blockBuilt = blockTypes?.let { types -> (types.actorTypes.value + types.managerTypes.value).mapTo(HashSet()) { it.name } }.orEmpty()
+    val blockBuilt = model.types.mapTo(HashSet()) { it.name }
     return registered.filterTo(HashSet()) { it !in blockBuilt && it != SceneSettingsCodeGenerator.SETTINGS_NAME && it != SceneMarkerCode.NAME }
 }
 
@@ -80,7 +80,7 @@ internal suspend fun CommandContext.placeActors(scene: String, placements: List<
     val ids = actors.mapTo(HashSet()) { it.id }
     placements.forEach { placement -> placement.actorId?.let(ids::add) }
     val placed = placements.map { placement ->
-        val definition = blockTypes?.actorType(placement.actorType)
+        val definition = model.actorType(placement.actorType)
         val id = placement.actorId ?: SceneDocument.newId(ids).also(ids::add)
         val state = if (definition != null) {
             val appearance = appearanceOf(definition.name)

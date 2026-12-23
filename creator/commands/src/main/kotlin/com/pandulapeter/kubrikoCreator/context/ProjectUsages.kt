@@ -31,14 +31,14 @@ internal suspend fun CommandContext.findUsages(subject: RelationSubject): List<U
  * or deleted one from one nothing refers to. A file is taken to be there while the files aren't known.
  */
 internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = when (subject) {
-    is RelationSubject.Type -> blockTypes?.get(subject.name) != null
-    is RelationSubject.Property -> blockTypes?.get(subject.owner)?.properties?.any { it.name == subject.name } == true
+    is RelationSubject.Type -> model[subject.name] != null
+    is RelationSubject.Property -> model[subject.owner]?.properties?.any { it.name == subject.name } == true
     is RelationSubject.Scene -> subject.name in scenes.names()
     is RelationSubject.Page -> screenplay.existingName(subject.name) == subject.name
     is RelationSubject.Resource -> knownResourcePaths()?.contains(subject.path) ?: true
-    is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) blockTypes?.words?.value.orEmpty().any { it.qualifiedName == subject.name } else blockTypes?.get(subject.owner)?.customBlocks?.any { it.name == subject.name } == true
-    is RelationSubject.CustomEvent -> blockTypes?.customEvent(subject.name) != null
+    is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) model.words.any { it.qualifiedName == subject.name } else model[subject.owner]?.customBlocks?.any { it.name == subject.name } == true
+    is RelationSubject.CustomEvent -> model.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
-    is RelationSubject.Routine -> blockTypes?.types?.value.orEmpty().let { types -> timerSharersOf(subject.owner, types).any { name -> types.any { it.name == name && subject.name in it.routineNames } } }
+    is RelationSubject.Routine -> model.types.let { types -> timerSharersOf(subject.owner, types).any { name -> types.any { it.name == name && subject.name in it.routineNames } } }
     is RelationSubject.State -> subject.name in model.family.familyStatesOf(subject.owner)
 }

@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.receives
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -28,24 +27,23 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateArguments
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
 
 /**
  * The project's custom Event called [name], which the command has validated to exist.
  */
-internal fun CommandContext.requireCustomEvent(name: String) = checkNotNull(blockTypes?.customEvent(name))
+internal fun CommandContext.requireCustomEvent(name: String) = checkNotNull(model.customEvent(name))
 
 /**
  * Why there is no custom Event called [name] to change.
  */
-internal fun CommandContext.validateCustomEvent(name: String): Rejection? = when (val blockTypes = blockTypes) {
-    null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
-    else -> if (blockTypes.customEvent(name) != null) null else unknownCustomEvent(name, blockTypes.customEvents.value.map { it.name })
+internal fun CommandContext.validateCustomEvent(name: String): Rejection? = when {
+    blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
+    model.customEvent(name) == null -> unknownCustomEvent(name, model.customEvents.map { it.name })
+    else -> null
 }
 
 private fun unknownCustomEvent(name: String, names: Collection<String>) =
@@ -66,7 +64,7 @@ internal fun CommandContext.validateCustomEventParameter(customEvent: String, pa
 /**
  * The types with an Event receiving the custom Event [name].
  */
-internal fun CommandContext.receiversOf(name: String) = requireBlockTypes.types.value.filter { type -> type.events.any { it.receives(name) } }
+internal fun CommandContext.receiversOf(name: String) = model.types.filter { type -> type.events.any { it.receives(name) } }
 
 /**
  * What the starting values of the parameters of the custom Event [event] can name, whoever receives it.
@@ -80,7 +78,7 @@ internal fun CommandContext.scopeOfParameters(event: String?, actorTypeNames: Li
  * names.
  */
 internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>): Rejection? {
-    validateParameters(parameters, scopeOfParameters(event, requireBlockTypes.actorTypes.value.map { it.name }))?.let { return it }
+    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }))?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
     val family = model.family
     receivers.forEach { receiver ->

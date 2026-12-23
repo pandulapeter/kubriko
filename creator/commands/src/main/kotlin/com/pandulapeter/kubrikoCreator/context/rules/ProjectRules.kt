@@ -31,11 +31,12 @@ internal object ProjectRules {
      * broken without it.
      */
     fun brokenBy(definition: BlockTypeDefinition, context: CommandContext): Sequence<Broken> {
-        val model = context.model.withType(definition)
+        val before = context.model
+        val model = before.withType(definition)
         val path = DefinitionPaths.definitionPath(definition)
         val brokenAlready by lazy {
-            val relatives = if (definition is ActorTypeDefinition) model.family.run { familyOf(rootOf(definition.name)) }.mapNotNull(context.model.family::definitionOf) else emptyList()
-            brokenIn(RuleProject(context, context.model, relatives), ofTypes).toSet()
+            val relatives = if (definition is ActorTypeDefinition) model.family.run { familyOf(rootOf(definition.name)) }.mapNotNull(before.family::definitionOf) else emptyList()
+            brokenIn(RuleProject(context, before, relatives), ofTypes).toSet()
         }
         return brokenIn(RuleProject(context, model, listOf(definition)), ofTypes).filter { it.path == path || it !in brokenAlready }
     }

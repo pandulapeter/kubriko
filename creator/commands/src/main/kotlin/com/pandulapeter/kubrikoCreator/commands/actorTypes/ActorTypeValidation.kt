@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -80,11 +81,11 @@ internal val CommandContext.requireBlockTypes: BlockTypes get() = checkNotNull(b
 /**
  * The Actor type or Manager type called [name], which the command has validated to exist.
  */
-internal fun CommandContext.requireType(name: String) = checkNotNull(blockTypes?.get(name))
+internal fun CommandContext.requireType(name: String) = checkNotNull(model[name])
 
-internal fun CommandContext.requireActorType(name: String) = checkNotNull(blockTypes?.actorType(name))
+internal fun CommandContext.requireActorType(name: String) = checkNotNull(model.actorType(name))
 
-internal fun CommandContext.requireManagerType(name: String) = checkNotNull(blockTypes?.managerType(name))
+internal fun CommandContext.requireManagerType(name: String) = checkNotNull(model.managerType(name))
 
 /**
  * Why there is no Actor type or Manager type called [name] to change; the stand-in of the project custom Blocks
@@ -93,7 +94,7 @@ internal fun CommandContext.requireManagerType(name: String) = checkNotNull(bloc
 internal fun CommandContext.validateType(name: String, allowsProject: Boolean = false): Rejection? = when {
     blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
     name == ProjectCustomBlocks.TYPE_NAME && allowsProject -> null
-    name == ProjectCustomBlocks.TYPE_NAME || blockTypes[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, blockTypes.types.value.map { it.name }, name)
+    name == ProjectCustomBlocks.TYPE_NAME || model[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, model.types.map { it.name }, name)
     else -> null
 }
 
@@ -112,15 +113,17 @@ internal fun CommandContext.validateNewTypeName(name: String, kind: BlockTypeKin
  */
 internal fun CommandContext.takenTypeNames(): Collection<String> = requireBlockTypes.takenNames + handWrittenActorTypes.typeIds
 
-internal fun CommandContext.validateActorType(name: String): Rejection? = when {
-    blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
-    blockTypes.actorType(name) == null -> missingActorType(name, blockTypes.actorTypes.value.map { it.name }, blockTypes.managerTypes.value.map { it.name })
-    else -> null
-}
+internal fun CommandContext.validateActorType(name: String): Rejection? = if (blockTypes == null) Rejection(CommandProblem.NO_ACTOR_TYPES) else model.validateActorType(name)
+
+/**
+ * Why there is no Actor type called [name] in the project.
+ */
+internal fun ProjectModel.validateActorType(name: String): Rejection? =
+    if (actorType(name) == null) missingActorType(name, actorTypes.map { it.name }, managerTypes.map { it.name }) else null
 
 internal fun CommandContext.validateManagerType(name: String): Rejection? = when {
     blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
-    blockTypes.managerType(name) == null -> missingManagerType(name, blockTypes.managerTypes.value.map { it.name }, blockTypes.actorTypes.value.map { it.name })
+    model.managerType(name) == null -> missingManagerType(name, model.managerTypes.map { it.name }, model.actorTypes.map { it.name })
     else -> null
 }
 
@@ -368,17 +371,13 @@ internal fun validateProperty(
  * Why [name] can't be the Actor type an Actor type reference names in this project, naming those called similarly; an
  * empty one names none, which is fine.
  */
-internal fun CommandContext.validateActorTypeName(name: String): Rejection? {
-    if (name.isEmpty()) return null
-    val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
-    return if (name in actorTypeNames) null else missingActorType(name, actorTypeNames, requireBlockTypes.managerTypes.value.map { it.name })
-}
+internal fun CommandContext.validateActorTypeName(name: String): Rejection? = if (name.isEmpty()) null else model.validateActorType(name)
 
 /**
  * Why [property] can't be one of [properties] of a type of [kind] in this project.
  */
 internal fun CommandContext.validateProperty(property: PropertyDefinition, properties: List<PropertyDefinition>, kind: BlockTypeKind, replacedName: String? = null) =
-    validateProperty(property, properties, kind, requireBlockTypes.actorTypes.value.map { it.name }, requireBlockTypes.managerTypes.value.map { it.name }, replacedName, audioFiles())
+    validateProperty(property, properties, kind, model.actorTypes.map { it.name }, model.managerTypes.map { it.name }, replacedName, audioFiles())
 
 /**
  * Why the new type [definition] can't be part of the project: it breaks one of the rules the project's files are held to
@@ -392,18 +391,18 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
 
 /**
  * Why the type [typeName] can't inherit from [parent]: it doesn't exist, it isn't a hand-written class for a Manager type, it would make a cycle, it has one of the Properties
- * of [family] (the type and its descendants) of another kind, or the hand-written class it is or extends clashes with them.
+ * of [relatives] (the type and its descendants) of another kind, or the hand-written class it is or extends clashes with them or
+ * with the [sharedNames] ([sharedCustomBlockNames]).
  */
-internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>, actorTypeFamily: ActorTypeFamily = model.family): Rejection? {
-    val actorTypes = requireBlockTypes.actorTypes.value
-    if (KotlinParent.isNamedBy(parent) || family.first().kind == BlockTypeKind.MANAGER) return validateKotlinParent(parent, family)
+internal fun ProjectModel.validateNewParent(typeName: String, parent: String, relatives: List<BlockTypeDefinition>, sharedNames: List<String>): Rejection? {
+    if (KotlinParent.isNamedBy(parent) || relatives.first().kind == BlockTypeKind.MANAGER) return validateKotlinParent(parent, relatives, sharedNames)
     return validateActorType(parent) ?: when {
         ActorTypeFamily.isAncestor(typeName, parent, actorTypes.associate { it.name to it.parent }) -> Rejection(CommandProblem.PARENT_CYCLE, parent, typeName)
         else -> {
-            val inherited = actorTypeFamily.propertiesOf(parent).associateBy { it.name }
-            family.flatMap { it.properties }.firstOrNull { property ->
+            val inherited = family.propertiesOf(parent).associateBy { it.name }
+            relatives.flatMap { it.properties }.firstOrNull { property ->
                 inherited[property.name]?.let { PropertyKind.of(it) != PropertyKind.of(property) } == true
-            }?.let { Rejection(CommandProblem.PARENT_PROPERTY_KIND, it.name, parent) } ?: kotlinParentOf(parent, actorTypeFamily)?.let { validateKotlinParent(it.qualifiedName, family) }
+            }?.let { Rejection(CommandProblem.PARENT_PROPERTY_KIND, it.name, parent) } ?: kotlinParentOf(parent)?.let { validateKotlinParent(it.qualifiedName, relatives, sharedNames) }
         }
     }
 }

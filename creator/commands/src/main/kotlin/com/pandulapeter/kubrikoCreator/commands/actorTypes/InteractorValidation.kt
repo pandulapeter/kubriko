@@ -31,7 +31,7 @@ internal fun validateInteractor(definition: ActorTypeDefinition, actorTypes: Lis
  * Why [typeName] can't stop interacting ([validateInteractionKept]).
  */
 internal fun CommandContext.validateInteractorUnused(typeName: String): Rejection? =
-    validateInteractionKept(requireBlockTypes.actorTypes.value.map { if (it.name == typeName) it.copy(interacts = null) else it })
+    validateInteractionKept(model.actorTypes.map { if (it.name == typeName) it.copy(interacts = null) else it })
 
 /**
  * Why the Actor types can't become [after] (a change of who interacts, a parent, or a type deleted, with the Events of each
@@ -45,7 +45,7 @@ internal fun CommandContext.validateInteractionKept(after: List<ActorTypeDefinit
     after.firstOrNull { type -> before.interacts(type.name) && !familyAfter.interacts(type.name) && type.events.any { event -> event.blocks.any { it.readsOffered } } }
         ?.let { return Rejection(CommandProblem.INTERACTOR_OFFER_READ, it.name, interactor) }
     if (familyAfter.interactorType != null) return null
-    val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
+    val actorTypeNames = model.actorTypes.map { it.name }
     return after.firstNotNullOfOrNull { type ->
         val scope = scopeOf(type)
         type.events.firstOrNull { it.type.isAboutInteraction && it.reachesItsOther(actorTypeNames, scope.forEvent(it)) }
