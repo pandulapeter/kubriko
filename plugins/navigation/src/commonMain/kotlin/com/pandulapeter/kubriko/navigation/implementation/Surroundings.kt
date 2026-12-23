@@ -18,6 +18,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Everything one can't walk through: the [obstacles] and what the [ground] blocks. Nothing here allocates, and its last
@@ -43,6 +44,12 @@ internal class Surroundings(
         private set
     var placeRoom = 0f
         private set
+
+    /**
+     * The direction [findWayOffGround] found.
+     */
+    private var offGroundX = 0f
+    private var offGroundY = 0f
 
     /**
      * Finds the place nearest to ([x], [y]) with [radius] of room around it, stepping out of what is too near a few times
@@ -72,17 +79,38 @@ internal class Surroundings(
                     awayY = maskDistance.awayY
                 }
             }
-            val room = min(nearest, groundRoomAt(atX, atY))
+            val groundRoom = groundRoomAt(atX, atY)
+            val room = min(nearest, groundRoom)
             if (room > placeRoom) {
                 placeX = atX
                 placeY = atY
                 placeRoom = room
             }
-            if (nearest >= radius || reach <= 0f) return
-            atX += awayX * (pushedRoom - nearest)
-            atY += awayY * (pushedRoom - nearest)
+            if (room >= radius || reach <= 0f) return
+            if (groundRoom < nearest && findWayOffGround(atX, atY, step = radius * GROUND_SLOPE_STEP_IN_RADII)) {
+                atX += offGroundX * (pushedRoom - groundRoom)
+                atY += offGroundY * (pushedRoom - groundRoom)
+            } else {
+                if (nearest >= radius) return
+                atX += awayX * (pushedRoom - nearest)
+                atY += awayY * (pushedRoom - nearest)
+            }
             if (abs(atX - x) > reach || abs(atY - y) > reach) return
         }
+    }
+
+    /**
+     * Finds the direction, of length 1, that leads away from the blocked ground the fastest, and returns whether there is one: a
+     * ground that only knows yes and no tells of none.
+     */
+    private fun findWayOffGround(x: Float, y: Float, step: Float): Boolean {
+        val slopeX = groundRoomAt(x + step, y) - groundRoomAt(x - step, y)
+        val slopeY = groundRoomAt(x, y + step) - groundRoomAt(x, y - step)
+        val steepness = sqrt(slopeX * slopeX + slopeY * slopeY)
+        if (!steepness.isFinite() || steepness == 0f) return false
+        offGroundX = slopeX / steepness
+        offGroundY = slopeY / steepness
+        return true
     }
 
     fun roomAt(x: Float, y: Float, farthestRoom: Float): Float {
@@ -140,6 +168,7 @@ internal class Surroundings(
 
     private companion object {
         const val MAXIMUM_PUSH_COUNT = 5
+        const val GROUND_SLOPE_STEP_IN_RADII = 0.05f
         const val GROUND_STEPS_PER_PART = 16
 
         /**

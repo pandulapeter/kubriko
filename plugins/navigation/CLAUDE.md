@@ -17,7 +17,7 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   relies on them being exact and signed (negative inside), so a gap is walkable by its real width, not by cells.
 - `implementation/Surroundings.kt`: what is in the way of a place or a line, the masks and the `NavigationGround` together.
 - `implementation/CellLayer.kt`: the cells for one radius, each with **a standing place that is not its center** where the center is too
-  near to something: it is pushed out to just clear of it. This is what finds a gap that lies between two centers. Kept until
+  near to something: it is pushed out to just clear of it, off the ground along the slope of `roomAt`. This is what finds a gap that lies between two centers. Kept until
   `forget`, whose margin has to cover both how far a cell looks and how far its place may be pushed.
 - `implementation/RouteSearch.kt`: the A* over a window of cells, resumable, so the manager can spread it over ticks. A step is judged by
   the real line between two standing places, bending it where it cuts a corner (`isBentLineClear`). `addBends` has to bend exactly

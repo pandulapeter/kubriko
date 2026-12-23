@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.collision.mask.EllipseCollisionMask
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.navigation.implementation.MaskDistance
+import com.pandulapeter.kubriko.navigation.implementation.distanceToSegment
 import com.pandulapeter.kubriko.types.SceneSize
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -198,6 +199,53 @@ class PathFinderTest {
         assertTrue(path.reachesDestination)
         val crossing = path.points.zipWithNext().first { (a, b) -> a.x.raw < 300f && b.x.raw >= 300f }
         assertTrue(abs(crossing.first.y.raw - 300f) < 10.5f && abs(crossing.second.y.raw - 300f) < 10.5f, "${path.points}")
+    }
+
+    @Test
+    fun aBridgeJustWideEnoughIsWalkedOverWhereverItIs() {
+        val random = Random(4)
+        repeat(200) {
+            val middle = random.nextFloat() * 200 - 100
+            val slope = random.nextFloat() - 0.5f
+            val lake = lakeWithBridge(middle, slope, halfWidth = 20 * 1.03f)
+
+            find(from = 0f to 0f, to = 600f to 50f, ground = lake)
+
+            assertTrue(path.reachesDestination, "No way over a bridge around $middle with a slope of $slope")
+            // The ground is asked about every half radius of a line, so a corner of it may be nearer by 3% between two of them.
+            path.points.zipWithNext().forEach { (a, b) ->
+                for (step in 0..100) assertTrue(lake.roomAt(a + (b - a) * (step / 100f)).raw >= 19.2f, "${path.points}")
+            }
+        }
+    }
+
+    /**
+     * A lake between 200 and 400 with a bridge that goes through (300, [middle]).
+     */
+    private fun lakeWithBridge(middle: Float, slope: Float, halfWidth: Float) = NavigationGround { place ->
+        val x = place.x.raw
+        val y = place.y.raw
+        val halfHeight = halfWidth * hypot(1f, slope)
+        val nearest = listOf(-halfHeight to -5_000f, halfHeight to 5_000f).minOf { (edge, shore) ->
+            val left = middle - 100 * slope + edge
+            val right = middle + 100 * slope + edge
+            minOf(
+                distanceToSegment(x, y, 200f, left, 400f, right),
+                distanceToSegment(x, y, 200f, left, 200f, shore),
+                distanceToSegment(x, y, 400f, right, 400f, shore),
+            )
+        }
+        val isInLake = x in 200f..400f && abs(y - middle - (x - 300f) * slope) > halfHeight
+        (if (isInLake) -nearest else nearest).sceneUnit
+    }
+
+    @Test
+    fun aPassageBetweenTheGroundAndAWallIsWalkedThrough() {
+        val shore = NavigationGround { place -> (if (place.x.raw in 180f..420f) place.y.raw - 12f else Float.POSITIVE_INFINITY).sceneUnit }
+
+        assertTrue(find(box(200f, 53.5f, 400f, 5_000f), from = 0f to 40f, to = 600f to 200f, ground = shore))
+
+        assertTrue(path.reachesDestination)
     }
 
     @Test

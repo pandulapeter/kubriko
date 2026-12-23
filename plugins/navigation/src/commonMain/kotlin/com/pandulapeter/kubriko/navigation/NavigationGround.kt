@@ -26,7 +26,7 @@ fun interface NavigationGround {
      *
      * Whoever is wider than that around their center doesn't go there. A game that only knows whether a place can be walked on
      * may answer with zero and infinity, which keeps centers off the blocked places rather than whole bodies, and may miss a
-     * blocked place narrower than the one walking.
+     * blocked place, or a passage, narrower than the one walking. With real distances, a passage just wide enough is found.
      *
      * @param position The place asked about, in scene units.
      */
