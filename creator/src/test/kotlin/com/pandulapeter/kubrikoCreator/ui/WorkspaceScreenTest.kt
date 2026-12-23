@@ -52,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -72,7 +73,7 @@ class WorkspaceScreenTest {
     private var isAiEnabled by mutableStateOf(true)
     private val repository = FakeBlockTypeRepository(BreakoutFixture.types)
 
-    private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
+    private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, theme: ThemeChoice = ThemeChoice.SYSTEM, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
         val directory = testDirectory()
         showingWorkspace(
             directory = directory,
@@ -91,6 +92,7 @@ class WorkspaceScreenTest {
                 )
             },
             onCloseProject = { closings++ },
+            theme = theme,
         ) {
             awaitText("Ball")
             onNodeWithText("Ball").performClick()
@@ -107,6 +109,12 @@ class WorkspaceScreenTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Assistant setup").fetchSemanticsNodes().isNotEmpty() }
 
     private fun tab(title: String) = hasText(title) and isSelectable()
+
+    @Test
+    fun theLightThemeShowsTheWholeWindow() = showingTheBall(1600, 1000, theme = ThemeChoice.LIGHT) { saveSnapshot("workspace-light") }
+
+    @Test
+    fun theDarkThemeShowsTheWholeWindow() = showingTheBall(1600, 1000, theme = ThemeChoice.DARK) { saveSnapshot("workspace-dark") }
 
     @Test
     fun aRoomyWindowShowsEveryColumnSideBySideAndTheAiPanelOpensOnTheAssistant() = showingTheBall(1600, 1000) {

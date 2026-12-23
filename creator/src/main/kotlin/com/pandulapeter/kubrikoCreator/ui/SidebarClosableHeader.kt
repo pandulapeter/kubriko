@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -51,7 +50,6 @@ internal fun SidebarClosableHeader(
     val isPointedAt = hover.isActive || isAtSidebarKeys()
     PanelHeader(
         modifier = modifier
-            .then(if (isEmpty) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier)
             .sidebarRow(onClick = onToggle.takeUnless { isEmpty }, actions = actions, menu = menu)
             .hoverReveal(hover)
             .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
@@ -59,6 +57,7 @@ internal fun SidebarClosableHeader(
         icon = icon,
         title = title,
         accent = accent,
+        isMuted = isEmpty,
     ) {
         if (subfolderActions != null) {
             ExpandCollapseButtons(

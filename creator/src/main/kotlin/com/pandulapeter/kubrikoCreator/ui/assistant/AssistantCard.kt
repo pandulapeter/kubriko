@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 /**
- * The card the assistant panel asks something in (a sign-in, a permission, a form). Its fields' and outlined buttons'
- * borders are drawn in the stronger outline color, since the usual one is close to the card's own in the dark theme.
+ * The card the assistant panel asks something in (a sign-in, a permission, a form). Its outlined buttons' borders are
+ * drawn in the stronger outline color, since the usual one is close to the card's own in the dark theme.
  */
 @Composable
 internal fun AssistantCard(

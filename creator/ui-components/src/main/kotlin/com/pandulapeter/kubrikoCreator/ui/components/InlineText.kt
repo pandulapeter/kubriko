@@ -17,12 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -95,9 +95,8 @@ private fun MentionChip(
 ) = Box(
     modifier = Modifier
         .fillMaxSize()
-        .alpha(if (chip.isMissing) MISSING_ALPHA else 1f)
         .clip(RoundedCornerShape(4.dp))
-        .background(chip.accent.container)
+        .background(if (chip.isMissing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f) else chip.accent.container)
         .then(chip.onClick?.let { Modifier.clickable(onClick = it).pointerHoverIcon(PointerIcon.Hand) } ?: Modifier)
         .padding(horizontal = CHIP_PADDING),
     contentAlignment = Alignment.Center,
@@ -105,7 +104,7 @@ private fun MentionChip(
     Text(
         text = label,
         style = style.copy(
-            color = chip.accent.color,
+            color = if (chip.isMissing) MaterialTheme.colorScheme.onSurfaceVariant else chip.accent.onContainer,
             fontWeight = FontWeight.Medium,
             textDecoration = if (chip.isMissing) TextDecoration.LineThrough else null,
         ),
@@ -155,4 +154,3 @@ private fun InlineMarkdown.toAnnotatedString(
 private fun chipIdOf(index: Int) = "chip-$index"
 
 private val CHIP_PADDING = 4.dp
-private const val MISSING_ALPHA = 0.6f

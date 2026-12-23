@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
+import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.actor_type_color
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.color_picker_title
@@ -93,7 +94,7 @@ public fun ColorField(
                 .clip(CircleShape)
                 .checkerboard()
                 .background(shownColor?.let(::Color) ?: Color.Transparent)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.fieldBorder(), CircleShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(role = Role.Button) { isPickerOpen = true }
                 .semantics { contentDescription = pickerTitle },

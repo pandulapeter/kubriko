@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +24,8 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * An icon in [accent]'s color on a rounded tile of its faint wash, which marks what a header or a hint is about.
+ * An icon in [accent]'s color on a rounded tile of its faint wash, which marks what a header or a hint is about; in grey
+ * while [isMuted].
  */
 @Composable
 public fun AccentIcon(
@@ -31,14 +33,15 @@ public fun AccentIcon(
     accent: Accent,
     modifier: Modifier = Modifier,
     size: Dp = 22.dp,
+    isMuted: Boolean = false,
 ): Unit = Box(
-    modifier = modifier.size(size).background(accent.container, RoundedCornerShape(size * 0.3f)),
+    modifier = modifier.size(size).background(if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f) else accent.container, RoundedCornerShape(size * 0.3f)),
     contentAlignment = Alignment.Center,
 ) {
     Icon(
         modifier = Modifier.size(size * 0.65f),
         painter = painterResource(icon),
         contentDescription = null,
-        tint = accent.color,
+        tint = if (isMuted) MaterialTheme.colorScheme.onSurfaceVariant else accent.color,
     )
 }

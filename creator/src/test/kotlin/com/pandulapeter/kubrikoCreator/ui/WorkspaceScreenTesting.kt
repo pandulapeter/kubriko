@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +50,7 @@ internal fun ComposeUiTest.showingWorkspace(
     createController: (CoroutineScope) -> WorkspaceController,
     isAiEnabled: () -> Boolean = { true },
     onCloseProject: () -> Unit = {},
+    theme: ThemeChoice = ThemeChoice.SYSTEM,
     block: ComposeUiTest.(ShownWorkspace) -> Unit,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -76,7 +78,7 @@ internal fun ComposeUiTest.showingWorkspace(
         },
     )
     try {
-        showing {
+        showing(theme) {
             CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled()) {
             WorkspaceScreen(
                 controller = controller,

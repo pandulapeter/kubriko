@@ -105,14 +105,13 @@ internal fun AiActivityBar(
             val showsClients = showsClientNames(steps)
             steps.getOrNull(steps.lastIndex - 1)?.let { previous ->
                 StepText(
-                    modifier = Modifier.alpha(0.55f),
                     step = previous,
                     isCurrent = false,
                     showsClient = showsClients,
                 )
                 Text(
                     text = "→",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             StepText(
@@ -174,7 +173,11 @@ private fun StepText(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-        color = if (step.rejection != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        color = when {
+            step.rejection != null -> MaterialTheme.colorScheme.error
+            isCurrent -> MaterialTheme.colorScheme.onSurface
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

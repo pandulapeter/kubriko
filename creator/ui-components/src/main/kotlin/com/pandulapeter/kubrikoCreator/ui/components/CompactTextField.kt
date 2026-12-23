@@ -14,6 +14,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,6 +33,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -44,6 +48,7 @@ import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.uiComponents.rememberSyncedTextFieldState
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
+import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.action_clear_text
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_close
@@ -160,10 +165,13 @@ private fun Decoration(
     innerTextField: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val hover = remember { MutableInteractionSource() }
+    val isHovered by hover.collectIsHoveredAsState()
     Layout(
         modifier = Modifier
             .heightIn(min = 32.dp)
-            .border(1.dp, if (isError) colors.error else colors.outlineVariant, MaterialTheme.shapes.small)
+            .hoverable(hover)
+            .border(1.dp, colors.fieldBorder(isError, isHovered), MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         content = {
             if (label != null) {

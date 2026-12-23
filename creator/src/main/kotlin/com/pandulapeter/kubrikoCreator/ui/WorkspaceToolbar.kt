@@ -414,8 +414,8 @@ private fun playColors(): ButtonColors {
     return ButtonDefaults.buttonColors(
         containerColor = Accent.ACTION.color,
         contentColor = content,
-        disabledContainerColor = Accent.ACTION.color.copy(alpha = 0.5f),
-        disabledContentColor = content.copy(alpha = 0.8f),
+        disabledContainerColor = Accent.ACTION.color.copy(alpha = 0.4f),
+        disabledContentColor = MaterialTheme.colorScheme.onSurface,
     )
 }
 

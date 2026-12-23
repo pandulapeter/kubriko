@@ -24,6 +24,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
 import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import java.io.File
@@ -39,9 +40,9 @@ public fun uiTest(width: Int = PANEL_WIDTH, height: Int = PANEL_HEIGHT, block: C
  * Shows [content] as the app does (its interface scale and theme, inside a [Surface]), on a panel's background.
  */
 @OptIn(ExperimentalTestApi::class)
-public fun ComposeUiTest.showing(content: @Composable () -> Unit): Unit = setContent {
+public fun ComposeUiTest.showing(theme: ThemeChoice = ThemeChoice.SYSTEM, content: @Composable () -> Unit): Unit = setContent {
     ProvideInterfaceScale {
-        CreatorTheme {
+        CreatorTheme(theme) {
             Surface {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
                     content()

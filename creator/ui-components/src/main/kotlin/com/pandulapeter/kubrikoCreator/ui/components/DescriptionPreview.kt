@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.description_hint
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.description_hint_without_ai
@@ -61,7 +62,7 @@ public fun DescriptionPreview(
         modifier = modifier
             .heightIn(min = 32.dp)
             .clip(MaterialTheme.shapes.small)
-            .border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small)
+            .border(1.dp, colors.fieldBorder(), MaterialTheme.shapes.small)
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable { isEditing = true }
             .padding(horizontal = 8.dp, vertical = 6.dp),

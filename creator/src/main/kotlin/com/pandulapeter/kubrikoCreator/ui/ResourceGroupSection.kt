@@ -162,8 +162,3 @@ private val ResourceGroup.icon
 internal fun shownResourceGroups(resources: Map<ResourceGroup, List<ProjectResource>>) = ResourceGroup.entries.filter { group ->
     group != ResourceGroup.SCENES && group != ResourceGroup.DOCUMENTS && (group == ResourceGroup.KOTLIN || resources[group].orEmpty().isNotEmpty())
 }
-
-/**
- * How strongly the header of a group with nothing in it shows, faded enough to read as empty and still be read.
- */
-internal const val EMPTY_GROUP_ALPHA = 0.55f

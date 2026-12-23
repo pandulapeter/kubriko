@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
@@ -67,11 +66,11 @@ internal fun SidebarGroupHeader(
             .sidebarRow(onClick = null, actions = actions, menu = menu)
             .hoverReveal(hover)
             .then(if (isCreating) Modifier.rightClickMenu(menu) else Modifier)
-            .then(if (isEmpty && !isCreating) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier)
             .padding(start = SIDEBAR_INDENT * indent),
         icon = group.icon,
         title = stringResource(group.title),
         accent = group.accent,
+        isMuted = isEmpty && !isCreating,
     ) {
         if (subfolderActions != null) {
             ExpandCollapseButtons(

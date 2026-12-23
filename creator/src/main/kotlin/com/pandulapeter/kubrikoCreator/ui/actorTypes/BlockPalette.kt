@@ -209,7 +209,7 @@ private fun CategoryTabs(
             icon = tab.icon,
             label = tab.title(),
             onClick = { onSelected(tab) },
-            tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.6f),
+            tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.85f),
         )
     }
 }
