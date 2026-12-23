@@ -85,7 +85,8 @@ public class FileCheckpoints(
     /**
      * Keeps the files as they are now.
      *
-     * @throws IOException If one couldn't be read or kept, or the project's folder is gone: undoing back to a checkpoint of a
+     * @throws IOException If one couldn't be read or kept, a folder can't be listed (undoing back to this checkpoint would
+     *   delete the files it misses), or the project's folder is gone: undoing back to a checkpoint of a
      *   missing folder, which holds no files, would delete the whole project once the folder is back.
      */
     @Synchronized
@@ -117,7 +118,7 @@ public class FileCheckpoints(
     }
 
     private fun walkInto(hashes: MutableMap<String, String>) {
-        ProjectTree.walk(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY).filter { it.isFile && !it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.forEach { file ->
+        ProjectTree.walk(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY, onUnlistable = { throw it }).filter { it.isFile && !it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.forEach { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val stamp = FileStamp.of(file)
             val hash = known[path]?.takeIf { it.first == stamp }?.second ?: try {

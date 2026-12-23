@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import java.io.File
 import java.io.IOException
@@ -51,20 +52,24 @@ internal class TypeDefinitionFiles(
     /**
      * Every folder in the [directory] of [kind], by its path in it.
      */
-    fun folders(kind: BlockTypeKind): Set<String> = directory(kind).walkTopDown()
+    fun folders(kind: BlockTypeKind): Set<String> = ProjectTree.walkListable(directory(kind))
         .filter { it.isDirectory && it != directory(kind) }
         .mapTo(sortedSetOf()) { it.relativeTo(directory(kind)).invariantSeparatorsPath }
 
     /**
      * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable].
+     *
+     * @throws IOException If a folder can't be listed.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<BlockTypeDefinition> {
         val found = ArrayList<UnreadableBlockTypeFile>()
         val readable = ArrayList<Pair<String, BlockTypeDefinition>>()
+        // Listed before anything known is replaced, since listing them may fail.
+        val files = BlockTypeKind.entries.associateWith(::files)
         filesByName.clear()
         BlockTypeKind.entries.forEach { kind ->
             val index = filesByName.getOrPut(kind) { HashMap() }
-            files(kind).forEach { file ->
+            files.getValue(kind).forEach { file ->
                 index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
                 val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
                 when (val content = contentOf(kind, file)) {
@@ -166,7 +171,7 @@ internal class TypeDefinitionFiles(
         if (moves.isNotEmpty()) index.getOrPut(newName) { HashSet() } += moves.map { it.second }
     }
 
-    private fun files(kind: BlockTypeKind) = directory(kind).walkTopDown().filter { it.isFile && it.extension == "json" }.toList()
+    private fun files(kind: BlockTypeKind) = ProjectTree.walkListable(directory(kind)).filter { it.isFile && it.extension == "json" }.toList()
 
     /**
      * Reads [file] again if the last [read] couldn't read it, since it may have been fixed since.

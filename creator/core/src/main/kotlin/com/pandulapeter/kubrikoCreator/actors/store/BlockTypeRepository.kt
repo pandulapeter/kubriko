@@ -40,6 +40,8 @@ public interface BlockTypeRepository {
 
     /**
      * Reads every type, each file on its own, so that one that can't be read leaves the others readable.
+     *
+     * @throws java.io.IOException If a folder of them can't be listed, since its types would count as deleted.
      */
     public fun load(): LoadedBlockTypes
 

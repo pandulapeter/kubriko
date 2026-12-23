@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.serialization.KSerializer
 import java.io.File
@@ -65,7 +66,7 @@ internal class NamedDefinitionFiles<T : Any>(
     }
 
     private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
-        val readable = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+        val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val definition = try {
                 DefinitionJson.decode(serializer, file.readText())

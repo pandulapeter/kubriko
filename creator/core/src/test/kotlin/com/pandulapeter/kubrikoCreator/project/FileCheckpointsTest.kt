@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
+import com.pandulapeter.kubrikoCreator.testing.withoutListing
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -81,6 +83,17 @@ class FileCheckpointsTest {
         checkpoints.restore(before, after)
         assertEquals(listOf(file("a.txt") to true), writes)
         assertEquals("a", file("a.txt").readText())
+    }
+
+    @Test
+    fun aFolderThatCannotBeListedFailsTheCheckpoint() {
+        write("kept/a.txt", "a")
+        write("b.txt", "b")
+        withoutListing(file("kept")) {
+            assertFailsWith<IOException> { checkpoints.take() }
+        }
+        val before = checkpoints.take()
+        assertTrue("kept/a.txt" in before)
     }
 
     @Test

@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CONVERTED_DIRECTOR
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import java.io.File
 import java.io.IOException
@@ -42,7 +43,7 @@ internal class ConvertedTypes(
      */
     fun read(): List<UnreadableBlockTypeFile> {
         val unreadable = ArrayList<UnreadableBlockTypeFile>()
-        types = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+        types = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             try {
                 val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText())

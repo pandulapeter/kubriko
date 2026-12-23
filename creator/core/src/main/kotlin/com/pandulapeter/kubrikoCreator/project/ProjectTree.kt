@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
+import java.io.IOException
 
 /**
  * How every walk through a project's files goes, and what it leaves out.
@@ -33,8 +34,14 @@ public object ProjectTree {
      *
      * @param skipped The names of more folders to skip, inside source folders too.
      * @param hiddenDirectory A folder, relative to [root], to skip.
+     * @param onUnlistable Called with why a folder still there can't be listed, whose files are left out otherwise.
      */
-    public fun walk(root: File, skipped: Set<String> = emptySet(), hiddenDirectory: String? = null): Sequence<File> = root.walkTopDown().onEnter { directory ->
+    public fun walk(
+        root: File,
+        skipped: Set<String> = emptySet(),
+        hiddenDirectory: String? = null,
+        onUnlistable: (IOException) -> Unit = {},
+    ): Sequence<File> = root.walkTopDown().onFail { directory, exception -> if (directory.exists()) onUnlistable(exception) }.onEnter { directory ->
         directory == root || (
             directory.name !in skipped &&
                 (hiddenDirectory == null || directory.relativeTo(root).invariantSeparatorsPath != hiddenDirectory) &&
@@ -47,6 +54,24 @@ public object ProjectTree {
      * skipping nothing, as [walk] skips nothing inside source folders: a resource folder may be called `build` too.
      */
     public fun walkWithinSources(folder: File): Sequence<File> = folder.walkTopDown()
+
+    /**
+     * Every file and folder under [folder], one of Kubriko Creator's own, top down, or nothing but it when it is missing.
+     *
+     * @throws IOException While walking, if a folder still there can't be listed: taken for an empty one, what is in it
+     *   would count as deleted.
+     */
+    internal fun walkListable(folder: File): Sequence<File> = folder.walkTopDown().onFail { directory, exception -> if (directory.exists()) throw exception }
+
+    /**
+     * The files directly in [folder], one of Kubriko Creator's own, or none when it is missing.
+     *
+     * @throws IOException If it is there, but can't be listed ([walkListable]).
+     */
+    internal fun filesIn(folder: File): List<File> {
+        val files = folder.listFiles() ?: if (folder.isDirectory) throw IOException("${folder.path} can't be listed.") else return emptyList()
+        return files.filter { it.isFile }
+    }
 
     /**
      * Whether [file] is inside the `src` folder of one of [root]'s modules, at any depth.

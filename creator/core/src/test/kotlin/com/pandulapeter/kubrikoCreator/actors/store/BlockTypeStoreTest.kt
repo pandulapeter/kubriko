@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import com.pandulapeter.kubrikoCreator.testing.withoutListing
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import java.io.File
@@ -670,6 +671,20 @@ class BlockTypeStoreTest {
         assertEquals(listOf(ball), loaded.types)
         assertEquals(listOf(".kubriko/actors/bricks/Brick.json", ".kubriko/managers/Game.json"), loaded.unreadableFiles.map { it.path })
         assertTrue(loaded.unreadableFiles.all { (it.problem as BlockTypeFileProblem.Unparsable).message.let { message -> message.isNotBlank() && '\n' !in message } })
+    }
+
+    @Test
+    fun aFolderOfDefinitionsThatCannotBeListedFailsTheLoadRatherThanLosingItsTypes() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.save(ball.withFolder("toys"))
+        store.saveProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"))
+        listOf(".kubriko/actors", ".kubriko/actors/toys", ".kubriko/blocks").forEach { folder ->
+            withoutListing(File(root, folder)) {
+                assertFailsWith<IOException>(folder) { store.load() }
+            }
+        }
+        assertEquals(listOf("Ball"), store.load().types.map { it.name })
     }
 
     @Test
