@@ -14,13 +14,16 @@ import com.pandulapeter.kubriko.actor.Actor
 import kotlinx.collections.immutable.ImmutableSet
 
 /**
- * A trait that can be added to an [Actor] to make it aware of keyboard input.
+ * A trait that can be added to an [Actor] to make it aware of keyboard input. The callbacks also arrive while the game is
+ * paused, but not while it is unfocused.
  */
 interface KeyboardInputAware : Actor {
 
     /**
-     * Called on every frame with the set of all keys currently being held down.
-     * TODO: On Android continuously pressed keys are not reported correctly.
+     * Called on every tick while at least one key is held down, and once with an empty set after the last one is released.
+     * A key pressed and released between two ticks is reported for one tick.
+     *
+     * It receives no delta time, so movement belongs in `Dynamic.update()`, with this only storing what is held.
      *
      * @param activeKeys The set of all keys currently pressed.
      */

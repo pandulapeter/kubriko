@@ -35,8 +35,10 @@ val kubriko = Kubriko.newInstance(
 Implement the `KeyboardInputAware` interface in your actor:
 
 ```kotlin
-class PlayerActor : Actor, KeyboardInputAware {
-    
+class PlayerActor : Positionable, Dynamic, KeyboardInputAware {
+    override val body = PointBody()
+    private var direction = 0
+
     override fun onKeyPressed(key: Key) {
         if (key == Key.Spacebar) {
             // Jump!
@@ -44,12 +46,24 @@ class PlayerActor : Actor, KeyboardInputAware {
     }
 
     override fun handleActiveKeys(activeKeys: ImmutableSet<Key>) {
-        if (activeKeys.hasLeft) {
-            // Move left
+        direction = when {
+            activeKeys.hasLeft == activeKeys.hasRight -> 0
+            activeKeys.hasLeft -> -1
+            else -> 1
         }
+    }
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        body.position += SceneOffset.Right * (0.5f * direction * deltaTimeInMilliseconds)
     }
 }
 ```
+
+`handleActiveKeys` is called on every tick while a key is held, and once with an empty set after the last one is released. It
+gets no delta time, so it only stores the direction here, and `update` does the moving at the same speed at any frame rate.
+
+All three callbacks also arrive while the game is paused (`update` doesn't), so check `StateManager.isRunning` where a key
+press shouldn't do anything then. Losing focus releases every held key.
 
 ### 3. Accessing Key State Manually
 
@@ -78,6 +92,9 @@ Keys typed into a text field reach the game on Desktop, Web and iOS, so a game t
 control should ignore keys while its text field is focused. On Android, Compose focus traversal and focused clickables
 can consume arrows, Tab, Enter and Space before the game sees them; keep Compose focus off in-game controls (for
 example with `focusProperties { canFocus = false }`) if the game listens to those keys.
+
+On Android, the D-pad of a gamepad that reports it as key events arrives as arrow keys. Those are left unconsumed, so that the
+`gamepad-input` plugin hears them as well, and so Android's own focus navigation may react to them too.
 
 ## Public Artifact
 

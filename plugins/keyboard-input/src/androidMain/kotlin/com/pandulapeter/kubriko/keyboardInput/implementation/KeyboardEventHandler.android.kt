@@ -10,8 +10,11 @@
 package com.pandulapeter.kubriko.keyboardInput.implementation
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
-import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
@@ -20,110 +23,69 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.plus
 
-private const val DEBOUNCE_TIME_MILLIS = 70L
-
-// TODO: Needs to be improved.
 @Composable
 internal actual fun createKeyboardEventHandler(
     onKeyPressed: (Key) -> Unit,
     onKeyReleased: (Key) -> Unit,
     coroutineScope: CoroutineScope,
 ): KeyboardEventHandler = object : KeyboardEventHandler {
-    private val isListening = MutableStateFlow(false)
-    private val keyReleasedTimestamps = mutableMapOf<Key, Long>()
+    private val filter = RepeatedKeyFilter(onKeyPressed, onKeyReleased)
     private val pendingReleaseSignal = Channel<Unit>(Channel.CONFLATED)
     private var pendingReleaseJob: Job? = null
-    private val keyListener = View.OnUnhandledKeyEventListener { _, event ->
-        event?.toKey()?.let { key ->
+    private var currentActivity = LocalContext.current.findActivity()
+    private var windowKeyEvents: WindowKeyEvents? = null
+    private val onKeyEvent: (KeyEvent) -> Boolean = { event ->
+        val key = event.toKey()
+        if (key != null) {
             when (event.action) {
-                KeyEvent.ACTION_DOWN -> {
-                    if (keyReleasedTimestamps.containsKey(key)) {
-                        keyReleasedTimestamps.remove(key)
-                    } else {
-                        onKeyPressed(key)
-                    }
-                    true
-                }
+                KeyEvent.ACTION_DOWN -> filter.onKeyDown(key, event.eventTime)
 
                 KeyEvent.ACTION_UP -> {
-                    keyReleasedTimestamps[key] = System.currentTimeMillis()
+                    filter.onKeyUp(key, event.eventTime)
                     pendingReleaseSignal.trySend(Unit)
-                    true
                 }
-
-                else -> true
             }
-        } ?: false
+        }
+        // The gamepad-input plugin's listener needs a gamepad's directional pad too, and may be called after this one.
+        key != null && !event.isFromGamepadDpad
     }
-    private var currentActivity = LocalContext.current as? Activity
 
     @Composable
-    override fun isValid() = currentActivity === LocalContext.current
-
-    init {
-        isListening.onEach { isListening ->
-            currentActivity?.window?.decorView?.rootView?.let { view ->
-                try {
-                    if (isListening) {
-                        view.addOnUnhandledKeyEventListener(keyListener)
-                    } else {
-                        view.removeOnUnhandledKeyEventListener(keyListener)
-                    }
-                } catch (_: ArrayIndexOutOfBoundsException) {
-                } catch (_: NullPointerException) {
-                }
-            }
-        }.launchIn(coroutineScope + Dispatchers.Main)
-    }
+    override fun isValid() = currentActivity === LocalContext.current.findActivity()
 
     override fun startListening() {
         pendingReleaseJob?.cancel()
         pendingReleaseJob = coroutineScope.launch(Dispatchers.Main) {
-            // The release deadlines are evaluated on a fixed grid anchored to this point, so that a key
-            // released while the loop is idle is not reported any sooner than it would have been by a
-            // free-running loop.
-            val phaseAnchor = System.currentTimeMillis()
             while (true) {
-                if (keyReleasedTimestamps.isEmpty()) {
-                    pendingReleaseSignal.receive()
-                }
-                val elapsedSinceAnchor = System.currentTimeMillis() - phaseAnchor
-                delay(DEBOUNCE_TIME_MILLIS - elapsedSinceAnchor % DEBOUNCE_TIME_MILLIS)
-                if (keyReleasedTimestamps.isNotEmpty()) {
-                    val currentTime = System.currentTimeMillis()
-                    val iterator = keyReleasedTimestamps.entries.iterator()
-                    while (iterator.hasNext()) {
-                        val entry = iterator.next()
-                        if (currentTime - entry.value > DEBOUNCE_TIME_MILLIS) {
-                            val key = entry.key
-                            iterator.remove()
-                            onKeyReleased(key)
-                        }
-                    }
-                }
+                val timeUntilNextRelease = filter.reportReleases(SystemClock.uptimeMillis())
+                if (timeUntilNextRelease == null) pendingReleaseSignal.receive() else delay(timeUntilNextRelease)
             }
         }
-        isListening.update { true }
+        windowKeyEvents = currentActivity?.window?.decorView?.let { WindowKeyEvents.of(it) }?.also { it.add(onKeyEvent) }
     }
 
     override fun stopListening() {
         pendingReleaseJob?.cancel()
         pendingReleaseJob = null
-        isListening.update { false }
-        try {
-            currentActivity?.window?.decorView?.rootView?.removeOnUnhandledKeyEventListener(keyListener)
-        } catch (_: ArrayIndexOutOfBoundsException) {
-        }
+        windowKeyEvents?.remove(onKeyEvent)
+        windowKeyEvents = null
         currentActivity = null
     }
 }
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private val KeyEvent.isFromGamepadDpad
+    get() = isFromSource(InputDevice.SOURCE_GAMEPAD) && when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> true
+        else -> false
+    }
 
 private fun KeyEvent.toKey() = keyMap[keyCode]
 
@@ -181,6 +143,7 @@ private val keyMap = mapOf(
     KeyEvent.KEYCODE_COMMA to Key.Comma,
     KeyEvent.KEYCODE_PERIOD to Key.Period,
     KeyEvent.KEYCODE_SLASH to Key.Slash,
+    KeyEvent.KEYCODE_GRAVE to Key.Grave,
 
     KeyEvent.KEYCODE_F1 to Key.F1,
     KeyEvent.KEYCODE_F2 to Key.F2,
@@ -232,5 +195,7 @@ private val keyMap = mapOf(
     KeyEvent.KEYCODE_NUMPAD_ADD to Key.NumPadAdd,
     KeyEvent.KEYCODE_NUMPAD_SUBTRACT to Key.NumPadSubtract,
     KeyEvent.KEYCODE_NUMPAD_DOT to Key.NumPadDot,
-    KeyEvent.KEYCODE_NUMPAD_DIVIDE to Key.NumPadDivide
+    KeyEvent.KEYCODE_NUMPAD_DIVIDE to Key.NumPadDivide,
+    KeyEvent.KEYCODE_NUMPAD_ENTER to Key.NumPadEnter,
+    KeyEvent.KEYCODE_NUMPAD_EQUALS to Key.NumPadEquals,
 )

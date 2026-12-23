@@ -62,6 +62,8 @@ internal class KeyboardInputManagerImpl(
         if (keyboardEventHandler?.isValid() == false) {
             keyboardEventHandler?.stopListening()
             keyboardEventHandler = null
+            // The window that would have told of their release is gone.
+            releaseAllActiveKeys()
         }
         if (keyboardEventHandler == null && isInitialized.value) {
             keyboardEventHandler = createKeyboardEventHandler(

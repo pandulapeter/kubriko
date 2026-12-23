@@ -99,6 +99,7 @@ private val keyMap = mapOf(
     KeyEvent.VK_COMMA to Key.Comma,
     KeyEvent.VK_PERIOD to Key.Period,
     KeyEvent.VK_SLASH to Key.Slash,
+    KeyEvent.VK_BACK_QUOTE to Key.Grave,
 
     KeyEvent.VK_F1 to Key.F1,
     KeyEvent.VK_F2 to Key.F2,
