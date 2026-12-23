@@ -17,7 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
-import com.pandulapeter.kubrikoCreator.ui.place
+import com.pandulapeter.kubrikoCreator.ui.owner
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.game_map_worth_a_look
 
@@ -38,7 +38,7 @@ internal fun LazyGridScope.healthSection(
     items(findings, span = { GridItemSpan(maxLineSpan) }) { finding ->
         Text(
             modifier = Modifier.gameMapRow {
-                when (val place = finding.place) {
+                when (val place = finding.owner) {
                     is HealthFindingPlace.Type -> onTypeSelected(place.name)
                     is HealthFindingPlace.Scene -> onSceneSelected(place.name)
                     is HealthFindingPlace.Page -> onPageSelected(place.name)

@@ -81,8 +81,8 @@ class HealthChecksTest {
             HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("level-1")),
             HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("secret")),
             HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Game", "combo")),
-            HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "speedUp"),
-            HealthFinding(HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE, RelationSubject.Type("Ball"), "Ghost"),
+            HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "speedUp", place = RelationPlace.Type("Ball", 2)),
+            HealthFinding(HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE, RelationSubject.Type("Ball"), "Ghost", place = RelationPlace.Type("Ball", 1)),
         ),
         HealthChecks.of(types, ProjectRelations(types, scenes), scenes.keys).sortedBy { it.kind.ordinal },
     )
@@ -118,21 +118,21 @@ class HealthChecksTest {
         val withReferee = types + referee + ghostHunter
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REACTION_TO_ABSENT_TYPE, RelationSubject.Type("Referee"), "Ghost"),
-                HealthFinding(HealthFinding.Kind.COUNT_OF_ABSENT_TYPE, RelationSubject.Type("Referee"), "Ghost"),
+                HealthFinding(HealthFinding.Kind.REACTION_TO_ABSENT_TYPE, RelationSubject.Type("Referee"), "Ghost", place = RelationPlace.Type("Referee", 0)),
+                HealthFinding(HealthFinding.Kind.COUNT_OF_ABSENT_TYPE, RelationSubject.Type("Referee"), "Ghost", place = RelationPlace.Type("Referee", 2, 0)),
             ),
             HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.subject == RelationSubject.Type("Referee") }.sortedBy { it.kind.ordinal },
         )
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost")),
+            listOf(HealthFinding(HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost", place = RelationPlace.Type("GhostHunter", 0, 0))),
             HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE },
         )
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost")),
+            listOf(HealthFinding(HealthFinding.Kind.STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost", place = RelationPlace.Type("GhostHunter", 1, 0))),
             HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.STATE_OF_ABSENT_TYPE },
         )
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost")),
+            listOf(HealthFinding(HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost", place = RelationPlace.Type("GhostHunter", 1, 2))),
             HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE },
         )
     }
@@ -150,7 +150,7 @@ class HealthChecksTest {
         )
         val types = listOf(hud)
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "2")),
+            listOf(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "2", place = RelationPlace.Text("Hud", 1, isCondition = true))),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.TEXT_NEVER_SHOWN },
         )
     }
@@ -199,12 +199,12 @@ class HealthChecksTest {
         val missing = HealthChecks.of(listOf(door, game), ProjectRelations(listOf(door, game), placed), placed.keys).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door", usage = "Gone"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#0", usage = "Ghost"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.0", usage = "Brick"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.1", usage = "Scene cave"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.2", usage = "Game.gold"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.3", usage = "Door.mana"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door", usage = "Gone", place = RelationPlace.Type("Door")),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#0", usage = "Ghost", place = RelationPlace.Type("Door", 0)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.0", usage = "Brick", place = RelationPlace.Type("Door", 1, 0)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.1", usage = "Scene cave", place = RelationPlace.Type("Door", 1, 1)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.2", usage = "Game.gold", place = RelationPlace.Type("Door", 1, 2)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Door"), "Door#1.3", usage = "Door.mana", place = RelationPlace.Type("Door", 1, 3)),
             ),
             missing,
         )
@@ -243,10 +243,10 @@ class HealthChecksTest {
         val types = listOf(animal, dog, hunter)
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#0.0", usage = "gone"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "lost"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "Dog.gone"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#0.0", usage = "gone", place = RelationPlace.Type("Dog", 0, 0)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing", place = RelationPlace.Type("Dog", 1)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "lost", place = RelationPlace.Type("Hunter", 0, 1)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "Dog.gone", place = RelationPlace.Type("Hunter", 0, 1)),
             ),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING },
         )
@@ -306,8 +306,8 @@ class HealthChecksTest {
         val relations = ProjectRelations(listOf(radio), placed)
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#0.1", usage = "files/gone.wav"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#0.2", usage = "files/theme.mp3"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#0.1", usage = "files/gone.wav", place = RelationPlace.Type("Radio", 0, 1)),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#0.2", usage = "files/theme.mp3", place = RelationPlace.Type("Radio", 0, 2)),
             ),
             HealthChecks.of(listOf(radio), relations, placed.keys, AudioFiles(sounds = listOf("files/hit.wav"))),
         )
@@ -341,7 +341,7 @@ class HealthChecksTest {
     fun twoEventsGivingTheSameFindingGiveItOnce() = runTest {
         val twice = ActorTypeDefinition(name = "Clock", events = List(2) { EventDefinition(EventType.TIMER_FINISHED, timer = "spawn") })
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Clock"), "spawn")),
+            listOf(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Clock"), "spawn", place = RelationPlace.Type("Clock", 0))),
             commandContext(twice).healthFindings().filter { it.kind == HealthFinding.Kind.TIMER_NEVER_STARTED },
         )
     }
@@ -403,9 +403,9 @@ class HealthChecksTest {
         val placed = mapOf("main" to mapOf("Paddle" to 1))
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#0.1", "return"),
-                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#1.0", "box"),
-                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#2.0", "key"),
+                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#0.1", "return", RelationPlace.Type("Paddle", 0, 1)),
+                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#1.0", "box", RelationPlace.Type("Paddle", 1, 0)),
+                HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type("Paddle"), "Paddle#2.0", "key", RelationPlace.Type("Paddle", 2, 0)),
             ),
             HealthChecks.of(types, ProjectRelations(types, placed), placed.keys).filter { it.kind == HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED },
         )
@@ -463,7 +463,7 @@ class HealthChecksTest {
     fun aScenesMusicThatIsGoneIsReportedOnlyWhenTheFilesAreKnown() {
         val music = mapOf("main" to "files/theme.mp3", "boss" to "files/boss.mp3")
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("boss"), "Scene boss", usage = "files/boss.mp3")),
+            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("boss"), "Scene boss", usage = "files/boss.mp3", place = RelationPlace.Scene("boss"))),
             MissingReferenceChecks.of(emptyList(), ProjectRelations(emptyList(), emptyMap()), music.keys, AudioFiles(music = listOf("files/theme.mp3")), music),
         )
         assertEquals(emptyList(), MissingReferenceChecks.of(emptyList(), ProjectRelations(emptyList(), emptyMap()), music.keys, null, music))
@@ -475,8 +475,8 @@ class HealthChecksTest {
         val saved = mapOf("level" to SavedAudio(sounds = setOf("files/sounds/gone.wav"), music = setOf("files/music/theme.mp3")))
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Enemy"), "Enemy", usage = "files/sounds/gone.wav"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/sounds/gone.wav"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Enemy"), "Enemy", usage = "files/sounds/gone.wav", place = RelationPlace.Type("Enemy")),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/sounds/gone.wav", place = RelationPlace.Scene("level")),
             ),
             MissingReferenceChecks.of(listOf(enemy), ProjectRelations(listOf(enemy), emptyMap()), listOf("level"), AudioFiles(music = listOf("files/music/theme.mp3")), sceneSavedAudio = saved),
         )
@@ -487,8 +487,8 @@ class HealthChecksTest {
         val saved = mapOf("level" to SavedAudio(sounds = setOf("files/music/theme.mp3", "files/sounds/old.flac")))
         assertEquals(
             listOf(
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/music/theme.mp3"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/sounds/old.flac"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/music/theme.mp3", place = RelationPlace.Scene("level")),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("level"), "Scene level", usage = "files/sounds/old.flac", place = RelationPlace.Scene("level")),
             ),
             MissingReferenceChecks.of(emptyList(), ProjectRelations(emptyList(), emptyMap()), listOf("level"), AudioFiles(music = listOf("files/music/theme.mp3")), sceneSavedAudio = saved),
         )
@@ -538,7 +538,7 @@ class HealthChecksTest {
         val relations = ProjectRelations(types, sceneCounts)
         assertEquals(emptyList(), relations.all.filter { (it.subject as? RelationSubject.Type)?.name == SceneMarkerCode.NAME }, "A Marker is no Actor type.")
         val findings = HealthChecks.of(types, relations, sceneCounts.keys, actorNames = mapOf(SceneMarkerCode.NAME to setOf("exit"), "Hunter" to setOf("door")))
-        val expected = HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.1", "door")
+        val expected = HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.1", "door", RelationPlace.Type("Hunter", 0, 1))
         assertEquals(listOf(expected), findings.filter { it.kind == HealthFinding.Kind.MARKER_NAME_UNUSED })
     }
 
@@ -548,7 +548,7 @@ class HealthChecksTest {
         val blocks = with("EnemyBase", "Dracula") + with("Brick", "Dracula") + with("EnemyBase", "") + with("", "Dracula") + BlockDefinition.WithActors("Brick", WhichActors.EVERY, TextValue.Fixed("Nobody"))
         val types = listOf(enemyBase, bat, brick, ActorTypeDefinition("Hunter", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks))))
         val findings = HealthChecks.of(types, ProjectRelations(types, scenes), scenes.keys, actorNames = mapOf("Bat" to setOf("Dracula")))
-        val expected = HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.2", "Dracula")
+        val expected = HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.2", "Dracula", RelationPlace.Type("Hunter", 0, 2))
         assertEquals(listOf(expected), findings.filter { it.kind == HealthFinding.Kind.ACTOR_NAME_UNUSED })
         val naming = types + ActorTypeDefinition("Namer", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("actorName = \"Dracula\"")))))
         assertEquals(emptyList(), HealthChecks.of(naming, ProjectRelations(naming, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.ACTOR_NAME_UNUSED })
@@ -581,7 +581,7 @@ class HealthChecksTest {
         )
         val types = listOf(parent, child)
         val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }
-        assertEquals(listOf(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type("Animal"), "nap")), findings, "Stopping it doesn't start it.")
+        assertEquals(listOf(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type("Animal"), "nap", place = RelationPlace.Type("Animal", 1))), findings, "Stopping it doesn't start it.")
     }
 
     @Test

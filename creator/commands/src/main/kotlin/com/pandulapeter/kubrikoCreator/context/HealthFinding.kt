@@ -20,12 +20,15 @@ import com.pandulapeter.kubrikoCreator.actors.EndlessStates
  *   starts with, for the kinds that name one.
  * @param usage What a Kotlin Block uses that changed (`return`, or the name of a local it no longer has), or what a
  *   reference names that no longer exists.
+ * @param place Where it is, when that is known more exactly than by its [subject], for the editor to word and to go to; the
+ *   AI reads a Block's as [detail], in the notation its tools take.
  */
 public data class HealthFinding(
     val kind: Kind,
     val subject: RelationSubject,
     val detail: String? = null,
     val usage: String? = null,
+    val place: RelationPlace? = null,
 ) {
     public enum class Kind {
         /**

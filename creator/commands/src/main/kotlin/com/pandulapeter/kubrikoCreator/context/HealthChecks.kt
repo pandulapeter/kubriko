@@ -92,28 +92,28 @@ internal object HealthChecks {
                 val startedRoutinesOfFamily = familyNames.flatMapTo(HashSet()) { startedRoutines[it].orEmpty() }
                 // A child's routine replacing an ancestor's is one routine, reported on the ancestor alone.
                 val inheritedRoutines = if (type is ActorTypeDefinition) family.ancestorsOf(type.name).flatMapTo(HashSet()) { name -> types.firstOrNull { it.name == name }?.routineNames.orEmpty() } else emptySet()
-                type.events.forEach { event ->
+                type.events.forEachIndexed { eventIndex, event ->
+                    val place = RelationPlace.Type(type.name, eventIndex)
                     val timer = event.timer
                     if (event.type == EventType.TIMER_FINISHED && timer != null && timer !in started) {
-                        add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer))
+                        add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer, place = place))
                     }
                     val routine = event.trigger.routine
                     if (routine != null && routine !in startedRoutinesOfFamily && routine !in inheritedRoutines && !isUsedIn(kotlin + handWrittenKotlin, RoutineNaming.generatedNamesOf(routine))) {
-                        add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine))
+                        add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine, place = place))
                     }
                     val other = event.trigger.otherActorType
                     if (other != null && other in actorTypeNames && !isPresent(other)) {
                         val kind = if (event.type == EventType.COLLISION) HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE else HealthFinding.Kind.REACTION_TO_ABSENT_TYPE
-                        add(HealthFinding(kind, RelationSubject.Type(type.name), other))
+                        add(HealthFinding(kind, RelationSubject.Type(type.name), other, place = place))
                     }
                 }
                 relations.from(RelationSubject.Type(type.name))
-                    .mapNotNull { relation -> ABSENT_TYPE_FINDINGS[relation.kind]?.let { kind -> (relation.subject as? RelationSubject.Type)?.name?.let { kind to it } } }
-                    .distinct()
-                    .filter { (_, name) -> name in actorTypeNames && !isPresent(name) }
-                    .forEach { (kind, name) -> add(HealthFinding(kind, RelationSubject.Type(type.name), name)) }
+                    .mapNotNull { relation -> ABSENT_TYPE_FINDINGS[relation.kind]?.let { kind -> (relation.subject as? RelationSubject.Type)?.name?.let { HealthFinding(kind, RelationSubject.Type(type.name), it, place = relation.place) } } }
+                    .distinctBy { it.kind to it.detail }
+                    .filterTo(this) { finding -> finding.detail.orEmpty().let { it in actorTypeNames && !isPresent(it) } }
                 (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { index, text ->
-                    if (text.shownWhen?.let(::isNeverTrue) == true) add(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type(type.name), (index + 1).toString()))
+                    if (text.shownWhen?.let(::isNeverTrue) == true) add(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type(type.name), (index + 1).toString(), place = RelationPlace.Text(type.name, index, isCondition = true)))
                 }
             }
             addAll(KotlinBlockScopeChecks.of(types, family))
@@ -148,7 +148,8 @@ internal object HealthChecks {
                 event.blocks.forEachIndexed { blockIndex, block ->
                     val name = (block as? BlockDefinition.WithActors)?.takeIf { it.which == WhichActors.NAMED && it.actorType in actorTypeNames }?.let { (it.name as? TextValue.Fixed)?.text }
                     if (!name.isNullOrEmpty() && family.familyOf(block.actorType).none { actorNames[it]?.contains(name) == true }) {
-                        add(HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), name))
+                        val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
+                        add(HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type(type.name), place.toString(), name, place))
                     }
                 }
             }
@@ -162,9 +163,10 @@ internal object HealthChecks {
         types.forEach { type ->
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
+                    val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
                     block.placeValues.mapNotNullTo(LinkedHashSet()) { ((it as? PlaceValue.Marker)?.name as? TextValue.Fixed)?.text?.ifEmpty { null } }
                         .filterNot { it in markerNames }
-                        .forEach { add(HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), it)) }
+                        .forEach { add(HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type(type.name), place.toString(), it, place)) }
                 }
             }
         }

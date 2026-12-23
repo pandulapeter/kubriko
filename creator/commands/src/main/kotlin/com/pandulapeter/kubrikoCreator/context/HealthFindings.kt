@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * What about the open project is worth a look ([HealthChecks]), among every Scene, those that can't be read too, each
- * once: two Events of a type may give the same one.
+ * once: two Events of a type may give the same one, which is then at the first.
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val project = model.withWordsFollowed()
@@ -26,7 +26,7 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin() }
     val findings = HealthChecks.of(types, ProjectRelations.of(project, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, project.customEvents, sceneCounts.actorNames, handWritten.values, spriteAndFontPaths()) +
         withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(project) + screenplay
-    return findings.distinct()
+    return findings.distinctBy { it.copy(place = null) }
 }
 
 /**

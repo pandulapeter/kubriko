@@ -44,7 +44,7 @@ class NamesInEveryPlaceTest {
             ),
         )
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#1.0", usage = "files/gone.wav")),
+            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Radio"), "Radio#1.0", usage = "files/gone.wav", place = RelationPlace.Type("Radio", 1, 0))),
             MissingReferenceChecks.of(listOf(radio), ProjectRelations(listOf(radio), emptyMap()), emptyList(), AudioFiles()),
         )
     }

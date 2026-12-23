@@ -70,7 +70,7 @@ internal fun healthHintsOf(findings: List<HealthFinding>, types: List<BlockTypeD
         }.filterKeys { it != null }.mapKeys { checkNotNull(it.key) },
         places = findings
             .filterNot { it.kind == HealthFinding.Kind.UNREACHED_SCENE && it.detail == null }
-            .groupBy { it.place }
+            .groupBy { it.owner }
             .filterKeys { it != null }
             .mapKeys { checkNotNull(it.key) },
     )

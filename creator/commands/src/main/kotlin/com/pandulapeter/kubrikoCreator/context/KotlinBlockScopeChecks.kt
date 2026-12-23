@@ -34,9 +34,9 @@ public object KotlinBlockScopeChecks {
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
                     if (block is BlockDefinition.Kotlin) {
-                        val place = RelationPlace.Type(type.name, eventIndex, blockIndex).toString()
+                        val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
                         usagesOf(block.code, event.type).forEach { usage ->
-                            add(HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type(type.name), place, usage))
+                            add(HealthFinding(HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, RelationSubject.Type(type.name), place.toString(), usage, place))
                         }
                     }
                 }

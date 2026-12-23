@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.context.HealthChecks
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.ProjectRelations
 import com.pandulapeter.kubrikoCreator.context.RelationKind
+import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import kotlinx.coroutines.test.runTest
@@ -106,9 +107,7 @@ class CombinedConditionsTest {
             ),
         )
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "1"), HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "4"),
-                HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "5"),
-            ),
+            listOf(0, 3, 4).map { HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), (it + 1).toString(), place = RelationPlace.Text("Hud", it, isCondition = true)) },
             HealthChecks.of(listOf(hud), ProjectRelations(listOf(hud), emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.TEXT_NEVER_SHOWN },
         )
     }

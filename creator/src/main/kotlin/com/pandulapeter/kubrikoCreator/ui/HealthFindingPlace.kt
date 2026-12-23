@@ -32,7 +32,7 @@ internal sealed interface HealthFindingPlace {
 /**
  * Where this finding is shown and fixed, or null for one about an image among the pages or a hand-written function, which nothing edits.
  */
-internal val HealthFinding.place: HealthFindingPlace?
+internal val HealthFinding.owner: HealthFindingPlace?
     get() = if (kind == HealthFinding.Kind.FIRST_SCENE_MISSING) {
         HealthFindingPlace.GameSettings
     } else {

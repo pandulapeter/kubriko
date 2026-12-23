@@ -37,7 +37,7 @@ class SceneMusicTest {
         assertEquals(mapOf("main" to "files/theme.mp3", "boss" to "files/boss.mp3"), context.sceneCounts(withMusic = true).music)
         assertEquals(emptyMap(), context.sceneCounts().music)
         assertEquals(
-            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("boss"), "Scene boss", usage = "files/boss.mp3")),
+            listOf(HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Scene("boss"), "Scene boss", usage = "files/boss.mp3", place = RelationPlace.Scene("boss"))),
             context.missingReferences(),
         )
     }
