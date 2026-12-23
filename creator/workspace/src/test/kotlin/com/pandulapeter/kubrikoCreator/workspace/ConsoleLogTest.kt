@@ -114,6 +114,40 @@ class ConsoleLogTest {
     }
 
     @Test
+    fun theProblemsOfABuildAreCountedFromItsFirstUntilTheNextStarts() {
+        val log = ConsoleLog(capacity = 10)
+        val first = ConsoleEntry.Problem("Unresolved reference: speed", "Ball.kt:12")
+        val second = ConsoleEntry.Problem("Type mismatch", "Paddle.kt:3")
+        fun problems() = log.lines.value.let { Triple(it.problemCount, it.firstProblem, it.firstProblemNumber) }
+        assertEquals(Triple(0, null, null), problems())
+        log.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
+        log.append(first)
+        log.append(ConsoleEntry.BuildOutput("FAILURE"))
+        log.append(second)
+        log.append(ConsoleEntry.Status(WorkspaceStatus.BUILT, isError = true))
+        assertEquals(Triple(2, first, 1L), problems())
+        log.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
+        assertEquals(Triple(0, null, null), problems())
+        log.append(ConsoleEntry.SessionFailure("The game stopped"))
+        assertEquals(Triple(1, ConsoleEntry.SessionFailure("The game stopped"), 6L), problems())
+        log.clear()
+        assertEquals(Triple(0, null, null), problems())
+    }
+
+    @Test
+    fun theFirstProblemIsGoneWithItsLineWhileTheCountStays() {
+        val log = ConsoleLog(capacity = 3)
+        val problems = (1..4).map { ConsoleEntry.Problem("Problem $it", location = null) }
+        problems.take(3).forEach { log.append(it) }
+        assertEquals(problems.first(), log.lines.value.firstProblem)
+        log.append(problems.last())
+        assertEquals(4, log.lines.value.problemCount)
+        assertEquals(null, log.lines.value.firstProblem)
+        assertEquals(null, log.lines.value.firstProblemNumber)
+        assertEquals(problems.last(), log.lines.value.latestProblem)
+    }
+
+    @Test
     fun theFirstLineTheGameLogsInEachPlaySessionIsNumbered() {
         val log = ConsoleLog(capacity = 10)
         val tick = ConsoleEntry.Log("Tick", source = null, isImportant = false)

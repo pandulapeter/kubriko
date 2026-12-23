@@ -20,6 +20,10 @@ package com.pandulapeter.kubrikoCreator.console
  *   console cleared, if any, so that only that one opens the console by itself however often the console is shown again.
  * @param latestProblem The newest [ConsoleEntry.Failing] line among [entries], unless a status that isn't an error came
  *   after it (something went well since), kept as lines are added rather than looked for among them.
+ * @param problemCount How many [ConsoleEntry.Failing] lines were added since the last status that isn't an error, so since the
+ *   latest build started, whether or not [entries] still has them all.
+ * @param firstProblem The first of those lines, while it is among [entries].
+ * @param firstProblemNumber The number of the [firstProblem].
  */
 public data class ConsoleLines(
     val revision: Long = 0,
@@ -27,6 +31,9 @@ public data class ConsoleLines(
     val firstNumber: Long = 0,
     val firstLogNumber: Long? = null,
     val latestProblem: ConsoleEntry.Failing? = null,
+    val problemCount: Int = 0,
+    val firstProblem: ConsoleEntry.Failing? = null,
+    val firstProblemNumber: Long? = null,
 ) {
     /**
      * Equal when everything but the lines is, and the lines are the same list or, failing that, equal: a console's lines
@@ -38,6 +45,9 @@ public data class ConsoleLines(
             firstNumber == other.firstNumber &&
             firstLogNumber == other.firstLogNumber &&
             latestProblem == other.latestProblem &&
+            problemCount == other.problemCount &&
+            firstProblem == other.firstProblem &&
+            firstProblemNumber == other.firstProblemNumber &&
             entries.size == other.entries.size &&
             (entries === other.entries || entries == other.entries)
         )

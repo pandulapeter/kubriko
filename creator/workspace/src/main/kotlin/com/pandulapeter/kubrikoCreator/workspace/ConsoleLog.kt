@@ -33,6 +33,9 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     private var isLogAwaited = true
     private var latestProblem: ConsoleEntry.Failing? = null
     private var latestProblemNumber = -1L
+    private var problemCount = 0
+    private var firstProblem: ConsoleEntry.Failing? = null
+    private var firstProblemNumber = -1L
     private val _lines = MutableStateFlow(ConsoleLines())
     val lines: StateFlow<ConsoleLines> = _lines.asStateFlow()
     private val recordings = CopyOnWriteArrayList<MutableList<ConsoleEntry>>()
@@ -55,8 +58,12 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
                 entry is ConsoleEntry.Failing -> {
                     latestProblem = entry
                     latestProblemNumber = addedCount
+                    if (problemCount++ == 0) {
+                        firstProblem = entry
+                        firstProblemNumber = addedCount
+                    }
                 }
-                entry is ConsoleEntry.Status && !entry.isError -> latestProblem = null
+                entry is ConsoleEntry.Status && !entry.isError -> forgetProblems()
                 entry is ConsoleEntry.Log && isLogAwaited -> {
                     firstLogNumber = addedCount
                     isLogAwaited = false
@@ -73,7 +80,7 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
             storage = newStorage()
             start = 0
             end = 0
-            latestProblem = null
+            forgetProblems()
             firstLogNumber = null
             isLogAwaited = true
             publish()
@@ -89,15 +96,24 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
         synchronized(lock) { isLogAwaited = true }
     }
 
+    private fun forgetProblems() {
+        latestProblem = null
+        problemCount = 0
+        firstProblem = null
+    }
+
     private fun publish() {
         val firstNumber = addedCount - (end - start)
-
+        val shownFirstProblem = firstProblem?.takeIf { firstProblemNumber >= firstNumber }
         _lines.value = ConsoleLines(
             revision = ++revision,
             entries = ConsoleWindow(storage, start, end),
             firstNumber = firstNumber,
             firstLogNumber = firstLogNumber,
             latestProblem = latestProblem?.takeIf { latestProblemNumber >= firstNumber },
+            problemCount = problemCount,
+            firstProblem = shownFirstProblem,
+            firstProblemNumber = shownFirstProblem?.let { firstProblemNumber },
         )
     }
 
