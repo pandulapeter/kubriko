@@ -89,9 +89,10 @@ internal class CreatorTaskRunner(
     override suspend fun <T> holding(block: suspend (BuildHold) -> T): T {
         val hold = Hold()
         try {
-            announceBuild()
+            console.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
             return buildLock.withLock {
                 console.startBuild()
+                awaitChanges()
                 block(hold)
             }
         } finally {
@@ -100,10 +101,10 @@ internal class CreatorTaskRunner(
     }
 
     /**
-     * Says that the project is being built, which may wait for the build that runs, and waits for the changes made so far.
+     * Waits for the changes made so far, those made while another build ran included, so that none is written while this one
+     * compiles, and says which couldn't be.
      */
-    private suspend fun announceBuild() {
-        console.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
+    private suspend fun awaitChanges() {
         awaitWrites()?.let { unsaved ->
             console.append(
                 when (val subjects = unsaved.subjects) {

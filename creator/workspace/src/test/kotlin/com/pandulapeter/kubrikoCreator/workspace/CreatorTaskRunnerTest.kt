@@ -228,6 +228,19 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
+    fun aBuildThatWaitedForAnotherWaitsForWhatWasChangedMeanwhileToo() = runTest {
+        var writes = CompletableDeferred<UnsavedWrites?>(value = null)
+        val runner = createRunner(awaitWrites = { writes.await() })
+        start(runner)
+        start(runner)
+        writes = CompletableDeferred()
+        build.currentRun.finish(isSuccessful = true)
+        assertEquals(1, build.runs.size, "a change made during the first build is still being written")
+        writes.complete(null)
+        assertEquals(2, build.runs.size)
+    }
+
+    @Test
     fun aBuildGoesAheadWithAWarningNamingWhatIsNotSaved() = runTest {
         start(createRunner(awaitWrites = { UnsavedWrites(subjects = "Ball, Wall", reason = "Locked.") }))
         assertEquals(1, build.runs.size)
