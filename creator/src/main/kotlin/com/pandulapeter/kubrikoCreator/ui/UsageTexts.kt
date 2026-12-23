@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -31,7 +30,6 @@ import kubriko.creator.generated.resources.delete_confirmation_title_timer
 import kubriko.creator.generated.resources.delete_confirmation_title_type
 import kubriko.creator.generated.resources.document_delete_title
 import kubriko.creator.generated.resources.page_delete_title
-import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.usage_effect_actors_removed
 import kubriko.creator.generated.resources.usage_effect_block_removed
 import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
@@ -58,9 +56,7 @@ import kubriko.creator.generated.resources.usage_effect_sprite_cleared
 import kubriko.creator.generated.resources.usage_effect_starting_value_cleared
 import kubriko.creator.generated.resources.usage_effect_text_removed
 import kubriko.creator.generated.resources.usage_effect_value_to_fixed
-import kubriko.creator.generated.resources.usage_place_block
 import kubriko.creator.generated.resources.usage_place_custom_event
-import kubriko.creator.generated.resources.usage_place_event
 import kubriko.creator.generated.resources.usage_place_game_settings
 import kubriko.creator.generated.resources.usage_place_kotlin_ui
 import kubriko.creator.generated.resources.usage_place_page
@@ -100,16 +96,7 @@ internal fun Usage.placeText() = place.text()
 @Composable
 internal fun UsagePlace.text() = when (val place = this) {
     is UsagePlace.InModel -> when (val inModel = place.place) {
-        is RelationPlace.Type -> {
-            val eventIndex = inModel.eventIndex
-            val blockIndex = inModel.blockIndex
-            val name = if (inModel.name == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.project_custom_blocks) else inModel.name
-            when {
-                eventIndex == null -> name
-                blockIndex == null -> stringResource(Res.string.usage_place_event, name, eventIndex + 1)
-                else -> stringResource(Res.string.usage_place_block, name, eventIndex + 1, blockIndex + 1)
-            }
-        }
+        is RelationPlace.Type -> typePlaceText(inModel.name, inModel.eventIndex, inModel.blockIndex)
         is RelationPlace.Text -> stringResource(if (inModel.isCondition) Res.string.usage_place_text_condition else Res.string.usage_place_text, inModel.manager, inModel.textIndex + 1)
         is RelationPlace.KotlinUi -> stringResource(Res.string.usage_place_kotlin_ui, inModel.manager)
         is RelationPlace.CustomEvent -> stringResource(Res.string.usage_place_custom_event, inModel.name)

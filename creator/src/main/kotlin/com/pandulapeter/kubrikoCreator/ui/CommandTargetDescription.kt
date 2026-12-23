@@ -12,10 +12,8 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.ai_target_block
 import kubriko.creator.generated.resources.ai_target_custom_event
 import kubriko.creator.generated.resources.ai_target_document
-import kubriko.creator.generated.resources.ai_target_event
 import kubriko.creator.generated.resources.ai_target_game
 import kubriko.creator.generated.resources.ai_target_page
 import kubriko.creator.generated.resources.ai_target_project
@@ -28,15 +26,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun CommandTarget.description(): String = when (this) {
-    is CommandTarget.BlockType -> {
-        val eventIndex = eventIndex
-        val blockIndex = blockIndex
-        when {
-            eventIndex == null -> name
-            blockIndex == null -> stringResource(Res.string.ai_target_event, name, (eventIndex + 1).toString())
-            else -> stringResource(Res.string.ai_target_block, name, (eventIndex + 1).toString(), (blockIndex + 1).toString())
-        }
-    }
+    is CommandTarget.BlockType -> typePlaceText(name, eventIndex, blockIndex)
     is CommandTarget.Scene -> stringResource(Res.string.ai_target_scene, name)
     is CommandTarget.SceneDescription -> stringResource(Res.string.ai_target_scene, name)
     is CommandTarget.Page -> stringResource(Res.string.ai_target_page, name)
