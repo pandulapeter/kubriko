@@ -11,7 +11,8 @@
 
 One tool per verb for everything with a name: `rename`, `delete`, and `find_usages` take a `NamedSubjectKind` and a name.
 
-- The commands stay one per kind, since undo, the change log, and the UI name them. The tools only route to them
-  (`RoutingCommand`), so they validate nothing of their own but that the type or group a kind needs is given.
+- The commands stay one per kind, since undo, the change log, and the UI name them. `rename` and `delete`
+  only route to them (`RoutingCommand`) and `find_usages` reads through `delete`'s route, so they validate nothing of
+  their own but what finding the command takes.
 - **A new kind of thing to name** is an entry of `NamedSubjectKind`, which the compiler then asks both routes about. It adds
   no tool, and only its name to the tool list.
