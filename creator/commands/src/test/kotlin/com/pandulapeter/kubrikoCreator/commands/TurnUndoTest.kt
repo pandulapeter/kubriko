@@ -794,4 +794,15 @@ class TurnUndoTest {
         assertFalse(executor.runApprovals.needsApproval.value)
         assertNull(executor.turns.undo("conversation", revision))
     }
+
+    @Test
+    fun aMistakeInAFileTheUserPutBackDuringTheTurnIsNotTheTurns() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        ball.writeText(ball.readText().replace("\"Ball\"", "\"Bull\""))
+        assertEquals(1, executor.turns.newMistakes("conversation", revision).size)
+        executor.context.scenes.ownWrites.record(ball, setOf(OwnWrites.USER))
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+    }
 }

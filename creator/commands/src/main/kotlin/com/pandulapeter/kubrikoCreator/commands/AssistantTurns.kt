@@ -90,9 +90,10 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * The mistakes in the project's files that weren't there when the turn began, each on a line, and where the pages the
-     * turn changed newly break the screenplay's writing rules: the other pages are the user's own. A mistake whose place
-     * changed (an Event was added above it, or its type was renamed) was there before.
+     * The mistakes in the project's files that weren't there when the turn began, each on a line, but in files the user
+     * changed through Kubriko Creator since, whose mistakes may be theirs (put back with an older turn, say), and where the
+     * pages the turn changed newly break the screenplay's writing rules: the other pages are the user's own. A mistake whose
+     * place changed (an Event was added above it, or its type was renamed) was there before.
      */
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
@@ -114,7 +115,7 @@ public class AssistantTurns internal constructor(
         if (now == null) return emptyList()
         val moved = (known - now.toSet()).toMutableList()
         return withContext(context.ioDispatcher) {
-            val othersEdits = filesOtherTurnsEdited()
+            val othersEdits = filesOtherTurnsEdited() + writersSinceBegun().filterValues { OwnWrites.USER in it }.keys
             (now - known.toSet()).filter { it.path !in othersEdits }.filterNot { mistake ->
                 val old = moved.firstOrNull { it.reason == mistake.reason && (it.path == mistake.path || isRenamed(it.path, mistake.path)) }
                 old != null && moved.remove(old)
