@@ -31,6 +31,32 @@ class NavigatorTest {
     }
 
     @Test
+    fun aBoxGetsItsCornersAroundThoseOfAWall() = scene {
+        // Two walls to go around on opposite sides, then a door barely wider than it.
+        val walls = listOf(box(200f, -300f, 220f, 100f), box(320f, -100f, 340f, 300f), box(450f, -300f, 470f, -22f), box(450f, 22f, 470f, 300f))
+        val walker = Walker(manager, at(0f, 0f), at(600f, 0f), walls = walls, collisionMask = box(-20f, -20f, 20f, 20f), reach = 28.3f)
+        add(walker, *walls.map { Wall(it) }.toTypedArray())
+
+        // Being held up at any of the corners takes longer.
+        assertTrue(tickUntil(5_500) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+        assertEquals(at(600f, 0f), walker.position)
+    }
+
+    @Test
+    fun oneThatShrinksFitsThroughAGapItDidNotBefore() = scene {
+        val walls = arrayOf(Wall(box(200f, -2_500f, 220f, -15f)), Wall(box(200f, 15f, 220f, 2_500f)), Wall(box(-300f, -2_500f, 220f, -2_480f)), Wall(box(-300f, 2_480f, 220f, 2_500f)), Wall(box(-300f, -2_500f, -280f, 2_500f)))
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f))
+        add(walker, *walls)
+        assertTrue(tickUntil(6_000) { walker.navigator.hasArrived })
+        assertTrue(walker.position.x.raw < 200f)
+
+        walker.navigator.resize(14f.sceneUnit)
+
+        assertTrue(tickUntil(4_000) { distance(walker.position, at(400f, 0f)) < 0.1f }, "It is at ${walker.position}")
+        assertFailsWith<IllegalArgumentException> { walker.navigator.resize(14f.sceneUnit, reach = 13f.sceneUnit) }
+    }
+
+    @Test
     fun itWaitsAtTheNearestPlaceUntilADoorOpens() = scene {
         val door = Wall(box(300f, -30f, 320f, 30f))
         val walls = roomAround(door)

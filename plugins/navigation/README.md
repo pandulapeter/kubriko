@@ -73,6 +73,7 @@ class Villager(private val destination: SceneOffset) : Actor, Dynamic {
 - `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets.
 - `navigator.path` is the whole way, for drawing it.
 - An actor that is a `NavigationObstacle` itself passes `walker = this` to `newNavigator`, so that it isn't in its own way.
+- An actor that grows or shrinks calls `navigator.resize(radius)`.
 - `NavigationManager.isFree(position, radius)` tells whether an actor fits somewhere before it is sent there. Call it from an update, not from `onAdded`, which runs on another thread.
 
 The way is found a few frames after it is first asked for in a crowded scene. Until then the actor goes straight.
@@ -103,7 +104,7 @@ if (pathFinder.findPath(from, to, radius = 20f.sceneUnit, path)) {
 
 ## Limits
 
-- An actor counts as a circle of its radius. For a box, half of its shorter side is a good radius if it slides along what it touches.
+- An actor counts as a circle of its radius. For a box, pass half of its longer side as the `radius` and the distance to its corners as the `reach`, and let it slide along what it touches.
 - One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found.
 
 ## Public Artifact

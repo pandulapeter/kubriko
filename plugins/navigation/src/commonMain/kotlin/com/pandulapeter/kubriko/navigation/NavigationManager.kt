@@ -30,11 +30,14 @@ sealed class NavigationManager(
     /**
      * Returns a new [Navigator], which finds the way for one actor. It is kept by the actor and needs no disposal.
      *
-     * @param radius How much room the actor needs around its center, in scene units: a circle's radius, or half of a box's shorter
-     * side, whose corners then slide along what it goes around. Has to be more than zero.
+     * @param radius How much room the actor needs around its center, in scene units: a circle's radius, or half of a box's longer
+     * side. Has to be more than zero.
      * @param walker The actor, if it is a [NavigationObstacle] itself, so that it isn't in its own way.
+     * @param reach How far the actor reaches from its center at most, if that is farther than [radius], as a box does to its corners.
+     * It sets off for the next place on its way a little before each, since its own corners may keep it from getting there, so it has
+     * to slide along what it touches, for example with the collision plugin's `slidingMovement`.
      */
-    abstract fun newNavigator(radius: SceneUnit, walker: NavigationObstacle? = null): Navigator
+    abstract fun newNavigator(radius: SceneUnit, walker: NavigationObstacle? = null, reach: SceneUnit = radius): Navigator
 
     /**
      * Whether an actor of [radius] fits at [position], such as before it is sent or put there.

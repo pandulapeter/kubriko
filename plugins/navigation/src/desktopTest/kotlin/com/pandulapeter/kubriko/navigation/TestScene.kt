@@ -78,10 +78,11 @@ internal class Walker(
     radius: Float = 20f,
     private val speed: Float = 200f,
     private val walls: List<CollisionMask> = emptyList(),
+    override val collisionMask: CollisionMask = CircleCollisionMask(start, radius.sceneUnit),
+    reach: Float = radius,
 ) : Actor, Dynamic, NavigationObstacle {
     override val body = PointBody(start)
-    override val collisionMask = CircleCollisionMask(start, radius.sceneUnit)
-    val navigator = manager.newNavigator(radius.sceneUnit, walker = this)
+    val navigator = manager.newNavigator(radius.sceneUnit, walker = this, reach = reach.sceneUnit)
     var isWalking = true
     val position get() = collisionMask.position
 

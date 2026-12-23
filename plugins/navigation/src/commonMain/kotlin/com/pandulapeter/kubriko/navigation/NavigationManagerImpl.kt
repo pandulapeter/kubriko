@@ -52,10 +52,7 @@ internal class NavigationManagerImpl(
         obstacles = kubriko.get<ActorManager>().actorsOfType<NavigationObstacle>()
     }
 
-    override fun newNavigator(radius: SceneUnit, walker: NavigationObstacle?): Navigator {
-        require(radius.raw > 0f && radius.raw.isFinite()) { "A walker's radius has to be more than zero, not ${radius.raw}." }
-        return Navigator(this, radius, walker)
-    }
+    override fun newNavigator(radius: SceneUnit, walker: NavigationObstacle?, reach: SceneUnit) = Navigator(this, radius, reach, walker)
 
     override fun isFree(position: SceneOffset, radius: SceneUnit, walker: NavigationObstacle?) = pathFinder.isFree(position, radius, walker?.collisionMask)
 

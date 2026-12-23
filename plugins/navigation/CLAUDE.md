@@ -39,5 +39,7 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
 - An actor held up asks again after 600 ms, which has to stay longer than the tracker's 500 ms, so that what holds it up is in the way
   by then. After three times around the same place it counts as arrived, so that nobody walks into something forever. A new way is
   no progress by itself: only getting away from there, or a change that opens a way, clears the count.
+- A walker that isn't round (`reach`) is searched for as a circle and sets off for the next place `slack` early, since its corners stop
+  it beside an arc's points, where it would count as held up at every corner.
 - `maximumCellsPerTick` is the only limit on a tick's cost, so whatever is added to a search has to count towards it.
 - `NavigationBenchmarkTest` prints the cost of a crowd with `KUBRIKO_STRESS=1`; compare before and after changing the search.

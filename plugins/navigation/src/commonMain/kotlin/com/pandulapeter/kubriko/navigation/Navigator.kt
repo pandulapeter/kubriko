@@ -17,6 +17,7 @@ import com.pandulapeter.kubriko.navigation.implementation.distanceToSegment
 import com.pandulapeter.kubriko.navigation.implementation.isSegmentNearBounds
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
+import kotlin.math.sqrt
 
 /**
  * Finds the way for one actor, which keeps it and asks it on every frame where to go next. Made by
@@ -36,16 +37,35 @@ import com.pandulapeter.kubriko.types.SceneUnit
  * along the one it has, or straight if it has none. Nothing here allocates once the path's buffers have grown.
  *
  * Only to be used on the thread the game ticks on, except for being made, which `Actor.onAdded` is the place for.
- *
- * @property radius How much room the actor needs around its center.
  */
 class Navigator internal constructor(
     private val manager: NavigationManagerImpl,
-    val radius: SceneUnit,
+    radius: SceneUnit,
+    reach: SceneUnit,
     internal val walker: NavigationObstacle?,
 ) {
-    private val range = radius.raw
-    private val tolerance = CellLayer.toleranceOf(range)
+    /**
+     * How much room the actor needs around its center.
+     */
+    var radius = radius
+        private set
+
+    /**
+     * How far the actor reaches from its center at most, which is farther than [radius] for one that isn't round.
+     */
+    var reach = reach
+        private set
+    private val range get() = radius.raw
+    private var tolerance = CellLayer.toleranceOf(radius.raw)
+
+    /**
+     * How near a corner of the way one that isn't round may be stopped by its own corners: a box's shorter half side.
+     */
+    private var slack = slackOf(radius.raw, reach.raw)
+
+    init {
+        requireSize(radius, reach)
+    }
 
     /**
      * The way the actor goes, empty until one was looked for. Rewritten in place whenever there is a new one.
@@ -71,6 +91,7 @@ class Navigator internal constructor(
      */
     private var plannedX = 0f
     private var plannedY = 0f
+    private var plannedRadius = radius.raw
 
     /**
      * Whether the manager stopped looking for a path that is still needed, and whether it has this in its queue.
@@ -197,6 +218,19 @@ class Navigator internal constructor(
     }
 
     /**
+     * Changes how much room the actor needs, as `NavigationManager.newNavigator` takes it, and has its way looked for again if it does.
+     */
+    fun resize(radius: SceneUnit, reach: SceneUnit = radius) {
+        requireSize(radius, reach)
+        if (radius == this.radius && reach == this.reach) return
+        this.radius = radius
+        this.reach = reach
+        tolerance = CellLayer.toleranceOf(radius.raw)
+        slack = slackOf(radius.raw, reach.raw)
+        reset()
+    }
+
+    /**
      * Forgets the way, so that the next [update] looks for one anew.
      */
     fun reset() {
@@ -226,12 +260,12 @@ class Navigator internal constructor(
      */
     private fun goOn() {
         val last = path.count - 1
-        while (next < last && distanceBetween(x, y, path.xs[next], path.ys[next]) <= tolerance) {
+        while (next < last && distanceBetween(x, y, path.xs[next], path.ys[next]) <= maxOf(tolerance, slack)) {
             next++
             nearestToNext = Float.POSITIVE_INFINITY
             heldUpFor = 0
         }
-        if (next > 0 && distanceToSegment(x, y, path.xs[next - 1], path.ys[next - 1], path.xs[next], path.ys[next]) > range * OFF_THE_PATH_IN_RADII) requestPlan()
+        if (next > 0 && distanceToSegment(x, y, path.xs[next - 1], path.ys[next - 1], path.xs[next], path.ys[next]) > range * OFF_THE_PATH_IN_RADII + slack) requestPlan()
     }
 
     private fun noteProgress(distance: Float, maximumStep: Float, deltaTimeInMilliseconds: Int) {
@@ -320,6 +354,7 @@ class Navigator internal constructor(
     internal fun onPlanning() {
         plannedX = destinationX
         plannedY = destinationY
+        plannedRadius = range
         plannedChangeCount = manager.changes.count
     }
 
@@ -336,6 +371,8 @@ class Navigator internal constructor(
      */
     internal fun onPlanned(found: NavigationPath) {
         isQueued = false
+        // A way for the size it had leads through where it doesn't fit, or not through where it does.
+        if (plannedRadius != range) return
         val previousDistance = distanceFromEnd()
         path.copyFrom(found)
         // What changed meanwhile was only looked at for the way before, and the search may have been past it already.
@@ -383,5 +420,12 @@ class Navigator internal constructor(
         const val PROGRESS_SHARE = 0.1f
         const val RETRY_AFTER_IN_MILLISECONDS = 500
         const val MAXIMUM_SKIP_COUNT = 4
+
+        fun slackOf(radius: Float, reach: Float) = sqrt(reach * reach - radius * radius)
+
+        fun requireSize(radius: SceneUnit, reach: SceneUnit) {
+            require(radius.raw > 0f && radius.raw.isFinite()) { "A walker's radius has to be more than zero, not ${radius.raw}." }
+            require(reach.raw >= radius.raw && reach.raw.isFinite()) { "A walker's reach can't be less than its radius of ${radius.raw}, as ${reach.raw} is." }
+        }
     }
 }
