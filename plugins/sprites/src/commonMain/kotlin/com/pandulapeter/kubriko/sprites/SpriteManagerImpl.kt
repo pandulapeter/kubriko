@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -24,6 +25,8 @@ import com.pandulapeter.kubriko.sprites.helpers.toSpriteResource
 import com.pandulapeter.kubriko.sprites.implementation.AtlasPageBuilder
 import com.pandulapeter.kubriko.sprites.implementation.CanvasAtlasPageBuilder
 import com.pandulapeter.kubriko.sprites.implementation.PackedAtlas
+import com.pandulapeter.kubriko.sprites.implementation.SpriteState
+import com.pandulapeter.kubriko.sprites.implementation.SpriteStates
 import com.pandulapeter.kubriko.sprites.implementation.packAtlas
 import com.pandulapeter.kubriko.sprites.implementation.toImageBitmap
 import com.pandulapeter.kubriko.sprites.implementation.unpackedAtlas
@@ -54,14 +57,13 @@ internal class SpriteManagerImpl(
     instanceNameForLogging: String?,
     private val initialRetryDelayInMilliseconds: Long = INITIAL_RETRY_DELAY_MS,
     private val imageLoader: (suspend (SpriteResource) -> ImageBitmap?)? = null,
-    private val mipChains: TextureMipChainCache = TextureMipChainCache(),
+    private val createMipChain: (ImageBitmap) -> TextureMipChain = { TextureMipChain(it) },
     private val atlasPageBuilder: AtlasPageBuilder = CanvasAtlasPageBuilder,
 ) : SpriteManager(isLoggingEnabled, instanceNameForLogging) {
 
-    private val cache = MutableStateFlow(persistentMapOf<SpriteResource, ImageBitmap?>())
-    private val pendingWarmingUp = MutableStateFlow(persistentMapOf<SpriteResource, ImageBitmap>())
+    private val sprites = SpriteStates()
     private val atlases = MutableStateFlow<List<SpriteAtlas>>(emptyList())
-    private val pendingAtlases = MutableStateFlow(persistentMapOf<SpriteAtlas, PackedAtlas>())
+    internal val pendingAtlases = MutableStateFlow(persistentMapOf<SpriteAtlas, PackedAtlas>())
 
     // One canonical SpriteResource per DrawableResource. Games reach cached sprites through the
     // DrawableResource overload from their drawing code and from AnimatedSprite callbacks, which
@@ -95,10 +97,10 @@ internal class SpriteManagerImpl(
 
     override fun getSpriteLoadingProgress(resources: Collection<SpriteResource>): Flow<Float> {
         if (resources.isEmpty()) return flowOf(1f)
-        return cache.map { currentCache ->
+        return sprites.all.map { currentSprites ->
             var loadedCount = 0
             for (res in resources) {
-                if (currentCache[res] != null) {
+                if (currentSprites[res] is SpriteState.Ready) {
                     loadedCount++
                 }
             }
@@ -108,18 +110,19 @@ internal class SpriteManagerImpl(
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
-        val pending = pendingWarmingUp.collectAsState().value
+        val currentSprites = sprites.all.collectAsState().value
+        val pending = remember(currentSprites) { currentSprites.values.filterIsInstance<SpriteState.WarmingUp>() }
         val pendingAtlasPages = pendingAtlases.collectAsState().value
         if (pending.isNotEmpty() || pendingAtlasPages.isNotEmpty()) {
             Canvas(
                 modifier = Modifier.fillMaxSize(),
                 onDraw = {
-                    pending.values.forEach { warmUp(it) }
+                    pending.forEach { warmUp(it.bitmap) }
                     pendingAtlasPages.values.forEach { packedAtlas -> packedAtlas.bitmaps.forEach { warmUp(it) } }
                 },
             )
-            LaunchedEffect(pending.keys) {
-                pending.keys.forEach { promoteToCache(it) }
+            LaunchedEffect(pending) {
+                pending.forEach { finishWarmingUp(it) }
             }
             LaunchedEffect(pendingAtlasPages.keys) {
                 pendingAtlasPages.keys.forEach { promoteAtlas(it) }
@@ -140,44 +143,34 @@ internal class SpriteManagerImpl(
 
     override fun preloadSprites(resources: Collection<SpriteResource>) = resources.forEach { get(it) }
 
-    override fun get(resource: SpriteResource): ImageBitmap? {
-        val currentCache = cache.value
-        val bitmap = currentCache[resource]
-        if (bitmap != null) return bitmap
-        if (resource in currentCache) return null
-        if (resource in pendingWarmingUp.value) return null
-        cache.update { it.putting(resource, null) }
+    override fun get(resource: SpriteResource): ImageBitmap? = getReady(resource)?.bitmap
+
+    /** The state of a sprite that is ready to be drawn, or null while it is loading, which this starts if nothing has yet. */
+    private fun getReady(resource: SpriteResource): SpriteState.Ready? {
+        val current = sprites[resource]
+        if (current != null) return current as? SpriteState.Ready
+        val loading = sprites.startLoading(resource) ?: return null
         scope.launch {
             // A load that finishes after unload() is dropped, so the sprite does not become resident again.
-            val loadedBitmap = loadUntilLoaded(resource) { resource in cache.value } ?: return@launch
-            var isPublished = false
-            pendingWarmingUp.update {
-                isPublished = resource in cache.value
-                if (isPublished) it.putting(resource, loadedBitmap) else it
-            }
-            if (isPublished) {
+            val loadedBitmap = loadUntilLoaded(resource) { sprites[resource] === loading } ?: return@launch
+            val warmingUp = SpriteState.WarmingUp(resource, loadedBitmap)
+            if (sprites.replace(resource, loading, warmingUp)) {
                 delay(WARM_UP_TIMEOUT_MS.milliseconds)
-                promoteToCache(resource)
+                finishWarmingUp(warmingUp)
             }
         }
         return null
     }
 
-    internal fun promoteToCache(resource: SpriteResource) {
-        val bitmap = pendingWarmingUp.value[resource] ?: return
-        pendingWarmingUp.update { it.removing(resource) }
-        cache.update { it.putting(resource, bitmap) }
+    private fun finishWarmingUp(warmingUp: SpriteState.WarmingUp) {
+        sprites.replace(warmingUp.resource, warmingUp, SpriteState.Ready(warmingUp.bitmap, createMipChain))
     }
 
-    override fun unload(resource: SpriteResource) {
-        pendingWarmingUp.update { it.removing(resource) }
-        cache.update { it.removing(resource) }
-        mipChains.remove(resource)
-    }
+    override fun unload(resource: SpriteResource) = sprites.remove(resource)
 
     override fun getMipChain(drawableResource: DrawableResource) = getMipChain(drawableResource.asDefaultSpriteResource())
 
-    override fun getMipChain(resource: SpriteResource) = get(resource)?.let { mipChains.get(resource, it) }
+    override fun getMipChain(resource: SpriteResource) = getReady(resource)?.mipChain
 
     override fun getMipChain(region: SpriteRegion): TextureMipChain? {
         val loadedAtlases = atlases.value
@@ -245,8 +238,9 @@ internal class SpriteManagerImpl(
 
     internal fun promoteAtlas(atlas: SpriteAtlas) {
         val packedAtlas = pendingAtlases.value[atlas] ?: return
-        pendingAtlases.update { it.removing(atlas) }
+        // Published first: whoever finds the atlas no longer pending goes on as if it was published, and adds to it.
         atlas.publish(packedAtlas)
+        pendingAtlases.update { it.removing(atlas) }
     }
 
     override fun unloadAtlas(atlas: SpriteAtlas) {
@@ -272,7 +266,7 @@ internal class SpriteManagerImpl(
     }
 
     /** The mip chains of one atlas's bitmaps, which go with it when it is unloaded, built as this manager's other chains are. */
-    private fun newAtlasMipChains() = TextureMipChainCache(mipChains.createChain)
+    private fun newAtlasMipChains() = TextureMipChainCache(createMipChain)
 
     /**
      * Loads [resource], retrying a failed load with a growing delay, until it loads or [isStillWanted] turns false

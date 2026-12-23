@@ -20,11 +20,15 @@ not at draw time.
 Creator uses it to read a project's sprites through the project's class loader in its embedded Scene editor.
 
 ## Null-while-loading contract
-`get(resource)` follows a strict state machine:
-1. **Not in cache**: inserts `null` sentinel into cache, launches background load, returns `null`.
-2. **In cache with null value**: load is already in progress, returns `null`.
-3. **In pendingWarmingUp**: decoded but not yet GPU-warmed, returns `null`.
-4. **In cache with non-null value**: returns the `ImageBitmap`.
+`get(resource)` follows a strict state machine, kept in one map (`SpriteStates`):
+1. **Not in the map**: puts in a new `Loading`, launches the background load, returns `null`.
+2. **`Loading`**: the load is already in progress, returns `null`.
+3. **`WarmingUp`**: decoded but not yet GPU-warmed, returns `null`.
+4. **`Ready`**: returns the `ImageBitmap`.
+
+Sprites are asked for, loaded, and unloaded on different threads, so every step is one atomic change that only applies to
+the very state instance it started from (`SpriteStates.replace`): one caller launches the load, and a load from before an
+`unload()` neither brings the sprite back nor interferes with the load of a later request.
 
 A failed load is retried in the background with exponential backoff (500 ms doubling, capped at 8 s) for as long as the
 resource stays requested, so a transient failure recovers and loading progress can still reach `1f`. `unload()` ends
@@ -35,13 +39,12 @@ Callers must handle `null` every frame until the sprite is ready. The typical pa
 `Dynamic.update()` is to early-return or draw a placeholder when `get()` returns `null`.
 
 ## Warm-up phase
-After decoding, bitmaps are placed in `pendingWarmingUp` and drawn once in the manager's
+After decoding, bitmaps become `WarmingUp` and are drawn once in the manager's
 `Composable()` override: the full source into a 1×1 destination at the canvas origin with alpha
 1/255 (`WARM_UP_ALPHA`). This uploads the texture to GPU before first visible use, preventing a
 hitch. Alpha 0 would not work: Skia quick-rejects a draw with a fully transparent source-over paint
-before it touches the image, and so would a destination outside the canvas. After 100 ms (`WARM_UP_TIMEOUT_MS`) the bitmap is
-promoted from `pendingWarmingUp` to the main cache regardless of whether the Canvas draw fired.
-`promoteToCache()` is idempotent.
+before it touches the image, and so would a destination outside the canvas. After 100 ms (`WARM_UP_TIMEOUT_MS`) the sprite
+becomes `Ready` regardless of whether the Canvas draw fired. `finishWarmingUp()` is idempotent.
 
 ## Platform differences in decoding
 - **Android**: uses `BitmapFactory.decodeByteArray` with density scaling (`inDensity`/`inTargetDensity`); only downscales (no upscale from low-dpi resources). Rotation via `android.graphics.Matrix`.
@@ -82,7 +85,7 @@ allocation-free when the bitmap is cached.
 ## Mip chains
 `TextureMipChain` (built lazily, each level once, every level marked immutable through the engine's `markImmutable`) and
 `TextureMipChainCache` (one chain per texture key, rebuilt only when the key's bitmap is replaced) moved here from
-Tesselar. `SpriteManager.getMipChain` hands every caller one shared chain per resource and drops it on `unload`. Chains
+Tesselar. `SpriteManager.getMipChain` hands every caller one shared chain per resource, which its `Ready` state holds, so it goes with the sprite on `unload`. Chains
 are not thread-safe: build and read them from the drawing thread. Tests replace the downscale and the immutable marking
 through the internal constructor, so they need no Skia runtime.
 
@@ -105,8 +108,9 @@ of its own bitmap (`withOwnBitmap`), since putting it on a page would mean packi
 - Drawing into a page fails on Android for a hardware bitmap (which a custom `imageLoader` may return); the atlas then
   falls back to every sprite's own bitmap (`unpackedAtlas`) rather than never loading.
 - `SpriteAtlas`'s state is one `StateFlow` (`Loading`, a `PackedAtlas`, or `Unloaded`): `publish` only moves it from
-  `Loading`, so an `unloadAtlas` racing the warm-up always wins. The mip chains of an atlas's bitmaps live in its
-  `PackedAtlas`, not in the manager's cache, so they go with it however an unload races a draw; `getMipChain(region)` of
+  `Loading`, so an `unloadAtlas` racing the warm-up always wins. `promoteAtlas` publishes before it takes the atlas off
+  `pendingAtlases`, since `addOwnBitmap` only adds to a published atlas. The mip chains of an atlas's bitmaps live in its
+  `PackedAtlas`, not in the manager, so they go with it however an unload races a draw; `getMipChain(region)` of
   a region on no loaded atlas is null rather than a chain built anew on every call.
 - The pixel copy is tested with real Skia in this module's `desktopTest`, the one library test classpath besides the
   engine's that has the native runtime.

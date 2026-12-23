@@ -56,7 +56,7 @@ sealed class SpriteManager(
 
     /**
      * Retrieves the [ImageBitmap] for the given [drawableResource].
-     * Returns null if the resource is not yet loaded.
+     * Returns null if the resource is not yet loaded. It has to be a raster image, such as a PNG or a WebP: vector ones never load.
      * A resource that fails to load is retried in the background until it loads or is unloaded, so the result stays
      * null meanwhile.
      */
@@ -84,7 +84,7 @@ sealed class SpriteManager(
 
     /**
      * Retrieves the [ImageBitmap] for the given sprite [resource].
-     * Returns null if the resource is not yet loaded.
+     * Returns null if the resource is not yet loaded. It has to be a raster image, such as a PNG or a WebP: vector ones never load.
      * A resource that fails to load is retried in the background until it loads or is unloaded, so the result stays
      * null meanwhile.
      */

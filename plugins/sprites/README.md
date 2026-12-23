@@ -33,7 +33,7 @@ val kubriko = Kubriko.newInstance(
 
 ### 2. Preload Sprites (Optional)
 
-You can preload individual `DrawableResource`s or `SpriteResource`s (which contain metadata about the sprite sheet) to ensure they are available when needed.
+You can preload individual `DrawableResource`s or `SpriteResource`s (which contain metadata about the sprite sheet, and have `preloadSprites` and `getSpriteLoadingProgress` for this) to ensure they are available when needed.
 
 ```kotlin
 val spriteManager = kubriko.get<SpriteManager>()
@@ -63,8 +63,8 @@ val playerIdle = AnimatedSprite(
 // In your update loop
 playerIdle.stepForward(deltaTimeInMilliseconds, shouldLoop = true)
 
-// In your draw loop
-playerIdle.draw(scope)
+// In your actor's DrawScope.draw()
+playerIdle.draw(scope = this)
 ```
 
 ### 4. Pack sprites into an atlas (optional)

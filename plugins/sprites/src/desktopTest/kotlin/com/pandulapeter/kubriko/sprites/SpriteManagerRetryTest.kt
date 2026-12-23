@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.InternalResourceApi
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SpriteManagerRetryTest {
@@ -68,6 +69,39 @@ class SpriteManagerRetryTest {
 
             assertNull(spriteManager.get(resource))
             awaitCondition { calls.get() == 2 }
+        } finally {
+            kubriko.dispose()
+        }
+    }
+
+    @Test
+    fun loadFinishingAfterItsSpriteWasUnloadedAndRequestedAgainIsDiscarded() {
+        val calls = AtomicInteger()
+        val firstLoad = CompletableDeferred<ImageBitmap>()
+        val secondLoad = CompletableDeferred<ImageBitmap>()
+        val spriteManager = SpriteManagerImpl(
+            isLoggingEnabled = false,
+            instanceNameForLogging = null,
+            imageLoader = { if (calls.incrementAndGet() == 1) firstLoad.await() else secondLoad.await() },
+        )
+        val kubriko = newManualKubriko(spriteManager)
+        try {
+            val resource = spriteResource("requestedAgain")
+            val bitmap = FakeImageBitmap()
+            spriteManager.get(resource)
+            awaitCondition { calls.get() == 1 }
+            spriteManager.unload(resource)
+            spriteManager.get(resource)
+            awaitCondition { calls.get() == 2 }
+
+            firstLoad.complete(FakeImageBitmap())
+            // Absence can only be checked over a window, and it has to outlast the 100 ms warm-up a kept load would end with.
+            Thread.sleep(300)
+            assertNull(spriteManager.get(resource))
+
+            secondLoad.complete(bitmap)
+            awaitCondition { spriteManager.get(resource) != null }
+            assertSame(bitmap, spriteManager.get(resource))
         } finally {
             kubriko.dispose()
         }

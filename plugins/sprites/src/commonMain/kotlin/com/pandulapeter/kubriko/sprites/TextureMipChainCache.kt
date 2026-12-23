@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.update
  * themselves are still not thread-safe (see [TextureMipChain]).
  */
 class TextureMipChainCache internal constructor(
-    internal val createChain: (ImageBitmap) -> TextureMipChain,
+    private val createChain: (ImageBitmap) -> TextureMipChain,
 ) {
 
     /**
@@ -39,13 +39,13 @@ class TextureMipChainCache internal constructor(
     fun get(key: Any, base: ImageBitmap): TextureMipChain {
         chains.value[key]?.let { if (it.base === base) return it }
         val chain = createChain(base)
-        chains.update { it.put(key, chain) }
+        chains.update { it.putting(key, chain) }
         return chain
     }
 
     /** Forgets the chain of the texture named [key], if there is one. */
-    fun remove(key: Any) = chains.update { it.remove(key) }
+    fun remove(key: Any) = chains.update { it.removing(key) }
 
     /** Forgets every chain. */
-    fun clear() = chains.update { it.clear() }
+    fun clear() = chains.update { it.cleared() }
 }

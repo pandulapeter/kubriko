@@ -19,6 +19,13 @@ import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.InternalResourceApi
 import java.util.Collections
@@ -46,7 +53,7 @@ class SpriteAtlasTest {
         isLoggingEnabled = false,
         instanceNameForLogging = null,
         imageLoader = { resource -> pendingLoadOf(resource).await() },
-        mipChains = TextureMipChainCache { base ->
+        createMipChain = { base ->
             TextureMipChain(base, TextureMipChain.DEFAULT_LEVEL_COUNT, downscale = { _, width, height -> FakeImageBitmap(width, height) }, finish = { it })
         },
         atlasPageBuilder = { width, height, sprites, xs, ys, padding -> pageBuilder.build(width, height, sprites, xs, ys, padding) },
@@ -257,7 +264,7 @@ class SpriteAtlasTest {
                     else -> throw IllegalStateException("Corrupt image.")
                 }
             },
-            mipChains = TextureMipChainCache { base ->
+            createMipChain = { base ->
                 TextureMipChain(base, TextureMipChain.DEFAULT_LEVEL_COUNT, downscale = { _, width, height -> FakeImageBitmap(width, height) }, finish = { it })
             },
             atlasPageBuilder = { width, height, sprites, xs, ys, padding -> pageBuilder.build(width, height, sprites, xs, ys, padding) },
@@ -278,6 +285,25 @@ class SpriteAtlasTest {
             assertNotNull(failingManager.getMipChain(assertNotNull(atlas.getRegion(broken))))
         } finally {
             failingKubriko.dispose()
+        }
+    }
+
+    @Test
+    fun `an atlas is published before it stops pending`() {
+        val resource = spriteResource("sprite")
+        val atlas = spriteManager.loadSpriteAtlas(listOf(resource))
+        val wasLoadedWhenNoLongerPending = CompletableDeferred<Boolean>()
+        // Unconfined, so that it runs on the thread that changes the pending atlases, in the middle of the promotion.
+        val collection = CoroutineScope(Dispatchers.Unconfined).launch {
+            spriteManager.pendingAtlases.dropWhile { atlas !in it }.first { atlas !in it }
+            wasLoadedWhenNoLongerPending.complete(atlas.isLoaded)
+        }
+        try {
+            finishLoading(resource, FakeImageBitmap(4, 4))
+
+            assertTrue(runBlocking { withTimeout(5_000) { wasLoadedWhenNoLongerPending.await() } })
+        } finally {
+            collection.cancel()
         }
     }
 

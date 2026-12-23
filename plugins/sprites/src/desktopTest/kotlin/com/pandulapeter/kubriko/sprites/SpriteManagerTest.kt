@@ -25,6 +25,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
@@ -32,6 +33,7 @@ class SpriteManagerTest {
 
     private val requestedResources: MutableList<SpriteResource> = Collections.synchronizedList(mutableListOf())
     private val pendingLoads = ConcurrentHashMap<SpriteResource, CompletableDeferred<ImageBitmap>>()
+    private var onMipChainCreated: () -> Unit = {}
     private val spriteManager = SpriteManagerImpl(
         isLoggingEnabled = false,
         instanceNameForLogging = null,
@@ -39,7 +41,8 @@ class SpriteManagerTest {
             requestedResources.add(resource)
             pendingLoadOf(resource).await()
         },
-        mipChains = TextureMipChainCache { base ->
+        createMipChain = { base ->
+            onMipChainCreated()
             TextureMipChain(base, TextureMipChain.DEFAULT_LEVEL_COUNT, downscale = { _, width, height -> FakeImageBitmap(width, height) }, finish = { it })
         },
     )
@@ -150,6 +153,22 @@ class SpriteManagerTest {
         assertSame(chain, spriteManager.getMipChain(resource))
         spriteManager.unload(resource)
         assertNull(spriteManager.getMipChain(resource))
+    }
+
+    @Test
+    fun mipChainOfASpriteUnloadedWhileItIsBuiltIsNotKept() {
+        val resource = spriteResource("sprite")
+        val bitmap = FakeImageBitmap(width = 8, height = 8)
+        finishLoading(resource, bitmap)
+        awaitCondition { spriteManager.get(resource) != null }
+        onMipChainCreated = { spriteManager.unload(resource) }
+        val chain = spriteManager.getMipChain(resource)
+        onMipChainCreated = {}
+
+        awaitCondition { spriteManager.get(resource) != null }
+
+        assertSame(bitmap, spriteManager.get(resource))
+        assertNotSame(chain, assertNotNull(spriteManager.getMipChain(resource)))
     }
 
     private fun finishLoading(resource: SpriteResource, bitmap: ImageBitmap) {
