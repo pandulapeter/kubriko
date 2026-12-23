@@ -35,6 +35,16 @@ class SentValuesTest {
     }
 
     @Test
+    fun aValueForgottenLeavesTheOthersToComeBack() {
+        val sentValues = SentValues<String>()
+        sentValues.add("a")
+        sentValues.add("ab")
+        sentValues.forget("a")
+        assertTrue(sentValues.isEcho("ab"))
+        assertTrue(sentValues.isEmpty)
+    }
+
+    @Test
     fun aValueNeverSentForgetsEverything() {
         val sentValues = SentValues<String>()
         sentValues.add("a")

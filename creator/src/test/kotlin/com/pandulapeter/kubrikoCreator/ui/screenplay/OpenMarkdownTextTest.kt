@@ -10,11 +10,20 @@
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -125,6 +134,69 @@ class OpenMarkdownTextTest {
         assertEquals(0, goneCount)
     }
 
+    /**
+     * The page or document [selection] shows, in the page editor, as the workspace's center wires it.
+     */
+    @Composable
+    private fun OpenPage(selection: WorkspaceSelection, onMoved: (WorkspaceSelection) -> Unit, onGone: () -> Unit = {}) {
+        val identity = rememberMarkdownIdentity(selection, movedFiles)
+        val markdown = rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved, onGone) as? OpenMarkdown.Text ?: return
+        PageEditor(
+            name = markdownTitleOf(selection).orEmpty(),
+            text = markdown.text,
+            isGone = markdown.isGone,
+            identity = identity,
+            onSave = { text, onResult ->
+                val name = (selection as WorkspaceSelection.Page).name
+                val isThere = screenplay.fileOf(name).isFile
+                if (isThere) screenplay.write(name, text)
+                onResult(isThere)
+            },
+            onPutBack = { text, onResult ->
+                screenplay.write((selection as WorkspaceSelection.Page).name, text)
+                onResult(true)
+            },
+        )
+    }
+
+    private fun ComposeUiTest.typeIntoTheParagraph() {
+        waitUntil { onAllNodesWithText("A knight.").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("A knight.").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextInput(" Jumps.")
+    }
+
+    @Test
+    fun aPageMovedWhileItIsTypedIntoKeepsWhatWasTyped() = uiTest(width = 900) {
+        screenplay.write("hero", "A knight.")
+        var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.Page("hero"))
+        showing { OpenPage(selection, onMoved = { selection = it }) }
+        typeIntoTheParagraph()
+        screenplay.move("hero", "cast/hero")
+        waitUntil { selection == WorkspaceSelection.Page("cast/hero") }
+        onNode(hasSetTextAction()).assertTextEquals("A knight. Jumps.")
+        mainClock.advanceTimeBy(1_000)
+        waitUntil { screenplay.read("cast/hero") == "A knight. Jumps." }
+        assertNull(screenplay.read("hero"))
+    }
+
+    @Test
+    fun aPageDeletedWhileItIsTypedIntoOffersToPutItBack() = uiTest(width = 900) {
+        screenplay.write("hero", "A knight.")
+        var goneCount = 0
+        showing { OpenPage(WorkspaceSelection.Page("hero"), onMoved = {}, onGone = { goneCount++ }) }
+        typeIntoTheParagraph()
+        screenplay.delete("hero")
+        waitUntil { goneCount == 1 }
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextEquals("A knight. Jumps.")
+        onNodeWithText("This file was deleted").assertExists()
+        assertNull(screenplay.read("hero"))
+        onNodeWithText("Put it back").performClick()
+        waitUntil { screenplay.read("hero") == "A knight. Jumps." }
+        waitUntil { onAllNodesWithText("This file was deleted").fetchSemanticsNodes().isEmpty() }
+    }
+
     @Test
     fun oneCreatedWhereAnotherWasMovedFromClosesOnceItIsDeleted() = uiTest {
         screenplay.write("hero", "A knight.")
@@ -151,6 +223,8 @@ class OpenMarkdownTextTest {
         assertEquals(EditPage, markdownEditOf(WorkspaceSelection.Page("hero"), "Text")?.command)
         assertEquals(EditDocument.Input("README.md", "Text"), markdownEditOf(WorkspaceSelection.Document("README.md"), "Text")?.input)
         assertNull(markdownEditOf(WorkspaceSelection.None, "Text"))
+        assertEquals(CreatePage.Input("hero", "Text"), markdownCreationOf(WorkspaceSelection.Page("hero"), "Text")?.input)
+        assertEquals(CreateDocument.Input("README.md", "Text"), markdownCreationOf(WorkspaceSelection.Document("README.md"), "Text")?.input)
         assertEquals("docs/combat.md", markdownTitleOf(WorkspaceSelection.Document("docs/combat.md")))
         assertEquals("hero", markdownTitleOf(WorkspaceSelection.Page("hero")))
         assertNull(markdownTitleOf(WorkspaceSelection.Scene("level")))

@@ -27,6 +27,13 @@ public class SentValues<T> {
     public fun add(value: T): Unit = pending.addLast(value)
 
     /**
+     * Forgets [value], which was reported but not taken, so it won't come back.
+     */
+    public fun forget(value: T) {
+        pending.remove(value)
+    }
+
+    /**
      * Forgets every value reported.
      */
     public fun clear(): Unit = pending.clear()

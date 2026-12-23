@@ -357,4 +357,33 @@ class SelectionControllerTest {
         asks = true
         assertTrue(selection.isLeaveGuarded)
     }
+
+    @Test
+    fun aMovedPageIsFollowedWithoutLeavingItAndAGoneOneClosesUnlessItHoldsSomethingUnsaved() = runTest {
+        val selection = createController().selection
+        selection.openPage("hero")
+        var asks = true
+        var commits = 0
+        selection.openEdits.register(
+            object : OpenEdit {
+                override val asksBeforeLeaving get() = asks
+
+                override fun commit() {
+                    commits++
+                }
+            },
+        )
+        selection.followMoved(WorkspaceSelection.Page("villain"), WorkspaceSelection.Page("cast/villain"))
+        assertEquals(WorkspaceSelection.Page("hero"), selection.current.value)
+        selection.followMoved(WorkspaceSelection.Page("hero"), WorkspaceSelection.Document("docs/hero.md"))
+        assertEquals(WorkspaceSelection.Document("docs/hero.md"), selection.current.value)
+        assertEquals(0, commits)
+        selection.closeGone(WorkspaceSelection.Document("docs/hero.md"))
+        assertEquals(WorkspaceSelection.Document("docs/hero.md"), selection.current.value)
+        asks = false
+        selection.closeGone(WorkspaceSelection.Page("hero"))
+        assertEquals(WorkspaceSelection.Document("docs/hero.md"), selection.current.value)
+        selection.closeGone(WorkspaceSelection.Document("docs/hero.md"))
+        assertEquals(WorkspaceSelection.None, selection.current.value)
+    }
 }

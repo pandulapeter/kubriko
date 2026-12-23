@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.BlockTypeEditor
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.Inheritance
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.SpriteChoices
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
+import com.pandulapeter.kubrikoCreator.ui.screenplay.savingTo
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
 import kotlin.test.Test
@@ -178,7 +179,7 @@ class HealthHintsTest {
         var showsWritingHints by mutableStateOf(true)
         showing {
             CompositionLocalProvider(LocalHealthHints provides hints) {
-                PageEditor(name = "hero", text = "# Hero\n\n## Looks\n\nTall.\n", onTextChange = {}, showsWritingHints = showsWritingHints)
+                PageEditor(name = "hero", text = "# Hero\n\n## Looks\n\nTall.\n", onSave = savingTo(), showsWritingHints = showsWritingHints)
             }
         }
         onNodeWithText("hero has no one-sentence summary under its title.").assertExists()

@@ -20,7 +20,13 @@ internal sealed interface OpenMarkdown {
      */
     val text: String?
 
-    data class Text(override val text: String) : OpenMarkdown
+    /**
+     * @param isGone Whether the file is gone, and [text] is what it held last.
+     */
+    data class Text(
+        override val text: String,
+        val isGone: Boolean = false,
+    ) : OpenMarkdown
 
     /**
      * The file is there, but isn't UTF-8 text, so it is neither shown nor edited.
@@ -33,4 +39,4 @@ internal sealed interface OpenMarkdown {
 /**
  * What the [bytes] read from a page's or document's file are, or null for a file that is gone or couldn't be read.
  */
-internal fun openMarkdownOf(bytes: ByteArray?): OpenMarkdown? = bytes?.let { it.utf8TextOrNull()?.let(OpenMarkdown::Text) ?: OpenMarkdown.NotUtf8 }
+internal fun openMarkdownOf(bytes: ByteArray?): OpenMarkdown? = bytes?.let { it.utf8TextOrNull()?.let { text -> OpenMarkdown.Text(text) } ?: OpenMarkdown.NotUtf8 }

@@ -47,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageImageSource
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageLinksState
+import com.pandulapeter.kubrikoCreator.ui.screenplay.PageSaving
 import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownTitleOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberReviewOf
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
@@ -81,7 +82,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param broughtBack The Actors each undo or redo put back, which the Scene editor selects.
  * @param editorAttention Told what the editors show, which the assistant offers.
  * @param markdown What was read of the page or document shown, or null until it is read.
- * @param onMarkdownTextChange Saves the page or document shown.
+ * @param onSaveMarkdown Saves the page or document shown.
+ * @param onPutBackMarkdown Creates the page or document shown again, once its file is gone.
  * @param markdownLinks What the links of the page or document shown point at.
  * @param onAddPageImage Puts an image on the page shown, or null if a document is shown.
  * @param markdownIdentity What tells the page or document shown apart from the one before ([MarkdownIdentity]).
@@ -117,7 +119,8 @@ internal fun WorkspaceCenter(
     onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
     editorAttention: EditorAttention? = null,
     markdown: OpenMarkdown? = null,
-    onMarkdownTextChange: (text: String) -> Unit = {},
+    onSaveMarkdown: PageSaving = { _, onResult -> onResult(false) },
+    onPutBackMarkdown: PageSaving = { _, onResult -> onResult(false) },
     markdownLinks: PageLinksState? = null,
     markdownIdentity: Any? = null,
     onAddPageImage: ((PageImageSource, section: String?) -> Unit)? = null,
@@ -151,9 +154,7 @@ internal fun WorkspaceCenter(
         onSceneViewFailed = onSceneViewFailed,
         editorAttention = editorAttention,
     )
-    val selectedBlockType = (selection as? WorkspaceSelection.BlockType)?.let { selected ->
-        if (selected.name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(vocabulary.projectBlocks) else blockTypes.firstOrNull { it.name == selected.name }
-    }
+    val selectedBlockType = selectedBlockTypeOf(selection, blockTypes, vocabulary)
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
     if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.CustomEvents) {
         ProjectBoundFields {
@@ -193,7 +194,8 @@ internal fun WorkspaceCenter(
             selection = selection,
             title = markdownTitle,
             markdown = markdown,
-            onTextChange = onMarkdownTextChange,
+            onSave = onSaveMarkdown,
+            onPutBack = onPutBackMarkdown,
             links = markdownLinks,
             identity = markdownIdentity ?: markdownTitle,
             sprites = remember(resources) { SpriteFiles.of(resources).paths },
@@ -209,6 +211,10 @@ internal fun WorkspaceCenter(
             modifier = contentModifier,
         )
     }
+}
+
+private fun selectedBlockTypeOf(selection: WorkspaceSelection, blockTypes: List<BlockTypeDefinition>, vocabulary: ProjectVocabulary) = (selection as? WorkspaceSelection.BlockType)?.let { selected ->
+    if (selected.name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(vocabulary.projectBlocks) else blockTypes.firstOrNull { it.name == selected.name }
 }
 
 /**
@@ -244,7 +250,8 @@ private fun MarkdownContent(
     selection: WorkspaceSelection,
     title: String,
     markdown: OpenMarkdown?,
-    onTextChange: (text: String) -> Unit,
+    onSave: PageSaving,
+    onPutBack: PageSaving,
     links: PageLinksState?,
     identity: Any,
     sprites: List<String>,
@@ -255,7 +262,10 @@ private fun MarkdownContent(
         modifier = modifier,
         name = title,
         text = markdown.text,
-        onTextChange = onTextChange,
+        isGone = markdown.isGone,
+        onSave = onSave,
+        onPutBack = onPutBack,
+        onClose = onClose,
         links = links,
         identity = identity,
         sprites = sprites,

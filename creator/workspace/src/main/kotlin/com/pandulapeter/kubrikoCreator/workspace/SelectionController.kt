@@ -132,11 +132,24 @@ public class SelectionController internal constructor(
     public fun openSprite(path: String): Unit = openText(WorkspaceSelection.Sprite(path))
 
     /**
-     * Shows the sprite at [newPath] in place of the one at [path], where its file was moved, if that is shown, without
-     * asking the [leaveGuard]: it is the same sprite, whose changes stay.
+     * Shows the sprite at [newPath] in place of the one at [path], where its file was moved ([followMoved]).
      */
-    public fun followSprite(path: String, newPath: String) {
-        if (openText.value == WorkspaceSelection.Sprite(path)) openText.value = WorkspaceSelection.Sprite(newPath)
+    public fun followSprite(path: String, newPath: String): Unit = followMoved(WorkspaceSelection.Sprite(path), WorkspaceSelection.Sprite(newPath))
+
+    /**
+     * Shows the page, document, or sprite [to] in place of [from], where its file was moved, if that is shown, without
+     * leaving it: it is the same one, whose changes stay, and could no longer be saved where it was.
+     */
+    public fun followMoved(from: WorkspaceSelection, to: WorkspaceSelection) {
+        if (openText.value == from) openText.value = to
+    }
+
+    /**
+     * Shows nothing in place of the page or document [gone], if that is shown, unless what was typed into it isn't saved: it
+     * stays then, for its editor to offer that.
+     */
+    public fun closeGone(gone: WorkspaceSelection) {
+        if (openText.value == gone && !isLeaveGuarded) clear()
     }
 
     /**

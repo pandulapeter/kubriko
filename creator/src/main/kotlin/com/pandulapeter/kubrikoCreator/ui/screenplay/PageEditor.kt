@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -66,11 +65,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The page [name] of the screenplay, shown rendered: clicking a chunk of it edits that chunk's Markdown in place
- * ([PageChunkField]), saved through [onTextChange] a moment after typing pauses, every few seconds while it goes on, and
- * when the chunk is left. A change made elsewhere meanwhile appears around it, and one to the chunk itself is the user's
- * to settle ([PageConflictNotice]).
+ * ([PageChunkField]), saved through [onSave] a moment after typing pauses, every few seconds while it goes on, and
+ * when the chunk is left. What couldn't be saved stays on the page, which says so ([PageUnsavedNotice]). A change made
+ * elsewhere meanwhile appears around it, and one to the chunk itself is the user's to settle ([PageConflictNotice]).
  *
  * @param text The page as it is on disk.
+ * @param isGone Whether the page's file is gone, and [text] is what it held last.
+ * @param onPutBack Creates the page again with the text given.
+ * @param onClose Shows something else, once the user gave up a page that is gone.
  * @param links What its links point at, drawing its mentions as chips.
  * @param sprites The sprites the page can show, by their paths from `composeResources`.
  * @param onAddImage Puts an image on the page, at the end of the section given (or of the page), or null if this page can't
@@ -87,8 +89,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PageEditor(
     name: String,
     text: String,
-    onTextChange: (String) -> Unit,
+    onSave: PageSaving,
     modifier: Modifier = Modifier,
+    isGone: Boolean = false,
+    onPutBack: PageSaving = { _, onResult -> onResult(false) },
+    onClose: () -> Unit = {},
     links: PageLinksState? = null,
     identity: Any = name,
     sprites: List<String> = emptyList(),
@@ -96,29 +101,17 @@ internal fun PageEditor(
     showsWritingHints: Boolean = false,
     review: PageReview? = null,
 ) {
-    val state = remember(identity) { PageEditorState(text, onTextChange) }
+    val state = remember(identity) { PageEditorState(text, onSave) }
     val currentOnAddImage by rememberUpdatedState(onAddImage)
     // While the assistant's changes are reviewed, the page shows as a diff that nothing is added to.
     val isReviewed = state.session == null && review != null && review.before != text
     val images = rememberPageImageChoices(state, sprites, isShown = onAddImage != null && !isReviewed) { source, section -> currentOnAddImage?.invoke(source, section) }
-    state.onTextChange = onTextChange
-    LaunchedEffect(text) { state.onPageChanged(text) }
-    // What was typed in the last moment before the editor goes (another page or type is shown) is saved too.
-    DisposableEffect(state) { onDispose { state.finish() } }
+    state.onSave = onSave
+    state.isGone = isGone
+    FollowingThePage(state, name, text, isGone)
+    SavingWhileTyping(state)
+    PageLeaving(state, name, isGone, onPutBack)
     val session = state.session
-    LaunchedEffect(session?.draft?.text?.toString()) {
-        if (session != null) {
-            delay(SAVE_DELAY_IN_MILLISECONDS)
-            state.save()
-        }
-    }
-    val isTyping = session != null
-    LaunchedEffect(isTyping) {
-        while (isTyping) {
-            delay(LONGEST_UNSAVED_IN_MILLISECONDS)
-            state.save()
-        }
-    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -131,6 +124,17 @@ internal fun PageEditor(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             PageTitle(name)
+            if (isGone || state.isSaveFailed) {
+                PageUnsavedNotice(
+                    isGone = isGone,
+                    onTryAgain = state::tryAgain,
+                    onPutBack = { state.putBack(onPutBack) },
+                    onDiscard = {
+                        state.discard()
+                        onClose()
+                    },
+                )
+            }
             if (isReviewed && review != null) {
                 PageChangeReview(before = review.before, after = text, onKeep = review.onKeep, onUndo = review.onUndo)
             } else {
@@ -170,6 +174,40 @@ internal fun PageEditor(
             },
             onDismiss = { links.pendingAddress = null },
         )
+    }
+}
+
+/**
+ * Hands the [state] the page's [text] as it changes, and tries again to save what couldn't be, since that may work now that
+ * the page is under another [name], is back, or changed.
+ */
+@Composable
+private fun FollowingThePage(state: PageEditorState, name: String, text: String, isGone: Boolean) = LaunchedEffect(state, name, text, isGone) {
+    if (!isGone) {
+        state.onPageChanged(text)
+        state.tryAgain()
+    }
+}
+
+/**
+ * Saves what is typed once typing pauses, and every few seconds while it doesn't. A save that failed waits for the next
+ * change rather than failing again and again.
+ */
+@Composable
+private fun SavingWhileTyping(state: PageEditorState) {
+    val session = state.session
+    LaunchedEffect(session?.draft?.text?.toString()) {
+        if (session != null) {
+            delay(SAVE_DELAY_IN_MILLISECONDS)
+            state.save()
+        }
+    }
+    val isTyping = session != null
+    LaunchedEffect(isTyping) {
+        while (isTyping) {
+            delay(LONGEST_UNSAVED_IN_MILLISECONDS)
+            if (!state.isSaveFailed) state.save()
+        }
     }
 }
 

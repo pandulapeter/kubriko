@@ -39,9 +39,11 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.LocalOpenEdits
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.otherModifierKey
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import com.pandulapeter.kubrikoCreator.workspace.OpenEdits
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -56,7 +58,7 @@ class PageEditorTest {
     @Test
     fun aPageShowsRenderedAndAChunkClickedIsEditedInPlace() = uiTest(width = 900, height = 640) {
         val saved = mutableListOf<String>()
-        showing { PageEditor(name = "hero", text = page, onTextChange = { saved += it }) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(saved)) }
         onNodeWithText("The hero").assertExists()
         saveSnapshot("page-editor")
         onNodeWithText("Moves").performClick()
@@ -70,7 +72,7 @@ class PageEditorTest {
     @Test
     fun theToolbarFormatsTheChunkTypedIntoAndTheChangeIsSaved() = uiTest(width = 900, height = 640) {
         val saved = mutableListOf<String>()
-        showing { PageEditor(name = "hero", text = page, onTextChange = { saved += it }) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(saved)) }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         onNodeWithText("Heading").performClick()
@@ -88,7 +90,7 @@ class PageEditorTest {
     fun aChangeElsewhereToTheChunkTypedIntoIsOfferedAndTheFieldKeepsItsFocus() = uiTest(width = 900, height = 640) {
         var text by mutableStateOf(page)
         val saved = mutableListOf<String>()
-        showing { PageEditor(name = "hero", text = text, onTextChange = { saved += it }) }
+        showing { PageEditor(name = "hero", text = text, onSave = savingTo(saved)) }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         mainClock.autoAdvance = false
@@ -111,7 +113,7 @@ class PageEditorTest {
     @Test
     fun typingWithoutAPauseIsStillSaved() = uiTest(width = 900, height = 640) {
         val saved = mutableListOf<String>()
-        showing { PageEditor(name = "hero", text = page, onTextChange = { saved += it }) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(saved)) }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         mainClock.autoAdvance = false
@@ -127,7 +129,7 @@ class PageEditorTest {
         var kept = 0
         var review by mutableStateOf<PageReview?>(PageReview(before = page.replace("jumps", "walks"), onKeep = { kept++ }, onUndo = {}))
         val long = page.replace("islands.", "islands, " + "over seas and under skies, ".repeat(8) + "and home.")
-        showing { PageEditor(name = "hero", text = long, onTextChange = {}, review = review) }
+        showing { PageEditor(name = "hero", text = long, onSave = savingTo(), review = review) }
         onNodeWithText("The assistant changed this page").assertExists()
         onNodeWithText("- A knight who walks between **floating** islands.").assertExists()
         onNodeWithText("+ A knight who jumps between **floating** islands", substring = true).assertExists()
@@ -143,14 +145,14 @@ class PageEditorTest {
 
     @Test
     fun aReviewOfAPageThatIsAsItWasShowsThePage() = uiTest(width = 900, height = 400) {
-        showing { PageEditor(name = "hero", text = page, onTextChange = {}, review = PageReview(before = page, onKeep = {}, onUndo = {})) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(), review = PageReview(before = page, onKeep = {}, onUndo = {})) }
         onNodeWithText("The assistant changed this page").assertDoesNotExist()
         onNodeWithText("Add a paragraph").assertExists()
     }
 
     @Test
     fun anEmptyPageSaysHowToStartIt() = uiTest(width = 700, height = 300) {
-        showing { PageEditor(name = "villain", text = "", onTextChange = {}) }
+        showing { PageEditor(name = "villain", text = "", onSave = savingTo()) }
         onNodeWithText("This page is empty. Add a paragraph to start it.").assertExists()
         onNodeWithText("Add a paragraph").performClick()
         waitForIdle()
@@ -166,7 +168,7 @@ class PageEditorTest {
             "villain.md" to MentionLook(Mention.Page("villain", "screenplay/villain.md"), exists = false),
         )
         val text = "# The game\n\nThe [hero](../.kubriko/actors/Player.json) meets the [villain](villain.md).\n\n[Read more](https://example.com)\n"
-        showing { PageEditor(name = "README", text = text, onTextChange = {}, links = links) }
+        showing { PageEditor(name = "README", text = text, onSave = savingTo(), links = links) }
         onNodeWithText("The hero meets the villain.").assertExists()
         saveSnapshot("page-editor-mentions")
         onNodeWithText("hero").performClick()
@@ -186,7 +188,7 @@ class PageEditorTest {
     fun typingAnAtSignOffersWhatThePageCanMentionAndEnterWritesTheLink() = uiTest(width = 900, height = 500) {
         val links = PageLinksState("screenplay/hero.md", File(".")) {}
         links.candidates = listOf("Ball", "Paddle", "Brick").map { MentionCandidate(it, null, Mention.ActorType(it, ".kubriko/actors/$it.json")) }
-        showing { PageEditor(name = "hero", text = page, onTextChange = {}, links = links) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(), links = links) }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         onNode(hasSetTextAction()).performTextInput(" @b")
@@ -216,7 +218,7 @@ class PageEditorTest {
 
     @Test
     fun onlyTheSystemsShortcutKeyFormatsTheChunkTypedInto() = uiTest(width = 900, height = 640) {
-        showing { PageEditor(name = "hero", text = page, onTextChange = {}) }
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo()) }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         onNode(hasSetTextAction()).performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.B) } }
@@ -232,7 +234,17 @@ class PageEditorTest {
     fun aPageMovedWhileItIsTypedIntoKeepsTheTypingAndSavesUnderItsNewName() = uiTest(width = 900, height = 500) {
         val saved = mutableListOf<Pair<String, String>>()
         var name by mutableStateOf("hero")
-        showing { PageEditor(name = name, text = page, onTextChange = { saved += name to it }, identity = "the same page") }
+        showing {
+            PageEditor(
+                name = name,
+                text = page,
+                onSave = { text, onResult ->
+                    saved += name to text
+                    onResult(true)
+                },
+                identity = "the same page",
+            )
+        }
         onNodeWithText("Moves").performClick()
         waitForIdle()
         onNode(hasSetTextAction()).performTextInput(" fast")
@@ -242,6 +254,99 @@ class PageEditorTest {
         waitForIdle()
         assertEquals(listOf("cast/hero"), saved.map { it.first }.distinct())
         assertEquals(page.replace("## Moves", "## Moves fast"), saved.last().second)
+    }
+
+    @Test
+    fun whatCouldntBeSavedStaysOnThePageAndIsSavedAgainOnTheNextChange() = uiTest(width = 900, height = 640) {
+        val tried = mutableListOf<String>()
+        var isWorking = false
+        showing {
+            PageEditor(
+                name = "hero",
+                text = page,
+                onSave = { text, onResult ->
+                    tried += text
+                    onResult(isWorking)
+                },
+            )
+        }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextInput(" fast")
+        mainClock.advanceTimeBy(20_000)
+        waitForIdle()
+        onNodeWithText("What you typed couldn't be saved").assertExists()
+        saveSnapshot("page-editor-unsaved")
+        assertEquals(1, tried.size, "A failed save was tried again with nothing changed.")
+        onNode(hasSetTextAction()).assertTextEquals("## Moves fast")
+        isWorking = true
+        onNode(hasSetTextAction()).performTextInput("er")
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        assertEquals(page.replace("## Moves", "## Moves faster"), tried.last())
+        onNodeWithText("What you typed couldn't be saved").assertDoesNotExist()
+    }
+
+    @Test
+    fun leavingAPageThatCantBeSavedAsksAndLeavesOnlyOnceItIsSavedOrGivenUp() = uiTest(width = 900, height = 640) {
+        val openEdits = OpenEdits()
+        var isWorking = false
+        val saved = mutableListOf<String>()
+        showing {
+            CompositionLocalProvider(LocalOpenEdits provides openEdits) {
+                PageEditor(
+                    name = "hero",
+                    text = page,
+                    onSave = { text, onResult ->
+                        if (isWorking) saved += text
+                        onResult(isWorking)
+                    },
+                )
+            }
+        }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextInput(" fast")
+        var leaveCount = 0
+        fun leave() = runOnIdle { openEdits.leave { leaveCount++ } }
+        leave()
+        waitForIdle()
+        assertEquals(0, leaveCount)
+        onNodeWithText("Leave hero without saving?").assertExists()
+        saveSnapshot("page-unsaved-dialog")
+        onNodeWithText("Cancel").performClick()
+        waitForIdle()
+        onNodeWithText("Moves fast").assertExists()
+        assertEquals(0, leaveCount)
+        isWorking = true
+        leave()
+        assertEquals(1, leaveCount)
+        assertEquals(page.replace("## Moves", "## Moves fast"), saved.last())
+    }
+
+    @Test
+    fun aPageDeletedWhileItIsTypedIntoOffersWhatWasTyped() = uiTest(width = 900, height = 640) {
+        var isGone by mutableStateOf(false)
+        val saved = mutableListOf<String>()
+        val putBack = mutableListOf<String>()
+        showing { PageEditor(name = "hero", text = page, onSave = savingTo(saved), isGone = isGone, onPutBack = savingTo(putBack)) }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        mainClock.autoAdvance = false
+        onNode(hasSetTextAction()).performTextInput(" fast")
+        isGone = true
+        mainClock.advanceTimeBy(100)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithText("This file was deleted").assertExists()
+        saveSnapshot("page-editor-gone")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithText("Moves fast").assertExists()
+        assertEquals(emptyList(), saved, "There is nothing to save to.")
+        onNodeWithText("Put it back").performClick()
+        waitForIdle()
+        assertEquals(listOf(page.replace("## Moves", "## Moves fast")), putBack)
     }
 
     @Test
@@ -257,7 +362,7 @@ class PageEditorTest {
             PageEditor(
                 name = "hero",
                 text = page.replace("## Planned", "![The hero](hero-1.png)\n\n## Planned"),
-                onTextChange = { saved += it },
+                onSave = savingTo(saved),
                 links = links,
                 sprites = listOf("drawable/bat.png"),
                 onAddImage = { source, section -> added += source to section },
@@ -284,7 +389,7 @@ class PageEditorTest {
     @Test
     fun aPageThatBreaksTheWritingRulesShowsQuietHintsButADocumentDoesnt() = uiTest(width = 900, height = 420) {
         var isPage by mutableStateOf(true)
-        showing { PageEditor(name = "hero", text = "# The hero\n\nThe hero used to fly.\n", onTextChange = {}, showsWritingHints = isPage) }
+        showing { PageEditor(name = "hero", text = "# The hero\n\nThe hero used to fly.\n", onSave = savingTo(), showsWritingHints = isPage) }
         onNodeWithText("Writing hints").assertExists()
         onNodeWithText("Line 3, “used to”: Describe the game as it is, in the present tense, without its history.").assertExists()
         saveSnapshot("page-editor-writing-hints")
@@ -298,7 +403,7 @@ class PageEditorTest {
         val prompts = mutableListOf<String>()
         showing {
             CompositionLocalProvider(LocalWritersRoom provides { prompts += it }) {
-                PageEditor(name = "hero", text = page.replace("- Wall jump", "- Wall jump\n- Double jump"), onTextChange = {})
+                PageEditor(name = "hero", text = page.replace("- Wall jump", "- Wall jump\n- Double jump"), onSave = savingTo())
             }
         }
         onNodeWithText("Wall jump", substring = true).performMouseInput { rightClick() }

@@ -63,6 +63,8 @@ import com.pandulapeter.kubrikoCreator.ui.git.RefreshingGitOnWindowFocus
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
+import com.pandulapeter.kubrikoCreator.ui.screenplay.dispatchTelling
+import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownCreationOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownEditOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMarkdownIdentity
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
@@ -449,7 +451,8 @@ private fun WorkspaceCenterOf(
     onSceneViewFailed = controller.sceneEditing::onViewFailed,
     editorAttention = uiState.editorAttention,
     markdown = markdown,
-    onMarkdownTextChange = { text -> markdownEditOf(selection, text)?.let(controller.commands::dispatch) },
+    onSaveMarkdown = { text, onResult -> controller.commands.dispatchTelling(markdownEditOf(selection, text), onResult) },
+    onPutBackMarkdown = { text, onResult -> controller.commands.dispatchTelling(markdownCreationOf(selection, text), onResult) },
     markdownLinks = rememberPageLinks(controller.commands.context, controller.selection, selection, markdown?.text, blockTypes, resources),
     markdownIdentity = rememberMarkdownIdentity(selection, controller.commands.context.movedFiles),
     onAddPageImage = rememberPageImageAdder(selection) { controller.commands.dispatch(it) },

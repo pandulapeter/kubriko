@@ -136,11 +136,7 @@ public class CommandExecutor(
      *
      * @return Why it was rejected, or null if it is being applied.
      */
-    public fun dispatchIfValid(invocation: Invocation<*>, onSuccess: () -> Unit = {}): Rejection? {
-        validate(invocation)?.let { return it }
-        dispatch(invocation, onSuccess)
-        return null
-    }
+    public fun dispatchIfValid(invocation: Invocation<*>, onSuccess: () -> Unit = {}): Rejection? = dispatchIfValidWatching(invocation, onSuccess) {}
 
     /**
      * Applies [invocation] unless it is rejected, as [dispatchIfValid] does, calling [onSuccess] once it was applied and
@@ -160,6 +156,11 @@ public class CommandExecutor(
      * text fields never lag behind what was typed.
      */
     public fun dispatch(invocation: Invocation<*>, onSuccess: () -> Unit = {}): Unit = launch(invocation, onSuccess = onSuccess)
+
+    /**
+     * Applies [invocation] as [dispatch] does, calling [onFailure] when it was rejected or failed, after reporting it.
+     */
+    public fun dispatchWatching(invocation: Invocation<*>, onSuccess: () -> Unit, onFailure: () -> Unit): Unit = launch(invocation, onSuccess, onFailure)
 
     /**
      * What every dispatch shares: applies [invocation] in the background, starting right away, and reports how it went.

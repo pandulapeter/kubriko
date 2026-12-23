@@ -126,6 +126,19 @@ class CommandExecutorTest {
     }
 
     @Test
+    fun aWatchedDispatchTellsHowItWentAndReportsARejection() = runTest {
+        val (executor, _) = executor()
+        val events = mutableListOf<String>()
+        fun create() = executor.dispatchWatching(Invocation(CreateActorType, ActorTypeDefinition("Ball")), onSuccess = { events += "made" }, onFailure = { events += "failed" })
+        create()
+        create()
+        executor.closeAndAwaitIdle()
+        create()
+        assertEquals(listOf("made", "failed", "failed"), events)
+        assertEquals(2, rejections.size)
+    }
+
+    @Test
     fun theUsersUndoTellsWhichActorsItBroughtBackOnceTheSceneIsWritten() = runTest {
         val context = commandContext()
         val wall = SceneActorEntry("Wall", """{"body":{"position":{"x":1.0,"y":2.0}}}""", "wall")

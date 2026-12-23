@@ -731,7 +731,6 @@
     <string name="mentioned_in_more">%1$d more</string>
     <string name="actor_type_parent_none">None</string>
     <string name="actor_type_inherited_events">From the parent</string>
-    <string name="event_instead_of_parents">Replaces the parent's</string>
     <string name="actor_type_inherited_property">%1$s (from %2$s)</string>
     <string name="actor_type_appearance_inherited">What isn't set here looks as in %1$s.</string>
     <string name="action_use_inherited_sprite">Use the sprite of %1$s</string>
@@ -1437,6 +1436,14 @@
     <string name="page_conflict_changed">This part was changed elsewhere while you typed</string>
     <string name="page_conflict_removed">This part was deleted elsewhere while you typed</string>
     <string name="page_conflict_note">Leaving it without choosing keeps both.</string>
+    <string name="page_unsaved_title">What you typed couldn't be saved</string>
+    <string name="page_unsaved_note">It stays here, and is saved again as you type on or leave. The console says what went wrong.</string>
+    <string name="page_gone_title">This file was deleted</string>
+    <string name="page_gone_note">What you typed into it is still here.</string>
+    <string name="action_put_page_back">Put it back</string>
+    <string name="page_unsaved_dialog_title">Leave %1$s without saving?</string>
+    <string name="page_unsaved_dialog_message">What you typed couldn't be saved. The console says what went wrong.</string>
+    <string name="page_unsaved_dialog_gone">The file was deleted while you typed into it. Put it back with what you typed, or lose that.</string>
     <string name="action_keep_mine">Keep mine</string>
     <string name="action_load_change">Load that change</string>
     <string name="page_empty">This page is empty. Add a paragraph to start it.</string>
@@ -2224,7 +2231,7 @@
     <string name="condition_in_state">The state</string>
     <string name="condition_lost_actor">The Actor the last moving Block went after</string>
     <string name="condition_was_gone">was gone</string>
-    <string name="condition_was_not_gone">wasn't gone</string>
+    <string name="condition_was_not_gone">was still there</string>
     <string name="condition_state_of_other">%1$s (%2$s)</string>
     <string name="delete_confirmation_title_routine">Delete the routine %1$s?</string>
     <string name="delete_confirmation_title_state">Delete the state %1$s?</string>
@@ -2308,12 +2315,12 @@
     <string name="condition_phrase_not_held">%1$s isn't held</string>
     <string name="condition_phrase_can_see">it can see an Actor of %1$s within %2$s</string>
     <string name="condition_phrase_can_see_angle">it can see an Actor of %1$s within %2$s and an angle of %3$s, facing %4$s</string>
-    <string name="condition_phrase_sight_blocked">%1$s, with no Actor of %2$s in between</string>
+    <string name="condition_phrase_sight_blocked">%1$s, its sight blocked by %2$s</string>
     <string name="condition_phrase_chance">a chance of %1$s percent comes up</string>
     <string name="condition_phrase_paused">the game is paused</string>
     <string name="condition_phrase_not_paused">the game isn't paused</string>
-    <string name="condition_phrase_lost">the last moving Block lost its Actor</string>
-    <string name="condition_phrase_not_lost">the last moving Block didn't lose its Actor</string>
+    <string name="condition_phrase_lost">the Actor the last moving Block went after was gone</string>
+    <string name="condition_phrase_not_lost">the Actor the last moving Block went after was still there</string>
     <string name="condition_phrase_in_state">it is in the state %1$s</string>
     <string name="condition_phrase_not_in_state">it isn't in the state %1$s</string>
     <string name="condition_phrase_other_in_state">the other Actor is of %1$s, in the state %2$s</string>
@@ -2348,9 +2355,7 @@
     <string name="condition_phrase_time_in_state">its time in the state</string>
     <string name="condition_phrase_time_in_state_of_other">the other Actor's time in the state</string>
     <string name="condition_phrase_offered">what it is offered</string>
-    <string name="rule_with_actors">With %1$s %2$s</string>
-    <string name="rule_with_named_actors">With %1$s %2$s %3$s %4$s</string>
-    <string name="rule_nothing_chosen">…</string>
+    <string name="rule_with_actors">With the Actors of %1$s</string>
     <string name="rule_repeated">Repeated</string>
     <string name="error_command_rule_unknown">That Block isn't a rule: a Switch to Block of a Decide the state Event, or a Run the parent's Event Block among a child's rules.</string>
     <string name="error_command_rule_target_not_deciding">A rule goes only into one of its type's Decide the state Events.</string>
@@ -2366,4 +2371,7 @@
     <string name="error_command_routine_name_taken">%2$s already has a routine called %1$s: put these Blocks into that one, or give this routine another name.</string>
     <string name="error_command_state_carrying_first">%1$s would be the state the Actors of %2$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first.</string>
     <string name="error_command_state_spelled_twice">With this parent, its family would have the states %1$s and %2$s, which differ only in capital letters. Rename one of them first.</string>
+    <string name="event_instead_of_parents">Replaces the parent's</string>
+    <string name="rule_with_named_actors">With %1$s %2$s %3$s %4$s</string>
+    <string name="rule_nothing_chosen">…</string>
 </resources>

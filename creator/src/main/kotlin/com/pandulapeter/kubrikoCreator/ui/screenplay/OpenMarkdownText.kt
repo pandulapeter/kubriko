@@ -13,12 +13,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddPageImage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentStore
@@ -44,16 +50,17 @@ internal fun rememberOpenMarkdown(context: CommandContext, selectionController: 
     documents = context.documents,
     movedFiles = context.movedFiles,
     selection = selection,
-    onMoved = selectionController::open,
-    onGone = selectionController::clear,
+    onMoved = { selectionController.followMoved(selection, it) },
+    onGone = { selectionController.closeGone(selection) },
 )
 
 /**
  * The page or document [selection] shows, read off the main thread again after every change to them: its text, or that
- * it isn't UTF-8 text. Null until it is read, if it can't be (another program holds it), or if [selection] shows
- * neither, so that nothing is said about a file before it is read. One that Kubriko Creator moved ([MovedFiles]) calls
- * [onMoved] with where it is now, and one that is gone otherwise (deleted, or moved outside Kubriko Creator) calls
- * [onGone].
+ * it isn't UTF-8 text. Null until it was read once, or if [selection] shows neither, so that nothing is said about a file
+ * before it is read; while it can't be read again (it was moved, it is gone, or another program holds it), it is as it was
+ * read last, so that the editor showing it keeps what is being typed. One that Kubriko Creator moved ([MovedFiles]) calls
+ * [onMoved] with where it is now, and one that is gone otherwise (deleted, or moved outside Kubriko Creator) is said to be
+ * ([OpenMarkdown.Text.isGone]), then calls [onGone].
  */
 @Composable
 internal fun rememberOpenMarkdown(
@@ -69,24 +76,30 @@ internal fun rememberOpenMarkdown(
     val pageRevision by screenplay.revision.collectAsState()
     val documentRevision by documents.revision.collectAsState()
     val pageNames by screenplay.current.collectAsState()
+    var gone by remember { mutableStateOf<WorkspaceSelection?>(null) }
     LaunchedEffect(selection, pageNames, documentRevision) {
+        if (gone != selection) gone = null
         val path = markdownPathOf(selection) ?: return@LaunchedEffect
         val isKnown = when (selection) {
             is WorkspaceSelection.Page -> selection.name in pageNames
             else -> documents.isKnown(path)
         }
-        if (isKnown) return@LaunchedEffect
+        if (isKnown) {
+            gone = null
+            return@LaunchedEffect
+        }
         val root = screenplay.rootDirectory
         // A move is looked at first: after a rename that changes only the case, the old name still finds the file on
         // macOS and Windows.
-        val (moved, isOnDisk) = withContext(Dispatchers.IO) {
-            movedFiles.whereIs(path)?.takeIf { File(root, it).isFile } to File(root, path).isFile
+        val (moved, isDeleted) = withContext(Dispatchers.IO) {
+            // Every file is missing while the project's folder is, which may come back.
+            movedFiles.whereIs(path)?.takeIf { File(root, it).isFile } to (root.isDirectory && !File(root, path).isFile)
         }
-        when {
-            moved != null -> currentOnMoved(markdownSelectionOf(moved))
-            !isOnDisk -> currentOnGone()
-        }
+        gone = selection.takeIf { moved == null && isDeleted }
+        if (moved != null) currentOnMoved(markdownSelectionOf(moved))
     }
+    // Told only once what shows the text knows that it is gone.
+    LaunchedEffect(gone) { if (gone != null) currentOnGone() }
     val revision = when (selection) {
         is WorkspaceSelection.Page -> pageRevision
         is WorkspaceSelection.Document -> documentRevision
@@ -102,11 +115,18 @@ internal fun rememberOpenMarkdown(
                 }
             }.getOrNull()
         }
-        value = selection to openMarkdownOf(bytes)
+        value = selection to (openMarkdownOf(bytes) ?: value?.takeIf { movedFiles.isSameFile(it.first, selection) }?.second)
     }.value
-    // What was read for what was shown before is never handed to what is shown now.
-    return read?.takeIf { it.first == selection }?.second
+    // What was read for what was shown before is never handed to what is shown now, unless it is the same file, moved.
+    val markdown = read?.takeIf { movedFiles.isSameFile(it.first, selection) }?.second
+    return if (markdown is OpenMarkdown.Text && gone == selection) markdown.copy(isGone = true) else markdown
 }
+
+/**
+ * Whether [shown] is what [before] showed, or what it showed was moved to where [shown] is.
+ */
+private fun MovedFiles.isSameFile(before: WorkspaceSelection, shown: WorkspaceSelection): Boolean =
+    before == shown || markdownPathOf(before)?.let { whereIs(it) == markdownPathOf(shown) } == true && markdownPathOf(shown) != null
 
 /**
  * The path from the project's root of the page or document [selection] shows, or null if it shows neither.
@@ -141,6 +161,22 @@ internal fun markdownEditOf(selection: WorkspaceSelection, text: String): Invoca
     is WorkspaceSelection.Page -> Invocation(EditPage, EditPage.Input(selection.name, text))
     is WorkspaceSelection.Document -> Invocation(EditDocument, EditDocument.Input(selection.path, text))
     else -> null
+}
+
+/**
+ * What creates the page or document [selection] shows with [text], since its file is gone, or null if it shows neither.
+ */
+internal fun markdownCreationOf(selection: WorkspaceSelection, text: String): Invocation<*>? = when (selection) {
+    is WorkspaceSelection.Page -> Invocation(CreatePage, CreatePage.Input(selection.name, text))
+    is WorkspaceSelection.Document -> Invocation(CreateDocument, CreateDocument.Input(selection.path, text))
+    else -> null
+}
+
+/**
+ * Applies [invocation], if there is one, telling [onResult] whether it was applied.
+ */
+internal fun CommandExecutor.dispatchTelling(invocation: Invocation<*>?, onResult: (isApplied: Boolean) -> Unit) {
+    if (invocation == null) onResult(false) else dispatchWatching(invocation, onSuccess = { onResult(true) }, onFailure = { onResult(false) })
 }
 
 /**
