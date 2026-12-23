@@ -11,6 +11,13 @@ package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.FileSystemLoopException
+import java.nio.file.FileVisitOption
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * How every walk through a project's files goes, and what it leaves out.
@@ -34,19 +41,70 @@ public object ProjectTree {
      *
      * @param skipped The names of more folders to skip, inside source folders too.
      * @param hiddenDirectory A folder, relative to [root], to skip.
-     * @param onUnlistable Called with why a folder still there can't be listed, whose files are left out otherwise.
      */
-    public fun walk(
-        root: File,
-        skipped: Set<String> = emptySet(),
-        hiddenDirectory: String? = null,
-        onUnlistable: (IOException) -> Unit = {},
-    ): Sequence<File> = root.walkTopDown().onFail { directory, exception -> if (directory.exists()) onUnlistable(exception) }.onEnter { directory ->
+    public fun walk(root: File, skipped: Set<String> = emptySet(), hiddenDirectory: String? = null): Sequence<File> = root.walkTopDown().onEnter { directory ->
         directory == root || (
             directory.name !in skipped &&
                 (hiddenDirectory == null || directory.relativeTo(root).invariantSeparatorsPath != hiddenDirectory) &&
                 (isWithinSources(root, directory) || !isIgnored(directory))
             )
+    }
+
+    /**
+     * Calls [onFile] with each file [walk] reaches under [root] by its path from it, with the stamp the walk itself read: one
+     * look at the disk a file rather than several, for the walks through a whole project made every second or every AI turn.
+     * A link that leads back to a folder it is in isn't followed.
+     *
+     * @param onUnlistable Called with why a folder still there can't be listed, whose files are left out otherwise.
+     */
+    internal fun walkWithStamps(root: File, hiddenDirectory: String? = null, onUnlistable: (IOException) -> Unit = {}, onFile: (path: String, stamp: FileStamp) -> Unit) {
+        Files.walkFileTree(root.toPath(), setOf(FileVisitOption.FOLLOW_LINKS), Int.MAX_VALUE, StampVisitor(root.toPath(), hiddenDirectory, onUnlistable, onFile))
+    }
+
+    private class StampVisitor(
+        private val root: Path,
+        private val hiddenDirectory: String?,
+        private val onUnlistable: (IOException) -> Unit,
+        private val onFile: (path: String, stamp: FileStamp) -> Unit,
+    ) : SimpleFileVisitor<Path>() {
+
+        /**
+         * The path of the folder walked now from the root, ending in a slash but at the root, and how many source folders it
+         * is in, itself included.
+         */
+        private var prefix = ""
+        private var sourceDepth = 0
+
+        override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
+            if (directory == root) return FileVisitResult.CONTINUE
+            if (isSkipped(directory)) return FileVisitResult.SKIP_SUBTREE
+            val name = directory.fileName.toString()
+            prefix = "$prefix$name/"
+            if (name == "src") sourceDepth++
+            return FileVisitResult.CONTINUE
+        }
+
+        override fun visitFile(file: Path, attributes: BasicFileAttributes): FileVisitResult {
+            if (attributes.isRegularFile) onFile(prefix + file.fileName, FileStamp(attributes.size(), attributes.lastModifiedTime().toMillis()))
+            return FileVisitResult.CONTINUE
+        }
+
+        override fun visitFileFailed(file: Path, exception: IOException): FileVisitResult {
+            if (exception !is FileSystemLoopException && Files.isDirectory(file) && (file == root || !isSkipped(file))) onUnlistable(exception)
+            return FileVisitResult.CONTINUE
+        }
+
+        override fun postVisitDirectory(directory: Path, exception: IOException?): FileVisitResult {
+            if (exception != null && Files.isDirectory(directory)) onUnlistable(exception)
+            if (directory != root) {
+                val name = directory.fileName.toString()
+                prefix = prefix.dropLast(name.length + 1)
+                if (name == "src") sourceDepth--
+            }
+            return FileVisitResult.CONTINUE
+        }
+
+        private fun isSkipped(directory: Path) = directory.fileName.toString().let { name -> (sourceDepth == 0 && isLeftOut(name)) || prefix + name == hiddenDirectory }
     }
 
     /**

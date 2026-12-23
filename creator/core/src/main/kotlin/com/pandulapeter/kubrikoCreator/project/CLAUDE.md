@@ -38,7 +38,9 @@ details are.
 
 ## Rules
 
-- Every file edited keeps its line breaks (`withLineBreaksOf`), and every walk goes through `ProjectTree.walk`.
+- Every file edited keeps its line breaks (`withLineBreaksOf`), and every walk goes through `ProjectTree.walk`,
+  or `walkWithStamps`, which reads each file's stamp on the way, for the watcher's and the checkpoints'. The two leave
+  out the same folders.
 - **Format versions** (`ProjectFormat`): until Creator's first release there is one format and no support for older
   ones. A change to what Creator persists (a new field, Block, Event, Condition, or Property kind) raises no version,
   gets no migration, and edits the one fixture project in place (`core/src/test/resources/format`, whose types

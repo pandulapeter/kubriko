@@ -90,12 +90,9 @@ public class ProjectWatcher(
          */
         public fun snapshot(rootDirectory: File, hiddenDirectory: String?, ownWriteGeneration: Long = 0): ProjectSnapshot {
             val stamps = HashMap<String, FileStamp>()
-            ProjectTree.walk(rootDirectory, hiddenDirectory = hiddenDirectory)
-                .filter { it.isFile }
-                .forEach { file ->
-                    val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                    if (areaOf(path) != null || ResourceScanner.classify(path) != null) stamps[path] = FileStamp(file.length(), file.lastModified())
-                }
+            ProjectTree.walkWithStamps(rootDirectory, hiddenDirectory = hiddenDirectory) { path, stamp ->
+                if (areaOf(path) != null || ResourceScanner.classify(path) != null) stamps[path] = stamp
+            }
             return ProjectSnapshot(stamps, ownWriteGeneration)
         }
 

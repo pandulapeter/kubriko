@@ -52,7 +52,7 @@ public class FileCheckpoint internal constructor(
 /**
  * Keeps the files of the project in [rootDirectory], byte for byte, as they are at some moments, for putting back what
  * changed between two of them, whether or not the project has version control. Each content is kept once, and a file
- * whose size and time are as at the last checkpoint isn't read again. Build and tool folders ([ProjectTree.walk]) and
+ * whose size and time are as at the last checkpoint isn't read again. Build and tool folders ([ProjectTree.walkWithStamps]) and
  * what belongs to this computer alone aren't kept.
  *
  * Every function blocks, and they run one at a time, except [release]. A content is deleted once no checkpoint holding it
@@ -118,14 +118,14 @@ public class FileCheckpoints(
     }
 
     private fun walkInto(hashes: MutableMap<String, String>) {
-        ProjectTree.walk(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY, onUnlistable = { throw it }).filter { it.isFile && !it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.forEach { file ->
-            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-            val stamp = FileStamp.of(file)
+        ProjectTree.walkWithStamps(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY, onUnlistable = { throw it }) { path, stamp ->
+            if (path.endsWith(ATOMIC_WRITE_SUFFIX)) return@walkWithStamps
+            val file = File(rootDirectory, path)
             val hash = known[path]?.takeIf { it.first == stamp }?.second ?: try {
                 keep(file.readBytes()).also { known[path] = stamp to it }
             } catch (exception: IOException) {
                 // Deleted since the walk found it.
-                if (file.exists()) throw exception else return@forEach
+                if (file.exists()) throw exception else return@walkWithStamps
             }
             hashes[path] = hash
         }

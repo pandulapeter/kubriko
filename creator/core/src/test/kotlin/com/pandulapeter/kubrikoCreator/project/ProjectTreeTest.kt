@@ -10,7 +10,11 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import com.pandulapeter.kubrikoCreator.testing.withoutListing
+import org.junit.Assume.assumeTrue
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,6 +62,49 @@ class ProjectTreeTest {
         val buildRoot = File(root, "build")
         File(buildRoot, "src/Game.kt").apply { parentFile.mkdirs() }.writeText("")
         assertEquals(listOf("src/Game.kt"), walkedFiles(root = buildRoot))
+    }
+
+    @Test
+    fun theWalkWithStampsReachesTheSameFilesWithTheStampsReadOneByOne() {
+        write(
+            "README.md", "build/out.txt", "app/out/Out.kt", "app/src/commonMain/kotlin/game/build/Level.kt", "app/src/commonMain/kotlin/game/generated/Ball.kt",
+            "src/commonMain/kotlin/game/generated/Ball.kt", "src/src/build/Deep.kt", "docs/notes/Péter.md", "docs/build/skipped.md", ".kubriko/actors/toys/Ball.json", ".git/HEAD",
+        )
+        File(root, "README.md").setLastModified(1_700_000_000_123)
+        val hidden = "src/commonMain/kotlin/game/generated"
+        val stamps = HashMap<String, FileStamp>()
+        ProjectTree.walkWithStamps(root, hiddenDirectory = hidden) { path, stamp -> stamps[path] = stamp }
+        assertEquals(walkedFiles(hiddenDirectory = hidden).toSet(), stamps.keys)
+        assertEquals(setOf("README.md", "app/src/commonMain/kotlin/game/build/Level.kt", "app/src/commonMain/kotlin/game/generated/Ball.kt", "src/src/build/Deep.kt", "docs/notes/Péter.md", ".kubriko/actors/toys/Ball.json"), stamps.keys)
+        assertEquals(stamps.mapValues { (path, _) -> FileStamp.of(File(root, path)) }, stamps)
+    }
+
+    @Test
+    fun linkedFilesAndFoldersAreWalkedButNotALinkBackToAFolderItIsIn() {
+        write("shared/notes/a.md", "docs/b.md")
+        assumeTrue(
+            runCatching {
+                Files.createSymbolicLink(File(root, "docs/linked").toPath(), File(root, "shared/notes").toPath())
+                Files.createSymbolicLink(File(root, "docs/linked.md").toPath(), File(root, "docs/b.md").toPath())
+                Files.createSymbolicLink(File(root, "docs/around").toPath(), root.toPath())
+                Files.createSymbolicLink(File(root, "docs/broken.md").toPath(), File(root, "missing.md").toPath())
+            }.isSuccess,
+        )
+        val stamps = HashMap<String, FileStamp>()
+        ProjectTree.walkWithStamps(root, onUnlistable = { throw it }) { path, stamp -> stamps[path] = stamp }
+        assertEquals(setOf("shared/notes/a.md", "docs/b.md", "docs/linked/a.md", "docs/linked.md"), stamps.keys)
+        assertEquals(FileStamp.of(File(root, "docs/b.md")), stamps["docs/linked.md"])
+    }
+
+    @Test
+    fun aFolderThatCannotBeListedIsToldUnlessTheWalkSkipsItAnyway() {
+        write("notes/a.md", ".git/HEAD", "b.md")
+        val told = mutableListOf<IOException>()
+        fun walked() = buildSet { ProjectTree.walkWithStamps(root, onUnlistable = { told += it }) { path, _ -> add(path) } }
+        withoutListing(File(root, ".git")) { assertEquals(setOf("notes/a.md", "b.md"), walked()) }
+        assertEquals(emptyList(), told)
+        withoutListing(File(root, "notes")) { assertEquals(setOf("b.md"), walked()) }
+        assertEquals(1, told.size)
     }
 
     @Test
