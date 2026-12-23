@@ -187,6 +187,7 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -478,6 +479,58 @@ class EveryWriteCommandTest {
         context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
         context.scenes.write("main", sceneActors.map { it.copy(state = it.state.dropLast(1) + ""","note":"$LONG_TEXT"}""") })
         listOf(CAVE_PAGE, "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
+        context.screenplay.refresh()
+    }
+
+    /**
+     * The user's own tools write what Kubriko Creator would refuse to: whatever a command still makes of such a project is
+     * undone and made again, since the state before it is the user's, not Creator's to judge.
+     */
+    @Test
+    fun everyCommandIsUndoneInAProjectWrittenByHand() = runTest(timeout = 5.minutes) {
+        var madeCount = 0
+        val problems = invocations.flatMap { invocation ->
+            val context = projectWrittenByHand()
+            val name = "${invocation.command.name} ${invocation.input}"
+            val executor = CommandExecutor(context, testScope())
+            val before = context.snapshot()
+            fun differencesFrom(expected: Map<String, Any?>): Set<String> {
+                val found = context.snapshot()
+                return (expected.keys + found.keys).filterTo(LinkedHashSet()) { found[it] != expected[it] }
+            }
+            if (executor.execute(invocation) !is CommandOutcome.Success) return@flatMap differencesFrom(before).map { "$name was refused but changed $it." }
+            if (executor.history.value.undoable.isEmpty()) return@flatMap emptyList()
+            madeCount++
+            val after = context.snapshot()
+            for (isUndo in listOf(true, false, true)) {
+                val what = if (isUndo) "Undoing" else "Redoing"
+                val outcome = executor.step(isUndo)
+                if (outcome !is CommandOutcome.Success) return@flatMap listOf("$what $name: $outcome")
+                differencesFrom(if (isUndo) before else after).ifEmpty { null }?.let { return@flatMap it.map { changed -> "$what $name leaves other $changed." } }
+            }
+            emptyList()
+        }
+        assertEquals("", problems.joinToString("\n"))
+        assertTrue(madeCount > invocations.size / 2, "Only $madeCount of the ${invocations.size} commands were made.")
+    }
+
+    private suspend fun TestScope.projectWrittenByHand() = project().also { context ->
+        val types = context.blockTypes!!
+        val gone = listOf(PropertyDefinition.Sound("cry", "files/gone.wav"), PropertyDefinition.Music("tune", "files/gone.mp3"), PropertyDefinition.ActorType("prey", "Ghost"))
+        val naming = listOf(BlockDefinition.GoToScene("nowhere"), BlockDefinition.PlaySound(SoundValue.Fixed("files/gone.wav")), BlockDefinition.AddActor(ActorTypeValue.Fixed("Ghost")), BlockDefinition.CallBlock("nothing"))
+        types.put(enemy.copy(properties = enemy.properties + gone, events = enemy.events + EventDefinition(EventType.EVERY_FRAME, blocks = naming)).withDescription("Two\nlines."))
+        types.put(bat.copy(sprite = "drawable/gone.png"))
+        types.put(brick.copy(isOnlyParent = true))
+        types.put(game.withDescription("Two\nlines."))
+        types.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"), PropertyDefinition.ActorType("target", "Ghost")), description = "Two\nlines."))
+        context.scenes.write("main", sceneActors + SceneActorEntry("Ghost", """{"speed":"fast"}""", "not an ID!"))
+        listOf("main", "other", "worlds/ice").forEach { context.scenes.descriptions.set(it, "Two\nlines.") }
+        val root = context.project.rootDirectory
+        File(root, "gradle.properties").appendText("game.name : My \\\n    Game\ngame.frameRate = fast\n")
+        File(root, CAVE_PAGE).appendText("\n" + "x".repeat(30_001) + "\n")
+        File(root, "notes.md").appendText("\n" + "x".repeat(200_001) + "\n")
+        File(root, SpritePalette.FILE).apply { parentFile.mkdirs() }.writeText("red, green, and blue\n")
+        context.spriteFolders.setSheet("ship", SpriteSheet(frameWidth = 3, frameHeight = 1, frameCount = 9, framesPerRow = 2))
         context.screenplay.refresh()
     }
 
