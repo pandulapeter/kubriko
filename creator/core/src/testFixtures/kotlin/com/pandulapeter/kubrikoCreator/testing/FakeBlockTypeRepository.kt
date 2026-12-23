@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.RegeneratedCode
@@ -107,9 +108,18 @@ public class FakeBlockTypeRepository(
 
     override fun read(): LoadedBlockTypes {
         loadCount++
-        fun <T : Any> DefinitionSets.withStored(kind: DefinitionKind<T>) = with(kind, storedDefinitions(kind).toSortedMap().values.toList())
+        val misnamed = ArrayList<UnreadableBlockTypeFile>()
+        // One moved by a case rename holds its old name until it is saved, as its file does.
+        fun <T : Any> DefinitionSets.withStored(kind: DefinitionKind<T>) = with(
+            kind,
+            storedDefinitions(kind).toSortedMap().mapNotNull { (name, definition) ->
+                val held = checkNotNull(kind.nameOf(definition))
+                if (held != name) misnamed += UnreadableBlockTypeFile(kind.pathOf(name), BlockTypeFileProblem.NameMismatch(held))
+                definition.takeIf { held == name }
+            },
+        )
         val definitions = DefinitionKinds.all.fold(DefinitionSets.EMPTY) { sets, kind -> sets.withStored(kind) }
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory)
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles + misnamed, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory)
         onLoad()
         return loaded
     }

@@ -12,11 +12,16 @@ package com.pandulapeter.kubrikoCreator.testing
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -75,6 +80,20 @@ internal abstract class BlockTypeRepositoryContract {
         assertEquals(listOf("woBble"), loaded.projectBlocks.map { it.name })
         assertEquals(listOf("HIT"), loaded.customEvents.map { it.name })
         assertTrue(loaded.unreadableFiles.isEmpty())
+    }
+
+    @Test
+    fun aDefinitionMovedToANewCaseHoldsItsOldNameUntilItIsSaved() = DefinitionKinds.all.forEach { assertMisnamedOnceMoved(it) }
+
+    private fun <T : Any> assertMisnamedOnceMoved(kind: DefinitionKind<T>) {
+        val repository = repository()
+        val name = DefinitionKindSamples.nameOf(kind)
+        val newName = name.dropLast(1) + name.last().uppercase()
+        repository.saveDefinition(kind, DefinitionKindSamples.of(kind))
+        repository.renameDefinitionCase(kind, name, newName)
+        val loaded = repository.load()
+        assertEquals(DefinitionSets.EMPTY, loaded.definitions, "$kind")
+        assertEquals(listOf(UnreadableBlockTypeFile(kind.pathOf(newName), BlockTypeFileProblem.NameMismatch(name))), loaded.unreadableFiles, "$kind")
     }
 
     @Test
