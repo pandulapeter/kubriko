@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -75,5 +74,5 @@ internal fun CommandContext.validateDeletingActorTypes(subjects: List<RelationSu
     val inheritance = inheritanceAfterDeleting(subjects)
     inheritance.refused?.let { (parent, child) -> return Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
     val names = subjects.mapTo(HashSet()) { it.name }
-    return validateInteractionKept(inheritance.typesAfter.filterIsInstance<ActorTypeDefinition>().filter { it.name !in names })
+    return validateInteractionKept(inheritance.projectAfter.actorTypes.filter { it.name !in names })
 }

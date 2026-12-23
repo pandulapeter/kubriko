@@ -11,13 +11,17 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -43,7 +47,7 @@ class DigestTextTest {
     @Test
     fun anExpensiveFunctionSaysSo() {
         val sees = KotlinWord("game.sees", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "it sees", isExpensive = true)
-        val digest = ProjectDigest.of("maze", types = emptyList(), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), words = listOf(sees, sees.copy(isExpensive = false), sees.copy(isExpensive = false, step = "seeing")))
+        val digest = ProjectDigest.of("maze", project = ProjectModel.EMPTY.copy(words = listOf(sees, sees.copy(isExpensive = false), sees.copy(isExpensive = false, step = "seeing"))), sceneCounts = emptyMap(), sceneDescriptions = emptyMap())
         assertEquals(listOf("game.sees (): it sees, expensive", "game.sees (): it sees", "game.sees (): it sees, takes time"), digest.words.map { it.notation })
     }
 
@@ -51,7 +55,7 @@ class DigestTextTest {
     fun aSmallGameIsDescribedInFull() {
         val digest = ProjectDigest.of(
             projectName = "breakout",
-            types = listOf(brick, game, ball),
+            project = projectWith(brick, game, ball),
             sceneCounts = mapOf("level" to mapOf("Ball" to 1, "Brick" to 40, "SceneSettings" to 1, "Game" to 1), "won" to emptyMap()),
             sceneDescriptions = mapOf("level" to "the only level"),
         )
@@ -91,10 +95,10 @@ class DigestTextTest {
                 events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Enemy${index % 400 + 1}")),
             )
         }
-        val text = DigestText.of(ProjectDigest.of("shooter", types, emptyMap(), emptyMap()))
+        val text = DigestText.of(ProjectDigest.of("shooter", ProjectModel.EMPTY.copy(types = types), emptyMap(), emptyMap()))
         assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
         assertFalse("health" in text)
-        val medium = DigestText.of(ProjectDigest.of("shooter", types.take(50), emptyMap(), emptyMap()))
+        val medium = DigestText.of(ProjectDigest.of("shooter", ProjectModel.EMPTY.copy(types = types.take(50)), emptyMap(), emptyMap()))
         assertTrue(medium.length <= DigestText.BUDGET)
         assertContains(medium, "flies towards the player")
         assertFalse("health" in medium)
@@ -103,20 +107,20 @@ class DigestTextTest {
     @Test
     fun aGameWhoseReferencesDoNotFitLosesThemBeforeItIsCutShort() {
         val types = (1..400).map { index -> ActorTypeDefinition(name = "Enemy$index", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Enemy${index % 400 + 1}"))) }
-        val text = DigestText.of(ProjectDigest.of("shooter", types, emptyMap(), emptyMap()))
+        val text = DigestText.of(ProjectDigest.of("shooter", ProjectModel.EMPTY.copy(types = types), emptyMap(), emptyMap()))
         assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
         assertContains(text, "Enemy400")
         assertFalse("collides with" in text)
         assertFalse("Cut short" in text)
         assertTrue(text.endsWith("\nWhat refers to what is left out: the files have it.\n"))
-        val huge = DigestText.of(ProjectDigest.of("shooter", (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }, emptyMap(), emptyMap()))
+        val huge = DigestText.of(ProjectDigest.of("shooter", ProjectModel.EMPTY.copy(types = (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }), emptyMap(), emptyMap()))
         assertTrue(huge.length <= DigestText.BUDGET, "The digest is ${huge.length} characters long.")
         assertContains(huge, "the files have the rest")
     }
 
     @Test
     fun aListOfNamesThatDoesNotFitIsCutBetweenTwoNames() {
-        val text = DigestText.of(ProjectDigest.of("shooter", (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }, emptyMap(), emptyMap()))
+        val text = DigestText.of(ProjectDigest.of("shooter", ProjectModel.EMPTY.copy(types = (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }), emptyMap(), emptyMap()))
         assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
         assertContains(text, "\nActor types:\n- Enemy1, Enemy10, ")
         assertTrue(Regex("Enemy\\d+, …\n\\(Cut short: the files have the rest\\.\\)\n$").containsMatchIn(text), text.takeLast(200))
@@ -127,7 +131,7 @@ class DigestTextTest {
         val hit = CustomEventDefinition("Hit", description = "the ball hit something", parameters = listOf(PropertyDefinition.Number("damage", 1f)), hasSender = true)
         val sender = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick")))))
         val receiver = ActorTypeDefinition(name = "Brick", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
-        val text = DigestText.of(ProjectDigest.of(projectName = "game", types = listOf(sender, receiver), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), customEvents = listOf(hit)))
+        val text = DigestText.of(ProjectDigest.of(projectName = "game", project = projectWith(sender, receiver).with(DefinitionKinds.CUSTOM_EVENTS, hit), sceneCounts = emptyMap(), sceneDescriptions = emptyMap()))
         assertContains(text, "Custom Events, which sendEvent Blocks send and customEvent Events receive:\n- Custom Event Hit, reaching its sender as other, taking damage (number, 1 if left out): the ball hit something\n")
         assertContains(text, "- Ball sends custom Event Hit; sends a custom Event to Brick.\n")
         assertContains(text, "- Brick receives custom Event Hit.\n")
@@ -135,7 +139,7 @@ class DigestTextTest {
 
     @Test
     fun theSceneValuesAreNamedOnlyWhereAScenesCouldGiveDifferentOnes() {
-        fun digest(types: List<ManagerTypeDefinition>, scenes: List<String>) = DigestText.of(ProjectDigest.of(projectName = "game", types = types, sceneCounts = scenes.associateWith { emptyMap() }, sceneDescriptions = emptyMap()))
+        fun digest(types: List<ManagerTypeDefinition>, scenes: List<String>) = DigestText.of(ProjectDigest.of(projectName = "game", project = ProjectModel.EMPTY.copy(types = types), sceneCounts = scenes.associateWith { emptyMap() }, sceneDescriptions = emptyMap()))
         assertContains(digest(listOf(game), listOf("level-1", "level-2")), DigestText.SCENE_VALUES_HINT)
         assertFalse(DigestText.SCENE_VALUES_HINT in digest(listOf(game), listOf("level-1")))
         assertFalse(DigestText.SCENE_VALUES_HINT in digest(listOf(ManagerTypeDefinition(name = "Hud")), listOf("level-1", "level-2")))
@@ -144,7 +148,11 @@ class DigestTextTest {
     @Test
     fun theSharedCustomBlocksAreListedWithWhereTheyAre() {
         val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", parameters = listOf(PropertyDefinition.Number("turns", 2f)))
-        val text = DigestText.of(ProjectDigest.of("game", listOf(ActorTypeDefinition("Enemy")), emptyMap(), emptyMap(), projectBlocks = listOf(spin)))
+        val text = DigestText.of(ProjectDigest.of("game", projectWith(ActorTypeDefinition("Enemy")).with(DefinitionKinds.PROJECT_BLOCKS, spin), emptyMap(), emptyMap()))
         assertContains(text, "Shared custom Blocks, which every Actor type calls as its own (.kubriko/blocks):\n- Custom Block spin taking turns")
     }
+
+    private fun projectWith(vararg types: BlockTypeDefinition) = ProjectModel.EMPTY.copy(types = types.toList())
+
+    private fun <T : Any> ProjectModel.with(kind: DefinitionKind<T>, definition: T) = copy(definitions = definitions.with(kind, listOf(definition)))
 }

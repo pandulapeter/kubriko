@@ -19,12 +19,13 @@ import kotlinx.coroutines.withContext
  * once: two Events of a type may give the same one.
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
-    val types = model.withWordsFollowed().typesWithProjectBlocks
+    val project = model.withWordsFollowed()
+    val types = project.typesWithProjectBlocks
     val sceneCounts = sceneCounts(types, withMusic = true)
-    val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
+    val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(this@healthFindings.project.rootDirectory)?.firstScene to screenplayFindings() }
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin() }
-    val findings = HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, model.customEvents, sceneCounts.actorNames, handWritten.values, spriteAndFontPaths()) +
-        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, model.words) + screenplay
+    val findings = HealthChecks.of(types, ProjectRelations.of(project, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, project.customEvents, sceneCounts.actorNames, handWritten.values, spriteAndFontPaths()) +
+        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(project) + screenplay
     return findings.distinct()
 }
 
@@ -32,9 +33,10 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
  * What in the open project names something that no longer exists ([MissingReferenceChecks]).
  */
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
-    val types = model.withWordsFollowed().typesWithProjectBlocks
+    val project = model.withWordsFollowed()
+    val types = project.typesWithProjectBlocks
     val sceneCounts = sceneCounts(types, withMusic = true)
-    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio, spriteAndFontPaths()) }
+    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations.of(project, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio, spriteAndFontPaths()) }
 }
 
 /**

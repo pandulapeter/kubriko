@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NameUse
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
@@ -35,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.without
  * Every reference between the parts of a game, read from Kubriko Creator's model of it rather than from its code: what
  * an Actor type, a Manager type, a Property, or a Scene refers to, and what refers to it.
  *
+ * @param types The project's types, with the stand-in of its custom Blocks among them.
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
  * @param customEvents The project's custom Events, whose parameters the Events receiving them read like Properties.
  * @param words The project's hand-written functions its Blocks can call.
@@ -299,7 +301,13 @@ internal class ProjectRelations(
     fun propertyOf(typeName: String, manager: String?, name: String) =
         RelationSubject.Property(owner = if (manager in managerTypeNames) checkNotNull(manager) else ownerOfProperty(manager ?: typeName, name), name = name)
 
-    private companion object {
-        val identifier = Regex("\\b[A-Z][A-Za-z0-9]*\\b")
+    companion object {
+        private val identifier = Regex("\\b[A-Z][A-Za-z0-9]*\\b")
+
+        /**
+         * What refers to what in [project] and the [scenes] placing its types.
+         */
+        fun of(project: ProjectModel, scenes: Map<String, Map<String, Int>>) =
+            ProjectRelations(project.typesWithProjectBlocks, scenes, project.customEvents, project.words, project.kotlinParents, project.wordHistory)
     }
 }

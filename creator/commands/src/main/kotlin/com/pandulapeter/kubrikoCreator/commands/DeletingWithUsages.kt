@@ -56,13 +56,13 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
  */
 internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubject>, deletes: List<Invocation<*>>): Applied {
     val inheritance = inheritanceAfterDeleting(subjects)
-    val references = projectReferences(subjects, inheritance.typesAfter)
+    val references = projectReferences(subjects, inheritance.projectAfter)
     val usages = usagesOutside(subjects, references)
     val mentionedPaths = subjects.indices.associate { subjects[it] to references[it].mentionedPath }
     fun pagesWith(effect: UsageEffect) = usages.filter { it.effect == effect }
         .groupBy({ (it.place as UsagePlace.Markdown).path }, { checkNotNull(mentionedPaths[it.subject]) })
     val parts = buildList {
-        scenesWithout(subjects, usages, inheritance.typesAfter).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceScenes, ReplaceScenes.Input(it))) }
+        scenesWithout(subjects, usages, inheritance.projectAfter.types).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceScenes, ReplaceScenes.Input(it))) }
         val cleanedUp = references.firstOrNull()?.typesAfterDeleting(usages).orEmpty().associateBy { it.name }
         val changedTypes = inheritance.heirsAfter.filter { it.name !in cleanedUp } + cleanedUp.values
         changedTypes.takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceTypes, ReplaceTypes.Input(it))) }
@@ -98,11 +98,11 @@ internal suspend fun CommandContext.usagesOf(subject: RelationSubject): List<Usa
  */
 internal suspend fun CommandContext.usagesOfDeleting(subjects: List<RelationSubject>): List<Usage> {
     val inheritance = inheritanceAfterDeleting(subjects)
-    return inheritance.usages + usagesOutside(subjects, projectReferences(subjects, inheritance.typesNow)).map(inheritance::whereItIsNow).distinct()
+    return inheritance.usages + usagesOutside(subjects, projectReferences(subjects, inheritance.projectNow)).map(inheritance::whereItIsNow).distinct()
 }
 
 internal fun CommandContext.inheritanceAfterDeleting(subjects: List<RelationSubject>) =
-    InheritanceAfterDeleting(model.typesWithProjectBlocks, subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, model.receivableEvents)
+    InheritanceAfterDeleting(model, subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name })
 
 /**
  * The usages of [subjects], whose [references] these are, outside all of them. What inherits from them is for

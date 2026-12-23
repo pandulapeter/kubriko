@@ -52,6 +52,12 @@ health checks, searches, and the evals' fixtures.
 - **Guards:** `TokenBudgetTest` keeps the tool list, the tools loaded from the start, the digest, and the page index under
   budgets set just above what they cost.
 
+## Reading the project
+
+- What works something out from the project takes a `ProjectModel`, read once from `CommandContext.model` before the first
+  suspension, so a change made while the Scenes or files are read can't mix two moments (`ProjectInPiecesTest` lists who may
+  still take its parts). What a change would leave is a model too (`InheritanceAfterDeleting.projectAfter`).
+
 ## Health checks
 
 - The unreached-Scene check leaves out the Scene the game starts with when its settings name one that exists, and says

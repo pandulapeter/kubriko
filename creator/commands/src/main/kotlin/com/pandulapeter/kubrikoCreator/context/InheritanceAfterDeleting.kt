@@ -13,9 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily.Companion.replaces
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.withoutParent
 
 /**
@@ -23,11 +22,10 @@ import com.pandulapeter.kubrikoCreator.actors.withoutParent
  * so that the usages of what is deleted are those left once that is done.
  */
 internal class InheritanceAfterDeleting(
-    private val types: List<BlockTypeDefinition>,
+    private val project: ProjectModel,
     private val deleted: Set<String>,
-    private val customEvents: List<CustomEventDefinition>,
 ) {
-    private val heirs = types.filterIsInstance<ActorTypeDefinition>().filter { it.name !in deleted }.mapNotNull(::heirOf).associateBy { it.before.name }
+    private val heirs = project.actorTypes.filter { it.name !in deleted }.mapNotNull(::heirOf).associateBy { it.before.name }
 
     /**
      * The first Actor type to delete that can't be, with the child that can't do without it.
@@ -40,16 +38,16 @@ internal class InheritanceAfterDeleting(
     val heirsAfter: List<ActorTypeDefinition> = heirs.values.filter { it.refusedParent == null }.map { it.after }
 
     /**
-     * The types as the copying leaves them.
+     * The project as the copying leaves it.
      */
-    val typesAfter: List<BlockTypeDefinition> = types.map { heirs[it.name]?.after ?: it }
+    val projectAfter: ProjectModel = project.withTypes(project.types.map { heirs[it.name]?.after ?: it })
 
     /**
-     * [typesAfter] with every Event and Block where it is now: an heir's own as they are, followed by those it takes over.
+     * [projectAfter] with every Event and Block where it is now: an heir's own as they are, followed by those it takes over.
      */
-    val typesNow: List<BlockTypeDefinition> = types.map { type ->
-        heirs[type.name]?.let { heir -> heir.after.copy(events = heir.before.events + heir.takenOver.map { it.event }) } ?: type
-    }
+    val projectNow: ProjectModel = project.withTypes(
+        project.types.map { type -> heirs[type.name]?.let { heir -> heir.after.copy(events = heir.before.events + heir.takenOver.map { it.event }) } ?: type },
+    )
 
     /**
      * That each heir takes over what it inherits, or keeps its parent from being deleted.
@@ -61,7 +59,7 @@ internal class InheritanceAfterDeleting(
     }
 
     /**
-     * [usage] of [typesNow], in the Event it is in now if an heir takes that over.
+     * [usage] of [projectNow], in the Event it is in now if an heir takes that over.
      */
     fun whereItIsNow(usage: Usage): Usage {
         val place = (usage.place as? UsagePlace.InModel)?.place as? RelationPlace.Type ?: return usage
@@ -75,9 +73,9 @@ internal class InheritanceAfterDeleting(
         var current = type
         val takenOver = ArrayList<TakenOver>()
         while (true) {
-            val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>().map { if (it.name == type.name) current else it })
+            val family = ActorTypeFamily(project.actorTypes.map { if (it.name == type.name) current else it })
             val parent = family.parentOf(type.name)?.takeIf { it in deleted } ?: break
-            current = family.withoutParent(type.name, customEvents) ?: return Heir(type, type, emptyList(), refusedParent = parent)
+            current = family.withoutParent(type.name, project.receivableEvents) ?: return Heir(type, type, emptyList(), refusedParent = parent)
             val events = type.events + takenOver.map { it.event }
             family.definitionOf(parent)?.events.orEmpty().forEachIndexed { index, event ->
                 val replacing = events.filter { it.replaces(event) }

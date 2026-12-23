@@ -31,10 +31,12 @@ public data class ProjectModel(
     public val projectBlocks: List<EventDefinition> get() = definitions[DefinitionKinds.PROJECT_BLOCKS]
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]
 
+    public val actorTypes: List<ActorTypeDefinition> by lazy { types.filterIsInstance<ActorTypeDefinition>() }
+
     /**
      * How the Actor types inherit, the stand-in left out.
      */
-    public val family: ActorTypeFamily by lazy { ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()) }
+    public val family: ActorTypeFamily by lazy { ActorTypeFamily(actorTypes) }
 
     /**
      * [types] with the stand-in among them when there are project custom Blocks ([ProjectCustomBlocks.withStandIn]): for what

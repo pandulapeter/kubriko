@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -41,7 +42,7 @@ class GameMapStateTest {
     private var failingComputation = 0
     private val findings = MutableStateFlow<List<HealthFinding>?>(emptyList())
 
-    private fun mapNamed(name: String) = GameMap(ProjectDigest.of(name, emptyList(), emptyMap(), emptyMap()), emptyList())
+    private fun mapNamed(name: String) = GameMap(ProjectDigest.of(name, ProjectModel.EMPTY, emptyMap(), emptyMap()), emptyList())
 
     private fun TestScope.gameMapState(
         changes: Flow<Any?> = this@GameMapStateTest.changes,

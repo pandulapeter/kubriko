@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -103,13 +104,7 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = relationsOf(model.typesWithProjectBlocks, sceneTypeCounts())
-
-/**
- * What refers to what among [types] and the [scenes] placing them.
- */
-internal fun CommandContext.relationsOf(types: List<BlockTypeDefinition>, scenes: Map<String, Map<String, Int>>) =
-    model.let { ProjectRelations(types, scenes, it.customEvents, it.words, it.kotlinParents, it.wordHistory) }
+internal suspend fun CommandContext.projectRelations() = model.let { project -> ProjectRelations.of(project, sceneTypeCounts()) }
 
 /**
  * Everything that refers to the parts of the open project, with the hand-written Kotlin files only when those can name
@@ -121,10 +116,11 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
  * [projectReferences] of each of [subjects], in their order, reading the project once for all of them: they differ only
  * in the file a page links to to mention each.
  *
- * @param types The project's types, or what a change is about to make of them.
+ * @param model The project as it is, or as a change is about to make it.
  */
-internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, types: List<BlockTypeDefinition> = model.typesWithProjectBlocks): List<ProjectReferences> {
+internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, model: ProjectModel = this.model): List<ProjectReferences> {
     if (subjects.isEmpty()) return emptyList()
+    val types = model.typesWithProjectBlocks
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     return withContext(ioDispatcher) {
@@ -134,7 +130,7 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
         // Documents are the user's, which Creator changes only when asked to, so only pages are cleaned up; and
         // pages are read only for what they can link to.
         val markdown = if (mentionedPaths.all { it == null }) emptyMap() else screenplayTexts().markdown.filterKeys { PageNaming.nameOf(it) != null }
-        val relations = relationsOf(types, sceneCounts.types)
+        val relations = ProjectRelations.of(model, sceneCounts.types)
         mentionedPaths.map { mentionedPath ->
             ProjectReferences(
                 types = types,

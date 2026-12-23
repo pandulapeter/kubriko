@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
@@ -22,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 internal class BlockScopes(context: CommandContext, private val project: ProjectModel = context.model) {
     private val sceneNames = context.scenes.names()
     private val audioFiles = context.audioFiles()
-    val family: ActorTypeFamily get() = project.family
 
     fun of(definition: BlockTypeDefinition): BlockScope = project.scopeOf(definition, sceneNames, audioFiles)
 }

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -42,7 +43,10 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     catchUpWithFiles()
-    return withContext(ioDispatcher) { unreadableFiles() + typeMistakes() + sentencesTaken() + unreadableScenes() }
+    return withContext(ioDispatcher) {
+        val project = model.withWordsFollowed()
+        unreadableFiles() + typeMistakes(project) + sentencesTaken(project) + unreadableScenes()
+    }
 }
 
 private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
@@ -59,7 +63,7 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
     ProjectMistake(file.path, place = "", reason)
 }
 
-private fun CommandContext.sentencesTaken() = KotlinSentenceChecks.of(model.typesWithProjectBlocks, model.words).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
+private fun sentencesTaken(project: ProjectModel) = KotlinSentenceChecks.of(project).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
 
 private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
     val path = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath
@@ -70,25 +74,24 @@ private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name
     }
 }
 
-private fun CommandContext.typeMistakes(): List<ProjectMistake> {
-    val project = model.withWordsFollowed()
+private fun CommandContext.typeMistakes(project: ProjectModel): List<ProjectMistake> {
     val scopes = BlockScopes(this, project)
-    return project.typesWithProjectBlocks.flatMap { mistakesIn(it, scopes) }
+    return project.typesWithProjectBlocks.flatMap { mistakesIn(it, project, scopes) }
 }
 
-private fun CommandContext.mistakesIn(type: BlockTypeDefinition, scopes: BlockScopes): List<ProjectMistake> = buildList {
+private fun CommandContext.mistakesIn(type: BlockTypeDefinition, project: ProjectModel, scopes: BlockScopes): List<ProjectMistake> = buildList {
     val isShared = type.name == ProjectCustomBlocks.TYPE_NAME
     val scope = scopes.of(type)
     val path = if (isShared) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type)
     fun check(place: String, rejection: Rejection?) {
         if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments), isNameMissing = rejection.reason.isMissingName))
     }
-    type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type), scopes.family) ?: validateKotlinProperties(type)) }
+    type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type), project.family) ?: validateKotlinProperties(type)) }
     if (type is ActorTypeDefinition && !isShared) {
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
-        check("", validateFamilyCustomBlocks(scopes.family, type.name))
-        check(" interacts", validateInteractor(type, blockTypes?.actorTypes?.value.orEmpty()))
+        check("", validateFamilyCustomBlocks(project.family, type.name))
+        check(" interacts", validateInteractor(type, project.actorTypes))
     }
     type.properties.forEachIndexed { index, property -> check(" properties[$index]", validateProperty(property, type.properties.take(index), type.kind)) }
     val sharedNames = if (type is ActorTypeDefinition && !isShared) sharedCustomBlockNames() else emptyList()

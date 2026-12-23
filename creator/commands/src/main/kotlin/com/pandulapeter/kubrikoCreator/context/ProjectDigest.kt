@@ -10,15 +10,13 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
@@ -105,40 +103,32 @@ public data class ProjectDigest(
     public companion object {
 
         /**
+         * @param sceneCounts How many Actors of each type ID each Scene places, by its name.
          * @param sceneDescriptions What each Scene is for, by its name.
-         * @param projectBlocks The project's shared custom Blocks ([ProjectCustomBlocks]).
-         * @param customEvents The project's custom Events.
-         * @param words The project's hand-written functions its Blocks can call.
          */
         public fun of(
             projectName: String,
-            types: List<BlockTypeDefinition>,
+            project: ProjectModel,
             sceneCounts: Map<String, Map<String, Int>>,
             sceneDescriptions: Map<String, String>,
-            projectBlocks: List<EventDefinition> = emptyList(),
-            customEvents: List<CustomEventDefinition> = emptyList(),
-            words: List<KotlinWord> = emptyList(),
-            kotlinParents: List<KotlinParent> = emptyList(),
         ): ProjectDigest {
-            val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents, words, kotlinParents)
-            val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
-            val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
-            val sorted = types.sortedWith(compareBy({ it.folder }, { it.name }))
+            val managerTypeNames = project.types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
+            val sorted = project.types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
                 projectName = projectName,
-                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it).copy(isSolid = family.isSolid(it.name)) },
+                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it).copy(isSolid = project.family.isSolid(it.name)) },
                 managerTypes = sorted.filterIsInstance<ManagerTypeDefinition>().map(::typeOf),
                 scenes = sceneCounts.toSortedMap().map { (name, counts) ->
                     // The Scene settings and the values given to Manager types are no Actors of the Scene; the relations say what it gives values to.
                     Scene(name, sceneDescriptions[name], counts.filterKeys { typeId -> typeId != SceneSettingsCodeGenerator.SETTINGS_NAME && typeId !in managerTypeNames })
                 },
-                relations = linesOf(relations.all),
-                sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
-                customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
-                kotlinEvents = words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
-                words = words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
-                kotlinParents = notationsOf(kotlinParents, BlockTypeKind.ACTOR),
-                kotlinManagerParents = notationsOf(kotlinParents, BlockTypeKind.MANAGER),
+                relations = linesOf(ProjectRelations.of(project, sceneCounts).all),
+                sharedCustomBlocks = project.projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
+                customEvents = project.customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
+                kotlinEvents = project.words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
+                words = project.words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
+                kotlinParents = notationsOf(project.kotlinParents, BlockTypeKind.ACTOR),
+                kotlinManagerParents = notationsOf(project.kotlinParents, BlockTypeKind.MANAGER),
             )
         }
 

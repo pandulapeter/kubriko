@@ -9,10 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 
 /**
  * Hand-written functions with one sentence that the Blocks of one type can call, which read the same there.
@@ -20,15 +18,13 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 internal object KotlinSentenceChecks {
     private val placeholder = Regex("\\{[^{}]*\\}")
 
-    fun of(types: List<BlockTypeDefinition>, words: List<KotlinWord>): List<HealthFinding> {
-        val family by lazy { ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()) }
-        return words.groupBy { it.isEvent to it.sentence.replace(placeholder, "{}").trim().lowercase() }.values.filter { it.size > 1 }.flatMap { alike ->
+    fun of(project: ProjectModel): List<HealthFinding> =
+        project.words.groupBy { it.isEvent to it.sentence.replace(placeholder, "{}").trim().lowercase() }.values.filter { it.size > 1 }.flatMap { alike ->
             alike.mapIndexedNotNull { index, word ->
-                val other = alike.take(index).firstOrNull { other -> !isOverride(word, other) && areChosenTogether(word, other) && types.any { word.fits(it, family) && other.fits(it, family) } }
+                val other = alike.take(index).firstOrNull { other -> !isOverride(word, other) && areChosenTogether(word, other) && project.typesWithProjectBlocks.any { word.fits(it, project.family) && other.fits(it, project.family) } }
                 other?.let { HealthFinding(HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN, RelationSubject.CustomBlock(KotlinWord.OWNER, word.qualifiedName), word.path, it.qualifiedName) }
             }
         }
-    }
 
     /**
      * Whether one list offers both: the Blocks', which has every function, or the one of the values of a kind.

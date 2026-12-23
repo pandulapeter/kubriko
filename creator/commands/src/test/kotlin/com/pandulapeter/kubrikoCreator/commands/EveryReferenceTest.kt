@@ -57,7 +57,6 @@ import com.pandulapeter.kubrikoCreator.context.isInProject
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.context.projectReferences
 import com.pandulapeter.kubrikoCreator.context.relationKind
-import com.pandulapeter.kubrikoCreator.context.relationsOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
@@ -167,7 +166,7 @@ class EveryReferenceTest {
         scenes.refresh()
     }
 
-    private fun CommandContext.relations() = relationsOf(model.typesWithProjectBlocks, emptyMap())
+    private fun CommandContext.relations() = ProjectRelations.of(model, emptyMap())
 
     private fun CommandContext.subjects() = relations().let { relations -> relations.names.mapNotNull(relations::subjectOf) }.distinct().filter { isInProject(it) }
 
@@ -417,7 +416,7 @@ class EveryReferenceTest {
         val relations = context.relations()
         val problems = context.subjects().flatMap { subject ->
             val left = types.without(subject) ?: return@flatMap emptyList()
-            val gone = context.relationsOf(left, emptyMap())
+            val gone = ProjectRelations.of(context.model.withTypes(left), emptyMap())
             val files = audioFiles.copy(sounds = audioFiles.sounds.filter { it != (subject as? RelationSubject.Resource)?.path }, music = audioFiles.music.filter { it != (subject as? RelationSubject.Resource)?.path })
             val scenes = listOf("main", "other").filter { it != (subject as? RelationSubject.Scene)?.name }
             val reported = MissingReferenceChecks.of(left, gone, scenes, files, spriteAndFontPaths = (pathsOf(NamedKind.SPRITE) + pathsOf(NamedKind.FONT)).filter { it != (subject as? RelationSubject.Resource)?.path }).mapTo(HashSet()) { it.detail }
