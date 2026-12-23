@@ -223,6 +223,52 @@ public data class HealthFinding(
         CUSTOM_EVENT_LOOP,
     }
 
+    /**
+     * Whether it breaks the game, never ends, or names something that is gone, rather than only being worth a look.
+     */
+    public val isProblem: Boolean
+        get() = when (kind) {
+            Kind.FIRST_SCENE_MISSING,
+            Kind.REFERENCE_MISSING,
+            Kind.MENTION_MISSING,
+            Kind.PAGE_IMAGE_MISSING,
+            Kind.STATES_SWITCH_ENDLESSLY,
+            Kind.CUSTOM_EVENT_LOOP,
+            Kind.KOTLIN_SENTENCE_TAKEN,
+            -> true
+            // Ending only its Event may be what the Block is after, while a local that is gone doesn't compile.
+            Kind.KOTLIN_BLOCK_SCOPE_CHANGED -> usage != KotlinBlockScopeChecks.RETURN
+            Kind.UNUSED_ACTOR_TYPE,
+            Kind.UNREACHED_SCENE,
+            Kind.UNREAD_PROPERTY,
+            Kind.UNRECEIVED_CUSTOM_EVENT,
+            Kind.UNSENT_CUSTOM_EVENT,
+            Kind.CARRIED_BY_FIRST_STATE,
+            Kind.TIMER_NEVER_STARTED,
+            Kind.ROUTINE_NEVER_STARTED,
+            Kind.COLLISION_WITH_ABSENT_TYPE,
+            Kind.REACTION_TO_ABSENT_TYPE,
+            Kind.COUNT_OF_ABSENT_TYPE,
+            Kind.DISTANCE_TO_ABSENT_TYPE,
+            Kind.SENSING_OF_ABSENT_TYPE,
+            Kind.SIGHT_OF_ABSENT_TYPE,
+            Kind.PLACE_OF_ABSENT_TYPE,
+            Kind.TIME_IN_STATE_OF_ABSENT_TYPE,
+            Kind.STATE_OF_ABSENT_TYPE,
+            Kind.ACTOR_NAME_UNUSED,
+            Kind.MARKER_NAME_UNUSED,
+            Kind.MANAGER_NOT_IN_SCENE_EDITOR,
+            Kind.TEXT_NEVER_SHOWN,
+            Kind.INTERACTION_WITHOUT_INTERACTOR,
+            Kind.INTERACTION_NEVER_OFFERED,
+            Kind.UNUSED_PAGE_IMAGE,
+            Kind.UNMENTIONED,
+            Kind.PAGE_WITHOUT_TITLE,
+            Kind.PAGE_WITHOUT_SUMMARY,
+            Kind.PLANNED_MAY_BE_BUILT,
+            -> false
+        }
+
     override fun toString(): String = when (kind) {
         Kind.UNUSED_ACTOR_TYPE -> "$subject: no Scene places it and no Block adds it, nor any type based on it."
         Kind.UNREACHED_SCENE -> if (detail == null) {
