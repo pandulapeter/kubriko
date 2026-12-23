@@ -16,10 +16,10 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -73,10 +73,9 @@ public class BlockTypeStore private constructor(
     private val supportFiles = GeneratedSupportFiles(generatedCode)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val overwritten = OverwrittenDefinitions(rootDirectory)
-    private val projectBlockFiles = NamedDefinitionFiles(DefinitionKinds.PROJECT_BLOCKS, rootDirectory, ownWrites, overwritten)
+    private val definitionFiles: Map<DefinitionKind<*>, NamedDefinitionFiles<*>> = DefinitionKinds.all.associateWith { NamedDefinitionFiles(it, rootDirectory, ownWrites, overwritten) }
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
     private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites, overwritten)
-    private val customEventFiles = NamedDefinitionFiles(DefinitionKinds.CUSTOM_EVENTS, rootDirectory, ownWrites, overwritten)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -94,7 +93,7 @@ public class BlockTypeStore private constructor(
         val types = typeFiles.read(unreadable, texts)
         val convertedTypes = converted.read(unreadable)
         fun <T : Any> DefinitionSets.withReadOf(files: NamedDefinitionFiles<T>) = with(files.kind, files.read(unreadable, texts))
-        val definitions = DefinitionSets.EMPTY.withReadOf(projectBlockFiles).withReadOf(customEventFiles)
+        val definitions = definitionFiles.values.fold(DefinitionSets.EMPTY) { sets, files -> sets.withReadOf(files) }
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, definitions[DefinitionKinds.PROJECT_BLOCKS]), kotlin.words)
         overwritten.onRead(texts)
@@ -106,16 +105,14 @@ public class BlockTypeStore private constructor(
         overwritten.onReadTaken()
         typeFiles.onReadTaken()
         converted.onReadTaken()
-        projectBlockFiles.onReadTaken()
-        customEventFiles.onReadTaken()
+        definitionFiles.values.forEach { it.onReadTaken() }
     }
 
     @Synchronized
     override fun requireReadable(path: String) {
         val file = File(rootDirectory, path)
         typeFiles.requireReadable(file)
-        projectBlockFiles.requireReadable(file)
-        customEventFiles.requireReadable(file)
+        definitionFiles.values.forEach { it.requireReadable(file) }
     }
 
     @Synchronized
@@ -128,39 +125,23 @@ public class BlockTypeStore private constructor(
     override fun takeOverwritten(): List<OverwrittenDefinition> = overwritten.take()
 
     @Synchronized
-    override fun saveProjectBlock(block: EventDefinition) {
+    override fun <T : Any> saveDefinition(kind: DefinitionKind<T>, definition: T) {
         requireRoot()
-        projectBlockFiles.write(checkNotNull(block.name), block)
+        @Suppress("UNCHECKED_CAST")
+        val files = definitionFiles.getValue(kind) as NamedDefinitionFiles<T>
+        files.write(checkNotNull(kind.nameOf(definition)), definition)
     }
 
     @Synchronized
-    override fun deleteProjectBlock(name: String) {
+    override fun deleteDefinition(kind: DefinitionKind<*>, name: String) {
         requireRoot()
-        projectBlockFiles.delete(name)
+        definitionFiles.getValue(kind).delete(name)
     }
 
     @Synchronized
-    override fun renameProjectBlockCase(oldName: String, newName: String) {
+    override fun renameDefinitionCase(kind: DefinitionKind<*>, oldName: String, newName: String) {
         requireRoot()
-        projectBlockFiles.renameCase(oldName, newName)
-    }
-
-    @Synchronized
-    override fun saveCustomEvent(event: CustomEventDefinition) {
-        requireRoot()
-        customEventFiles.write(event.name, event)
-    }
-
-    @Synchronized
-    override fun deleteCustomEvent(name: String) {
-        requireRoot()
-        customEventFiles.delete(name)
-    }
-
-    @Synchronized
-    override fun renameCustomEventCase(oldName: String, newName: String) {
-        requireRoot()
-        customEventFiles.renameCase(oldName, newName)
+        definitionFiles.getValue(kind).renameCase(oldName, newName)
     }
 
     override fun folders(kind: BlockTypeKind): Set<String> = typeFiles.folders(kind)

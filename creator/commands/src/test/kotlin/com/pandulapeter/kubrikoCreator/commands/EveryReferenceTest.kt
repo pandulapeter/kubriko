@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
@@ -122,14 +123,14 @@ class EveryReferenceTest {
             File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
             checkNotNull(BlockTypeStore.open(directory)).apply {
                 EveryBlockTypes.all.forEach { save(it) }
-                EveryBlockTypes.customEvents.forEach(::saveCustomEvent)
-                EveryBlockTypes.projectBlocks.forEach(::saveProjectBlock)
+                EveryBlockTypes.customEvents.forEach { saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
+                EveryBlockTypes.projectBlocks.forEach { saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
                 regenerateAll()
             }
         } else {
             FakeBlockTypeRepository(EveryBlockTypes.all).apply {
-                EveryBlockTypes.customEvents.forEach(::saveCustomEvent)
-                EveryBlockTypes.projectBlocks.forEach(::saveProjectBlock)
+                EveryBlockTypes.customEvents.forEach { saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
+                EveryBlockTypes.projectBlocks.forEach { saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
             }
         }
         commandContext(blockTypes = blockTypesController(repository = repository, writeDelayInMilliseconds = if (isGenerated) 1 else 0), rootDirectory = directory, scannedAudioFiles = ::existingAudio)

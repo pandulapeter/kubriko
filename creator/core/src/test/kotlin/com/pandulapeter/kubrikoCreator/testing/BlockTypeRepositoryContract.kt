@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.testing
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -64,12 +65,12 @@ internal abstract class BlockTypeRepositoryContract {
     fun aCustomBlockOrCustomEventRenamedOnlyInCaseLoadsUnderItsNewNameAlone() {
         val repository = repository()
         val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
-        repository.saveProjectBlock(wobble)
-        repository.saveCustomEvent(CustomEventDefinition("Hit"))
-        repository.renameProjectBlockCase("wobble", "woBble")
-        repository.saveProjectBlock(wobble.copy(name = "woBble"))
-        repository.renameCustomEventCase("Hit", "HIT")
-        repository.saveCustomEvent(CustomEventDefinition("HIT"))
+        repository.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
+        repository.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition("Hit"))
+        repository.renameDefinitionCase(DefinitionKinds.PROJECT_BLOCKS, "wobble", "woBble")
+        repository.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble.copy(name = "woBble"))
+        repository.renameDefinitionCase(DefinitionKinds.CUSTOM_EVENTS, "Hit", "HIT")
+        repository.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition("HIT"))
         val loaded = repository.load()
         assertEquals(listOf("woBble"), loaded.projectBlocks.map { it.name })
         assertEquals(listOf("HIT"), loaded.customEvents.map { it.name })

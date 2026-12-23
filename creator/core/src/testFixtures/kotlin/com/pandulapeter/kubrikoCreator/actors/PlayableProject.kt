@@ -33,7 +33,7 @@ object PlayableProject {
         }
         File(directory, PlayableKotlin.PATH).apply { parentFile.mkdirs() }.writeText(PlayableKotlin.text)
         PlayableTypes.all.forEach(store::save)
-        PlayableTypes.customEvents.forEach(store::saveCustomEvent)
+        PlayableTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         store.regenerateAll()
         return store
     }

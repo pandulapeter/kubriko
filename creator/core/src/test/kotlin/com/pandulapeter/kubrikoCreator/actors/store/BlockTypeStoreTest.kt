@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -679,7 +680,7 @@ class BlockTypeStoreTest {
         optIn()
         val store = BlockTypeStore.open(root)!!
         store.save(ball.withFolder("toys"))
-        store.saveProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"))
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"))
         listOf(".kubriko/actors", ".kubriko/actors/toys", ".kubriko/blocks").forEach { folder ->
             withoutListing(File(root, folder)) {
                 assertFailsWith<IOException>(folder) { store.load() }
@@ -918,10 +919,10 @@ class BlockTypeStoreTest {
         val store = BlockTypeStore.open(root)!!
         store.load()
         store.saveAndRegenerate(ball.withFolder("toys"))
-        store.saveCustomEvent(hit)
+        store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, hit)
         File(root, ".kubriko/actors/broken.json").writeText("{")
         store.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
-        store.renameCustomEventCase("Hit", "HIT")
+        store.renameDefinitionCase(DefinitionKinds.CUSTOM_EVENTS, "Hit", "HIT")
         val reopened = BlockTypeStore.open(root)!!
         reopened.undoInterruptedRenames()
         val loaded = reopened.load()

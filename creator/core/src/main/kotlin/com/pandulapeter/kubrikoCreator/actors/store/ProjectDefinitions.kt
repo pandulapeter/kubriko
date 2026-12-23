@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -114,9 +115,9 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         val keptNames = kept.mapTo(HashSet()) { it.name }
         queueReplacing(
             deleted = before.mapNotNull { it.name }.filter { it !in keptNames },
-            saves = kept.filter { it !in before }.associate { checkNotNull(it.name) to PendingWrite.SaveProjectBlock(it) },
-            renameCase = { oldName, newName -> PendingWrite.RenameProjectBlockCase(oldName, newName) },
-            delete = { name, newNames -> PendingWrite.DeleteProjectBlock(name, newNames = newNames) },
+            saves = kept.filter { it !in before }.associate { checkNotNull(it.name) to PendingWrite.SaveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) },
+            renameCase = { oldName, newName -> PendingWrite.RenameDefinitionCase(DefinitionKinds.PROJECT_BLOCKS, oldName, newName) },
+            delete = { name, newNames -> PendingWrite.DeleteDefinition(DefinitionKinds.PROJECT_BLOCKS, name, newNames = newNames) },
         )
     }
 
@@ -140,7 +141,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
 
     fun deleteProjectBlock(name: String) {
         _projectBlocks.value = _projectBlocks.value.filter { it.name != name }
-        queue(PendingWrite.DeleteProjectBlock(name))
+        queue(PendingWrite.DeleteDefinition(DefinitionKinds.PROJECT_BLOCKS, name))
     }
 
     /**
@@ -152,9 +153,9 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         _customEvents.value = (_customEvents.value.filter { it.name !in replaced } + put).sortedBy { it.name }
         queueReplacing(
             deleted = delete,
-            saves = put.associate { it.name to PendingWrite.SaveCustomEvent(it) },
-            renameCase = { oldName, newName -> PendingWrite.RenameCustomEventCase(oldName, newName) },
-            delete = { name, newNames -> PendingWrite.DeleteCustomEvent(name, newNames = newNames) },
+            saves = put.associate { it.name to PendingWrite.SaveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) },
+            renameCase = { oldName, newName -> PendingWrite.RenameDefinitionCase(DefinitionKinds.CUSTOM_EVENTS, oldName, newName) },
+            delete = { name, newNames -> PendingWrite.DeleteDefinition(DefinitionKinds.CUSTOM_EVENTS, name, newNames = newNames) },
         )
     }
 }

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import org.junit.Assume.assumeTrue
@@ -44,9 +45,9 @@ class ProjectBlockFilesTest {
     @Test
     fun aSavedProjectCustomBlockLoadsBackAndADeletedOneIsGone() {
         val store = store()
-        store.saveProjectBlock(wobble)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
         assertEquals(listOf(wobble), store.load().projectBlocks)
-        store.deleteProjectBlock("wobble")
+        store.deleteDefinition(DefinitionKinds.PROJECT_BLOCKS, "wobble")
         assertFalse(File(blocks, "wobble.json").exists())
         assertEquals(emptyList(), store.load().projectBlocks)
     }
@@ -68,9 +69,9 @@ class ProjectBlockFilesTest {
         assertEquals(BlockTypeFileProblem.NameMismatch("wobble"), loaded.unreadableFiles.single { it.path.endsWith("other.json") }.problem)
         assertEquals(BlockTypeFileProblem.InvalidName("Shake"), loaded.unreadableFiles.single { it.path.endsWith("Shake.json") }.problem)
         val broken = EventDefinition(EventType.CUSTOM_BLOCK, name = "broken")
-        assertEquals(".kubriko/blocks/broken.json", assertFailsWith<UnreadableDefinitionException> { store.saveProjectBlock(broken) }.file.path)
+        assertEquals(".kubriko/blocks/broken.json", assertFailsWith<UnreadableDefinitionException> { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, broken) }.file.path)
         File(blocks, "broken.json").writeText("""{ "type": "customBlock", "name": "broken" }""")
-        store.saveProjectBlock(broken)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, broken)
         assertEquals(listOf(broken), store.load().projectBlocks)
     }
 
@@ -80,8 +81,8 @@ class ProjectBlockFilesTest {
         blocks.mkdirs()
         File(blocks, "broken.json").writeText("{")
         store.load()
-        store.deleteProjectBlock("broken")
-        store.renameProjectBlockCase("broken", "broKen")
+        store.deleteDefinition(DefinitionKinds.PROJECT_BLOCKS, "broken")
+        store.renameDefinitionCase(DefinitionKinds.PROJECT_BLOCKS, "broken", "broKen")
         assertEquals(listOf("broken.json"), blocks.list().orEmpty().toList())
         assertEquals("{", File(blocks, "broken.json").readText())
     }
@@ -112,7 +113,7 @@ class ProjectBlockFilesTest {
     fun theCodeOfAnActorTypeCallingOneDeclaresIt() {
         val store = store()
         store.save(ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("wobble"))))))
-        store.saveProjectBlock(wobble)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
         store.regenerateAll()
         assertContains(File(root, "src/commonMain/kotlin/com/example/game/generated/Enemy.kt").readText(), "fun wobble(")
     }

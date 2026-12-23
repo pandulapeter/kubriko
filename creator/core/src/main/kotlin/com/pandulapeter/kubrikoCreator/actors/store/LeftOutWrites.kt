@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.renaming
@@ -45,15 +47,26 @@ internal object LeftOutWrites {
 
     private fun PendingWrite.isNaming(subject: FailedWrite.Subject): Boolean = when (this) {
         is PendingWrite.Save -> definition.isNaming(subject)
-        is PendingWrite.SaveProjectBlock -> ProjectCustomBlocks.standIn(listOf(block)).isNaming(subject)
-        is PendingWrite.SaveCustomEvent -> subject is FailedWrite.Subject.Type && event.withNames(renaming(NamedKind.TYPE, subject.name, otherThan(subject.name))) != event
+        is PendingWrite.SaveDefinition<*> -> isDefinitionNaming(subject)
         else -> false
+    }
+
+    private fun PendingWrite.SaveDefinition<*>.isDefinitionNaming(subject: FailedWrite.Subject): Boolean {
+        val block = definition as? EventDefinition
+        // The Kotlin of a custom Block may name things too, as a type's does.
+        if (block != null) return ProjectCustomBlocks.standIn(listOf(block)).isNaming(subject)
+        return when (subject) {
+            is FailedWrite.Subject.Type -> isChangedBy(renaming(NamedKind.TYPE, subject.name, otherThan(subject.name)))
+            is FailedWrite.Subject.Definition -> isChangedBy(renaming(subject.kind.namedAs, subject.name, otherThan(subject.name)))
+            is FailedWrite.Subject.Folder, FailedWrite.Subject.GeneratedCode -> false
+        }
     }
 
     private fun BlockTypeDefinition.isNaming(subject: FailedWrite.Subject): Boolean = when (subject) {
         is FailedWrite.Subject.Type -> otherThan(subject.name).let { other -> withOtherActorTypeRenamed(subject.name, other) != this || withManagerRenamed(subject.name, other) != this }
-        is FailedWrite.Subject.CustomEvent -> withCustomEventRenamed(subject.name, otherThan(subject.name)) != this
-        is FailedWrite.Subject.ProjectBlock -> withNames(renaming(NamedKind.CUSTOM_BLOCK, subject.name, otherThan(subject.name))) != this
+        is FailedWrite.Subject.Definition -> otherThan(subject.name).let { other ->
+            (if (subject.kind == DefinitionKinds.CUSTOM_EVENTS) withCustomEventRenamed(subject.name, other) else withNames(renaming(subject.kind.namedAs, subject.name, other))) != this
+        }
         is FailedWrite.Subject.Folder, FailedWrite.Subject.GeneratedCode -> false
     }
 

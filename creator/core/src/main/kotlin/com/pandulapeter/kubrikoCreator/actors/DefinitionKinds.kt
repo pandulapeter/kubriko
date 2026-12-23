@@ -24,6 +24,8 @@ public object DefinitionKinds {
         nameOf = { block -> block.name?.takeIf { block.type.isCustomBlock } },
         isValidName = CustomBlockNaming::isValid,
         notOfKind = "It isn't a custom Block.",
+        namedAs = NamedKind.CUSTOM_BLOCK,
+        withNames = { block, transform -> block.withNames(transform) },
     )
 
     /**
@@ -36,6 +38,8 @@ public object DefinitionKinds {
         nameOf = CustomEventDefinition::name,
         isValidName = CustomEventNaming::isValid,
         notOfKind = "It isn't a custom Event.",
+        namedAs = NamedKind.CUSTOM_EVENT,
+        withNames = { event, transform -> event.withNames(transform) },
     )
 
     /**

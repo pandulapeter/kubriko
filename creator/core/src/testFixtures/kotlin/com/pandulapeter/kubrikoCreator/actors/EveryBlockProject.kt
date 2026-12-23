@@ -81,8 +81,8 @@ object EveryBlockProject {
         val sprites = SpriteFolderStore(directory, OwnWrites())
         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
         EveryBlockTypes.all.forEach(store::save)
-        EveryBlockTypes.projectBlocks.forEach(store::saveProjectBlock)
-        EveryBlockTypes.customEvents.forEach(store::saveCustomEvent)
+        EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
+        EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
     }
 
     private const val HUD = "Hud"

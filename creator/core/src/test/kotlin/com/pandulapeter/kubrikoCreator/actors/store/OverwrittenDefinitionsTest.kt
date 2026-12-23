@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -89,14 +90,14 @@ class OverwrittenDefinitionsTest {
     @Test
     fun aCustomBlockChangedOutsideIsKeptToo() {
         val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
-        store.saveProjectBlock(wobble)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
         store.load()
         val changed = """{ "type": "customBlock", "name": "wobble", "parameters": [] }"""
         val file = File(root, ".kubriko/blocks/wobble.json")
         file.writeText(changed)
-        store.saveProjectBlock(wobble)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
         file.writeText(changed)
-        store.deleteProjectBlock("wobble")
+        store.deleteDefinition(DefinitionKinds.PROJECT_BLOCKS, "wobble")
         assertEquals(listOf("1-wobble.json", "2-wobble.json"), store.takeOverwritten().map { it.keptPath.substringAfterLast('/') })
     }
 

@@ -11,9 +11,9 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 
 /**
  * A change to the block-built types' files that [BlockTypesController] hasn't written yet. Every batch of them ends with
@@ -92,59 +92,41 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class SaveProjectBlock(val block: EventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.ProjectBlock(checkNotNull(block.name))
-        override val definitionPath get() = DefinitionPaths.projectBlockPath(checkNotNull(block.name))
+    /**
+     * Writes the project-wide [definition] of [kind].
+     */
+    data class SaveDefinition<T : Any>(val kind: DefinitionKind<T>, val definition: T, override val writers: Set<String> = emptySet()) : PendingWrite {
+        private val name get() = checkNotNull(kind.nameOf(definition))
+        override val subject get() = FailedWrite.Subject.Definition(kind, name)
+        override val definitionPath get() = kind.pathOf(name)
 
-        override fun definitionText() = DefinitionJson.encode(EventDefinition.serializer(), block)
+        override fun definitionText() = DefinitionJson.encode(kind.serializer, definition)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
+
+        fun writeTo(repository: BlockTypeRepository) = repository.saveDefinition(kind, definition)
+
+        /**
+         * Whether [definition] uses a name [transform] makes another of.
+         */
+        fun isChangedBy(transform: NameTransform) = kind.withNames(definition, transform) != definition
+    }
+
+    /**
+     * Deletes the definition of [kind] called [name], after those of [newNames] were saved if it was renamed.
+     */
+    data class DeleteDefinition(val kind: DefinitionKind<*>, val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.Definition(kind, name)
+        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.Definition(kind, it) }
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     /**
-     * Deletes the project custom Block [name], after those of [newNames] were saved if it was renamed.
+     * Moves the file of the definition of [kind] called [oldName] to [newName], as [RenameCase] does a type's.
      */
-    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.ProjectBlock(name)
-        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.ProjectBlock(it) }
-
-        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
-    }
-
-    /**
-     * Moves the file of the project custom Block [oldName] to [newName], as [RenameCase] does a type's.
-     */
-    data class RenameProjectBlockCase(val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.ProjectBlock(newName)
-        override val renamedTo get() = setOf(subject)
-
-        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
-    }
-
-    data class SaveCustomEvent(val event: CustomEventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.CustomEvent(event.name)
-        override val definitionPath get() = DefinitionPaths.customEventPath(event.name)
-
-        override fun definitionText() = DefinitionJson.encode(CustomEventDefinition.serializer(), event)
-
-        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
-    }
-
-    /**
-     * Deletes the custom Event [name], after those of [newNames] were saved if it was renamed.
-     */
-    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.CustomEvent(name)
-        override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.CustomEvent(it) }
-
-        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
-    }
-
-    /**
-     * Moves the file of the custom Event [oldName] to [newName], as [RenameCase] does a type's.
-     */
-    data class RenameCustomEventCase(val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
-        override val subject get() = FailedWrite.Subject.CustomEvent(newName)
+    data class RenameDefinitionCase(val kind: DefinitionKind<*>, val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.Definition(kind, newName)
         override val renamedTo get() = setOf(subject)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)

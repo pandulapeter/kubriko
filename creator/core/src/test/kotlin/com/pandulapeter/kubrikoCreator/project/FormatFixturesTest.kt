@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
@@ -74,8 +75,8 @@ class FormatFixturesTest {
         File(fixture, BlockTypeStore.SETTINGS_FILE).copyTo(File(project, BlockTypeStore.SETTINGS_FILE))
         val store = BlockTypeStore.open(project)!!
         knownTypes.forEach { store.save(it) }
-        EveryBlockTypes.projectBlocks.forEach { store.saveProjectBlock(it) }
-        EveryBlockTypes.customEvents.forEach { store.saveCustomEvent(it) }
+        EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
+        EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         val paths = knownTypes.map(DefinitionPaths::definitionPath) +
             EveryBlockTypes.projectBlocks.map { DefinitionPaths.projectBlockPath(checkNotNull(it.name)) } +
             EveryBlockTypes.customEvents.map { DefinitionPaths.customEventPath(it.name) }

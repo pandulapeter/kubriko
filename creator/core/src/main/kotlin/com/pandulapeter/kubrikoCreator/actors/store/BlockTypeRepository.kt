@@ -13,7 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 
@@ -83,46 +83,25 @@ public interface BlockTypeRepository {
     public fun renameCase(kind: BlockTypeKind, oldName: String, newName: String)
 
     /**
-     * Writes the project custom Block [block] to its own file, named after it ([ProjectCustomBlocks]).
+     * Writes the project-wide [definition] of [kind] to its own file, named after it.
      *
      * @throws UnreadableDefinitionException If its file couldn't be read when it was loaded, and still can't be.
      * @throws java.io.IOException If it can't be written.
      */
-    public fun saveProjectBlock(block: EventDefinition)
+    public fun <T : Any> saveDefinition(kind: DefinitionKind<T>, definition: T)
 
     /**
-     * Deletes the file of the project custom Block [name], if there is one that can be read.
+     * Deletes the file of the definition of [kind] called [name], if there is one that can be read.
      */
-    public fun deleteProjectBlock(name: String)
+    public fun deleteDefinition(kind: DefinitionKind<*>, name: String)
 
     /**
-     * Moves the file of the project custom Block [oldName] to [newName], which differs from it only in capital letters, as
-     * [renameCase] does a type's.
+     * Moves the file of the definition of [kind] called [oldName] to [newName], which differs from it only in capital
+     * letters, as [renameCase] does a type's.
      *
      * @throws java.io.IOException If it can't be moved.
      */
-    public fun renameProjectBlockCase(oldName: String, newName: String)
-
-    /**
-     * Writes the custom Event [event] to its own file, named after it ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]).
-     *
-     * @throws UnreadableDefinitionException If its file couldn't be read when it was loaded, and still can't be.
-     * @throws java.io.IOException If it can't be written.
-     */
-    public fun saveCustomEvent(event: CustomEventDefinition)
-
-    /**
-     * Deletes the file of the custom Event [name], if there is one that can be read.
-     */
-    public fun deleteCustomEvent(name: String)
-
-    /**
-     * Moves the file of the custom Event [oldName] to [newName], which differs from it only in capital letters, as [renameCase]
-     * does a type's.
-     *
-     * @throws java.io.IOException If it can't be moved.
-     */
-    public fun renameCustomEventCase(oldName: String, newName: String)
+    public fun renameDefinitionCase(kind: DefinitionKind<*>, oldName: String, newName: String)
 
     /**
      * Reads the definition file at [path], relative to the project root, again if it couldn't be read before, since a write

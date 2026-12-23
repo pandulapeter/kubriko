@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
@@ -34,15 +35,16 @@ public class FakeBlockTypeRepository(
 ) : BlockTypeRepository {
     val stored = initial.associateBy { it.name }.toMutableMap()
 
-    /**
-     * The project custom Blocks, by name, as they were last saved.
-     */
-    val storedProjectBlocks = LinkedHashMap<String, EventDefinition>()
+    private val definitionsByKind = HashMap<DefinitionKind<*>, MutableMap<String, Any>>()
 
     /**
-     * The custom Events, by name, as they were last saved.
+     * The project-wide definitions of [kind], by name, as they were last saved.
      */
-    val storedCustomEvents = LinkedHashMap<String, CustomEventDefinition>()
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> storedDefinitions(kind: DefinitionKind<T>): MutableMap<String, T> = definitionsByKind.getOrPut(kind) { LinkedHashMap() } as MutableMap<String, T>
+
+    val storedProjectBlocks: MutableMap<String, EventDefinition> get() = storedDefinitions(DefinitionKinds.PROJECT_BLOCKS)
+    val storedCustomEvents: MutableMap<String, CustomEventDefinition> get() = storedDefinitions(DefinitionKinds.CUSTOM_EVENTS)
     val writes = mutableListOf<String>()
     var isFailing = false
 
@@ -104,9 +106,8 @@ public class FakeBlockTypeRepository(
 
     override fun read(): LoadedBlockTypes {
         loadCount++
-        val definitions = DefinitionSets.EMPTY
-            .with(DefinitionKinds.PROJECT_BLOCKS, storedProjectBlocks.values.sortedBy { it.name })
-            .with(DefinitionKinds.CUSTOM_EVENTS, storedCustomEvents.values.sortedBy { it.name })
+        fun <T : Any> DefinitionSets.withStored(kind: DefinitionKind<T>) = with(kind, storedDefinitions(kind).toSortedMap().values.toList())
+        val definitions = DefinitionKinds.all.fold(DefinitionSets.EMPTY) { sets, kind -> sets.withStored(kind) }
         val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), definitions, words, kotlinParents, kotlinManagers, wordHistory)
         onLoad()
         return loaded
@@ -222,49 +223,27 @@ public class FakeBlockTypeRepository(
 
     override fun convertedClass(name: String): String = if (name in stored) "class $name\n" else throw IOException("$name has no generated class.")
 
-    override fun saveProjectBlock(block: EventDefinition) {
+    override fun <T : Any> saveDefinition(kind: DefinitionKind<T>, definition: T) {
         if (isFailing) throw IOException("Disk full.")
-        val name = checkNotNull(block.name)
+        val name = checkNotNull(kind.nameOf(definition))
         if (name in failingNames) throw IOException("Locked.")
-        requireReadable(DefinitionPaths.projectBlockPath(name))
-        writes += "save block $name"
-        storedProjectBlocks[name] = block
+        requireReadable(kind.pathOf(name))
+        writes += "save $kind $name"
+        storedDefinitions(kind)[name] = definition
     }
 
-    override fun saveCustomEvent(event: CustomEventDefinition) {
-        if (isFailing) throw IOException("Disk full.")
-        if (event.name in failingNames) throw IOException("Locked.")
-        requireReadable(DefinitionPaths.customEventPath(event.name))
-        writes += "save event ${event.name}"
-        storedCustomEvents[event.name] = event
-    }
-
-    override fun deleteCustomEvent(name: String) {
+    override fun deleteDefinition(kind: DefinitionKind<*>, name: String) {
         if (isFailing) throw IOException("Disk full.")
         if (name in failingNames) throw IOException("Locked.")
-        writes += "delete event $name"
-        storedCustomEvents.remove(name)
+        writes += "delete $kind $name"
+        definitionsByKind[kind]?.remove(name)
     }
 
-    override fun deleteProjectBlock(name: String) {
-        if (isFailing) throw IOException("Disk full.")
-        if (name in failingNames) throw IOException("Locked.")
-        writes += "delete block $name"
-        storedProjectBlocks.remove(name)
-    }
-
-    override fun renameProjectBlockCase(oldName: String, newName: String) {
+    override fun renameDefinitionCase(kind: DefinitionKind<*>, oldName: String, newName: String) {
         if (isFailing) throw IOException("Disk full.")
         if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")
-        writes += "rename case of block $oldName to $newName"
-        storedProjectBlocks.remove(oldName)?.let { storedProjectBlocks[newName] = it.copy(name = newName) }
-    }
-
-    override fun renameCustomEventCase(oldName: String, newName: String) {
-        if (isFailing) throw IOException("Disk full.")
-        if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")
-        writes += "rename case of event $oldName to $newName"
-        storedCustomEvents.remove(oldName)?.let { storedCustomEvents[newName] = it.copy(name = newName) }
+        writes += "rename case of $kind $oldName to $newName"
+        definitionsByKind[kind]?.run { remove(oldName)?.let { put(newName, it) } }
     }
 
     override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {

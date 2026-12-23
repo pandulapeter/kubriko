@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,13 +111,12 @@ internal class WriteQueue {
     }
 
     /**
-     * The types, custom Blocks, and custom Events whose changes aren't on disk yet, sorted.
+     * The types, and the paths of the project-wide definitions, whose changes aren't on disk yet, sorted.
      */
     fun unsavedNames() = (inFlight + pending).mapNotNull { write ->
         when (val subject = write.subject) {
             is FailedWrite.Subject.Type -> subject.name
-            is FailedWrite.Subject.ProjectBlock -> DefinitionPaths.projectBlockPath(subject.name)
-            is FailedWrite.Subject.CustomEvent -> DefinitionPaths.customEventPath(subject.name)
+            is FailedWrite.Subject.Definition -> subject.kind.pathOf(subject.name)
             else -> null
         }
     }.distinct().sorted()

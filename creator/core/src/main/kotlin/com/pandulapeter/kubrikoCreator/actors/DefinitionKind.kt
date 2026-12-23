@@ -19,14 +19,18 @@ import kotlinx.serialization.KSerializer
  * @param directory The folder, relative to the project's.
  * @param nameOf The name a definition holds, or null if it isn't one of the kind ([notOfKind] says so).
  * @param isValidName Whether a name can be one of the kind's.
+ * @param namedAs What the name of one is where something else names it.
+ * @param withNames One with every name it uses replaced by what a [NameTransform] makes of it.
  */
 public class DefinitionKind<T : Any> internal constructor(
     public val id: String,
     public val directory: String,
     public val serializer: KSerializer<T>,
-    internal val nameOf: (T) -> String?,
+    public val nameOf: (T) -> String?,
     internal val isValidName: (String) -> Boolean,
     internal val notOfKind: String,
+    internal val namedAs: NamedKind,
+    internal val withNames: (T, NameTransform) -> T,
 ) {
     private val pathPrefix = "$directory/"
 

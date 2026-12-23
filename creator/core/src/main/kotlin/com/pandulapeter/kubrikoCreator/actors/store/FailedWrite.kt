@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+
 /**
  * What [BlockTypesController]'s write pipeline couldn't write, and why: the first line of the exception's message.
  */
@@ -27,14 +29,9 @@ public data class FailedWrite(
         public data class Type(val name: String) : Subject
 
         /**
-         * The file of the project custom Block [name].
+         * The file of the project-wide definition of [kind] called [name].
          */
-        public data class ProjectBlock(val name: String) : Subject
-
-        /**
-         * The file of the custom Event [name].
-         */
-        public data class CustomEvent(val name: String) : Subject
+        public data class Definition(val kind: DefinitionKind<*>, val name: String) : Subject
 
         /**
          * The type folder at [path].

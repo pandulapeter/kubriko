@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.project
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
@@ -96,7 +97,7 @@ class OwnWritesTest {
         val store = BlockTypeStore.open(root, ownWrites)!!
         listOf("Saved", "Deleted").forEach {
             store.save(ActorTypeDefinition(name = it), isReplacing = false)
-            store.saveCustomEvent(CustomEventDefinition(name = it))
+            store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition(name = it))
         }
         store.save(ActorTypeDefinition(name = "Cased"), isReplacing = false)
         val before = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints"), ownWrites).take()
@@ -104,9 +105,9 @@ class OwnWritesTest {
         assertEquals(5, definitions.size)
         definitions.forEach { it.appendText("\n") }
         store.save(ActorTypeDefinition(name = "Saved"), isReplacing = false)
-        store.saveCustomEvent(CustomEventDefinition(name = "Saved"))
+        store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition(name = "Saved"))
         store.delete("Deleted")
-        store.deleteCustomEvent("Deleted")
+        store.deleteDefinition(DefinitionKinds.CUSTOM_EVENTS, "Deleted")
         store.renameCase(BlockTypeKind.ACTOR, "Cased", "CASED")
         assertEquals(definitions.map { it.relativeTo(root).invariantSeparatorsPath }.toSet(), ownWrites.foundSince(before, root))
     }

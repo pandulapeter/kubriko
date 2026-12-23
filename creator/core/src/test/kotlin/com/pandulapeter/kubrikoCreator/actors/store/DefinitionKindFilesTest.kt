@@ -66,5 +66,20 @@ class DefinitionKindFilesTest {
         }
     }
 
+    /**
+     * A definition naming a renamed type whose new file can't be written would name a type that isn't there.
+     */
+    @Test
+    fun aDefinitionNamingARefusedRenameIsLeftOutWithIt() = DefinitionKinds.all.forEach { assertLeftOutWithARefusedRename(it) }
+
+    private fun <T : Any> assertLeftOutWithARefusedRename(kind: DefinitionKind<T>) {
+        val refused = FailedWrite.Subject.Type("Ball")
+        val reason = UnreadableDefinitionException(UnreadableBlockTypeFile(".kubriko/actors/Ball.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        val naming = PendingWrite.SaveDefinition(kind, DefinitionKindSamples.of(kind, actorType = "Ball"))
+        val other = PendingWrite.SaveDefinition(kind, DefinitionKindSamples.of(kind, name = DefinitionKindSamples.nameOf(kind) + "2", actorType = "Wall"))
+        val delete = PendingWrite.Delete("Ship", newNames = setOf("Ball"))
+        assertEquals(setOf(refused, naming.subject, delete.subject), LeftOutWrites.subjectsOf(listOf(naming, other, delete), mapOf(refused to reason)).keys, "$kind")
+    }
+
     private fun <T : Any> filesOf(kind: DefinitionKind<T>, root: File) = NamedDefinitionFiles(kind, root, OwnWrites(), OverwrittenDefinitions(root))
 }
