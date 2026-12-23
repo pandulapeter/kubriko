@@ -75,6 +75,18 @@ class ProjectBlockFilesTest {
     }
 
     @Test
+    fun aFileThatCannotBeReadIsNeitherDeletedNorMoved() {
+        val store = store()
+        blocks.mkdirs()
+        File(blocks, "broken.json").writeText("{")
+        store.load()
+        store.deleteProjectBlock("broken")
+        store.renameProjectBlockCase("broken", "broKen")
+        assertEquals(listOf("broken.json"), blocks.list().orEmpty().toList())
+        assertEquals("{", File(blocks, "broken.json").readText())
+    }
+
+    @Test
     fun aCustomBlockNamedAsWindowsKeepsForADeviceIsReportedAsSuch() {
         val store = store()
         blocks.mkdirs()

@@ -73,8 +73,10 @@ internal class BlockTypeBatchWriter(
         is PendingWrite.RenameCase -> repository.renameCase(write.kind, write.oldName, write.newName)
         is PendingWrite.SaveProjectBlock -> repository.saveProjectBlock(write.block)
         is PendingWrite.DeleteProjectBlock -> repository.deleteProjectBlock(write.name)
+        is PendingWrite.RenameProjectBlockCase -> repository.renameProjectBlockCase(write.oldName, write.newName)
         is PendingWrite.SaveCustomEvent -> repository.saveCustomEvent(write.event)
         is PendingWrite.DeleteCustomEvent -> repository.deleteCustomEvent(write.name)
+        is PendingWrite.RenameCustomEventCase -> repository.renameCustomEventCase(write.oldName, write.newName)
         is PendingWrite.CreateFolder -> repository.createFolder(write.kind, write.path)
         is PendingWrite.DeleteFolder -> repository.deleteFolder(write.kind, write.path)
         PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit

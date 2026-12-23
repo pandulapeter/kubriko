@@ -1306,16 +1306,31 @@ class BlockTypesControllerTest {
     }
 
     @Test
-    fun aCustomBlockRenamedOnlyInCaseIsDeletedBeforeItIsWritten() = runTest {
+    fun aCustomEventRenamedAmongOthersKeepsItsOldFileWhileOneOfThemCannotBeSaved() = runTest {
+        val repository = FakeBlockTypeRepository().apply { storedCustomEvents["Hit"] = CustomEventDefinition("Hit") }
+        val controller = createWritingController(repository)
+        repository.unreadableFiles = listOf(UnreadableBlockTypeFile(".kubriko/events/Hurt.json", BlockTypeFileProblem.Unparsable("Broken.")))
+        controller.replaceCustomEvents(put = listOf(CustomEventDefinition("Hurt"), CustomEventDefinition("Won")), delete = listOf("Hit"))
+        advance(200)
+        assertEquals(setOf("Hit", "Won"), repository.storedCustomEvents.keys)
+        assertEquals(listOf("Hit", "Won"), controller.customEvents.value.map { it.name })
+    }
+
+    @Test
+    fun aCustomBlockRenamedOnlyInCaseIsMovedBeforeItIsWritten() = runTest {
         val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
         val repository = FakeBlockTypeRepository()
         val controller = createWritingController(repository)
         controller.putProjectBlock(wobble)
         advance(200)
         repository.writes.clear()
+        repository.failingNames += "woBble"
         controller.put(checkNotNull(controller[ProjectCustomBlocks.TYPE_NAME]).withEvents(listOf(wobble.copy(name = "woBble"))))
         advance(200)
-        assertEquals(listOf("delete block wobble", "save block woBble", "regenerate"), repository.writes)
+        assertEquals(setOf("wobble"), repository.storedProjectBlocks.keys)
+        repository.failingNames.clear()
+        advance(2_200)
+        assertEquals(listOf("rename case of block wobble to woBble", "save block woBble", "regenerate"), repository.writes)
     }
 
     @Test

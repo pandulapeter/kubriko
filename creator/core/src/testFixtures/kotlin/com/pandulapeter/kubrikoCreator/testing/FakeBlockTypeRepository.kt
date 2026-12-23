@@ -248,6 +248,20 @@ public class FakeBlockTypeRepository(
         storedProjectBlocks.remove(name)
     }
 
+    override fun renameProjectBlockCase(oldName: String, newName: String) {
+        if (isFailing) throw IOException("Disk full.")
+        if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")
+        writes += "rename case of block $oldName to $newName"
+        storedProjectBlocks.remove(oldName)?.let { storedProjectBlocks[newName] = it.copy(name = newName) }
+    }
+
+    override fun renameCustomEventCase(oldName: String, newName: String) {
+        if (isFailing) throw IOException("Disk full.")
+        if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")
+        writes += "rename case of event $oldName to $newName"
+        storedCustomEvents.remove(oldName)?.let { storedCustomEvents[newName] = it.copy(name = newName) }
+    }
+
     override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {
         if (isFailing) throw IOException("Disk full.")
         if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")

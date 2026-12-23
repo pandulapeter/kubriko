@@ -91,9 +91,17 @@ public interface BlockTypeRepository {
     public fun saveProjectBlock(block: EventDefinition)
 
     /**
-     * Deletes the file of the project custom Block [name], if there is one.
+     * Deletes the file of the project custom Block [name], if there is one that can be read.
      */
     public fun deleteProjectBlock(name: String)
+
+    /**
+     * Moves the file of the project custom Block [oldName] to [newName], which differs from it only in capital letters, as
+     * [renameCase] does a type's.
+     *
+     * @throws java.io.IOException If it can't be moved.
+     */
+    public fun renameProjectBlockCase(oldName: String, newName: String)
 
     /**
      * Writes the custom Event [event] to its own file, named after it ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]).
@@ -104,9 +112,17 @@ public interface BlockTypeRepository {
     public fun saveCustomEvent(event: CustomEventDefinition)
 
     /**
-     * Deletes the file of the custom Event [name], if there is one.
+     * Deletes the file of the custom Event [name], if there is one that can be read.
      */
     public fun deleteCustomEvent(name: String)
+
+    /**
+     * Moves the file of the custom Event [oldName] to [newName], which differs from it only in capital letters, as [renameCase]
+     * does a type's.
+     *
+     * @throws java.io.IOException If it can't be moved.
+     */
+    public fun renameCustomEventCase(oldName: String, newName: String)
 
     /**
      * Reads the definition file at [path], relative to the project root, again if it couldn't be read before, since a write

@@ -115,6 +115,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         queueReplacing(
             deleted = before.mapNotNull { it.name }.filter { it !in keptNames },
             saves = kept.filter { it !in before }.associate { checkNotNull(it.name) to PendingWrite.SaveProjectBlock(it) },
+            renameCase = { oldName, newName -> PendingWrite.RenameProjectBlockCase(oldName, newName) },
             delete = { name, newNames -> PendingWrite.DeleteProjectBlock(name, newNames = newNames) },
         )
     }
@@ -122,11 +123,19 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     /**
      * Queues [saves], by the names they concern, and then a [delete] of each of the [deleted] names, so that a renamed
      * definition's old file goes only once the new ones are written, whichever of them it became. One whose name changed only in
-     * capital letters is deleted first instead, since a disk ignoring them would delete what the save wrote.
+     * capital letters has its file moved first instead ([renameCase]), since a disk ignoring them would delete what the save
+     * wrote.
      */
-    private fun queueReplacing(deleted: List<String>, saves: Map<String, PendingWrite>, delete: (name: String, newNames: Set<String>) -> PendingWrite) {
-        val (recased, gone) = deleted.partition { name -> saves.keys.any { it.equals(name, ignoreCase = true) } }
-        (recased.map { delete(it, emptySet()) } + saves.values + gone.map { delete(it, saves.keys) }).forEach(queue)
+    private fun queueReplacing(
+        deleted: List<String>,
+        saves: Map<String, PendingWrite>,
+        renameCase: (oldName: String, newName: String) -> PendingWrite,
+        delete: (name: String, newNames: Set<String>) -> PendingWrite,
+    ) {
+        val newCases = deleted.associateWith { name -> saves.keys.firstOrNull { it.equals(name, ignoreCase = true) } }
+        newCases.forEach { (name, newCase) -> if (newCase != null) queue(renameCase(name, newCase)) }
+        saves.values.forEach(queue)
+        newCases.forEach { (name, newCase) -> if (newCase == null) queue(delete(name, saves.keys)) }
     }
 
     fun deleteProjectBlock(name: String) {
@@ -144,6 +153,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         queueReplacing(
             deleted = delete,
             saves = put.associate { it.name to PendingWrite.SaveCustomEvent(it) },
+            renameCase = { oldName, newName -> PendingWrite.RenameCustomEventCase(oldName, newName) },
             delete = { name, newNames -> PendingWrite.DeleteCustomEvent(name, newNames = newNames) },
         )
     }

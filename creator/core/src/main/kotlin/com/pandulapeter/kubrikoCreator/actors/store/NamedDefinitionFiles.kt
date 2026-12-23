@@ -43,14 +43,14 @@ internal class NamedDefinitionFiles<T : Any>(
     private val directory get() = File(rootDirectory, directoryPath)
 
     /**
-     * The files that couldn't be read, which [write] leaves alone while they still can't be.
+     * The files that couldn't be read, which [write], [renameCase], and [delete] leave alone while they still can't be.
      */
     private val unreadableFiles = KnownState<HashSet<File>>()
 
     /**
      * Where the definition called [name] is kept.
      */
-    fun fileOf(name: String) = File(directory, "$name.json")
+    private fun fileOf(name: String) = File(directory, "$name.json")
 
     /**
      * Every definition that can be read, sorted by name, adding the files that can't to [unreadable]: one that isn't of
@@ -147,15 +147,37 @@ internal class NamedDefinitionFiles<T : Any>(
      * @throws IOException If it can't be opened.
      */
     fun requireReadable(file: File) {
-        if (file !in unreadableFiles.current.orEmpty()) return
+        if (!isUnreadable(file)) return
         val problems = ArrayList<UnreadableBlockTypeFile>()
         readInto(problems)
-        problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
-        unreadableFiles.current?.remove(file)
+        problems.firstOrNull { File(rootDirectory, it.path).isSameFileAs(file) }?.let { throw UnreadableDefinitionException(it) }
+        unreadableFiles.current?.removeAll { it.isSameFileAs(file) }
     }
 
-    fun delete(file: File) {
-        if (!file.exists()) return
+    private fun isUnreadable(file: File) = unreadableFiles.current.orEmpty().any { it.isSameFileAs(file) }
+
+    /**
+     * Moves the file of [oldName] to [newName], which differs from it only in capital letters, unless it is gone or can't be
+     * read.
+     *
+     * @throws IOException If it can't be moved.
+     */
+    fun renameCase(oldName: String, newName: String) {
+        val file = fileOf(oldName)
+        if (!file.exists() || isUnreadable(file)) return
+        ownWrites.noteFound(file)
+        CaseRenames.move(listOf(file to fileOf(newName))) { ownWrites.record(it) }
+        overwritten.onMoved(file, fileOf(newName))
+    }
+
+    /**
+     * Deletes the file of [name], if there is one, unless it can't be read.
+     *
+     * @throws IOException If it can't be deleted.
+     */
+    fun delete(name: String) {
+        val file = fileOf(name)
+        if (!file.exists() || isUnreadable(file)) return
         overwritten.keepIfChanged(file, replacement = null)
         ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")

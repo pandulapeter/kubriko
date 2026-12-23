@@ -134,7 +134,13 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun deleteProjectBlock(name: String) {
         requireRoot()
-        projectBlockFiles.delete(projectBlockFiles.fileOf(name))
+        projectBlockFiles.delete(name)
+    }
+
+    @Synchronized
+    override fun renameProjectBlockCase(oldName: String, newName: String) {
+        requireRoot()
+        projectBlockFiles.renameCase(oldName, newName)
     }
 
     @Synchronized
@@ -146,7 +152,13 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun deleteCustomEvent(name: String) {
         requireRoot()
-        customEventFiles.delete(customEventFiles.fileOf(name))
+        customEventFiles.delete(name)
+    }
+
+    @Synchronized
+    override fun renameCustomEventCase(oldName: String, newName: String) {
+        requireRoot()
+        customEventFiles.renameCase(oldName, newName)
     }
 
     override fun folders(kind: BlockTypeKind): Set<String> = typeFiles.folders(kind)

@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
 
 /**
  * The definition files of the Actor types and Manager types, in the folders the user files the types in. Every function
@@ -263,8 +262,6 @@ internal class TypeDefinitionFiles(
         val names = definition.properties.map { it.name }
         return names.firstOrNull { name -> PropertyNaming.validate(name, names - name, definition.kind) != null }
     }
-
-    private fun File.isSameFileAs(other: File?) = other != null && (this == other || (exists() && other.exists() && Files.isSameFile(toPath(), other.toPath())))
 
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(directory(kind)).invariantSeparatorsPath
 

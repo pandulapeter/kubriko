@@ -111,6 +111,16 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
+    /**
+     * Moves the file of the project custom Block [oldName] to [newName], as [RenameCase] does a type's.
+     */
+    data class RenameProjectBlockCase(val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.ProjectBlock(newName)
+        override val renamedTo get() = setOf(subject)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
+    }
+
     data class SaveCustomEvent(val event: CustomEventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(event.name)
         override val definitionPath get() = DefinitionPaths.customEventPath(event.name)
@@ -126,6 +136,16 @@ internal sealed interface PendingWrite {
     data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet(), val newNames: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(name)
         override val renamedTo get() = newNames.mapTo(HashSet<FailedWrite.Subject>()) { FailedWrite.Subject.CustomEvent(it) }
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
+    }
+
+    /**
+     * Moves the file of the custom Event [oldName] to [newName], as [RenameCase] does a type's.
+     */
+    data class RenameCustomEventCase(val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.CustomEvent(newName)
+        override val renamedTo get() = setOf(subject)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
