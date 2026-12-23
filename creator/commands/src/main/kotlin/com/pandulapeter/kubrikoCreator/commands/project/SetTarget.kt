@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.IOException
 
 /**
  * Turns one of the game's targets on or off in its build files. When turning it back brings every file it changes back
@@ -44,16 +45,20 @@ public object SetTarget : WriteCommand<SetTarget.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val targets = context.targetsOrRejection(input.target).first ?: return Applied.failed(checkNotNull(validate(context, input)))
         val outcome = withContext(context.ioDispatcher) {
-            when (val change = targets.change(input.target, input.isOn)) {
-                is TargetChange.Refused -> Rejection(change.problem, change.arguments)
-                is TargetChange.Proposed -> when {
-                    input.changeId != null && input.changeId != change.id -> Rejection(TargetProblem.CHANGED_SINCE_SHOWN, input.target.key)
-                    !context.editing(change.changes.map { it.path }) { targets.apply(change) } -> Rejection(TargetProblem.CHANGED_WHILE_APPLYING, input.target.key)
-                    else -> change
+            try {
+                when (val change = targets.change(input.target, input.isOn)) {
+                    is TargetChange.Refused -> Applied.failed(Rejection(change.problem, change.arguments))
+                    is TargetChange.Proposed -> when {
+                        input.changeId != null && input.changeId != change.id -> Applied.failed(Rejection(TargetProblem.CHANGED_SINCE_SHOWN, input.target.key))
+                        !context.editing(change.changes.map { it.path }) { targets.apply(change) } -> Applied.failed(Rejection(TargetProblem.CHANGED_WHILE_APPLYING, input.target.key))
+                        else -> change
+                    }
                 }
+            } catch (exception: IOException) {
+                Applied.failed(exception)
             }
         }
-        if (outcome is Rejection) return Applied.failed(outcome)
+        if (outcome is Applied) return outcome
         context.buildFiles.onUpgraded()
         return if ((outcome as TargetChange.Proposed).isReversible) {
             Applied(inverse = Invocation(SetTarget, Input(input.target, !input.isOn)))

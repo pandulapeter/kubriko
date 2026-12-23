@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import java.io.IOException
 
 /**
  * The result of applying a [WriteCommand].
@@ -27,6 +28,7 @@ import kotlinx.serialization.json.JsonObject
  *   dropped: those touching [rewrittenPaths], or the whole history.
  * @param isUnchanged Whether the change found nothing to change, so it has no [inverse] and no undo step, though it
  *   isn't one that can't be undone: a composite leaves it out of its undo and its rollback ([CompositeCommand]).
+ *   With a [failure], whether everything is as it was before the change.
  * @param rewrittenPaths The files, by their paths from the project's root, a change [isRewritingFiles] rewrote, or null
  *   if it may have rewritten any.
  * @param broughtBack The Actors the change put back into a Scene, for following them in the editor.
@@ -57,5 +59,12 @@ public data class Applied(
         internal fun failed(reason: DomainText) = failed(Rejection(reason))
 
         internal fun failed(rejection: Rejection) = Applied(inverse = null, failure = rejection)
+
+        /**
+         * What a change came to that [exception], thrown by [CommandContext.editing], stopped: every file is as it was unless
+         * the exception suppressed why one couldn't be put back.
+         */
+        internal fun failed(exception: IOException) =
+            Applied(inverse = null, failure = Rejection(CommandProblem.FAILED, exception.message ?: exception.toString()), isUnchanged = exception.suppressed.isEmpty())
     }
 }

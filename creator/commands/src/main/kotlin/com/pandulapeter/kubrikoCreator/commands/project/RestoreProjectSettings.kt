@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.project.GradlePropertiesFile
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
+import java.io.IOException
 
 /**
  * Puts the lines of `gradle.properties` that set the game's identity and settings back as they were, or takes away the ones
@@ -62,21 +63,27 @@ internal object RestoreProjectSettings : WriteCommand<RestoreProjectSettings.Inp
      */
     fun change(context: CommandContext, keys: Collection<String>, changeXcodeProject: GameTargets.() -> List<String>, change: (String) -> String): Applied {
         val targets = context.buildFiles.targets
-        return context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) {
-            var before = ""
-            var after = ""
-            GradlePropertiesFile.update(context.project.rootDirectory) { text ->
-                before = text
-                change(text).also { after = it }
-            }
-            val undoing = Input(
-                entries = keys.associateWith { GradleProperties.entryOf(before, it) },
-                ending = GradleProperties.endingOf(before),
-                endLeft = endOf(after, keys),
-                xcodeLines = targets?.changeXcodeProject().orEmpty(),
-            )
-            Applied(inverse = Invocation(RestoreProjectSettings, undoing))
+        return try {
+            context.editing(listOf(GradlePropertiesFile.NAME, GameTargets.APPLICATION_ID_PATH)) { changeFiles(context, keys, targets, changeXcodeProject, change) }
+        } catch (exception: IOException) {
+            Applied.failed(exception)
         }
+    }
+
+    private fun changeFiles(context: CommandContext, keys: Collection<String>, targets: GameTargets?, changeXcodeProject: GameTargets.() -> List<String>, change: (String) -> String): Applied {
+        var before = ""
+        var after = ""
+        GradlePropertiesFile.update(context.project.rootDirectory) { text ->
+            before = text
+            change(text).also { after = it }
+        }
+        val undoing = Input(
+            entries = keys.associateWith { GradleProperties.entryOf(before, it) },
+            ending = GradleProperties.endingOf(before),
+            endLeft = endOf(after, keys),
+            xcodeLines = targets?.changeXcodeProject().orEmpty(),
+        )
+        return Applied(inverse = Invocation(RestoreProjectSettings, undoing))
     }
 
     /**

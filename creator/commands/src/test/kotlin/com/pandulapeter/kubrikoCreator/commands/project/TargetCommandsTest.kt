@@ -146,10 +146,32 @@ class TargetCommandsTest {
             assertEquals(first, settings())
             assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
             assertEquals(first, settings())
-            assertEquals(emptyList(), executor.history.value.undoable, "Nothing tells whether the settings are as they were.")
         } finally {
             locked.setWritable(true)
         }
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true), "The step stays, since nothing changed.")
+        assertContains(settings().first, "game.name=My Game\n")
+        assertContains(settings().second, "PRODUCT_BUNDLE_IDENTIFIER=com.example.mygame\n")
+    }
+
+    @Test
+    fun aTargetWhoseFilesCantBeWrittenStaysOnUntilItsUndoCanBeMade() = runTest {
+        val executor = CommandExecutor(commandContext(rootDirectory = root, targets = targets), testScope())
+        fun files() = listOf("build.gradle.kts", "settings.gradle.kts", "gradle/libs.versions.toml").map { File(root, it).readText() }
+        val off = files()
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetTarget, SetTarget.Input(GameTarget.ANDROID, isOn = true))))
+        val on = files()
+        val locked = File(root, "gradle")
+        locked.setWritable(false)
+        try {
+            assumeFalse("the folder still takes new files", runCatching { File(locked, "probe").createNewFile() }.getOrDefault(false))
+            assertIs<CommandOutcome.Rejected>(executor.step(isUndo = true))
+            assertEquals(on, files())
+        } finally {
+            locked.setWritable(true)
+        }
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(off, files())
     }
 
     private fun newBuild() = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })

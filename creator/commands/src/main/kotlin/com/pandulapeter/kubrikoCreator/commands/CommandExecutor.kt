@@ -367,7 +367,7 @@ public class CommandExecutor(
         } catch (exception: Exception) {
             return fail(failureOf(exception))
         }
-        applied.failure?.let { return fail(it) }
+        applied.failure?.let { return if (applied.isUnchanged) refuse(it) else fail(it) }
         changeLog.record(entry.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
         val stepped = if (applied.isUnchanged) {
             entry
