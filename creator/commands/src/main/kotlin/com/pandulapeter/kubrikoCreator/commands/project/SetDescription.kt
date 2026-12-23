@@ -41,12 +41,19 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         (input.type == null) == (input.scene == null) -> Rejection(CommandProblem.RELATIONS_SUBJECT)
-        else -> validateDescription(input.description) ?: when {
-            input.type != null -> context.validateType(input.type)
-            !context.scenes.exists(input.scene!!) -> context.missingScene(input.scene)
-            else -> null
-        }
+        else -> validateDescription(input.description) ?: validateSubject(context, input)
     }
+
+    private fun validateSubject(context: CommandContext, input: Input): Rejection? = when {
+        input.type != null -> context.validateType(input.type)
+        !context.scenes.exists(input.scene!!) -> context.missingScene(input.scene)
+        else -> null
+    }
+
+    /**
+     * The description undo brings back may be longer than one Kubriko Creator takes, written into the file by an agent or by hand.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validateSubject(context, input)
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.description)
 

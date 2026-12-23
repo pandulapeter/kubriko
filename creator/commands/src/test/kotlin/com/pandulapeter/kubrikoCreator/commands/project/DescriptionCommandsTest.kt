@@ -119,4 +119,16 @@ class DescriptionCommandsTest {
         val kept = history.withoutStepsTouchingPaths(context, setOf(SceneDescriptions.FILE))
         assertEquals(listOf(SetDescription.Input(scene = "other", description = "")), kept.undoable.map { it.revert.input })
     }
+
+    @Test
+    fun aDescriptionCreatorWouldntTakeComesBackWhenItsChangeIsUndone() = runTest {
+        val context = commandContext(ActorTypeDefinition("Ball", description = "x".repeat(SetDescription.MAXIMUM_LENGTH + 1)))
+        context.scenes.write("level", "[]")
+        context.scenes.descriptions.set("level", "two\nlines")
+        context.assertRoundTrip(Invocation(SetDescription, SetDescription.Input(type = "Ball", description = "the ball"))) { context.blockTypes!!["Ball"]!!.description }
+        assertEquals(
+            "the first level",
+            context.assertRoundTrip(Invocation(SetDescription, SetDescription.Input(scene = "level", description = "the first level"))) { context.scenes.descriptions.of("level") },
+        )
+    }
 }
