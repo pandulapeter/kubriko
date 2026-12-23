@@ -62,7 +62,7 @@ class AppearanceColumnTest {
                 inherited = ActorAppearance(),
                 sprites = sprites(mapOf("hero" to sheet)),
                 onChange = { changes += it },
-                onSheetChange = { _, _ -> },
+                onSheetChange = { _, _, _ -> },
             )
         }
         onNodeWithText("Frames: 4, at 6 a second").assertExists()
@@ -76,7 +76,7 @@ class AppearanceColumnTest {
 
     @Test
     fun aSpriteIsCutIntoFramesGuessedFromItsImageAndATypeAsLargeAsItBecomesAFrame() = uiTest(width = 800, height = 700) {
-        val saved = mutableListOf<SpriteSheet?>()
+        val saved = mutableListOf<Pair<SpriteSheet?, Pair<Float, Float>?>>()
         val changes = mutableListOf<SetAppearance.Input>()
         showing {
             AppearanceColumn(
@@ -84,9 +84,9 @@ class AppearanceColumnTest {
                 inherited = ActorAppearance(),
                 sprites = sprites(),
                 onChange = { changes += it },
-                onSheetChange = { path, sheet ->
+                onSheetChange = { path, sheet, newSize ->
                     assertEquals("drawable/hero.png", path)
-                    saved += sheet
+                    saved += sheet to newSize
                 },
             )
         }
@@ -96,8 +96,8 @@ class AppearanceColumnTest {
         onNodeWithText("Frames of hero.png").assertExists()
         saveSnapshot("sprite-sheet-dialog")
         onNodeWithText("Save").performClick()
-        assertEquals(listOf<SpriteSheet?>(SpriteSheet(frameWidth = 8, frameHeight = 8, frameCount = 4, framesPerRow = 4)), saved)
-        assertEquals(listOf(SetAppearance.Input("Hero", width = 8f, height = 8f)), changes)
+        assertEquals(listOf<Pair<SpriteSheet?, Pair<Float, Float>?>>(SpriteSheet(frameWidth = 8, frameHeight = 8, frameCount = 4, framesPerRow = 4) to (8f to 8f)), saved)
+        assertEquals(emptyList(), changes, "the size is part of the same change")
     }
 
     @Test
@@ -109,7 +109,7 @@ class AppearanceColumnTest {
                 inherited = ActorAppearance(),
                 sprites = sprites(mapOf("hero" to sheet.copy(frameCount = 5))),
                 onChange = {},
-                onSheetChange = { _, sheet -> saved += sheet },
+                onSheetChange = { _, sheet, _ -> saved += sheet },
             )
         }
         onNodeWithText("Frames…").performClick()
@@ -129,7 +129,7 @@ class AppearanceColumnTest {
                 inherited = ActorAppearance(shape = ActorShape.RECTANGLE, width = 12f, height = 34f),
                 sprites = sprites(),
                 onChange = { changes += it },
-                onSheetChange = { _, _ -> },
+                onSheetChange = { _, _, _ -> },
             )
         }
         onNodeWithText("12").assertExists()
@@ -148,7 +148,7 @@ class AppearanceColumnTest {
                 inherited = ActorAppearance(),
                 sprites = sprites(mapOf("hero" to sheet)),
                 onChange = {},
-                onSheetChange = { _, _ -> },
+                onSheetChange = { _, _, _ -> },
                 kotlinParent = parent,
             )
         }

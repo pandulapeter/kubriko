@@ -143,3 +143,9 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
         val main: Invocation<*> get() = parts[mainIndex]
     }
 }
+
+/**
+ * [parts] as one change, for the UI's actions that no single command makes: made in order as one step to undo, and none
+ * of them if one is refused or fails.
+ */
+public fun asOneStep(parts: List<Invocation<*>>): Invocation<*> = parts.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(parts))

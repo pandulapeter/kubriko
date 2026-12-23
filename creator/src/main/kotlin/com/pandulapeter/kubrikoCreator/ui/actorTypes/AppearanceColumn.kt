@@ -58,7 +58,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param inherited How it looks where it sets nothing.
  * @param sprites The images it can be drawn as.
  * @param kotlinParent The hand-written class it extends, which may draw it and have its collision mask.
- * @param onSheetChange Cuts the sprite at the given path into frames, or shows it whole for null.
+ * @param onSheetChange Cuts the sprite at the given path into frames, or shows it whole for null, the type becoming as
+ *   large as given, unless that is null.
  */
 @Composable
 internal fun AppearanceColumn(
@@ -66,7 +67,7 @@ internal fun AppearanceColumn(
     inherited: ActorAppearance,
     sprites: SpriteChoices,
     onChange: (SetAppearance.Input) -> Unit,
-    onSheetChange: (path: String, SpriteSheet?) -> Unit,
+    onSheetChange: (path: String, SpriteSheet?, newSize: Pair<Float, Float>?) -> Unit,
     modifier: Modifier = Modifier,
     kotlinParent: KotlinParent? = null,
 ) = Column(
@@ -116,10 +117,7 @@ internal fun AppearanceColumn(
                 sprites = sprites,
                 tint = if (appearance.tintsSprite) Color(appearance.color) else null,
                 onSheetChange = { sheet, imageSize ->
-                    onSheetChange(sprite, sheet)
-                    imageSize?.let { sizeForSheet(appearance.width, appearance.height, it, sprites.sheetOf(sprite), sheet) }?.let { (width, height) ->
-                        onChange(SetAppearance.Input(definition.name, width = width, height = height))
-                    }
+                    onSheetChange(sprite, sheet, imageSize?.let { sizeForSheet(appearance.width, appearance.height, it, sprites.sheetOf(sprite), sheet) })
                 },
             )
             LabeledSwitch(

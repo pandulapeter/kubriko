@@ -73,6 +73,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.asOneStep
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -131,7 +132,18 @@ internal class BlockTypeEditorActions(
 
     fun setInteracts(input: SetInteracts.Input) = dispatch(Invocation(SetInteracts, input))
 
-    fun setSpriteSheet(path: String, sheet: SpriteSheet?) = dispatch(Invocation(SetSpriteSheet, SetSpriteSheet.Input(path, sheet)))
+    /**
+     * Cuts the sprite at [path] into frames, or shows it whole for null, and gives the type the [newSize] of what it is then
+     * drawn as, if there is one, as one step.
+     */
+    fun setSpriteSheet(path: String, sheet: SpriteSheet?, newSize: Pair<Float, Float>?) = dispatch(
+        asOneStep(
+            listOfNotNull(
+                Invocation(SetSpriteSheet, SetSpriteSheet.Input(path, sheet)),
+                newSize?.let { (width, height) -> Invocation(SetAppearance, SetAppearance.Input(name, width = width, height = height, isTyped = false)) },
+            ),
+        ),
+    )
 
     fun addProperty(property: PropertyDefinition) = dispatch(Invocation(AddProperty, AddProperty.Input(name, property)))
 
