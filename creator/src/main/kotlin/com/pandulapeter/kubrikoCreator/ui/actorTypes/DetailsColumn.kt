@@ -47,20 +47,23 @@ internal fun DetailsColumn(
     actions: BlockTypeEditorActions,
     highlight: ActorTypeHighlight?,
     shownEvent: ShownEvent,
-) = PropertiesColumn(
-    modifier = modifier,
-    definition = definition,
-    scope = scope,
-    sprites = sprites,
-    fonts = fonts,
-    propertyKeys = propertyKeys,
-    inheritedProperties = inheritance.properties,
-    inheritedAppearance = inheritance.appearance,
-    kotlinParent = inheritance.kotlinParent,
-    actions = actions,
-    flashedProperty = highlight?.property?.let { property -> highlight.key to property },
-    shownEvent = shownEvent,
-)
+) = Column(modifier = modifier) {
+    RefusedEditNotes(actions.refusedEdits, EditorArea.DETAILS)
+    PropertiesColumn(
+        modifier = Modifier.weight(1f),
+        definition = definition,
+        scope = scope,
+        sprites = sprites,
+        fonts = fonts,
+        propertyKeys = propertyKeys,
+        inheritedProperties = inheritance.properties,
+        inheritedAppearance = inheritance.appearance,
+        kotlinParent = inheritance.kotlinParent,
+        actions = actions,
+        flashedProperty = highlight?.property?.let { property -> highlight.key to property },
+        shownEvent = shownEvent,
+    )
+}
 
 /**
  * The Event shown ([selectedEventIndex]), whose rules and state the Rules and States sections mark, and how an Event they

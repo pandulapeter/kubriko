@@ -108,7 +108,7 @@ public data class KotlinWordHistory(
                 val names = word.parameters.map { it.definition.name }
                 val own = event.locals.mapTo(HashSet()) { it.name }
                 parameterRenames[word.qualifiedName].orEmpty().keys.filter { it !in taken && it !in own }.fold(event.copy(customEvent = word.qualifiedName)) { changed, old ->
-                    currentParameterOf(word, old, names)?.let { new -> changed.copy(blocks = changed.blocks.map { if (it is BlockDefinition.Kotlin) it else it.withPropertyRenamed(old, new) }) } ?: changed
+                    currentParameterOf(word, old, names)?.let { new -> changed.withBlocksChanged { if (it is BlockDefinition.Kotlin) it else it.withPropertyRenamed(old, new) } } ?: changed
                 }
             },
         )

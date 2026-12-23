@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
@@ -54,6 +55,8 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
+
+    override fun followed(input: Input, type: FollowedType): Input? = type.eventGap(input.index)?.let { input.copy(actorType = type.now.name, index = it) }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

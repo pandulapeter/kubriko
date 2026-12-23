@@ -76,7 +76,7 @@ class CustomBlockEditingTest {
     @Test
     fun aCustomBlockIsRenamedByAClickOnItsName() = uiTest(width = 640, height = 420) {
         val commands = mutableListOf<Invocation<*>>()
-        showing { CustomBlockSection(explode, scope, BlockTypeEditorActions({ enemy }, { _, _ -> }, { invocation -> null.also { commands += invocation } })) }
+        showing { CustomBlockSection(explode, scope, BlockTypeEditorActions(enemy, { _, _ -> }, { invocation -> null.also { commands += invocation.copy(asked = null) } })) }
         onNodeWithText("explode").performClick()
         saveSnapshot("custom-block-renaming")
         onNode(hasSetTextAction() and hasText("explode")).performTextReplacement("burst")
@@ -281,10 +281,10 @@ class CustomBlockEditingTest {
     @Test
     fun removingACustomBlockFromTheListDeletesItWithItsCallsUnlessItReplacesAnInheritedOne() {
         val dispatched = mutableListOf<Invocation<*>>()
-        BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null }).removeEvent(0, scope)
+        BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation.copy(asked = null) }, onCommandIfValid = { null }).removeEvent(0, scope)
         val boss = ActorTypeDefinition("Boss", parent = "Enemy", events = listOf(explode))
         val bossScope = BlockScope.of(boss, listOf(enemy, boss, game))
-        BlockTypeEditorActions(boss, onCommand = { invocation, _ -> dispatched += invocation.copy(expected = null) }, onCommandIfValid = { null }).removeEvent(0, bossScope)
+        BlockTypeEditorActions(boss, onCommand = { invocation, _ -> dispatched += invocation.copy(asked = null) }, onCommandIfValid = { null }).removeEvent(0, bossScope)
         assertEquals<List<Invocation<*>>>(
             listOf(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input("Enemy", "explode")), Invocation(RemoveEvent, RemoveEvent.Input("Boss", 0))),
             dispatched,
@@ -392,7 +392,7 @@ class CustomBlockEditingTest {
     fun anEventWithoutLocalValuesOffersOnlyAQuietButtonForTheFirst() = uiTest(width = 520, height = 200) {
         val dispatched = mutableListOf<Invocation<*>>()
         showing {
-            LocalValuesSection(EventDefinition(EventType.EVERY_FRAME), 0, scope, BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation.copy(expected = null) }, onCommandIfValid = { null }))
+            LocalValuesSection(EventDefinition(EventType.EVERY_FRAME), 0, scope, BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation.copy(asked = null) }, onCommandIfValid = { null }))
         }
         onNodeWithText("Local values").assertDoesNotExist()
         saveSnapshot("local-values-none")

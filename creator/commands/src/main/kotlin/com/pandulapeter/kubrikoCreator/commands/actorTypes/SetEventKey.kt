@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.withEventKey
@@ -36,6 +37,8 @@ public object SetEventKey : WriteCommand<SetEventKey.Input> {
             !input.key.isKnown -> unknownKey(input.key)
             else -> null
         }
+
+    override fun followed(input: Input, type: FollowedType): Input? = type.event(input.eventIndex)?.let { input.copy(actorType = type.now.name, eventIndex = it) }
 
     override fun retainedBytes(input: Input): Long = 0
 

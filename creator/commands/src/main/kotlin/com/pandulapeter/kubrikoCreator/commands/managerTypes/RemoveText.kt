@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withTextRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -31,6 +32,8 @@ public object RemoveText : WriteCommand<RemoveText.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateTextIndex(input.managerType, input.index)
+
+    override fun followed(input: Input, type: FollowedType): Input? = type.text(input.index)?.let { input.copy(managerType = type.now.name, index = it) }
 
     override fun retainedBytes(input: Input): Long = 0
 

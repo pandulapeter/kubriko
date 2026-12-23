@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withBlockRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -32,6 +33,9 @@ public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
         ?: context.requireType(input.actorType).let { type -> validateWatchingKept(type, type.withBlockRemoved(input.eventIndex, input.blockIndex), context.scopeOf(type)) }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
+
+    override fun followed(input: Input, type: FollowedType): Input? =
+        type.block(input.eventIndex, input.blockIndex)?.let { input.copy(actorType = type.now.name, eventIndex = it.eventIndex, blockIndex = it.blockIndex) }
 
     override fun retainedBytes(input: Input): Long = 0
 

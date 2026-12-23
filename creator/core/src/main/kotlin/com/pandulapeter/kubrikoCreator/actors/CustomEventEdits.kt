@@ -41,11 +41,9 @@ public fun BlockTypeDefinition.withCustomEventParameterRenamed(customEvent: Stri
 public fun BlockTypeDefinition.withCustomEventParameterRemoved(customEvent: String, removed: PropertyDefinition): BlockTypeDefinition = withEvents(
     events.map { event ->
         val received = if (event.receives(customEvent)) event.withOwnValueRemoved(removed) else event
-        received.copy(
-            blocks = received.blocks.map { block ->
-                if (block is BlockDefinition.SendEvent && block.event == customEvent) block.copy(arguments = block.arguments.filter { it.parameter != removed.name }) else block
-            },
-        )
+        received.withBlocksChanged { block ->
+            if (block is BlockDefinition.SendEvent && block.event == customEvent) block.copy(arguments = block.arguments.filter { it.parameter != removed.name }) else block
+        }
     },
 )
 

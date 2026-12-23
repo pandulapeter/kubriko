@@ -11,10 +11,15 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -32,6 +37,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -179,6 +186,41 @@ class BlockListKeyboardTest {
         press(Key.DirectionDown)
         press(Key.Delete)
         assertEquals(listOf<BlockDefinition>(a), edited.blocks)
+    }
+
+    @Test
+    fun whatIsTypedWhileAnAiAddsABlockAboveStaysInItsBlock() = editing(a, b) { edited ->
+        onNodeWithText("beta").performClick()
+        press(Key.MoveEnd)
+        val gate = CompletableDeferred<Unit>()
+        edited.changeByAi(gate, Invocation(AddBlock, AddBlock.Input("Ball", 0, c, index = 0)))
+        press(Key.Backspace)
+        assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
+        gate.complete(Unit)
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(c, a, BlockDefinition.Log("bet")), edited.blocks)
+        onNodeWithText("wasn't done", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun whatWasTypedIntoABlockAnAiRemovedIsStillThereToCopy() = listOf(ThemeChoice.DARK to "dark", ThemeChoice.LIGHT to "light").forEach { (theme, name) ->
+        editing(a, b, theme = theme) { edited ->
+            onNodeWithText("beta").performClick()
+            press(Key.MoveEnd)
+            val gate = CompletableDeferred<Unit>()
+            edited.changeByAi(gate, Invocation(RemoveBlock, RemoveBlock.Input("Ball", 0, 1)))
+            press(Key.Backspace)
+            gate.complete(Unit)
+            waitForIdle()
+            assertEquals(listOf<BlockDefinition>(a), edited.blocks)
+            onNodeWithText("wasn't done in Ball. An AI agent removed or replaced what it was about first.", substring = true).assertExists()
+            val typed = hasText("What you typed: bet")
+            onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and hasAnyDescendant(typed)).assertExists()
+            saveSnapshot("refused-edit-notes-$name")
+            onNodeWithContentDescription("Close").performClick()
+            waitForIdle()
+            onNode(typed).assertDoesNotExist()
+        }
     }
 
     @Test

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withBlocksReplaced
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -60,6 +61,10 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
             else -> null
         }
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? =
+        (if (input.count > 0) type.blocks(input.eventIndex, input.index, input.count) else type.blockGap(input.eventIndex, input.index))
+            ?.let { input.copy(actorType = type.now.name, eventIndex = it.eventIndex, index = it.blockIndex) }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

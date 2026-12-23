@@ -111,6 +111,13 @@ class FieldMergingTest {
     }
 
     @Test
+    fun whatWasTypedIsOnlyWhatIsNew() {
+        assertEquals("Points", changedTextOf(ScreenTextDefinition.serializer(), ScreenTextDefinition("Score", size = 30f), ScreenTextDefinition("Points", size = 30f)))
+        assertEquals("Hi", changedTextOf(BlockDefinition.serializer(), BlockDefinition.Stop(), BlockDefinition.Log("Hi")))
+        assertNull(changedTextOf(ScreenTextDefinition.serializer(), ScreenTextDefinition("Score"), ScreenTextDefinition("")))
+    }
+
+    @Test
     fun whatIsOnlyChosenIsAlwaysAStep() {
         assertNull(SetAppearance.mergeKey(SetAppearance.Input("Player", shape = ActorShape.RECTANGLE)))
         assertNull(SetAppearance.mergeKey(SetAppearance.Input("Player", sprite = "drawable/a.png")))

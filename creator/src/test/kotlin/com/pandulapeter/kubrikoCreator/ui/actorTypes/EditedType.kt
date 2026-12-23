@@ -17,13 +17,19 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.gatedChange
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.ui.FakeTextClipboard
 import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The type editor showing [definition] in a project with [others] too, whose commands are applied, undone, and redone for real.
@@ -43,6 +49,15 @@ internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockT
     val current: BlockTypeDefinition get() = blockTypes.get(name)!!
 
     val undoableSteps: Int get() = commands.history.value.undoable.size
+
+    /**
+     * Makes [invocation] as an AI client does once [gate] opens, behind which every change asked for until then waits.
+     */
+    fun <I> changeByAi(gate: CompletableDeferred<Unit>, invocation: Invocation<I>) {
+        val arguments = Json.encodeToJsonElement(invocation.command.inputSerializer, invocation.input).jsonObject
+        commands.dispatch(gatedChange(gate))
+        testScope.testScope().launch { commands.call(invocation.command.name, arguments) }
+    }
 
     @Composable
     fun Editor(highlight: ActorTypeHighlight? = null) {

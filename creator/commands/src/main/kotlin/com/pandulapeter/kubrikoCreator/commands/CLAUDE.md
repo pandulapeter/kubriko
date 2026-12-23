@@ -67,10 +67,10 @@ edit the project's files instead, and exactly the commands with a `description` 
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
   changes and undo steps go to the console.
-- **A change that names something in a type (an Event, a Block, a text, a place among the states) by its index says what the
-  user saw there** (`Invocation.expected`), checked once
-  it holds the lock, since the change ahead of it may have put something else in that place. What was only edited where it
-  stood still counts, or the letters typed while a change is ahead would refuse each other.
+- **A change the user asks for by an index follows what it is about** (`Invocation.asked`): once it holds the lock, its
+  `WriteCommand.followed` finds the Event, Block, or text shown at that index where it is now, by its `Place`, and the change
+  is refused (`CHANGED_MEANWHILE`) only when that is gone. A command taking an index has to override it. An edit is merged
+  field by field into what the thing is now (`withChangesOf`), so it keeps what an AI changed beside it.
 - `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; a part
   the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step, while one that
   changed nothing is left out of the rollback and the undo. Like

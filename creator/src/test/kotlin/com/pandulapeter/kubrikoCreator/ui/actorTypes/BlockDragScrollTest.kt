@@ -55,7 +55,7 @@ class BlockDragScrollTest {
                 onCustomEventChange = {},
                 dragState = remember { BlockDragState(onDrop = { _, gap -> gaps += gap }) },
                 onBlockChange = { _, _ -> },
-                rangeActions = BlockRangeActions(eventIndex = 0, currentDefinition = { null }, onCommandIfValid = { null }),
+                rangeActions = BlockRangeActions(typeName = "Ball", eventIndex = 0, onCommandIfValid = { null }),
             )
         }
         val rootHeight = onRoot().getBoundsInRoot().bottom.value

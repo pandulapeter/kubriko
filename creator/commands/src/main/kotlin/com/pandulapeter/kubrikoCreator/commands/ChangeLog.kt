@@ -48,6 +48,14 @@ public class ChangeLog(
     public fun since(revision: Int): List<ChangeRecord> = records.filter { it.revision > revision }
 
     /**
+     * The newest change of the type [name] an AI client, an undo, or a redo made after the revision [since], or null if there
+     * was none.
+     */
+    @Synchronized
+    internal fun newestOfOthers(name: String, since: Int): ChangeRecord? =
+        records.lastOrNull { it.revision > since && (it.isByAi || it.step != null) && (it.target as? CommandTarget.BlockType)?.name == name }
+
+    /**
      * How many changes made after [revision] are no longer kept, consecutive ones that read the same counted once.
      */
     @Synchronized

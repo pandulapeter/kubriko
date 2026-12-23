@@ -49,15 +49,11 @@ internal class EventListState(
 ) {
     /**
      * The [events] shown, of which the one at [selectedIndex] is the one whose Blocks are, and what can be done with them.
-     *
-     * @param isCurrent Whether [events] are still the type's: once they are others, as when the AI just changed them, an index
-     *   would be another Event's, so nothing is done.
      */
     class Shown(
         val events: List<EventDefinition>,
         val keys: List<Long>,
         val selectedIndex: Int?,
-        val isCurrent: () -> Boolean,
         val onSelected: (Int) -> Unit,
         val onMoved: ((index: Int, targetIndex: Int) -> Unit)?,
         val onRemoved: (Int) -> Unit,
@@ -157,7 +153,6 @@ internal class EventListState(
             copy(event)
             return
         }
-        if (!shown.isCurrent()) return
         when (shortcut) {
             ListShortcut.DUPLICATE -> insert(shown, event, index + 1, isPaste = false)
             ListShortcut.MOVE_UP -> if (index > 0) shown.onMoved?.invoke(index, index - 1)
@@ -240,7 +235,7 @@ internal class EventListState(
                 }
                 is Copied.Found -> copied.value
             }
-            val shown = shown?.takeIf { it.isCurrent() } ?: return@launch
+            val shown = shown ?: return@launch
             insert(shown, event, shown.keys.indexOf(key).let { if (it < 0) shown.events.size else it + 1 }, isPaste = true)
         }
     }

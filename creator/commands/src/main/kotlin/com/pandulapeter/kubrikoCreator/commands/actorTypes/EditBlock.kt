@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withBlockReplaced
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -19,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -40,6 +42,17 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
+
+    /**
+     * What was changed in the Block shown goes onto the Block as it is now, unless that is one of another kind.
+     */
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val place = type.block(input.eventIndex, input.blockIndex) ?: return null
+        val shown = type.shownBlock(input.eventIndex, input.blockIndex) ?: return null
+        val now = type.now.events[place.eventIndex].blocks.getOrNull(place.blockIndex) ?: return null
+        val block = withChangesOf(BlockDefinition.serializer(), shown, input.block, now) ?: return null
+        return input.copy(actorType = type.now.name, eventIndex = place.eventIndex, blockIndex = place.blockIndex, block = block)
+    }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

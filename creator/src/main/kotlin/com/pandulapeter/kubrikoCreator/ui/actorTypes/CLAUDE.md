@@ -28,12 +28,18 @@ The editor of Actor types and Manager types.
   or end Block only alone) kept by `ListItemKeys` keys, which the keys, the menus, and `BlockRangeActions` act on, each
   as one undo step. The keys act only while the list itself holds the focus (`ListFocus.isHeld`), never while a field in a
   row does. What someone else removes is deselected rather than replaced by its neighbor, which the next Delete would
-  take, and an action on Blocks that are no longer the current ones does nothing. Dragging still moves one Block.
-- The Events are one Tab stop too (`EventListState`), whose place is the Event shown; Right and Left lead between them and
+  take. Dragging still moves one Block.
+- **Every change of a type goes through `BlockTypeEditorActions`, made anew for each definition shown**: an index means
+  something only in the definition it was composed from, so a row hands both on together (`Asked`), and the change is made to
+  the same thing wherever an AI's change moved it meanwhile. One refused only then shows where it was asked for, naming the
+  change and the type and quoting what was typed, until it is closed (`RefusedEdits`).
+- The Events are one Tab stop too (`EventListState`), also while there are none, whose place is the Event shown; Right and Left lead between them and
   the Blocks (`EditorLists`). Remove pressed right after someone else's change selected another Event does nothing once.
   A copy is added by `InsertEvent`, which has every field of an Event, unlike `AddEvent`.
 - What is copied is text in the type files' own form (core's `BlockClipboard`), through `LocalTextClipboard`, which tests
-  replace so that they never touch the machine's. A cut removes only what reached the clipboard.
+  replace so that they never touch the machine's. A cut removes only what reached the clipboard and can be read back from it (`BlockClipboard.canBeRead`). What is on it may be
+  anything, so it is parsed off the main thread, up to a length and a depth, once per text (`EditorClipboard`), and a
+  paste of something that can't be read, or that a newer Kubriko Creator copied, says so.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
   lose their room, and Block parameters wrap.
 - An Event's own fields are the first item of its Blocks' list (`EventBlocks`), so however tall they are they scroll away

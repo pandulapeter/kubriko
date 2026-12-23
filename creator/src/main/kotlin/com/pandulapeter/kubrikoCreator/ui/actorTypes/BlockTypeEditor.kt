@@ -95,7 +95,7 @@ internal fun BlockTypeEditor(
     val eventIndex = eventSelection.shownIndex(definition.events, eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
     ReportShownEvent(definition.name, eventIndex, event?.type, onEventShown)
-    val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
+    val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid, remember(identity) { RefusedEdits() })
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
     var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
     val propertyKeys = rememberPropertyKeys(identity, definition.properties)
@@ -143,8 +143,8 @@ internal fun BlockTypeEditor(
                         // The shared custom Blocks' order isn't saved: their files load sorted by name.
                         onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
-                        onInserted = { copied, index -> actions.insertEvent(copied, index).also { if (it == null) eventSelection.selectCopy(copied, eventKeys) } },
-                        isCurrent = { currentDefinition()?.events == definition.events },
+                        onInserted = { copied, index -> actions.insertAndSelect(copied, index, eventSelection, eventKeys) },
+                        notes = { RefusedEditNotes(actions.refusedEdits, EditorArea.EVENTS) },
                         lists = lists,
                         highlight = highlight,
                     )
@@ -157,7 +157,6 @@ internal fun BlockTypeEditor(
                         scope = scope,
                         ownCategories = ownCategories,
                         actions = actions,
-                        currentDefinition = currentDefinition,
                         dragState = blockDrop.dragState,
                         highlight = highlight,
                         addedBlock = addedBlock,
@@ -202,6 +201,12 @@ private fun rememberPropertyKeys(identity: Any, properties: List<PropertyDefinit
 }
 
 /**
+ * Adds a copy of [event] at [index] and has [selection] show it, unless it can't be added, which is returned, or is refused later.
+ */
+private fun BlockTypeEditorActions.insertAndSelect(event: EventDefinition, index: Int, selection: EventSelectionState, keys: List<Long>): Rejection? =
+    insertEvent(event, index, onRefused = { selection.forgetCopy(event) }).also { if (it == null) selection.selectCopy(event, keys) }
+
+/**
  * Tells [onEventShown] which Event of the type [typeName] is shown, and that none is once the editor closes.
  */
 @Composable
@@ -235,7 +240,6 @@ private fun ShownEventBlocks(
     scope: BlockScope,
     ownCategories: List<String>,
     actions: BlockTypeEditorActions,
-    currentDefinition: () -> BlockTypeDefinition?,
     dragState: BlockDragState,
     highlight: ActorTypeHighlight?,
     addedBlock: AddedBlock?,
@@ -255,11 +259,12 @@ private fun ShownEventBlocks(
     onCustomEventChange = { customEvent -> shown?.index?.let { actions.setEventCustomEvent(it, customEvent) } },
     onBlockChange = { blockIndex, block -> shown?.index?.let { actions.editBlock(it, blockIndex, block) } },
     dragState = dragState,
-    rangeActions = rememberRangeActions(actions, shown?.index ?: 0, currentDefinition),
+    rangeActions = (shown?.index ?: 0).let { index -> remember(actions, index) { actions.rangeActions(index) } },
     highlight = highlight?.takeIf { it.eventIndex == shown?.index },
     listIdentity = identity to shown?.key,
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
     lists = lists,
+    notes = { RefusedEditNotes(actions.refusedEdits, EditorArea.BLOCKS) },
     eventSection = { event ->
         if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
         if (event.type == EventType.DECIDE_STATE) shown?.index?.let { RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }

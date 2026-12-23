@@ -13,7 +13,9 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +104,21 @@ class DefinitionCollectionTest {
         assertEquals(true, collection.differsFrom(loadedMore), "$kind")
         collection.reload(loadedMore)
         assertEquals(if (kind.keepsShownOrder) listOf(second, first, third) else listOf(first, second, third), collection.all.value, "$kind")
+    }
+
+    @Test
+    fun aSharedCustomBlockIsTheOneItWasOnceItIsRenamedOrReadAgain() {
+        val block = DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS)
+        val collection = collectionOf(DefinitionKinds.PROJECT_BLOCKS, listOf(block), mutableListOf())
+        val shown = ProjectCustomBlocks.standIn(collection.all.value)
+        fun now() = checkNotNull(FollowedType.of(shown, types = emptyList(), projectBlocks = collection.all.value)).event(0)
+        val first = DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS, "another")
+        collection.setAll(listOf(first, collection.all.value.single().copy(name = "renamed")))
+        assertEquals(1, now())
+        collection.reload(DefinitionSets.EMPTY.with(DefinitionKinds.PROJECT_BLOCKS, listOf(first.copy(), block.copy(name = "renamed"))))
+        assertEquals(1, now())
+        collection.setAll(listOf(first))
+        assertEquals(null, now())
     }
 
     private fun <T : Any> collectionOf(kind: DefinitionKind<T>, definitions: List<T>, queued: MutableList<PendingWrite>) = DefinitionCollection(kind) { queued += it }.apply {

@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.withBlocksKept
 import com.pandulapeter.kubrikoCreator.actors.withCondition
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
 import com.pandulapeter.kubrikoCreator.actors.withNames
@@ -158,17 +159,14 @@ internal class ReferenceCleanup(
         val events = type.events.mapIndexedNotNull { eventIndex, event ->
             if (eventIndex in removal.events) return@mapIndexedNotNull null
             val removed = removal.blocks[eventIndex].orEmpty()
-            event.copy(
-                blocks = event.blocks.mapIndexedNotNull { blockIndex, block ->
-                    when {
-                        blockIndex in removed -> null
-                        block is ConditionBlock && (eventIndex to blockIndex) in removal.conditions ->
-                            block.withCondition(removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
-                        block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
-                        else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
-                    }
-                },
-            )
+            event.withBlocksKept(isKept = { it !in removed }) { blockIndex, block ->
+                when {
+                    block is ConditionBlock && (eventIndex to blockIndex) in removal.conditions ->
+                        block.withCondition(removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
+                    block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
+                    else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
+                }
+            }
         }
         val withEvents = type.withEvents(events).let { if (removal.clearsSprite && it is ActorTypeDefinition) it.withoutSprite() else it }.let { changed ->
             if (removal.dropsCarriedActors && changed is ActorTypeDefinition) changed.copy(carriedActors = changed.carriedActors.filter { !deleted.isDeleted(it.actorType) }) else changed

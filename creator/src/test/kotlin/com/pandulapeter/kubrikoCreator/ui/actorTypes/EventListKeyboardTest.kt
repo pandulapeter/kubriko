@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.gatedChange
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -98,15 +99,31 @@ class EventListKeyboardTest {
     }
 
     @Test
-    fun aCopyRefusedAfterAnotherChangeLeavesTheEventShownWhereItIs() = editing(alpha, beta) { edited ->
+    fun aCopyAskedForBeforeAnotherChangeGoesAfterItsEvent() = editing(alpha, beta) { edited ->
         eventRow("beta").performClick()
         val gate = CompletableDeferred<Unit>()
         edited.commands.dispatch(gatedChange(gate, ActorTypeDefinition("Ball", events = listOf(gamma, alpha, beta))))
         press(Key.D, shortcutKey)
         gate.complete(Unit)
         waitForIdle()
-        assertEquals(listOf(gamma, alpha, beta), edited.events)
+        assertEquals(listOf(gamma, alpha, beta, beta), edited.events)
         onNodeWithText("in beta").assertExists()
+    }
+
+    @Test
+    fun aRefusedCopyIsSaidInTheListAndNotWaitedForAnyLonger() = editing(alpha, beta) { edited ->
+        eventRow("alpha").performClick()
+        val gate = CompletableDeferred<Unit>()
+        edited.commands.dispatch(gatedChange(gate, ActorTypeDefinition("Ball", events = listOf(gamma))))
+        press(Key.D, shortcutKey)
+        gate.complete(Unit)
+        waitForIdle()
+        assertEquals(listOf(gamma), edited.events)
+        onNodeWithText("wasn't done in Ball. What it was about is no longer there.", substring = true).assertExists()
+        edited.commands.dispatch(Invocation(InsertEvent, InsertEvent.Input("Ball", 1, alpha)))
+        waitForIdle()
+        onNodeWithText("in gamma").assertExists()
+        onNodeWithText("in alpha").assertDoesNotExist()
     }
 
     @Test

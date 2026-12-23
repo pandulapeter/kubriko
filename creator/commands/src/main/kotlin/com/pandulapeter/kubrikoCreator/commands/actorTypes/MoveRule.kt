@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.RuleList
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -48,6 +49,16 @@ public object MoveRule : WriteCommand<MoveRule.Input> {
         ?: context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
         ?: context.validateEvent(input.actorType, input.targetEventIndex)
         ?: input.targetBlockIndex?.let { context.validateBlock(input.actorType, input.targetEventIndex, it) }
+
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val rule = type.block(input.eventIndex, input.blockIndex) ?: return null
+        val moved = input.copy(actorType = type.now.name, eventIndex = rule.eventIndex, blockIndex = rule.blockIndex)
+        return if (input.targetBlockIndex == null) {
+            type.event(input.targetEventIndex)?.let { moved.copy(targetEventIndex = it) }
+        } else {
+            type.block(input.targetEventIndex, input.targetBlockIndex)?.let { moved.copy(targetEventIndex = it.eventIndex, targetBlockIndex = it.blockIndex) }
+        }
+    }
 
     override fun retainedBytes(input: Input): Long = 0
 

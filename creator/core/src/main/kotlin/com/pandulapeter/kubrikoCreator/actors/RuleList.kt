@@ -87,10 +87,14 @@ public object RuleList {
         }
         val at = if (insertAt > rule.blocks.first) insertAt - count else insertAt
         val moved = definition.withEvent(eventIndex) { event ->
-            val rest = event.blocks.filterIndexed { index, _ -> index !in rule.blocks }
-            event.copy(blocks = rest.subList(0, at) + event.blocks.slice(rule.blocks) + rest.subList(at, rest.size))
+            event.withBlocks(event.blocks.withMoved(rule.blocks, at)) { it.withMoved(rule.blocks, at) }
         }
         return Move.Moved(moved as ActorTypeDefinition, at until at + count)
+    }
+
+    private fun <T> List<T>.withMoved(range: IntRange, at: Int): List<T> {
+        val rest = filterIndexed { index, _ -> index !in range }
+        return rest.subList(0, at) + slice(range) + rest.subList(at, rest.size)
     }
 
     /**

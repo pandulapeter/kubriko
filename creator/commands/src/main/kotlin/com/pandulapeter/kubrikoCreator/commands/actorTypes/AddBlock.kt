@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withBlockInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -39,6 +40,12 @@ public object AddBlock : WriteCommand<AddBlock.Input> {
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
+
+    override fun followed(input: Input, type: FollowedType): Input? = if (input.index == null) {
+        type.event(input.eventIndex)?.let { input.copy(actorType = type.now.name, eventIndex = it) }
+    } else {
+        type.blockGap(input.eventIndex, input.index)?.let { input.copy(actorType = type.now.name, eventIndex = it.eventIndex, index = it.blockIndex) }
+    }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

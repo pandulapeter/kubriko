@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.withTextReplaced
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -22,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
 import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -39,6 +42,16 @@ public object EditText : WriteCommand<EditText.Input> {
         ?: context.validateText(input.managerType, input.text, previousFont = context.requireManagerType(input.managerType).texts[input.index].fontFile)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateTextIndex(input.managerType, input.index)
+
+    /**
+     * What was changed in the text shown goes onto it as it is now.
+     */
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val index = type.text(input.index) ?: return null
+        val shown = type.shownText(input.index) ?: return null
+        val now = (type.now as? ManagerTypeDefinition)?.texts?.getOrNull(index) ?: return null
+        return input.copy(managerType = type.now.name, index = index, text = withChangesOf(ScreenTextDefinition.serializer(), shown, input.text, now) ?: return null)
+    }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

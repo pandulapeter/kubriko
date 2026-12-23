@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 
 /**
@@ -16,14 +17,14 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
  *
  * @param isRestoring Whether it undoes or redoes a change, restoring what was there ([WriteCommand.restore]),
  *   rather than being a new one.
- * @param expected What the user saw at the places of a type its input names by their indices: it is refused if something
- *   else is there by the time it is applied. An AI's has none, since it read the type itself.
+ * @param asked What the user saw when asking for it, whose indexes its input has. An AI's has none, since it read the type
+ *   itself.
  */
 public data class Invocation<I>(
     val command: WriteCommand<I>,
     val input: I,
     val isRestoring: Boolean = false,
-    val expected: ExpectedPlaces? = null,
+    val asked: Asked? = null,
 ) {
     internal val commandName get() = command.commandName(input)
 
@@ -42,13 +43,32 @@ public data class Invocation<I>(
     @Suppress("UNCHECKED_CAST")
     private fun castInput(other: Invocation<*>) = other.input as I
 
-    internal fun validate(context: CommandContext): Rejection? =
-        if (isRestoring) command.validateRestoring(context, input) else expected?.validate(context) ?: command.validate(context, input)
+    internal fun validate(context: CommandContext): Rejection? {
+        if (isRestoring) return command.validateRestoring(context, input)
+        val followed = followed(context) ?: return changedMeanwhile()
+        return command.validate(context, followed.input)
+    }
+
+    /**
+     * This about what it was [asked] for, where that is now, or null when it is gone. A type that is gone is left for the
+     * command to refuse.
+     */
+    internal fun followed(context: CommandContext): Invocation<I>? {
+        val shown = asked?.shown?.takeIf { !isRestoring } ?: return this
+        val blockTypes = context.blockTypes ?: return this
+        val type = FollowedType.of(shown, blockTypes.types.value, blockTypes.projectBlocks.value) ?: return this
+        return command.followed(input, type)?.let { copy(input = it) }
+    }
+
+    /**
+     * Why this can't be made once what it was [asked] for is gone.
+     */
+    internal fun changedMeanwhile() = Rejection(CommandProblem.CHANGED_MEANWHILE, asked?.shown?.name.orEmpty())
 
     /**
      * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it.
      */
-    internal fun restoring() = copy(isRestoring = true, expected = null)
+    internal fun restoring() = copy(isRestoring = true, asked = null)
 
     internal suspend fun validateCall(context: CommandContext) = command.validateCall(context, input)
 

@@ -51,8 +51,7 @@ public fun EventDefinition.withNames(transform: NameTransform): EventDefinition 
     customEvent = if (type.isCustomEvent) customEvent?.let { transform.name(NamedKind.CUSTOM_EVENT, it, NameRole.TRIGGERS) } else customEvent,
     parameters = parameters.map { it.withStartingName(transform) },
     locals = locals.map { it.withStartingName(transform) },
-    blocks = blocks.map { it.withNames(transform) },
-)
+).withBlocksChanged { it.withNames(transform) }
 
 /**
  * Every name [this] Event uses, in what it is about, what it declares, and its Blocks.

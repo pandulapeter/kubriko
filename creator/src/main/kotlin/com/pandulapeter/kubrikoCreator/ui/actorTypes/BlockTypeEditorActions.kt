@@ -27,7 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.opensSection
-import com.pandulapeter.kubrikoCreator.commands.ExpectedPlaces
+import com.pandulapeter.kubrikoCreator.commands.Asked
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -74,6 +74,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.asOneStep
+import com.pandulapeter.kubrikoCreator.commands.changedTextOf
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -86,37 +87,44 @@ import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
+import kotlinx.serialization.KSerializer
 
 /**
- * The commands the type editor of the type [shownDefinition] returns dispatches through [onCommand], one function per
- * thing it changes. [onCommand] calls its `onSuccess` once the command was applied, never when it was rejected. Renames
- * go through [onCommandIfValid] instead, which returns why one was rejected, so the field typed into can say it.
+ * The commands the type editor dispatches through [onCommand] while it shows [definition], one function per thing it
+ * changes. [onCommand] calls its `onSuccess` once the command was applied, never when it was rejected. Renames go through
+ * [onCommandIfValid] instead, which returns why one was rejected, so the field typed into can say it. A change refused
+ * only once its turn came is kept in [refusedEdits].
+ *
+ * Every index is one in [definition], so what hands one out has to keep the actions it was composed with.
  */
 internal class BlockTypeEditorActions(
-    private val shownDefinition: () -> BlockTypeDefinition,
+    private val definition: BlockTypeDefinition,
     private val onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     private val onCommandIfValid: (Invocation<*>) -> Rejection?,
+    val refusedEdits: RefusedEdits = RefusedEdits(),
 ) {
-    constructor(
-        definition: BlockTypeDefinition,
-        onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
-        onCommandIfValid: (Invocation<*>) -> Rejection?,
-    ) : this({ definition }, onCommand, onCommandIfValid)
-
-    private val definition get() = shownDefinition()
     private val name get() = definition.name
 
     private fun dispatch(invocation: Invocation<*>, onSuccess: () -> Unit = {}) = onCommand(invocation, onSuccess)
 
     /**
-     * [this] change, which names the Events at [events] and the Blocks at [blocks] of them by their indices, made only if the
-     * type still has there what it is shown with.
+     * [this] change, asked for in [area] while [definition] is shown there.
+     *
+     * @param about What of the type it changes.
+     * @param typed What was typed for it, only worked out once it is refused.
      */
-    private fun <I> Invocation<I>.of(events: Set<Int>, blocks: Map<Int, Set<Int>> = emptyMap()) = copy(expected = ExpectedPlaces(definition, events, blocks))
+    private fun <I> Invocation<I>.askedIn(area: EditorArea, about: Any = command.name, onRefused: () -> Unit = {}, typed: () -> String? = { null }) = copy(
+        asked = Asked(definition) { refused ->
+            refusedEdits.add(RefusedEdit(area, name, refused, about, typed()))
+            onRefused()
+        },
+    )
 
-    private fun <I> Invocation<I>.of(eventIndex: Int, blocks: Set<Int> = emptySet()) = of(setOf(eventIndex), mapOf(eventIndex to blocks))
-
-    private fun <I> Invocation<I>.ofText(index: Int) = copy(expected = ExpectedPlaces(definition, texts = setOf(index)))
+    /**
+     * What [changed] says that [shown] didn't, if it is typed now rather than chosen.
+     */
+    private fun <T : Any> typedText(serializer: KSerializer<T>, shown: T?, changed: T): () -> String? =
+        if (TypedEdits.isTyping && shown != null) ({ changedTextOf(serializer, shown, changed) }) else ({ null })
 
     fun delete() = when (definition) {
         is ActorTypeDefinition -> dispatch(Invocation(DeleteActorType, DeleteActorType.Input(name)))
@@ -155,7 +163,7 @@ internal class BlockTypeEditorActions(
         ),
     )
 
-    fun addProperty(property: PropertyDefinition) = dispatch(Invocation(AddProperty, AddProperty.Input(name, property)))
+    fun addProperty(property: PropertyDefinition) = dispatch(Invocation(AddProperty, AddProperty.Input(name, property)).askedIn(EditorArea.DETAILS))
 
     fun rename(newName: String): Rejection? = onCommandIfValid(
         when (definition) {
@@ -164,17 +172,25 @@ internal class BlockTypeEditorActions(
         },
     )
 
-    fun editProperty(propertyName: String, property: PropertyDefinition) = dispatch(Invocation(EditProperty, EditProperty.Input(name, propertyName, property, isTyped = TypedEdits.isTyping)))
+    fun editProperty(propertyName: String, property: PropertyDefinition) = dispatch(
+        Invocation(EditProperty, EditProperty.Input(name, propertyName, property, isTyped = TypedEdits.isTyping))
+            .askedIn(EditorArea.DETAILS, propertyName, typed = typedText(PropertyDefinition.serializer(), definition.properties.firstOrNull { it.name == propertyName }, property)),
+    )
 
-    fun renameProperty(propertyName: String, property: PropertyDefinition): Rejection? = onCommandIfValid(Invocation(EditProperty, EditProperty.Input(name, propertyName, property)))
+    fun renameProperty(propertyName: String, property: PropertyDefinition): Rejection? = onCommandIfValid(
+        Invocation(EditProperty, EditProperty.Input(name, propertyName, property)).askedIn(EditorArea.DETAILS, propertyName) { property.name },
+    )
 
-    fun removeProperty(propertyName: String) = dispatch(Invocation(RemoveProperty, RemoveProperty.Input(name, propertyName)))
+    fun removeProperty(propertyName: String) = dispatch(Invocation(RemoveProperty, RemoveProperty.Input(name, propertyName)).askedIn(EditorArea.DETAILS))
 
-    fun addText() = dispatch(Invocation(AddText, AddText.Input(name, ScreenTextDefinition.defaultFor(definition.properties))))
+    fun addText() = dispatch(Invocation(AddText, AddText.Input(name, ScreenTextDefinition.defaultFor(definition.properties))).askedIn(EditorArea.DETAILS))
 
-    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(Invocation(EditText, EditText.Input(name, index, text, isTyped = TypedEdits.isTyping)).ofText(index))
+    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(
+        Invocation(EditText, EditText.Input(name, index, text, isTyped = TypedEdits.isTyping))
+            .askedIn(EditorArea.DETAILS, index, typed = typedText(ScreenTextDefinition.serializer(), (definition as? ManagerTypeDefinition)?.texts?.getOrNull(index), text)),
+    )
 
-    fun removeText(index: Int) = dispatch(Invocation(RemoveText, RemoveText.Input(name, index)).ofText(index))
+    fun removeText(index: Int) = dispatch(Invocation(RemoveText, RemoveText.Input(name, index)).askedIn(EditorArea.DETAILS))
 
     fun setKotlinUi(code: String) = dispatch(Invocation(SetKotlinUi, SetKotlinUi.Input(name, code)))
 
@@ -185,14 +201,14 @@ internal class BlockTypeEditorActions(
     /**
      * Adds an Event of [type], which first runs the parent's if it takes the place of one.
      */
-    fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent, runsParentEvent = true)), onAdded)
+    fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent, runsParentEvent = true)).askedIn(EditorArea.EVENTS), onAdded)
 
     /**
      * Adds an Event of [type], a custom Block's giving back [result], with [blocks] in it, as one step. If it takes the place
      * of one of the parent's, it runs that one before them.
      */
     fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) =
-        dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks, runsParentEvent = true)), onAdded)
+        dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks, runsParentEvent = true)).askedIn(EditorArea.EVENTS), onAdded)
 
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
         Invocation(
@@ -213,16 +229,18 @@ internal class BlockTypeEditorActions(
                 result = event.result,
                 blocks = listOf(BlockDefinition.RunParentEvent),
             ),
-        ),
+        ).askedIn(EditorArea.EVENTS),
         onAdded,
     )
 
     /**
-     * Adds a copy of [event] at [index], returning why it can't be added.
+     * Adds a copy of [event] at [index], returning why it can't be added, or telling [onRefused] that it wasn't once its turn
+     * came.
      */
-    fun insertEvent(event: EventDefinition, index: Int): Rejection? = onCommandIfValid(Invocation(InsertEvent, InsertEvent.Input(name, index, event)).of(placeBefore(index)))
+    fun insertEvent(event: EventDefinition, index: Int, onRefused: () -> Unit = {}): Rejection? =
+        onCommandIfValid(Invocation(InsertEvent, InsertEvent.Input(name, index, event)).askedIn(EditorArea.EVENTS, onRefused = onRefused))
 
-    fun moveEvent(index: Int, targetIndex: Int) = dispatch(Invocation(MoveEvent, MoveEvent.Input(name, index, targetIndex)).of(placesPassed(index, targetIndex)))
+    fun moveEvent(index: Int, targetIndex: Int) = dispatch(Invocation(MoveEvent, MoveEvent.Input(name, index, targetIndex)).askedIn(EditorArea.EVENTS))
 
     /**
      * Removes the Event at [index]; a custom Block that is the type's own (not replacing an inherited one, which then
@@ -232,96 +250,104 @@ internal class BlockTypeEditorActions(
         val customBlock = definition.events.getOrNull(index)?.takeIf { it.type.isCustomBlock }?.name
         val signature = customBlock?.let { name -> scope.customBlocks.firstOrNull { it.name == name } }
         if (signature != null && signature.owner == name && !signature.replacesInherited && definition.customBlocks.count { it.name == customBlock } == 1) {
-            dispatch(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(name, customBlock)))
+            dispatch(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(name, customBlock)).askedIn(EditorArea.EVENTS))
         } else {
-            dispatch(Invocation(RemoveEvent, RemoveEvent.Input(name, index)).of(index))
+            dispatch(Invocation(RemoveEvent, RemoveEvent.Input(name, index)).askedIn(EditorArea.EVENTS))
         }
     }
 
-    fun renameCustomBlock(oldName: String, newName: String): Rejection? = onCommandIfValid(Invocation(RenameCustomBlock, RenameCustomBlock.Input(name, oldName, newName)))
+    fun renameCustomBlock(oldName: String, newName: String): Rejection? = onCommandIfValid(Invocation(RenameCustomBlock, RenameCustomBlock.Input(name, oldName, newName)).askedIn(EditorArea.BLOCKS) { newName })
 
     fun setCustomBlockDescription(customBlock: String, description: String) =
-        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, description = description)))
+        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, description = description)).askedIn(EditorArea.BLOCKS, "description") { description })
 
     /**
      * Sets what the custom Block's calls read as, unless it names what isn't a parameter, which it says why instead.
      */
     fun setCustomBlockSentence(customBlock: String, sentence: String): Rejection? =
-        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, sentence = sentence)))
+        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, sentence = sentence)).askedIn(EditorArea.BLOCKS, "sentence") { sentence })
 
     fun setCustomBlockCategory(customBlock: String, category: String): Rejection? =
-        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, category = category)))
+        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, category = category)).askedIn(EditorArea.BLOCKS, "category") { category })
 
     fun setCustomBlockResult(customBlock: String, result: CustomBlockResult?): Rejection? = onCommandIfValid(
-        Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, result = SetCustomBlockDetails.ResultChoice.of(result))),
+        Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, result = SetCustomBlockDetails.ResultChoice.of(result))).askedIn(EditorArea.BLOCKS),
     )
 
     fun setCustomBlockKotlinBody(customBlock: String, isKotlin: Boolean): Rejection? =
-        onCommandIfValid(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(name, customBlock, isKotlin)))
+        onCommandIfValid(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(name, customBlock, isKotlin)).askedIn(EditorArea.BLOCKS))
 
     fun setCustomBlockIcon(customBlock: String, icon: CustomBlockIcon) =
-        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, icon = icon)))
+        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, icon = icon)).askedIn(EditorArea.BLOCKS))
 
-    fun addParameter(customBlock: String, parameter: PropertyDefinition) = dispatch(Invocation(AddParameter, AddParameter.Input(name, customBlock, parameter)))
+    fun addParameter(customBlock: String, parameter: PropertyDefinition) = dispatch(Invocation(AddParameter, AddParameter.Input(name, customBlock, parameter)).askedIn(EditorArea.BLOCKS))
 
     fun editParameter(customBlock: String, parameter: String, newParameter: PropertyDefinition) =
-        dispatch(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter, newParameter, isTyped = TypedEdits.isTyping)))
+        dispatch(
+            Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter, newParameter, isTyped = TypedEdits.isTyping))
+                .askedIn(EditorArea.BLOCKS, parameter, typed = typedText(PropertyDefinition.serializer(), parameterOf(customBlock, parameter), newParameter)),
+        )
+
+    private fun parameterOf(customBlock: String, parameter: String) =
+        definition.events.firstOrNull { it.type.isCustomBlock && it.name == customBlock }?.parameters?.firstOrNull { it.name == parameter }
 
     fun renameParameter(customBlock: String, parameter: PropertyDefinition, newName: String): Rejection? =
-        onCommandIfValid(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter.name, parameter.withName(newName))))
+        onCommandIfValid(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter.name, parameter.withName(newName))).askedIn(EditorArea.BLOCKS, parameter.name) { newName })
 
-    fun addLocalValue(eventIndex: Int, local: PropertyDefinition) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, value = local)).of(eventIndex))
+    fun addLocalValue(eventIndex: Int, local: PropertyDefinition) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, value = local)).askedIn(EditorArea.BLOCKS))
 
     fun editLocalValue(eventIndex: Int, local: String, newLocal: PropertyDefinition) =
-        dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local, newLocal, isTyped = TypedEdits.isTyping)).of(eventIndex))
+        dispatch(
+            Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local, newLocal, isTyped = TypedEdits.isTyping)).askedIn(
+                area = EditorArea.BLOCKS,
+                about = eventIndex to local,
+                typed = typedText(PropertyDefinition.serializer(), definition.events.getOrNull(eventIndex)?.locals?.firstOrNull { it.name == local }, newLocal),
+            ),
+        )
 
     fun renameLocalValue(eventIndex: Int, local: PropertyDefinition, newName: String): Rejection? =
-        onCommandIfValid(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local.name, local.withName(newName))).of(eventIndex))
+        onCommandIfValid(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local.name, local.withName(newName))).askedIn(EditorArea.BLOCKS, eventIndex to local.name) { newName })
 
-    fun removeLocalValue(eventIndex: Int, local: String) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local)).of(eventIndex))
+    fun removeLocalValue(eventIndex: Int, local: String) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local)).askedIn(EditorArea.BLOCKS))
 
-    fun removeParameter(customBlock: String, parameter: String) = dispatch(Invocation(RemoveParameter, RemoveParameter.Input(name, customBlock, parameter)))
+    fun removeParameter(customBlock: String, parameter: String) = dispatch(Invocation(RemoveParameter, RemoveParameter.Input(name, customBlock, parameter)).askedIn(EditorArea.BLOCKS))
 
-    fun setEventKey(eventIndex: Int, key: KeyChoice) = dispatch(Invocation(SetEventKey, SetEventKey.Input(name, eventIndex, key)).of(eventIndex))
+    fun setEventKey(eventIndex: Int, key: KeyChoice) = dispatch(Invocation(SetEventKey, SetEventKey.Input(name, eventIndex, key)).askedIn(EditorArea.BLOCKS))
 
-    fun setEventTimer(eventIndex: Int, timer: String) = dispatch(Invocation(SetEventTimer, SetEventTimer.Input(name, eventIndex, timer)).of(eventIndex))
+    fun setEventTimer(eventIndex: Int, timer: String) = dispatch(Invocation(SetEventTimer, SetEventTimer.Input(name, eventIndex, timer)).askedIn(EditorArea.BLOCKS))
 
     fun setEventOtherActorType(eventIndex: Int, other: String) = dispatch(
-        Invocation(SetEventOtherActorType, SetEventOtherActorType.Input(name, eventIndex, other)).of(eventIndex),
+        Invocation(SetEventOtherActorType, SetEventOtherActorType.Input(name, eventIndex, other)).askedIn(EditorArea.BLOCKS),
     )
 
-    fun setEventCustomEvent(eventIndex: Int, customEvent: String) = dispatch(Invocation(SetEventCustomEvent, SetEventCustomEvent.Input(name, eventIndex, customEvent)).of(eventIndex))
+    fun setEventCustomEvent(eventIndex: Int, customEvent: String) = dispatch(Invocation(SetEventCustomEvent, SetEventCustomEvent.Input(name, eventIndex, customEvent)).askedIn(EditorArea.BLOCKS))
 
-    fun renameTimer(oldName: String, newName: String) = dispatch(Invocation(RenameTimer, RenameTimer.Input(name, oldName, newName)))
+    fun renameTimer(oldName: String, newName: String) = dispatch(Invocation(RenameTimer, RenameTimer.Input(name, oldName, newName)).askedIn(EditorArea.BLOCKS) { newName })
 
-    fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)))
+    fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)).askedIn(EditorArea.BLOCKS))
 
-    fun renameRoutine(oldName: String, newName: String) = dispatch(Invocation(RenameRoutine, RenameRoutine.Input(name, oldName, newName)))
+    fun renameRoutine(oldName: String, newName: String) = dispatch(Invocation(RenameRoutine, RenameRoutine.Input(name, oldName, newName)).askedIn(EditorArea.BLOCKS) { newName })
 
-    fun setEventState(eventIndex: Int, state: String?) = dispatch(Invocation(SetEventState, SetEventState.Input(name, eventIndex, state)).of(eventIndex))
+    fun setEventState(eventIndex: Int, state: String?) = dispatch(Invocation(SetEventState, SetEventState.Input(name, eventIndex, state)).askedIn(EditorArea.BLOCKS))
 
-    fun setRuleGroup(eventIndex: Int, group: String?): Rejection? = onCommandIfValid(Invocation(SetRuleGroup, SetRuleGroup.Input(name, eventIndex, group)).of(eventIndex))
+    fun setRuleGroup(eventIndex: Int, group: String?): Rejection? = onCommandIfValid(Invocation(SetRuleGroup, SetRuleGroup.Input(name, eventIndex, group)).askedIn(EditorArea.BLOCKS) { group })
 
     fun moveRule(eventIndex: Int, blockIndex: Int, targetEventIndex: Int, targetBlockIndex: Int, isAfter: Boolean) = dispatch(
-        Invocation(MoveRule, MoveRule.Input(name, eventIndex, blockIndex, targetEventIndex, targetBlockIndex, isAfter))
-            .of(setOf(eventIndex, targetEventIndex), placesIn(eventIndex, setOf(blockIndex), targetEventIndex, setOf(targetBlockIndex))),
+        Invocation(MoveRule, MoveRule.Input(name, eventIndex, blockIndex, targetEventIndex, targetBlockIndex, isAfter)).askedIn(EditorArea.DETAILS),
     )
 
-    fun addState(state: String) = dispatch(Invocation(AddState, AddState.Input(name, state)))
+    fun addState(state: String) = dispatch(Invocation(AddState, AddState.Input(name, state)).askedIn(EditorArea.DETAILS) { state })
 
-    fun renameState(oldName: String, newName: String) = dispatch(Invocation(RenameState, RenameState.Input(name, oldName, newName)))
+    fun renameState(oldName: String, newName: String) = dispatch(Invocation(RenameState, RenameState.Input(name, oldName, newName)).askedIn(EditorArea.DETAILS) { newName })
 
     /**
      * Moves the [state] to [index], past the ones that are shown between.
      */
-    fun moveState(state: String, index: Int) {
-        val passed = placesPassed((definition as? ActorTypeDefinition)?.states.orEmpty().indexOf(state), index)
-        dispatch(Invocation(MoveState, MoveState.Input(name, state, index)).copy(expected = ExpectedPlaces(definition, states = passed)))
-    }
+    fun moveState(state: String, index: Int) = dispatch(Invocation(MoveState, MoveState.Input(name, state, index)).askedIn(EditorArea.DETAILS))
 
-    fun deleteState(state: String) = dispatch(Invocation(DeleteState, DeleteState.Input(name, state)))
+    fun deleteState(state: String) = dispatch(Invocation(DeleteState, DeleteState.Input(name, state)).askedIn(EditorArea.DETAILS))
 
-    fun setCarriedActor(state: String, actorType: String?, carriedName: String) = dispatch(Invocation(SetCarriedActor, SetCarriedActor.Input(name, state, carriedName, actorType)))
+    fun setCarriedActor(state: String, actorType: String?, carriedName: String) = dispatch(Invocation(SetCarriedActor, SetCarriedActor.Input(name, state, carriedName, actorType)).askedIn(EditorArea.DETAILS))
 
     /**
      * Adds [block] at [gap], or last; a Block that opens a section comes with its end Block, as one step, so what is
@@ -331,7 +357,7 @@ internal class BlockTypeEditorActions(
         if (definition.events.getOrNull(eventIndex) != null && block.opensSection) {
             addBlocks(eventIndex, block.withItsEnd(), gap, onSuccess)
         } else {
-            dispatch(Invocation(AddBlock, AddBlock.Input(name, eventIndex, block, index = gap)).of(eventIndex, gap?.let(::placeBefore).orEmpty()), onSuccess)
+            dispatch(Invocation(AddBlock, AddBlock.Input(name, eventIndex, block, index = gap)).askedIn(EditorArea.BLOCKS), onSuccess)
         }
     }
 
@@ -341,11 +367,11 @@ internal class BlockTypeEditorActions(
     fun addBlocks(eventIndex: Int, blocks: List<BlockDefinition>, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val event = definition.events.getOrNull(eventIndex) ?: return
         val index = gap ?: event.blocks.size
-        dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, index, blocks = blocks)).of(eventIndex, placeBefore(index)), onSuccess)
+        dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, index, blocks = blocks)).askedIn(EditorArea.BLOCKS), onSuccess)
     }
 
     fun moveBlock(eventIndex: Int, index: Int, gap: Int) {
-        moveTarget(index, gap)?.let { dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, it)).of(eventIndex, placesPassed(index, it))) }
+        moveTarget(index, gap)?.let { dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, it)).askedIn(EditorArea.BLOCKS)) }
     }
 
     /**
@@ -354,42 +380,37 @@ internal class BlockTypeEditorActions(
     fun moveBlockToEvent(eventIndex: Int, index: Int, targetEventIndex: Int, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val target = definition.events.getOrNull(targetEventIndex) ?: return
         val targetIndex = gap ?: target.blocks.size
-        dispatch(
-            Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, targetIndex, targetEventIndex))
-                .of(setOf(eventIndex, targetEventIndex), placesIn(eventIndex, setOf(index), targetEventIndex, placeBefore(targetIndex))),
-            onSuccess,
-        )
+        dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, targetIndex, targetEventIndex)).askedIn(EditorArea.BLOCKS), onSuccess)
     }
 
-    fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block, isTyped = TypedEdits.isTyping)).of(eventIndex, setOf(blockIndex)))
+    fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(
+        Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block, isTyped = TypedEdits.isTyping)).askedIn(
+            area = EditorArea.BLOCKS,
+            about = eventIndex to blockIndex,
+            typed = typedText(BlockDefinition.serializer(), definition.events.getOrNull(eventIndex)?.blocks?.getOrNull(blockIndex), block),
+        ),
+    )
 
     /**
-     * What the keys and menus do to the Blocks of the Event at [eventIndex], as [currentDefinition] has them now.
+     * What the keys and menus do to the Blocks of the Event at [eventIndex].
      */
-    fun rangeActions(eventIndex: Int, currentDefinition: () -> BlockTypeDefinition?) = BlockRangeActions(eventIndex, currentDefinition, onCommandIfValid)
-
-    private fun placesPassed(index: Int, targetIndex: Int) = (minOf(index, targetIndex)..maxOf(index, targetIndex)).toSet()
-
-    /**
-     * The [blocks] of the Event at [eventIndex] and the [targetBlocks] of the one at [targetEventIndex], which may be the same.
-     */
-    private fun placesIn(eventIndex: Int, blocks: Set<Int>, targetEventIndex: Int, targetBlocks: Set<Int>) =
-        if (eventIndex == targetEventIndex) mapOf(eventIndex to blocks + targetBlocks) else mapOf(eventIndex to blocks, targetEventIndex to targetBlocks)
+    fun rangeActions(eventIndex: Int) = BlockRangeActions(name, eventIndex) { onCommandIfValid(it.askedIn(EditorArea.BLOCKS)) }
 }
 
 /**
- * The [BlockTypeEditorActions] of the editor showing [definition], one for as long as the editor is shown, acting on the
- * latest [definition] through the latest [onCommand] and [onCommandIfValid], so that an edit doesn't hand every row
- * new callbacks.
+ * The [BlockTypeEditorActions] of the editor showing [definition], the same until another one is shown, whose refused changes
+ * are kept in [refusedEdits].
  */
 @Composable
 internal fun rememberBlockTypeEditorActions(
     definition: BlockTypeDefinition,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
+    refusedEdits: RefusedEdits,
 ): BlockTypeEditorActions {
-    val currentDefinition by rememberUpdatedState(definition)
     val currentOnCommand by rememberUpdatedState(onCommand)
     val currentOnCommandIfValid by rememberUpdatedState(onCommandIfValid)
-    return remember { BlockTypeEditorActions({ currentDefinition }, { invocation, onSuccess -> currentOnCommand(invocation, onSuccess) }, { currentOnCommandIfValid(it) }) }
+    return remember(definition, refusedEdits) {
+        BlockTypeEditorActions(definition, { invocation, onSuccess -> currentOnCommand(invocation, onSuccess) }, { currentOnCommandIfValid(it) }, refusedEdits)
+    }
 }

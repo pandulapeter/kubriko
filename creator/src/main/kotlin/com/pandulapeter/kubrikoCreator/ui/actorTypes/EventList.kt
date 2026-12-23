@@ -67,13 +67,13 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedIndex The Event selected, which the list scrolls to when it is another one.
  * @param scope The type's, which knows what its Events react to.
  * @param onInserted Adds a copy of an Event at an index, returning why it can't be there.
- * @param isCurrent Whether [events] are still the type's ([EventListState.Shown]).
  * @param lists The editor's lists, which Right and Left lead between.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
  * @param replacedTriggers What makes the parent's Events happen that the type's own take the place of, which those that don't
  *   run the parent's say.
+ * @param notes What came of what was asked for here before, above the list.
  * @param blockDrop Where the Blocks dragged in the editor are dropped into another Event, or null if they can't be here.
  */
 @Composable
@@ -97,13 +97,13 @@ internal fun EventList(
     blockDrop: BlockEventDrop? = null,
     labels: EventListLabels = EventListLabels.TYPE,
     onInserted: (EventDefinition, index: Int) -> Rejection? = { _, _ -> null },
-    isCurrent: () -> Boolean = { true },
     lists: EditorLists = rememberEditorLists(),
+    notes: @Composable () -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
     val state = key(listIdentity) { rememberEventListState(lists) }
-    SideEffect { state.follow(EventListState.Shown(events, keys, selectedIndex, isCurrent, onSelected, onMoved, onRemoved, onInserted)) }
+    SideEffect { state.follow(EventListState.Shown(events, keys, selectedIndex, onSelected, onMoved, onRemoved, onInserted)) }
     PanelHeader(
         icon = Res.drawable.ic_event,
         title = stringResource(labels.title),
@@ -111,6 +111,7 @@ internal fun EventList(
     ) {
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) }
     }
+    notes()
     ListNote(state.note, onDone = state::dismissNote)
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)

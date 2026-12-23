@@ -28,7 +28,7 @@ public object DefinitionKinds {
         withNames = { block, transform -> block.withNames(transform) },
         standInOf = { block -> ProjectCustomBlocks.standIn(listOf(block)) },
         // Event indices address them, in the editor and in the undo history.
-        keepsShownOrder = true,
+        followed = List<EventDefinition>::eventsFollowing,
         sharesNamesWithTypes = false,
         isReadByTypeCode = false,
     )
@@ -46,7 +46,7 @@ public object DefinitionKinds {
         namedAs = NamedKind.CUSTOM_EVENT,
         withNames = { event, transform -> event.withNames(transform) },
         standInOf = { null },
-        keepsShownOrder = false,
+        followed = null,
         sharesNamesWithTypes = true,
         isReadByTypeCode = true,
     )

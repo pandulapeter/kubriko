@@ -9,10 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.ExperimentalTestApi
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -20,19 +16,15 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.gatedChange
-import com.pandulapeter.kubrikoCreator.testing.showing
-import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /**
  * Each action is made by the real commands, and undone in one step.
  */
-@OptIn(ExperimentalTestApi::class)
 class BlockRangeActionsTest {
     private val a = BlockDefinition.Log("a")
     private val b = BlockDefinition.Log("b")
@@ -41,13 +33,15 @@ class BlockRangeActionsTest {
 
     private fun ballOf(blocks: List<BlockDefinition>) = ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks)))
 
+    private fun EditedType.rangeActions() = BlockTypeEditorActions(current, commands::dispatch, commands::dispatchIfValid).rangeActions(0)
+
     /**
      * Makes [change] of [blocks], checks that it leaves [after] in one step, and that undoing it brings every Block back.
      */
     private fun assertChange(blocks: List<BlockDefinition>, after: List<BlockDefinition>, selected: IntRange?, change: BlockRangeActions.(List<BlockDefinition>) -> BlockRangeOutcome?) {
         val edited = EditedType(ballOf(blocks))
         fun current() = edited.current.events.single().blocks
-        val outcome = BlockRangeActions(eventIndex = 0, currentDefinition = { edited.current }, edited.commands::dispatchIfValid).change(blocks)
+        val outcome = edited.rangeActions().change(blocks)
         assertEquals(BlockRangeOutcome.Done(after, selected), outcome)
         assertEquals(after, current())
         assertEquals(1, edited.undoableSteps)
@@ -106,57 +100,62 @@ class BlockRangeActionsTest {
         assertChange(listOf(a, BlockDefinition.If(), b), listOf(BlockDefinition.If(), b, BlockDefinition.End, a), selected = 0..2) { move(it, 1..2, isUp = true) }
 
     @Test
-    fun nothingIsAskedAtTheEdgesNorOfBlocksThatAreOthersByNow() {
-        val actions = BlockRangeActions(eventIndex = 0, currentDefinition = { ballOf(listOf(a, b)) }, onCommandIfValid = { error("Asked for $it") })
+    fun nothingIsAskedAtTheEdges() {
+        val actions = BlockRangeActions(typeName = "Ball", eventIndex = 0, onCommandIfValid = { error("Asked for $it") })
         assertNull(actions.move(listOf(a, b), 0..0, isUp = true))
         assertNull(actions.move(listOf(a, b), 0..1, isUp = false))
-        assertNull(actions.remove(listOf(b, a), 0..0))
-        assertNull(actions.duplicate(listOf(a), 0..0))
     }
 
-    @Test
-    fun aRunAskedForBeforeAnAisChangeLandsIsNotTakenFromTheBlocksInItsPlace() {
+    /**
+     * Something asked for, and what it leaves, or null when it is refused.
+     */
+    private class Change(val left: List<BlockDefinition>?, val ask: BlockRangeActions.(List<BlockDefinition>) -> BlockRangeOutcome?)
+
+    /**
+     * Asks for each of the [changes] of the [blocks] shown while an AI's change to [ahead] is being made, and checks what is left
+     * once both are, and whether the change was refused then.
+     */
+    private fun assertAfter(ahead: List<BlockDefinition>, vararg changes: Change) {
         val blocks = listOf(a, b, c)
-        val changes = listOf<BlockRangeActions.() -> BlockRangeOutcome?>(
-            { remove(blocks, 1..2) },
-            { remove(blocks, 1..1) },
-            { removeOnly(blocks, 1) },
-            { duplicate(blocks, 1..1) },
-            { paste(blocks, 2, listOf(b)) },
-            { move(blocks, 1..1, isUp = true) },
-            { move(blocks, 0..1, isUp = false) },
-        )
-        changes.forEach { change ->
+        changes.forEachIndexed { index, change ->
             val edited = EditedType(ballOf(blocks))
             val gate = CompletableDeferred<Unit>()
-            val shifted = listOf(BlockDefinition.Stop()) + blocks
-            edited.commands.dispatch(gatedChange(gate, ballOf(shifted)))
-            assertIs<BlockRangeOutcome.Done>(BlockRangeActions(eventIndex = 0, currentDefinition = { edited.current }, edited.commands::dispatchIfValid).change())
+            val actions = BlockTypeEditorActions(edited.current, edited.commands::dispatch, edited.commands::dispatchIfValid)
+            edited.commands.dispatch(gatedChange(gate, ballOf(ahead)))
+            assertIs<BlockRangeOutcome.Done>(change.ask(actions.rangeActions(0), blocks))
             gate.complete(Unit)
-            assertEquals(shifted, edited.current.events.single().blocks)
+            assertEquals(change.left ?: ahead, edited.current.events.single().blocks, "Change $index")
+            assertEquals(if (change.left == null) 1 else 0, actions.refusedEdits.of(EditorArea.BLOCKS).size, "Change $index is refused where it was asked for")
         }
     }
 
     @Test
-    fun theActionsStayTheSameWhileTheTypeIsEditedAndActOnItsLatestBlocks() = uiTest {
-        var definition by mutableStateOf(ballOf(listOf(a)))
-        val remembered = mutableListOf<BlockRangeActions>()
-        showing {
-            val shown = definition
-            remembered += rememberRangeActions(rememberBlockTypeEditorActions(shown, { _, _ -> }, { null }), eventIndex = 0, currentDefinition = { shown })
-        }
-        val before = remembered.last()
-        remembered.clear()
-        definition = ballOf(listOf(a, b))
-        waitForIdle()
-        assertSame(before, remembered.last())
-        assertIs<BlockRangeOutcome.Done>(before.remove(listOf(a, b), 1..1))
-        assertNull(before.remove(listOf(a), 0..0))
+    fun aRunAskedForBeforeAnAisChangeLandsIsTheSameBlocksAfterIt() {
+        val stop = BlockDefinition.Stop()
+        assertAfter(
+            ahead = listOf(stop, a, b, c),
+            Change(listOf(stop, a)) { remove(it, 1..2) },
+            Change(listOf(stop, a, c)) { remove(it, 1..1) },
+            Change(listOf(stop, a, c)) { removeOnly(it, 1) },
+            Change(listOf(stop, a, b, b, c)) { duplicate(it, 1..1) },
+            Change(listOf(stop, a, b, c, b)) { paste(it, 3, listOf(b)) },
+            Change(listOf(stop, b, a, c)) { move(it, 1..1, isUp = true) },
+            Change(listOf(stop, c, a, b)) { move(it, 0..1, isUp = false) },
+        )
     }
+
+    @Test
+    fun aRunThatIsGoneByItsTurnIsRefusedWhereItWasAskedFor() = assertAfter(
+        ahead = listOf(a, c),
+        Change(null) { remove(it, 1..2) },
+        Change(null) { remove(it, 1..1) },
+        Change(null) { move(it, 1..1, isUp = true) },
+        Change(listOf(a, b, c)) { duplicate(it, 1..1) },
+    )
 
     @Test
     fun aRefusalSaysWhy() {
         val rejection = Rejection(CommandProblem.BLOCKS_NOTHING_TO_REPLACE)
-        assertEquals(BlockRangeOutcome.Refused(rejection), BlockRangeActions(eventIndex = 0, currentDefinition = { ballOf(listOf(a)) }, onCommandIfValid = { rejection }).duplicate(listOf(a), 0..0))
+        assertEquals(BlockRangeOutcome.Refused(rejection), BlockRangeActions(typeName = "Ball", eventIndex = 0, onCommandIfValid = { rejection }).duplicate(listOf(a), 0..0))
     }
 }

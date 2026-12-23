@@ -56,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
  *   animating from the Blocks shown before, and leaves behind a name being typed in the header or the section above.
  * @param addedBlock The last Block added from the palette, which the list scrolls to so that it is seen.
+ * @param notes What came of what was asked for here before, above the Blocks, or above what stands in for them.
  * @param eventSection The Event's own fields, which scroll away with the Blocks, however many there are.
  */
 @Composable
@@ -78,11 +79,13 @@ internal fun EventBlocks(
     listIdentity: Any? = null,
     addedBlock: AddedBlock? = null,
     lists: EditorLists = rememberEditorLists(),
+    notes: @Composable () -> Unit = {},
     eventSection: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
     if (event == null) {
+        notes()
         Text(
             modifier = Modifier.padding(16.dp),
             text = stringResource(Res.string.event_none_selected),
@@ -148,6 +151,7 @@ internal fun EventBlocks(
             animationSpec = CreatorMotion.short(),
         )
         HorizontalDivider(color = dividerColor)
+        notes()
         ListNote(list.note, onDone = list::dismissNote)
         BlockList(
             blocks = event.blocks,

@@ -13,11 +13,9 @@ package com.pandulapeter.kubrikoCreator.actors
  * [this] Event with the value [oldName] of its own (a custom Block's parameter or a local value), which its Blocks read
  * and change as they do a Property, called [newName] by its Blocks and Kotlin.
  */
-internal fun EventDefinition.withOwnValueRenamed(oldName: String, newName: String): EventDefinition = copy(
-    blocks = blocks.map { block ->
-        if (block is BlockDefinition.Kotlin) block.copy(code = KotlinIdentifiers.withRenamed(block.code, oldName, newName)) else block.withPropertyRenamed(oldName, newName)
-    },
-)
+internal fun EventDefinition.withOwnValueRenamed(oldName: String, newName: String): EventDefinition = withBlocksChanged { block ->
+    if (block is BlockDefinition.Kotlin) block.copy(code = KotlinIdentifiers.withRenamed(block.code, oldName, newName)) else block.withPropertyRenamed(oldName, newName)
+}
 
 /**
  * [this] Event's Blocks without the value [removed] of its own, which is gone: those reading it read its starting value
@@ -26,15 +24,14 @@ internal fun EventDefinition.withOwnValueRenamed(oldName: String, newName: Strin
  */
 internal fun EventDefinition.withOwnValueRemoved(removed: PropertyDefinition): EventDefinition {
     val fixed = startingValueOf(removed)
-    return copy(
-        blocks = blocks.mapNotNull { block ->
-            when {
-                block !is ConditionBlock && block.propertyReference?.let { it.manager == null && it.name == removed.name } == true -> null
-                block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message) { it.manager == null && it.name == removed.name })
-                else -> block.withValues(fixed)
-            }
-        },
-    )
+    val isSetting = blocks.map { block -> block !is ConditionBlock && block.propertyReference?.let { it.manager == null && it.name == removed.name } == true }
+    return withBlocksKept(isKept = { !isSetting[it] }) { _, block ->
+        if (block is BlockDefinition.Log) {
+            block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message) { it.manager == null && it.name == removed.name })
+        } else {
+            block.withValues(fixed)
+        }
+    }
 }
 
 /**

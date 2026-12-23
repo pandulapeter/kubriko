@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
+
 /**
  * A command that changes the project. It is validated before it is applied, and applying it returns the command that
  * reverts it, which is what undo and redo run.
@@ -34,6 +36,13 @@ public interface WriteCommand<I> : EditorCommand<I> {
      * Everything the command with [input] changes: its [target], unless it changes more than one thing.
      */
     public fun targets(context: CommandContext, input: I): Set<CommandTarget> = setOfNotNull(target(context, input))
+
+    /**
+     * [input], asked for where the [type] was shown as it was before, with what its indexes named where it is now, or null when
+     * that is gone. A command whose input names something in a type by an index has to say, or it would change what has come to
+     * be there since.
+     */
+    public fun followed(input: I, type: FollowedType): I? = input
 
     /**
      * Why [input] can't be applied to the project as it is now, or null if it can.

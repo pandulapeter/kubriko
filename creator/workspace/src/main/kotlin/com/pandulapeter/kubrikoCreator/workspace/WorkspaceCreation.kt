@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.asNew
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -58,9 +59,9 @@ public class WorkspaceCreation internal constructor(
         // Only now, since leaving the type applies what was still being typed into it.
         commands.context.blockTypes?.get(name)?.let { definition ->
             val copyName = freeTypeNameFor(name)
-            val invocation = when (definition) {
-                is ActorTypeDefinition -> Invocation(CreateActorType, definition.copy(name = copyName, interacts = null))
-                is ManagerTypeDefinition -> Invocation(CreateManagerType, definition.copy(name = copyName))
+            val invocation = when (val copy = definition.asNew()) {
+                is ActorTypeDefinition -> Invocation(CreateActorType, copy.copy(name = copyName, interacts = null))
+                is ManagerTypeDefinition -> Invocation(CreateManagerType, copy.copy(name = copyName))
             }
             commands.dispatch(
                 invocation = invocation,

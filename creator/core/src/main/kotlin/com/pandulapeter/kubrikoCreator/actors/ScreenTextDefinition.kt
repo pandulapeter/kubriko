@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * A text a Manager type shows on top of the game, drawn by the generated Manager's `Composable`.
@@ -21,6 +22,7 @@ import kotlinx.serialization.Serializable
  *   alike on every platform, or null for [font] alone, which is also what draws it while the game has no such file.
  * @param shownWhen What has to be true for the text to show, or null to show it always. Only conditions on Properties
  *   ([isShownWhenAllowed]), which are Compose state, so the text appears and goes the moment they change.
+ * @param place What tells it apart in memory.
  */
 @Serializable
 @Description("A text shown on top of the game, in a corner, along an edge, or in the middle of the screen.")
@@ -43,6 +45,7 @@ public data class ScreenTextDefinition(
     @SerialName("isItalic") val isItalic: Boolean = false,
     @Description("Shows it only while this number, text, or toggle condition holds (its number fixed or a Property); left out to show it always.")
     @SerialName("shownWhen") val shownWhen: ConditionDefinition? = null,
+    @Transient val place: Place = Place.NONE,
 ) {
     public companion object {
         private const val DEFAULT_PROPERTY_NAME = "score"

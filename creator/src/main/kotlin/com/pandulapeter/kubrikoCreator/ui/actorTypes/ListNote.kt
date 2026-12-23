@@ -10,28 +10,15 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.rememberLast
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.ic_warning
 import kubriko.creator.generated.resources.paste_refused
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -48,16 +35,7 @@ internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
     }
     val shown = rememberLast(refused)
     AnimatedVisibility(visible = refused != null) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                modifier = Modifier.size(16.dp),
-                painter = painterResource(Res.drawable.ic_warning),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-            )
+        EditorNote {
             if (shown != null) {
                 Text(
                     text = shown.text(),

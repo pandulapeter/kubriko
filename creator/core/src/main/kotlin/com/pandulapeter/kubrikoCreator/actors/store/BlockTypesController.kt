@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.typesFollowing
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.actors.withParents
@@ -417,7 +418,7 @@ public class BlockTypesController(
      * Shows [types]; only within [changing].
      */
     private fun setTypes(types: List<BlockTypeDefinition>) {
-        val sorted = types.sortedBy { it.name }
+        val sorted = types.sortedBy { it.name }.typesFollowing(_types.value)
         _types.value = sorted
         _actorTypes.value = sorted.filterIsInstance<ActorTypeDefinition>()
         _managerTypes.value = sorted.filterIsInstance<ManagerTypeDefinition>()

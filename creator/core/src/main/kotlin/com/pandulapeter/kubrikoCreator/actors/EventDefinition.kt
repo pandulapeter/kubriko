@@ -14,6 +14,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * One Event of an Actor type and the Blocks that run when it happens.
@@ -42,6 +43,7 @@ import kotlinx.serialization.Serializable
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
  *   the type's Properties, starting from their initial values each time the Event runs, or, in a routine or a custom Block
  *   that takes time, each time it starts. Left out of the file while empty.
+ * @param places What tells it and its Blocks apart in memory ([Place]).
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -87,6 +89,7 @@ public data class EventDefinition(
     @SerialName("locals") val locals: List<PropertyDefinition> = emptyList(),
     @Description("The Blocks the Event runs, in order.")
     @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
+    @Transient val places: EventPlaces = EventPlaces.NONE,
 ) {
     /**
      * What makes the Event happen, without the fields its type doesn't use, which a file edited by hand may have.

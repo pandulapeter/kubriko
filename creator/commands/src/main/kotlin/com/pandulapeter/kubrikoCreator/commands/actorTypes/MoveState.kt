@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -34,6 +35,8 @@ public object MoveState : WriteCommand<MoveState.Input> {
         ?: context.validateFamilyWith(listOf(moved(context, input)), input.actorType)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
+
+    override fun followed(input: Input, type: FollowedType): Input? = type.stateMoveTarget(input.state, input.index)?.let { input.copy(actorType = type.now.name, index = it) }
 
     override fun retainedBytes(input: Input): Long = 0
 

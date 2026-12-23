@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withBlockMoved
 import com.pandulapeter.kubrikoCreator.actors.withBlocksMovedToEvent
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -61,6 +62,22 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         definition.withBlocksMovedToEvent(input.eventIndex, moving.indexes, input.targetEvent, input.targetIndex)
     } else {
         definition.withBlockMoved(input.eventIndex, input.blockIndex, input.targetIndex)
+    }
+
+    /**
+     * A move within an Event has to be one still, since where it goes is told by what it passes there; one into another Event has
+     * nothing left to do once the Block is there.
+     */
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val block = type.block(input.eventIndex, input.blockIndex) ?: return null
+        val moved = input.copy(actorType = type.now.name, eventIndex = block.eventIndex, blockIndex = block.blockIndex)
+        return if (input.isBetweenEvents) {
+            type.blockGap(input.targetEvent, input.targetIndex)?.takeIf { it.eventIndex != block.eventIndex }?.let { moved.copy(targetIndex = it.blockIndex, targetEventIndex = it.eventIndex) }
+        } else if (type.event(input.eventIndex) == block.eventIndex) {
+            type.blockMoveTarget(input.eventIndex, input.blockIndex, input.targetIndex)?.let { moved.copy(targetIndex = it, targetEventIndex = null) }
+        } else {
+            null
+        }
     }
 
     override fun retainedBytes(input: Input): Long = 0

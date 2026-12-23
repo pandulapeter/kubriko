@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.withEventMoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -35,6 +36,11 @@ public object MoveEvent : WriteCommand<MoveEvent.Input> {
         // The shared custom Blocks' order isn't saved: their files load sorted by name.
         ?: Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }
         ?: validateIndex(input.targetIndex, context.requireType(input.actorType).events.lastIndex)
+
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val eventIndex = type.event(input.eventIndex) ?: return null
+        return type.eventMoveTarget(input.eventIndex, input.targetIndex)?.let { input.copy(actorType = type.now.name, eventIndex = eventIndex, targetIndex = it) }
+    }
 
     override fun retainedBytes(input: Input): Long = 0
 

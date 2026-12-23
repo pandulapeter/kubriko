@@ -59,10 +59,17 @@ internal class EventSelectionState {
 
     /**
      * Shows the copy of [event] being added to the Events shown now, which have [keys], once they hold it. Another Event
-     * added meanwhile isn't it, nor is one added later if the copy is refused after all.
+     * added meanwhile isn't it, nor is one added later if the copy is refused after all ([forgetCopy]).
      */
     fun selectCopy(event: EventDefinition, keys: List<Long>) {
         awaitedCopy = AwaitedCopy(event, keys)
+    }
+
+    /**
+     * Waits no longer for the copy of [event], which was refused.
+     */
+    fun forgetCopy(event: EventDefinition) {
+        if (awaitedCopy?.event === event) awaitedCopy = null
     }
 
     /**
@@ -97,7 +104,7 @@ internal class EventSelectionState {
     /**
      * A copy of [event] added to the Events with [keysBefore].
      */
-    private class AwaitedCopy(private val event: EventDefinition, val keysBefore: List<Long>) {
+    private class AwaitedCopy(val event: EventDefinition, val keysBefore: List<Long>) {
         /**
          * Whether [added] is the copy, which gets a name or a state of its own where those of [event] are taken.
          */

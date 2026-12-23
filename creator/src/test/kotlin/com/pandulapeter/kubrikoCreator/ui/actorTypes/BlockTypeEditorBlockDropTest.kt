@@ -52,7 +52,7 @@ class BlockTypeEditorBlockDropTest {
                 sprites = SpriteChoices(),
                 inheritance = Inheritance(),
                 isChangedByHand = false,
-                onCommand = { invocation, _ -> dispatched += invocation.copy(expected = null) },
+                onCommand = { invocation, _ -> dispatched += invocation.copy(asked = null) },
                 currentDefinition = { definition },
                 onCommandIfValid = { null },
                 onTypeSelected = {},

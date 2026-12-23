@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.getBoundsInRoot
@@ -16,6 +17,12 @@ import androidx.compose.ui.test.onNodeWithText
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.AskedAndRefused
+import com.pandulapeter.kubrikoCreator.commands.ChangeRecord
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -26,25 +33,37 @@ import kotlin.test.assertTrue
 class DetailsColumnTest {
     private val ball = ActorTypeDefinition(name = "Ball", properties = listOf(PropertyDefinition.Number("speed")))
 
+    @Composable
+    private fun Details(refusedEdits: RefusedEdits = RefusedEdits()) = DetailsColumn(
+        modifier = Modifier,
+        definition = ball,
+        scope = BlockScope.of(ball, listOf(ball)),
+        sprites = SpriteChoices(),
+        fonts = emptyList(),
+        propertyKeys = listOf(1L),
+        inheritance = Inheritance(),
+        actions = BlockTypeEditorActions(ball, onCommand = { _, _ -> }, onCommandIfValid = { null }, refusedEdits),
+        highlight = null,
+        shownEvent = ShownEvent(null) {},
+    )
+
     @Test
     fun anActorTypesPropertiesFollowItsAppearance() = uiTest(width = 300, height = 1400) {
-        showing {
-            DetailsColumn(
-                modifier = Modifier,
-                definition = ball,
-                scope = BlockScope.of(ball, listOf(ball)),
-                sprites = SpriteChoices(),
-                fonts = emptyList(),
-                propertyKeys = listOf(1L),
-                inheritance = Inheritance(),
-                actions = BlockTypeEditorActions(ball, onCommand = { _, _ -> }, onCommandIfValid = { null }),
-                highlight = null,
-                shownEvent = ShownEvent(null) {},
-            )
-        }
+        showing { Details() }
         val properties = onNodeWithText("Properties").getBoundsInRoot()
         val movement = onNodeWithText("Movement").getBoundsInRoot()
         assertTrue(properties.top < movement.top)
         saveSnapshot("details-column")
+    }
+
+    @Test
+    fun whatWasTypedIntoAPropertyThatIsGoneStaysAboveThem() = uiTest(width = 300, height = 700) {
+        val undo = ChangeRecord(revision = 2, commandName = RemoveProperty.name, target = null, step = ChangeRecord.Step.UNDO)
+        val refused = AskedAndRefused(EditProperty.name, Rejection(CommandProblem.CHANGED_MEANWHILE, "Ball"), changedBy = undo)
+        val edits = RefusedEdits().apply { add(RefusedEdit(EditorArea.DETAILS, "Ball", refused, about = "hp", typed = "125")) }
+        showing { Details(edits) }
+        onNodeWithText("\"Edit Property\" wasn't done in Ball. An undo or a redo removed or replaced what it was about first.").assertExists()
+        assertTrue(onNodeWithText("What you typed: 125").getBoundsInRoot().bottom <= onNodeWithText("Appearance").getBoundsInRoot().top)
+        saveSnapshot("details-column-refused-edit")
     }
 }

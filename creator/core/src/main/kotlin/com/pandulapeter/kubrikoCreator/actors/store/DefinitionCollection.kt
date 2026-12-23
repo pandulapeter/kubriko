@@ -36,14 +36,14 @@ internal class DefinitionCollection<T : Any>(
      * Takes what [loaded] holds of the kind as it is, for the first load.
      */
     fun setLoaded(loaded: DefinitionSets) {
-        _all.value = loaded[kind]
+        show(loaded[kind])
     }
 
     /**
      * Takes what [loaded] holds of the kind after a change outside Kubriko Creator.
      */
     fun reload(loaded: DefinitionSets) {
-        _all.value = inOrderOfThoseShown(loaded[kind])
+        show(inOrderOfThoseShown(loaded[kind]))
     }
 
     /**
@@ -75,7 +75,7 @@ internal class DefinitionCollection<T : Any>(
             val name = nameOf(definition)
             given[name] ?: if (name !in deleted) definition else if (added.hasNext()) added.next() else null
         } + added.asSequence()
-        _all.value = if (kind.keepsShownOrder) replaced else replaced.sortedBy(::nameOf)
+        show(if (kind.keepsShownOrder) replaced else replaced.sortedBy(::nameOf))
         queueReplacing(deleted, given.filterValues { it !in before })
     }
 
@@ -85,7 +85,7 @@ internal class DefinitionCollection<T : Any>(
     fun setAll(definitions: List<T>) {
         val kept = definitions.filter { kind.nameOf(it) != null }
         val before = _all.value
-        _all.value = kept
+        show(kept)
         val keptNames = kept.mapTo(HashSet(), ::nameOf)
         queueReplacing(
             deleted = before.map(::nameOf).filter { it !in keptNames },
@@ -111,6 +111,10 @@ internal class DefinitionCollection<T : Any>(
         newCases.forEach { (name, newCase) -> if (newCase != null) queue(PendingWrite.RenameDefinitionCase(kind, name, newCase)) }
         saved.values.forEach { queue(PendingWrite.SaveDefinition(kind, it)) }
         newCases.forEach { (name, newCase) -> if (newCase == null) queue(PendingWrite.DeleteDefinition(kind, name, newNames = saved.keys)) }
+    }
+
+    private fun show(definitions: List<T>) {
+        _all.value = kind.followed?.invoke(definitions, _all.value) ?: definitions
     }
 
     private fun nameOf(definition: T) = checkNotNull(kind.nameOf(definition))

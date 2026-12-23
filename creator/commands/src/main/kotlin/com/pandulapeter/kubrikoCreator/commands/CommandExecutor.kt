@@ -155,8 +155,15 @@ public class CommandExecutor(
      */
     private fun launch(invocation: Invocation<*>, onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) {
         closedRejection()?.let { return CommandOutcome.Rejected(it).report(onSuccess, onFailure) }
+        val revision = changeLog.revision
         inFlight.track {
-            scope.launch(start = CoroutineStart.UNDISPATCHED) { runCatching { execute(invocation) }.onFailure { onFailure() }.getOrThrow().report(onSuccess, onFailure) }
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                val outcome = runCatching { execute(invocation) }.onFailure { onFailure() }.getOrThrow()
+                if (outcome is CommandOutcome.Rejected) {
+                    invocation.asked?.let { asked -> asked.onRefused(AskedAndRefused(invocation.commandName, outcome.rejection, changeLog.newestOfOthers(asked.shown.name, since = revision))) }
+                }
+                outcome.report(onSuccess, onFailure)
+            }
         }
     }
 
@@ -188,8 +195,9 @@ public class CommandExecutor(
         is Route.Refused -> AppliedChange(CommandOutcome.Rejected(context.rejectChanges() ?: route.rejection))
     }
 
-    private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
-        (context.rejectChanges() ?: invocation.validate(context))?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
+    private suspend fun applyChange(asked: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
+        (context.rejectChanges() ?: asked.validate(context))?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
+        val invocation = asked.followed(context)?.copy(asked = null) ?: return AppliedChange(CommandOutcome.Rejected(asked.changedMeanwhile()))
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }

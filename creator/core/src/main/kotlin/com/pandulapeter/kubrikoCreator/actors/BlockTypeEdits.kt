@@ -10,10 +10,10 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * [event] inserted at [eventIndex], or at the nearest end when [eventIndex] is out of range.
+ * [event] inserted as a new one at [eventIndex], or at the nearest end when [eventIndex] is out of range.
  */
 public fun BlockTypeDefinition.withEventInserted(eventIndex: Int, event: EventDefinition): BlockTypeDefinition = withEvents(
-    events.toMutableList().apply { add(eventIndex.coerceIn(0, size), event) },
+    events.toMutableList().apply { add(eventIndex.coerceIn(0, size), event.asNew()) },
 )
 
 /**
@@ -66,33 +66,38 @@ public fun BlockTypeDefinition.withEventOtherActorType(eventIndex: Int, actorTyp
  * [block] inserted at [blockIndex] of the Event at [eventIndex], or at the nearest end when [blockIndex] is out of range.
  */
 public fun BlockTypeDefinition.withBlockInserted(eventIndex: Int, blockIndex: Int, block: BlockDefinition): BlockTypeDefinition = withEvent(eventIndex) { event ->
-    event.copy(blocks = event.blocks.toMutableList().apply { add(blockIndex.coerceIn(0, size), block) })
+    val index = blockIndex.coerceIn(0, event.blocks.size)
+    event.withBlocks(event.blocks.withInserted(index, listOf(block))) { it.withInserted(index, listOf(Place())) }
 }
 
 /**
  * The Block at [blockIndex] of the Event at [eventIndex] replaced by [block].
  */
 public fun BlockTypeDefinition.withBlockReplaced(eventIndex: Int, blockIndex: Int, block: BlockDefinition): BlockTypeDefinition = withEvent(eventIndex) { event ->
-    if (blockIndex in event.blocks.indices) event.copy(blocks = event.blocks.mapIndexed { index, it -> if (index == blockIndex) block else it }) else event
+    if (blockIndex in event.blocks.indices) event.withBlocks(event.blocks.mapIndexed { index, it -> if (index == blockIndex) block else it }) { it } else event
 }
 
 /**
  * The Block at [blockIndex] of the Event at [eventIndex] removed.
  */
 public fun BlockTypeDefinition.withBlockRemoved(eventIndex: Int, blockIndex: Int): BlockTypeDefinition = withEvent(eventIndex) { event ->
-    event.copy(blocks = event.blocks.filterIndexed { index, _ -> index != blockIndex })
+    event.withBlocksKept(isKept = { it != blockIndex })
 }
 
 /**
  * The [count] Blocks from [blockIndex] of the Event at [eventIndex] replaced by [blocks], or the Event as it was when that
- * range isn't in it.
+ * range isn't in it. Those of [blocks] that were in the range stay what they were where it can be told ([Place]).
  */
 public fun BlockTypeDefinition.withBlocksReplaced(eventIndex: Int, blockIndex: Int, count: Int, blocks: List<BlockDefinition>): BlockTypeDefinition =
     withEvent(eventIndex) { event ->
         if (blockIndex !in 0..event.blocks.size || count < 0 || count > event.blocks.size - blockIndex) {
             event
         } else {
-            event.copy(blocks = event.blocks.subList(0, blockIndex) + blocks + event.blocks.subList(blockIndex + count, event.blocks.size))
+            val end = blockIndex + count
+            val replaced = event.blocks.subList(blockIndex, end)
+            event.withBlocks(event.blocks.subList(0, blockIndex) + blocks + event.blocks.subList(end, event.blocks.size)) { places ->
+                places.subList(0, blockIndex) + places.subList(blockIndex, end).following(replaced, blocks) + places.subList(end, places.size)
+            }
         }
     }
 
@@ -100,7 +105,7 @@ public fun BlockTypeDefinition.withBlocksReplaced(eventIndex: Int, blockIndex: I
  * The Block at [blockIndex] of the Event at [eventIndex] moved to [targetIndex].
  */
 public fun BlockTypeDefinition.withBlockMoved(eventIndex: Int, blockIndex: Int, targetIndex: Int): BlockTypeDefinition = withEvent(eventIndex) { event ->
-    if (blockIndex in event.blocks.indices) event.copy(blocks = event.blocks.moved(blockIndex, targetIndex)) else event
+    if (blockIndex in event.blocks.indices) event.withBlocks(event.blocks.moved(blockIndex, targetIndex)) { it.moved(blockIndex, targetIndex) } else event
 }
 
 /**
@@ -109,10 +114,12 @@ public fun BlockTypeDefinition.withBlockMoved(eventIndex: Int, blockIndex: Int, 
  * in it, or both are one Event.
  */
 public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockIndexes: IntRange, targetEventIndex: Int, targetIndex: Int): BlockTypeDefinition {
-    val blocks = events.getOrNull(eventIndex)?.blocks
+    val source = events.getOrNull(eventIndex)
+    val blocks = source?.blocks
     if (blocks == null || targetEventIndex !in events.indices || targetEventIndex == eventIndex || blockIndexes.isEmpty() || blockIndexes.first < 0 || blockIndexes.last > blocks.lastIndex) return this
     return withBlocksReplaced(eventIndex, blockIndexes.first, blockIndexes.count(), emptyList()).withEvent(targetEventIndex) { event ->
-        event.copy(blocks = event.blocks.toMutableList().apply { addAll(targetIndex.coerceIn(0, size), blocks.slice(blockIndexes)) })
+        val index = targetIndex.coerceIn(0, event.blocks.size)
+        event.withBlocks(event.blocks.withInserted(index, blocks.slice(blockIndexes))) { it.withInserted(index, source.places.of(blocks).slice(blockIndexes)) }
     }
 }
 
@@ -155,15 +162,13 @@ public fun BlockTypeDefinition.withOtherPropertyRenamed(
 ): BlockTypeDefinition = withEvents(
     withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner in actorTypes }).events.map { event ->
         val others = otherActorTypesOf(event, words, family, name)
-        event.copy(
-            blocks = event.blocks.mapIndexed { index, block ->
-                if (block is BlockDefinition.Kotlin && others[index] in actorTypes) {
-                    block.copy(code = withStatementsChanged(block.code) { KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = OtherActor.NAME) })
-                } else {
-                    block
-                }
-            },
-        )
+        event.withBlocksKept(isKept = { true }) { index, block ->
+            if (block is BlockDefinition.Kotlin && others[index] in actorTypes) {
+                block.copy(code = withStatementsChanged(block.code) { KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = OtherActor.NAME) })
+            } else {
+                block
+            }
+        }
     },
 )
 
@@ -199,14 +204,14 @@ public fun BlockTypeDefinition.withPropertyUsesRenamed(oldName: String, newName:
  * [text] inserted at [index], or at the nearest end when [index] is out of range.
  */
 public fun ManagerTypeDefinition.withTextInserted(index: Int, text: ScreenTextDefinition): ManagerTypeDefinition = copy(
-    texts = texts.toMutableList().apply { add(index.coerceIn(0, size), text) },
+    texts = texts.toMutableList().apply { add(index.coerceIn(0, size), text.copy(place = Place.NONE)) },
 )
 
 /**
  * The text at [index] replaced by [text].
  */
 public fun ManagerTypeDefinition.withTextReplaced(index: Int, text: ScreenTextDefinition): ManagerTypeDefinition = copy(
-    texts = texts.mapIndexed { textIndex, it -> if (textIndex == index) text else it },
+    texts = texts.mapIndexed { textIndex, it -> if (textIndex == index) text.copy(place = it.place) else it },
 )
 
 /**
@@ -221,7 +226,7 @@ internal fun BlockTypeDefinition.withEvent(eventIndex: Int, change: (EventDefini
 }
 
 internal fun BlockTypeDefinition.withBlocks(change: (BlockDefinition) -> BlockDefinition) = withEvents(
-    events.map { event -> event.copy(blocks = event.blocks.map(change)) },
+    events.map { event -> event.withBlocksChanged(change) },
 )
 
 /**
@@ -251,5 +256,7 @@ private fun withStatementsChanged(code: String, change: (String) -> String): Str
 }
 
 private val BlockTypeDefinition.scope get() = BlockScope(name, kind, properties)
+
+private fun <T> List<T>.withInserted(index: Int, added: List<T>) = subList(0, index) + added + subList(index, size)
 
 private fun <T> List<T>.moved(index: Int, targetIndex: Int) = toMutableList().apply { add(targetIndex.coerceIn(indices), removeAt(index)) }
