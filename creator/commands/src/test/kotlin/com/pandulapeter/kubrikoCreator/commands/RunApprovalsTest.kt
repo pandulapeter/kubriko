@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
 import com.pandulapeter.kubrikoCreator.commands.project.Build
+import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -444,10 +445,32 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun outsideClientsAreNeverAsked() = runTest {
+    fun outsideClientsRunWhatTheyChangedThemselves() = runTest {
         val executor = executor()
-        executor.turn { code.writeText("fun main() = println()\n") }
-        assertTrue(executor.startGame(origin = null) is CommandOutcome.Success)
+        code.writeText("fun main() = println()\n")
+        assertIs<CommandOutcome.Success>(executor.startGame(origin = null))
+        executor.turn {}
+        code.writeText("fun main() = println(1)\n")
+        assertIs<CommandOutcome.Success>(executor.startGame(origin = null))
+        assertEquals(2, starts())
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+    }
+
+    @Test
+    fun outsideClientsCantRunWhatWaitsForTheUser() = runTest {
+        val executor = executor()
+        val waits = CommandOutcome.Rejected(Rejection(CommandProblem.RUN_WAITS_FOR_USER))
+        executor.turn {
+            code.writeText("fun main() = println()\n")
+            assertEquals(waits, executor.startGame(origin = null))
+        }
+        assertEquals(waits, executor.startGame(origin = null))
+        assertEquals(waits, executor.call(Play.name, JsonObject(emptyMap()), origin = null))
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+        assertEquals(0, starts())
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertIs<CommandOutcome.Success>(executor.startGame(origin = null))
         assertEquals(1, starts())
     }
 

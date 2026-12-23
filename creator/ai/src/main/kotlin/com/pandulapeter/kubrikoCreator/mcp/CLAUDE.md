@@ -21,3 +21,5 @@ The MCP server that hands AI clients Creator's commands as tools, and its settin
 - An outside client working in a folder that has nothing to do with the open project is refused (`ClientRoots`), since
   its own file tools would change one project and Creator's another. One that doesn't say where it works, or can't be
   asked in time, goes on, so the check never takes the tools away from a client that has no roots.
+- Its `start_game` and `build` are refused while they would run what the panel's agent changed and the user hasn't
+  allowed yet (`RunApprovals.reject`); a client working alone is never held up.

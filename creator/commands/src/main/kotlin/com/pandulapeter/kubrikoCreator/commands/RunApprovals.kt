@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong
  * Kubriko Creator's own gate before the project's code runs, for every agent, since an agent in an auto-approve mode asks
  * nothing: the project's text reaches the model as instructions, so a cloned project could steer an agent into writing
  * code and running it. Code an agent changed since the user last played, reloaded the Scene, or allowed a run is run only
- * once the user allows it: `start_game` asks ([approve]), as does `build` once a build file changed, and the Scene editor
+ * once the user allows it: `start_game` asks ([reject]), as does `build` once a build file changed, and the Scene editor
  * and the game playing, on the desktop and in the browser, wait with their updates ([needsApproval]).
  * What the user changed through Creator (and the code Creator regenerated after it) is never asked about, nor are
  * screenplay pages, which aren't code. A file an agent said it edited where no checkpoint sees it can't be compared, so it
@@ -133,9 +133,22 @@ public class RunApprovals internal constructor(
     public val needsApproval: StateFlow<Boolean> = _needsApproval.asStateFlow()
 
     /**
-     * Returns whether the project's code may run for [origin]: at once for an outside client (null), whose own permission
-     * prompts cover its tools, and when no agent changed anything since the last approval; otherwise once the user
-     * answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
+     * Why [command] may not run for [origin] (null for an outside client), or null if it may, which is asked before it begins
+     * and, once it [hasBegun], before the project it built runs ([ActionCommand.run]).
+     */
+    internal suspend fun reject(command: ActionCommand<*>, origin: AiStepOrigin?, hasBegun: Boolean = false): Rejection? {
+        if (!command.runsProjectCode && !command.runsBuildFiles) return null
+        val isBuildOnly = !command.runsProjectCode
+        return when {
+            origin == null -> if (waitsForUser(isBuildOnly)) Rejection(CommandProblem.RUN_WAITS_FOR_USER) else null
+            approve(origin, isBuildOnly, hasBegun) -> null
+            else -> Rejection(CommandProblem.RUN_DECLINED)
+        }
+    }
+
+    /**
+     * Returns whether the project's code may run for [origin]: at once when no agent changed anything since the last
+     * approval, otherwise once the user answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
      * A cancelled caller takes its request away. When the files can't be compared, it asks.
      *
      * @param isBuildOnly Whether the project is only built, which runs its build files, and the modules they hand to a
@@ -143,8 +156,8 @@ public class RunApprovals internal constructor(
      * @param hasBegun Whether the run was allowed already and the project built since, so that what an agent changed is what
      *   it changed meanwhile.
      */
-    public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false, hasBegun: Boolean = false): Boolean {
-        if (origin == null || !hasBaselines()) return true
+    private suspend fun approve(origin: AiStepOrigin, isBuildOnly: Boolean = false, hasBegun: Boolean = false): Boolean {
+        if (!hasBaselines()) return true
         var changedMeanwhile = emptyList<String>()
         while (true) {
             val now = moment()
@@ -164,6 +177,17 @@ public class RunApprovals internal constructor(
             }
             changedMeanwhile = meanwhile.orEmpty()
         }
+    }
+
+    /**
+     * Whether what an outside client asks to run would run code that waits for the user's approval since a turn of the
+     * assistant ([needsApproval]). The client is told so rather than the user asked, who may not be looking at Kubriko
+     * Creator. Its own permission prompts cover its tools, so while nothing of the assistant's waits, it runs what it wants.
+     */
+    private suspend fun waitsForUser(isBuildOnly: Boolean): Boolean {
+        if (!needsApproval.value) return false
+        val now = moment()
+        return unapprovedAt(now, scopeOf(isBuildOnly, now))?.all?.isEmpty() != true
     }
 
     private suspend fun scopeOf(isBuildOnly: Boolean, now: Moment) = when {

@@ -1089,6 +1089,7 @@
     <string name="error_command_screenplay_settings_unreadable">Kubriko Creator can't read %1$s right now, so it left it alone. Try again once no other program holds it.</string>
     <string name="error_command_page_image_outside_project">%1$s is outside the project, and an AI copies images only from inside it: add this one yourself.</string>
     <string name="error_command_run_declined">You didn't allow running the code changed since you last ran the game.</string>
+    <string name="error_command_run_waits_for_user">The assistant changed code you haven't allowed to run yet. Press Play to allow it.</string>
     <string name="error_command_page_image_unreadable">%1$s isn't an image Kubriko Creator can read: use a PNG, JPEG, GIF, WebP, or BMP file.</string>
     <string name="error_command_page_image_source">Give exactly one of sprite, screenshot, and file.</string>
     <string name="error_command_markdown_missing">There is no page or document at %1$s any more, so its links couldn't be put back.</string>

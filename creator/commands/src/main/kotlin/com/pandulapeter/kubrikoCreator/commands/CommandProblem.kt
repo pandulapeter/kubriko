@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
 public enum class CommandProblem(override val english: String) : DomainText {
     TURN_CANCELLED("Stopped."),
     RUN_DECLINED("The user didn't allow running the code changed since they last ran the game. Ask them what to change before starting it again."),
+    RUN_WAITS_FOR_USER("Kubriko Creator's assistant changed code that the user hasn't allowed to run yet. Ask them to press Play in Kubriko Creator, which allows it, and then try again."),
     ACTOR_ID_EMPTY("An Actor's ID can't be empty."),
     ACTOR_ID_LETTER_BEYOND_A_TO_Z("%1\$s can't be an Actor's ID: its letters have to be a to z, without accents."),
     ACTOR_ID_INVALID("%1\$s can't be an Actor's ID. Use only letters, numbers, dashes, and underscores, with no spaces or other signs."),

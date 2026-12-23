@@ -25,6 +25,7 @@ import kotlinx.serialization.json.put
 public object Play : ActionCommand<Play.Input> {
     override val name: String = "play"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
+    override val runsProjectCode: Boolean = true
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
 
