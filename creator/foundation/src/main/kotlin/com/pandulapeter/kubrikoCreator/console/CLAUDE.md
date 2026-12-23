@@ -9,4 +9,4 @@
 -->
 # console
 
-The entries and lines of a project's console.
+The entries and lines of a project's console, and what a program wrote for a terminal as plain text (`TerminalText`).

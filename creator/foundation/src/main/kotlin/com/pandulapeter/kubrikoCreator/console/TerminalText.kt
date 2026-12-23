@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ai.assistant
+package com.pandulapeter.kubrikoCreator.console
 
 /**
  * What a command line program wrote, as plain text: its escape sequences (colors, cursor movement, and links) left out,
@@ -17,13 +17,16 @@ public data class TerminalText(
     val text: String,
     val links: List<String>,
 ) {
-    internal companion object {
+    public companion object {
         private const val ESCAPE = '\u001B'
         private const val BELL = '\u0007'
         private const val HYPERLINK = "8;"
         private val urlPattern = Regex("""https?://[^\s<>"']+""")
 
-        internal fun of(raw: String): TerminalText {
+        /**
+         * [raw], as a program wrote it, as plain text.
+         */
+        public fun of(raw: String): TerminalText {
             val text = StringBuilder()
             val links = LinkedHashSet<String>()
             var index = 0

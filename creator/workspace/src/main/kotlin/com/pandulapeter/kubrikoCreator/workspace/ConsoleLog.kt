@@ -44,7 +44,11 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
         require(capacity > 0) { "The console has to keep at least one line." }
     }
 
-    fun append(entry: ConsoleEntry) {
+    /**
+     * Adds [added] as the console keeps it ([asKept]).
+     */
+    fun append(added: ConsoleEntry) {
+        val entry = added.asKept()
         synchronized(lock) {
             if (end == storage.size) {
                 // The lines shown so far keep the old array, so the ones kept move to a new one rather than within it.

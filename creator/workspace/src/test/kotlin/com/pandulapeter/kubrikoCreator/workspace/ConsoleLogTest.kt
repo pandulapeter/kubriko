@@ -11,11 +11,13 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -214,5 +216,41 @@ class ConsoleLogTest {
     @Test
     fun aConsoleKeepsAtLeastOneLine() {
         assertTrue(runCatching { ConsoleLog(capacity = 0) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun aLineOfMegabytesIsCutBetweenItsCharacters() = listOf("", "a").forEach { start ->
+        val log = ConsoleLog(capacity = 3)
+        val text = start + "😀".repeat(1_500_000)
+        log.append(ConsoleEntry.BuildOutput(text))
+        val shown = log.texts().single()
+        assertTrue(shown.length in 1_000..20_000, "${shown.length} characters are shown.")
+        assertTrue(shown.endsWith("…") && text.startsWith(shown.dropLast(1)))
+        assertFalse(shown.dropLast(1).last().isHighSurrogate(), "Half a character is left at the end.")
+    }
+
+    @Test
+    fun everyKindOfLineIsKeptWithoutWhatIsMeantForATerminal() {
+        val log = ConsoleLog(capacity = 10)
+        fun entries(text: String) = listOf(
+            ConsoleEntry.Status(WorkspaceStatus.SESSION_STOPPED, arguments = listOf(text)),
+            ConsoleEntry.Problem(text, "Ball.kt:12", path = "Ball.kt", line = 12),
+            ConsoleEntry.BuildOutput(text),
+            ConsoleEntry.Log(text, source = "Ball", isImportant = true),
+            ConsoleEntry.SessionFailure(text),
+        )
+        entries("\u001B[1;31mFAILED\u001B[0m in \u001B]8;;https://example.com\u0007Ball.kt\u001B]8;;\u0007").forEach(log::append)
+        assertEquals(entries("FAILED in Ball.kt"), log.lines.value.entries)
+        log.append(ConsoleEntry.BuildOutput("50%\r100%\r"))
+        assertEquals(ConsoleEntry.BuildOutput("100%"), log.lines.value.entries.last())
+    }
+
+    @Test
+    fun problemsAndRecordingsHoldWhatTheConsoleShows() = runBlocking {
+        val log = ConsoleLog(capacity = 10)
+        val (_, recorded) = log.record { log.append(ConsoleEntry.Problem("\u001B[31mType mismatch\u001B[0m", "Ball.kt:12")) }
+        val shown = ConsoleEntry.Problem("Type mismatch", "Ball.kt:12")
+        assertEquals(listOf<ConsoleEntry>(shown), recorded)
+        assertEquals<Any?>(listOf(shown, shown), log.lines.value.let { listOf(it.latestProblem, it.firstProblem) })
     }
 }
