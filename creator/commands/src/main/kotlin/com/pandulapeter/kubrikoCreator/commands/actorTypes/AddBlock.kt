@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -38,6 +39,8 @@ public object AddBlock : WriteCommand<AddBlock.Input> {
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireType(input.actorType)

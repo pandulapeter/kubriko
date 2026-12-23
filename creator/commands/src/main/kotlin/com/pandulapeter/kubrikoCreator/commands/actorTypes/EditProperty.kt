@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAga
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
@@ -86,6 +87,8 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         if (definition !is ActorTypeDefinition || definition.properties.any { it.name == input.property }) return null
         return ActorTypeFamily(requireBlockTypes.actorTypes.value).propertiesOf(definition.name).firstOrNull { it.name == input.property }
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

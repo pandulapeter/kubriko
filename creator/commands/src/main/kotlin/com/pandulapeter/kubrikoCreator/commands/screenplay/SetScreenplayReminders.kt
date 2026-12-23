@@ -33,6 +33,8 @@ public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val root = context.project.rootDirectory
         val file = File(root, ScreenplaySettings.FILE)

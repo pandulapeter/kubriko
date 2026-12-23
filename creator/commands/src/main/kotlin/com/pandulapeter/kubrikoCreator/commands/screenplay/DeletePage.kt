@@ -31,6 +31,8 @@ public object DeletePage : DeletingCommand<DeletePage.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.deleteWithUsages(subject(input), Invocation(RemovePage, input))
 
     @Serializable

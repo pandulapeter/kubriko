@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
@@ -52,6 +53,8 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
         if (input == Input()) Rejection(CommandProblem.PROJECT_SETTINGS_EMPTY) else null
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val root = context.project.rootDirectory

@@ -41,6 +41,8 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateDocument(input.document)
         ?: context.screenplay.existingName(input.page)?.let { Rejection(CommandProblem.PAGE_TAKEN, input.page) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = true) }
 

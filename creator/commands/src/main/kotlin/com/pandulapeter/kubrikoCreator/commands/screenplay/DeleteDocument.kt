@@ -30,6 +30,8 @@ public object DeleteDocument : WriteCommand<DeleteDocument.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateDocument(input.document)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     /**
      * Undo writes the document's bytes back ([RestoreDocument]), so one that isn't UTF-8 text can be deleted too.
      */

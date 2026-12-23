@@ -39,6 +39,8 @@ public object RemoveProperty : DeletingCommand<RemoveProperty.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateProperty(input.actorType, input.property) ?: context.validateNotNeeded(input.actorType, input.property)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) {
             return context.deleteWithUsages(subject(input), Invocation(RemoveProperty, input.copy(keepsUsages = true)))

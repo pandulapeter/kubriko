@@ -37,6 +37,8 @@ public object UpgradeProject : WriteCommand<NoInput> {
 
     override fun validate(context: CommandContext, input: NoInput): Rejection? = rejectionOf(context.buildFiles.current())
 
+    override fun retainedBytes(input: NoInput): Long = 0
+
     /**
      * Makes the upgrade the last check found, which is the one the user was shown, rather than one checked again here.
      */

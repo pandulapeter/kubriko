@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -29,6 +30,8 @@ public object AddCustomEventParameter : WriteCommand<AddCustomEventParameter.Inp
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.customEvent)
         ?: context.validateCustomEventParameters(input.customEvent, context.requireCustomEvent(input.customEvent).parameters + input.parameter)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.requireCustomEvent(input.customEvent).let { event ->
         val parameters = event.parameters.toMutableList().apply { add((input.index ?: size).coerceIn(0, size), input.parameter) }

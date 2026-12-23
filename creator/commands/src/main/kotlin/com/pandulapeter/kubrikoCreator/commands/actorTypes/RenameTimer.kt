@@ -43,6 +43,8 @@ public object RenameTimer : WriteCommand<RenameTimer.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.timerSharersOf(input.actorType).map(context::requireType).filter { input.oldName in it.timerNames }.forEach { context.requireBlockTypes.put(it.withTimerRenamed(input.oldName, input.newName)) }
     }

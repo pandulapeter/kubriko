@@ -45,6 +45,8 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: context.validateStateOf(input.actorType, input.state)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.putAll(changed(context, input))
     }

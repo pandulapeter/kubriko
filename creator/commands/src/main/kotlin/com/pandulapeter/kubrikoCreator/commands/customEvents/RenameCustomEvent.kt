@@ -34,6 +34,8 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
         ?: validateRenamed(input.oldName, input.newName)
         ?: CustomEventNaming.validate(input.newName, context.requireBlockTypes.takenNames.filter { it != input.oldName })?.let(::Rejection)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeCustomEvent(
         customEvent = context.requireCustomEvent(input.oldName).copy(name = input.newName),
         replacedName = input.oldName,

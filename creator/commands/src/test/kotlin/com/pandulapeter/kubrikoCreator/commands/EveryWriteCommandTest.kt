@@ -162,12 +162,12 @@ import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 
 /**
  * Every command that changes the project, applied to one that has something of each kind, undone, made again, and undone
@@ -417,6 +417,34 @@ class EveryWriteCommandTest {
         assertEquals("", problems.joinToString("\n"))
     }
 
+    /**
+     * The texts, states, and definitions of the project are long here, so a step holding any of them holds [LONG_TEXT].
+     */
+    @Test
+    fun everyStepHoldingALongTextCountsIt() = runTest(timeout = 5.minutes) {
+        val problems = invocations.flatMap { invocation ->
+            val context = projectOfLongTexts()
+            val name = "${invocation.command.name} ${invocation.input}"
+            val undo = invocation.apply(context).inverse?.copy(isRestoring = true) ?: return@flatMap listOf("$name has no undo.")
+            val redo = undo.apply(context).inverse ?: return@flatMap listOf("$name has no redo.")
+            listOf("undoing" to undo, "redoing" to redo).mapNotNull { (what, step) ->
+                val held = Regex(LONG_TEXT).findAll(step.input.toString()).count() * LONG_TEXT.length
+                "$what $name holds $held characters and counts ${step.retainedBytes} bytes.".takeIf { step.retainedBytes < held }
+            }
+        }
+        assertEquals("", problems.joinToString("\n"))
+    }
+
+    @OptIn(EditorMutation::class)
+    private suspend fun TestScope.projectOfLongTexts() = project().also { context ->
+        context.blockTypes!!.types.value.forEach { context.blockTypes.put(it.withDescription(LONG_TEXT)) }
+        context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
+        context.scenes.write("main", sceneActors.map { it.copy(state = """{"note":"$LONG_TEXT"}""") })
+        context.scenes.write("other", sceneActors.map { it.copy(state = """{"note":"$LONG_TEXT"}""") })
+        listOf("screenplay/levels/cave.md", "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
+        context.screenplay.refresh()
+    }
+
     @Test
     fun everyWriteCommandIsHereOrHasNoUndo() {
         val writing = CommandRegistry.editor.commands.filterIsInstance<WriteCommand<*>>().mapTo(HashSet()) { it.name }
@@ -424,6 +452,7 @@ class EveryWriteCommandTest {
     }
 
     private companion object {
+        val LONG_TEXT = "long".repeat(500)
         const val SPRITE = "drawable/ship.png"
         const val SOUND = "files/sounds/hit.wav"
         const val MUSIC = "files/music/theme.mp3"

@@ -37,6 +37,8 @@ public object SetComposable : WriteCommand<SetComposable.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireManagerType(input.managerType).copy(composable = input.composable.ifEmpty { null }))
     }

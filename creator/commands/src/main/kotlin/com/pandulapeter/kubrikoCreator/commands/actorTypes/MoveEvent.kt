@@ -36,6 +36,8 @@ public object MoveEvent : WriteCommand<MoveEvent.Input> {
         ?: Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }
         ?: validateIndex(input.targetIndex, context.requireType(input.actorType).events.lastIndex)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventMoved(input.eventIndex, input.targetIndex))
     }

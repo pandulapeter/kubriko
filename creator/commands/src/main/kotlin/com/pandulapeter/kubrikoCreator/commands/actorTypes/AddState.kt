@@ -34,6 +34,8 @@ public object AddState : WriteCommand<AddState.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
         ?: input.name?.let { StateNaming.validate(it, context.familyStatesOf(input.actorType))?.let(::Rejection) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireActorType(input.actorType)
         val name = input.name ?: StateNaming.freeName(StateNaming.DEFAULT_NAME, context.familyStatesOf(input.actorType))

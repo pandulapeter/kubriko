@@ -36,6 +36,8 @@ public object DeleteScene : DeletingCommand<DeleteScene.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = if (context.scenes.exists(input.scene)) null else context.missingScene(input.scene)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val isFirst = !input.isUndoingCreation && withContext(context.ioDispatcher) { firstSceneSettings(context.project.rootDirectory)?.firstScene == input.scene }
         if (isFirst) return Applied.failed(Rejection(CommandProblem.SCENE_IS_FIRST, input.scene))

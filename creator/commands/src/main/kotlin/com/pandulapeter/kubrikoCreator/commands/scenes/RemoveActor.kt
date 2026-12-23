@@ -27,6 +27,8 @@ public object RemoveActor : WriteCommand<RemoveActor.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateRemovals(input.scene, listOf(input.actorId))
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val removed = context.removeActors(input.scene, listOf(input.actorId)).single()
         return Applied(inverse = Invocation(RestoreActor, RestoreActor.Input(input.scene, removed.actorIndex, removed.typeId, removed.state, removed.actorId)))

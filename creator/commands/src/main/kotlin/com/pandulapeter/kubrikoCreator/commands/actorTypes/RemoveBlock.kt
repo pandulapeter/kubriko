@@ -33,6 +33,8 @@ public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withBlockRemoved(input.eventIndex, input.blockIndex))
     }

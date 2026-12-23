@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -54,6 +55,8 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
         return context.validatePropertyValues(input.values, properties, input.managerType)
             ?: input.cleared.firstNotNullOfOrNull { name -> validatePropertyName(name, properties, input.managerType) { it in savedNames } }
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val properties = context.requireManagerType(input.managerType).properties

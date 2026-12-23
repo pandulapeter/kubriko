@@ -44,6 +44,8 @@ public object EditSprite : WriteCommand<EditSprite.Input> {
         is Operation.Flip, is Operation.Rotate, is Operation.Shift -> null
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.editSpriteImage(input.sprite) { frames ->
         edited(frames, input.sprite, input.operation, input.frame)
     }

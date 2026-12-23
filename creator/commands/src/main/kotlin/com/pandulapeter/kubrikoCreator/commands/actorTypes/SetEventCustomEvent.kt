@@ -37,6 +37,8 @@ public object SetEventCustomEvent : WriteCommand<SetEventCustomEvent.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
         ?: Rejection(PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED).takeUnless { context.requireType(input.actorType).events[input.eventIndex].type.isCustomEvent }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventCustomEvent(input.eventIndex, input.customEvent))
     }

@@ -38,6 +38,8 @@ public object DeleteManagerType : DeletingCommand<DeleteManagerType.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteManagerType, input.copy(keepsUsages = true)))
         val definition = context.requireManagerType(input.managerType)

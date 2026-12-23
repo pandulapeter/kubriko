@@ -48,6 +48,8 @@ public object CreateComposable : WriteCommand<CreateComposable.Input> {
         else -> null
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireManagerType(input.managerType)
         val location = checkNotNull(context.requireBlockTypes.codeLocation)

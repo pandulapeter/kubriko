@@ -32,6 +32,8 @@ public object RemoveText : WriteCommand<RemoveText.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateTextIndex(input.managerType, input.index)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireManagerType(input.managerType).withTextRemoved(input.index))
     }

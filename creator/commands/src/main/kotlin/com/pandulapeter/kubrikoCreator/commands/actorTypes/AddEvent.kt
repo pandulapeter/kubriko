@@ -55,6 +55,8 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size

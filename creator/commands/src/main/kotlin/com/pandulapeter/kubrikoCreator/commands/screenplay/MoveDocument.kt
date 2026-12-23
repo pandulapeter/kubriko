@@ -44,6 +44,8 @@ public object MoveDocument : WriteCommand<MoveDocument.Input> {
         ?: DocumentNaming.kindProblemOf(input.newDocument)?.let(::Rejection)
         ?: context.validateFreeDocumentPath(input.newDocument, moved = input.document)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
 
     override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)

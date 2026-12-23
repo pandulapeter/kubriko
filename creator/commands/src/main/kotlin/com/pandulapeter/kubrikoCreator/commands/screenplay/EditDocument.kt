@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
 import kotlinx.coroutines.withContext
@@ -31,6 +32,8 @@ public object EditDocument : WriteCommand<EditDocument.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Document(input.document)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateDocument(input.document)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
     /**
      * Refuses a text past [DOCUMENT_MAXIMUM_LENGTH] only when it is longer than the document was, so the user's own

@@ -37,6 +37,8 @@ public object SetEventKey : WriteCommand<SetEventKey.Input> {
             else -> null
         }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventKey(input.eventIndex, input.key))
     }

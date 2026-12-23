@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import kotlinx.serialization.KSerializer
@@ -40,6 +41,8 @@ public object DrawPixels : WriteCommand<DrawPixels.Input> {
             else -> input.rows.joinToString("").toSet().filter { letter -> letter.toString() != LEAVE && input.palette.none { it.letter == letter.toString() } }.takeIf { it.isNotEmpty() }
                 ?.let { Rejection(SpriteProblem.PIXELS_LETTER_UNKNOWN, it.joinToString(" ")) }
         }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.editSpriteImage(input.sprite) { frames ->
         frameMissingFrom(frames, input.sprite, input.frame)?.let { return@editSpriteImage SpriteEdit.Rejected(it) }

@@ -49,6 +49,8 @@ public object MoveRule : WriteCommand<MoveRule.Input> {
         ?: context.validateEvent(input.actorType, input.targetEventIndex)
         ?: input.targetBlockIndex?.let { context.validateBlock(input.actorType, input.targetEventIndex, it) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val move = moved(context, input)
         check(move is RuleList.Move.Moved) { "A rule moved where it can't go." }

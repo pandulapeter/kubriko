@@ -71,8 +71,9 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public fun mergeKey(input: I): Any? = null
 
     /**
-     * About how many bytes [input] keeps in memory while an undo step holds it: a command whose input holds file contents
-     * counts them, so that the history keeps to its budget ([HISTORY_BYTES]).
+     * About how many bytes [input] keeps in memory while an undo step holds it, so that the history keeps to its budget
+     * ([HISTORY_BYTES]): a command whose input holds files, texts, Actors' states, or definitions counts them
+     * ([retainedBytesOf]), and one that only names things says 0. It has no default, so that no command forgets to.
      */
-    public fun retainedBytes(input: I): Long = 0
+    public fun retainedBytes(input: I): Long
 }

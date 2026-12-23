@@ -33,6 +33,8 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
         ?: input.operation.framesNamed(context.spriteFolders.state.value.sheets.sheetOfSprite(input.sprite)?.frameCount ?: 1)
             .firstNotNullOfOrNull { context.validateFrame(input.sprite, it) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.editSpriteImage(input.sprite) { frames ->
         edited(frames, input.sprite, input.operation)
     }

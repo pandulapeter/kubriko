@@ -40,6 +40,8 @@ internal object MovePageToDocument : WriteCommand<MovePageToDocument.Input> {
 
     override fun validate(context: CommandContext, input: Input) = context.validatePage(input.page) ?: context.validateFreeDocumentPath(input.document)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
 
     override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)

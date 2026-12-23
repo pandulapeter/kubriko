@@ -49,6 +49,8 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
         else -> null
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input, isFollowed = true) }
 

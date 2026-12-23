@@ -43,6 +43,8 @@ public object DeleteState : DeletingCommand<DeleteState.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val removals = removalsOf(context, input).map { Invocation(RemoveState, it) }
         return context.deleteWithUsages(subject(input), delete = removals.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(removals)))

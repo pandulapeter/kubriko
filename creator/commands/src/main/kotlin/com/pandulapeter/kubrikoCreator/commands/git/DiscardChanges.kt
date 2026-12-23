@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
 import kotlinx.serialization.KSerializer
@@ -36,6 +37,8 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
             input.paths.firstOrNull { it !in changedPaths }?.let { Rejection(CommandProblem.CHANGE_MISSING, it) }
         }
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())

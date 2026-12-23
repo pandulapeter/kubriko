@@ -35,6 +35,8 @@ public object RemoveCustomEventParameter : WriteCommand<RemoveCustomEventParamet
             .firstOrNull { type -> type.events.any { it.receives(input.customEvent) && isOwnValueCheckedOrNamedInKotlin(it, input.parameter) } }
             ?.let { Rejection(CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, input.parameter, it.name) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.requireCustomEvent(input.customEvent).let { event ->
         val removed = event.parameters.first { it.name == input.parameter }
         context.changeCustomEvent(event.copy(parameters = event.parameters - removed)) { it.withCustomEventParameterRemoved(input.customEvent, removed) }

@@ -30,6 +30,8 @@ public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.unchoosingGoneRoutines {
         context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withEventRemoved(input.eventIndex)) }
     }

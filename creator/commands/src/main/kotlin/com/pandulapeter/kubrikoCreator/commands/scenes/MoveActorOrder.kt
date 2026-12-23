@@ -30,6 +30,8 @@ public object MoveActorOrder : WriteCommand<MoveActorOrder.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSceneActor(input.scene, input.actorId)
         ?: validateIndex(input.index, context.readScene(input.scene).lastIndex)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val actors = context.readScene(input.scene).toMutableList()
         val index = actors.indexOfFirst { it.id == input.actorId }

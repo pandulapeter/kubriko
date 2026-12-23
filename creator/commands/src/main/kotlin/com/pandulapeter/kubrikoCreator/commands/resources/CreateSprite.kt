@@ -45,6 +45,8 @@ public object CreateSprite : WriteCommand<CreateSprite.Input> {
         else -> context.validateNewResource(input.path) ?: context.validateFolder(FolderGroup.SPRITES, input.folder)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val failure = withContext(context.ioDispatcher) {
             if (context.resourceFilesOnDisk().isTaken(input.path)) return@withContext Rejection(CommandProblem.RESOURCE_TAKEN, input.path)

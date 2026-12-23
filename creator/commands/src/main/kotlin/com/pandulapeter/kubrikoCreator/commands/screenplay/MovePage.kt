@@ -46,6 +46,8 @@ public object MovePage : WriteCommand<MovePage.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
         ?: context.screenplay.existingName(input.newPage)?.takeIf { !it.equals(input.page, ignoreCase = true) }?.let { Rejection(CommandProblem.PAGE_TAKEN, input.newPage) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
 

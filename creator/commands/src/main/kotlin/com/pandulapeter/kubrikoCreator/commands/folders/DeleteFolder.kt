@@ -52,6 +52,8 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (input.keepsContents) {
             if (input.group.isAudio && withContext(context.ioDispatcher) { context.holdsAudioOnDisk(input.path) }) {

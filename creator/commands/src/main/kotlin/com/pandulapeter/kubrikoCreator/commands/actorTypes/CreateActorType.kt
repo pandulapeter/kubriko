@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 
@@ -31,6 +32,8 @@ public object CreateActorType : WriteCommand<ActorTypeDefinition> {
         ?: context.validateContents(input)
 
     override fun validateRestoring(context: CommandContext, input: ActorTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.ACTOR)
+
+    override fun retainedBytes(input: ActorTypeDefinition): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: ActorTypeDefinition): Applied {
         context.requireBlockTypes.put(input)

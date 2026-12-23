@@ -29,6 +29,8 @@ public object MoveSpriteToFolder : WriteCommand<MoveSpriteToFolder.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePutInVirtualFolder(FolderGroup.SPRITES, input.sprite, input.folder)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.putInVirtualFolder(FolderGroup.SPRITES, input.sprite, input.folder) { folder -> Invocation(MoveSpriteToFolder, input.copy(folder = folder)) }
 

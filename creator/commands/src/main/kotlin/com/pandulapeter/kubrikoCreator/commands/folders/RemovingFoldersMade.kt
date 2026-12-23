@@ -63,6 +63,8 @@ internal object RemoveEmptyFolders : WriteCommand<RemoveEmptyFolders.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val topDown = input.paths.sortedBy { it.length }
         if (input.isMaking) topDown.forEach { context.createFolder(input.group, it) } else topDown.asReversed().forEach { context.deleteFolder(input.group, it) }

@@ -324,6 +324,8 @@ class CommandExecutorTest {
 
             override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
+            override fun retainedBytes(input: NoInput): Long = 0
+
             override suspend fun apply(context: CommandContext, input: NoInput): Applied = throw NotImplementedError("Broken.")
         }
         val executor = CommandExecutor(context = commandContext(), scope = testScope(), registry = CommandRegistry(listOf(failing)))
@@ -392,6 +394,8 @@ class CommandExecutorTest {
         override val inputSerializer = NoInput.serializer()
 
         override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+        override fun retainedBytes(input: NoInput): Long = 0
 
         override suspend fun apply(context: CommandContext, input: NoInput): Applied = apply(input)
     }
@@ -593,6 +597,8 @@ class CommandExecutorTest {
         override val inputSerializer = NoInput.serializer()
 
         override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+        override fun retainedBytes(input: NoInput): Long = 0
 
         @OptIn(EditorMutation::class)
         override suspend fun apply(context: CommandContext, input: NoInput): Applied {
@@ -850,6 +856,8 @@ class CommandExecutorTest {
 
         override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
+        override fun retainedBytes(input: NoInput): Long = 0
+
         @OptIn(EditorMutation::class)
         override suspend fun apply(context: CommandContext, input: NoInput): Applied {
             context.blockTypes!!.put(ball.copy(width = 99f))
@@ -974,6 +982,8 @@ class CommandExecutorTest {
             override val inputSerializer = Int.serializer()
 
             override fun validate(context: CommandContext, input: Int): Rejection? = null
+
+            override fun retainedBytes(input: Int): Long = 0
 
             override suspend fun apply(context: CommandContext, input: Int): Applied {
                 if (value == input) return Applied(inverse = null, isUnchanged = true)

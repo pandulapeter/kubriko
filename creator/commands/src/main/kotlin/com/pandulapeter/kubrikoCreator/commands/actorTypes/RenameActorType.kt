@@ -33,6 +33,8 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
         ?: validateRenamed(input.actorType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.actorType)?.let(::Rejection)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.actorType, input.newName, movingBack(input))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {

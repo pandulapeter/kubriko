@@ -18,8 +18,10 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -32,6 +34,12 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = input.type?.let { CommandTarget.BlockType(it) } ?: input.scene?.let { CommandTarget.Scene(it) }
 
+    /**
+     * The descriptions of the Scenes are in one file of their own.
+     */
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
+        listOfNotNull(target(context, input), CommandTarget.File(SceneDescriptions.FILE).takeIf { input.scene != null }).toSet()
+
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         (input.type == null) == (input.scene == null) -> Rejection(CommandProblem.RELATIONS_SUBJECT)
         input.description.length > MAXIMUM_LENGTH || '\n' in input.description -> Rejection(CommandProblem.DESCRIPTION_INVALID, MAXIMUM_LENGTH.toString())
@@ -39,6 +47,8 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
         !context.scenes.exists(input.scene!!) -> context.missingScene(input.scene)
         else -> null
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.description)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val description = input.description.ifBlank { null }

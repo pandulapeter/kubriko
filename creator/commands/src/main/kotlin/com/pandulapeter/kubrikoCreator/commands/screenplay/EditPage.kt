@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
@@ -37,6 +38,8 @@ public object EditPage : WriteCommand<EditPage.Input> {
      * Brings back what the page held, however long it was.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val previous = context.screenplay.read(input.page) ?: return@withContext Applied.failed(context.unreadablePage(input.page))

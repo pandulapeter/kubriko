@@ -59,6 +59,8 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val image = when {
             input.sprite != null -> null

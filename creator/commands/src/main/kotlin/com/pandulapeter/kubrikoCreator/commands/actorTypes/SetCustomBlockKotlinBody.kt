@@ -61,6 +61,8 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         val definition = context.requireType(target.owner)

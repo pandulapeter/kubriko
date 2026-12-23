@@ -44,3 +44,10 @@ internal fun CommandHistory.withinBudget(maximumBytes: Long): CommandHistory {
     val redoable = redoable.withinBudget(maximumBytes - undoable.sumOf { it.retainedBytes })
     return if (undoable === this.undoable && redoable === this.redoable) this else CommandHistory(undoable, redoable)
 }
+
+/**
+ * About how many bytes [content] (a text, or definitions and values, which say all they hold as text) keeps in memory.
+ */
+internal fun retainedBytesOf(content: Any): Long = content.toString().length * BYTES_PER_CHARACTER
+
+private const val BYTES_PER_CHARACTER = 2L

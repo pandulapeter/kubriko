@@ -37,6 +37,8 @@ public object SetEventTimer : WriteCommand<SetEventTimer.Input> {
             else -> TimerNaming.validate(input.timer)?.let(::Rejection)
         }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventTimer(input.eventIndex, input.timer))
     }

@@ -36,6 +36,8 @@ public object SetPalette : WriteCommand<SetPalette.Input> {
         else -> null
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = context.palette.colors.value
         return try {

@@ -63,6 +63,8 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         definition.withBlockMoved(input.eventIndex, input.blockIndex, input.targetIndex)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(movedIn(context.requireType(input.actorType), input))
     }

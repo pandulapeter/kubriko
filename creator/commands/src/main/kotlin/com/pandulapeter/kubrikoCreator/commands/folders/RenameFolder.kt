@@ -35,6 +35,8 @@ public object RenameFolder : WriteCommand<RenameFolder.Input> {
         else -> validateRenamed(input.path, input.newPath, isCaseOnlyRefused = true) ?: FolderPaths.validateName(input.newName)?.let(::Rejection) ?: context.validateFolderRelocation(input.group, input.path, input.newPath)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = true)
 
     override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isFollowed = false)

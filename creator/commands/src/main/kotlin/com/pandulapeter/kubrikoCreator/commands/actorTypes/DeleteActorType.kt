@@ -44,6 +44,8 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
         val definition = context.requireActorType(input.actorType)

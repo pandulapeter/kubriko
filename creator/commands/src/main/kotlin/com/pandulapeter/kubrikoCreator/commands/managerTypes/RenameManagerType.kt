@@ -38,6 +38,8 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
         ?: validateRenamed(input.managerType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.managerType, BlockTypeKind.MANAGER)?.let(::Rejection)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.managerType, input.newName, movingBack(input))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied {

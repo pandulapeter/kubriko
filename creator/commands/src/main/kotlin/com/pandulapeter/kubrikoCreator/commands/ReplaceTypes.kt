@@ -32,6 +32,8 @@ internal object ReplaceTypes : WriteCommand<ReplaceTypes.Input> {
 
     override fun validate(context: CommandContext, input: Input) = input.definitions.firstNotNullOfOrNull { context.validateType(it.name, allowsProject = true) }
 
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = input.definitions.map { context.requireType(it.name) }
         context.requireBlockTypes.putAll(input.definitions)

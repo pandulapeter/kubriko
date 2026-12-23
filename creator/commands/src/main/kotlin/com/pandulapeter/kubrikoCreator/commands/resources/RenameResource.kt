@@ -59,6 +59,8 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = true) }
 

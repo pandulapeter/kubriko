@@ -43,6 +43,8 @@ public object SetSpriteSheet : WriteCommand<SetSpriteSheet.Input> {
         else -> context.validateExistingResource(input.sprite) ?: input.sheet?.problem?.let(::Rejection)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val name = ResourceKind.nameOf(input.sprite)
         val image = context.spriteFiles()?.files?.get(input.sprite)

@@ -47,6 +47,8 @@ public object DeleteResource : DeletingCommand<DeleteResource.Input> {
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = null
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteResource, input.copy(keepsUsages = true)))
         val (paths, folderEntries) = withContext(context.ioDispatcher) {

@@ -44,6 +44,8 @@ public object SetInteracts : WriteCommand<SetInteracts.Input> {
                 ?: context.validateInteractorUnused(input.actorType).takeIf { interacts == null }
         }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.put(definition.copy(interacts = changed(definition, input)))

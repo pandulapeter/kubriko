@@ -45,6 +45,8 @@ public object DeleteRoutine : DeletingCommand<DeleteRoutine.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.unchoosingGoneRoutines { context.deleteWithUsages(subject(input), delete = null) }
 
     @Serializable

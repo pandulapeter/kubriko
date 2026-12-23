@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -38,6 +39,8 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
         ?: context.validateInheritedKind(input.actorType, input.property)
         ?: context.validatePropertyAgainstParameters(input.actorType, input.property.name)
         ?: context.validatePropertyAgainstCustomEvents(input.actorType, input.property.name)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = keepingScenes { replaced ->
         context.keepingTypes {

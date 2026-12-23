@@ -43,6 +43,8 @@ public object ImportSpriteFrames : WriteCommand<ImportSpriteFrames.Input> {
         else -> context.validateNewResource(input.path)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val failure = withContext(context.ioDispatcher) {
             val images = input.files.map { path ->

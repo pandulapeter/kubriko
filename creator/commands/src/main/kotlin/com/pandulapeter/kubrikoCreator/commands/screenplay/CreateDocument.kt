@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -30,6 +31,8 @@ public object CreateDocument : WriteCommand<CreateDocument.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Document(input.document)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewDocumentPath(input.document) ?: validateDocumentText(input.text)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         if (!context.documents.create(input.document, input.text)) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.document))

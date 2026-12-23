@@ -35,6 +35,8 @@ public object MoveToFolder : WriteCommand<MoveToFolder.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.type)
         ?: context.validateFolder(FolderGroup.of(context.requireType(input.type).kind), input.folder)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val moves = context.typeMoves(input.type, newFolder = input.folder)
         return context.withMentionsFollowed(moves, restore(context, input))

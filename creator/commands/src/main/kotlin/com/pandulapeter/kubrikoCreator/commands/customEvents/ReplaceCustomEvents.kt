@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.NotATool
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 
@@ -36,6 +37,8 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = (input.put.firstOrNull()?.name ?: input.delete.firstOrNull())?.let(CommandTarget::CustomEvent) ?: CommandTarget.Project
 
     override fun validate(context: CommandContext, input: Input) = Rejection(CommandProblem.NO_ACTOR_TYPES).takeIf { context.blockTypes == null }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val blockTypes = context.requireBlockTypes

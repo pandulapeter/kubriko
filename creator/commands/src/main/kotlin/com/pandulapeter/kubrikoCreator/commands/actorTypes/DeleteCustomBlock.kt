@@ -33,6 +33,8 @@ public object DeleteCustomBlock : DeletingCommand<DeleteCustomBlock.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.deleteWithUsages(subject(input), delete = null)
 
     @Serializable

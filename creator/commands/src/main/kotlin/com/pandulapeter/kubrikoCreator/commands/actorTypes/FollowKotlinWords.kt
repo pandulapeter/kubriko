@@ -40,6 +40,8 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
 
     override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
+    override fun retainedBytes(input: NoInput): Long = 0
+
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
         context.requireBlockTypes.putAll(outdated(context))
         return Applied(inverse = null)

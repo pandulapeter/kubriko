@@ -42,6 +42,8 @@ public object SetRuleGroup : WriteCommand<SetRuleGroup.Input> {
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withRuleGroup(input.eventIndex, input.group))
     }

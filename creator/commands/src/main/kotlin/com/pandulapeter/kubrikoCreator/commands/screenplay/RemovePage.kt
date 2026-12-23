@@ -41,6 +41,8 @@ internal object RemovePage : WriteCommand<DeletePage.Input> {
 
     override fun validate(context: CommandContext, input: DeletePage.Input): Rejection? = context.validatePage(input.page)
 
+    override fun retainedBytes(input: DeletePage.Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: DeletePage.Input): Applied = withContext(context.ioDispatcher) {
         val bytes = context.screenplay.readBytes(input.page) ?: return@withContext Applied.failed(missingPage(input.page, context.screenplay.scanNames()))
         val images = if (input.deleteImages) context.unusedImagesOf(input.page) else emptyList()

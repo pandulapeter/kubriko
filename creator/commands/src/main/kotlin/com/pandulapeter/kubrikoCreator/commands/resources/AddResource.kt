@@ -40,6 +40,8 @@ public object AddResource : WriteCommand<AddResource.Input> {
         if (extension.equals(input.path.substringAfterLast('.'), ignoreCase = true)) null else Rejection(CommandProblem.RESOURCE_SOURCE_EXTENSION, input.file, extension)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingAudioFoldersMade(input.path) { change(context, input) }
 

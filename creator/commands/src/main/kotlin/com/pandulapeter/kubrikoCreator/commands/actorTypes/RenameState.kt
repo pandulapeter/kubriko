@@ -46,6 +46,8 @@ public object RenameState : WriteCommand<RenameState.Input> {
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
         setOfNotNull(target(context, input)) + renamedOf(context, input).map { (definition, _) -> CommandTarget.BlockType(definition.name) }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     /**
      * Since a Block of another type may name the new name already (a state its family doesn't have, which the health checks
      * report), the types are put back as they were rather than renamed back.

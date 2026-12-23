@@ -36,6 +36,8 @@ public object CreateFolder : WriteCommand<CreateFolder.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
         if (input.path in context.foldersOf(input.group)) null else validate(context, input)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         context.createFolder(input.group, input.path)
         return Applied(inverse = Invocation(DeleteFolder, DeleteFolder.Input(input.group, input.path, keepsContents = true)))

@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
@@ -42,6 +43,8 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
         context.scenes.names().any { it.equals(input.scene, ignoreCase = true) } -> Rejection(CommandProblem.SCENE_NAME_TAKEN)
         else -> null
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.content)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.scene)) { change(context, input) }

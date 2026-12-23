@@ -32,6 +32,8 @@ public object StartVersionControl : WriteCommand<NoInput> {
         GitState.Loading, is GitState.Ready -> Rejection(CommandProblem.ALREADY_UNDER_VERSION_CONTROL)
     }
 
+    override fun retainedBytes(input: NoInput): Long = 0
+
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
         return context.git.startVersionControl().rejection()?.let { Applied.failed(it) } ?: Applied(inverse = null)

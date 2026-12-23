@@ -40,6 +40,8 @@ public object DiscardGeneratedFileChanges : WriteCommand<DiscardGeneratedFileCha
         else -> context.validateGeneratesCode()
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         context.requireBlockTypes.discardChangesMadeByHand(input.file)
         return Applied(inverse = null)

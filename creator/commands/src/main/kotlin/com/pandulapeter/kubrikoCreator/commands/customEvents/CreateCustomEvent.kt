@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -35,6 +36,8 @@ public object CreateCustomEvent : WriteCommand<CreateCustomEvent.Input> {
         null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
         else -> CustomEventNaming.validate(input.name, blockTypes.takenNames)?.let(::Rejection) ?: context.validateCustomEventParameters(event = null, input.parameters)
     }
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeCustomEvent(
         CustomEventDefinition(name = input.name, description = input.description?.ifBlank { null }, parameters = input.parameters, hasSender = input.hasSender),

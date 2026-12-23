@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,6 +29,8 @@ public object RestoreActor : WriteCommand<RestoreActor.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateRestorations(input.scene, listOf(input.restored))
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.state)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val restored = context.restoreActors(input.scene, listOf(input.restored))

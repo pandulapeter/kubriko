@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NotATool
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.serialization.KSerializer
@@ -37,6 +38,8 @@ internal object SetActorStateValue : WriteCommand<SetActorStateValue.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSceneActors(input.scene, listOf(input.actorId))
         ?: if (input.key == BODY || SceneDocument.stateObject(context.readScene(input.scene).requireActor(input.actorId).state) == null) Rejection(CommandProblem.SCENE_CONTENT_INVALID) else null
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val state = context.readScene(input.scene).requireActor(input.actorId).state

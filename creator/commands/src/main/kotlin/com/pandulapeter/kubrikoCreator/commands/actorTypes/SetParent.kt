@@ -49,6 +49,8 @@ public object SetParent : WriteCommand<SetParent.Input> {
             ?: context.validateCarryingKept(listOf(type.copy(parent = input.parent)), input.actorType)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         // Each is added as the user would add it, so the values Scenes kept for an earlier Property of its name are looked at, once
         // the parent before has no say in it.

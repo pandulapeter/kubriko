@@ -40,6 +40,8 @@ public object SetSceneSettings : WriteCommand<SetSceneSettings.Input> {
         else -> input.actorId?.let { validateNewActorId(it, context.readScene(input.scene)) }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val actors = context.readScene(input.scene)
         val index = SceneSettingsState.indexIn(actors)

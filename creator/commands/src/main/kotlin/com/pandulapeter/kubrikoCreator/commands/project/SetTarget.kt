@@ -39,6 +39,8 @@ public object SetTarget : WriteCommand<SetTarget.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.targetsOrRejection(input.target).second
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val targets = context.targetsOrRejection(input.target).first ?: return Applied.failed(checkNotNull(validate(context, input)))
         val outcome = withContext(context.ioDispatcher) {

@@ -33,6 +33,8 @@ public object SetOnlyParent : WriteCommand<SetOnlyParent.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (input.isOnlyParent) {
             val places = context.projectRelations().to(RelationSubject.Type(input.actorType))

@@ -38,6 +38,8 @@ public object RemoveParameter : WriteCommand<RemoveParameter.Input> {
         }?.let { Rejection(CommandProblem.PARAMETER_STILL_CHECKED, input.parameter, it) }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         return context.changeCustomBlock(target) { type ->

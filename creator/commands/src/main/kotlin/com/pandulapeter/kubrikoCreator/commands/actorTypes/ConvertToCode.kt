@@ -54,6 +54,8 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val conversion = when (val found = context.codeConversionOf(input.actorType)) {
             is CodeConversion.Refused -> return Applied.failed(found.rejection)

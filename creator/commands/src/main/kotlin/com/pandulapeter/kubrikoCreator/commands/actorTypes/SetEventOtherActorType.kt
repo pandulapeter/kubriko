@@ -37,6 +37,8 @@ public object SetEventOtherActorType : WriteCommand<SetEventOtherActorType.Input
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
         ?: if (!context.requireType(input.actorType).events[input.eventIndex].type.takesActorType) Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED) else null
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.requireBlockTypes.put(context.requireType(input.actorType).withEventOtherActorType(input.eventIndex, input.otherActorType))
     }

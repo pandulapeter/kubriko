@@ -41,6 +41,8 @@ public object DeleteTimer : DeletingCommand<DeleteTimer.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.deleteWithUsages(subject(input), delete = null)
 
     @Serializable

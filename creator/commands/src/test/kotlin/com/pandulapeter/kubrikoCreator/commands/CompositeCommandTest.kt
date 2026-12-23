@@ -43,6 +43,8 @@ class CompositeCommandTest {
 
         override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
+        override fun retainedBytes(input: NoInput): Long = 0
+
         override suspend fun apply(context: CommandContext, input: NoInput): Applied = throw IOException("Locked.")
     }
 
@@ -53,6 +55,8 @@ class CompositeCommandTest {
             override val inputSerializer = NoInput.serializer()
 
             override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override fun retainedBytes(input: NoInput): Long = 0
 
             override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = Invocation(this, NoInput), details = JsonObject(mapOf(key to value)))
         },
@@ -77,6 +81,8 @@ class CompositeCommandTest {
             override val inputSerializer = NoInput.serializer()
 
             override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override fun retainedBytes(input: NoInput): Long = 0
 
             override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = paths)
         },
@@ -131,6 +137,8 @@ class CompositeCommandTest {
 
             override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
+            override fun retainedBytes(input: NoInput): Long = 0
+
             override suspend fun apply(context: CommandContext, input: NoInput) = Applied(
                 inverse = Invocation(
                     object : WriteCommand<NoInput> {
@@ -139,6 +147,8 @@ class CompositeCommandTest {
                         override val inputSerializer = NoInput.serializer()
 
                         override fun validate(context: CommandContext, input: NoInput): Rejection? = validateUndo
+
+                        override fun retainedBytes(input: NoInput): Long = 0
 
                         override suspend fun apply(context: CommandContext, input: NoInput) = undo(context)
                     },
@@ -186,6 +196,8 @@ class CompositeCommandTest {
             override val inputSerializer = NoInput.serializer()
 
             override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override fun retainedBytes(input: NoInput): Long = 0
 
             override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = null, isUnchanged = true)
         },

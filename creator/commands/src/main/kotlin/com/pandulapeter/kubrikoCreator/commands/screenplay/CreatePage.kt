@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.withContext
@@ -33,6 +34,8 @@ public object CreatePage : WriteCommand<CreatePage.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Page(input.page)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewPageName(input.page) ?: validatePageText(input.text)
+
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input) }

@@ -33,6 +33,8 @@ public object MoveActor : WriteCommand<MoveActor.Input> {
         else -> null
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val actors = context.readScene(input.scene)
         val (x, y) = checkNotNull(SceneDocument.positionOf(actors.requireActor(input.actorId).state))

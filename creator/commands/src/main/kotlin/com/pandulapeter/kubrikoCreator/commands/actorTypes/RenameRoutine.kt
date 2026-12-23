@@ -48,6 +48,8 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
         }
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         context.timerSharersOf(input.actorType).map(context::requireType).forEach { definition ->
             // A type whose Kotlin alone uses the routine's generated members changes too.

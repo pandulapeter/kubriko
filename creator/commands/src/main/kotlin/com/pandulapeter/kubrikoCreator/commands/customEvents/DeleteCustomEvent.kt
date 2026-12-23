@@ -35,6 +35,8 @@ public object DeleteCustomEvent : DeletingCommand<DeleteCustomEvent.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.name)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.deleteWithUsages(subject(input), delete = Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(delete = listOf(input.name))))
 

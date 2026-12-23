@@ -29,6 +29,8 @@ public object MoveFontToFolder : WriteCommand<MoveFontToFolder.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePutInVirtualFolder(FolderGroup.FONTS, input.font, input.folder)
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.putInVirtualFolder(FolderGroup.FONTS, input.font, input.folder) { folder -> Invocation(MoveFontToFolder, input.copy(folder = folder)) }
 

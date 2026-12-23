@@ -36,6 +36,8 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
         validateRenamed(input.oldName, input.newName) ?: CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(owner).filter { it != input.oldName })?.let(::Rejection)
     }
 
+    override fun retainedBytes(input: Input): Long = 0
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.oldName)
         return context.changeCustomBlock(target, newName = input.newName) { type ->
