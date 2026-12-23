@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.context.DigestText
 import com.pandulapeter.kubrikoCreator.context.FileGuide
 import com.pandulapeter.kubrikoCreator.context.projectDigest
