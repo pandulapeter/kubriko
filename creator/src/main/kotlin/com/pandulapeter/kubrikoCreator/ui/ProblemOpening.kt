@@ -24,7 +24,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_prompt_fix_problem
+import kubriko.creator.generated.resources.assistant_prompt_fix_problems
 import kubriko.creator.generated.resources.assistant_prompt_fix_session_failure
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
@@ -52,6 +54,12 @@ internal fun rememberConsoleProblemActions(
             onAskToFix = { problem ->
                 uiState.assistantDrafts.askAbout(problem, if (problem is ConsoleEntry.SessionFailure) failureRequest else request, currentChat.value)
                 uiState.showAssistant()
+            },
+            onAskToFixAll = { first, count ->
+                scope.launch {
+                    uiState.assistantDrafts.askAbout(first, getString(Res.string.assistant_prompt_fix_problems, count), currentChat.value)
+                    uiState.showAssistant()
+                }
             },
         )
     }

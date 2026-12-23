@@ -10,14 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +39,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -55,17 +52,16 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
-import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
-import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.copyToClipboard
+import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
+import com.pandulapeter.kubrikoCreator.ui.components.rememberFlashStrength
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
@@ -75,17 +71,10 @@ import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_ask_assistant
 import kubriko.creator.generated.resources.action_ask_to_fix_problem
-import kubriko.creator.generated.resources.action_clear_console
-import kubriko.creator.generated.resources.action_collapse_console
 import kubriko.creator.generated.resources.action_copy_console
 import kubriko.creator.generated.resources.action_copy_console_line
-import kubriko.creator.generated.resources.action_expand_console
-import kubriko.creator.generated.resources.console_title
 import kubriko.creator.generated.resources.ic_ai
-import kubriko.creator.generated.resources.ic_clear
-import kubriko.creator.generated.resources.ic_console
 import kubriko.creator.generated.resources.ic_copy
-import kubriko.creator.generated.resources.ic_move_up
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -116,10 +105,19 @@ internal fun Console(
         copying.launch { onCopy(consoleText(entries)) }
         Unit
     }
+    var shownProblem by remember { mutableStateOf<ShownProblem?>(null) }
+    val showFirstProblem = { shownProblem = lines.firstProblemNumber?.let(::ShownProblem) }
     ConsoleHeader(
-        lastEntry = lines.entries.lastOrNull(),
+        lines = lines,
         isExpanded = isExpanded,
-        onExpandedChange = onExpandedChange,
+        onExpandedChange = {
+            shownProblem = null
+            onExpandedChange(it)
+        },
+        onShowProblem = {
+            showFirstProblem()
+            onExpandedChange(true)
+        },
         onCopy = { copy(lines.entries) },
         onClear = onClear,
         onRunChangedCode = onRunChangedCode,
@@ -129,97 +127,54 @@ internal fun Console(
         enter = expandVertically(CreatorMotion.medium()) + fadeIn(CreatorMotion.medium()),
         exit = shrinkVertically(CreatorMotion.medium()) + fadeOut(CreatorMotion.short()),
     ) {
-        ConsoleList(
-            lines = lines,
-            height = listHeight,
-            actionOf = actionOf,
-            problemActions = problemActions,
-            onCopy = copy,
-        )
+        Column {
+            ConsoleProblemSummary(
+                lines = lines,
+                onShowFirst = showFirstProblem,
+                onAskToFix = askingToFixAll(lines, problemActions?.takeIf { LocalIsAiEnabled.current }),
+            )
+            ConsoleList(
+                lines = lines,
+                shownProblem = shownProblem,
+                height = listHeight,
+                actionOf = actionOf,
+                problemActions = problemActions,
+                onCopy = copy,
+            )
+        }
     }
 }
 
 /**
- * The console's title row, which stays when the console is collapsed: [lastEntry], its newest line, then, and what can be
- * done about it as a whole. Offering the changed code to run ([onRunChangedCode]) is here rather than only on the line
- * saying so, since that line scrolls away.
+ * The line of a problem the user asked to see, by its [number]: another one each time, even for the same line.
  */
-@Composable
-private fun ConsoleHeader(
-    lastEntry: ConsoleEntry?,
-    isExpanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onCopy: () -> Unit,
-    onClear: () -> Unit,
-    onRunChangedCode: (() -> Unit)?,
-) = BoxWithConstraints(
-    modifier = Modifier.fillMaxWidth(),
-) {
-    val isCompact = maxWidth < COMPACT_HEADER_WIDTH
-    PanelHeader(
-        icon = Res.drawable.ic_console,
-        title = stringResource(Res.string.console_title),
-    ) {
-        AnimatedVisibility(
-            modifier = Modifier.weight(1f),
-            visible = !isExpanded,
-            enter = fadeIn(CreatorMotion.medium()),
-            exit = fadeOut(CreatorMotion.short()),
-        ) {
-            lastEntry?.let { entry ->
-                Text(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    text = entry.text(),
-                    color = entry.color(),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = onRunChangedCode != null,
-            enter = fadeIn(CreatorMotion.medium()),
-            exit = fadeOut(CreatorMotion.short()),
-        ) {
-            RunChangedCodeButton(
-                isCompact = isCompact,
-                onClick = onRunChangedCode ?: {},
-            )
-        }
-        IconActionButton(
-            icon = Res.drawable.ic_copy,
-            label = Res.string.action_copy_console,
-            onClick = onCopy,
-            isEnabled = lastEntry != null,
-        )
-        IconActionButton(
-            icon = Res.drawable.ic_clear,
-            label = Res.string.action_clear_console,
-            onClick = onClear,
-            isEnabled = lastEntry != null,
-        )
-        val arrowRotation by animateFloatAsState(if (isExpanded) 180f else 0f, CreatorMotion.medium())
-        IconActionButton(
-            modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
-            icon = Res.drawable.ic_move_up,
-            label = if (isExpanded) Res.string.action_collapse_console else Res.string.action_expand_console,
-            onClick = { onExpandedChange(!isExpanded) },
-        )
-    }
+private class ShownProblem(val number: Long)
+
+/**
+ * Hands the problems of the last build to the assistant: the only one, or the first of them with how many there are, or the
+ * newest once the first is gone from [lines].
+ */
+private fun askingToFixAll(lines: ConsoleLines, problemActions: ConsoleProblemActions?): (() -> Unit)? {
+    if (problemActions == null) return null
+    val first = lines.firstProblem
+    val askToFixAll = problemActions.onAskToFixAll
+    if (first != null && askToFixAll != null && lines.problemCount > 1) return { askToFixAll(first, lines.problemCount) }
+    val problem = first ?: lines.latestProblem ?: return null
+    return { problemActions.onAskToFix(problem) }
 }
 
 /**
  * The console's lines, the newest ones in view until the user scrolls away from them, and the menu of the one
  * right-clicked.
  *
+ * @param shownProblem The line to go to and light up, which is then what the user reads until they scroll to the end.
  * @param onCopy Copies the given lines.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ConsoleList(
     lines: ConsoleLines,
+    shownProblem: ShownProblem?,
     height: Dp,
     actionOf: (ConsoleEntry) -> ConsoleLineAction?,
     problemActions: ConsoleProblemActions?,
@@ -227,6 +182,7 @@ private fun ConsoleList(
 ) = Column {
     val listState = rememberLazyListState()
     val currentLines by rememberUpdatedState(lines)
+    val currentShownProblem by rememberUpdatedState(shownProblem)
     LaunchedEffect(listState) {
         var shownLastNumber: Long? = null
         // One collector rather than an effect per revision, so only the user's own scrolling can cut a scroll short.
@@ -235,7 +191,8 @@ private fun ConsoleList(
             val previousLastNumber = shownLastNumber
             shownLastNumber = shown.lastNumber
             val isFollowingNow = isFollowing(previousLastNumber, shown.firstNumber) { number -> visibleItems.any { item -> item.key.let { it is Long && it == number } } }
-            if (shown.entries.isNotEmpty() && isFollowingNow) {
+            val isOpenedAtProblem = previousLastNumber == null && currentShownProblem != null
+            if (shown.entries.isNotEmpty() && isFollowingNow && !isOpenedAtProblem) {
                 try {
                     listState.scrollToItem(shown.entries.lastIndex)
                 } catch (exception: CancellationException) {
@@ -245,6 +202,11 @@ private fun ConsoleList(
             }
         }
     }
+    LaunchedEffect(shownProblem) {
+        val index = shownProblem?.let { it.number - currentLines.firstNumber }?.toInt() ?: return@LaunchedEffect
+        if (index in currentLines.entries.indices) listState.scrollToItem(index)
+    }
+    val problemFlash = rememberFlashStrength(shownProblem)
     val onAskToFix = problemActions?.onAskToFix?.takeIf { LocalIsAiEnabled.current }
     val menu = rememberRightClickMenuState()
     var clickedEntry by remember { mutableStateOf<ConsoleEntry?>(null) }
@@ -259,9 +221,11 @@ private fun ConsoleList(
                 .rightClickMenu(menu),
             state = listState,
         ) {
-            itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { _, entry ->
+            itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { index, entry ->
                 ConsoleLine(
-                    modifier = Modifier.onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
+                    modifier = Modifier
+                        .then(if (shownProblem?.number == lines.firstNumber + index) Modifier.flashBackground(problemFlash) else Modifier)
+                        .onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
                     entry = entry,
                     action = actionOf(entry) ?: rememberAskingAction(entry, onAskToFix),
                     onOpenProblem = problemActions?.onOpen,
@@ -348,8 +312,11 @@ private fun String.withLocationLink(entry: ConsoleEntry, onOpen: ((ConsoleEntry.
     }
 }
 
+/**
+ * The color this line's text has.
+ */
 @Composable
-private fun ConsoleEntry.color(): Color = when (this) {
+internal fun ConsoleEntry.color(): Color = when (this) {
     is ConsoleEntry.Status -> if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     is ConsoleEntry.Problem, is ConsoleEntry.SessionFailure -> MaterialTheme.colorScheme.error
     is ConsoleEntry.BuildOutput -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -366,8 +333,3 @@ internal val ConsoleEntry.opensConsole
         is ConsoleEntry.Status -> isError
         is ConsoleEntry.BuildOutput -> false
     }
-
-/**
- * Under how wide a console its header names what it offers with icons only.
- */
-private val COMPACT_HEADER_WIDTH = 560.dp

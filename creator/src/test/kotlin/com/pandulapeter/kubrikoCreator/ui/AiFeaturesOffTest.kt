@@ -146,10 +146,11 @@ class AiFeaturesOffTest {
     @Test
     fun aProblemsMenuInTheConsoleAsksTheAssistantOnlyWithAiFeaturesOn() = listOf(true, false).forEach { isAiEnabled ->
         uiTest {
+            val problem = ConsoleEntry.Problem("Unresolved reference", location = null)
             showing {
                 CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled) {
                     Console(
-                        lines = ConsoleLines(1, listOf(ConsoleEntry.Problem("Unresolved reference", location = null))),
+                        lines = ConsoleLines(1, listOf(problem), latestProblem = problem, problemCount = 1, firstProblem = problem, firstProblemNumber = 0),
                         isExpanded = true,
                         onExpandedChange = {},
                         onClear = {},
@@ -158,7 +159,7 @@ class AiFeaturesOffTest {
                     )
                 }
             }
-            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) }, "the line's own link")
+            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) }, "the line's own link and the summary above it")
             onNodeWithText("Unresolved reference").performMouseInput { rightClick() }
             onNodeWithText("Copy line").assertExists()
             assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })

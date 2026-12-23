@@ -16,8 +16,10 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
  *
  * @param onOpen Goes to where the problem is, for one whose file is known.
  * @param onAskToFix Hands the problem to the assistant, offered only while the AI features are on.
+ * @param onAskToFixAll Hands every problem of a build to it, by the first of them and how many there are.
  */
 internal class ConsoleProblemActions(
     val onOpen: (ConsoleEntry.Problem) -> Unit,
     val onAskToFix: (ConsoleEntry.Failing) -> Unit,
+    val onAskToFixAll: ((first: ConsoleEntry.Failing, count: Int) -> Unit)? = null,
 )

@@ -83,6 +83,15 @@ class WorkspaceProblemsTest {
         assertNull(workspace.uiState.assistantDrafts.chosenProblem)
     }
 
+    @Test
+    fun askingAboutEveryProblemOfTheBuildChoosesTheFirst() = showingAProblemOfTheBall { workspace ->
+        build.currentRun.onEvent(GradleBuildEvent.Problem("Type mismatch", File(directory, codeLocation.directoryOf("generated") + "/Ball.kt"), line = 9, column = 1))
+        awaitText("Ask the assistant to fix them")
+        onNodeWithText("Ask the assistant to fix them").performClick()
+        waitUntil(timeoutMillis = 5_000) { workspace.uiState.openPanel == SidePanel.AI }
+        assertEquals("Unresolved reference: speed", workspace.uiState.assistantDrafts.chosenProblem?.message)
+    }
+
     private companion object {
         const val PROBLEM = "generated/Ball.kt:3:5: Unresolved reference: speed"
     }

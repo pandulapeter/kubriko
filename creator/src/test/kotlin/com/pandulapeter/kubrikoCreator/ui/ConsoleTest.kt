@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -277,6 +278,125 @@ class ConsoleTest {
         onAllNodesWithText("Ask the assistant")[0].performClick()
         onAllNodesWithText("Ask the assistant")[1].performClick()
         assertEquals(entries.filterIsInstance<ConsoleEntry.Failing>().map { it.message }, asked)
+    }
+
+    private fun aFailedBuild(problemCount: Int, chatterCount: Int): ConsoleLines {
+        val problems = (1..problemCount).map { ConsoleEntry.Problem("Unresolved reference: speed$it", location = null) }
+        return ConsoleLines(
+            revision = 1,
+            entries = listOf(ConsoleEntry.Status(WorkspaceStatus.BUILDING)) + problems + (1..chatterCount).map { ConsoleEntry.BuildOutput("Line $it") },
+            firstNumber = 100,
+            latestProblem = problems.last(),
+            problemCount = problemCount,
+            firstProblem = problems.first(),
+            firstProblemNumber = 101,
+        )
+    }
+
+    private fun recordingProblemActions(done: MutableList<String>) = ConsoleProblemActions(
+        onOpen = {},
+        onAskToFix = { done += "one: ${it.message}" },
+        onAskToFixAll = { first, count -> done += "$count from ${first.message}" },
+    )
+
+    @Test
+    fun theProblemsOfTheLastBuildAreSummedUpAboveTheLinesUntilTheNextOneStarts() = listOf(ThemeChoice.LIGHT, ThemeChoice.DARK).forEach { theme ->
+        uiTest(width = 800) {
+            val done = mutableListOf<String>()
+            var lines by mutableStateOf(aFailedBuild(problemCount = 3, chatterCount = 1_990))
+            showing(theme) {
+                Console(lines = lines, isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, problemActions = recordingProblemActions(done))
+            }
+            onNodeWithText("3 problems in the last build").assertIsDisplayed()
+            onNodeWithText("Unresolved reference: speed1").assertDoesNotExist()
+            onNodeWithText("Show the first").performClick()
+            waitForIdle()
+            onNodeWithText("Unresolved reference: speed1").assertIsDisplayed()
+            saveSnapshot("console-problem-summary-${theme.name.lowercase()}")
+            onNodeWithText("Ask the assistant to fix them").performClick()
+            assertEquals(listOf("3 from Unresolved reference: speed1"), done)
+            lines = aFailedBuild(problemCount = 1, chatterCount = 0)
+            waitForIdle()
+            onNodeWithText("1 problem in the last build").assertIsDisplayed()
+            onNodeWithText("Ask the assistant to fix it").performClick()
+            assertEquals("one: Unresolved reference: speed1", done.last())
+            lines = ConsoleLines(revision = 2, entries = lines.entries + ConsoleEntry.Status(WorkspaceStatus.BUILDING), firstNumber = 100)
+            waitForIdle()
+            onNodeWithText("in the last build", substring = true).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aNarrowConsoleOffersWhatToDoAboutTheProblemsWithIcons() = uiTest(width = 360) {
+        val done = mutableListOf<String>()
+        showing {
+            Console(lines = aFailedBuild(problemCount = 2, chatterCount = 40), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, problemActions = recordingProblemActions(done))
+        }
+        saveSnapshot("console-problem-summary-narrow")
+        onNodeWithText("Show the first").assertDoesNotExist()
+        onNodeWithContentDescription("Show the first").performClick()
+        waitForIdle()
+        onNodeWithText("Unresolved reference: speed1").assertIsDisplayed()
+        onNodeWithContentDescription("Ask the assistant to fix them").performClick()
+        assertEquals(listOf("2 from Unresolved reference: speed1"), done)
+    }
+
+    @Test
+    fun problemsWhoseFirstLineIsGoneAreStillCountedAndAskedAbout() = uiTest(width = 800) {
+        val done = mutableListOf<String>()
+        val newest = ConsoleEntry.Problem("Type mismatch", location = null)
+        showing {
+            Console(
+                lines = ConsoleLines(1, listOf(newest), firstNumber = 500, latestProblem = newest, problemCount = 400),
+                isExpanded = true,
+                onExpandedChange = {},
+                onClear = {},
+                listHeight = 200.dp,
+                problemActions = recordingProblemActions(done),
+            )
+        }
+        onNodeWithText("400 problems in the last build").assertIsDisplayed()
+        onNodeWithText("Show the first").assertDoesNotExist()
+        onNodeWithText("Ask the assistant to fix them").performClick()
+        assertEquals(listOf("one: Type mismatch"), done)
+    }
+
+    @Test
+    fun aGameThatDidntStartIsNoProblemOfABuild() = uiTest(width = 800) {
+        val failure = ConsoleEntry.SessionFailure("There is no main function")
+        showing {
+            Console(
+                lines = ConsoleLines(1, listOf(failure), latestProblem = failure, problemCount = 1, firstProblem = failure, firstProblemNumber = 0),
+                isExpanded = true,
+                onExpandedChange = {},
+                onClear = {},
+                listHeight = 200.dp,
+            )
+        }
+        onNodeWithText("The game didn't start").assertIsDisplayed()
+        onNodeWithText("Ask the assistant", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theCollapsedHeaderSaysTheFirstProblemWhichAClickGoesTo() = uiTest(width = 800) {
+        var isExpanded by mutableStateOf(false)
+        showing {
+            Console(lines = aFailedBuild(problemCount = 3, chatterCount = 60), isExpanded = isExpanded, onExpandedChange = { isExpanded = it }, onClear = {}, listHeight = 200.dp)
+        }
+        waitForIdle()
+        saveSnapshot("console-collapsed-problem")
+        onNodeWithText("Line 60").assertDoesNotExist()
+        onNodeWithContentDescription("3 problems in the last build").assertIsDisplayed()
+        onNodeWithText("Unresolved reference: speed1").performClick()
+        waitForIdle()
+        assertTrue(isExpanded)
+        onNodeWithText("Unresolved reference: speed1").assertIsDisplayed()
+        onNodeWithText("Line 60").assertDoesNotExist()
+        onNodeWithContentDescription("Hide the console").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Show the console").performClick()
+        waitForIdle()
+        onNodeWithText("Line 60").assertIsDisplayed()
     }
 
     @Test
