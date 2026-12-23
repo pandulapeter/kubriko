@@ -41,7 +41,7 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
+        context.awaitWrites { return Applied.failed(it) }
         context.git.discard(input.paths).rejection()?.let { return Applied.failed(it) }
         context.reloadTypes()
         return Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = input.paths.toSet())

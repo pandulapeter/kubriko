@@ -77,7 +77,7 @@ public sealed interface CodeConversion {
 internal suspend fun CommandContext.codeConversionOf(name: String): CodeConversion {
     validateType(name)?.let { return CodeConversion.Refused(it) }
     val blockTypes = requireBlockTypes
-    if (!blockTypes.awaitWrites()) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_NOT_GENERATED, name))
+    awaitWrites { return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_NOT_GENERATED, name)) }
     val definition = blockTypes.actorType(name)
     if (definition == null || blockTypes[name] is ManagerTypeDefinition) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_MANAGER_TYPE, name))
     val family = model.family

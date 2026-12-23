@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
+import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
+import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderMoves
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -231,20 +233,17 @@ public class CommandContext(
     internal var heldKotlinFiles: Map<String, String>? = null
 
     /**
-     * Returns once every change made so far is on disk, or writing them failed, for what reads the files (git, and builds);
-     * whether they all are on disk.
+     * Returns once every change made so far is on disk, for what reads the files next. If some couldn't be written,
+     * [onUnwritten] is given why a command that reads them is refused, and either returns from the caller or says why it goes
+     * on with the files as they are.
      */
-    internal suspend fun awaitWrites() = blockTypes?.awaitWrites() ?: true
+    internal suspend inline fun awaitWrites(onUnwritten: (Rejection) -> Unit) {
+        blockTypes?.awaitWrites { unsaved -> onUnwritten(rejectionOf(unsaved)) }
+    }
 
-    /**
-     * Why a command that reads the files is refused while [awaitWrites] says they aren't all on disk.
-     */
-    internal fun unsavedWrite(): Rejection {
-        val unsaved = checkNotNull(blockTypes).unsavedWrites()
-        return when (val subjects = unsaved.subjects) {
-            null -> Rejection(CommandProblem.GENERATED_CODE_NOT_WRITTEN, unsaved.reason)
-            else -> Rejection(CommandProblem.CHANGES_NOT_WRITTEN, subjects, unsaved.reason)
-        }
+    internal fun rejectionOf(unsaved: UnsavedWrites): Rejection = when (val subjects = unsaved.subjects) {
+        null -> Rejection(CommandProblem.GENERATED_CODE_NOT_WRITTEN, unsaved.reason)
+        else -> Rejection(CommandProblem.CHANGES_NOT_WRITTEN, subjects, unsaved.reason)
     }
 
     /**

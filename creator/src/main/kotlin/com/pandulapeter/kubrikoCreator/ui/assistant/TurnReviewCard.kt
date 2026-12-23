@@ -34,6 +34,7 @@ import kubriko.creator.generated.resources.assistant_changes_not_undone
 import kubriko.creator.generated.resources.assistant_changes_others_left
 import kubriko.creator.generated.resources.assistant_changes_partly_undone
 import kubriko.creator.generated.resources.assistant_changes_undone
+import kubriko.creator.generated.resources.assistant_changes_waiting_for_writes
 import kubriko.creator.generated.resources.assistant_undo_waits
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -71,6 +72,13 @@ internal fun TurnReviewCard(
             Undo(Res.string.action_undo_turn_rest, isBusy, onUndo)
         }
         TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT -> Status(stringResource(Res.string.assistant_changes_others_left))
+        TranscriptItem.TurnReview.State.WAITING_FOR_WRITES -> {
+            Status(stringResource(Res.string.assistant_changes_waiting_for_writes), Modifier.weight(1f))
+            FilledTonalButton(onClick = onKeep) {
+                Text(stringResource(Res.string.action_keep))
+            }
+            Undo(Res.string.action_undo, isBusy, onUndo)
+        }
         TranscriptItem.TurnReview.State.NOT_UNDONE -> Status(stringResource(Res.string.assistant_changes_not_undone))
     }
 }

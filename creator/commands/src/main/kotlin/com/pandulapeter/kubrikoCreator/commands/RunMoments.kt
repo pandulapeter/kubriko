@@ -113,7 +113,9 @@ internal class RunMoments(
     }
 
     private suspend fun lookAtFiles(): FileCheckpoint? = changes.withLock {
-        context.blockTypes?.awaitWrites()
+        context.awaitWrites {
+            // A run compiles the files as they are too, and what is written later counts as changed then, by whoever changed it.
+        }
         withContext(context.ioDispatcher) {
             try {
                 context.checkpoints.takeForComparing()

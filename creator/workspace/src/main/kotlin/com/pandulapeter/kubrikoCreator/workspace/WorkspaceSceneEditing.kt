@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
+import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -43,7 +44,9 @@ internal class WorkspaceSceneClasses(
     override suspend fun warmUpCompiler() = tasks.warmUpCompiler()
 
     override suspend fun awaitWrites() {
-        blockTypes?.awaitWrites()
+        blockTypes?.awaitWrites {
+            // The build goes ahead without it, as the console said when it began.
+        }
     }
 }
 

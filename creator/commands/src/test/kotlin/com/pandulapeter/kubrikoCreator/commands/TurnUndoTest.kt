@@ -11,10 +11,12 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
@@ -37,6 +39,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -68,6 +71,7 @@ class TurnUndoTest {
 
     private var isAwaitingWritesFailing = false
     private var isReloadingFailing = false
+    private var isSavingFailing = false
     private var heldWrites: CompletableDeferred<Unit>? = null
 
     private suspend fun TestScope.executor(rescan: suspend () -> Unit = {}): CommandExecutor {
@@ -76,7 +80,13 @@ class TurnUndoTest {
         val ownWrites = OwnWrites()
         val store = BlockTypeStore.open(root, ownWrites)!!
         listOf("Ball", "Bat").forEach { store.save(ActorTypeDefinition(name = it), isReplacing = false) }
-        val controller = blockTypesController(repository = store)
+        val repository = object : BlockTypeRepository by store {
+            override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
+                if (isSavingFailing) throw IOException("The file is locked.")
+                store.save(definition, isReplacing)
+            }
+        }
+        val controller = blockTypesController(repository = repository)
         val types = object : BlockTypes by controller {
             override suspend fun awaitWrites(): Boolean {
                 if (isAwaitingWritesFailing) throw IOException("The disk is gone.")
@@ -775,6 +785,27 @@ class TurnUndoTest {
         val executor = executor()
         assertEquals(listOf("Ball"), undoneAfter(executor) { executor.setWidth("Bat", 50, origin = null) })
         assertEquals(listOf("Ball", CommandTarget.VersionControl.notation()), undoneAfter(executor) {})
+    }
+
+    @Test
+    fun nothingIsUndoneWhileATypeCanNotBeWrittenWhichWouldBeWrittenOverIt() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt")
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        notes.writeText("the turn's")
+        executor.turns.end("conversation", revision)
+        isSavingFailing = true
+        executor.setWidth("Ball", 40, origin = null)
+        assertEquals(UndoneTurn(leftFileCount = 2, isRestUndoable = true, isWaitingForWrites = true), executor.turns.undo("conversation", revision))
+        assertEquals("the turn's", notes.readText())
+        isSavingFailing = false
+        advanceTimeBy(3_000)
+        assertTrue(executor.context.blockTypes!!.awaitWrites())
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), executor.turns.undo("conversation", revision))
+        assertFalse(notes.exists())
+        assertEquals(40f, executor.widthOf("Ball"), "What was changed since stays.")
     }
 
     @Test

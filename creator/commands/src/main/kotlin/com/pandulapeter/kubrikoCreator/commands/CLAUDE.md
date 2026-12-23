@@ -67,6 +67,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   writers', and the build files synced after it as Creator's own, which a turn's Undo puts back as it does generated
   code. What a command changes in place that the watcher has to report (the build files, `gradle.properties`) goes
   through `CommandContext.editing`.
+- What reads the project's files asks first that every change is written, through the `awaitWrites` that takes what to do
+  if some can't be: refuse with the reason it is given, or say in a comment why going on is right.
 - A command that throws is rejected with the reason and leaves nothing half made: one that writes several files in place
   goes through `OwnWrites.allOrNothing` (`CommandContext.editing` does), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be

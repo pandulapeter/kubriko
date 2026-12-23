@@ -95,10 +95,21 @@ public sealed interface TranscriptItem {
             OTHERS_CHANGES_LEFT,
 
             /**
+             * Not undone, or not any further, since a change made since couldn't be written yet, but still offered.
+             */
+            WAITING_FOR_WRITES,
+
+            /**
              * No longer undoable, in whole or for what was left of it: its saved files were gone, it was kept or undone
              * already, or newer turns of the conversation took its place.
              */
             NOT_UNDONE,
+            ;
+
+            /**
+             * Whether the user can still choose between keeping and undoing all the turn's changes.
+             */
+            public val isOffered: Boolean get() = this == OFFERED || this == WAITING_FOR_WRITES
         }
     }
 

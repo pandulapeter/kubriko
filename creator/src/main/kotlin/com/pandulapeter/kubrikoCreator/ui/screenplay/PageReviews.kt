@@ -85,7 +85,7 @@ internal fun lastReviewOf(transcript: AssistantTranscript): TranscriptItem.TurnR
  * which the review's Undo would undo too.
  */
 internal fun offeredTurnOf(chat: AssistantChat, review: TranscriptItem.TurnReview?, conversationId: String?, isBusy: Boolean): OfferedTurn? =
-    if (review?.state == TranscriptItem.TurnReview.State.OFFERED && conversationId != null && !isBusy) OfferedTurn(chat, conversationId, review.sinceRevision) else null
+    if (review?.state?.isOffered == true && conversationId != null && !isBusy) OfferedTurn(chat, conversationId, review.sinceRevision) else null
 
 /**
  * The turns of [chats] offered for review, and the [turns] their pages are read from, for [LocalPageReviews].

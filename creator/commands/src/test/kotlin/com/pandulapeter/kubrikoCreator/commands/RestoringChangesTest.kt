@@ -280,7 +280,7 @@ class RestoringChangesTest {
             suspend fun setTaken(isTaken: Boolean) {
                 val typeIds = setOf("Bat").filter { isTaken }
                 if (isLoaded) loadedTypeIds = typeIds.toSet() else repository.handWrittenTypeIds = typeIds
-                context.awaitWrites()
+                context.blockTypes!!.awaitWrites()
                 context.reloadTypes()
             }
             setTaken(true)

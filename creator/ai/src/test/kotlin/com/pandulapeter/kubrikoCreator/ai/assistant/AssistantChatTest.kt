@@ -644,6 +644,20 @@ class AssistantChatTest {
     }
 
     @Test
+    fun aTurnThatWaitsForAChangeToBeWrittenIsStillOffered() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val since = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single().sinceRevision
+        undone = UndoneTurn(leftFileCount = 1, isRestUndoable = true, isWaitingForWrites = true)
+        withContext(mainThread) { chat.undoChanges(since) }
+        chat.transcript.first { chat.reviewStates() == listOf(TranscriptItem.TurnReview.State.WAITING_FOR_WRITES) }
+        undone = UndoneTurn(leftFileCount = 0, isRestUndoable = false)
+        withContext(mainThread) { chat.undoChanges(since) }
+        chat.transcript.first { chat.reviewStates() == listOf(TranscriptItem.TurnReview.State.UNDONE) }
+    }
+
+    @Test
     fun noTurnIsUndoneWhileAnotherRuns() = blockingTest {
         turnEdits = listOf(CommandTarget.File("Notes.kt"))
         val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }

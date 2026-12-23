@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
+import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -51,10 +52,13 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
     suspend fun awaitWritesForBuild(): UnsavedWrites? {
         if (blockTypes == null) return null
         if (FollowKotlinWords.isNeeded(commands.context)) {
-            blockTypes.awaitWrites()
+            blockTypes.awaitWrites {
+                // Reading them again says so too.
+            }
             if (blockTypes.reload()) follow()
         }
-        return if (blockTypes.awaitWrites()) null else blockTypes.unsavedWrites()
+        blockTypes.awaitWrites { return it }
+        return null
     }
 
     /**
@@ -62,7 +66,9 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
      */
     private suspend fun followSettled(blockTypes: BlockTypes): Boolean {
         val before = blockTypes.model.value
-        blockTypes.awaitWrites()
+        blockTypes.awaitWrites {
+            // Reading them again says so too.
+        }
         if (!blockTypes.reload() || blockTypes.model.value != before) return false
         follow()
         return true

@@ -53,6 +53,17 @@ class TurnReviewCardTest {
     }
 
     @Test
+    fun aTurnThatCouldNotBeUndoneYetSaysWhyAndIsStillOffered() = uiTest {
+        val choices = mutableListOf<String>()
+        showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.WAITING_FOR_WRITES), onKeep = { choices += "keep" }, onUndo = { choices += "undo" }) }
+        onNodeWithText("a later change couldn't be saved", substring = true).assertExists()
+        saveSnapshot("turn-review-waiting-for-writes")
+        onNodeWithText("Undo").performClick()
+        onNodeWithText("Keep").performClick()
+        assertEquals(listOf("undo", "keep"), choices)
+    }
+
+    @Test
     fun aTurnThatCanNoLongerBeUndoneSaysSo() = uiTest {
         showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.NOT_UNDONE), onKeep = {}, onUndo = {}) }
         onNodeWithText("These changes can no longer be undone.").assertExists()

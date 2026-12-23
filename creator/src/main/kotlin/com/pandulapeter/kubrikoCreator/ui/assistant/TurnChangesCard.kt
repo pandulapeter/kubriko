@@ -55,6 +55,7 @@ import kubriko.creator.generated.resources.assistant_changes_partly_undone
 import kubriko.creator.generated.resources.assistant_changes_show_some
 import kubriko.creator.generated.resources.assistant_changes_title
 import kubriko.creator.generated.resources.assistant_changes_undone
+import kubriko.creator.generated.resources.assistant_changes_waiting_for_writes
 import kubriko.creator.generated.resources.assistant_undo_waits
 import kubriko.creator.generated.resources.game_map_show_all
 import kubriko.creator.generated.resources.health_hints_fewer
@@ -118,6 +119,10 @@ internal fun TurnChangesCard(
             if (showsUndo) UndoButton(Res.string.action_undo_turn_rest, isBusy, onUndo)
         }
         TranscriptItem.TurnReview.State.OTHERS_CHANGES_LEFT -> Outcome(Res.string.assistant_changes_others_left)
+        TranscriptItem.TurnReview.State.WAITING_FOR_WRITES -> {
+            Outcome(Res.string.assistant_changes_waiting_for_writes)
+            if (showsUndo) UndoButton(Res.string.action_undo_turn_changes, isBusy, onUndo)
+        }
         TranscriptItem.TurnReview.State.NOT_UNDONE -> Outcome(Res.string.assistant_changes_not_undone)
         TranscriptItem.TurnReview.State.KEPT, null -> Unit
     }

@@ -220,7 +220,8 @@ public interface BlockTypes {
     public suspend fun awaitLoaded()
 
     /**
-     * Returns once every change made so far is written, or writing them failed; whether they all are on disk.
+     * Returns once every change made so far is written, or writing them failed; whether they all are on disk. What reads the
+     * files next asks through the [awaitWrites] that has it say what it does if they aren't.
      */
     public suspend fun awaitWrites(): Boolean
 
@@ -243,4 +244,12 @@ public interface BlockTypes {
      * may be changed again.
      */
     public fun regenerate()
+}
+
+/**
+ * Returns once every change made so far is on disk, for what reads the files next. If some couldn't be written, [onUnsaved]
+ * is given them, and either returns from the caller or says why it goes on with the files as they are.
+ */
+public suspend inline fun BlockTypes.awaitWrites(onUnsaved: (UnsavedWrites) -> Unit) {
+    if (!awaitWrites()) onUnsaved(unsavedWrites())
 }

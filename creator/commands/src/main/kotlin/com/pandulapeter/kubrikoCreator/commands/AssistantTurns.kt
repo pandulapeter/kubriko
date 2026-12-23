@@ -218,7 +218,8 @@ public class AssistantTurns internal constructor(
      * Puts the files the turn changed back as they were before it, except those changed since, and those someone else
      * changed through Kubriko Creator, or another conversation's agent itself, during it. The agent hears of what was put
      * back as a change of the user's. The turn stays undoable while files changed since are left, for once they are as it
-     * left them again: a later turn that changed them too is undone.
+     * left them again: a later turn that changed them too is undone. Nothing is put back while a change to a type can't be
+     * written, since once it can, it would be written over what was ([UndoneTurn.isWaitingForWrites]).
      *
      * Once it holds the change lock, it puts every file back even if its caller is cancelled meanwhile.
      *
@@ -236,7 +237,12 @@ public class AssistantTurns internal constructor(
         return try {
             inFlight.counting {
                 changes.withLock {
-                    context.blockTypes?.awaitWrites()
+                    context.awaitWrites { unwritten ->
+                        // Generated code follows the definitions put back, which may be what lets it be written again.
+                        if (unwritten.reason != CommandProblem.GENERATED_CODE_NOT_WRITTEN) {
+                            return@withLock UndoneTurn(leftFileCount = turn.before.changesUntil(after).count { !isGenerated(it) }, isRestUndoable = true, isWaitingForWrites = true)
+                        }
+                    }
                     withContext(NonCancellable) {
                         hasBegun = true
                         putBack(turn, after, conversationId, revision)
@@ -417,7 +423,9 @@ public class AssistantTurns internal constructor(
     private class Look(val checkpoint: FileCheckpoint?, val mistakes: List<ProjectMistake>?, val revision: Int)
 
     private suspend fun checkMistakes(): List<ProjectMistake>? {
-        context.blockTypes?.awaitWrites()
+        context.awaitWrites {
+            // What can't be written yet is checked as memory holds it.
+        }
         return try {
             context.projectMistakes()
         } catch (_: IOException) {
@@ -428,7 +436,9 @@ public class AssistantTurns internal constructor(
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock { takeCheckpoint() }
 
     private suspend fun takeCheckpoint(): FileCheckpoint? {
-        context.blockTypes?.awaitWrites()
+        context.awaitWrites {
+            // A turn isn't held up by it, and what is written later counts as changed then, by whoever changed it.
+        }
         return try {
             // A cancelled caller gets the checkpoint too, since one nobody gets is never released.
             withContext(NonCancellable) { withContext(context.ioDispatcher) { context.checkpoints.take() } }

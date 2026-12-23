@@ -45,7 +45,7 @@ public object Commit : WriteCommand<Commit.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
+        context.awaitWrites { return Applied.failed(it) }
         return context.git.commit(input.message).applied()
     }
 

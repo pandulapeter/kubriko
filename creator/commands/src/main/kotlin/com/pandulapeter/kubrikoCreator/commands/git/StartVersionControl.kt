@@ -35,7 +35,7 @@ public object StartVersionControl : WriteCommand<NoInput> {
     override fun retainedBytes(input: NoInput): Long = 0
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-        if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
+        context.awaitWrites { return Applied.failed(it) }
         return context.git.startVersionControl().applied()
     }
 }

@@ -1824,6 +1824,7 @@
     <string name="assistant_changes_not_undone">These changes can no longer be undone.</string>
     <string name="assistant_changes_partly_undone">Undone, except what was changed again since. Undo that first to undo the rest.</string>
     <string name="assistant_changes_others_left">Undone, except what someone else changed at the same time, which stays.</string>
+    <string name="assistant_changes_waiting_for_writes">Not undone yet, since a later change couldn't be saved. Try again once the console says it could.</string>
     <string name="action_undo_turn_rest">Undo the rest</string>
     <string name="assistant_undo_waits">The assistant is working. You can undo this once it is done.</string>
     <string name="action_keep">Keep</string>
