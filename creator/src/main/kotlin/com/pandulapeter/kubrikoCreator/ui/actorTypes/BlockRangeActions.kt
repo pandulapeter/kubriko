@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.commands.ExpectedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
@@ -19,15 +21,15 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 
 /**
  * What the keys and menus do to a run of whole Blocks ([closedRange]) of the Event at [eventIndex], each as one undo step.
- * Every function takes the Blocks as they are shown, and does nothing (null) once they are others ([currentBlocks]), as
- * when the AI just changed them, since the run would be of other Blocks then.
+ * Every function takes the Blocks as they are shown, and does nothing (null) once they are others ([currentDefinition]), as
+ * when the AI just changed them, since the run would be of other Blocks then. A change waiting for the AI's is refused for
+ * the same reason once its turn comes ([ExpectedPlaces]).
  *
  * @param onCommandIfValid Applies a command unless it is rejected, returning why it was.
  */
 internal class BlockRangeActions(
-    private val typeName: () -> String,
     private val eventIndex: Int,
-    private val currentBlocks: () -> List<BlockDefinition>?,
+    private val currentDefinition: () -> BlockTypeDefinition?,
     private val onCommandIfValid: (Invocation<*>) -> Rejection?,
 ) {
     /**
@@ -36,13 +38,15 @@ internal class BlockRangeActions(
     fun remove(blocks: List<BlockDefinition>, range: IntRange): BlockRangeOutcome? {
         val after = blocks.replaced(range.first, range.count(), emptyList())
         val selected = blockAfterRemovalAt(range.first, after)?.let { it..it } ?: IntRange.EMPTY
-        return dispatch(blocks, after, selected, if (range.first == range.last) removal(range.first) else replacement(range.first, range.count()))
+        return dispatch(blocks, after, selected, range.toSet()) {
+            if (range.first == range.last) removal(it, range.first) else replacement(it, range.first, range.count())
+        }
     }
 
     /**
      * Removes the Block at [index] alone, leaving what is in the section it opens.
      */
-    fun removeOnly(blocks: List<BlockDefinition>, index: Int): BlockRangeOutcome? = dispatch(blocks, blocks.replaced(index, 1, emptyList()), selected = null, removal(index))
+    fun removeOnly(blocks: List<BlockDefinition>, index: Int): BlockRangeOutcome? = dispatch(blocks, blocks.replaced(index, 1, emptyList()), selected = null, setOf(index)) { removal(it, index) }
 
     /**
      * Adds a copy of the Blocks at [range] right after them, and selects it. Sections in them without an end Block are
@@ -52,7 +56,7 @@ internal class BlockRangeActions(
         val copy = blocks.slice(range)
         val ends = copy.missingEnds()
         val index = range.last + 1
-        return dispatch(blocks, blocks.replaced(index, 0, ends + copy), (index + ends.size).let { it until it + copy.size }, replacement(index, 0, ends + copy))
+        return dispatch(blocks, blocks.replaced(index, 0, ends + copy), (index + ends.size).let { it until it + copy.size }, placeBefore(index)) { replacement(it, index, 0, ends + copy) }
     }
 
     /**
@@ -61,7 +65,7 @@ internal class BlockRangeActions(
      */
     fun paste(blocks: List<BlockDefinition>, index: Int, pasted: List<BlockDefinition>): BlockRangeOutcome? {
         val added = pasted + pasted.missingEnds()
-        return dispatch(blocks, blocks.replaced(index, 0, added), index until index + added.size, replacement(index, 0, added))
+        return dispatch(blocks, blocks.replaced(index, 0, added), index until index + added.size, placeBefore(index)) { replacement(it, index, 0, added) }
     }
 
     /**
@@ -75,20 +79,34 @@ internal class BlockRangeActions(
         val index = if (isUp) passed else range.first
         val placed = if (isUp) moved + blocks[passed] else listOf(blocks[passed]) + moved
         val selected = (if (isUp) index else index + 1).let { it until it + moved.size }
-        return dispatch(
-            blocks = blocks,
-            after = blocks.replaced(index, range.count() + 1, placed),
-            selected = selected,
-            invocation = if (moved.size == 1) Invocation(MoveBlock, MoveBlock.Input(typeName(), eventIndex, range.first, passed)) else replacement(index, range.count() + 1, placed),
-        )
+        val after = blocks.replaced(index, range.count() + 1, placed)
+        return dispatch(blocks, after, selected, (index..index + range.count()).toSet()) { type ->
+            if (moved.size == 1) Invocation(MoveBlock, MoveBlock.Input(type, eventIndex, range.first, passed)) else replacement(type, index, range.count() + 1, placed)
+        }
     }
 
-    private fun dispatch(blocks: List<BlockDefinition>, after: List<BlockDefinition>, selected: IntRange?, invocation: Invocation<*>): BlockRangeOutcome? =
-        if (currentBlocks() != blocks) null else onCommandIfValid(invocation)?.let(BlockRangeOutcome::Refused) ?: BlockRangeOutcome.Done(after, selected)
+    /**
+     * Asks for the change [invocation] makes of the type it is given the name of, which leaves [after].
+     *
+     * @param places The Blocks of [blocks] it is about.
+     */
+    private fun dispatch(
+        blocks: List<BlockDefinition>,
+        after: List<BlockDefinition>,
+        selected: IntRange?,
+        places: Set<Int>,
+        invocation: (typeName: String) -> Invocation<*>,
+    ): BlockRangeOutcome? {
+        val definition = currentDefinition() ?: return null
+        if (definition.events.getOrNull(eventIndex)?.blocks != blocks) return null
+        val expected = ExpectedPlaces(definition, events = setOf(eventIndex), blocks = mapOf(eventIndex to places))
+        return onCommandIfValid(invocation(definition.name).copy(expected = expected))?.let(BlockRangeOutcome::Refused) ?: BlockRangeOutcome.Done(after, selected)
+    }
 
-    private fun removal(index: Int) = Invocation(RemoveBlock, RemoveBlock.Input(typeName(), eventIndex, index))
+    private fun removal(typeName: String, index: Int) = Invocation(RemoveBlock, RemoveBlock.Input(typeName, eventIndex, index))
 
-    private fun replacement(index: Int, count: Int, blocks: List<BlockDefinition> = emptyList()) = Invocation(ReplaceBlocks, ReplaceBlocks.Input(typeName(), eventIndex, index, count, blocks))
+    private fun replacement(typeName: String, index: Int, count: Int, blocks: List<BlockDefinition> = emptyList()) =
+        Invocation(ReplaceBlocks, ReplaceBlocks.Input(typeName, eventIndex, index, count, blocks))
 }
 
 /**
@@ -109,6 +127,11 @@ internal sealed interface BlockRangeOutcome {
  * The end Blocks that [this] run of whole Blocks is missing, for its sections that would run on to the end of the Event.
  */
 internal fun List<BlockDefinition>.missingEnds(): List<BlockDefinition> = List(BlockNesting.of(this).second) { BlockDefinition.End }
+
+/**
+ * What a change adding something at [index] is about: what it goes after, or nothing at the start.
+ */
+internal fun placeBefore(index: Int): Set<Int> = if (index > 0) setOf(index - 1) else emptySet()
 
 private fun List<BlockDefinition>.replaced(index: Int, count: Int, blocks: List<BlockDefinition>) = subList(0, index) + blocks + subList(index + count, size)
 

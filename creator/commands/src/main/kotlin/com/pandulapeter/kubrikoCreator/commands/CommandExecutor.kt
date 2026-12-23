@@ -232,7 +232,7 @@ public class CommandExecutor(
         val target = applied.target ?: applied.broughtBack?.let { CommandTarget.Scene(it.scene, it.actors.map { actor -> actor.id }) } ?: invocation.target(context)
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->
-            val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.copy(isRestoring = true), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
+            val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.restoring(), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
             undoHistory.record(entry)
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)

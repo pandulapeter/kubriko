@@ -16,11 +16,14 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
  *
  * @param isRestoring Whether it undoes or redoes a change, restoring what was there ([WriteCommand.restore]),
  *   rather than being a new one.
+ * @param expected What the user saw at the places its input names by their indices, for a change of an Event or a Block:
+ *   it is refused if something else is there by the time it is applied. An AI's has none, since it read the type itself.
  */
 public data class Invocation<I>(
     val command: WriteCommand<I>,
     val input: I,
     val isRestoring: Boolean = false,
+    val expected: ExpectedPlaces? = null,
 ) {
     internal val commandName get() = command.commandName(input)
 
@@ -39,7 +42,13 @@ public data class Invocation<I>(
     @Suppress("UNCHECKED_CAST")
     private fun castInput(other: Invocation<*>) = other.input as I
 
-    internal fun validate(context: CommandContext) = if (isRestoring) command.validateRestoring(context, input) else command.validate(context, input)
+    internal fun validate(context: CommandContext): Rejection? =
+        if (isRestoring) command.validateRestoring(context, input) else expected?.validate(context) ?: command.validate(context, input)
+
+    /**
+     * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it.
+     */
+    internal fun restoring() = copy(isRestoring = true, expected = null)
 
     internal suspend fun validateCall(context: CommandContext) = command.validateCall(context, input)
 

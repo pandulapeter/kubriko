@@ -48,7 +48,7 @@ class EventBlocksTest {
                 onCustomEventChange = {},
                 dragState = BlockDragState(onDrop = { _, _ -> }),
                 onBlockChange = { _, _ -> },
-                rangeActions = BlockRangeActions({ "Enemy" }, eventIndex = 0, currentBlocks = { null }, onCommandIfValid = { null }),
+                rangeActions = BlockRangeActions(eventIndex = 0, currentDefinition = { null }, onCommandIfValid = { null }),
                 listIdentity = shown.second,
             )
         }

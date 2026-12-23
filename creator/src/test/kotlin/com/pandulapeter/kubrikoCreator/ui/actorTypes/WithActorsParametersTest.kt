@@ -57,7 +57,7 @@ class WithActorsParametersTest {
                 sprites = SpriteChoices(),
                 inheritance = Inheritance(),
                 isChangedByHand = false,
-                onCommand = { invocation, _ -> dispatched += invocation },
+                onCommand = { invocation, _ -> dispatched += invocation.copy(expected = null) },
                 currentDefinition = { bomb },
                 onCommandIfValid = { null },
                 onTypeSelected = {},

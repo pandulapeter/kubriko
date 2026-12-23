@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.commands.ExpectedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
@@ -57,7 +58,13 @@ import kotlin.test.assertEquals
 class BlockTypeEditorActionsTest {
 
     private val ball = ActorTypeDefinition("Ball")
+
+    /**
+     * The commands dispatched, whose [ExpectedPlaces] are in [expected].
+     */
     private val dispatched = mutableListOf<Invocation<*>>()
+
+    private val expected = mutableListOf<ExpectedPlaces?>()
 
     private val successes = mutableListOf<() -> Unit>()
 
@@ -66,10 +73,15 @@ class BlockTypeEditorActionsTest {
     private fun actionsOf(definition: BlockTypeDefinition) = BlockTypeEditorActions(
         definition = definition,
         onCommand = { invocation, onSuccess ->
-            dispatched += invocation
+            dispatched += invocation.copy(expected = null)
+            expected += invocation.expected
             successes += onSuccess
         },
-        onCommandIfValid = { invocation -> null.also { validDispatches += invocation } },
+        onCommandIfValid = { invocation ->
+            validDispatches += invocation.copy(expected = null)
+            expected += invocation.expected
+            null
+        },
     )
 
     @Test
@@ -219,6 +231,42 @@ class BlockTypeEditorActionsTest {
     }
 
     @Test
+    fun whatNamesAnEventOrABlockByItsPlaceSaysWhatItIsAbout() {
+        val shown = ball.copy(events = List(3) { EventDefinition(EventType.EVERY_FRAME, blocks = List(3) { index -> BlockDefinition.Log("$index") }) })
+        val local = PropertyDefinition.Number("speed")
+        fun assertExpected(events: Set<Int>, blocks: Map<Int, Set<Int>>, change: BlockTypeEditorActions.() -> Unit) {
+            expected.clear()
+            actionsOf(shown).change()
+            val places = checkNotNull(expected.single())
+            assertEquals(shown, places.shown)
+            assertEquals(events to blocks, places.events to places.blocks.filterValues { it.isNotEmpty() })
+        }
+
+        assertExpected(setOf(0), emptyMap()) { insertEvent(shown.events[0], 1) }
+        assertExpected(emptySet(), emptyMap()) { insertEvent(shown.events[0], 0) }
+        assertExpected(setOf(0, 1, 2), emptyMap()) { moveEvent(2, 0) }
+        assertExpected(setOf(1), emptyMap()) { removeEvent(1, BlockScope("Ball")) }
+        assertExpected(setOf(1), emptyMap()) { setEventKey(1, KeyChoice.A) }
+        assertExpected(setOf(1), emptyMap()) { setEventTimer(1, "spawn") }
+        assertExpected(setOf(1), emptyMap()) { setEventOtherActorType(1, "Brick") }
+        assertExpected(setOf(1), emptyMap()) { setEventCustomEvent(1, "explode") }
+        assertExpected(setOf(1), emptyMap()) { setEventState(1, "flying") }
+        assertExpected(setOf(1), emptyMap()) { setRuleGroup(1, "danger") }
+        assertExpected(setOf(1), emptyMap()) { addLocalValue(1, local) }
+        assertExpected(setOf(1), emptyMap()) { editLocalValue(1, "speed", local) }
+        assertExpected(setOf(1), emptyMap()) { renameLocalValue(1, local, "pace") }
+        assertExpected(setOf(1), emptyMap()) { removeLocalValue(1, "speed") }
+        assertExpected(setOf(0, 2), mapOf(0 to setOf(1), 2 to setOf(0))) { moveRule(0, 1, 2, 0, isAfter = true) }
+        assertExpected(setOf(0), mapOf(0 to setOf(1, 2))) { moveRule(0, 1, 0, 2, isAfter = true) }
+        assertExpected(setOf(0), emptyMap()) { addBlock(0, BlockDefinition.Stop()) }
+        assertExpected(setOf(0), mapOf(0 to setOf(1))) { addBlock(0, BlockDefinition.Stop(), gap = 2) }
+        assertExpected(setOf(0), mapOf(0 to setOf(2))) { addBlock(0, BlockDefinition.WithActors()) }
+        assertExpected(setOf(0), mapOf(0 to setOf(0, 1, 2))) { moveBlock(0, index = 0, gap = 3) }
+        assertExpected(setOf(0, 1), mapOf(0 to setOf(1), 1 to setOf(2))) { moveBlockToEvent(0, index = 1, targetEventIndex = 1) }
+        assertExpected(setOf(0), mapOf(0 to setOf(1))) { editBlock(0, 1, BlockDefinition.Log("other")) }
+    }
+
+    @Test
     fun aComposableIsMadeAndNoLongerShownForTheType() {
         val actions = actionsOf(ManagerTypeDefinition("Hud"))
 
@@ -301,7 +349,7 @@ class BlockTypeEditorActionsTest {
         var shown by mutableStateOf<BlockTypeDefinition>(ball)
         val remembered = mutableListOf<BlockTypeEditorActions>()
         showing {
-            val actions = rememberBlockTypeEditorActions(shown, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null })
+            val actions = rememberBlockTypeEditorActions(shown, onCommand = { invocation, _ -> dispatched += invocation.copy(expected = null) }, onCommandIfValid = { null })
             SideEffect { remembered += actions }
         }
         shown = ActorTypeDefinition("Bat")

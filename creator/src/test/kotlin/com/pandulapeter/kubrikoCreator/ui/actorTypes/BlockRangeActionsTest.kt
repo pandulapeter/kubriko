@@ -13,10 +13,18 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.commands.Applied
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
@@ -28,13 +36,15 @@ class BlockRangeActionsTest {
     private val c = BlockDefinition.Log("c")
     private val section = listOf(BlockDefinition.If(), a, BlockDefinition.Else, b, BlockDefinition.End)
 
+    private fun ballOf(blocks: List<BlockDefinition>) = ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks)))
+
     /**
      * Makes [change] of [blocks], checks that it leaves [after] in one step, and that undoing it brings every Block back.
      */
     private fun assertChange(blocks: List<BlockDefinition>, after: List<BlockDefinition>, selected: IntRange?, change: BlockRangeActions.(List<BlockDefinition>) -> BlockRangeOutcome?) {
-        val edited = EditedType(ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks))))
+        val edited = EditedType(ballOf(blocks))
         fun current() = edited.current.events.single().blocks
-        val outcome = BlockRangeActions({ "Ball" }, eventIndex = 0, ::current, edited.commands::dispatchIfValid).change(blocks)
+        val outcome = BlockRangeActions(eventIndex = 0, currentDefinition = { edited.current }, edited.commands::dispatchIfValid).change(blocks)
         assertEquals(BlockRangeOutcome.Done(after, selected), outcome)
         assertEquals(after, current())
         assertEquals(1, edited.undoableSteps)
@@ -94,7 +104,7 @@ class BlockRangeActionsTest {
 
     @Test
     fun nothingIsAskedAtTheEdgesNorOfBlocksThatAreOthersByNow() {
-        val actions = BlockRangeActions({ "Ball" }, eventIndex = 0, currentBlocks = { listOf(a, b) }, onCommandIfValid = { error("Asked for $it") })
+        val actions = BlockRangeActions(eventIndex = 0, currentDefinition = { ballOf(listOf(a, b)) }, onCommandIfValid = { error("Asked for $it") })
         assertNull(actions.move(listOf(a, b), 0..0, isUp = true))
         assertNull(actions.move(listOf(a, b), 0..1, isUp = false))
         assertNull(actions.remove(listOf(b, a), 0..0))
@@ -102,8 +112,51 @@ class BlockRangeActionsTest {
     }
 
     @Test
+    fun aRunAskedForBeforeAnAisChangeLandsIsNotTakenFromTheBlocksInItsPlace() {
+        val blocks = listOf(a, b, c)
+        val changes = listOf<BlockRangeActions.() -> BlockRangeOutcome?>(
+            { remove(blocks, 1..2) },
+            { remove(blocks, 1..1) },
+            { removeOnly(blocks, 1) },
+            { duplicate(blocks, 1..1) },
+            { paste(blocks, 2, listOf(b)) },
+            { move(blocks, 1..1, isUp = true) },
+            { move(blocks, 0..1, isUp = false) },
+        )
+        changes.forEach { change ->
+            val edited = EditedType(ballOf(blocks))
+            val gate = CompletableDeferred<Unit>()
+            val shifted = listOf(BlockDefinition.Stop()) + blocks
+            edited.commands.dispatch(Invocation(gatedChange(gate, ballOf(shifted)), NoInput))
+            assertIs<BlockRangeOutcome.Done>(BlockRangeActions(eventIndex = 0, currentDefinition = { edited.current }, edited.commands::dispatchIfValid).change())
+            gate.complete(Unit)
+            assertEquals(shifted, edited.current.events.single().blocks)
+        }
+    }
+
+    /**
+     * An AI's change that holds the change lock until [gate], and leaves [definition].
+     */
+    private fun gatedChange(gate: CompletableDeferred<Unit>, definition: ActorTypeDefinition) = object : WriteCommand<NoInput> {
+        override val name = "gated"
+        override val description = "gated"
+        override val inputSerializer = NoInput.serializer()
+
+        override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+        override fun retainedBytes(input: NoInput): Long = 0
+
+        @OptIn(EditorMutation::class)
+        override suspend fun apply(context: CommandContext, input: NoInput): Applied {
+            gate.await()
+            context.blockTypes!!.put(definition)
+            return Applied(inverse = null)
+        }
+    }
+
+    @Test
     fun aRefusalSaysWhy() {
         val rejection = Rejection(CommandProblem.BLOCKS_NOTHING_TO_REPLACE)
-        assertEquals(BlockRangeOutcome.Refused(rejection), BlockRangeActions({ "Ball" }, eventIndex = 0, currentBlocks = { listOf(a) }, onCommandIfValid = { rejection }).duplicate(listOf(a), 0..0))
+        assertEquals(BlockRangeOutcome.Refused(rejection), BlockRangeActions(eventIndex = 0, currentDefinition = { ballOf(listOf(a)) }, onCommandIfValid = { rejection }).duplicate(listOf(a), 0..0))
     }
 }
