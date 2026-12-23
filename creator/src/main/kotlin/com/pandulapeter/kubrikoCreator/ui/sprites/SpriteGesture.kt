@@ -57,13 +57,17 @@ internal sealed interface SpriteGesture {
 
     companion object {
         /**
-         * The gesture a press at [pixel] of [frame] starts, with the right button when [isSecondary]. A press with the
-         * selection tool outside the floating pixels puts them down first, through [draw].
+         * The gesture a press at [pixel] of [frame] starts, with the right button when [isSecondary]. A press that draws, or
+         * one with the selection tool outside the floating pixels, puts them down first, through [draw]: put down later,
+         * they would take what was drawn under them, or where they were lifted from, with them. Colors are picked as they
+         * are shown, from the floating pixels too.
          */
         fun start(state: SpriteEditorState, frame: PixelImage, pixel: IntOffset, isSecondary: Boolean, draw: (List<Pixel>) -> Unit): SpriteGesture = when {
-            state.tool == SpriteTool.PICKER -> Picking(state, frame, isSecondary).also { it.moveTo(pixel) }
+            state.tool == SpriteTool.PICKER -> Picking(state, state.floating?.let { frame.with(it.pixelsOn(frame)) } ?: frame, isSecondary).also { it.moveTo(pixel) }
             state.tool != SpriteTool.SELECT -> {
-                state.startStroke(frame, pixel, isSecondary)
+                val putDown = state.putDown(frame)
+                if (putDown.isNotEmpty()) draw(putDown)
+                state.startStroke(if (putDown.isEmpty()) frame else frame.with(putDown), pixel, isSecondary)
                 Drawing(state)
             }
             state.floating?.bounds?.containsPixel(pixel) == true -> Moving(state, pixel)

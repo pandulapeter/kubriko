@@ -147,6 +147,28 @@ class SpriteEditorStateTest {
     }
 
     @Test
+    fun aToolChosenWhilePixelsFloatPutsThemDownBeforeItDrawsAndPicksTheColorsShown() {
+        state.selection = IntRect(0, 0, 2, 1)
+        state.liftSelection(frame)
+        state.floating = state.floating?.copy(position = IntOffset(0, 2))
+        state.tool = SpriteTool.PICKER
+        press(IntOffset(1, 2))
+        assertEquals(red, state.primaryColor, "a floating pixel's")
+        press(IntOffset(1, 0))
+        assertEquals(PixelImage.TRANSPARENT, state.primaryColor, "where the pixels were lifted from")
+        assertEquals(IntOffset(0, 2), state.floating?.position, "picking a color leaves them floating")
+        assertEquals(emptyList(), drawn.flatten())
+        state.primaryColor = blue
+        state.tool = SpriteTool.LINE
+        press(IntOffset(0, 0), moves = listOf(IntOffset(0, 2)))
+        assertNull(state.floating)
+        assertEquals(listOf(Pixel(0, 0, blue), Pixel(0, 1, blue), Pixel(0, 2, blue)), drawn.last())
+        assertEquals(2, drawn.size, "the pixels put down and the line are a step each")
+        val left = PixelImage(4, 4).with(listOf(Pixel(0, 0, blue), Pixel(0, 1, blue), Pixel(0, 2, blue), Pixel(1, 2, red)))
+        assertEquals(left, drawn.fold(frame) { image, pixels -> image.with(pixels) })
+    }
+
+    @Test
     fun aLongPencilStrokeCoversEachPixelOnceAsItGoes() {
         state.startStroke(frame, IntOffset(0, 3), isSecondary = false)
         (1..3).forEach { state.continueStroke(IntOffset(it, 3)) }
