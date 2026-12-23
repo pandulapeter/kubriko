@@ -38,6 +38,7 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -74,9 +75,10 @@ class WorkspaceDevicePlayTest {
 
     private fun turnOn(target: GameTarget) = assertTrue(targets.apply(assertIs<TargetChange.Proposed>(targets.change(target, isOn = true))))
 
-    @Test
-    fun aProjectBuiltForAndroidListsItsDevicesAndPlaysOnOneUntilItIsStopped() = blockingTest {
-        turnOn(GameTarget.ANDROID)
+    /**
+     * Has the phone run the app, which building the project leaves where Gradle would.
+     */
+    private fun connectPhone() {
         tools.answer("devices -l", ok("List of devices attached\nR58M12345 device usb:1-1 model:Pixel_7\n"))
         val apk = File(directory, "${AndroidApp.OUTPUT_PATH}/androidApp-debug.apk").apply { parentFile.mkdirs() }.also { it.writeText("apk") }
         File(apk.parentFile, "output-metadata.json").writeText("""{ "applicationId": "com.example.mygame", "elements": [{ "outputFile": "androidApp-debug.apk" }] }""")
@@ -84,6 +86,12 @@ class WorkspaceDevicePlayTest {
         tools.answer("-s R58M12345 shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.example.mygame", ok("com.example.mygame/.MainActivity\n"))
         tools.answer("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true", ok("Status: ok\n"))
         tools.answer("-s R58M12345 shell pidof com.example.mygame", ok("4321\n"))
+    }
+
+    @Test
+    fun aProjectBuiltForAndroidListsItsDevicesAndPlaysOnOneUntilItIsStopped() = blockingTest {
+        turnOn(GameTarget.ANDROID)
+        connectPhone()
         val controller = controller()
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB, phone), controller.playing.playTargets.refresh().available)
         controller.playing.play(firstScene = null, target = phone)
@@ -95,6 +103,61 @@ class WorkspaceDevicePlayTest {
         controller.playing.sessionState.first { it == SessionState.Idle }
         // The game counts as stopped at once, and the app is ended on the phone after that.
         while (tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell am force-stop com.example.mygame" } < 2) delay(10)
+    }
+
+    private suspend fun WorkspaceController.agentWritesCode() = agentWrites(File(directory, "src/Extra.kt"), "fun extra() = Unit\n")
+
+    /**
+     * Allows the game that waits to start, which nothing of was installed until then.
+     */
+    private suspend fun WorkspaceController.allowOnceItWaits() {
+        playing.gameStartWait.first { it != null }
+        assertFalse(tools.commands.any { "install" in it })
+        playing.runWaitingCode()
+    }
+
+    @Test
+    fun aGameForAPhoneWaitsUntilWhatAnAgentWroteDuringItsBuildIsAllowed() = blockingTest {
+        turnOn(GameTarget.ANDROID)
+        connectPhone()
+        val controller = controller()
+        controller.playing.play(firstScene = null, target = phone)
+        while (build.runs.isEmpty()) delay(10)
+        controller.agentWritesCode()
+        build.currentRun.finish(isSuccessful = true)
+        controller.allowOnceItWaits()
+        while (build.runs.size < 2) delay(10)
+        build.currentRun.finish(isSuccessful = true)
+        controller.playing.sessionState.first { it is SessionState.Running }
+        assertEquals(1, tools.commands.count { "install" in it })
+        controller.playing.stop()
+    }
+
+    @Test
+    fun aGameForASimulatorWaitsUntilWhatAnAgentWroteDuringItsBuildIsAllowed() = blockingTest {
+        turnOn(GameTarget.IOS)
+        val products = File(directory, IosSimulatorPlayer.BUILD_PATH)
+        val app = File(products, "${IosSimulatorPlayer.PRODUCTS_PATH}/Game.app").apply { mkdirs() }
+        tools.answer(
+            "simctl list devices available --json",
+            ok("""{ "devices": { "com.apple.CoreSimulator.SimRuntime.iOS-18-2": [{ "udid": "U1", "isAvailable": true, "state": "Booted", "name": "iPhone 16" }] } }"""),
+        )
+        tools.answer("-a Simulator --args -CurrentDeviceUDID U1", ok(""))
+        tools.answer("-extract CFBundleIdentifier raw -o - ${File(app, "Info.plist").path}", ok("com.example.mygame\n"))
+        tools.answer("simctl install U1 ${app.path}", ok(""))
+        val xcodeBuild = "xcodebuild -project ${File(directory, IosSimulatorPlayer.PROJECT_PATH).path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
+            "-destination id=U1 -derivedDataPath ${products.path} CODE_SIGNING_ALLOWED=NO build"
+        tools.stream(xcodeBuild, listOf("** BUILD SUCCEEDED **"), keepsRunning = false)
+        tools.stream("-q /dev/null xcrun simctl launch --console-pty --terminate-running-process U1 com.example.mygame -kubriko.creator.logging YES", listOf("com.example.mygame: 4321"))
+        val controller = controller()
+        var builds = 0
+        tools.onStream = { command -> if ("xcodebuild" in command && ++builds == 1) controller.agentWritesCode() }
+        controller.playing.play(firstScene = null, target = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)"))
+        controller.allowOnceItWaits()
+        controller.playing.sessionState.first { it is SessionState.Running }
+        assertEquals(2, builds)
+        assertEquals(1, tools.commands.count { "install" in it })
+        controller.playing.stop()
     }
 
     @Test

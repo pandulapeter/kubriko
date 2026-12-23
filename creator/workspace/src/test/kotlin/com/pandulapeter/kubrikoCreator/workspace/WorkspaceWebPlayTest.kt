@@ -37,6 +37,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WorkspaceWebPlayTest {
@@ -78,6 +79,25 @@ class WorkspaceWebPlayTest {
         assertTrue(opened.single().toString().startsWith("http://127.0.0.1:"))
         controller.playing.stop()
         controller.playing.sessionState.first { it == SessionState.Idle }
+    }
+
+    @Test
+    fun aGameForTheBrowserWaitsUntilWhatAnAgentWroteDuringItsBuildIsAllowed() = blockingTest {
+        File(directory, "${WebPlayer.DISTRIBUTION_PATH}/index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        val controller = controller()
+        controller.playing.play(firstScene = null, target = PlayTarget.WEB)
+        while (build.runs.isEmpty()) delay(10)
+        controller.agentWrites(File(directory, "src/Extra.kt"), "fun extra() = Unit\n")
+        build.currentRun.finish(isSuccessful = true)
+        controller.playing.gameStartWait.first { it != null }
+        assertTrue(opened.isEmpty())
+        controller.playing.runWaitingCode()
+        while (build.runs.size < 2) delay(10)
+        build.currentRun.finish(isSuccessful = true)
+        controller.playing.sessionState.first { it is SessionState.Running }
+        assertNull(controller.playing.gameStartWait.value)
+        assertEquals(1, opened.size)
+        controller.playing.stop()
     }
 
     @Test

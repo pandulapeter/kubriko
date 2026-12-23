@@ -456,6 +456,32 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aGameRefusedOnceTheOneBeforeItEndedWaitsAllTheSame() = runTest {
+        val controller = createController()
+        controller.play()
+        hello()
+        val answer = CompletableDeferred<Boolean>()
+        var isAllowed = false
+        val steps = mutableListOf<String>()
+        controller.play(
+            firstScene = null,
+            permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed || "built" !in steps },
+            compile = { true.also { steps += "compiled" } },
+        ) {
+            steps += "built"
+            GameLaunchPreparation.Ready(launch)
+        }
+        assertTrue(games.single().isCancelled)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2, isWaitingForUser = true), controller.state.value)
+        assertFalse(builds.isHeld)
+        answer.complete(true)
+        assertEquals(listOf("compiled", "built", "built"), steps, "nothing plays that compiling could leave alone")
+        assertEquals(2, games.size)
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
     fun aGameThatPlaysGoesOnIfTheNextOneCanNotStart() = runTest {
         var endings = 0
         val controller = createController(onEnding = { endings++ })

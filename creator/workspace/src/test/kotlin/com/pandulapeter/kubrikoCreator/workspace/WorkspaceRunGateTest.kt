@@ -74,12 +74,7 @@ class WorkspaceRunGateTest {
         )
     }
 
-    private suspend fun WorkspaceController.agentChangesCode(code: String = "fun main() = println()\n", path: String = "src/Game.kt") {
-        val revision = commands.changeLog.revision
-        commands.turns.begin("conversation", revision)
-        File(root, path).writeText(code)
-        commands.turns.end("conversation", revision)
-    }
+    private suspend fun WorkspaceController.agentChangesCode(code: String = "fun main() = println()\n", path: String = "src/Game.kt") = agentWrites(File(root, path), code)
 
     @Test
     fun theUsersPlayApprovesWhatAnAgentChangedBeforeItBuilds() = runTest {
@@ -260,6 +255,46 @@ class WorkspaceRunGateTest {
         assertNull(controller.playing.gameStartWait.value)
         assertEquals(SessionState.Idle, controller.playing.sessionState.value)
         assertEquals(0, gamesRun)
+    }
+
+    @Test
+    fun playingAgainWhileAGameWaitsAllowsWhatIsThereAndStartsOne() = runTest {
+        val controller = controller()
+        controller.playing.play()
+        runCurrent()
+        controller.agentChangesCode("fun main() = print(1)\n")
+        finishClasspathBuild()
+        runCurrent()
+        assertNotNull(controller.playing.gameStartWait.value)
+        controller.playing.play()
+        runCurrent()
+        assertNull(controller.playing.gameStartWait.value, "the one that waited is gone")
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(1, gamesRun)
+        assertNull(controller.playing.gameStartWait.value)
+        controller.playing.stop()
+    }
+
+    @Test
+    fun closingTheProjectWhileAGameWaitsEndsThatAndTheOneThatPlays() = runTest {
+        val controller = controller()
+        controller.playing.play()
+        runCurrent()
+        finishClasspathBuild()
+        hello()
+        controller.playing.play()
+        runCurrent()
+        controller.agentChangesCode("fun main() = print(1)\n")
+        finishClasspathBuild()
+        runCurrent()
+        assertNotNull(controller.playing.gameStartWait.value)
+        val closing = controller.close()
+        runCurrent()
+        assertTrue(closing.isCompleted)
+        assertNull(controller.playing.gameStartWait.value)
+        assertEquals(1 to 0, gamesRun to gamesPlaying)
+        assertTrue(build.isClosed)
     }
 
     @Test

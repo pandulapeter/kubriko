@@ -38,6 +38,11 @@ internal class FakeToolProcesses : ToolProcesses {
      */
     var onRun: suspend (List<String>) -> Unit = {}
 
+    /**
+     * What each command [stream] runs does before it prints anything.
+     */
+    var onStream: suspend (List<String>) -> Unit = {}
+
     fun answer(arguments: String, vararg results: ToolResult) {
         answers[arguments] = ArrayDeque(results.toList())
     }
@@ -63,6 +68,7 @@ internal class FakeToolProcesses : ToolProcesses {
 
     override suspend fun stream(command: List<String>, onLine: (String) -> Unit): Int? {
         commands += command
+        onStream(command)
         val (lines, keepsRunning, exitCode) = streams[command.drop(1).joinToString(" ")] ?: return 1
         lines.forEach(onLine)
         if (keepsRunning) awaitCancellation()
