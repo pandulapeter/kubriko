@@ -10,10 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.RenamableName
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.rememberRenamableNameState
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -140,7 +143,8 @@ internal fun SceneHeader(
 
 /**
  * The Scene's name, and whether it shows older classes or is being updated, each cut short with an ellipsis rather than
- * pushing the header's buttons away.
+ * pushing the header's buttons away. The note about the older classes has the room the name leaves, at least two
+ * thirds unless the name is being typed, or is an icon where that would still leave only a word or two of it.
  */
 @Composable
 private fun SceneStatus(
@@ -151,36 +155,44 @@ private fun SceneStatus(
     isUpdating: Boolean,
     onReload: () -> Unit,
     modifier: Modifier = Modifier,
-) = Row(
-    modifier = modifier,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    RenamableName(
-        modifier = Modifier.weight(1f, fill = false),
-        name = FolderPaths.nameOf(sceneName),
-        shownName = sceneName,
-        placeholder = Res.string.new_scene_hint,
-        renameLabel = Res.string.action_rename_scene,
-        onRename = { onRename(it)?.toFieldError() },
-        style = MaterialTheme.typography.titleSmall,
-    )
-    if (isOutdated) {
-        SceneOutdatedNote(
-            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
-            isWaitingForApproval = isWaitingForApproval,
-            onReload = onReload,
+) = BoxWithConstraints(modifier) {
+    val isNoteShort = maxWidth < SHORTEST_WIDTH_WITH_NOTE
+    val longestNameBesideNote = maxWidth / 3
+    val name = FolderPaths.nameOf(sceneName)
+    val renaming = rememberRenamableNameState(name)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RenamableName(
+            modifier = if (isOutdated && !isNoteShort && !renaming.isRenaming) Modifier.widthIn(max = longestNameBesideNote) else Modifier.weight(1f, fill = false),
+            name = name,
+            state = renaming,
+            shownName = sceneName,
+            placeholder = Res.string.new_scene_hint,
+            renameLabel = Res.string.action_rename_scene,
+            onRename = { onRename(it)?.toFieldError() },
+            style = MaterialTheme.typography.titleSmall,
         )
-    }
-    if (isUpdating) {
-        Text(
-            modifier = Modifier.padding(start = 8.dp),
-            text = stringResource(Res.string.scene_updating),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
+        if (isOutdated) {
+            SceneOutdatedNote(
+                modifier = (if (isNoteShort) Modifier else Modifier.weight(1f, fill = false)).padding(start = 8.dp),
+                isWaitingForApproval = isWaitingForApproval,
+                isShort = isNoteShort,
+                onReload = onReload,
+            )
+        }
+        if (isUpdating) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp),
+                text = stringResource(Res.string.scene_updating),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 
+private val SHORTEST_WIDTH_WITH_NOTE = 440.dp
 private const val ZOOM_STEP = 1.25f

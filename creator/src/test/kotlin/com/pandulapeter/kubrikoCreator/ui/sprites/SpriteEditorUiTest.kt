@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,7 +26,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSpriteFrames
@@ -130,6 +133,9 @@ class SpriteEditorUiTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("#FF0000").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithContentDescription("#0000FF").assertDoesNotExist()
         saveSnapshot("sprite-editor")
+        val speedLabel = mutableListOf<TextLayoutResult>()
+        onNodeWithText("Speed", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(speedLabel) }
+        assertFalse(speedLabel.single().isLineEllipsized(0))
         onNodeWithText("2").performClick()
         assertEquals(1, state.frameIndex)
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("#0000FF").fetchSemanticsNodes().isNotEmpty() }

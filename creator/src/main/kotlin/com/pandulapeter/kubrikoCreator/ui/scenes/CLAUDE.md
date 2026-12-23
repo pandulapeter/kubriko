@@ -32,9 +32,9 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
 - The canvas and the Actor list offer the same menu (`sceneActorActions`), for the whole selection when it is opened on a
   selected Actor and otherwise for that one, which it selects. Only Actors are selected together in the list: the Scene
   settings open, and what the Scene gives a Manager type is selected alone.
-- Several selected Actors show what they all have (`SharedActorValues`), "Mixed" where they differ, and a change goes to all
-  of them as one `set_actors_values`. Their names and hand-written values stay each one's own, and what the Scene gives a
-  Manager type and the Scene settings never count as Actors there.
+- Several selected Actors show what they all have (`SharedActorValues`), saying "Mixed" (a dash in half a row) where
+  they differ, and a change goes to all of them as one `set_actors_values`. Their names and hand-written values stay
+  each one's own, and what the Scene gives a Manager type and the Scene settings never count as Actors there.
 - Hiding and locking layers (`SceneLayerFilter`) is the editor's own state, never the Scene's. Hidden or locked layers'
   Actors are left out of picking, box selection, and selecting all, and out of the selection when the filter changes.
 - An Actor of a type written by hand shows the values its state keeps besides its body as fields of their kinds

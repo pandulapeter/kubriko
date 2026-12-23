@@ -9,14 +9,22 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -25,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @OptIn(ExperimentalTestApi::class)
 class ActorsInspectorTest {
@@ -69,9 +78,28 @@ class ActorsInspectorTest {
     }
 
     @Test
+    fun everyLabelAndDashIsWholeInAPanelOfTheWidthItOpensWith() = uiTest(width = 260, height = 400) {
+        val differing = SharedValue<Float>(null)
+        val values = SharedActorValues(SharedActorValues.Position(differing, differing), SharedActorValues.Box(differing, differing, SharedValue(0f), differing, differing), color = null, properties = emptyList())
+        showing { ActorsInspector(modifier = Modifier.padding(horizontal = 12.dp), values = values, onChange = {}) }
+        saveSnapshot("actors-inspector-narrow")
+        listOf("X", "Y", "Width", "Height", "Scale X", "Scale Y").forEach { assertShownWhole(onNodeWithText(it, useUnmergedTree = true), it) }
+        val dashes = onAllNodesWithText("—", useUnmergedTree = true)
+        dashes.assertCountEquals(6)
+        repeat(6) { assertShownWhole(dashes[it], "dash $it") }
+    }
+
+    private fun assertShownWhole(node: SemanticsNodeInteraction, name: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertFalse(layout.isLineEllipsized(0) || layout.getLineRight(0) > layout.size.width + 1f, "$name is cut short")
+    }
+
+    @Test
     fun whatNotEveryActorHasIsLeftOut() = inspecting(SharedActorValues(SharedActorValues.Position(SharedValue(5f), SharedValue(6f)), box = null, color = null, properties = emptyList())) {
         onNodeWithText("Width").assertDoesNotExist()
         onNodeWithText("Color").assertDoesNotExist()
-        onAllNodesWithText("Mixed").fetchSemanticsNodes().size.let { assertEquals(0, it) }
+        onAllNodesWithText("—", useUnmergedTree = true).assertCountEquals(0)
     }
 }

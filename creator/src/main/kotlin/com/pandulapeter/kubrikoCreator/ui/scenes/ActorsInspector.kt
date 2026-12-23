@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.ColorField
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
-import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_width
@@ -51,16 +50,15 @@ internal fun ActorsInspector(
 ) {
     val mixed = stringResource(Res.string.scene_inspector_mixed)
     values.position?.let { (x, y) ->
-        WithTooltip(label = stringResource(Res.string.scene_inspector_shared_position_hint)) {
-            NumberPair(
-                firstLabel = stringResource(Res.string.scene_inspector_x),
-                first = x.value,
-                onFirstChange = { onChange { copy(x = it) } },
-                secondLabel = stringResource(Res.string.scene_inspector_y),
-                second = y.value,
-                onSecondChange = { onChange { copy(y = it) } },
-            )
-        }
+        NumberPair(
+            firstLabel = stringResource(Res.string.scene_inspector_x),
+            first = x.value,
+            onFirstChange = { onChange { copy(x = it) } },
+            secondLabel = stringResource(Res.string.scene_inspector_y),
+            second = y.value,
+            onSecondChange = { onChange { copy(y = it) } },
+            hint = stringResource(Res.string.scene_inspector_shared_position_hint),
+        )
     }
     values.box?.let { box ->
         NumberPair(

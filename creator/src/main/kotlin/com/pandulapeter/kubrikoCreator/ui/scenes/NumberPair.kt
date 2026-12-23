@@ -15,12 +15,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_inspector_mixed
+import kubriko.creator.generated.resources.scene_inspector_mixed_short
+import kubriko.creator.generated.resources.scene_inspector_mixed_with_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Two numbers that belong together side by side, one the selected Actors have different values of (null) saying so.
+ * Two numbers that belong together side by side, one the selected Actors have different values of (null) showing a dash,
+ * since half a panel has no room for more, and saying so in its tooltip, before the [hint] both have, if any.
  */
 @Composable
 internal fun NumberPair(
@@ -31,12 +35,31 @@ internal fun NumberPair(
     second: Float?,
     onSecondChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    hint: String? = null,
     isValid: (Float) -> Boolean = { true },
 ) = Row(
     modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    val mixed = stringResource(Res.string.scene_inspector_mixed)
-    NumberField(modifier = Modifier.weight(1f), label = firstLabel, value = first, onValueChange = onFirstChange, placeholder = mixed, isValid = isValid)
-    NumberField(modifier = Modifier.weight(1f), label = secondLabel, value = second, onValueChange = onSecondChange, placeholder = mixed, isValid = isValid)
+    PairedNumber(firstLabel, first, onFirstChange, hint, isValid, Modifier.weight(1f))
+    PairedNumber(secondLabel, second, onSecondChange, hint, isValid, Modifier.weight(1f))
+}
+
+@Composable
+private fun PairedNumber(
+    label: String,
+    value: Float?,
+    onChange: (Float) -> Unit,
+    hint: String?,
+    isValid: (Float) -> Boolean,
+    modifier: Modifier,
+) {
+    val tooltip = when {
+        value != null -> hint
+        hint != null -> stringResource(Res.string.scene_inspector_mixed_with_hint, hint)
+        else -> stringResource(Res.string.scene_inspector_mixed)
+    }
+    WithTooltip(label = tooltip, modifier = modifier) {
+        NumberField(label = label, value = value, onValueChange = onChange, placeholder = stringResource(Res.string.scene_inspector_mixed_short), isValid = isValid)
+    }
 }

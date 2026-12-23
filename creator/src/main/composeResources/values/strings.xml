@@ -861,11 +861,13 @@
     <string name="scene_inspector_x">X</string>
     <string name="scene_inspector_y">Y</string>
     <string name="scene_inspector_mixed">Mixed</string>
+    <string name="scene_inspector_mixed_short">—</string>
+    <string name="scene_inspector_mixed_with_hint">Mixed. %1$s</string>
     <string name="scene_inspector_mixed_value">%1$s (mixed)</string>
     <string name="scene_inspector_shared_position_hint">Setting X or Y lines all the selected Actors up on it.</string>
     <string name="scene_inspector_rotation">Rotation (degrees)</string>
-    <string name="scene_inspector_scale_horizontal">Scale across</string>
-    <string name="scene_inspector_scale_vertical">Scale down</string>
+    <string name="scene_inspector_scale_horizontal">Scale X</string>
+    <string name="scene_inspector_scale_vertical">Scale Y</string>
     <string name="scene_values_hint">What this Scene gives each Manager type when it starts. A value it doesn't set keeps what the Manager has.</string>
     <string name="scene_value_kept">%1$s (keeps its value)</string>
     <string name="scene_values_actor">%1$s's values</string>
@@ -1262,7 +1264,8 @@
         <item quantity="one">%1$d frame each way</item>
         <item quantity="other">%1$d frames each way</item>
     </plurals>
-    <string name="sprite_editor_preview_speed">Speed (fps)</string>
+    <string name="sprite_editor_preview_speed">Speed</string>
+    <string name="sprite_editor_preview_speed_unit">fps</string>
     <string name="sprite_editor_preview_play">Play the animation</string>
     <string name="sprite_editor_preview_pause">Pause on the frame being drawn</string>
     <string name="sprite_editor_zoom">%1$dx</string>

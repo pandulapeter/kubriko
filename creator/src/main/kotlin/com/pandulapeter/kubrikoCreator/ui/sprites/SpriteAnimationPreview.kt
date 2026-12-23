@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.UnitText
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.fittedInto
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.rememberPlayingFrame
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.sprite_editor_preview_pause
 import kubriko.creator.generated.resources.sprite_editor_preview_play
 import kubriko.creator.generated.resources.sprite_editor_preview_speed
+import kubriko.creator.generated.resources.sprite_editor_preview_speed_unit
 import kotlin.math.roundToInt
 
 /**
@@ -83,5 +84,6 @@ internal fun SpriteAnimationPreview(
             onValueChange = onSpeedChange,
             isValid = { it > 0f && it <= SpriteSheet.MAXIMUM_FRAMES_PER_SECOND },
         )
+        UnitText(Res.string.sprite_editor_preview_speed_unit)
     }
 }

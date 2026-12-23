@@ -348,6 +348,8 @@ class SceneEditorPaneTest {
         saveSnapshot("scene-editor-header-cut-short")
         val close = onNodeWithContentDescription(CLOSE).fetchSemanticsNode().boundsInRoot
         assertTrue(close.width > 0f && close.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "the Close button is pushed out of the header")
+        onNodeWithContentDescription("The project doesn't build, so this Scene shows it as it last built.").assertExists()
+        onNodeWithText("Reload").assertExists()
     }
 
     @Test

@@ -39,12 +39,12 @@ import androidx.compose.ui.window.Popup
 
 /**
  * Shows [label], and after it the [shortcut] that does the same, if any, in a tooltip under the pointer while it rests on
- * [content], and under [content] once Tab has gone to it.
+ * [content], and under [content] once Tab has gone to it; nothing for no label.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 public fun WithTooltip(
-    label: String,
+    label: String?,
     modifier: Modifier = Modifier,
     shortcut: String? = null,
     content: @Composable () -> Unit,
@@ -61,12 +61,12 @@ public fun WithTooltip(
                 }
                 false
             },
-        tooltip = { TooltipFace(label, shortcut) },
+        tooltip = { label?.let { TooltipFace(it, shortcut) } },
         delayMillis = 500,
         tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(0.dp, 16.dp)),
     ) {
         content()
-        if (isReachedByTab) {
+        if (isReachedByTab && label != null) {
             Popup(
                 popupPositionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
             ) {
