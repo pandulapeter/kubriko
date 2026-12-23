@@ -281,7 +281,7 @@ internal data class KotlinClass(
         private val member = Regex("(?U)((?:\\b(?:$MODIFIERS)\\s+)*)\\b(fun|va[lr])\\s+(?:<[^>]*>\\s*)?(?:[\\w.<>?]+\\.)?(\\w+)\\s*(?::\\s*([\\w.]+\\??))?")
         private val nestedDeclaration = Regex("\\b(?:class|object|interface)\\b")
         private val secondaryConstructor = Regex("\\bconstructor\\s*\\(")
-        private val importLine = Regex("(?mU)^import\\s+([\\w.]+(?:\\.\\*)?)\\s*;?\\s*$")
+        private val importLine = Regex("(?mU)^import\\s+([\\w.`]+(?:\\.\\*)?)\\s*;?\\s*$")
         private val hiding = setOf("private", "internal", "protected", "sealed", "expect", "inline", "value")
 
         /**
@@ -291,7 +291,7 @@ internal data class KotlinClass(
             if ("abstract" !in text && "open" !in text && "interface" !in text && "Manager" !in text) return emptyList()
             val code = KotlinBodies.codeOf(text)
             val packageName = KotlinPackages.declaredPackage(text.lineSequence()).ifEmpty { return emptyList() }
-            val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
+            val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1].replace("`", "") }
             return declaration.findAll(code).mapNotNull { match ->
                 val modifiers = modifiersIn(match.groupValues[1])
                 val isInterface = match.groupValues[2] == "interface"

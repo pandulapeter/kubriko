@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -102,6 +103,21 @@ class KotlinWordFilesTest {
         assertContains(generated(), "// There is no custom Block called game.act to call.")
         declare("act")
         assertContains(generated(), "        act_()\n")
+    }
+
+    @Test
+    fun aTextOnSeveralLinesHasNoWindowsLineBreaks() {
+        file.parentFile.mkdirs()
+        file.writeText("package game\r\n\r\n@BlockSentence(\"Say {what}\")\r\nfun say(what: String = \"\"\"Good\r\nmorning\"\"\") {}\r\n")
+        assertEquals(PropertyDefinition.Text("what", "Good\nmorning"), store.load().words.single().parameters.single().definition)
+    }
+
+    @Test
+    fun aWordOfAPackageCalledLikeAKeywordIsImportedInBackticks() {
+        file.parentFile.mkdirs()
+        file.writeText("package game.`in`\n\n@BlockSentence(\"Act\")\nfun act() {}\n")
+        store.save(ActorTypeDefinition("Walker", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("game.in.act"))))))
+        assertContains(generated(), "import game.`in`.act as act_\n")
     }
 
     @Test

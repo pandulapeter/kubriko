@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import java.io.File
 import java.io.IOException
 
@@ -32,25 +33,26 @@ internal object KotlinPackages {
      * comment, or a file annotation, or empty when that line is something else. A byte order mark is skipped.
      */
     fun declaredPackage(lines: Sequence<String>): String {
-        var isInBlockComment = false
+        var commentDepth = 0
+        var annotationDepth = 0
         for ((index, rawLine) in lines.withIndex()) {
             var line = (if (index == 0) rawLine.removePrefix("\uFEFF") else rawLine).trim()
             while (line.isNotEmpty()) {
-                if (isInBlockComment) {
-                    val end = line.indexOf("*/")
-                    if (end < 0) {
-                        line = ""
-                    } else {
-                        isInBlockComment = false
-                        line = line.substring(end + 2).trim()
-                    }
+                if (commentDepth > 0) {
+                    val next = line.indexOfAny(listOf("/*", "*/"))
+                    if (next >= 0) commentDepth += if (line[next] == '/') 1 else -1
+                    line = if (next < 0) "" else line.substring(next + 2).trim()
                 } else if (line.startsWith("/*")) {
-                    isInBlockComment = true
+                    commentDepth = 1
                     line = line.substring(2)
-                } else if (line.startsWith("//") || line.startsWith("@file:") || line.startsWith("#!")) {
+                } else if (line.startsWith("//") || line.startsWith("#!")) {
+                    line = ""
+                } else if (line.startsWith("@file:") || (annotationDepth > 0 && !line.isPackageLine)) {
+                    val code = KotlinText.codeOf(line)
+                    annotationDepth += code.count { it in "([" } - code.count { it in ")]" }
                     line = ""
                 } else {
-                    return if (line.startsWith("package ") || line.startsWith("package\t")) {
+                    return if (line.isPackageLine) {
                         line.removePrefix("package").substringBefore("//").substringBefore("/*").substringBefore(';').trim().replace("`", "")
                     } else {
                         ""
@@ -60,6 +62,8 @@ internal object KotlinPackages {
         }
         return ""
     }
+
+    private val String.isPackageLine get() = startsWith("package ") || startsWith("package\t")
 
     /**
      * The package the folders of a file at [relativePath] stand for, below the `kotlin` folder of its source set

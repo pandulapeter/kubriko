@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
+import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
 import java.io.IOException
 
@@ -42,7 +43,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             val stamp = FileStamp.of(file)
             if (knownFiles[file]?.stamp != stamp) {
                 try {
-                    knownFiles[file] = KnownFile(stamp, file.readText(), file.relativeTo(rootDirectory).invariantSeparatorsPath)
+                    knownFiles[file] = KnownFile(stamp, file.readText().withUnixLineBreaks(), file.relativeTo(rootDirectory).invariantSeparatorsPath)
                 } catch (_: IOException) {
                     // What was last read from it stays.
                 }

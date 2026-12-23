@@ -139,5 +139,8 @@ class CustomBlockResultCommandsTest {
         assertTrue(returnsFromFunction("list.forEach { if (it > 0) return@half }", "half"))
         assertFalse(returnsFromFunction("// return early\nprintln(\"return\")", "half"))
         assertFalse(returnsFromFunction("/* return */ val text = \"\"\"return\"\"\"", "half"))
+        assertFalse(returnsFromFunction("/* a /* b */ return */ println()", "half"))
+        assertFalse(returnsFromFunction("println(\"${'$'}{names[\"a\"]} return\")", "half"))
+        assertTrue(returnsFromFunction("println(\"${'$'}{name ?: return}\")", "half"))
     }
 }

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCallers
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.call
@@ -137,16 +138,13 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
 }
 
 /**
- * Whether [code] has a `return` that ends the function it is in, called [functionName]: not one in a comment or a string,
- * nor one labeled with another name (`return@forEach`), which only ends a lambda.
+ * Whether [code] has a `return` that ends the function it is in, called [functionName]: not one in a comment or a string's
+ * text, nor one labeled with another name (`return@forEach`), which only ends a lambda.
  */
-internal fun returnsFromFunction(code: String, functionName: String): Boolean = code.replace(commentOrString, " ").let { uncommented ->
-    returnStatement.containsMatchIn(uncommented) || Regex("\\breturn@" + Regex.escape(functionName) + "\\b").containsMatchIn(uncommented)
+internal fun returnsFromFunction(code: String, functionName: String): Boolean = KotlinIdentifiers.find(code).any { occurrence ->
+    val label = code.substring(occurrence.range.last + 1).takeIf { it.startsWith('@') }?.drop(1)?.takeWhile { it.isLetterOrDigit() || it == '_' }
+    occurrence.name == "return" && (label == null || label == functionName)
 }
-
-private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
-
-private val returnStatement = Regex("\\breturn\\b(?!@)")
 
 private fun BlockDefinition.givesResult(result: CustomBlockResult?) = when (this) {
     is BlockDefinition.ResultNumber -> result == CustomBlockResult.NUMBER

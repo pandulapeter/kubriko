@@ -38,7 +38,7 @@ internal data class KotlinEnum(
         fun namedBy(type: String, code: String, codePackage: String, enums: List<KotlinEnum>): KotlinEnum? {
             enums.firstOrNull { it.qualifiedName == type }?.let { return it }
             val candidates = enums.filter { it.name == type }.ifEmpty { return null }
-            val imported = Regex("(?U)import\\s+([\\w.]+)\\.${Regex.escape(type)}\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)
+            val imported = Regex("(?U)import\\s+([\\w.`]+)\\.${Regex.escape(type)}\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)?.replace("`", "")
             return if (imported != null) {
                 candidates.firstOrNull { it.packageName == imported }
             } else {

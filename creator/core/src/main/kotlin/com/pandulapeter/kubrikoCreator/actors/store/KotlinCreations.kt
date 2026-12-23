@@ -19,7 +19,7 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
  */
 internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
     private val code = KotlinBodies.codeOf(text)
-    private val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
+    private val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1].replace("`", "") }
     private val functions = function.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
     private val names = creation.findAll(code).mapTo(HashSet()) { it.groupValues[1] + it.groupValues[2] } - enums.flatMapTo(HashSet()) { it.entries }
     private val factories = factory.findAll(code).map { it.groupValues[1] }.toList()
@@ -57,7 +57,7 @@ internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
     private companion object {
         const val KUBRIKO_PACKAGE = "com.pandulapeter.kubriko."
         val factory = Regex("(?U)(?<![\\w.])((?:\\w+\\.)*\\p{Lu}\\w*)\\.newInstance\\s*\\(")
-        val importLine = Regex("(?mU)^import\\s+([\\w.]+(?:\\.\\*)?)\\s*;?\\s*$")
+        val importLine = Regex("(?mU)^import\\s+([\\w.`]+(?:\\.\\*)?)\\s*;?\\s*$")
         val function = Regex("(?mU)^(?:[\\w@]+\\s+)*fun\\s+(\\w+)\\s*\\(")
 
         /**

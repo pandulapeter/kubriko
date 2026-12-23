@@ -12,10 +12,10 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
@@ -32,9 +32,9 @@ internal object KotlinWordReader {
     private val getter = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)get\\s*\\(")
 
     /**
-     * A top-level declaration, with the name of the class or interface it is, if any.
+     * A top-level declaration, with the name of the class or interface it is, if any, one in backticks left out.
      */
-    private val enclosing = Regex("(?mU)^(?:[^\\s}].*?)??\\b(?:(?:fun\\s+)?(?:class|interface)\\s+(\\w+)|(?:object|fun|va[lr])\\s)")
+    private val enclosing = Regex("(?mU)^(?:[^\\s}].*?)??\\b(?:(?:fun\\s+)?(?:class|interface)\\s+(?:(\\w+)|`)|(?:object|fun|va[lr])\\s)")
     private val annotation = Regex("@(Block|Event)Sentence\\s*\\(")
     private val declarationKeyword = Regex("\\b(?:fun|va[lr])\\b")
     private val whitespace = Regex("\\s+")
@@ -73,8 +73,8 @@ internal object KotlinWordReader {
      */
     fun read(text: String, path: String, surroundings: KotlinSurroundings = KotlinSurroundings()): List<KotlinWord> {
         if (!mayHaveWords(text)) return emptyList()
-        val code = KotlinBodies.codeOf(text)
-        val uncommented = KotlinBodies.withoutComments(text)
+        val code = KotlinText.codeOf(text)
+        val uncommented = KotlinText.withoutComments(text)
         val packageName = KotlinPackages.declaredPackage(text.lineSequence())
         return annotation.findAll(code).mapNotNull { match ->
             val depth = depthAt(code, match.range.first)
@@ -246,7 +246,7 @@ internal object KotlinWordReader {
         val generatedPackage = surroundings.generatedPackage ?: return null
         if (!name.all { it.isLetterOrDigit() || it == '_' }) return null
         if (type != name) return name.takeIf { type == "$generatedPackage.$name" }
-        val imported = Regex("(?U)import\\s+([\\w.]+)\\.$name\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)
+        val imported = Regex("(?U)import\\s+([\\w.`]+)\\.$name\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)?.replace("`", "")
         val isGenerated = if (imported == null) "$packageName.$name" !in surroundings.classNames && Regex("import\\s+${Regex.escape(generatedPackage)}\\.\\*").containsMatchIn(code) else imported == generatedPackage
         return name.takeIf { isGenerated && it !in plainTypes }
     }

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
@@ -40,10 +41,11 @@ public object KotlinBodies {
     internal fun importOf(name: String) = IMPORT_PREFIX + name
 
     /**
-     * [import] as a generated file of the project's [packageName] writes it.
+     * [import] as a generated file of the project's [packageName] writes it, a folder called like a keyword being in backticks.
      */
     internal fun resolvedImport(import: String, packageName: String) =
-        if (import.startsWith(IMPORT_PREFIX)) "$packageName.$PACKAGE.${import.removePrefix(IMPORT_PREFIX)}" else import
+        (if (import.startsWith(IMPORT_PREFIX)) "$packageName.$PACKAGE.${import.removePrefix(IMPORT_PREFIX)}" else import)
+            .split('.').joinToString(".") { if (it in KotlinIdentifiers.hardKeywords) "`$it`" else it }
 
     /**
      * The path of the file the custom Block [name] of the type [typeName] is written in, relative to the project root.
@@ -108,13 +110,5 @@ public object KotlinBodies {
     /**
      * [text] with its comments and strings blanked out, so that what is found in it is code, at the same place.
      */
-    public fun codeOf(text: String): String = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
-
-    /**
-     * [text] with only its comments blanked out, at the same place as [codeOf] has the code.
-     */
-    internal fun withoutComments(text: String): String = text.replace(commentOrString) { match -> if (match.value.startsWith('/')) match.value.replace(Regex("[^\\n]"), " ") else match.value }
-
-    // Possessive, since a group repeated otherwise takes a stack frame for each character of a long string.
-    private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*+\"|'(?:\\\\.[^'\\n]*|[^'\\\\\\n])'")
+    public fun codeOf(text: String): String = KotlinText.codeOf(text)
 }

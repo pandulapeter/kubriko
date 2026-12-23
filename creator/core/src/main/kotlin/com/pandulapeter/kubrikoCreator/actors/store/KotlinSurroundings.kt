@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
@@ -24,14 +25,14 @@ internal data class KotlinSurroundings(
     val classNames: Set<String> = emptySet(),
 ) {
     companion object {
-        private val declaration = Regex("(?mU)^(?:[a-z]+[ \\t]+)*(?:class|interface|object|typealias)[ \\t]+(\\w+)")
+        private val declaration = Regex("(?mU)^(?:${KotlinWordReader.ANNOTATION_PATTERN}\\s+|[a-z]+[ \\t]+)*(?:class|interface|object|typealias)[ \\t]+(\\w+)")
 
         /**
          * The full names of the top-level classes the Kotlin file holding [text] declares, which start their lines.
          */
         fun classNamesIn(text: String): Set<String> {
             val packageName = KotlinPackages.declaredPackage(text.lineSequence())
-            return declaration.findAll(text).mapTo(HashSet()) { "$packageName.${it.groupValues[1]}" }
+            return declaration.findAll(KotlinText.codeOf(text)).mapTo(HashSet()) { "$packageName.${it.groupValues[1]}" }
         }
     }
 }

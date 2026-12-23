@@ -59,4 +59,11 @@ class KotlinPackagesTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun commentsInCommentsAndAnnotationsOnSeveralLinesComeBeforeThePackage() {
+        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("/* a /* b */", "package not.this", "*/ package game")))
+        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("@file:OptIn(", "    First::class, // (", "    Second::class,", ")", "", "package game")))
+        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("@file:OptIn(First::class", "", "package game")), "not closed yet")
+    }
 }

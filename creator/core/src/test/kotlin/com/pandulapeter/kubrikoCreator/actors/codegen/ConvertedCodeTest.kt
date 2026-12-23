@@ -76,6 +76,13 @@ class ConvertedCodeTest {
     }
 
     @Test
+    fun aClassNamedBetweenStringsThatHoldOthersIsImported() {
+        val code = "package com.example.game.generated\n\nclass Spark {\n    val label = \"${'$'}{names[\"Score\"]}\" + Hud.NAME + \"b\"\n}\n"
+        val converted = ConvertedCode.of(code, "Spark", "com.example.game", setOf("Hud", "Score"))
+        assertEquals(listOf("import com.example.game.generated.Hud"), converted.lines().filter { it.startsWith("import ") })
+    }
+
+    @Test
     fun windowsLineBreaksAreKept() {
         val converted = ConvertedCode.of(generated.replace("\n", "\r\n"), "Spark", "com.example.game", setOf("Hud"))
         assertEquals(converted.replace("\r\n", "\n"), ConvertedCode.of(generated, "Spark", "com.example.game", setOf("Hud")))
