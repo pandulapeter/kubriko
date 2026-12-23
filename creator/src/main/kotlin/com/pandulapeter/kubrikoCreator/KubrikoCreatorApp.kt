@@ -111,6 +111,7 @@ fun main(args: Array<String>) {
                 report = controller::reportUnexpectedProblem,
                 onRecover = {
                     (controller.screen.value as? AppScreen.Workspace)?.uiState?.closeDialogs()
+                    controller.restoreNewProjectForm()
                     settingsOpening.close()
                     actions.reset()
                     recoveries++

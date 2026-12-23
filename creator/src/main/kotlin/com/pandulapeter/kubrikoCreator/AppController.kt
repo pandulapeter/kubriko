@@ -132,6 +132,15 @@ internal class AppController(
     }
 
     /**
+     * Has the New project screen, if it is shown, start from the form as it is filled in now, for a window built again after
+     * its UI threw.
+     */
+    fun restoreNewProjectForm() {
+        val screen = _screen.value as? AppScreen.NewProject ?: return
+        _screen.value = screen.copy(form = newProjectForm ?: screen.form)
+    }
+
+    /**
      * Creates the project [form] asks for, if it is complete, and opens it; a creation that fails comes back to [form].
      */
     fun createProject(form: NewProjectForm) {

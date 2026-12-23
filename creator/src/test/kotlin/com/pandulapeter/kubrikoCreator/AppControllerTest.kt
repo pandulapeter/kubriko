@@ -346,6 +346,17 @@ class AppControllerTest {
     }
 
     @Test
+    fun aWindowBuiltAgainStartsFromTheFormAsItWasFilledIn() = runTest {
+        val controller = createController()
+        controller.restoreNewProjectForm()
+        assertEquals(AppScreen.Welcome(), controller.screen.value)
+        controller.showNewProject()
+        controller.keepNewProjectForm(form)
+        controller.restoreNewProjectForm()
+        assertEquals(AppScreen.NewProject(form), controller.screen.value)
+    }
+
+    @Test
     fun aCreatedProjectIsOpenedRightAway() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val created = mutableListOf<NewProjectRequest>()
