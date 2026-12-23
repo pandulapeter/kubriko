@@ -13,6 +13,11 @@ import java.io.File
 import java.io.IOException
 
 /**
+ * Whether [this] is more than one line, a line break of any system's counting.
+ */
+public fun String.hasLineBreak(): Boolean = '\n' in this || '\r' in this
+
+/**
  * [this] with Unix line breaks, the only ones the build file editors write.
  */
 public fun String.withUnixLineBreaks(): String = replace("\r\n", "\n")

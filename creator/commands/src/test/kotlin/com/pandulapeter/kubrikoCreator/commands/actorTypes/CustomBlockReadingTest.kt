@@ -69,11 +69,10 @@ class CustomBlockReadingTest {
         assertEquals(Rejection(CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, "x"), sentence("Game", "reset", "Reset {x}"))
         assertEquals(Rejection(CommandProblem.SENTENCE_PARAMETER_REPEATED, "strength"), sentence("Enemy", "shake", "{strength} and {strength}"))
         assertEquals(Rejection(CommandProblem.DESCRIPTION_INVALID, "200"), AddEvent.validate(context, AddEvent.Input("Enemy", EventType.CUSTOM_BLOCK, name = "roar", customBlockDescription = "Two\nlines")))
-        assertEquals(Rejection(CommandProblem.SENTENCE_INVALID, "120"), sentence("Enemy", "shake", "Two\nlines"))
-        assertEquals(
-            Rejection(CommandProblem.CATEGORY_INVALID, "32"),
-            SetCustomBlockDetails.validate(context, SetCustomBlockDetails.Input("Enemy", "shake", category = "x".repeat(33))),
-        )
+        listOf("Two\nlines", "Two\rlines").forEach { assertEquals(Rejection(CommandProblem.SENTENCE_INVALID, "120"), sentence("Enemy", "shake", it)) }
+        listOf("x".repeat(33), "Two\nlines", "Two\rlines").forEach { category ->
+            assertEquals(Rejection(CommandProblem.CATEGORY_INVALID, "32"), SetCustomBlockDetails.validate(context, SetCustomBlockDetails.Input("Enemy", "shake", category = category)))
+        }
     }
 
     @Test

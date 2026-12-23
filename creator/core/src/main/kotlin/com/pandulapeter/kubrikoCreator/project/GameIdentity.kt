@@ -60,8 +60,6 @@ public data class GameIdentity(
         DESCRIPTION to description,
     )
 
-    private fun String.hasLineBreak() = '\n' in this || '\r' in this
-
     public companion object {
         public const val NAME: String = "game.name"
         public const val VERSION_NAME: String = "game.versionName"

@@ -57,6 +57,7 @@ class DescriptionCommandsTest {
             SetDescription.Input(type = "Wall", description = "missing"),
             SetDescription.Input(scene = "level", description = "missing"),
             SetDescription.Input(type = "Ball", description = "two\nlines"),
+            SetDescription.Input(type = "Ball", description = "two\rlines"),
             SetDescription.Input(type = "Ball", description = "x".repeat(SetDescription.MAXIMUM_LENGTH + 1)),
         ).forEach { input -> assertIs<Rejection>(SetDescription.validate(context, input), input.toString()) }
     }

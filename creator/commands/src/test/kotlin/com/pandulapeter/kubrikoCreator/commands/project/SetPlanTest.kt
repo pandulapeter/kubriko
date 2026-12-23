@@ -59,7 +59,7 @@ class SetPlanTest {
         assertEquals(invalid, SetPlan.run(context, SetPlan.Input(List(13) { SetPlan.Step("Step $it") }), origin))
         assertEquals(invalid, SetPlan.run(context, SetPlan.Input(listOf(SetPlan.Step("  "))), origin))
         assertEquals(invalid, SetPlan.run(context, SetPlan.Input(listOf(SetPlan.Step("x".repeat(201)))), origin))
-        assertEquals(invalid, SetPlan.run(context, SetPlan.Input(listOf(SetPlan.Step("Two\nlines"))), origin))
+        listOf("Two\nlines", "Two\rlines").forEach { assertEquals(invalid, SetPlan.run(context, SetPlan.Input(listOf(SetPlan.Step(it))), origin)) }
         assertNull(context.plans["first"])
     }
 }

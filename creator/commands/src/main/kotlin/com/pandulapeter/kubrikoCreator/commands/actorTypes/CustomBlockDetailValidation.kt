@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.validateDescription
+import com.pandulapeter.kubrikoCreator.project.hasLineBreak
 
 /**
  * Why the custom Block [event] can't read as it does: its description, its sentence, or its category.
@@ -26,10 +27,10 @@ internal fun validateCustomBlockDetails(event: EventDefinition): Rejection? = va
  */
 internal fun validateCustomBlockDetails(description: String?, sentence: String?, category: String?, parameters: List<String>): Rejection? = description?.let(::validateDescription)
     ?: sentence?.let { validateSentence(it, parameters) }
-    ?: category?.takeIf { it.length > CustomBlockCategories.MAXIMUM_LENGTH || '\n' in it }?.let { Rejection(CommandProblem.CATEGORY_INVALID, CustomBlockCategories.MAXIMUM_LENGTH.toString()) }
+    ?: category?.takeIf { it.length > CustomBlockCategories.MAXIMUM_LENGTH || it.hasLineBreak() }?.let { Rejection(CommandProblem.CATEGORY_INVALID, CustomBlockCategories.MAXIMUM_LENGTH.toString()) }
 
 private fun validateSentence(sentence: String, parameters: List<String>): Rejection? {
-    if (sentence.length > CustomBlockSentence.MAXIMUM_LENGTH || '\n' in sentence) return Rejection(CommandProblem.SENTENCE_INVALID, CustomBlockSentence.MAXIMUM_LENGTH.toString())
+    if (sentence.length > CustomBlockSentence.MAXIMUM_LENGTH || sentence.hasLineBreak()) return Rejection(CommandProblem.SENTENCE_INVALID, CustomBlockSentence.MAXIMUM_LENGTH.toString())
     val placeholders = CustomBlockSentence.placeholdersOf(sentence)
     placeholders.firstOrNull { it !in parameters }?.let { unknown ->
         return if (parameters.isEmpty()) {

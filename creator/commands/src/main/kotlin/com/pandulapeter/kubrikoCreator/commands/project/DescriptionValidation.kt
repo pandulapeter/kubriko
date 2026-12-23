@@ -11,9 +11,10 @@ package com.pandulapeter.kubrikoCreator.commands.project
 
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.project.hasLineBreak
 
 /**
  * Why [description] can't be what something is for: it is one line, and not a long one.
  */
 internal fun validateDescription(description: String): Rejection? =
-    if (description.length > SetDescription.MAXIMUM_LENGTH || '\n' in description) Rejection(CommandProblem.DESCRIPTION_INVALID, SetDescription.MAXIMUM_LENGTH.toString()) else null
+    if (description.length > SetDescription.MAXIMUM_LENGTH || description.hasLineBreak()) Rejection(CommandProblem.DESCRIPTION_INVALID, SetDescription.MAXIMUM_LENGTH.toString()) else null

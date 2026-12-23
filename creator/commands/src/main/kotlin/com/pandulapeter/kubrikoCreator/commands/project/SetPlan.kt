@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.PlanStep
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.project.hasLineBreak
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -39,7 +40,7 @@ public object SetPlan : ActionCommand<SetPlan.Input> {
 
     override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?): CommandOutcome {
         val steps = input.steps.map { PlanStep(it.text.trim(), it.status) }
-        if (steps.size !in 1..MAXIMUM_STEPS || steps.any { it.text.isEmpty() || it.text.length > MAXIMUM_STEP_LENGTH || '\n' in it.text }) {
+        if (steps.size !in 1..MAXIMUM_STEPS || steps.any { it.text.isEmpty() || it.text.length > MAXIMUM_STEP_LENGTH || it.text.hasLineBreak() }) {
             return CommandOutcome.Rejected(Rejection(CommandProblem.PLAN_INVALID, MAXIMUM_STEPS.toString(), MAXIMUM_STEP_LENGTH.toString()))
         }
         if (origin == null) return CommandOutcome.Rejected(Rejection(CommandProblem.PLAN_OUTSIDE_PANEL))
