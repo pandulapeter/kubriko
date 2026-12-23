@@ -37,7 +37,7 @@ import java.io.File
 public fun uiTest(width: Int = PANEL_WIDTH, height: Int = PANEL_HEIGHT, block: ComposeUiTest.() -> Unit): Unit = runDesktopComposeUiTest(width, height) { block() }
 
 /**
- * Shows [content] as the app does (its interface scale and theme, inside a [Surface]), on a panel's background.
+ * Shows [content] as the app does (its interface scale and [theme], inside a [Surface]), on a panel's background.
  */
 @OptIn(ExperimentalTestApi::class)
 public fun ComposeUiTest.showing(theme: ThemeChoice = ThemeChoice.SYSTEM, content: @Composable () -> Unit): Unit = setContent {

@@ -107,7 +107,7 @@ internal fun BlockTypeEditor(
     var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
     val propertyItemKeys = remember(identity) { ListItemKeys<PropertyDefinition>() }
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
-    val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions)
+    val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions) { addedBlock = it }
     val paletteState = remember { PaletteState() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
@@ -220,8 +220,7 @@ private fun EditorPalette(
     onBlockSelected = { block ->
         if (eventIndex != null && event != null) {
             val gap = scope.gapFor(block, event)
-            actions.addBlock(eventIndex, block, gap)
-            onBlockAdded(AddedBlock(gap ?: event.blocks.size))
+            actions.addBlock(eventIndex, block, gap) { onBlockAdded(AddedBlock(gap ?: event.blocks.size)) }
         }
     },
     state = state,
@@ -233,7 +232,7 @@ private fun EditorPalette(
 /**
  * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into
  * the latest [eventIndex] (or the Event of [eventKeys] they are let go over) of the latest [definition] through the latest
- * [actions].
+ * [actions]. Where a new one went in the Event shown is told to [onBlockAdded].
  */
 @Composable
 private fun rememberBlockEventDrop(
@@ -243,12 +242,14 @@ private fun rememberBlockEventDrop(
     eventIndex: Int?,
     eventKeys: List<Long>,
     actions: BlockTypeEditorActions,
+    onBlockAdded: (AddedBlock) -> Unit,
 ): BlockEventDrop {
     val currentScope by rememberUpdatedState(scope)
     val currentDefinition by rememberUpdatedState(definition)
     val currentEventIndex by rememberUpdatedState(eventIndex)
     val currentEventKeys by rememberUpdatedState(eventKeys)
     val currentActions by rememberUpdatedState(actions)
+    val currentOnBlockAdded by rememberUpdatedState(onBlockAdded)
     return remember(identity) {
         BlockEventDrop(
             scope = { currentScope },
@@ -258,7 +259,7 @@ private fun rememberBlockEventDrop(
             onDrop = { block, gap ->
                 currentEventIndex?.let { index ->
                     when (block) {
-                        is DraggedBlock.New -> currentActions.addBlock(index, block.block, gap)
+                        is DraggedBlock.New -> currentActions.addBlock(index, block.block, gap) { currentOnBlockAdded(AddedBlock(gap)) }
                         is DraggedBlock.Existing -> if (currentDefinition.events.getOrNull(index)?.blocks?.getOrNull(block.index) == block.block) {
                             currentActions.moveBlock(index, block.index, gap)
                         }

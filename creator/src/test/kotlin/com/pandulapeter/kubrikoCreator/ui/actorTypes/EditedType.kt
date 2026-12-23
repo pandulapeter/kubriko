@@ -40,7 +40,7 @@ internal class EditedType(definition: BlockTypeDefinition) {
     val undoableSteps: Int get() = commands.history.value.undoable.size
 
     @Composable
-    fun Editor() {
+    fun Editor(highlight: ActorTypeHighlight? = null) {
         val all by blockTypes.types.collectAsState()
         val shown = all.first { it.name == name }
         BlockTypeEditor(
@@ -53,6 +53,7 @@ internal class EditedType(definition: BlockTypeDefinition) {
             currentDefinition = { current },
             onCommandIfValid = commands::dispatchIfValid,
             onTypeSelected = {},
+            highlight = highlight,
         )
     }
 }

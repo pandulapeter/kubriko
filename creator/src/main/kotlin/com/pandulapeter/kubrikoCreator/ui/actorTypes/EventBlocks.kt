@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,8 +31,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +53,10 @@ import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import com.pandulapeter.kubrikoCreator.ui.keepInView
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_blocks_empty
@@ -62,7 +71,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
  *   animating from the Blocks shown before, and leaves behind a name being typed in the header or the section above.
- * @param addedBlock The last Block added by a click in the palette, which the list scrolls to so that it is seen.
+ * @param addedBlock The last Block added from the palette, which the list scrolls to so that it is seen.
+ * @param eventSection The Event's own fields, which scroll away with the Blocks, however many there are.
  */
 @Composable
 internal fun EventBlocks(
@@ -99,6 +109,7 @@ internal fun EventBlocks(
         return@Column
     }
     key(listIdentity) {
+        val listState = rememberLazyListState()
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 12.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -147,21 +158,25 @@ internal fun EventBlocks(
                 StateChoice(event.state.orEmpty(), scope.stateNames, { onStateChange(it.ifEmpty { null }) }, isEveryStateOffered = true)
             }
         }
-        eventSection(event)
+        val dividerColor by animateColorAsState(
+            targetValue = if (listState.canScrollBackward) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+            animationSpec = CreatorMotion.short(),
+        )
+        HorizontalDivider(color = dividerColor)
+        BlockList(
+            blocks = event.blocks,
+            listState = listState,
+            scope = remember(scope, event) { scope.forEvent(event) },
+            dragState = dragState,
+            onBlockChange = onBlockChange,
+            onBlockMoved = onBlockMoved,
+            onBlockDuplicated = onBlockDuplicated,
+            onBlockRemoved = onBlockRemoved,
+            highlight = highlight,
+            addedBlock = addedBlock,
+            section = { eventSection(event) },
+        )
     }
-    HorizontalDivider()
-    BlockList(
-        blocks = event.blocks,
-        listIdentity = listIdentity,
-        scope = remember(scope, event) { scope.forEvent(event) },
-        dragState = dragState,
-        onBlockChange = onBlockChange,
-        onBlockMoved = onBlockMoved,
-        onBlockDuplicated = onBlockDuplicated,
-        onBlockRemoved = onBlockRemoved,
-        highlight = highlight,
-        addedBlock = addedBlock,
-    )
 }
 
 /**
@@ -170,14 +185,14 @@ internal fun EventBlocks(
 internal class AddedBlock(val index: Int)
 
 /**
- * The Blocks themselves, composed only while they are near the screen, as drop targets for [dragState]. Moves animate,
- * and new Blocks flash, followed by [ListItemKeys]; another [listIdentity] (Event) gets a list of its own, so that
- * switching Events doesn't animate from one's Blocks to the other's.
+ * The Event's own fields ([section]) and, under them in the same list, its Blocks, composed only while they are near the
+ * screen, as drop targets for [dragState]. Moves animate, and new Blocks flash, followed by [ListItemKeys]. A Block just
+ * added or lit up by [highlight] is scrolled into view.
  */
 @Composable
 private fun BlockList(
     blocks: List<BlockDefinition>,
-    listIdentity: Any?,
+    listState: LazyListState,
     scope: BlockScope,
     dragState: BlockDragState,
     onBlockChange: (blockIndex: Int, BlockDefinition) -> Unit,
@@ -186,83 +201,107 @@ private fun BlockList(
     onBlockRemoved: (blockIndex: Int) -> Unit,
     highlight: ActorTypeHighlight?,
     addedBlock: AddedBlock?,
+    section: @Composable () -> Unit,
 ) {
-    key(listIdentity) {
-        val listState = rememberLazyListState()
-        val shownFirst = remember { addedBlock }
-        LaunchedEffect(addedBlock) {
-            if (addedBlock != null && addedBlock != shownFirst) listState.animateScrollToItem(addedBlock.index)
+    val shownFirst = remember { addedBlock }
+    val blockCount by rememberUpdatedState(blocks.size)
+    LaunchedEffect(addedBlock) {
+        if (addedBlock != null && addedBlock != shownFirst) listState.showBlock(addedBlock.index) { blockCount }
+    }
+    LaunchedEffect(highlight?.key) {
+        highlight?.blockIndex?.let { index -> listState.showBlock(index) { blockCount } }
+    }
+    val itemKeys = remember { ListItemKeys<BlockDefinition>() }
+    val keys = remember(itemKeys, blocks) { itemKeys.update(blocks) }
+    val draggedKey = rememberDraggedKey((dragState.dragged as? DraggedBlock.Existing)?.index, keys)
+    val gap = dragState.gap
+    val nesting = remember(blocks) { BlockNesting.of(blocks).first }
+    val endedSections = remember(blocks, nesting) { endedSectionsOf(blocks, nesting) }
+    val scopes = remember(scope, blocks) { scope.scopesOf(blocks) }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .lazyListDropTarget(dragState, listState, blocks.size, BLOCK_CONTENT_TYPE, ITEMS_ABOVE_BLOCKS),
+        state = listState,
+        contentPadding = PaddingValues(bottom = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item(key = SECTION_KEY) {
+            Column(modifier = Modifier.padding(bottom = 2.dp)) {
+                section()
+                HorizontalDivider()
+            }
         }
-        val itemKeys = remember { ListItemKeys<BlockDefinition>() }
-        val keys = remember(itemKeys, blocks) { itemKeys.update(blocks) }
-        val draggedKey = rememberDraggedKey((dragState.dragged as? DraggedBlock.Existing)?.index, keys)
-        val gap = dragState.gap
-        val nesting = remember(blocks) { BlockNesting.of(blocks).first }
-        val endedSections = remember(blocks, nesting) { endedSectionsOf(blocks, nesting) }
-        val scopes = remember(scope, blocks) { scope.scopesOf(blocks) }
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .lazyListDropTarget(dragState, listState, blocks.size, BLOCK_CONTENT_TYPE)
-                .padding(start = 12.dp, end = 8.dp),
-            state = listState,
-            contentPadding = PaddingValues(vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (blocks.isEmpty()) {
-                item(key = EMPTY_KEY) {
-                    Text(
-                        modifier = Modifier.padding(4.dp),
-                        text = stringResource(Res.string.event_blocks_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        if (blocks.isEmpty()) {
+            item(key = EMPTY_KEY) {
+                Text(
+                    modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                    text = stringResource(Res.string.event_blocks_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            items(count = blocks.size, key = { keys[it] }, contentType = { BLOCK_CONTENT_TYPE }) { index ->
-                Column(
-                    modifier = Modifier.animateItem().zIndex(if (keys[index] == draggedKey) 1f else 0f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    DropIndicator(isVisible = gap == index)
-                    BlockRow(
-                        block = blocks[index],
-                        nesting = nesting[index],
-                        scope = scopes[index],
+        }
+        items(count = blocks.size, key = { keys[it] }, contentType = { BLOCK_CONTENT_TYPE }) { index ->
+            Column(
+                modifier = Modifier.animateItem().zIndex(if (keys[index] == draggedKey) 1f else 0f).blockListPadding(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                DropIndicator(isVisible = gap == index)
+                BlockRow(
+                    block = blocks[index],
+                    nesting = nesting[index],
+                    scope = scopes[index],
+                    index = index,
+                    dragState = dragState,
+                    onBlockChange = { onBlockChange(index, it) },
+                    onRemove = { onBlockRemoved(index) },
+                    actions = blockRowActions(
                         index = index,
-                        dragState = dragState,
-                        onBlockChange = { onBlockChange(index, it) },
+                        count = blocks.size,
+                        role = nesting[index].role,
+                        onMove = { gap -> onBlockMoved(index, gap) },
+                        onDuplicate = { onBlockDuplicated(index) },
                         onRemove = { onBlockRemoved(index) },
-                        actions = blockRowActions(
-                            index = index,
-                            count = blocks.size,
-                            role = nesting[index].role,
-                            onMove = { gap -> onBlockMoved(index, gap) },
-                            onDuplicate = { onBlockDuplicated(index) },
-                            onRemove = { onBlockRemoved(index) },
-                        ),
-                        flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: keys[index].takeIf(itemKeys::isRecentlyAdded),
-                        endedSection = endedSections[index],
-                    )
-                }
+                    ),
+                    flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: keys[index].takeIf(itemKeys::isRecentlyAdded),
+                    endedSection = endedSections[index],
+                )
             }
-            item(key = END_KEY) {
-                DropIndicator(isVisible = gap == blocks.size)
-            }
+        }
+        item(key = END_KEY) {
+            DropIndicator(isVisible = gap == blocks.size, modifier = Modifier.blockListPadding())
         }
     }
 }
 
+/**
+ * Scrolls the Block at [index] into view, waiting a moment for one just added, which the list of [blockCount] Blocks may
+ * show only after the change that added it is known to be made.
+ */
+private suspend fun LazyListState.showBlock(index: Int, blockCount: () -> Int) {
+    withTimeoutOrNull(BLOCK_ARRIVAL_TIMEOUT_IN_MILLISECONDS) {
+        snapshotFlow { index < blockCount() && layoutInfo.totalItemsCount == ITEMS_ABOVE_BLOCKS + blockCount() + ITEMS_BELOW_BLOCKS }.first { it }
+    }
+    keepInView(ITEMS_ABOVE_BLOCKS + index)
+}
+
+private fun Modifier.blockListPadding() = padding(start = 12.dp, end = 8.dp)
+
+private const val SECTION_KEY = "section"
 private const val EMPTY_KEY = "empty"
 private const val END_KEY = "end"
 private const val BLOCK_CONTENT_TYPE = "block"
+private const val ITEMS_ABOVE_BLOCKS = 1
+private const val ITEMS_BELOW_BLOCKS = 1
+private const val BLOCK_ARRIVAL_TIMEOUT_IN_MILLISECONDS = 1_000L
 
 /**
  * Where a dragged Block would land: a line between two Blocks.
  */
 @Composable
-private fun DropIndicator(isVisible: Boolean) = Box(
-    modifier = Modifier
+private fun DropIndicator(isVisible: Boolean, modifier: Modifier = Modifier) = Box(
+    modifier = modifier
         .fillMaxWidth()
         .height(3.dp)
         .background(if (isVisible) MaterialTheme.colorScheme.primary else Color.Transparent, MaterialTheme.shapes.small),

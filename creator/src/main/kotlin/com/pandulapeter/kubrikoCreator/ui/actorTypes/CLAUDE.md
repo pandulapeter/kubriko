@@ -26,6 +26,8 @@ The editor of Actor types and Manager types.
   it would end or split a section it doesn't belong to.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
   lose their room, and Block parameters wrap.
+- An Event's own fields are the first item of its Blocks' list (`EventBlocks`), so however tall they are they scroll away
+  from the Blocks, and what counts the list's items (drops, scrolling to a Block) leaves that one out.
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, since the palette is never wide enough for their names.

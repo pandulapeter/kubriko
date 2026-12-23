@@ -36,6 +36,23 @@ class LazyListDropTargetTest {
         assertEquals(LaidOutRows.NONE, laidOutRows(emptyList(), itemsTop = 0f, rowCount = 5, rowContentType = ROW))
     }
 
+    @Test
+    fun whatIsAboveTheRowsCountsForNoGap() {
+        assertEquals(LaidOutRows(3, listOf(90f..130f)), laidOutRows(listOf(item(4, -10, 40)), itemsTop = 100f, rowCount = 5, rowContentType = ROW, itemsAbove = 1))
+        assertEquals(LaidOutRows.NONE, laidOutRows(listOf(item(0, 0, 600, contentType = null)), itemsTop = 0f, rowCount = 5, rowContentType = ROW, itemsAbove = 1))
+        assertEquals(LaidOutRows(5, emptyList()), laidOutRows(listOf(item(6, 0, 3, contentType = null)), itemsTop = 0f, rowCount = 5, rowContentType = ROW, itemsAbove = 1))
+    }
+
+    @Test
+    fun aHeldItemScrollsUpOnlyToTheFirstRow() {
+        assertEquals(-8f, upToFirstRow(-8f, LaidOutRows(0, listOf(60f..130f)), top = 100f))
+        assertEquals(0f, upToFirstRow(-8f, LaidOutRows(0, listOf(104f..130f)), top = 100f))
+        assertEquals(0f, upToFirstRow(-8f, LaidOutRows.NONE, top = 100f))
+        assertEquals(-8f, upToFirstRow(-8f, LaidOutRows(1, listOf(104f..130f)), top = 100f))
+        assertEquals(-8f, upToFirstRow(-8f, LaidOutRows(5, emptyList()), top = 100f))
+        assertEquals(8f, upToFirstRow(8f, LaidOutRows(0, listOf(104f..130f)), top = 100f))
+    }
+
     private companion object {
         const val ROW = "row"
     }
