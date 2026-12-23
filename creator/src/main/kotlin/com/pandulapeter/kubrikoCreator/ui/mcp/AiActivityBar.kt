@@ -10,11 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.mcp
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.ui.commandTitleText
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.description
+import com.pandulapeter.kubrikoCreator.ui.pulsing
 import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ai_activity_follow
@@ -144,19 +139,12 @@ internal fun AiActivityBar(
 @Composable
 private fun PulsingIcon(
     isPulsing: Boolean,
-) {
-    val pulse by rememberInfiniteTransition().animateFloat(
-        initialValue = 1f,
-        targetValue = 0.3f,
-        animationSpec = infiniteRepeatable(tween(PULSE_DURATION), RepeatMode.Reverse),
-    )
-    Icon(
-        modifier = Modifier.size(16.dp).alpha(if (isPulsing) pulse else 1f),
-        painter = painterResource(Res.drawable.ic_ai),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-    )
-}
+) = Icon(
+    modifier = Modifier.size(16.dp).pulsing(isPulsing, minimumAlpha = 0.3f, halfPeriodInMilliseconds = PULSE_DURATION),
+    painter = painterResource(Res.drawable.ic_ai),
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.primary,
+)
 
 @Composable
 private fun StepText(

@@ -10,11 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -46,7 +41,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
@@ -305,7 +299,7 @@ private fun AiToggle(
         ) {
             Box {
                 Icon(
-                    modifier = Modifier.size(16.dp).alpha(if (attention == AssistantAttention.WORKING) workingPulse() else 1f),
+                    modifier = Modifier.size(16.dp).pulsing(attention == AssistantAttention.WORKING, minimumAlpha = 0.4f, halfPeriodInMilliseconds = WORKING_PULSE_IN_MILLISECONDS),
                     painter = painterResource(Res.drawable.ic_ai),
                     contentDescription = description,
                     tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
@@ -335,16 +329,6 @@ private fun AttentionDot(
     exit = fadeOut(CreatorMotion.short()),
 ) {
     Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
-}
-
-@Composable
-private fun workingPulse(): Float {
-    val pulse by rememberInfiniteTransition().animateFloat(
-        initialValue = 1f,
-        targetValue = 0.4f,
-        animationSpec = infiniteRepeatable(tween(WORKING_PULSE_IN_MILLISECONDS, easing = CreatorMotion.easing), RepeatMode.Reverse),
-    )
-    return pulse
 }
 
 /**
