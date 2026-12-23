@@ -1161,6 +1161,17 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun theFilesAreReadAgainWhileOnlyARegenerationWaits() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createWritingController(repository)
+        advance(200)
+        controller.regenerate()
+        repository.stored["Wall"] = wall
+        assertTrue(controller.reload())
+        assertEquals(listOf(ball, wall), controller.types.value)
+    }
+
+    @Test
     fun anOverwriteBeforeAFailedSaveIsKept() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball)).apply { changedByHand = setOf("Ball") }
         val controller = createWritingController(repository)

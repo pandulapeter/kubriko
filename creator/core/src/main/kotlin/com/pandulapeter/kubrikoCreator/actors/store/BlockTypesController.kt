@@ -348,11 +348,11 @@ public class BlockTypesController(
 
     /**
      * Reads the definitions again, as [reloadFromDisk] does, and again after a while when files can't be opened, whose
-     * definitions stay as they were meanwhile, returning once they are in memory, unless a change of a type was queued while they were read, after which they are read again
-     * once it is written.
+     * definitions stay as they were meanwhile, returning once they are in memory, unless a change of a definition waits to be written or was
+     * queued while they were read, after which they are read again once it is written. A regeneration waiting changes none.
      */
     override suspend fun reload(): Boolean = writing.withLock {
-        if (writes.hasUnwritten) {
+        if (writes.hasPendingFileChanges) {
             isReloadRequested = true
             return false
         }

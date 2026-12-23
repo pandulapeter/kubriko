@@ -258,8 +258,8 @@ public class CommandContext(
     }
 
     /**
-     * Reads the types again after a change rewrote their files, returning once they are in memory, so that the next
-     * command doesn't write the old ones back.
+     * Reads the types again after a change rewrote their files, so that the next command doesn't write the old ones back,
+     * returning once they are in memory. While they can't be read, or a change of one can't be written, they are read later.
      */
     internal suspend fun reloadTypes() {
         blockTypes?.reload()

@@ -230,8 +230,8 @@ public interface BlockTypes {
     public fun unsavedWrites(): UnsavedWrites
 
     /**
-     * Reads the definitions again after they changed outside Kubriko Creator, returning once they are in memory, unless a
-     * change of a type was queued while they were read, which is then read again.
+     * Reads the definitions again after they changed outside Kubriko Creator, returning once they are in memory, unless
+     * a change of a definition isn't written yet, or they can't be read, after which they are read again.
      *
      * @return Whether what is in memory is what is on disk.
      */
