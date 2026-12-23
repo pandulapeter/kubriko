@@ -41,10 +41,11 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         (input.type == null) == (input.scene == null) -> Rejection(CommandProblem.RELATIONS_SUBJECT)
-        input.description.length > MAXIMUM_LENGTH || '\n' in input.description -> Rejection(CommandProblem.DESCRIPTION_INVALID, MAXIMUM_LENGTH.toString())
-        input.type != null -> context.validateType(input.type)
-        !context.scenes.exists(input.scene!!) -> context.missingScene(input.scene)
-        else -> null
+        else -> validateDescription(input.description) ?: when {
+            input.type != null -> context.validateType(input.type)
+            !context.scenes.exists(input.scene!!) -> context.missingScene(input.scene)
+            else -> null
+        }
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.description)

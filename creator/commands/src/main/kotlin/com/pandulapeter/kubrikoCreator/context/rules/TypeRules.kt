@@ -15,9 +15,10 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinPropert
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
+import com.pandulapeter.kubrikoCreator.commands.project.validateDescription
 
 /**
- * What a type is: how big its Actors are, what it inherits from, and what they are drawn as.
+ * What a type is: how big its Actors are, what it inherits from, what they are drawn as, and what it is for.
  */
 internal object TypeRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> = project.types.asSequence().flatMap { type ->
@@ -29,6 +30,7 @@ internal object TypeRules : ProjectRule {
                 project.broken(type, " parent", rejection)
             },
             actorType?.sprite?.ifEmpty { null }?.let { project.broken(type, " sprite", project.context.validateSprite(it)) },
+            type.description?.let { project.broken(type, " description", validateDescription(it)) },
         )
     }
 }

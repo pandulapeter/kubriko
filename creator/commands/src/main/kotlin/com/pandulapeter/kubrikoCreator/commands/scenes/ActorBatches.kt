@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
@@ -48,8 +49,12 @@ private fun CommandContext.validatePlacedType(actorType: String, handWritten: Se
     else -> validateActorType(actorType)
 }
 
-private fun CommandContext.validateHasActors(actorType: String) =
-    if (blockTypes?.actorType(actorType)?.isOnlyParent == true) Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, actorType) else null
+private fun CommandContext.validateHasActors(actorType: String): Rejection? = blockTypes?.actorType(actorType)?.let(::validateNotOnlyParent)
+
+/**
+ * Why a Scene can't have Actors of [actorType]: it is only there to be inherited from.
+ */
+internal fun validateNotOnlyParent(actorType: ActorTypeDefinition): Rejection? = if (actorType.isOnlyParent) Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, actorType.name) else null
 
 /**
  * The Actor types written by hand that the project's loaded classes register, which can be placed like block-built ones,

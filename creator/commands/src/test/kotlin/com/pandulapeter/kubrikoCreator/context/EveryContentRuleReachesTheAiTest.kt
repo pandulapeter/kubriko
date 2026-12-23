@@ -50,12 +50,6 @@ class EveryContentRuleReachesTheAiTest {
         assertEquals(emptyList(), unreported)
     }
 
-    @Test
-    fun theListOfWhatIsNotReportedYetIsExact() = runTest {
-        val reported = CommandProblem.entries.filter { problem -> (reachOf(problem) as? Missing)?.let { problem in problemsOf(it.breakIt(Project())) } == true }
-        assertEquals(emptyList(), reported)
-    }
-
     private suspend fun TestScope.problemsOf(project: Project) = contextOf(project).projectMistakes().mapNotNull { it.problem }
 
     @OptIn(EditorMutation::class)
@@ -115,11 +109,6 @@ class EveryContentRuleReachesTheAiTest {
     private class InFiles(val breakIt: Project.() -> Project) : Reach
 
     /**
-     * A file can hold it, as [breakIt] puts it there, and nothing reports it yet.
-     */
-    private class Missing(val breakIt: Project.() -> Project) : Reach
-
-    /**
      * A Block can hold it, and [ProjectMistakesTest] holds the check to saying of each Block what editing it does.
      */
     private data object InABlock : Reach
@@ -135,10 +124,10 @@ class EveryContentRuleReachesTheAiTest {
     private data object OnlyACommand : Reach
 
     private fun reachOf(problem: CommandProblem): Reach = when (problem) {
-        CommandProblem.ACTOR_ID_LETTER_BEYOND_A_TO_Z -> Missing { placing(SceneActorEntry("Wall", "{}", "fal\u00e1")) }
-        CommandProblem.ACTOR_ID_INVALID -> Missing { placing(SceneActorEntry("Wall", "{}", "a 2")) }
-        CommandProblem.ACTOR_TYPE_ONLY_PARENT -> Missing { placing(SceneActorEntry("Thing", "{}", "a2")) }
-        CommandProblem.DESCRIPTION_INVALID -> Missing { actor("Wall") { copy(description = "Two\nlines") } }
+        CommandProblem.ACTOR_ID_LETTER_BEYOND_A_TO_Z -> InFiles { placing(SceneActorEntry("Wall", "{}", "fal\u00e1")) }
+        CommandProblem.ACTOR_ID_INVALID -> InFiles { placing(SceneActorEntry("Wall", "{}", "a 2")) }
+        CommandProblem.ACTOR_TYPE_ONLY_PARENT -> InFiles { placing(SceneActorEntry("Thing", "{}", "a2")) }
+        CommandProblem.DESCRIPTION_INVALID -> InFiles { actor("Wall") { copy(description = "Two\nlines") } }
         CommandProblem.NUMBER_INVALID -> InFiles { actor("Wall") { copy(properties = listOf(PropertyDefinition.Number("hp", Float.NaN))) } }
         CommandProblem.PARENT_CYCLE -> InFiles { actor("Wall") { copy(parent = "Bat") }.actor("Enemy") { copy(parent = "Wall") } }
         CommandProblem.KOTLIN_PARENT_MISSING -> InFiles { actor("Wall") { copy(parent = "game.Missing") } }
@@ -160,18 +149,18 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.PROPERTY_IS_PARAMETER -> InFiles { enemyWith(roar(PropertyDefinition.Number("hp"))) }
         CommandProblem.KOTLIN_BODY_IN_FAMILY -> InFiles { enemyWith(EventDefinition(EventType.CUSTOM_BLOCK, name = "roar", kotlinBody = true)) }
         CommandProblem.ROUTINE_NAME_TAKEN -> InFiles { enemyWith(EventDefinition(EventType.ROUTINE, routine = "patrol"), EventDefinition(EventType.ROUTINE, routine = "patrol")) }
-        CommandProblem.PROJECT_BLOCK_KOTLIN_BODY -> Missing { copy(projectBlock = projectBlock.copy(kotlinBody = true)) }
+        CommandProblem.PROJECT_BLOCK_KOTLIN_BODY -> InFiles { copy(projectBlock = projectBlock.copy(kotlinBody = true)) }
         CommandProblem.PROPERTY_KIND_NOT_ALLOWED -> InFiles { actor("Wall") { copy(properties = listOf(PropertyDefinition.Scene("next"))) } }
         CommandProblem.PARAMETER_KIND_NOT_ALLOWED -> InFiles { enemyWith(roar(PropertyDefinition.NumberList("powers"))) }
         CommandProblem.LOCAL_KIND_NOT_ALLOWED -> InFiles { enemyWith(everyFrame(PropertyDefinition.Color("tint"))) }
         CommandProblem.LOCAL_TAKEN -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("count"), PropertyDefinition.Number("count"))) }
         CommandProblem.LOCAL_IS_PROPERTY -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("hp"))) }
         CommandProblem.PROPERTY_IS_LOCAL -> InFiles { enemyWith(everyFrame(PropertyDefinition.Number("count"))).actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("count"))) } }
-        CommandProblem.SENTENCE_INVALID -> Missing { enemyWith(roar().copy(sentence = "Two\nlines")) }
-        CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> Missing { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar by {volume}")) }
-        CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> Missing { enemyWith(roar().copy(sentence = "Roar by {power}")) }
-        CommandProblem.SENTENCE_PARAMETER_REPEATED -> Missing { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar {power} {power}")) }
-        CommandProblem.CATEGORY_INVALID -> Missing { enemyWith(roar().copy(category = "Two\nlines")) }
+        CommandProblem.SENTENCE_INVALID -> InFiles { enemyWith(roar().copy(sentence = "Two\nlines")) }
+        CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> InFiles { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar by {volume}")) }
+        CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> InFiles { enemyWith(roar().copy(sentence = "Roar by {power}")) }
+        CommandProblem.SENTENCE_PARAMETER_REPEATED -> InFiles { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar {power} {power}")) }
+        CommandProblem.CATEGORY_INVALID -> InFiles { enemyWith(roar().copy(category = "Two\nlines")) }
         CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY -> InFiles { actor("Bat") { copy(events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "explode"))) } }
         CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.ANIMATED_COLOR_NOT_OPAQUE,
         CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.OPACITY_OUT_OF_RANGE,

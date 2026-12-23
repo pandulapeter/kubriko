@@ -12,15 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
-import com.pandulapeter.kubrikoCreator.actors.CustomBlockSentence
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -42,14 +39,11 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         return if (isChoice) null else listOf(input.actorType, input.customBlock, input.description != null, input.sentence != null)
     }
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock) ?: when {
-        input.description != null && (input.description.length > SetDescription.MAXIMUM_LENGTH || '\n' in input.description) ->
-            Rejection(CommandProblem.DESCRIPTION_INVALID, SetDescription.MAXIMUM_LENGTH.toString())
-        input.sentence != null -> validateSentence(input.sentence, context.declarationOf(context.customBlockTarget(input.actorType, input.customBlock)).parameters.map { it.name })
-        else -> null
-    } ?: input.category?.takeIf { it.length > CustomBlockCategories.MAXIMUM_LENGTH || '\n' in it }?.let {
-        Rejection(CommandProblem.CATEGORY_INVALID, CustomBlockCategories.MAXIMUM_LENGTH.toString())
-    } ?: input.result?.let { context.validateResultChange(context.customBlockTarget(input.actorType, input.customBlock), it.result) }
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock) ?: run {
+        val target = context.customBlockTarget(input.actorType, input.customBlock)
+        validateCustomBlockDetails(input.description, input.sentence, input.category, context.declarationOf(target).parameters.map { it.name })
+            ?: input.result?.let { context.validateResultChange(target, it.result) }
+    }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
@@ -72,19 +66,6 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
                 )
             }
         }
-    }
-
-    private fun validateSentence(sentence: String, parameters: List<String>): Rejection? {
-        if (sentence.length > CustomBlockSentence.MAXIMUM_LENGTH || '\n' in sentence) return Rejection(CommandProblem.SENTENCE_INVALID, CustomBlockSentence.MAXIMUM_LENGTH.toString())
-        val placeholders = CustomBlockSentence.placeholdersOf(sentence)
-        placeholders.firstOrNull { it !in parameters }?.let { unknown ->
-            return if (parameters.isEmpty()) {
-                Rejection(CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, unknown)
-            } else {
-                Rejection(CommandProblem.SENTENCE_PARAMETER_UNKNOWN, unknown, parameters.joinToString())
-            }
-        }
-        return placeholders.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let { Rejection(CommandProblem.SENTENCE_PARAMETER_REPEATED, it.key) }
     }
 
     /**

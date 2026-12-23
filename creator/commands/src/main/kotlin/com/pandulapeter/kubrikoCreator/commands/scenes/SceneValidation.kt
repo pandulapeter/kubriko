@@ -82,6 +82,11 @@ internal fun List<SceneActorEntry>.withActorChanged(actorId: String, change: (Sc
 internal fun List<SceneActorEntry>.requireActor(actorId: String) = first { it.id == actorId }
 
 /**
+ * The file of the Scene [name], from the project's root.
+ */
+internal fun CommandContext.pathOfScene(name: String): String = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath
+
+/**
  * The Actors of a Scene that the command has validated.
  */
 internal fun CommandContext.readScene(name: String) = checkNotNull(scenes.actors(name))

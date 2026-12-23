@@ -18,13 +18,16 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -96,6 +99,26 @@ class ProjectMistakesTest {
                 " carriedActors[2]" to NameProblem.CARRIED_ACTOR_FIRST_CHARACTER,
             ),
             commandContext(guard).projectMistakes().map { it.place to it.problem },
+        )
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aSceneIsHeldToWhatPlacingAnActorAndSettingItsSizeWouldBe() = runTest {
+        val context = commandContext(ActorTypeDefinition(name = "Thing", isOnlyParent = true), ActorTypeDefinition(name = "Wall"))
+        context.scenes.write(
+            "main",
+            listOf(
+                SceneActorEntry(SceneSettingsCodeGenerator.SETTINGS_NAME, """{"body":{"size":{"width":0,"height":900}}}""", "settings"),
+                SceneActorEntry("Wall", "{}", "a wall"),
+                SceneActorEntry("Thing", "{}", "a1"),
+                SceneActorEntry("Thing", "{}", "a2"),
+                SceneActorEntry("Wall", "{}", "a3"),
+            ),
+        )
+        assertEquals(
+            listOf(" [0]" to CommandProblem.SIZE_INVALID, " [1]" to CommandProblem.ACTOR_ID_INVALID, " [2]" to CommandProblem.ACTOR_TYPE_ONLY_PARENT),
+            context.projectMistakes().map { it.place to it.problem },
         )
     }
 

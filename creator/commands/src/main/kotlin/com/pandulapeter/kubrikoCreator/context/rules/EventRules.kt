@@ -12,13 +12,16 @@ package com.pandulapeter.kubrikoCreator.context.rules
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEachBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateOneRoutinePerState
 
 /**
- * What the Events of a type react to, and what each of their Blocks does: an Event's own finding, then those of its Blocks.
+ * What the Events of a type react to, and what each of their Blocks does: an Event's own findings, then those of its Blocks.
  */
 internal object EventRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> {
@@ -37,7 +40,12 @@ internal object EventRules : ProjectRule {
         val place = if (isStandIn) "/${event.name}.json" else " events[$index]"
         val otherNames = type.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name } + takenNames
         val rejection = validateEvent(event.copy(blocks = emptyList()), scope, otherNames) ?: validateOneRoutinePerState(event, type.events.take(index), type.name)
-        return listOfNotNull(project.broken(type, place, rejection)) + validateEachBlock(event, scope).mapIndexedNotNull { blockIndex, blockRejection ->
+        val details = when {
+            !event.type.isCustomBlock -> null
+            isStandIn && event.kotlinBody -> Rejection(CommandProblem.PROJECT_BLOCK_KOTLIN_BODY)
+            else -> validateCustomBlockDetails(event)
+        }
+        return listOfNotNull(project.broken(type, place, rejection), project.broken(type, place, details)) + validateEachBlock(event, scope).mapIndexedNotNull { blockIndex, blockRejection ->
             project.broken(type, "$place${if (isStandIn) " " else "."}blocks[$blockIndex]", blockRejection)
         }
     }
