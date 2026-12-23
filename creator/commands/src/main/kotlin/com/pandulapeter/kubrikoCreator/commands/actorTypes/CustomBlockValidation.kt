@@ -131,30 +131,35 @@ internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, 
 
 /**
  * Why the relatives of [member] in [family] (the Actor types as they would be after a change of parents) can't keep its custom
- * Blocks: one of them has a parameter named like a Property its type has or inherits, or two of one name take other
- * parameters.
+ * Blocks: the first of [customBlockProblemsOf] their family.
  */
-internal fun validateFamilyCustomBlocks(family: ActorTypeFamily, member: String): Rejection? {
-    val members = family.familyOf(family.rootOf(member)).mapNotNull(family::definitionOf)
-    if (members.size > 1) members.firstOrNull { definition -> definition.customBlocks.any { it.kotlinBody } }?.let { return Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, it.name) }
+internal fun validateFamilyCustomBlocks(family: ActorTypeFamily, member: String): Rejection? = customBlockProblemsOf(family, family.rootOf(member)).firstOrNull()?.second
+
+/**
+ * What keeps the types of the family [root] is the topmost type of from having the custom Blocks they do, each with the type it
+ * is said of: one written in Kotlin, a parameter or a local value named like a Property its type has or inherits, or two of
+ * one name taking other parameters.
+ */
+internal fun customBlockProblemsOf(family: ActorTypeFamily, root: String): Sequence<Pair<ActorTypeDefinition, Rejection>> = sequence {
+    val members = family.familyOf(root).mapNotNull(family::definitionOf)
+    if (members.size > 1) members.filter { definition -> definition.customBlocks.any { it.kotlinBody } }.forEach { yield(it to Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, it.name)) }
     val signatures = HashMap<String, Pair<String, EventDefinition>>()
     members.forEach { definition ->
         val properties = family.propertiesOf(definition.name)
         definition.events.forEach { event ->
             event.locals.firstOrNull { local -> properties.any { it.name.equals(local.name, ignoreCase = true) } }
-                ?.let { return Rejection(CommandProblem.LOCAL_IS_PROPERTY, definition.name, it.name) }
+                ?.let { yield(definition to Rejection(CommandProblem.LOCAL_IS_PROPERTY, definition.name, it.name)) }
         }
         definition.customBlocks.forEach { block ->
-            val name = checkNotNull(block.name)
             block.parameters.firstOrNull { parameter -> properties.any { it.name.equals(parameter.name, ignoreCase = true) } }
-                ?.let { return Rejection(CommandProblem.PROPERTY_IS_PARAMETER, definition.name, it.name) }
+                ?.let { yield(definition to Rejection(CommandProblem.PROPERTY_IS_PARAMETER, definition.name, it.name)) }
+            val name = block.name ?: return@forEach
             val (declarer, declaration) = signatures.getOrPut(name) { definition.name to block }
             if (!haveSameSignature(declaration.parameters, block.parameters) || declaration.result != block.result) {
-                return Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name)
+                yield(definition to Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name))
             }
         }
     }
-    return null
 }
 
 /**

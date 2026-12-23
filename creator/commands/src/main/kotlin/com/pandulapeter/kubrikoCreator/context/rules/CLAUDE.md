@@ -1,0 +1,21 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# rules
+
+What has to hold of a project's content, as one list (`ProjectRules`), so that what a command refuses and what
+`check_project` reports can't drift apart.
+
+- **A rule about what a file can hold is called from here as well as from the command that checks it**, through the same
+  validator, which stays beside its command. A command's own `validate` calls the validators of what it changes alone, so
+  an edit costs no walk through the project, and isn't refused over a mistake somewhere else.
+- **What only a command's input can hold stays out:** a name to look up, an index, an operation that failed.
+- Rules read `RuleProject`, never the project's parts from the context, so that they also hold of a project a change would
+  leave. The project custom Blocks' stand-in is among its types, and has Events alone.
+- What a family has to agree on is said once for each family, at the type that breaks it, not once for each of its types.
