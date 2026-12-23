@@ -78,6 +78,7 @@ public class BlockTypeStore private constructor(
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
+    private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites)
     private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites)
 
     /**
@@ -87,59 +88,15 @@ public class BlockTypeStore private constructor(
     public val scenePath: String get() = File(File(settings.sourceDirectory).parentFile, "composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}").invariantSeparatorsPath
 
     /**
-     * The definition files the last [load] couldn't read, which [save] and [delete] leave alone.
-     */
-    private var unreadableFiles = emptySet<File>()
-
-    /**
-     * The definition files of each kind by name, as the last [load] found them and [save] and [delete] changed them since,
-     * so that a write needn't walk the definitions folder. Until the first [load] ([isIndexed]), writes walk it instead.
-     */
-    private val filesByName = HashMap<BlockTypeKind, HashMap<String, MutableSet<File>>>()
-    private var isIndexed = false
-
-    /**
      * Synchronized with [save] and [delete], which a write batch may run on another thread while a reload loads.
      */
     @Synchronized
     override fun load(): LoadedBlockTypes {
-        val readable = ArrayList<Pair<String, BlockTypeDefinition>>()
         val unreadable = ArrayList<UnreadableBlockTypeFile>()
-        filesByName.clear()
-        BlockTypeKind.entries.forEach { kind ->
-            val index = filesByName.getOrPut(kind) { HashMap() }
-            definitionFiles(kind).forEach { file ->
-                index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
-                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                val definition = try {
-                    decode(kind, file.readText()).withFolder(folderOf(kind, file))
-                } catch (exception: Exception) {
-                    unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
-                    return@forEach
-                }
-                when {
-                    definition.name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(definition.name)
-                    !BlockTypeNaming.isWellFormed(definition.name) -> BlockTypeFileProblem.InvalidName(definition.name)
-                    BlockTypeNaming.isReserved(definition.name, kind) -> BlockTypeFileProblem.ReservedName(definition.name)
-                    else -> invalidPropertyNameOf(definition)?.let(BlockTypeFileProblem::InvalidPropertyName)
-                }?.let { unreadable += UnreadableBlockTypeFile(path, it) } ?: run { readable += path to definition }
-            }
-        }
-        val pathsByName = readable.groupBy({ it.second.name.lowercase() }, { it.first })
-        val types = readable.mapNotNull { (path, definition) ->
-            val paths = pathsByName.getValue(definition.name.lowercase())
-            if (paths.size == 1) {
-                definition
-            } else {
-                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.DuplicateName((paths - path).sorted()))
-                null
-            }
-        }
+        val types = typeFiles.read(unreadable)
         unreadable += converted.read()
         val projectBlocks = projectBlockFiles.read(unreadable)
         val customEvents = customEventFiles.read(unreadable)
-        unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
-        isIndexed = true
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
         return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
@@ -147,9 +104,7 @@ public class BlockTypeStore private constructor(
 
     override fun saveProjectBlock(block: EventDefinition) {
         requireRoot()
-        val file = projectBlockFiles.fileOf(checkNotNull(block.name))
-        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
-        projectBlockFiles.write(file, block)
+        projectBlockFiles.write(checkNotNull(block.name), block)
     }
 
     override fun deleteProjectBlock(name: String) {
@@ -159,9 +114,7 @@ public class BlockTypeStore private constructor(
 
     override fun saveCustomEvent(event: CustomEventDefinition) {
         requireRoot()
-        val file = customEventFiles.fileOf(event.name)
-        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
-        customEventFiles.write(file, event)
+        customEventFiles.write(event.name, event)
     }
 
     override fun deleteCustomEvent(name: String) {
@@ -169,32 +122,16 @@ public class BlockTypeStore private constructor(
         customEventFiles.delete(customEventFiles.fileOf(name))
     }
 
-    /**
-     * The first of the type's own Properties whose name can't be one among the others (a name listed twice counts as
-     * taken), or null. Inherited Properties are left to the commands, since a child may repeat one to change its value.
-     */
-    private fun invalidPropertyNameOf(definition: BlockTypeDefinition): String? {
-        val names = definition.properties.map { it.name }
-        return names.firstOrNull { name -> PropertyNaming.validate(name, names - name, definition.kind) != null }
-    }
-
-    private fun decode(kind: BlockTypeKind, text: String): BlockTypeDefinition = when (kind) {
-        BlockTypeKind.ACTOR -> DefinitionJson.decode(ActorTypeDefinition.serializer(), text)
-        BlockTypeKind.MANAGER -> DefinitionJson.decode(ManagerTypeDefinition.serializer(), text)
-    }
-
-    override fun folders(kind: BlockTypeKind): Set<String> = definitionsDirectory(kind).walkTopDown()
-        .filter { it.isDirectory && it != definitionsDirectory(kind) }
-        .mapTo(sortedSetOf()) { it.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath }
+    override fun folders(kind: BlockTypeKind): Set<String> = typeFiles.folders(kind)
 
     override fun createFolder(kind: BlockTypeKind, path: String) {
         requireRoot()
-        File(definitionsDirectory(kind), path).mkdirs()
+        File(typeFiles.directory(kind), path).mkdirs()
     }
 
     override fun deleteFolder(kind: BlockTypeKind, path: String) {
         requireRoot()
-        val folder = File(definitionsDirectory(kind), path)
+        val folder = File(typeFiles.directory(kind), path)
         if (folder.walkTopDown().none { it.isFile }) folder.deleteRecursively()
     }
 
@@ -207,20 +144,9 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
         requireRoot()
-        val text = when (definition) {
-            is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
-            is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
-        }
-        val file = File(rootDirectory, definitionPath(definition))
-        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
-        file.parentFile.mkdirs()
-        ownWrites.noteFound(file)
-        file.writeTextAtomically(text.withLineBreaksOf(file))
-        ownWrites.record(file)
-        if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
-        deleteDefinitionFiles(definition.kind, definition.name, except = file)
+        typeFiles.write(definition)
         if (isReplacing) {
-            BlockTypeKind.entries.filter { it != definition.kind }.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
+            BlockTypeKind.entries.filter { it != definition.kind }.forEach { kind -> typeFiles.delete(kind, definition.name) }
             deleteGeneratedCode(definition.name)
         }
     }
@@ -237,8 +163,8 @@ public class BlockTypeStore private constructor(
     override fun convertToCode(definition: ActorTypeDefinition) {
         requireRoot()
         converted.convert(definition, convertedClass(definition.name))
-        BlockTypeKind.entries.forEach { kind -> tryDeletingDefinitionFiles(kind, definition.name) }
-        if (BlockTypeKind.entries.any { kind -> definitionFilesNamed(kind, definition.name).any(File::exists) }) {
+        BlockTypeKind.entries.forEach { kind -> typeFiles.tryDeleting(kind, definition.name) }
+        if (BlockTypeKind.entries.any { kind -> typeFiles.named(kind, definition.name).any(File::exists) }) {
             // Left half deleted, it would come back as a block-built type beside the converted class.
             converted.undo(definition.name)
             save(definition)
@@ -266,7 +192,7 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun delete(name: String) {
         requireRoot()
-        BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, name) }
+        BlockTypeKind.entries.forEach { kind -> typeFiles.delete(kind, name) }
         deleteGeneratedCode(name)
     }
 
@@ -277,15 +203,11 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {
         requireRoot()
-        val definitionMoves = definitionFilesNamed(kind, oldName).filter { it !in unreadableFiles && it.exists() }.map { it to File(it.parentFile, "$newName.json") }
+        val definitionMoves = typeFiles.movesTo(kind, oldName, newName)
         val generatedMove = generatedFile(oldName).takeIf { it.exists() }?.let { it to generatedFile(newName) }
         definitionMoves.forEach { (source, _) -> ownWrites.noteFound(source) }
         CaseRenames.move(definitionMoves + listOfNotNull(generatedMove)) { ownWrites.record(it) }
-        if (isIndexed) {
-            val index = filesByName.getValue(kind)
-            index.remove(oldName)
-            if (definitionMoves.isNotEmpty()) index.getOrPut(newName) { HashSet() } += definitionMoves.map { it.second }
-        }
+        typeFiles.onMoved(kind, oldName, newName, definitionMoves)
         generatedCode.forget(oldName)
         lastGeneration = null
     }
@@ -418,57 +340,12 @@ public class BlockTypeStore private constructor(
 
     private val sceneMusicCache = SceneMusicCache()
 
-    private fun definitionsDirectory(kind: BlockTypeKind) = File(rootDirectory, "$CREATOR_DIRECTORY/${definitionsFolder(kind)}")
-
-    private fun definitionFiles(kind: BlockTypeKind) = definitionsDirectory(kind).walkTopDown().filter { it.isFile && it.extension == "json" }.toList()
-
-    private fun definitionFilesNamed(kind: BlockTypeKind, name: String): Set<File> = if (isIndexed) {
-        filesByName.getValue(kind)[name].orEmpty()
-    } else {
-        definitionFiles(kind).filterTo(HashSet()) { it.nameWithoutExtension == name }
-    }
-
-    /**
-     * Deletes the readable definition files of [name] and [kind] other than [except] (also when one names it in another
-     * case, as on a file system that ignores case), keeping the index in step.
-     *
-     * @throws IOException If one of them is still there (a file another program holds open).
-     */
-    private fun deleteDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null) {
-        tryDeletingDefinitionFiles(kind, name, except).firstOrNull()?.let { throw IOException("${it.path} couldn't be deleted.") }
-    }
-
-    /**
-     * Deletes what [deleteDefinitionFiles] does, and returns the files that are still there.
-     */
-    private fun tryDeletingDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
-        val attempted = definitionFilesNamed(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
-            ownWrites.noteFound(file)
-            file.delete()
-            ownWrites.record(file)
-        }
-        if (isIndexed && attempted.isNotEmpty()) {
-            val index = filesByName.getValue(kind)
-            index[name]?.let { files ->
-                files.removeAll { it in attempted && !it.exists() }
-                if (files.isEmpty()) index.remove(name)
-            }
-        }
-        return attempted.filter(File::exists)
-    }
-
-    private fun File.isSameFileAs(other: File?) = other != null && (this == other || (exists() && other.exists() && Files.isSameFile(toPath(), other.toPath())))
-
-    private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath
-
     private fun generatedFile(name: String) = generatedCode.fileOf(name)
 
     /**
      * Called before every write, move, and delete, which would otherwise build a project of folders at the old path.
      */
     private fun requireRoot() = ProjectRoot.requirePresent(rootDirectory)
-
-    private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 
     public companion object {
         public const val SETTINGS_FILE: String = "$CREATOR_DIRECTORY/project.json"

@@ -1,0 +1,196 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+
+/**
+ * The definition files of the Actor types and Manager types, in the folders the user files the types in. Every function
+ * blocks, and [BlockTypeStore] calls them one at a time.
+ */
+internal class TypeDefinitionFiles(
+    private val rootDirectory: File,
+    private val ownWrites: OwnWrites,
+) {
+
+    /**
+     * The files the last [read] couldn't read, which [write] and [delete] leave alone.
+     */
+    private var unreadableFiles = emptySet<File>()
+
+    /**
+     * The files of each kind by name, as the last [read] found them and [write] and [delete] changed them since, so that
+     * a write needn't walk the definitions folder. Until the first [read] ([isIndexed]), writes walk it instead.
+     */
+    private val filesByName = HashMap<BlockTypeKind, HashMap<String, MutableSet<File>>>()
+    private var isIndexed = false
+
+    fun directory(kind: BlockTypeKind) = File(rootDirectory, "$CREATOR_DIRECTORY/${definitionsFolder(kind)}")
+
+    /**
+     * Every folder in the [directory] of [kind], by its path in it.
+     */
+    fun folders(kind: BlockTypeKind): Set<String> = directory(kind).walkTopDown()
+        .filter { it.isDirectory && it != directory(kind) }
+        .mapTo(sortedSetOf()) { it.relativeTo(directory(kind)).invariantSeparatorsPath }
+
+    /**
+     * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable].
+     */
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<BlockTypeDefinition> {
+        val found = ArrayList<UnreadableBlockTypeFile>()
+        val readable = ArrayList<Pair<String, BlockTypeDefinition>>()
+        filesByName.clear()
+        BlockTypeKind.entries.forEach { kind ->
+            val index = filesByName.getOrPut(kind) { HashMap() }
+            files(kind).forEach { file ->
+                index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
+                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+                val definition = try {
+                    decode(kind, file.readText()).withFolder(folderOf(kind, file))
+                } catch (exception: Exception) {
+                    found += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
+                    return@forEach
+                }
+                when {
+                    definition.name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(definition.name)
+                    !BlockTypeNaming.isWellFormed(definition.name) -> BlockTypeFileProblem.InvalidName(definition.name)
+                    BlockTypeNaming.isReserved(definition.name, kind) -> BlockTypeFileProblem.ReservedName(definition.name)
+                    else -> invalidPropertyNameOf(definition)?.let(BlockTypeFileProblem::InvalidPropertyName)
+                }?.let { found += UnreadableBlockTypeFile(path, it) } ?: run { readable += path to definition }
+            }
+        }
+        val pathsByName = readable.groupBy({ it.second.name.lowercase() }, { it.first })
+        val types = readable.mapNotNull { (path, definition) ->
+            val paths = pathsByName.getValue(definition.name.lowercase())
+            if (paths.size == 1) {
+                definition
+            } else {
+                found += UnreadableBlockTypeFile(path, BlockTypeFileProblem.DuplicateName((paths - path).sorted()))
+                null
+            }
+        }
+        unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) }
+        isIndexed = true
+        unreadable += found
+        return types
+    }
+
+    /**
+     * Writes [definition], then deletes the other files of its name and kind, only once it is written, so a failed write
+     * leaves the type where it was.
+     *
+     * @throws IOException If its file couldn't be read or can't be written, or another one can't be deleted.
+     */
+    fun write(definition: BlockTypeDefinition) {
+        val text = when (definition) {
+            is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
+            is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
+        }
+        val file = File(rootDirectory, definitionPath(definition))
+        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        file.parentFile.mkdirs()
+        ownWrites.noteFound(file)
+        file.writeTextAtomically(text.withLineBreaksOf(file))
+        ownWrites.record(file)
+        if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
+        delete(definition.kind, definition.name, except = file)
+    }
+
+    /**
+     * The files of the type [name] of [kind], in whichever folders.
+     */
+    fun named(kind: BlockTypeKind, name: String): Set<File> = if (isIndexed) {
+        filesByName.getValue(kind)[name].orEmpty()
+    } else {
+        files(kind).filterTo(HashSet()) { it.nameWithoutExtension == name }
+    }
+
+    /**
+     * Deletes the readable definition files of [name] and [kind] other than [except] (also when one names it in another
+     * case, as on a file system that ignores case), keeping the index in step.
+     *
+     * @throws IOException If one of them is still there (a file another program holds open).
+     */
+    fun delete(kind: BlockTypeKind, name: String, except: File? = null) {
+        tryDeleting(kind, name, except).firstOrNull()?.let { throw IOException("${it.path} couldn't be deleted.") }
+    }
+
+    /**
+     * Deletes what [delete] does, and returns the files that are still there.
+     */
+    fun tryDeleting(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
+        val attempted = named(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
+            ownWrites.noteFound(file)
+            file.delete()
+            ownWrites.record(file)
+        }
+        if (isIndexed && attempted.isNotEmpty()) {
+            val index = filesByName.getValue(kind)
+            index[name]?.let { files ->
+                files.removeAll { it in attempted && !it.exists() }
+                if (files.isEmpty()) index.remove(name)
+            }
+        }
+        return attempted.filter(File::exists)
+    }
+
+    /**
+     * Where each readable file of the type [oldName] of [kind] goes when it is renamed to [newName].
+     */
+    fun movesTo(kind: BlockTypeKind, oldName: String, newName: String): List<Pair<File, File>> =
+        named(kind, oldName).filter { it !in unreadableFiles && it.exists() }.map { it to File(it.parentFile, "$newName.json") }
+
+    /**
+     * Brings the index in step with the [moves] made for the rename of [oldName] to [newName].
+     */
+    fun onMoved(kind: BlockTypeKind, oldName: String, newName: String, moves: List<Pair<File, File>>) {
+        if (!isIndexed) return
+        val index = filesByName.getValue(kind)
+        index.remove(oldName)
+        if (moves.isNotEmpty()) index.getOrPut(newName) { HashSet() } += moves.map { it.second }
+    }
+
+    private fun files(kind: BlockTypeKind) = directory(kind).walkTopDown().filter { it.isFile && it.extension == "json" }.toList()
+
+    private fun decode(kind: BlockTypeKind, text: String): BlockTypeDefinition = when (kind) {
+        BlockTypeKind.ACTOR -> DefinitionJson.decode(ActorTypeDefinition.serializer(), text)
+        BlockTypeKind.MANAGER -> DefinitionJson.decode(ManagerTypeDefinition.serializer(), text)
+    }
+
+    /**
+     * The first of the type's own Properties whose name can't be one among the others (a name listed twice counts as
+     * taken), or null. Inherited Properties are left to the commands, since a child may repeat one to change its value.
+     */
+    private fun invalidPropertyNameOf(definition: BlockTypeDefinition): String? {
+        val names = definition.properties.map { it.name }
+        return names.firstOrNull { name -> PropertyNaming.validate(name, names - name, definition.kind) != null }
+    }
+
+    private fun File.isSameFileAs(other: File?) = other != null && (this == other || (exists() && other.exists() && Files.isSameFile(toPath(), other.toPath())))
+
+    private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(directory(kind)).invariantSeparatorsPath
+
+    private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
+}

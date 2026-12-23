@@ -41,6 +41,11 @@ internal class NamedDefinitionFiles<T : Any>(
     private val directory get() = File(rootDirectory, directoryPath)
 
     /**
+     * The files the last [read] couldn't read, which [write] leaves alone.
+     */
+    private var unreadableFiles = emptySet<File>()
+
+    /**
      * Where the definition called [name] is kept.
      */
     fun fileOf(name: String) = File(directory, "$name.json")
@@ -51,6 +56,14 @@ internal class NamedDefinitionFiles<T : Any>(
      * case), so none of those is loaded.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
+        val found = ArrayList<UnreadableBlockTypeFile>()
+        val definitions = readInto(found)
+        unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) }
+        unreadable += found
+        return definitions
+    }
+
+    private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
         val readable = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val definition = try {
@@ -82,7 +95,12 @@ internal class NamedDefinitionFiles<T : Any>(
         }.sortedBy { nameOf(it) }
     }
 
-    fun write(file: File, definition: T) {
+    /**
+     * @throws IOException If the file of [definition], called [name], couldn't be read or can't be written.
+     */
+    fun write(name: String, definition: T) {
+        val file = fileOf(name)
+        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
         file.writeTextAtomically(DefinitionJson.encode(serializer, definition).withLineBreaksOf(file))
