@@ -206,8 +206,8 @@ internal class ActorTypeFeatures(
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (interactor != null) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS))
         if (keys.isKeyboardInputAware || interactionButton != null) add(BlockNeed.STATE_MANAGER)
-        // The update ends a state once what it carries is removed, and counts the time in it.
-        if (isAnimated || kotlinParent?.overrides?.contains("update") == true || states.any { it in scope.carriedActors } || readsTimeInState) add(BlockNeed.MOVEMENT)
+        // The update ends a state once what it carries is removed, starts one that waits, and counts the time in it.
+        if (isAnimated || kotlinParent?.overrides?.contains("update") == true || states.any { it in scope.carriedActors } || StateCode.boundsStarts(stateEvents) || readsTimeInState) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)

@@ -342,7 +342,10 @@ internal class ActorClassEmitter(
         appendTimerCounts(features.timers)
         appendUpdate(features.kotlinParent)
         if (features.checksRarely) appendClockUpdate(scope.kind)
-        stateCode?.run { appendCarriedChecks() }
+        stateCode?.run {
+            appendCarriedChecks()
+            appendWaitingStart()
+        }
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         appendTimerFinishes(features.timers, afterCall = REMOVED_GUARD.trim()) { timer -> callOf(features.timerEvents.filter { it.trigger.timer == timer }) }

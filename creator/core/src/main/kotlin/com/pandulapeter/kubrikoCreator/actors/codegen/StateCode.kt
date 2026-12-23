@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 
 /**
  * The states of an Actor type's family in its generated class: an `Int` field holding one of a constant per state, a
@@ -27,6 +28,10 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * the Actor is in it, null otherwise, and hands it to its Events as `other`. A switch to it without an Actor of its type,
  * or with a removed one, does nothing, and one to the state the Actor is in only changes what it carries. The update ends
  * it, back to the first state, once a Block removed what it carries.
+ *
+ * States whose started Events may switch again ([boundsStarts]) start at most [startLimit] times before the first of them is
+ * done, and the update starts the one the Actor is in then, so states switching to each other neither hang the game nor
+ * overflow its stack.
  *
  * @param states The states of the family, from its topmost type down, numbered in that order.
  * @param startingState The state the Actors of the class start in, or null for none.
@@ -82,6 +87,12 @@ internal class StateCode(
 
     private val startedCalls = callsOf(events, EventType.STATE_STARTED)
     private val endedCalls = callsOf(events, EventType.STATE_ENDED)
+    private val boundsStarts = startedCalls.isNotEmpty() && boundsStarts(events)
+
+    /**
+     * Enough for a switch through every state, however many the family has.
+     */
+    private val startLimit = states.size.coerceAtLeast(MINIMUM_START_LIMIT)
     private val routineCalls = callsOf(events, EventType.STATE_ROUTINE)
 
     /**
@@ -136,6 +147,15 @@ internal class StateCode(
             appendLine("    private var $IS_ENDING_FIELD = false")
             if (carries) appendLine("    private var $NEXT_CARRIED_FIELD: $ACTOR? = null")
         }
+        if (boundsStarts) {
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * How many states started since the first of those switching to each other as they start, which is $startLimit at most, and")
+            appendLine("     * whether the state the Actor is in waits for the next update to start.")
+            appendLine("     */")
+            appendLine("    private var $START_COUNT_FIELD = 0")
+            appendLine("    private var $IS_START_WAITING_FIELD = false")
+        }
         if (isDecided) with(RuleCode) { appendHolding(states, rules, otherRules, visibility) }
         if (countsTime) with(TimeInStateCode) { appendField() }
         if (routineCalls.isNotEmpty()) {
@@ -175,6 +195,15 @@ internal class StateCode(
     fun StringBuilder.appendCarriedChecks() {
         if (!carries) return
         carried.forEach { (state, _) -> appendLine("        ${carriedFieldOf(state)}.let { if (it != null && it.$REMOVED_FIELD) ${StateNaming.SWITCH_FUNCTION}($FIRST_STATE_FIELD) }") }
+        appendLine(ActorClassCode.REMOVED_GUARD)
+    }
+
+    /**
+     * The lines of the update starting the state the Actor is in, if it still waits for that.
+     */
+    fun StringBuilder.appendWaitingStart() {
+        if (!boundsStarts) return
+        appendLine("        if ($IS_START_WAITING_FIELD) $START_FUNCTION_CALL")
         appendLine(ActorClassCode.REMOVED_GUARD)
     }
 
@@ -221,7 +250,13 @@ internal class StateCode(
         if (startedCalls.isNotEmpty()) {
             appendLine()
             appendLine("    private fun $START_FUNCTION_CALL {")
+            if (boundsStarts) {
+                appendLine("        $IS_START_WAITING_FIELD = $START_COUNT_FIELD == $startLimit")
+                appendLine("        if ($IS_START_WAITING_FIELD) return")
+                appendLine("        val _isFirst = $START_COUNT_FIELD++ == 0")
+            }
             appendWhen(startedCalls, indent = "        ")
+            if (boundsStarts) appendLine("        if (_isFirst) $START_COUNT_FIELD = 0")
             appendLine("    }")
         }
         dispatches.values.forEach { appendDispatch(it) }
@@ -354,6 +389,22 @@ internal class StateCode(
         fun switches(block: BlockDefinition.SwitchState, scope: BlockScope): Boolean =
             block.state in scope.stateNames && scope.carriedActors[block.state]?.let { scope.canOtherBe(it.actorType) } != false
 
+        /**
+         * Whether a started Event among [events] has a Block that may switch the state again as it runs, itself or through
+         * what it runs, so the update has to be there to start a state that waits.
+         */
+        fun boundsStarts(events: List<EventDefinition>): Boolean = events.any { event ->
+            event.type == EventType.STATE_STARTED && event.blocks.any { block ->
+                block is BlockDefinition.SwitchState || block is BlockDefinition.SendEvent || block is BlockDefinition.Kotlin || block.customBlockCalls.isNotEmpty()
+            }
+        }
+
+        /**
+         * More states than are likely to start one after the other on purpose, and few enough for any stack.
+         */
+        private const val MINIMUM_START_LIMIT = 32
+        private const val START_COUNT_FIELD = "_startCount"
+        private const val IS_START_WAITING_FIELD = "_isStartWaiting"
         private const val NO_STATE = -1
         private const val START_FUNCTION_CALL = "_startState()"
         private const val NEXT_STATE_FIELD = "_nextState"

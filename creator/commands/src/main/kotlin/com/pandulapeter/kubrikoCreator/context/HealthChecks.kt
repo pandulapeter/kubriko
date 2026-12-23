@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EndlessStates
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
@@ -71,6 +72,7 @@ internal object HealthChecks {
         val actorTypeNames = actorTypes.mapTo(HashSet()) { it.name }
         val startedTimers = types.associate { type -> type.name to type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.StartTimer>().map { it.timer } }
         val startedRoutines = types.associate { type -> type.name to type.events.flatMap { it.blocks }.filterIsInstance<RoutineBlock.StartRoutine>().map { it.routine } }
+        val endlessStates = EndlessStates(family)
         return buildList {
             actorTypes.filterNot { isPresent(it.name) }.forEach { add(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type(it.name))) }
             addAll(sceneFindings(sceneNames, reached, firstScene))
@@ -83,6 +85,7 @@ internal object HealthChecks {
                 }
                 if (type is ActorTypeDefinition) {
                     family.statesOf(type.name).firstOrNull()?.takeIf { it in family.carriedActorsOf(type.name) }?.let { add(HealthFinding(HealthFinding.Kind.CARRIED_BY_FIRST_STATE, RelationSubject.Type(type.name), it)) }
+                    endlessStates.of(type.name).forEach { add(HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type(type.name), it.joinToString(" → "))) }
                 }
                 val familyNames = if (type is ActorTypeDefinition) listOf(type.name) + family.ancestorsOf(type.name) + family.descendantsOf(type.name) else listOf(type.name)
                 val started = familyNames.flatMapTo(HashSet()) { startedTimers[it].orEmpty() }

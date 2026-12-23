@@ -50,10 +50,12 @@ class GameMapViewTest {
                 findings = listOf(
                     HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "speed")),
                     HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn"),
+                    HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Ball"), "resting, rolling"),
                 ),
             )
         }
         onNodeWithText("Worth a look").assertExists()
+        onNodeWithText("Ball: its states switch to each other as they start, which never ends (resting, rolling).", substring = true).assertExists()
         onNodeWithText("the Timer spawn never starts", substring = true).performClick()
         assertEquals(listOf("Ball"), opened)
         saveSnapshot("map-worth-a-look")

@@ -239,7 +239,41 @@ object StatesAndRulesTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(guard, sentry, scout, animal, deer, fox, prey, chaser, pouncer, stalker)
+    /**
+     * States switching to each other as they start until it is calm, the first of them as it is added.
+     */
+    val fidget = ActorTypeDefinition(
+        name = "Fidget",
+        states = listOf("left", "right"),
+        properties = numbers("calm", "starts"),
+        events = listOf(
+            EventDefinition(EventType.STATE_STARTED, state = "left", blocks = listOf(BlockDefinition.ChangeNumber("starts")) + switchIf("calm", Comparison.EQUAL, 0f, "right")),
+            EventDefinition(EventType.STATE_STARTED, state = "right", blocks = listOf(BlockDefinition.ChangeNumber("starts"), BlockDefinition.SwitchState("left"))),
+        ),
+    )
+
+    /**
+     * More states than may start after each other at first, each switching to the next as it starts, once ordered to begin.
+     */
+    val relay = ActorTypeDefinition(
+        name = "Relay",
+        states = List(RELAY_STATES) { "leg$it" },
+        properties = numbers("order", "starts"),
+        events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = order(1, "leg1"))) + (1 until RELAY_STATES).map { leg ->
+            EventDefinition(
+                EventType.STATE_STARTED,
+                state = "leg$leg",
+                blocks = listOf(BlockDefinition.ChangeNumber("starts")) + if (leg == RELAY_STATES - 1) emptyList() else listOf(BlockDefinition.SwitchState("leg${leg + 1}")),
+            )
+        },
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(guard, sentry, scout, animal, deer, fox, prey, chaser, pouncer, stalker, fidget, relay)
+
+    /**
+     * How many states a [relay] has.
+     */
+    const val RELAY_STATES = 40
 
     /**
      * How long the rules that keep their state do.

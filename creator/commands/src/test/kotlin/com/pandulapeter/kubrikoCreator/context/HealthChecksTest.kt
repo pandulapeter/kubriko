@@ -286,6 +286,17 @@ class HealthChecksTest {
     }
 
     @Test
+    fun statesSwitchingToEachOtherAsTheyStartAreReported() {
+        fun started(state: String, next: String) = EventDefinition(EventType.STATE_STARTED, state = state, blocks = listOf(BlockDefinition.SwitchState(next)))
+        val types = listOf(ActorTypeDefinition("Dog", states = listOf("idle", "chase"), events = listOf(started("idle", "chase"), started("chase", "idle"))))
+        val finding = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).single { it.kind == HealthFinding.Kind.STATES_SWITCH_ENDLESSLY }
+        assertEquals(
+            "Dog: its states switch to each other as they start, which never ends (idle → chase → idle); put a switchState Block of theirs in an if, or in another Event.",
+            finding.toString(),
+        )
+    }
+
+    @Test
     fun aPlayBlockWhoseAudioFileIsGoneIsReportedOnlyWhenTheFilesAreKnown() {
         val radio = ActorTypeDefinition(
             name = "Radio",

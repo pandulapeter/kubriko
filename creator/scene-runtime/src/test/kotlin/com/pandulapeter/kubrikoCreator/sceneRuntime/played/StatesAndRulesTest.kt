@@ -14,10 +14,12 @@ import com.example.playable.generated.AnimalBase
 import com.example.playable.generated.Chaser
 import com.example.playable.generated.ChaserBase
 import com.example.playable.generated.Deer
+import com.example.playable.generated.Fidget
 import com.example.playable.generated.Fox
 import com.example.playable.generated.Guard
 import com.example.playable.generated.Pouncer
 import com.example.playable.generated.Prey
+import com.example.playable.generated.Relay
 import com.example.playable.generated.Scout
 import com.example.playable.generated.Sentry
 import com.example.playable.generated.Stalker
@@ -599,6 +601,34 @@ class StatesAndRulesTest {
         assertEquals(4f, prey.scares)
     }
 
+    @Test
+    fun statesSwitchingToEachOtherAsTheyStartGoOnFrameByFrame() = playableGameTest {
+        val fidget = place(Fidget.metadata)
+        val startsAsAdded = fidget.starts
+        assertTrue(startsAsAdded > 2f)
+        advanceFrames()
+        val startsAfterAFrame = fidget.starts
+        assertTrue(startsAfterAFrame > startsAsAdded)
+        assertNoFrameAllocates()
+        fidget.calm = 1f
+        advanceFrames()
+        assertEquals(Fidget.STATE_LEFT, fidget.currentState)
+        val starts = fidget.starts
+        advanceFrames(10)
+        assertEquals(starts, fidget.starts, "It is calm, so nothing starts again.")
+    }
+
+    @Test
+    fun aSwitchThroughEveryStateEndsOnTheFrameItBegan() = playableGameTest {
+        val relay = place(Relay.metadata)
+        relay.order = 1f
+        advanceFrames()
+        assertEquals(RELAY_STATES - 1, relay.currentState)
+        assertEquals(RELAY_STATES - 1f, relay.starts)
+        advanceFrames(3)
+        assertEquals(RELAY_STATES - 1f, relay.starts)
+    }
+
     private fun GameTest.family(): List<AnimalBase> = listOf(place(Animal.metadata), place(Deer.metadata, x = 200f), place(Fox.metadata, x = 400f))
 
     private companion object {
@@ -606,6 +636,7 @@ class StatesAndRulesTest {
         const val ORDER_STUNNED = 2f
         const val ORDER_FLEEING = 3f
         const val ORDER_CALM = 1f
+        const val RELAY_STATES = 40
         const val ORDER_RESTING = 1f
 
         /**
