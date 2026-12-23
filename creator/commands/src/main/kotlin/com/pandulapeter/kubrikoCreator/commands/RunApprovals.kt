@@ -149,8 +149,9 @@ public class RunApprovals internal constructor(
 
     /**
      * Returns whether the project's code may run for [origin]: at once when no agent changed anything since the last
-     * approval, otherwise once the user answers. What an agent changes while the question is open isn't covered by its answer, so it is asked about in turn.
-     * A cancelled caller takes its request away. When the files can't be compared, it asks.
+     * approval, otherwise once the user answers. What an agent changes while the question is open isn't covered by its
+     * answer, so it is asked about in turn. A cancelled caller takes its request away. When the files can't be compared, it
+     * asks, once for each run: what the user allowed as such is asked about again only for what is known to have changed.
      *
      * @param isBuildOnly Whether the project is only built, which runs its build files, and the modules they hand to a
      *   processor.
@@ -163,15 +164,14 @@ public class RunApprovals internal constructor(
         while (true) {
             val now = moment()
             val scope = scopeOf(isBuildOnly, now)
-            val changed = unapprovedAt(now, scope)
+            val changed = unapprovedAt(now, scope, isAllowedUncompared = hasBegun)
             if (changed?.all?.isEmpty() == true) {
                 approved(now, scope)
                 return true
             }
             if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
             if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty()))) return false
-            // Files that can't be compared were allowed as such.
-            val meanwhile = if (now.files == null) uncoveredSince(now.edit) else changesBetween(Baselines(now), moment(), scope)?.all
+            val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedUncompared = true)?.all
             if (meanwhile?.isEmpty() == true) {
                 approved(now, scope)
                 return true
@@ -202,16 +202,24 @@ public class RunApprovals internal constructor(
     /**
      * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
      */
-    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN): Changes? =
-        synchronized(lock) { baselines }?.let { changesBetween(it, now, scope) }
+    private suspend fun unapprovedAt(now: Moment, scope: Scope = Scope.RUN, isAllowedUncompared: Boolean = false): Changes? =
+        synchronized(lock) { baselines }?.let { changesBetween(it, now, scope, isAllowedUncompared) }
 
-    private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope): Changes? {
-        val buildFrom = from.build.files ?: return null
+    /**
+     * What an agent changed between [from] and [now], or null if that can't be told.
+     *
+     * @param isAllowedUncompared Whether the user allowed what was there at [from], so that where it couldn't be kept, only
+     *   what an agent is known to have changed since counts.
+     */
+    private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope, isAllowedUncompared: Boolean = false): Changes? {
+        val edit = (if (scope == Scope.RUN) from.code else from.build).edit
+        val buildFrom = from.build.files
         val codeFrom = when (scope) {
             Scope.RUN -> from.code
             Scope.BUILD -> from.build
             Scope.BUILD_WITH_MODULES -> from.builtModules
-        }.files ?: return null
+        }.files
+        if (buildFrom == null || codeFrom == null) return if (isAllowedUncompared) Changes(covered = emptyList(), uncovered = uncoveredSince(edit)) else null
         val files = now.files ?: return null
         return withContext(context.ioDispatcher) {
             val buildFiles = BuildFiles(context.project.rootDirectory)
@@ -221,7 +229,7 @@ public class RunApprovals internal constructor(
                 codeFrom === buildFrom -> others
                 else -> agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
-            Changes(changedBuild + changedCode, uncoveredEdits.since((if (scope == Scope.RUN) from.code else from.build).edit))
+            Changes(changedBuild + changedCode, uncoveredSince(edit))
         }
     }
 
@@ -280,10 +288,11 @@ public class RunApprovals internal constructor(
     }
 
     /**
-     * Whether an agent changed anything since the last approval, or that can't be told, whatever [needsApproval] says while
-     * a turn runs: what the user allowed a moment ago may have changed again before it runs. Reads the disk.
+     * Whether an agent changed anything since the last approval, or that can't be told although the files as they were then
+     * are known, whatever [needsApproval] says while a turn runs: what the user allowed a moment ago may have changed again
+     * before it runs. Reads the disk.
      */
-    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment())?.all?.isEmpty() != true
+    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment(), isAllowedUncompared = true)?.all?.isEmpty() != true
 
     /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then

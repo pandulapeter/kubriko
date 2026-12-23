@@ -88,9 +88,10 @@ class RunApprovalsTest {
 
     private suspend fun CommandExecutor.assertAsks() = coroutineScope {
         assertTrue(runApprovals.needsApproval.value)
+        val startsBefore = starts()
         val started = async(start = CoroutineStart.UNDISPATCHED) { startGame() }
         runApprovals.requests.first { it.isNotEmpty() }
-        assertEquals(0, starts())
+        assertEquals(startsBefore, starts())
         started.cancel()
     }
 
@@ -604,5 +605,24 @@ class RunApprovalsTest {
         assertNull(request.changedCount)
         executor.runApprovals.answer(request.id, isAllowed = true)
         assertTrue(started.await() is CommandOutcome.Success)
+    }
+
+    @Test
+    fun whatWasAllowedUncomparedIsAskedAboutOnceItIsBuiltOnlyForWhatIsKnownToHaveChanged() = runTest {
+        val executor = executor()
+        val library = "node_modules/skiko/skiko.js"
+        File(root, ".kubriko/local").apply { deleteRecursively() }.writeText("")
+        runner.onGameBuilt = { executor.noteEdit(library) }
+        executor.turn {
+            val started = async { executor.startGame() }
+            val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+            assertNull(first.changedCount)
+            executor.runApprovals.answer(first.id, isAllowed = true)
+            val second = executor.runApprovals.requests.first { requests -> requests.any { it.id != first.id } }.single()
+            assertEquals(1 to listOf(library), second.changedCount to second.changedMeanwhile)
+            executor.runApprovals.answer(second.id, isAllowed = true)
+            assertTrue(started.await() is CommandOutcome.Success)
+        }
+        assertEquals(1, starts())
     }
 }
