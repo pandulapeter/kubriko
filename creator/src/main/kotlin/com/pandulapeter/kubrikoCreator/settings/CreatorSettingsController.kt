@@ -81,10 +81,12 @@ internal class CreatorSettingsController(
 
     /**
      * Waits until the last change is saved, which quitting does so that a setting changed just before it is kept. The
-     * first save to run writes every change made by then, so once the last one started is done, every change is saved.
+     * first save to run writes every change made by then, so once the last one started is done, every change is saved but
+     * those of a save that failed, which are tried once more.
      */
     suspend fun awaitSaves() {
         lastSave?.join()
+        if (synchronized(unsavedChanges) { unsavedChanges.isNotEmpty() }) save().join()
     }
 
     private fun update(change: (CreatorSettings) -> CreatorSettings) {
@@ -92,10 +94,14 @@ internal class CreatorSettingsController(
         _settings.value = settings
         _isAiEnabled.value = settings.isAiEnabled
         synchronized(unsavedChanges) { unsavedChanges += change }
+        lastSave = save()
+    }
+
+    private fun save(): Job {
         // Saves can start in any order, so the first to run writes every change made by then, in the order made, to what
         // the file holds: another Kubriko Creator may have saved other settings since this one read them. Those that can't be
         // written now go with the next change.
-        lastSave = scope.launch(ioDispatcher) {
+        return scope.launch(ioDispatcher) {
             saves.withLock {
                 val changes = synchronized(unsavedChanges) { unsavedChanges.toList().also { unsavedChanges.clear() } }
                 if (changes.isNotEmpty() && !store.save(changes, fallback = _settings.value)) {

@@ -154,4 +154,17 @@ class CreatorSettingsControllerTest {
         controller.awaitSaves()
         assertEquals(mapOf("sidebar" to 340f), CreatorSettingsStore(file).load().panelWidths)
     }
+
+    @Test
+    fun quittingTriesAChangeThatCouldNotBeSavedOnceMore() = runTest {
+        val parent = File(directory, "settings")
+        val controller = CreatorSettingsController(CreatorSettingsStore(File(parent, "settings.json")), backgroundScope, StandardTestDispatcher(testScheduler))
+        parent.writeText("In the way of the folder.")
+        controller.setTheme(ThemeChoice.DARK)
+        runCurrent()
+        controller.awaitSaves()
+        parent.delete()
+        controller.awaitSaves()
+        assertEquals(ThemeChoice.DARK, CreatorSettingsStore(File(parent, "settings.json")).load().theme)
+    }
 }
