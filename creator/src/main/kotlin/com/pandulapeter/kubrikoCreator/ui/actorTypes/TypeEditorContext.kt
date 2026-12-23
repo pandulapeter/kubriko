@@ -99,7 +99,8 @@ internal class TypeEditorContextCache {
     /**
      * The family of [types]' Actor types, the same instance for as long as their outlines stay the same. A definition
      * kept from the last list keeps its outline, so a keystroke outlines only the type it changed. The family and the
-     * scope's Manager types are built from the outlines ([TypeOutline.toDefinition]), so what is kept holds no Events.
+     * scope's Manager types are built from the outlines ([TypeOutline.definition]), so what is kept holds no Blocks that
+     * go stale.
      */
     private fun familyOf(types: List<BlockTypeDefinition>): ActorTypeFamily {
         val current = family
@@ -111,7 +112,7 @@ internal class TypeEditorContextCache {
         val outlines = types.map { definition -> (previousOutlines[definition] ?: TypeOutline.of(definition)).also { outlinesByDefinition[definition] = it } }
         if (current != null && outlines == this.outlines) return current
         this.outlines = outlines
-        val definitions = outlines.map(TypeOutline::toDefinition)
+        val definitions = outlines.map(TypeOutline::definition)
         managerTypes = definitions.filterIsInstance<ManagerTypeDefinition>()
         return ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()).also { family = it }
     }

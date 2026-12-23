@@ -10,14 +10,21 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
+import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -85,6 +92,46 @@ class TypeEditorContextCacheTest {
         assertFalse(solidOf(types))
         assertTrue(solidOf(listOf(enemy.copy(isSolid = true), bat, game)))
         assertFalse(solidOf(types))
+    }
+
+    @Test
+    fun whatIsAddedToATypeShownReachesItsScope() {
+        val child = bat.copy(events = emptyList())
+        fun scopeWith(enemy: ActorTypeDefinition, shown: ActorTypeDefinition = child) = cache.contextOf(shown, listOf(enemy, shown, game), sceneNames, audioFiles).scope
+        assertEquals(emptyList(), scopeWith(enemy).stateNames)
+        assertEquals(listOf("idle"), scopeWith(enemy.copy(states = listOf("idle"))).stateNames, "the parent's state")
+        val stately = child.copy(states = listOf("idle", "scared"))
+        assertEquals(listOf("idle", "scared"), scopeWith(enemy, stately).stateNames, "a state of its own")
+        val scarer = CarriedActor("scared", actorType = "Enemy")
+        assertEquals(mapOf("scared" to scarer), scopeWith(enemy, stately.copy(carriedActors = listOf(scarer))).carriedActors)
+        assertEquals("Enemy", scopeWith(enemy.copy(interacts = Interactor())).interactorType)
+        assertEquals(listOf("patrol"), scopeWith(enemy, child.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol")))).routineNames)
+        val deciding = enemy.copy(events = listOf(EventDefinition(EventType.DECIDE_STATE, group = "calm", blocks = listOf(BlockDefinition.SwitchState("idle")))))
+        assertEquals(listOf<String?>("calm"), checkNotNull(scopeWith(deciding).family).ruleGroupsOf("Bat"))
+    }
+
+    @Test
+    fun aCustomBlockThatStartsTakingTimeOrCallsOneThatDoesTakesTimeInTheScope() {
+        fun enemyWith(vararg blocks: BlockDefinition) = enemy.copy(events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "rest", blocks = blocks.toList()), EventDefinition(EventType.CUSTOM_BLOCK, name = "sleep", blocks = listOf(TimeBlock.Wait()))))
+        fun takingTime(enemy: ActorTypeDefinition) = cache.contextOf(bat, listOf(enemy, bat, game), sceneNames, audioFiles).scope.customBlocksTakingTime
+        assertEquals(setOf("sleep"), takingTime(enemyWith(BlockDefinition.Stop())))
+        assertEquals(setOf("rest", "sleep"), takingTime(enemyWith(BlockDefinition.CallBlock("sleep"))))
+        assertEquals(setOf("rest", "sleep"), takingTime(enemyWith(MovingBlock.Wander())))
+        assertEquals(setOf("sleep"), takingTime(enemyWith()))
+    }
+
+    @Test
+    fun theScopeOfEveryTypeKnowsWhatItWouldKnowBuiltFromTheTypesThemselves() {
+        val every = EveryBlockTypes.all
+        val actorTypes = every.filterIsInstance<ActorTypeDefinition>()
+        val family = ActorTypeFamily(actorTypes)
+        every.forEach { definition ->
+            val fresh = BlockScope.of(definition, every, sceneNames, audioFiles)
+            val cached = TypeEditorContextCache().contextOf(definition, every, sceneNames, audioFiles).scope
+            fun known(scope: BlockScope) = listOf(scope.stateNames, scope.carriedActors, scope.routineNames, scope.timerNames, scope.interactorType, scope.interacts, scope.customBlocks, scope.customBlocksTakingTime)
+            assertEquals(known(fresh), known(cached), definition.name)
+            assertEquals(family.ruleGroupsOf(definition.name), checkNotNull(cached.family).ruleGroupsOf(definition.name), definition.name)
+        }
     }
 
     @Test

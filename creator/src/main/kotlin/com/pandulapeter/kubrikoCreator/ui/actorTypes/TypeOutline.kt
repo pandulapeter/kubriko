@@ -10,47 +10,54 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
+import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.actors.timerNames
 
 /**
- * What a type's scope and family depend on: everything but its Events and Blocks, apart from the Timers they use and its
- * custom Blocks without their Blocks (what calls see of them).
+ * What a type's scope and family depend on.
+ *
+ * @param definition The type without what neither reads: what it looks like, what it shows, and its Blocks. Of its Events it
+ *   has its custom Blocks, with only what makes them take time, and the groups of rules it has, each without the rules. It
+ *   leaves parts out rather than naming those it keeps, so that a new part of a type is followed from the start.
  */
 internal data class TypeOutline(
-    val kind: BlockTypeKind,
-    val name: String,
-    val parent: String?,
-    val isOnlyParent: Boolean,
-    val isSolid: Boolean?,
-    val properties: List<PropertyDefinition>,
+    val definition: BlockTypeDefinition,
     val timerNames: List<String>,
-    val customBlocks: List<EventDefinition>,
+    val routineNames: List<String>,
 ) {
-    /**
-     * A definition of the type holding only its outline: no Events but its custom Blocks, and so no Blocks that could go
-     * stale while it is kept.
-     */
-    fun toDefinition(): BlockTypeDefinition = when (kind) {
-        BlockTypeKind.ACTOR -> ActorTypeDefinition(name = name, parent = parent, isOnlyParent = isOnlyParent, isSolid = isSolid, properties = properties, events = customBlocks)
-        BlockTypeKind.MANAGER -> ManagerTypeDefinition(name = name, parent = parent, properties = properties, events = customBlocks)
-    }
-
     companion object {
         fun of(definition: BlockTypeDefinition) = TypeOutline(
-            kind = definition.kind,
-            name = definition.name,
-            parent = definition.parent,
-            isOnlyParent = (definition as? ActorTypeDefinition)?.isOnlyParent == true,
-            isSolid = (definition as? ActorTypeDefinition)?.isSolid,
-            properties = definition.properties,
+            definition = definition.withDescription(null).withFolder("").withEvents(definition.events.mapNotNull { it.outlineIn(definition.kind) }.distinct()).let { outline ->
+                when (outline) {
+                    is ActorTypeDefinition -> outline.copy(shape = null, sprite = null, color = null, tintsSprite = null, width = null, height = null)
+                    is ManagerTypeDefinition -> outline.copy(texts = emptyList(), kotlinUi = null, composable = null)
+                }
+            },
             timerNames = definition.timerNames,
-            customBlocks = definition.customBlocks.map { it.copy(blocks = emptyList()) },
+            routineNames = definition.routineNames,
         )
+
+        private fun EventDefinition.outlineIn(kind: BlockTypeKind): EventDefinition? = when {
+            type.isCustomBlock -> copy(locals = emptyList(), blocks = blocks.mapNotNull { it.timeOutlineIn(kind) }.distinct())
+            type == EventType.DECIDE_STATE -> EventDefinition(type = type, group = group)
+            else -> null
+        }
+
+        /**
+         * What tells whether this Block takes time: that it does, or which custom Block it calls.
+         */
+        private fun BlockDefinition.timeOutlineIn(kind: BlockTypeKind): BlockDefinition? = when {
+            this is BlockDefinition.CallBlock -> BlockDefinition.CallBlock(block, manager = manager)
+            this is TimeBlock && (this !is MovingBlock || kind == BlockTypeKind.ACTOR) -> TimeBlock.Wait()
+            else -> null
+        }
     }
 }
