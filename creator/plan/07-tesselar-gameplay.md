@@ -11,7 +11,7 @@
 
 Making Creator the editor Tesselar's gameplay is written in (`~/Projects/Tesselar`): what its characters, animals, enemies,
 and story do becomes states, rules, routines, conversations, and beats, read and changed in words, while what makes them
-possible (steering, pathfinding, collision, gaits, the cuboid drawing, debris, the car's handling) stays hand-written
+possible (steering, what its terrain blocks, collision, gaits, the cuboid drawing, debris, the car's handling) stays hand-written
 Kotlin that those words call. The rest of working on Tesselar in Creator (its editors, every target, its rendering) is
 `10-tesselar.md`.
 
@@ -40,7 +40,7 @@ and the measurements below hold.
 The sentences of what stays Kotlin, added where the code is, a collaborator at a time, each with the rehearsal that shows
 the Block does what the function did:
 
-- **Moving:** `ObstacleSteering`, the land path search and its waypoints, `CompanionPursuit`, `PlayfulOrbit`, `TurnEasing`,
+- **Moving:** `ObstacleSteering`, the routes `plugin-navigation` finds over its terrain, `CompanionPursuit`, `PlayfulOrbit`, `TurnEasing`,
   swimming and the shore, the home tether. "Walk towards {place}", "Flee from {actor}", "Keep up with {actor}", "Circle
   {actor}", each taking time, with the probe and path-search budgets as the words' cadence.
 - **The body:** `NpcGaitAnimator` and `ActionAnimation` ("Play the {animation} over its walk"), terrain seating, coming

@@ -53,8 +53,8 @@ Solid Actors stop at each other and slide along (`SolidCode`), but nothing goes 
 - **Going around solid Actors:** a published plugin of its own, `plugin-navigation`, on top of the collision plugin, which has what it
   takes: `SpatialHashGrid.findCandidates` for the masks near a cell, and `hasCollisionWith` against one reused
   `CircleCollisionMask` of the walker's radius for whether it fits there. Neither allocates. Nothing of it is specific to
-  Creator, so a hand-written game uses it as well, and Tesselar's own `TerrainPathfinder`, which also knows its
-  terrain, stays Kotlin.
+  Creator, so a hand-written game uses it as well, Tesselar among them. Done in this order, and **0.10.0 is released only after
+  all four**, while its API can still change: the plugin, the Showcase's demo, Creator and the Village, and Tesselar.
   - `NavigationManager` holds a grid of cells over a window around both ends of a search, bounded so that a search far away
     costs no more than one near. A cell's fit is worked out when a search first asks and kept until a solid Actor there
     changes. Cells are sized by the walker, and its buffers are reused across searches.
@@ -67,9 +67,20 @@ Solid Actors stop at each other and slide along (`SolidCode`), but nothing goes 
     step slides along them, and one that has stood still for half a second joins the grid.
   - Walk to, Follow, Wander, and Patrol of a solid Actor go around by themselves, with no setting: a Wander's point is chosen
     where it fits, and Keep away stays straight, sliding along what is behind it. An Actor that isn't solid goes straight, since nothing blocks it.
-  - Lands with its README, KDoc, `CLAUDE.md`, a page in the root README's list, zero-allocation tests of a tick and of a
-    search, and a benchmark of 500 walkers; then the generated code, and the Village's villagers walking around its houses.
-    Projects get it with the Kubriko release that has it, so until then only `-Pcreator.localKubriko=true` projects do.
+  - **Places a game blocks itself:** a hook (a primitive-returning `fun interface`, asked per cell) tells the manager where a walker
+    can't be for reasons no collision mask shows, such as water or a slope, with a way to say that an area of it changed.
+  - The plugin lands with its README, KDoc, `CLAUDE.md`, a page in the root README's list, zero-allocation tests of a tick and of a
+    search, and a benchmark of 500 walkers.
+  - **The Showcase's demo,** `examples/demo-navigation`: characters finding their way around obstacles the player moves, on every
+    platform, as the reference for using the plugin by hand.
+  - **Creator and the Village:** the generated code, then the Village's villagers walking around its houses, played by
+    `VillageTest`. The user is told as soon as this is ready.
+  - **Tesselar on the plugin:** `TerrainPathfinder` keeps only what it knows of water and terrain, given through the hook, and its
+    grid, clearances, search, and smoothing are deleted for the plugin's. Its characters behave as before and its frames cost no
+    more, both measured before and after. Where either fails, the plugin is improved until they hold: Tesselar doesn't go back to a
+    search of its own. Built against a `publishToMavenLocal` of this repository, in commits of its own there, its tests passing and
+    its four targets building; it moves to the released 0.10.0 once that is on Maven Central.
+  - Projects get it with the Kubriko release that has it, so until then only `-Pcreator.localKubriko=true` projects do.
   - Behavior tests: around a wall, through a gap just wide enough and not one just too narrow, no route, an end inside a solid
     Actor, a door that opens and closes, and a moving solid Actor crossing the route.
 
@@ -119,5 +130,5 @@ it lands, with a behavior test of what it added, and `02-story.md` adds its conv
 
 ## Order
 
-Going around solid Actors first, then the state while playing, then the page, typing a line, and the sentence pass,
+Going around solid Actors first, in the order it gives, then the release of 0.10.0, then the state while playing, then the page, typing a line, and the sentence pass,
 and the far-off sleep and Actors made by the game itself before `07-tesselar-gameplay.md` starts.
