@@ -165,7 +165,7 @@
     <string name="workspace_hint_crew">Managers work behind the scenes for the whole game: they keep the score, show texts on the screen, and react to keys.</string>
     <string name="workspace_hint_scenes_title">The scenes</string>
     <string name="workspace_hint_scenes">Scenes are where the story happens. Open one and drag your Actor types in to set the stage.</string>
-    <string name="workspace_hint_play">to see your game in action, whenever you want (%1$s).</string>
+    <string name="workspace_hint_play">See your game in action whenever you want (%1$s).</string>
     <string name="workspace_hint_open">Open %1$s</string>
     <string name="workspace_hint_quick_open">Open anything by its name with %1$s, or by pressing Shift twice.</string>
     <string name="workspace_hint_assistant">Or say what you want to the assistant: AI, in the toolbar, opens it.</string>
@@ -1801,7 +1801,6 @@
     <string name="assistant_changes_title">What changed</string>
     <string name="action_undo_turn_changes">Undo these changes</string>
     <string name="assistant_changes_more">and %1$d more</string>
-    <string name="assistant_changes_show_all">Show all %1$d</string>
     <string name="assistant_changes_show_some">Show %1$d of %2$d</string>
     <string name="assistant_changes_kept">Kept.</string>
     <string name="assistant_changes_undone">Undone.</string>

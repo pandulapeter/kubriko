@@ -63,7 +63,7 @@ class TurnChangesCardTest {
     fun whatATurnChangedIsListedWithoutKeepAndUndo() = uiTest {
         showing { TurnChangesCard(changes = changes) }
         onNodeWithText("What changed").assertExists()
-        onNodeWithText("Paddle", substring = true).assertExists()
+        onNodeWithText(" · Paddle", substring = true).assertExists()
         onNodeWithText("Keep").assertDoesNotExist()
         saveSnapshot("turn-changes")
     }

@@ -47,16 +47,16 @@ import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_undo_turn_changes
 import kubriko.creator.generated.resources.action_undo_turn_rest
+import kubriko.creator.generated.resources.ai_activity_step_with_target
 import kubriko.creator.generated.resources.assistant_changes_more
 import kubriko.creator.generated.resources.assistant_changes_not_undone
 import kubriko.creator.generated.resources.assistant_changes_others_left
 import kubriko.creator.generated.resources.assistant_changes_partly_undone
-import kubriko.creator.generated.resources.assistant_changes_show_all
 import kubriko.creator.generated.resources.assistant_changes_show_some
 import kubriko.creator.generated.resources.assistant_changes_title
 import kubriko.creator.generated.resources.assistant_changes_undone
 import kubriko.creator.generated.resources.assistant_undo_waits
-import kubriko.creator.generated.resources.console_with_prefix
+import kubriko.creator.generated.resources.game_map_show_all
 import kubriko.creator.generated.resources.health_hints_fewer
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -105,7 +105,7 @@ internal fun TurnChangesCard(
             text = when {
                 isExpanded -> stringResource(Res.string.health_hints_fewer)
                 expandedCount < count -> stringResource(Res.string.assistant_changes_show_some, expandedCount, count)
-                else -> stringResource(Res.string.assistant_changes_show_all, count)
+                else -> stringResource(Res.string.game_map_show_all, count)
             },
             onClick = { isExpanded = !isExpanded },
         )
@@ -171,7 +171,7 @@ private fun TurnChange(
 ) {
     val title = commandTitleText(change.commandName)
     val place = change.target?.description()
-    val text = place?.let { stringResource(Res.string.console_with_prefix, title, it) } ?: title
+    val text = place?.let { stringResource(Res.string.ai_activity_step_with_target, title, it) } ?: title
     val opening = LocalPlaceOpening.current
     val systemOpening = LocalSystemOpening.current
     val target = change.target?.takeIf(opening::canOpen)

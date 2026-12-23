@@ -71,7 +71,7 @@ class WorkspaceHintTest {
         waitForIdle()
         onNodeWithText("assistant", substring = true).assertDoesNotExist()
         onNodeWithText("by pressing Shift twice", substring = true).assertIsDisplayed()
-        onNodeWithText("to see your game in action, whenever you want", substring = true).assertIsDisplayed()
+        onNodeWithText("See your game in action whenever you want (", substring = true).assertIsDisplayed()
     }
 
     private class Recorded {
