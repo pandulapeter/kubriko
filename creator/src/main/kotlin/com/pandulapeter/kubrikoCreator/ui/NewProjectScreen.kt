@@ -85,9 +85,10 @@ internal fun NewProjectScreen(
     onCreate: (NewProjectForm) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var form by remember(initialForm) { mutableStateOf(initialForm ?: NewProjectForm(parentDirectory = defaultParentDirectory)) }
+    var filledIn by remember(initialForm) { mutableStateOf(initialForm ?: NewProjectForm(parentDirectory = defaultParentDirectory)) }
+    val form = filledIn.followingDefaultFolder(defaultParentDirectory)
     val change = { changed: NewProjectForm ->
-        form = changed
+        filledIn = changed
         onFormChange(changed)
     }
     var areMoreOptionsShown by remember(initialForm) { mutableStateOf(form.isPackageNameEdited) }
@@ -127,11 +128,11 @@ internal fun NewProjectScreen(
                     label = Res.string.new_project_location,
                     value = form.parentDirectory.path,
                     error = null,
-                    onValueChange = { change(form.copy(parentDirectory = File(it))) },
+                    onValueChange = { change(form.withLocation(File(it))) },
                     onSubmit = create,
                 )
                 OutlinedButton(
-                    onClick = { fileChoosing.folder(pickerTitle, form.parentDirectory)?.let { change(form.copy(parentDirectory = it)) } },
+                    onClick = { fileChoosing.folder(pickerTitle, form.parentDirectory)?.let { change(form.withLocation(it)) } },
                 ) {
                     Text(stringResource(Res.string.action_browse))
                 }

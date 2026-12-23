@@ -85,4 +85,12 @@ class NewProjectFormTest {
         assertEquals(setOf(GameTarget.DESKTOP, GameTarget.ANDROID), chosen.shownTargets)
         assertEquals(setOf(GameTarget.ANDROID), chosen.request?.targets)
     }
+
+    @Test
+    fun theLocationFollowsTheDefaultFolderUntilItIsChosen() {
+        val changedDefault = File("/changed")
+        val chosen = File("/chosen")
+        assertEquals(changedDefault, emptyForm.withName("My Game").followingDefaultFolder(changedDefault).parentDirectory)
+        assertEquals(chosen, emptyForm.withLocation(chosen).followingDefaultFolder(changedDefault).parentDirectory)
+    }
 }

@@ -12,13 +12,15 @@ package com.pandulapeter.kubrikoCreator.template
 import java.io.File
 
 /**
- * The state of the New project screen. The package follows the name until the user edits it.
+ * The state of the New project screen. The package follows the name until the user edits it, and the location the default
+ * folder until the user chooses one.
  */
 public data class NewProjectForm(
     public val name: String = "",
     public val packageName: String = "",
     public val parentDirectory: File,
     public val isPackageNameEdited: Boolean = false,
+    public val isLocationChosen: Boolean = false,
     public val isUnderVersionControl: Boolean = true,
     public val template: ProjectTemplate = ProjectTemplate.STARTER,
     public val pitch: String? = null,
@@ -77,6 +79,19 @@ public data class NewProjectForm(
         packageName = packageName,
         isPackageNameEdited = true,
     )
+
+    /**
+     * The form with the project in [parentDirectory], which no longer follows the default folder.
+     */
+    public fun withLocation(parentDirectory: File): NewProjectForm = copy(
+        parentDirectory = parentDirectory,
+        isLocationChosen = true,
+    )
+
+    /**
+     * The form with the project in [defaultFolder], unless the user chose where it goes.
+     */
+    public fun followingDefaultFolder(defaultFolder: File): NewProjectForm = if (isLocationChosen) this else copy(parentDirectory = defaultFolder)
 
     /**
      * The form with [target] turned on or off, which the desktop never is.

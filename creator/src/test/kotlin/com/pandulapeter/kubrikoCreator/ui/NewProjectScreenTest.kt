@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.template.NewProjectForm
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
@@ -32,7 +36,7 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class NewProjectScreenTest {
-    private val form = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false).withName("My Game").withPackageName("io.github.me.game")
+    private val form = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false, isLocationChosen = true).withName("My Game").withPackageName("io.github.me.game")
 
     @Test
     fun aFailedCreationComesBackToTheFormAsItWasFilledInSayingWhy() = uiTest(width = 900, height = 900) {
@@ -64,7 +68,7 @@ class NewProjectScreenTest {
     fun aNameWithAccentsIsTakenAndItsFolderIsFolded() = uiTest(width = 900, height = 700) {
         showing {
             NewProjectScreen(
-                initialForm = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false).withName("Kalandjáték"),
+                initialForm = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false, isLocationChosen = true).withName("Kalandjáték"),
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
@@ -82,7 +86,7 @@ class NewProjectScreenTest {
     fun aNameIsRefusedForTheRuleItBreaks() = uiTest(width = 900, height = 700) {
         showing {
             NewProjectScreen(
-                initialForm = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false).withName("2048").withPackageName("com.example.fun"),
+                initialForm = NewProjectForm(parentDirectory = File("/Users/me/Games"), isUnderVersionControl = false, isLocationChosen = true).withName("2048").withPackageName("com.example.fun"),
                 error = null,
                 errorArguments = emptyList(),
                 defaultParentDirectory = File("/Users/me"),
@@ -132,5 +136,29 @@ class NewProjectScreenTest {
         }
         onNodeWithText("Create").performScrollTo().assertIsDisplayed()
         saveSnapshot("new-project-short-window")
+    }
+
+    @Test
+    fun aDefaultFolderChangedMeanwhileIsFollowedUnlessTheLocationWasChosen() = uiTest(width = 900, height = 900) {
+        var defaultFolder by mutableStateOf(File("/Users/me"))
+        val changes = mutableListOf<NewProjectForm>()
+        showing {
+            NewProjectScreen(
+                initialForm = NewProjectForm(parentDirectory = File("/Users/me")).withName("My Game"),
+                error = null,
+                errorArguments = emptyList(),
+                defaultParentDirectory = defaultFolder,
+                onFormChange = { changes += it },
+                onCreate = {},
+                onCancel = {},
+            )
+        }
+        defaultFolder = File("/Users/me/Games")
+        waitForIdle()
+        onNode(hasText(defaultFolder.path)).performTextReplacement(File("/Users/me/Jam").path)
+        defaultFolder = File("/Users/me/Work")
+        waitForIdle()
+        onNode(hasText(File("/Users/me/Jam").path)).assertIsDisplayed()
+        assertEquals(File("/Users/me/Jam"), changes.last().parentDirectory)
     }
 }
