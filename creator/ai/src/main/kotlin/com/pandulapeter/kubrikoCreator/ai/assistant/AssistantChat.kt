@@ -150,6 +150,8 @@ public class AssistantChat(
     private var conversation: AgentConversation? = null
     private var seenRevision = 0
     private var isClosed = false
+
+    @Volatile
     private var isStopRequested = false
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
@@ -203,6 +205,7 @@ public class AssistantChat(
         val since = seenRevision
         val turnStart = log?.revision
         val turn = scope.launch(start = CoroutineStart.LAZY) {
+            var isSent = false
             try {
                 if (model != null && !switchTo(conversation, model)) return@launch
                 lastContext = context()
@@ -211,7 +214,10 @@ public class AssistantChat(
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
                 val response = try {
                     project.trackingTurn(turnStart) {
-                        content.sendTo(conversation, turnStart) { turnStart?.let { seenRevision = it } }
+                        content.sendTo(conversation, turnStart) {
+                            isSent = true
+                            turnStart?.let { seenRevision = it }
+                        }
                     }
                 } catch (exception: Exception) {
                     showTurnChanges(log, turnStart)
@@ -222,7 +228,10 @@ public class AssistantChat(
                 showTurnChanges(log, turnStart)
                 saveTurn(conversation)
             } catch (exception: CancellationException) {
-                if (!currentCoroutineContext().isActive) throw exception
+                if (!currentCoroutineContext().isActive) {
+                    if (isSent) withContext(NonCancellable) { saveTurn(conversation) }
+                    throw exception
+                }
                 _transcript.update { it.withFailure(FailureReason.AGENT_STOPPED) }
                 saveTurn(conversation)
             } catch (_: ConversationLostException) {
@@ -370,27 +379,30 @@ public class AssistantChat(
     }
 
     /**
-     * Ends the conversation, asking the agent to stop the turn it runs first, so that it changes nothing outside a turn.
+     * Whether a turn the user stopped still runs, until the agent ends it.
+     */
+    internal val isStopping get() = _isBusy.value && isStopRequested
+
+    /**
+     * Waits until no turn runs, and the last one was kept ([onTurnEnded]).
+     */
+    internal suspend fun awaitTurnEnd() {
+        _isBusy.first { !it }
+    }
+
+    /**
+     * Ends the conversation, asking the agent to stop the turn it runs first and giving it a moment to, so that it changes
+     * nothing outside a turn, and the turn is kept with how it ended.
      */
     internal suspend fun close() {
         isClosed = true
         permissions.cancelAll()
-        conversation?.takeIf { _isBusy.value }?.let { stopTurnOf(it) }
+        stop()
+        withTimeoutOrNull(TURN_STOP_TIMEOUT_IN_MILLISECONDS) { awaitTurnEnd() }
         scope.coroutineContext.job.cancelAndJoin()
         _toolsId.value?.let(project::forgetConversation)
         conversation?.let { end(it) }
         conversation = null
-    }
-
-    private suspend fun stopTurnOf(conversation: AgentConversation) {
-        withTimeoutOrNull(TURN_STOP_TIMEOUT_IN_MILLISECONDS) {
-            try {
-                conversation.cancel()
-            } catch (exception: CancellationException) {
-                if (!currentCoroutineContext().isActive) throw exception
-            } catch (_: Exception) {
-            }
-        }
     }
 
     /**
@@ -448,7 +460,10 @@ private const val MISTAKES_LEAD = "Kubriko Creator found mistakes in the files y
 
 private const val MODEL_SWITCH_TIMEOUT_IN_MILLISECONDS = 30_000L
 
-private const val TURN_STOP_TIMEOUT_IN_MILLISECONDS = 5_000L
+/**
+ * How long an agent asked to stop its turn may take to end it before the conversation is closed.
+ */
+internal const val TURN_STOP_TIMEOUT_IN_MILLISECONDS = 5_000L
 
 private fun PlanStepStatus.toPlanEntryStatus() = when (this) {
     PlanStepStatus.PENDING -> PlanEntryStatus.PENDING

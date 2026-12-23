@@ -93,6 +93,7 @@ import kotlin.time.Duration
  * @param exitsAtStart The exit code the process ends with right after starting, or null if it doesn't.
  * @param sessionClose Run when a conversation is closed (`session/close`), which the agent then advertises; without
  *   it, the agent can't close conversations.
+ * @param ignoresStop Whether the agent goes on with its turn when it is asked to stop.
  * @param onNewSession Run before the agent answers `session/new`, on its process's channel, which it may end or never return.
  * @param onLoadSession The same for `session/load`, given the conversation asked for.
  * @param crashExitDelay How long after its streams close a `crash` ends the process, as a real process exits a moment
@@ -107,6 +108,7 @@ public class FakeAgent(
     private val isSignedIn: AtomicBoolean = AtomicBoolean(true),
     private val sessionClose: (suspend () -> Unit)? = null,
     private val crashExitDelay: Duration = Duration.ZERO,
+    private val ignoresStop: Boolean = false,
     private val onNewSession: suspend FakeAgentChannel.() -> Unit = {},
     private val onLoadSession: suspend FakeAgentChannel.(SessionId) -> Unit = {},
 ) {
@@ -224,7 +226,7 @@ public class FakeAgent(
 
         override suspend fun cancel() {
             turnStops.incrementAndGet()
-            super.cancel()
+            if (!ignoresStop) super.cancel()
         }
 
         override suspend fun close(_meta: JsonElement?): CloseSessionResponse {

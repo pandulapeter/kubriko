@@ -456,6 +456,22 @@ class AssistantChatTest {
     }
 
     @Test
+    fun aTurnTheAgentDoesntStopIsKeptWhenItsConversationIsClosed() = blockingTest(timeout = 30.seconds) {
+        val launcher = FakeAgentLauncher({ FakeAgent(ignoresStop = true) })
+        val agent = AcpAgent(AgentCommand("fake-agent"), launcher, AcpAgent.clientInfo("1.0.0"), scope, Dispatchers.IO)
+        try {
+            val chat = newChat(agent = agent).also { chat -> chat.state.first { it == ChatState.Ready } }
+            withContext(mainThread) { chat.send("wait") }
+            while ("wait" !in launcher.agents.single().prompts) delay(10)
+            withContext(mainThread) { chat.close() }
+            assertEquals(listOf("wait"), endedTurns.map { it.first })
+        } finally {
+            agent.close()
+            launcher.close()
+        }
+    }
+
+    @Test
     fun whatTheUserLooksAtGoesAheadOfTheirMessage() = blockingTest {
         val chat = readyChat()
         withContext(mainThread) { chat.send("hello") { listOf(AttentionChip.Scene("level-1").toContent()) } }

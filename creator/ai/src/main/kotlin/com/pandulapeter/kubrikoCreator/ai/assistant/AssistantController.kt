@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 
@@ -374,7 +377,8 @@ public class AssistantController(
         val ended = chatList.takeAll()
         val owner = host.current.value
         host.afterPending {
-            ended.forEach { chat -> runIgnoringFailure { chat.close() } }
+            // Side by side, since each may take a moment to stop its turn.
+            coroutineScope { ended.forEach { chat -> launch { runIgnoringFailure { chat.close() } } } }
             // The agent's client keeps the IDs of conversations it couldn't close, and continuing one needs it to let go.
             if (isAgentReplaced) host.replace() else if (ended.isNotEmpty() && owner?.canCloseConversations == false) host.replace(expected = owner)
             chatList.refreshSaved(project, selection.agent.value.id)
@@ -397,19 +401,28 @@ public class AssistantController(
     }
 
     /**
-     * Ends the sign-in command and the agent, and refuses to start another agent, when Kubriko Creator quits. It blocks
-     * until their processes are gone, so it is called off the main thread.
+     * Ends the sign-in command and the agent, once the turns being stopped ended (or a moment passed), and refuses to start
+     * another agent, when Kubriko Creator quits. It blocks until their processes are gone, so it is called off the main
+     * thread.
      */
     override fun close() {
         signIns.stopNow()
-        host.close()
+        try {
+            val stopping = chats.value.filter { it.isStopping }
+            if (stopping.isNotEmpty()) runBlocking { withTimeoutOrNull(TURN_STOP_TIMEOUT_IN_MILLISECONDS) { stopping.forEach { it.awaitTurnEnd() } } }
+        } finally {
+            host.close()
+        }
     }
 
     /**
-     * Waits until the restarts queued so far have run, so an agent being replaced when Kubriko Creator quits is closed
-     * before it exits. Called on the main thread.
+     * Waits until the turns that run have ended and were kept, which [close] sees to, and until the restarts queued so far
+     * have run, so an agent being replaced when Kubriko Creator quits is closed before it exits. Called on the main thread.
      */
-    public suspend fun awaitPending(): Unit = host.awaitPending()
+    public suspend fun awaitPending() {
+        chats.value.forEach { it.awaitTurnEnd() }
+        host.awaitPending()
+    }
 }
 
 private fun isAnyBusy(chats: List<AssistantChat>) = if (chats.isEmpty()) flowOf(false) else combine(chats.map(AssistantChat::isBusy)) { busy -> busy.any { it } }

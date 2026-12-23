@@ -30,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeFalse
@@ -613,6 +614,37 @@ class AssistantControllerTest {
         assertTrue(controller.nodeInstallFailure.first { it != null }!!.isNotEmpty())
         assertEquals(ChatState.Failed(FailureReason.NODE_MISSING), chat.state.value)
     }
+
+    @Test
+    fun aFirstTurnIsKeptWhenItsProjectIsLeft() = blockingTest {
+        val controller = controller()
+        controller.sendWithoutWaiting("wait")
+        onMain { controller.setProject(null) }
+        onMain { controller.awaitPending() }
+        assertEquals(listOf("wait"), savedTitles())
+    }
+
+    @Test
+    fun aTurnBeingStoppedIsKeptWhenCreatorQuits() = blockingTest {
+        val controller = controller()
+        controller.sendWithoutWaiting("wait")
+        val pending = scope.launch {
+            controller.stopAll()
+            controller.awaitPending()
+        }
+        withContext(Dispatchers.IO) { controller.close() }
+        pending.join()
+        assertEquals(listOf("wait"), savedTitles())
+    }
+
+    private suspend fun AssistantController.sendWithoutWaiting(text: String) {
+        val chat = startChat()
+        chat.state.first { it == ChatState.Ready }
+        onMain { chat.send(text) }
+        while (text !in launcher.agents.last().prompts) delay(10)
+    }
+
+    private fun savedTitles() = SavedConversationStore(File(settingsDirectory, "conversations.json")).of(projectDirectory).map { it.title }
 
     @Test
     fun closingTheProjectEndsItsConversations() = blockingTest {
