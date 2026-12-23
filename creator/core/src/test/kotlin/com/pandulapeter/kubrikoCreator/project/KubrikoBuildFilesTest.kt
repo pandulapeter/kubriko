@@ -9,12 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import org.junit.Assume.assumeTrue
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -86,6 +90,49 @@ class KubrikoBuildFilesTest {
                 "kubriko-keyboardInput = { group = \"io.github.pandulapeter.kubriko\", name = \"plugin-keyboard-input\", version.ref = \"kubriko\" }\n" +
                 "kubriko-physics = { group = \"io.github.pandulapeter.kubriko\", name = \"plugin-physics\", version.ref = \"kubriko\" }\n\n[plugins]",
         )
+    }
+
+    @Test
+    fun aLibraryTheBuildNamesButTheCatalogLacksIsAddedToTheCatalog() {
+        catalog.writeText(CATALOG.lines().filterNot { it.startsWith("kubriko-collision") }.joinToString("\n"))
+        assertEquals(KubrikoBuildFileChanges(version = "0.9.0"), sync())
+        assertEquals(CATALOG, catalog.readText())
+        assertEquals(BUILD, build.readText())
+    }
+
+    @Test
+    fun aCatalogThatCantBeWrittenKeepsTheBuildFromNamingWhatItLacks() {
+        source("Ball.kt", "val x = com.pandulapeter.kubriko.physics.RigidBody::class\n")
+        withoutWriting(catalog.parentFile) { sync() }
+        assertEquals(BUILD, build.readText())
+        assertEquals(listOf("plugin-physics"), sync()?.addedArtifacts)
+        assertContains(catalog.readText(), "kubriko-physics = ")
+        assertContains(build.readText(), "libs.kubriko.physics")
+    }
+
+    @Test
+    fun aBuildFileThatCantBeWrittenKeepsTheEntriesItNames() {
+        source("Game.kt", "import com.pandulapeter.kubriko.Kubriko\nimport com.pandulapeter.kubriko.physics.RigidBody\nimport com.pandulapeter.kubriko.creator.CreatorEntryPoint\n")
+        withoutWriting(root) { sync() }
+        assertEquals(BUILD, build.readText())
+        assertContains(catalog.readText(), "kubriko-collision = ")
+        assertContains(catalog.readText(), "kubriko-physics = ")
+        sync()
+        assertFalse("collision" in build.readText())
+        assertFalse("collision" in catalog.readText())
+        assertContains(build.readText(), "libs.kubriko.physics")
+    }
+
+    /**
+     * Runs [change], which fails, while no file can be made in [folder], as every write needs.
+     */
+    private fun withoutWriting(folder: File, change: () -> Unit) {
+        assumeTrue("Windows doesn't keep a folder from being written this way.", folder.setWritable(false) && !Files.isWritable(folder.toPath()))
+        try {
+            assertFailsWith<IOException> { change() }
+        } finally {
+            folder.setWritable(true)
+        }
     }
 
     @Test

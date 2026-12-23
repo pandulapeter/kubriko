@@ -53,12 +53,14 @@ public class KubrikoBuildFiles(
         val removed = aliases.keys.filter { it !in used && BuildScript.refersTo(buildText, accessors.getValue(it)) }
         val changedBuild = BuildScript.withDependencies(buildText, added.map(accessors::getValue), removed.map(accessors::getValue)) ?: return null
         val unusedAliases = aliases.filter { (artifact, _) -> artifact !in used && !BuildScript.refersTo(changedBuild, accessors.getValue(artifact)) }
-        val changedCatalog = VersionCatalog.withKubrikoVersion(
-            VersionCatalog.withKubrikoLibraries(catalogText, added.filter { it !in aliases }, unusedAliases.values),
+        val completeCatalog = VersionCatalog.withKubrikoVersion(
+            VersionCatalog.withKubrikoLibraries(catalogText, used.filter { it !in aliases }, emptyList()),
             version,
         )
+        // In this order the build file never names an entry the catalog lacks, wherever the writes are interrupted.
+        write(CATALOG_FILE, catalogText, completeCatalog)
         write(BUILD_FILE, buildText, changedBuild)
-        write(CATALOG_FILE, catalogText, changedCatalog)
+        write(CATALOG_FILE, completeCatalog, VersionCatalog.withKubrikoLibraries(completeCatalog, emptyList(), unusedAliases.values))
         read(SETTINGS_FILE)?.let { settings ->
             val withMavenLocal = if (version == kubrikoVersion) withRepository(settings, MAVEN_LOCAL_REPOSITORY, useMavenLocal, isFirst = true) else settings
             write(SETTINGS_FILE, settings, withRepository(withMavenLocal, JITPACK_REPOSITORY, KubrikoArtifact.AUDIO_PLAYBACK in used, isFirst = false))
