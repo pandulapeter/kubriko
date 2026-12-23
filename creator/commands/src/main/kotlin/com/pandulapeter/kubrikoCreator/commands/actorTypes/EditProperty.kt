@@ -61,7 +61,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
      * Why the type has no Property [input] can replace, declared or inherited, or one of another kind.
      */
     private fun CommandContext.validateReplaced(input: Input): Rejection? = validateType(input.actorType) ?: run {
-        val previous = inheritedProperty(input) ?: requireType(input.actorType).properties.firstOrNull { it.name == input.property }
+        val previous = previousProperty(input)
         when {
             previous == null -> validateProperty(input.actorType, input.property)
             PropertyKind.of(previous) != PropertyKind.of(input.newProperty) -> Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
@@ -71,7 +71,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateReplaced(input)
         ?: context.requireType(input.actorType).let { definition ->
-            context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
+            context.validateProperty(input.newProperty, definition.properties, definition.kind, replaced = context.previousProperty(input))
                 ?: (if (definition is ActorTypeDefinition && input.newProperty.name != input.property) context.validateFamilyRename(definition.name, input.property, input.newProperty.name) else null)
                 ?: (if (input.newProperty.name != input.property) context.validateNotNeeded(definition.name, input.property) ?: context.validateAgainstKotlinParent(definition.name, input.newProperty) else null)
                 ?: if (input.newProperty.name != input.property) context.validatePropertyNotHidden(definition.name, input.newProperty.name) else null
@@ -90,6 +90,9 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
             PropertyNaming.validate(newName, names, BlockTypeKind.ACTOR)?.let(::Rejection)
         }
     }
+
+    private fun CommandContext.previousProperty(input: Input): PropertyDefinition? =
+        inheritedProperty(input) ?: requireType(input.actorType).properties.firstOrNull { it.name == input.property }
 
     /**
      * The Property [input] names as the type inherits it, or null if the type declares it itself.

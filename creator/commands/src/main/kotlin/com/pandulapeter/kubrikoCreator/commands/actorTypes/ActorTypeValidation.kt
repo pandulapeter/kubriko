@@ -355,9 +355,9 @@ internal fun unknownKey(key: KeyChoice) =
     SimilarNames.rejection(LookupProblem.GAME_KEY_UNKNOWN, LookupProblem.GAME_KEY_UNKNOWN_SIMILAR, key.composeKeyName, KeyChoice.all.map { it.composeKeyName }, key.composeKeyName)
 
 /**
- * Why [property] can't be one of [properties] of a type of [kind] (which it replaces, if [replacedName] names one of them)
- * in a project with [actorTypeNames] and [managerTypeNames], which an Actor type reference Property's starting value
- * names one of, if any.
+ * Why [property] can't be one of [properties] of a type of [kind] in a project with [actorTypeNames] and
+ * [managerTypeNames], which an Actor type reference Property's starting value names one of, if any. One that takes the
+ * place of [replaced] may start as it did, since what that names may be gone.
  */
 internal fun validateProperty(
     property: PropertyDefinition,
@@ -365,11 +365,12 @@ internal fun validateProperty(
     kind: BlockTypeKind,
     actorTypeNames: List<String>,
     managerTypeNames: List<String>,
-    replacedName: String? = null,
+    replaced: PropertyDefinition? = null,
     audioFiles: AudioFiles? = null,
-): Rejection? = PropertyNaming.validate(property.name, properties.map { it.name }.filter { it != replacedName }, kind)?.let(::Rejection)
+): Rejection? = PropertyNaming.validate(property.name, properties.map { it.name }.filter { it != replaced?.name }, kind)?.let(::Rejection)
     ?: when {
         !PropertyKind.of(property).isPropertyKind -> Rejection(CommandProblem.PROPERTY_KIND_NOT_ALLOWED)
+        replaced != null && property.startsAs(replaced) -> null
         property is PropertyDefinition.Number && !property.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         property is PropertyDefinition.NumberList && property.initialValue.any { !it.isFinite() } -> Rejection(CommandProblem.NUMBER_INVALID)
         property is PropertyDefinition.ActorType && property.initialValue.isNotEmpty() && property.initialValue !in actorTypeNames ->
@@ -380,6 +381,11 @@ internal fun validateProperty(
     }
 
 /**
+ * Whether [this] is of [other]'s kind and has its starting value, whatever they are called.
+ */
+internal fun PropertyDefinition.startsAs(other: PropertyDefinition) = withName(other.name) == other
+
+/**
  * Why [name] can't be the Actor type an Actor type reference names in this project, naming those called similarly; an
  * empty one names none, which is fine.
  */
@@ -388,8 +394,8 @@ internal fun CommandContext.validateActorTypeName(name: String): Rejection? = if
 /**
  * Why [property] can't be one of [properties] of a type of [kind] in this project.
  */
-internal fun CommandContext.validateProperty(property: PropertyDefinition, properties: List<PropertyDefinition>, kind: BlockTypeKind, replacedName: String? = null) =
-    validateProperty(property, properties, kind, model.actorTypes.map { it.name }, model.managerTypes.map { it.name }, replacedName, audioFiles())
+internal fun CommandContext.validateProperty(property: PropertyDefinition, properties: List<PropertyDefinition>, kind: BlockTypeKind, replaced: PropertyDefinition? = null) =
+    validateProperty(property, properties, kind, model.actorTypes.map { it.name }, model.managerTypes.map { it.name }, replaced, audioFiles())
 
 /**
  * Why the new type [definition] can't be part of the project: it breaks one of the rules the project's files are held to

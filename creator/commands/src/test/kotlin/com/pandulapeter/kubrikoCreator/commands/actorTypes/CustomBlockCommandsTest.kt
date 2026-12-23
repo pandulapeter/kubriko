@@ -306,4 +306,19 @@ class CustomBlockCommandsTest {
             EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("armor"))),
         )
     }
+
+    @Test
+    fun aParameterStartingAsWhatIsGoneDoesntStopItOrTheOthersFromChanging() = runTest {
+        val gone = PropertyDefinition.ActorType("target", "Ghost")
+        val context = commandContext(enemy.copy(events = listOf(explode.copy(parameters = listOf(gone, strength)))))
+        val changes = listOf(
+            Invocation(EditParameter, EditParameter.Input("Enemy", "explode", "target", gone.withName("victim"))),
+            Invocation(EditParameter, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("strength", 9f))),
+            Invocation(AddParameter, AddParameter.Input("Enemy", "explode", PropertyDefinition.Text("label"))),
+        )
+        changes.forEach { context.assertRoundTrip<Any?>(it) { context.blockTypes!!.types.value } }
+        val another = EditParameter.Input("Enemy", "explode", "victim", PropertyDefinition.ActorType("victim", "Phantom"))
+        assertEquals(LookupProblem.ACTOR_TYPE_MISSING, EditParameter.validate(context, another)?.reason)
+        assertEquals(LookupProblem.ACTOR_TYPE_MISSING, AddParameter.validate(context, AddParameter.Input("Enemy", "explode", gone.withName("another")))?.reason)
+    }
 }

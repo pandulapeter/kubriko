@@ -33,7 +33,7 @@ public object AddParameter : WriteCommand<AddParameter.Input> {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         target.declarers.firstNotNullOfOrNull { declarer ->
             val parameters = context.declarationOf(target).parameters
-            validateParameters(parameters + input.parameter, context.scopeOf(context.requireType(declarer)))
+            validateParameters(parameters + input.parameter, context.scopeOf(context.requireType(declarer)), previous = parameters)
         } ?: context.validateParameterAgainstLocals(target, input.parameter.name) ?: context.validateParameterAgainstFamily(input.actorType, input.parameter.name)
     }
 

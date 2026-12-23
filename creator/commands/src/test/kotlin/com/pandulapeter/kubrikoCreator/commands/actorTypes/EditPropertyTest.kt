@@ -10,11 +10,13 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
@@ -77,4 +79,27 @@ class EditPropertyTest {
         val context = context(SceneActorEntry("Player", """{"score":12.0,"points":"old"}""", "a"), SceneActorEntry("Player", """{"points":true}""", "b"))
         assertEquals(listOf("""{"points":12.0}""", "{}"), context.assertRoundTrip(rename) { context.states() })
     }
+
+    @Test
+    fun aPropertyStartingAsWhatIsGoneCanBeRenamedButNotStartAsSomethingElseThatIsnt() = runTest {
+        startingAsWhatIsGone.forEach { property ->
+            val context = commandContext(player.copy(properties = listOf(property)), audioFiles = AudioFiles())
+            val renamed = context.assertRoundTrip(Invocation(EditProperty, EditProperty.Input("Player", property.name, property.withName("renamed")))) {
+                context.blockTypes!!["Player"]!!.properties
+            }
+            assertEquals(listOf(property.withName("renamed")), renamed)
+        }
+        val context = commandContext(player.copy(properties = startingAsWhatIsGone), audioFiles = AudioFiles())
+        val changed = listOf(PropertyDefinition.ActorType("first", "Phantom"), PropertyDefinition.Sound("second", "files/sounds/lost.wav"), PropertyDefinition.Music("third", "files/music/lost.mp3"))
+        assertEquals(
+            listOf(LookupProblem.ACTOR_TYPE_MISSING, LookupProblem.SOUND_MISSING, LookupProblem.MUSIC_MISSING),
+            changed.map { EditProperty.validate(context, EditProperty.Input("Player", it.name, it))?.reason },
+        )
+    }
+
+    private val startingAsWhatIsGone = listOf(
+        PropertyDefinition.ActorType("first", "Ghost"),
+        PropertyDefinition.Sound("second", "files/sounds/gone.wav"),
+        PropertyDefinition.Music("third", "files/music/gone.mp3"),
+    )
 }

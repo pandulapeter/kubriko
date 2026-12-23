@@ -46,15 +46,17 @@ internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, othe
 
 /**
  * Why [parameters] can't be a custom Block's of the type [scope] is about: a parameter of a kind a call can't give, named
- * as no Property may be, twice, or as one of the type's Properties (its family's too), which it would hide.
+ * as no Property may be, twice, or as one of the type's Properties (its family's too), which it would hide. One that starts
+ * as the one in its place in [previous], the parameters before the change, may name what is gone.
  */
-internal fun validateParameters(parameters: List<PropertyDefinition>, scope: BlockScope): Rejection? = parameters.indices.firstNotNullOfOrNull { index ->
+internal fun validateParameters(parameters: List<PropertyDefinition>, scope: BlockScope, previous: List<PropertyDefinition> = emptyList()): Rejection? = parameters.indices.firstNotNullOfOrNull { index ->
     val parameter = parameters[index]
     when {
         parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
         scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)
-        else -> PropertyNaming.validateLocal(parameter.name, emptyList(), scope.kind)?.let(::Rejection) ?: validateStartingValue(parameter, scope)
+        else -> PropertyNaming.validateLocal(parameter.name, emptyList(), scope.kind)?.let(::Rejection)
+            ?: if (previous.getOrNull(index)?.let(parameter::startsAs) == true) null else validateStartingValue(parameter, scope)
     }
 }
 

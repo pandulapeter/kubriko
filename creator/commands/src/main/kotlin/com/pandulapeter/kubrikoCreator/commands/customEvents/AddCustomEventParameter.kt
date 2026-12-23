@@ -29,7 +29,7 @@ public object AddCustomEventParameter : WriteCommand<AddCustomEventParameter.Inp
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.customEvent)
-        ?: context.validateCustomEventParameters(input.customEvent, context.requireCustomEvent(input.customEvent).parameters + input.parameter)
+        ?: context.requireCustomEvent(input.customEvent).parameters.let { context.validateCustomEventParameters(input.customEvent, it + input.parameter, previous = it) }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

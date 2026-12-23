@@ -76,14 +76,14 @@ internal fun scopeOfParameters(event: String?, actorTypeNames: List<String>, sce
 /**
  * Why [parameters] can't be those of [event]: the kinds and names a custom Block's take, starting values that exist, and,
  * for each type receiving it, no Property of its family and no local value of the Events receiving it of one of their
- * names.
+ * names. [previous] are its parameters before the change ([validateParameters]).
  */
-internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>): Rejection? {
-    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }, scenes.names(), audioFiles()))?.let { return it }
+internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>, previous: List<PropertyDefinition> = emptyList()): Rejection? {
+    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }, scenes.names(), audioFiles()), previous)?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
     val family = model.family
     receivers.forEach { receiver ->
-        validateParameters(parameters, scopeOf(receiver))?.let { return it }
+        validateParameters(parameters, scopeOf(receiver), previous)?.let { return it }
         val members = if (receiver is ActorTypeDefinition) family.familyOf(family.rootOf(receiver.name)) else listOf(receiver.name)
         parameters.forEach { parameter ->
             members.firstOrNull { member -> requireType(member).properties.any { it.name.equals(parameter.name, ignoreCase = true) } }

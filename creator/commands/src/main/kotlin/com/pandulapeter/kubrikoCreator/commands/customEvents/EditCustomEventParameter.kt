@@ -43,7 +43,7 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
         if (PropertyKind.of(parameters.first { it.name == input.parameter }) != PropertyKind.of(input.newParameter)) {
             Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
         } else {
-            context.validateCustomEventParameters(input.customEvent, parameters.map { if (it.name == input.parameter) input.newParameter else it })
+            context.validateCustomEventParameters(input.customEvent, parameters.map { if (it.name == input.parameter) input.newParameter else it }, previous = parameters)
         }
     }
 

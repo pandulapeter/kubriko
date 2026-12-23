@@ -315,4 +315,18 @@ class CustomEventCommandsTest {
         AddEvent.apply(context, AddEvent.Input(typeName, EventType.EVERY_FRAME))
         return AddBlock.validate(context, AddBlock.Input(typeName, context.blockTypes!![typeName]!!.events.lastIndex, send))
     }
+
+    @Test
+    fun aParameterStartingAsWhatIsGoneDoesntStopItOrTheOthersFromChanging() = runTest {
+        val gone = PropertyDefinition.ActorType("target", "Ghost")
+        val context = context(hit.copy(parameters = listOf(gone, damage)))
+        val changes = listOf(
+            Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "target", gone.withName("victim"))),
+            Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("damage", 9f))),
+            Invocation(AddCustomEventParameter, AddCustomEventParameter.Input("Hit", PropertyDefinition.Text("label"))),
+        )
+        changes.forEach { context.assertRoundTrip<Any?>(it) { context.customEvents() } }
+        val another = EditCustomEventParameter.Input("Hit", "victim", PropertyDefinition.ActorType("victim", "Phantom"))
+        assertEquals(LookupProblem.ACTOR_TYPE_MISSING, EditCustomEventParameter.validate(context, another)?.reason)
+    }
 }

@@ -51,7 +51,7 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
             Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
         } else {
             target.declarers.firstNotNullOfOrNull { declarer ->
-                validateParameters(parameters.map { if (it.name == input.parameter) input.newParameter else it }, context.scopeOf(context.requireType(declarer)))
+                validateParameters(parameters.map { if (it.name == input.parameter) input.newParameter else it }, context.scopeOf(context.requireType(declarer)), previous = parameters)
             } ?: (context.validateParameterAgainstLocals(target, input.newParameter.name) ?: context.validateParameterAgainstFamily(input.actorType, input.newParameter.name))
                 .takeIf { input.newParameter.name != input.parameter }
         }
