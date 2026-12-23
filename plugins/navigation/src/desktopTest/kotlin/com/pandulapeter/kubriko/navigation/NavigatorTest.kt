@@ -195,6 +195,45 @@ class NavigatorTest {
     }
 
     @Test
+    fun oneThatGaveUpGoesIntoAnAreaThatMovedAwayFromIt() = scene {
+        // Only the game's own collisions know of the wall, until it is gone.
+        val walls = mutableListOf<CollisionMask>(box(100f, -400f, 120f, 400f))
+        val walker = Walker(manager, at(0f, 0f), at(400f, 0f), walls = walls)
+        walker.navigator.confineTo(at(-200f, -200f), at(600f, 200f))
+        add(walker)
+        assertTrue(tickUntil(5_000) { walker.navigator.hasArrived })
+        walls.clear()
+
+        walker.navigator.confineTo(at(200f, -200f), at(600f, 200f))
+
+        assertTrue(tickUntil(5_000) { walker.position == at(400f, 0f) }, "It is at ${walker.position}")
+    }
+
+    @Test
+    fun oneALittleOutsideItsAreaGoesAroundAPocketAtItsEdge() = scene {
+        val walls = listOf(box(-60f, 0f, -50f, 200f), box(50f, 0f, 60f, 200f), box(-60f, 200f, 60f, 210f))
+        val walker = Walker(manager, at(0f, 15f), at(0f, 300f), walls = walls)
+        walker.navigator.confineTo(at(-400f, 0f), at(400f, 400f))
+        add(walker, *walls.map { Wall(it) }.toTypedArray())
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(at(0f, 300f), walker.position)
+    }
+
+    @Test
+    fun oneOnTheEdgeOfItsAreaDoesNotLeaveItForAPocket() = scene {
+        val walls = listOf(box(-60f, 0f, -50f, 200f), box(50f, 0f, 60f, 200f), box(-60f, 200f, 60f, 210f))
+        val walker = Walker(manager, at(0f, 19.95f), at(0f, 300f), walls = walls)
+        walker.navigator.confineTo(at(-400f, 0f), at(400f, 400f))
+        add(walker, *walls.map { Wall(it) }.toTypedArray())
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertTrue(walker.position.y.raw in 100f..181f, "It is at ${walker.position}")
+    }
+
+    @Test
     fun itDoesNotFollowADestinationOutOfItsArea() = scene {
         val walker = Walker(manager, at(0f, 0f), at(175f, 0f))
         walker.navigator.confineTo(at(-100f, -100f), at(200f, 100f))

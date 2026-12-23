@@ -258,6 +258,7 @@ class Navigator internal constructor(
     fun confineTo(topLeft: SceneOffset, bottomRight: SceneOffset) {
         if (topLeft.x.raw == minX && topLeft.y.raw == minY && bottomRight.x.raw == maxX && bottomRight.y.raw == maxY) return
         require(topLeft.x.raw <= bottomRight.x.raw && topLeft.y.raw <= bottomRight.y.raw) { "The area from $topLeft to $bottomRight has its corners the wrong way around." }
+        val wasInArea = isAboutInArea(x, y)
         minX = topLeft.x.raw
         minY = topLeft.y.raw
         maxX = bottomRight.x.raw
@@ -265,7 +266,8 @@ class Navigator internal constructor(
         area.set(minX, minY, maxX, maxY, range)
         hasAreaChanged = true
         if (path.count == 0) return
-        if (leadsOutside()) tryAgain() else retryLater()
+        val isLeftOutside = wasInArea && !isAboutInArea(x, y)
+        if (isLeftOutside || leadsOutside()) tryAgain() else retryLater()
     }
 
     /**

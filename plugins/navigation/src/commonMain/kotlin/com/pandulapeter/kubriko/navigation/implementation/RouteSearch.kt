@@ -45,12 +45,11 @@ internal class RouteSearch(
     private var isEndInWindow = false
 
     /**
-     * Whether every step has to lead into the area or stay in it. One that starts farther outside, or can't get in like that, may
-     * walk anywhere until it gets in, but not out again.
+     * Whether every step has to lead into the area or stay in it. One that starts farther outside, or doesn't get to the end like
+     * that, may walk anywhere until it gets in, but not out again.
      */
     private var isConfined = true
     private var isStartInArea = true
-    private var hasEnteredArea = false
 
     /**
      * The column and the row on the window's border that face the end, or [NONE] where it is between the two of them.
@@ -99,7 +98,7 @@ internal class RouteSearch(
         startY = fromY
         endX = toX
         endY = toY
-        isStartInArea = area.isInside(fromX, fromY)
+        isStartInArea = isAboutInArea(fromX, fromY)
         startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
         isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
         start(isConfined = area.distanceOutside(fromX, fromY) <= layer.radius)
@@ -123,7 +122,6 @@ internal class RouteSearch(
         ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
         bestDistance = if (isStartInArea) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
-        hasEnteredArea = isStartInArea
         borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
@@ -214,11 +212,10 @@ internal class RouteSearch(
             val y = cellY
             val room = cellRoom
             val isInArea = isCellInArea
-            if (isInArea) hasEnteredArea = true
             if (isOver(cell, x, y, room, isInArea)) return left
             visitNeighbors(cell, x, y, room, isInArea)
         }
-        if (isConfined && !hasEnteredArea) {
+        if (isConfined && !isStartInArea) {
             start(isConfined = false)
             return advance(left)
         }
