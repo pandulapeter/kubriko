@@ -9,29 +9,51 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.TranscriptItem
+import com.pandulapeter.kubrikoCreator.commands.ChangeRecord
+import com.pandulapeter.kubrikoCreator.ui.LocalPlaceOpening
 import com.pandulapeter.kubrikoCreator.ui.commandTitleText
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.description
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_changes_more
+import kubriko.creator.generated.resources.assistant_changes_show_all
+import kubriko.creator.generated.resources.assistant_changes_show_some
 import kubriko.creator.generated.resources.assistant_changes_title
 import kubriko.creator.generated.resources.console_with_prefix
+import kubriko.creator.generated.resources.health_hints_fewer
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a turn changed in the project, listed before the agent's final answer.
+ * What a turn changed in the project, listed before the agent's final answer: the first few changes, or as many as a card
+ * can hold once asked for, each leading to its place in the editor.
  */
 @Composable
 internal fun TurnChangesCard(
@@ -40,29 +62,100 @@ internal fun TurnChangesCard(
     modifier = Modifier
         .fillMaxWidth()
         .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp))
-        .padding(10.dp),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
+        .padding(vertical = 10.dp),
 ) {
     Text(
+        modifier = Modifier.padding(horizontal = SIDE_PADDING).padding(bottom = 4.dp),
         text = stringResource(Res.string.assistant_changes_title),
         style = MaterialTheme.typography.labelLarge,
     )
-    changes.changes.take(SHOWN_CHANGES).forEach { change ->
+    var isExpanded by remember { mutableStateOf(false) }
+    val count = changes.changes.size
+    val expandedCount = minOf(count, MOST_CHANGES)
+    changes.changes.take(if (isExpanded) expandedCount else SHOWN_CHANGES).forEach { TurnChange(it) }
+    if (isExpanded && count > expandedCount) {
         Text(
-            text = change.target?.let { stringResource(Res.string.console_with_prefix, commandTitleText(change.commandName), it.description()) } ?: commandTitleText(change.commandName),
+            modifier = Modifier.padding(horizontal = SIDE_PADDING, vertical = 4.dp),
+            text = stringResource(Res.string.assistant_changes_more, count - expandedCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
-    if (changes.changes.size > SHOWN_CHANGES) {
-        Text(
-            text = stringResource(Res.string.assistant_changes_more, changes.changes.size - SHOWN_CHANGES),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    if (count > SHOWN_CHANGES) {
+        QuietButton(
+            text = when {
+                isExpanded -> stringResource(Res.string.health_hints_fewer)
+                expandedCount < count -> stringResource(Res.string.assistant_changes_show_some, expandedCount, count)
+                else -> stringResource(Res.string.assistant_changes_show_all, count)
+            },
+            onClick = { isExpanded = !isExpanded },
         )
     }
 }
 
+/**
+ * A [change] of the turn, which a click goes to if the editor shows what it changed.
+ */
+@Composable
+private fun TurnChange(
+    change: ChangeRecord,
+) {
+    val title = commandTitleText(change.commandName)
+    val place = change.target?.description()
+    val text = place?.let { stringResource(Res.string.console_with_prefix, title, it) } ?: title
+    val opening = LocalPlaceOpening.current
+    val systemOpening = LocalSystemOpening.current
+    val target = change.target?.takeIf(opening::canOpen)
+    val interactions = remember { MutableInteractionSource() }
+    val isHovered by interactions.collectIsHoveredAsState()
+    WithTooltip(label = text) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (target == null) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(interactionSource = interactions, indication = LocalIndication.current, role = Role.Button) {
+                            if (!opening.open(target)) systemOpening.tellUnopened(place.orEmpty())
+                        }
+                    },
+                )
+                .heightIn(min = 24.dp)
+                .padding(horizontal = SIDE_PADDING),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (target != null && isHovered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A button of the card's own, lined up with its text.
+ */
+@Composable
+private fun QuietButton(
+    text: String,
+    onClick: () -> Unit,
+) = TextButton(
+    modifier = Modifier.padding(start = SIDE_PADDING - QUIET_BUTTON_PADDING).height(28.dp),
+    contentPadding = PaddingValues(horizontal = QUIET_BUTTON_PADDING),
+    onClick = onClick,
+) {
+    Text(text = text, style = MaterialTheme.typography.labelMedium)
+}
+
 private const val SHOWN_CHANGES = 8
+
+/**
+ * The most changes listed on request, all of them composed at once in one item of the transcript's list.
+ */
+private const val MOST_CHANGES = 60
+private val SIDE_PADDING = 10.dp
+private val QUIET_BUTTON_PADDING = 8.dp

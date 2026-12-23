@@ -66,6 +66,20 @@ class OpenMarkdownTextTest {
     }
 
     @Test
+    fun whatWasGoneBeforeItWasOpenedIsToldApartFromWhatWasDeletedWhileShown() = uiTest {
+        screenplay.write("hero", "A knight.")
+        var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.Page("hero"))
+        val wasShown = ArrayList<Pair<WorkspaceSelection, Boolean>>()
+        showing { Text(rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved = {}) { wasShown += selection to it }?.text ?: "Nothing") }
+        waitUntil { onAllNodesWithText("A knight.").fetchSemanticsNodes().isNotEmpty() }
+        screenplay.delete("hero")
+        waitUntil { wasShown.size == 1 }
+        selection = WorkspaceSelection.Document("docs/gone.md")
+        waitUntil { wasShown.size == 2 }
+        assertEquals(listOf(WorkspaceSelection.Page("hero") to true, WorkspaceSelection.Document("docs/gone.md") to false), wasShown)
+    }
+
+    @Test
     fun aPageShowsItsText() = uiTest {
         File(root, "screenplay").mkdirs()
         File(root, "screenplay/hero.md").writeText("A knight.")
@@ -138,7 +152,7 @@ class OpenMarkdownTextTest {
      * The page or document [selection] shows, in the page editor, as the workspace's center wires it.
      */
     @Composable
-    private fun OpenPage(selection: WorkspaceSelection, onMoved: (WorkspaceSelection) -> Unit, onGone: () -> Unit = {}) {
+    private fun OpenPage(selection: WorkspaceSelection, onMoved: (WorkspaceSelection) -> Unit, onGone: (wasShown: Boolean) -> Unit = {}) {
         val identity = rememberMarkdownIdentity(selection, movedFiles)
         val markdown = rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved, onGone) as? OpenMarkdown.Text ?: return
         PageEditor(

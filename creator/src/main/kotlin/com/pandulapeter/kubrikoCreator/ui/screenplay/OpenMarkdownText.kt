@@ -31,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.screenplay.DocumentStore
 import com.pandulapeter.kubrikoCreator.screenplay.MovedFiles
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStore
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,17 +43,24 @@ import java.io.File
 
 /**
  * [rememberOpenMarkdown] for the project of [context], following moves and closing what is gone through
- * [selectionController].
+ * [selectionController]. One that was gone already when it was opened is told to be: what named it (a change, a hint, a
+ * link) would seem to do nothing otherwise.
  */
 @Composable
-internal fun rememberOpenMarkdown(context: CommandContext, selectionController: SelectionController, selection: WorkspaceSelection): OpenMarkdown? = rememberOpenMarkdown(
-    screenplay = context.screenplay,
-    documents = context.documents,
-    movedFiles = context.movedFiles,
-    selection = selection,
-    onMoved = { selectionController.followMoved(selection, it) },
-    onGone = { selectionController.closeGone(selection) },
-)
+internal fun rememberOpenMarkdown(context: CommandContext, selectionController: SelectionController, selection: WorkspaceSelection): OpenMarkdown? {
+    val systemOpening = LocalSystemOpening.current
+    return rememberOpenMarkdown(
+        screenplay = context.screenplay,
+        documents = context.documents,
+        movedFiles = context.movedFiles,
+        selection = selection,
+        onMoved = { selectionController.followMoved(selection, it) },
+        onGone = { wasShown ->
+            if (!wasShown) markdownPathOf(selection)?.let(systemOpening::tellUnopened)
+            selectionController.closeGone(selection)
+        },
+    )
+}
 
 /**
  * The page or document [selection] shows, read off the main thread again after every change to them: its text, or that
@@ -60,7 +68,7 @@ internal fun rememberOpenMarkdown(context: CommandContext, selectionController: 
  * before it is read; while it can't be read again (it was moved, it is gone, or another program holds it), it is as it was
  * read last, so that the editor showing it keeps what is being typed. One that Kubriko Creator moved ([MovedFiles]) calls
  * [onMoved] with where it is now, and one that is gone otherwise (deleted, or moved outside Kubriko Creator) is said to be
- * ([OpenMarkdown.Text.isGone]), then calls [onGone].
+ * ([OpenMarkdown.Text.isGone]), then calls [onGone] with whether it was ever read.
  */
 @Composable
 internal fun rememberOpenMarkdown(
@@ -69,7 +77,7 @@ internal fun rememberOpenMarkdown(
     movedFiles: MovedFiles,
     selection: WorkspaceSelection,
     onMoved: (WorkspaceSelection) -> Unit,
-    onGone: () -> Unit,
+    onGone: (wasShown: Boolean) -> Unit,
 ): OpenMarkdown? {
     val currentOnMoved by rememberUpdatedState(onMoved)
     val currentOnGone by rememberUpdatedState(onGone)
@@ -98,8 +106,6 @@ internal fun rememberOpenMarkdown(
         gone = selection.takeIf { moved == null && isDeleted }
         if (moved != null) currentOnMoved(markdownSelectionOf(moved))
     }
-    // Told only once what shows the text knows that it is gone.
-    LaunchedEffect(gone) { if (gone != null) currentOnGone() }
     val revision = when (selection) {
         is WorkspaceSelection.Page -> pageRevision
         is WorkspaceSelection.Document -> documentRevision
@@ -119,6 +125,8 @@ internal fun rememberOpenMarkdown(
     }.value
     // What was read for what was shown before is never handed to what is shown now, unless it is the same file, moved.
     val markdown = read?.takeIf { movedFiles.isSameFile(it.first, selection) }?.second
+    // Told only once what shows the text knows that it is gone.
+    LaunchedEffect(gone) { if (gone != null) currentOnGone(markdown != null) }
     return if (markdown is OpenMarkdown.Text && gone == selection) markdown.copy(isGone = true) else markdown
 }
 

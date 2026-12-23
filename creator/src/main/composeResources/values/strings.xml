@@ -1760,6 +1760,8 @@
     <string name="assistant_conversation_earlier">%1$s (earlier)</string>
     <string name="assistant_changes_title">What changed</string>
     <string name="assistant_changes_more">and %1$d more</string>
+    <string name="assistant_changes_show_all">Show all %1$d</string>
+    <string name="assistant_changes_show_some">Show %1$d of %2$d</string>
     <string name="assistant_changes_kept">Kept.</string>
     <string name="assistant_changes_undone">Undone.</string>
     <string name="assistant_changes_not_undone">These changes can't be undone any more, so they stay.</string>
