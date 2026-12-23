@@ -145,17 +145,21 @@ public class AssistantTurns internal constructor(
      * @return The revisions at which the turns forgotten for it began, whose changes can no longer be undone.
      */
     public suspend fun end(conversationId: String, revision: Int): List<Int> {
-        val turn = turns[conversationId to revision]
+        val key = conversationId to revision
+        val turn = turns[key]
         var after: FileCheckpoint? = null
+        var isKept = false
         try {
             after = lookAtEnd(turn)
-            if (turn == null) return emptyList()
+            // It may have been forgotten meanwhile, and then nothing would ever release what is kept for it.
+            if (turn == null || turns[key] !== turn) return emptyList()
+            isKept = true
             keepEnded(turn, conversationId, revision, after)
             return forgetOldest(conversationId)
         } finally {
-            if (turn == null) after?.let(context.checkpoints::release)
+            if (!isKept) after?.let(context.checkpoints::release)
             // Its files couldn't even be looked at, so there is nothing to undo it to.
-            if (turn?.isRunning == true) drop(conversationId to revision)
+            if (turn?.isRunning == true && turns[key] === turn) drop(key)
             runApprovals.onTurnEnded(conversationId, revision, after)
         }
     }

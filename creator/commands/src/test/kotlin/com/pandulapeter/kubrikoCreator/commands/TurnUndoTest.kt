@@ -730,4 +730,26 @@ class TurnUndoTest {
         executor.turns.undo("first", revision)
         assertContains(ball.readText(), "\"Ball\"")
     }
+
+    @Test
+    fun aConversationEndingWhileItsTurnEndsLeavesNoCheckpoints() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        val writes = CompletableDeferred<Unit>().also { heldWrites = it }
+        val ending = async { executor.turns.end("conversation", revision) }
+        runCurrent()
+        executor.turns.forget("conversation")
+        heldWrites = null
+        writes.complete(Unit)
+        assertEquals(emptyList(), ending.await())
+        assertTrue(executor.runApprovals.needsApproval.value, "what it changed is compared all the same")
+        assertNull(executor.turns.undo("conversation", revision))
+        notes.writeText("the user's")
+        repeat(2) { executor.context.checkpoints.take() }
+        assertTrue("the user's" in storedContents())
+        assertEquals(emptySet(), storedContents().intersect(setOf("before the turn", "the turn's")))
+    }
 }
