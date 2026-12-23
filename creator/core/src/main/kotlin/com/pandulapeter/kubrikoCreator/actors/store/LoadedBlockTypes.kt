@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 
 /**
@@ -38,6 +39,11 @@ public data class LoadedBlockTypes(
 ) {
     public val projectBlocks: List<EventDefinition> get() = definitions[DefinitionKinds.PROJECT_BLOCKS]
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]
+
+    /**
+     * The project the files hold.
+     */
+    public fun toModel(): ProjectModel = ProjectModel(types, definitions, words, wordHistory, kotlinParents)
 }
 
 /**

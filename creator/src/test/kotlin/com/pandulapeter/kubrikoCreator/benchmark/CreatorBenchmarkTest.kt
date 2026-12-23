@@ -13,9 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
-import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -135,7 +132,7 @@ class CreatorBenchmarkTest {
         val typesWithABlockMore = blockTypes.types.value.map { definition ->
             if (definition.name != type) definition else definition.withEvents(definition.events.mapIndexed { index, event -> if (index == 1) event.copy(blocks = event.blocks + BlockDefinition.Stop()) else event })
         }
-        val regenerationTime = timed { store.regenerate(ProjectCustomBlocks.mergedInto(typesWithABlockMore, blockTypes.projectBlocks.value), projectDefinitions = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, blockTypes.customEvents.value)) }
+        val regenerationTime = timed { store.regenerate(blockTypes.model.value.withTypes(typesWithABlockMore)) }
         report("Regenerate the code alone after a Block is added to an Actor type", regenerationTime, regenerationTime)
 
         val wideFamilyMember = BenchmarkProject.actorTypeName(BenchmarkProject.WIDE_FAMILY_ROOT + 50)

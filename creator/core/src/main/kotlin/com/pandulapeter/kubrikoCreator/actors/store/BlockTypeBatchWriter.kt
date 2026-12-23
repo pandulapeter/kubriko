@@ -9,8 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import kotlinx.coroutines.CancellationException
 
@@ -24,14 +23,14 @@ internal class BlockTypeBatchWriter(
 
     /**
      * Writes [batch] in order, each as the writers that queued it, stopping at the first write that fails, and regenerates
-     * the code from [types] and [definitions] once all are written, as all of them, over the changes made by hand to
+     * the code from [project] once all are written, as all of them, over the changes made by hand to
      * [overwriting], unless [unregenerated] stands in for the regeneration. When the file of one can't be read, it is left out
      * with everything that belongs to it ([LeftOutWrites]), and so is the regeneration.
      */
-    fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, definitions: DefinitionSets, overwriting: Set<String>, unregenerated: RegeneratedCode?): BatchResult =
-        attempt(batch, types, definitions, overwriting, unregenerated).copy(overwritten = repository.takeOverwritten())
+    fun write(batch: List<PendingWrite>, project: ProjectModel, overwriting: Set<String>, unregenerated: RegeneratedCode?): BatchResult =
+        attempt(batch, project, overwriting, unregenerated).copy(overwritten = repository.takeOverwritten())
 
-    private fun attempt(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, definitions: DefinitionSets, overwriting: Set<String>, unregenerated: RegeneratedCode?): BatchResult {
+    private fun attempt(batch: List<PendingWrite>, project: ProjectModel, overwriting: Set<String>, unregenerated: RegeneratedCode?): BatchResult {
         val unreadable = LinkedHashMap<FailedWrite.Subject, UnreadableDefinitionException>()
         // Before anything is written, since what belongs to a write that can't be made may come before it.
         batch.forEach { write ->
@@ -59,7 +58,7 @@ internal class BlockTypeBatchWriter(
         if (refused.isNotEmpty()) return BatchResult(writtenCount = batch.size, refused = refused, leftOut = leftOut)
         if (unregenerated != null) return BatchResult(writtenCount = batch.size, regenerated = unregenerated)
         return try {
-            val regenerated = repository.writingAs(batch.flatMapTo(HashSet()) { it.writers }) { repository.regenerate(types, overwriting, definitions) }
+            val regenerated = repository.writingAs(batch.flatMapTo(HashSet()) { it.writers }) { repository.regenerate(project, overwriting) }
             BatchResult(writtenCount = batch.size, regenerated = regenerated, buildFileChanges = syncBuildFiles())
         } catch (exception: Throwable) {
             if (exception is CancellationException) throw exception

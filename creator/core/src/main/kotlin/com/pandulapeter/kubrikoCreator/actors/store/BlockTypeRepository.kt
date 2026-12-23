@@ -13,9 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
-import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 
 /**
  * Where a workspace's block-built Actor types and Manager types are kept.
@@ -148,19 +147,19 @@ public interface BlockTypeRepository {
     public fun convertedClass(name: String): String
 
     /**
-     * Brings the generated code of [definitions] (every type of the project, as they are now) in line with them and with
-     * what this version of Kubriko Creator generates, except where it was changed by hand, unless that type is in
-     * [overwriting], with the project-wide [projectDefinitions]. Code that didn't change isn't written, and generated
-     * files of types that no longer exist are deleted, unless they were changed by hand.
+     * Brings the generated code of [project] in line with it and with what this version of Kubriko Creator generates, except
+     * where it was changed by hand, unless that type is in [overwriting]. Code that didn't change isn't written, and generated
+     * files of types that no longer exist are deleted, unless they were changed by hand. The hand-written functions and
+     * classes are read from the Kotlin files as they are now, which may be newer than those of [project].
      */
-    public fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String> = emptySet(), projectDefinitions: DefinitionSets = DefinitionSets.EMPTY): RegeneratedCode
+    public fun regenerate(project: ProjectModel, overwriting: Set<String> = emptySet()): RegeneratedCode
 
     /**
      * [regenerate] with the definitions [load] reads, or nothing while any can't be read, since code generated without a
      * type would break the build of the types that name it.
      */
-    public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { it.copy(types = ProjectCustomBlocks.mergedInto(it.types, it.projectBlocks)) }.let { loaded ->
-        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting, loaded.definitions) else RegeneratedCode()
+    public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { loaded ->
+        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.toModel(), overwriting) else RegeneratedCode()
     }
 
     /**

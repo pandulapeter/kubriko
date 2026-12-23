@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.RegeneratedCode
@@ -153,7 +154,7 @@ public class FakeBlockTypeRepository(
     var supportFilesChangedByHand = emptySet<String>()
 
     /**
-     * The types the code was last regenerated from, as the controller gave them (project custom Blocks merged in).
+     * The types the code was last regenerated from, each with the project custom Blocks it calls.
      */
     var lastRegenerated: List<BlockTypeDefinition> = emptyList()
         private set
@@ -163,12 +164,12 @@ public class FakeBlockTypeRepository(
      */
     val regeneratedNames = mutableListOf<List<String>>()
 
-    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, projectDefinitions: DefinitionSets): RegeneratedCode {
+    override fun regenerate(project: ProjectModel, overwriting: Set<String>): RegeneratedCode {
         if (isFailing) throw IOException("Disk full.")
         regenerateFailure?.let { throw it }
         writes += if (overwriting.isEmpty()) "regenerate" else "regenerate overwriting ${overwriting.sorted().joinToString()}"
-        lastRegenerated = definitions
-        regeneratedNames += definitions.map { it.name }
+        lastRegenerated = project.typesAsGenerated
+        regeneratedNames += project.types.map { it.name }
         return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated, supportFilesChangedByHand - overwriting)
     }
 

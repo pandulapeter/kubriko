@@ -21,7 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
 import com.pandulapeter.kubrikoCreator.actors.FixtureProjectWriter
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -41,19 +41,19 @@ class GeneratedTypeCodeTest {
     fun everyTypesCodeIsTheSameWithAndWithoutTheCache() {
         val store = EveryBlockProject.create(root)
         val loaded = store.load()
-        val types = ProjectCustomBlocks.mergedInto(loaded.types, loaded.projectBlocks)
+        val types = loaded.toModel().typesAsGenerated
         val everyGeneratedFile = types.mapTo(HashSet(GeneratedNames.ALL)) { it.name }
         fun generatedTexts() = File(root, store.generatedPath).walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
         types.forEach { changed ->
             mapOf("emptied" to withBlocks(changed) { emptyList() }, "logging" to withBlocks(changed) { it + BlockDefinition.Log("changed") }).forEach { (change, mutated) ->
                 // The project it would leave is the unchanged one, already generated, so the next change would find no cache to be wrong.
                 if (mutated == changed) return@forEach
-                val project = types.map { if (it.name == changed.name) mutated else it }
-                store.regenerate(types, projectDefinitions = loaded.definitions)
-                store.regenerate(project, projectDefinitions = loaded.definitions)
+                val project = loaded.toModel().copy(types = types.map { if (it.name == changed.name) mutated else it })
+                store.regenerate(loaded.toModel())
+                store.regenerate(project)
                 val cached = generatedTexts()
                 // What is overwritten is generated without the cache. A store of its own would read all the code again.
-                store.regenerate(project, overwriting = everyGeneratedFile, projectDefinitions = loaded.definitions)
+                store.regenerate(project, overwriting = everyGeneratedFile)
                 assertEquals(generatedTexts(), cached, "The code generated from the cache differs once the Blocks of ${changed.name} are $change.")
             }
         }
@@ -66,11 +66,12 @@ class GeneratedTypeCodeTest {
         fun <T : Any> DefinitionSets.withSampleOf(sampled: DefinitionKind<T>) = with(sampled, listOf(DefinitionKindSamples.of(sampled)))
         val all = DefinitionKinds.all.fold(DefinitionSets.EMPTY) { sets, sampled -> sets.withSampleOf(sampled) }
         val withoutKind = DefinitionKinds.all.filter { it != kind }.fold(DefinitionSets.EMPTY) { sets, sampled -> sets.withSampleOf(sampled) }
+        fun projectWith(definitions: DefinitionSets) = ProjectModel.EMPTY.copy(types = listOf(sender), definitions = definitions)
         fun generatedText() = File(root, "${kind.id}/${store.generatedPath}/Ball.kt").readText()
-        store.regenerate(listOf(sender), projectDefinitions = all)
-        store.regenerate(listOf(sender), projectDefinitions = withoutKind)
+        store.regenerate(projectWith(all))
+        store.regenerate(projectWith(withoutKind))
         val cached = generatedText()
-        store.regenerate(listOf(sender), overwriting = setOf("Ball"), projectDefinitions = withoutKind)
+        store.regenerate(projectWith(withoutKind), overwriting = setOf("Ball"))
         assertEquals(generatedText(), cached, "$kind")
     }
 

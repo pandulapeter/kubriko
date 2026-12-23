@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -94,7 +95,7 @@ class BlockTypeStoreTest {
         root.deleteRecursively()
         assertFailsWith<ProjectFolderGoneException> { store.save(ball) }
         assertFailsWith<ProjectFolderGoneException> { store.delete("Ball") }
-        assertFailsWith<ProjectFolderGoneException> { store.regenerate(listOf(ball)) }
+        assertFailsWith<ProjectFolderGoneException> { store.regenerate(ProjectModel.EMPTY.copy(types = listOf(ball))) }
         assertFailsWith<ProjectFolderGoneException> { store.createFolder(BlockTypeKind.ACTOR, "toys") }
         assertFalse(root.exists())
     }
@@ -640,10 +641,10 @@ class BlockTypeStoreTest {
         store.saveAndRegenerate(ball)
         val file = File(generated, "Ball.kt")
         val lastModified = file.lastModified()
-        store.regenerate(store.load().types)
+        store.regenerate(store.load().toModel())
         assertEquals(lastModified, file.lastModified())
         store.save(ball.copy(shape = ActorShape.RECTANGLE))
-        store.regenerate(store.load().types)
+        store.regenerate(store.load().toModel())
         assertContains(file.readText(), "RectangleLook")
     }
 
@@ -656,9 +657,9 @@ class BlockTypeStoreTest {
         val changed = ball.copy(shape = ActorShape.RECTANGLE)
         generated.setWritable(false)
         assumeFalse(generated.canWrite())
-        assertFails { store.regenerate(listOf(changed)) }
+        assertFails { store.regenerate(ProjectModel.EMPTY.copy(types = listOf(changed))) }
         generated.setWritable(true)
-        store.regenerate(listOf(changed))
+        store.regenerate(ProjectModel.EMPTY.copy(types = listOf(changed)))
         assertContains(file.readText(), "RectangleLook")
     }
 
