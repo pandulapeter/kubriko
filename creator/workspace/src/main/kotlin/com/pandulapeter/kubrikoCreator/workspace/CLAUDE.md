@@ -35,6 +35,10 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - The Game map is computed once per burst of changes, off the main thread, and only while shown (`GameMapState`); its
   findings are the editors' (`ProjectHealth`), worked out once for both.
 
+- An editor that applies what the user does a moment later (a page typed into, a name, a nudge) is an `OpenEdit` of
+  `SelectionController.openEdits` while it is on the screen: saving as it leaves the composition is too late, since a
+  closing project takes no more commands by then. `close()` commits them first, and `leaving` waits for them.
+
 ## Builds
 
 - **Opening never waits for Gradle.** The workspace builds the classpath and loads the project's classes right away,

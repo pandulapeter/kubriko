@@ -314,4 +314,47 @@ class SelectionControllerTest {
         assertEquals(0, questions)
         assertFalse(selection.isLeaveGuarded)
     }
+
+    @Test
+    fun whatIsBeingChangedIsAppliedBeforeSomethingElseIsShownOrTheProjectCloses() = runTest {
+        val controller = createController()
+        var name = "Player"
+        val registration = controller.selection.openEdits.register {
+            controller.commands.dispatch(Invocation(RenameActorType, RenameActorType.Input(name, name + "2")))
+            name += "2"
+        }
+        controller.selection.openGameMap()
+        assertEquals(listOf("Player2"), controller.blockTypes!!.actorTypes.value.map { it.name })
+        controller.close()
+        runCurrent()
+        assertEquals(listOf("Player22"), controller.blockTypes!!.actorTypes.value.map { it.name })
+        registration.close()
+        controller.selection.openEdits.commitAll()
+        assertEquals("Player22", name)
+    }
+
+    @Test
+    fun leavingWaitsForAnEditThatIsStillBeingApplied() = runTest {
+        val selection = createController().selection
+        selection.openPage("hero")
+        var proceeding: (() -> Unit)? = null
+        var asks = false
+        val edit = object : OpenEdit {
+            override val asksBeforeLeaving get() = asks
+
+            override fun commit() = Unit
+
+            override fun leave(proceed: () -> Unit) {
+                proceeding = proceed
+            }
+        }
+        selection.openEdits.register(edit)
+        selection.openGameMap()
+        assertEquals(WorkspaceSelection.Page("hero"), selection.current.value)
+        proceeding!!()
+        assertEquals(WorkspaceSelection.GameMap, selection.current.value)
+        assertFalse(selection.isLeaveGuarded)
+        asks = true
+        assertTrue(selection.isLeaveGuarded)
+    }
 }

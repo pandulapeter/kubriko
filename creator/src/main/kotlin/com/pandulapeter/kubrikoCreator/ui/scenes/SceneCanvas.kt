@@ -67,6 +67,7 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.FrameHandle
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.ui.CommittingOpenEdit
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
@@ -74,6 +75,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
+import com.pandulapeter.kubrikoCreator.workspace.OpenEdit
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_zoom
 import org.jetbrains.compose.resources.stringResource
@@ -162,12 +164,12 @@ internal fun SceneCanvas(
         ),
     )
     val gestures = remember(view) { SceneCanvasGestures(view, focusRequester) { callbacks } }
-    DisposableEffect(gestures) {
-        onDispose { gestures.commitNudge() }
-    }
+    CommittingOpenEdit(remember(gestures) { OpenEdit { gestures.commitNudge() } })
     val pinches = LocalTrackpadPinches.current
     LaunchedEffect(pinches, gestures) { pinches.collect(gestures::onPinch) }
-    LaunchedEffect(gestures) { view.loadRevision.collect { gestures.onLoaded() } }
+    LaunchedEffect(gestures) {
+        view.loadRevision.collect { gestures.onLoaded() }
+    }
     Box(
         modifier = modifier
             .background(emptySceneBrush)

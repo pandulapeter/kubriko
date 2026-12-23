@@ -88,6 +88,7 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.HealthHints
 import com.pandulapeter.kubrikoCreator.ui.LocalGameSettings
 import com.pandulapeter.kubrikoCreator.ui.LocalHealthHints
+import com.pandulapeter.kubrikoCreator.ui.LocalOpenEdits
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.healthHintsOf
@@ -97,6 +98,7 @@ import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
 import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
+import com.pandulapeter.kubrikoCreator.workspace.OpenEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -272,6 +274,24 @@ class SceneEditorPaneTest {
         onRoot().performKeyInput { pressKey(Key.Delete) }
         onRoot().performKeyInput { keyUp(Key.DirectionRight) }
         assertEquals(listOf(MoveActor, RemoveActor), commands.map { it.command })
+    }
+
+    @Test
+    fun aHeldArrowKeysMoveIsReportedWhenTheProjectCloses() = uiTest(width = 900, height = 600) {
+        val commands = mutableListOf<Invocation<*>>()
+        val openEdits = OpenEdits()
+        showing {
+            CompositionLocalProvider(LocalOpenEdits provides openEdits) {
+                ShownPane(MutableSharedFlow(), PlainEntryPoint, { listOf(bigBall) }, { commands += it }, mapOf("Ball" to blue), null, emptyList(), emptyList(), "level", false, false, {})
+            }
+        }
+        waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
+        onRoot().performMouseInput { click(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
+        onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        assertEquals(emptyList(), commands)
+        runOnIdle(openEdits::commitAll)
+        assertEquals(listOf<Any>(MoveActor), commands.map { it.command })
     }
 
     @Test

@@ -492,6 +492,7 @@ public class WorkspaceController(
      * @return The job that finishes closing it, for an app that is quitting to wait for.
      */
     public fun close(): Job {
+        selection.openEdits.commitAll()
         watching.close()
         sceneEditing.dispose()
         return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playTargets::flush, sidebarExpansion::flush), scope, processes, ioDispatcher) }

@@ -43,6 +43,11 @@ public class SelectionController internal constructor(
     public val revealed: StateFlow<Reveal?> = _revealed.asStateFlow()
 
     /**
+     * What the user is changing on the screen that isn't applied yet, which leaving what the center shows applies first.
+     */
+    public val openEdits: OpenEdits = OpenEdits()
+
+    /**
      * What is asked before the center shows something else, the project closes, or Creator quits, while what it shows
      * holds changes not saved yet (the sprite editor's): it calls the given continuation once they are saved or
      * discarded, or never when the user stays. Null while there is nothing to ask about.
@@ -50,16 +55,16 @@ public class SelectionController internal constructor(
     public var leaveGuard: ((proceed: () -> Unit) -> Unit)? = null
 
     /**
-     * Whether leaving what the center shows would ask first ([leaveGuard]), so that following the AI's steps doesn't.
+     * Whether leaving what the center shows would ask first ([leaveGuard], [openEdits]), so that following the AI's steps
+     * doesn't.
      */
-    public val isLeaveGuarded: Boolean get() = leaveGuard != null
+    public val isLeaveGuarded: Boolean get() = leaveGuard != null || openEdits.asksBeforeLeaving
 
     /**
-     * Runs [proceed] once leaving what the center shows is fine: at once, or after [leaveGuard] asked.
+     * Runs [proceed] once leaving what the center shows is fine: at once, or after the [openEdits] were applied and
+     * [leaveGuard] asked.
      */
-    public fun leaving(proceed: () -> Unit) {
-        leaveGuard?.invoke(proceed) ?: proceed()
-    }
+    public fun leaving(proceed: () -> Unit): Unit = openEdits.leave { leaveGuard?.invoke(proceed) ?: proceed() }
 
     /**
      * One value for the center, the sidebar highlight, and the AI panel. A shown Scene wins over a type name left behind.

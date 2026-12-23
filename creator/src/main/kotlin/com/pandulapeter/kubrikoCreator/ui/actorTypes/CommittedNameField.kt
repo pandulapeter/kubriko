@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,17 +18,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.ui.CommittingOpenEdit
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.confirmingOnEnter
+import com.pandulapeter.kubrikoCreator.workspace.OpenEdit
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Keeps whatever is being typed, and renames what is called [name] once its name is done: on Enter, when the field loses
- * the focus, or when it leaves the screen. A rename rewrites what refers to it (every Scene holding a type's Actors, for a
- * Property, or every call, for a custom Block's parameter), so it never happens per keystroke, and each name typed renames
- * it once, though leaving the screen also loses the focus. A rename refused on Enter is handed to [onRejectionChange] to
- * show; Escape, or leaving the field with a name [isValid] refuses, brings its name back.
+ * Keeps whatever is being typed, and renames what is called [name] once its name is done: on Enter, when the field
+ * loses the focus, or when it leaves the screen or the project closes. A rename rewrites what refers to it (every Scene
+ * holding a type's Actors, for a Property, or every call, for a custom Block's parameter), so it never happens per
+ * keystroke, and each name typed renames it once, though leaving the screen also loses the focus. A rename refused on
+ * Enter is handed to [onRejectionChange] to show; Escape, or leaving the field with a name [isValid] refuses, brings
+ * its name back.
  */
 @Composable
 internal fun CommittedNameField(
@@ -62,9 +64,7 @@ internal fun CommittedNameField(
             }
         }
     }
-    DisposableEffect(Unit) {
-        onDispose { finish(true) }
-    }
+    CommittingOpenEdit(remember { OpenEdit { finish(true) } })
     CompactTextField(
         modifier = modifier
             .onFocusChanged { if (!it.isFocused) finish(true) }
