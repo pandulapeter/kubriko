@@ -53,11 +53,12 @@ internal fun LazyGridScope.healthSection(
     val sectionKey = if (isProblem) "problems" else "hints"
     fullWidthItem(key = sectionKey) { HealthSectionTitle(isProblem, count = groups.sumOf { it.findings.size }) }
     (if (isProblem || expansion.isShowingAllHints) groups else groups.take(MAXIMUM_COLLAPSED_GROUPS)).forEach { group ->
+        // A name can be anything, a path too, so what a key is for comes before it.
         val groupKey = "$sectionKey/${group.kind}/${group.name}"
         val isExpandable = group.findings.size > MAXIMUM_WHOLE_GROUP
         val shown = if (isExpandable && !expansion.isExpanded(groupKey)) group.findings.take(MAXIMUM_COLLAPSED_FINDINGS) else group.findings
-        fullWidthItem(key = groupKey) { HealthGroupTitle(group, onOwnerSelected) }
-        items(count = shown.size, key = { "$groupKey/$it" }, span = { GridItemSpan(maxLineSpan) }) { index ->
+        fullWidthItem(key = "title/$groupKey") { HealthGroupTitle(group, onOwnerSelected) }
+        items(count = shown.size, key = { "finding/$it/$groupKey" }, span = { GridItemSpan(maxLineSpan) }) { index ->
             val finding = shown[index]
             HealthFindingRow(
                 modifier = Modifier.padding(start = FINDING_INDENT).clip(MaterialTheme.shapes.small),
@@ -66,7 +67,7 @@ internal fun LazyGridScope.healthSection(
             )
         }
         if (isExpandable) {
-            fullWidthItem(key = "$groupKey/more") {
+            fullWidthItem(key = "more/$groupKey") {
                 ShowMoreButton(
                     modifier = Modifier.padding(start = FINDING_INDENT),
                     text = if (expansion.isExpanded(groupKey)) stringResource(Res.string.health_hints_fewer) else stringResource(Res.string.health_hints_more, group.findings.size - shown.size),

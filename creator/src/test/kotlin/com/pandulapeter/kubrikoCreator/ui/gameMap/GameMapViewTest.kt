@@ -77,6 +77,16 @@ class GameMapViewTest {
     }
 
     @Test
+    fun partsNamedAfterEachOthersPlacesAreAllListed() = uiTest(width = 1000, height = 900) {
+        val levels = listOf("levels", "levels/0", "levels/more")
+        val kinds = listOf(HealthFinding.Kind.UNREACHED_SCENE, HealthFinding.Kind.UNMENTIONED)
+        val findings = levels.flatMap { level -> kinds.flatMap { kind -> List(3) { HealthFinding(kind, RelationSubject.Scene(level), "intro") } } }
+        showing { GameMapView(digest = emptyDigest, onTypeSelected = {}, onSceneSelected = {}, findings = findings) }
+        onAllNodesWithText("Nothing goes to it, and the game starts with intro.").assertCountEquals(levels.size * 3)
+        onAllNodesWithText("Show 3 more").assertCountEquals(levels.size)
+    }
+
+    @Test
     fun manyHintsShowTheFirstFewPartsAndEveryProblem() = uiTest(width = 1000, height = 900) {
         val unused = (10..59).map { HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Extra$it")) }
         showing { GameMapView(digest = emptyDigest, onTypeSelected = {}, onSceneSelected = {}, findings = unused + endlessStates) }
