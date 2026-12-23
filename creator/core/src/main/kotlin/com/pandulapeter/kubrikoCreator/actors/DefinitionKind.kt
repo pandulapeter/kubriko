@@ -24,8 +24,9 @@ import kotlinx.serialization.KSerializer
  * @param keepsShownOrder Whether they stay in the order they were added and moved in, which a reload keeps for those that
  *   stay, rather than sorted by name.
  * @param sharesNamesWithTypes Whether a type can't have the name of one, nor one a type's.
- * @param isReadByTypeCode Whether the code generated for a type depends on more of them than its own definition holds once
- *   the project custom Blocks it calls are merged into it, so that a change of one has every type's generated again.
+ * @param isReadByTypeCode Whether the code generated for a type reads them from the project, so that a change of one has every
+ *   type's generated again. The project custom Blocks aren't: a type's code only reads those it calls, which are part of its
+ *   own definition by then ([ProjectModel.typesAsGenerated]).
  */
 public class DefinitionKind<T : Any> internal constructor(
     public val id: String,

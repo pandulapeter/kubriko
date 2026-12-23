@@ -123,7 +123,8 @@ internal fun validateFamilyCustomBlocks(family: ActorTypeFamily, member: String)
 /**
  * What keeps the types of the family [root] is the topmost type of from having the custom Blocks they do, each with the type it
  * is said of: one written in Kotlin, a parameter or a local value named like a Property its type has or inherits, or two of
- * one name taking other parameters.
+ * one name taking other parameters. The project custom Blocks are in no family: they have no Properties, and [validateEvent]
+ * refuses two of one name.
  */
 internal fun customBlockProblemsOf(family: ActorTypeFamily, root: String): Sequence<Pair<ActorTypeDefinition, Rejection>> = sequence {
     val members = family.familyOf(root).mapNotNull(family::definitionOf)
