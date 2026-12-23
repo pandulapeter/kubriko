@@ -390,14 +390,21 @@ internal class StateCode(
             block.state in scope.stateNames && scope.carriedActors[block.state]?.let { scope.canOtherBe(it.actorType) } != false
 
         /**
-         * Whether a started Event among [events] has a Block that may switch the state again as it runs, itself or through
-         * what it runs, so the update has to be there to start a state that waits.
+         * Whether a started Event among [events], all those of a family, has a Block that may switch the state again as it
+         * runs, itself or through what it runs, so the update has to be there to start a state that waits.
+         *
+         * Only the family's own Blocks and Kotlin Blocks reach its switch, which isn't public, so whatever a custom Event or
+         * a custom Block runs elsewhere, hand-written functions included, switches only through another of [events].
          */
-        fun boundsStarts(events: List<EventDefinition>): Boolean = events.any { event ->
-            event.type == EventType.STATE_STARTED && event.blocks.any { block ->
-                block is BlockDefinition.SwitchState || block is BlockDefinition.SendEvent || block is BlockDefinition.Kotlin || block.customBlockCalls.isNotEmpty()
+        fun boundsStarts(events: List<EventDefinition>): Boolean {
+            // The rules of a Decide the state Event run in the update alone, never while a state starts.
+            val isSwitchReachable = events.any { event -> event.type != EventType.DECIDE_STATE && event.blocks.any(::mayCallSwitch) }
+            return isSwitchReachable && events.any { event ->
+                event.type == EventType.STATE_STARTED && event.blocks.any { mayCallSwitch(it) || it is BlockDefinition.SendEvent || it.customBlockCalls.isNotEmpty() }
             }
         }
+
+        private fun mayCallSwitch(block: BlockDefinition) = block is BlockDefinition.SwitchState || block is BlockDefinition.Kotlin
 
         /**
          * More states than are likely to start one after the other on purpose, and few enough for any stack.

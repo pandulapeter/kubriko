@@ -205,6 +205,49 @@ class StateCodeTest {
         assertFalse(Regex("\\n\\s+_startState\\(\\)\\n").containsMatchIn(code))
     }
 
+    /**
+     * A type telling the others as its state starts, through a custom Event and a custom Block, with [events] beside that.
+     */
+    private fun telling(vararg events: EventDefinition) = ActorTypeDefinition(
+        "Dog",
+        states = listOf("idle", "fleeing"),
+        events = listOf(
+            EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(BlockDefinition.SendEvent("Barked"), BlockDefinition.CallBlock("bark"))),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "bark", blocks = listOf(log)),
+        ) + events,
+    )
+
+    @Test
+    fun aStartedEventThatOnlyTellsOthersIsNotBoundedWhenNothingItMayRunSwitchesTheState() {
+        val code = generate(telling())
+        assertContains(code, "        bark()\n")
+        assertContains(code, "    private fun _startState() {\n        when (currentState) {\n")
+        assertFalse("Dynamic" in code)
+    }
+
+    @Test
+    fun theRulesDecidingTheStateBoundNoStarts() {
+        val code = generate(telling(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("fleeing")))))
+        assertContains(code, "switchState(STATE_FLEEING")
+        assertFalse("_startCount" in code)
+    }
+
+    @Test
+    fun aStartedEventThatTellsOthersIsBoundedWhenABlockOfItsTypeMaySwitchTheState() {
+        listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.Kotlin("println(1)")).forEach { block ->
+            val code = generate(telling(EventDefinition(EventType.CUSTOM_BLOCK, name = "calm", blocks = listOf(block))))
+            assertContains(code, "Dynamic")
+            assertContains(code, "        if (_isStartWaiting) _startState()\n")
+        }
+    }
+
+    @Test
+    fun aStartedEventThatTellsOthersIsBoundedWhenAChildSwitchesTheState() {
+        val puppy = ActorTypeDefinition("Puppy", parent = "Dog", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "bark", blocks = listOf(BlockDefinition.SwitchState("fleeing")))))
+        assertContains(generate(telling(), listOf(puppy)), "        if (_isStartWaiting) _startState()\n")
+        assertFalse("_startCount" in generate(telling(), listOf(puppy.copy(events = emptyList()))))
+    }
+
     private val cat = ActorTypeDefinition("Cat")
     private val fleeingDog = ActorTypeDefinition(
         "Dog",

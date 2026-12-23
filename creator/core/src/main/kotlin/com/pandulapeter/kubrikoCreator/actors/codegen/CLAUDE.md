@@ -76,7 +76,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   only its state's. Switching ends the old state before the new one starts; a switch inside an ended Event only picks
   which starts, so endings never nest, and one back to the ending state keeps it without starting it again. The first
   state starts after the added Event, and removal ends none. States switching to each other as they start (behind ifs only
-  the running game can tell) go on in the next update once 32 of them did (`_startCount`), so such a type is Dynamic. `currentState` is public with a private setter, so other
+  the running game can tell) go on in the next update once 32 of them did (`_startCount`), so such a type is Dynamic.
+  A started Event that only sends custom Events or calls custom Blocks makes it so only if a Block of the family, outside
+  its rules, may switch the state. `currentState` is public with a private setter, so other
   types' Blocks check it, qualifying the constants with the topmost class. So is `_timeInState`, counted only in a family
   where a rule keeps a state or any type's Block reads it (`TimeInStateCode`), so other families generate as before.
 - A carrying state's Actor is a field set before the state starts and cleared once it ended; its Events run only while
