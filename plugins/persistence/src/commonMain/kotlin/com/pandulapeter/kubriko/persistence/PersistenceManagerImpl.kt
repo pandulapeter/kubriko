@@ -15,54 +15,62 @@ import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.persistence.implementation.KeyValuePersistenceManager
 import com.pandulapeter.kubriko.persistence.implementation.PersistedPropertyWrapper
 import com.pandulapeter.kubriko.persistence.implementation.createKeyValuePersistenceManager
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
+import kotlin.concurrent.Volatile
 
 internal class PersistenceManagerImpl(
     private val fileName: String,
     isLoggingEnabled: Boolean,
     instanceNameForLogging: String?,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : PersistenceManager(isLoggingEnabled, instanceNameForLogging) {
+
+    @Volatile
     private var keyValuePersistenceManager: KeyValuePersistenceManager? = null
-    private val stateFlowMap = mutableMapOf<String, PersistedPropertyWrapper<*>>()
+    private val wrappers = MutableStateFlow(persistentMapOf<String, PersistedPropertyWrapper<*>>())
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
         if (keyValuePersistenceManager == null && isInitialized.value) {
-            keyValuePersistenceManager = createKeyValuePersistenceManager(fileName = fileName).also { keyValuePersistenceManager ->
-                scope.launch(Dispatchers.Default) {
-                    stateFlowMap.values.forEach { wrapper -> wrapper.connect(keyValuePersistenceManager) }
-                }
-            }
+            connect(createKeyValuePersistenceManager(fileName = fileName))
+        }
+    }
+
+    /** Loads every value registered so far from [keyValuePersistenceManager], and has those registered from now on do so by themselves. */
+    internal fun connect(keyValuePersistenceManager: KeyValuePersistenceManager) {
+        this.keyValuePersistenceManager = keyValuePersistenceManager
+        scope.launch(dispatcher) {
+            wrappers.value.values.forEach { wrapper -> wrapper.connect(keyValuePersistenceManager) }
         }
     }
 
     override fun boolean(
         key: String,
         defaultValue: Boolean,
-    ) = (stateFlowMap[key] as? PersistedPropertyWrapper.Boolean
-        ?: PersistedPropertyWrapper.Boolean(key, defaultValue).initialize()).flow
+    ) = wrapperOf(key) { PersistedPropertyWrapper.Boolean(key, defaultValue) }.flow
 
     override fun int(
         key: String,
         defaultValue: Int,
-    ) = (stateFlowMap[key] as? PersistedPropertyWrapper.Int
-        ?: PersistedPropertyWrapper.Int(key, defaultValue).initialize()).flow
+    ) = wrapperOf(key) { PersistedPropertyWrapper.Int(key, defaultValue) }.flow
 
     override fun float(
         key: String,
         defaultValue: Float,
-    ) = (stateFlowMap[key] as? PersistedPropertyWrapper.Float
-        ?: PersistedPropertyWrapper.Float(key, defaultValue).initialize()).flow
+    ) = wrapperOf(key) { PersistedPropertyWrapper.Float(key, defaultValue) }.flow
 
     override fun string(
         key: String,
         defaultValue: String,
-    ) = (stateFlowMap[key] as? PersistedPropertyWrapper.String
-        ?: PersistedPropertyWrapper.String(key, defaultValue).initialize()).flow
+    ) = wrapperOf(key) { PersistedPropertyWrapper.String(key, defaultValue) }.flow
 
     @Suppress("UNCHECKED_CAST")
     override fun <T> generic(
@@ -70,19 +78,27 @@ internal class PersistenceManagerImpl(
         defaultValue: T,
         serializer: (T) -> String,
         deserializer: (String) -> T,
-    ) = (stateFlowMap[key] as? PersistedPropertyWrapper.Generic
-        ?: PersistedPropertyWrapper.Generic(key, defaultValue, serializer, deserializer).initialize()).flow as MutableStateFlow<T>
+    ) = wrapperOf<PersistedPropertyWrapper.Generic<*>>(key) {
+        PersistedPropertyWrapper.Generic(key, defaultValue, serializer, deserializer)
+    }.flow as MutableStateFlow<T>
 
-    private fun <T> PersistedPropertyWrapper<T>.initialize() = this.also { wrapper ->
+    /** The wrapper registered for [key], or a new one if there is none of this type. */
+    private inline fun <reified W : PersistedPropertyWrapper<*>> wrapperOf(key: String, create: () -> W): W {
+        (wrappers.value[key] as? W)?.let { return it }
+        val newWrapper = create()
+        val wrapper = wrappers.updateAndGet { if (it[key] is W) it else it.putting(key, newWrapper) }[key] as W
+        // Read only after the wrapper is registered, while connect() reads the wrappers only after setting it, so that a wrapper registered
+        // at the same moment on another thread is found by at least one of the two.
         keyValuePersistenceManager?.let { keyValuePersistenceManager ->
-            scope.launch(Dispatchers.Default) { wrapper.connect(keyValuePersistenceManager) }
+            scope.launch(dispatcher) { wrapper.connect(keyValuePersistenceManager) }
         }
-        stateFlowMap[key] = wrapper
+        return wrapper
     }
 
     private fun PersistedPropertyWrapper<*>.connect(keyValuePersistenceManager: KeyValuePersistenceManager) {
+        if (!claimFor(keyValuePersistenceManager)) return
         load(keyValuePersistenceManager) { logFailure("load", it) }
-        flow.onEach { save(keyValuePersistenceManager) { logFailure("save", it) } }.launchIn(scope)
+        flow.onEach { save(keyValuePersistenceManager) { logFailure("save", it) } }.launchIn(scope + dispatcher)
     }
 
     private fun PersistedPropertyWrapper<*>.logFailure(operation: String, throwable: Throwable) = log(
@@ -92,6 +108,13 @@ internal class PersistenceManagerImpl(
     )
 
     override fun onDispose() {
+        keyValuePersistenceManager?.let { keyValuePersistenceManager ->
+            wrappers.value.values.forEach { wrapper ->
+                if (wrapper.hasUnsavedChange(keyValuePersistenceManager)) {
+                    wrapper.save(keyValuePersistenceManager) { wrapper.logFailure("save", it) }
+                }
+            }
+        }
         keyValuePersistenceManager = null
     }
 }

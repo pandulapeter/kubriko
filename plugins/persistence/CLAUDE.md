@@ -23,11 +23,11 @@ Key-value store with per-platform backends. Values are exposed as `MutableStateF
 
 ## Flow Creation and Caching
 
-Call `persistenceManager.boolean(key, default)` (or `int`, `float`, `string`, `enum`, `generic`) during `Manager.onInitialize` — not inside hot paths. Each `key` maps to exactly one `PersistedPropertyWrapper` cached in `stateFlowMap`. Calling the same key+type twice returns the same `MutableStateFlow` instance.
+Call `persistenceManager.boolean(key, default)` (or `int`, `float`, `string`, `enum`, `generic`) during `Manager.onInitialize` — not inside hot paths. Each `key` maps to exactly one `PersistedPropertyWrapper` in `wrappers`, a persistent map swapped atomically, since values are registered, loaded, and saved on different threads. A wrapper is loaded once per storage, by whichever of `connect()` and its own registration claims it (`claimFor`); a change made while the stored value is being read wins over it. Calling the same key+type twice returns the same `MutableStateFlow` instance.
 
 ## Auto-Persist Mechanism
 
-Every `MutableStateFlow.value` change triggers a coroutine write on `Dispatchers.Default` via `flow.onEach { wrapper.save(...) }.launchIn(scope)`. **There is no debounce.** For high-frequency values (score, position), keep a local variable and push to the flow only on meaningful events (level end, pause).
+Every `MutableStateFlow.value` change triggers a coroutine write on `Dispatchers.Default` via `flow.onEach { save(...) }.launchIn(scope + dispatcher)`. `kubriko.dispose()` cancels that, so `onDispose` saves what has changed since the last save itself, on the calling thread, and never a value that wasn't loaded yet, whose default would overwrite the stored one. It runs in registration order, so a value another Manager sets in its own `onDispose` is only saved if that Manager was registered before the `PersistenceManager`. `save` writes again until the value it wrote is still the current one, so saves running side by side leave the latest value whatever order they end in. **There is no debounce.** For high-frequency values (score, position), keep a local variable and push to the flow only on meaningful events (level end, pause).
 
 ## Storage Backends
 

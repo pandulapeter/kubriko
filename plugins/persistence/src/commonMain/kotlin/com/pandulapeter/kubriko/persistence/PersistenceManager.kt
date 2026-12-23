@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *
  * It provides [MutableStateFlow]s for different data types that are automatically
  * synchronized with local storage.
+ *
+ * The storage is only opened once a `KubrikoViewport` shows the game, and is read in the background. Until then every flow
+ * holds its default value, and a value set before the storage is opened is lost when the stored one (or the default)
+ * replaces it. An instance that is never shown, such as one in a test, reads and writes nothing.
  */
 sealed class PersistenceManager(
     isLoggingEnabled: Boolean,

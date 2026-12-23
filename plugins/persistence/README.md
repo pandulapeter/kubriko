@@ -53,6 +53,9 @@ scope.launch {
 }
 ```
 
+The storage is opened when `KubrikoViewport` first shows the game, and read in the background. Until then a flow holds its
+`defaultValue`, and a value set before the storage is opened is lost, so collect the flow rather than reading it once at startup.
+
 ### 3. Enums
 
 An enum is stored by the name of its entry; a stored name that no longer matches any entry reads as the default:

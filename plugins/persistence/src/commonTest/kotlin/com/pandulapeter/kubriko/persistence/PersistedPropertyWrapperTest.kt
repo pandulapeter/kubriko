@@ -131,38 +131,39 @@ class PersistedPropertyWrapperTest {
         assertNull(store.getStringOrNull(KEY))
     }
 
+    @Test
+    fun changeMadeWhileTheStoredValueIsBeingReadIsKept() {
+        val wrapper = PersistedPropertyWrapper.Int(KEY, 0)
+        val store = InMemoryKeyValuePersistenceManager(onGet = { wrapper.flow.value = 9 }).apply { putInt(KEY, 3) }
+
+        assertTrue(wrapper.load(store))
+
+        assertEquals(9, wrapper.flow.value)
+    }
+
+    @Test
+    fun saveOvertakenByAnotherOneStoresTheLatestValue() {
+        val wrapper = PersistedPropertyWrapper.Int(KEY, 1)
+        lateinit var store: InMemoryKeyValuePersistenceManager
+        var isOvertaken = false
+        store = InMemoryKeyValuePersistenceManager(
+            onPut = {
+                if (!isOvertaken) {
+                    isOvertaken = true
+                    wrapper.flow.value = 2
+                    wrapper.save(store)
+                }
+            },
+        )
+
+        assertTrue(wrapper.save(store))
+
+        assertEquals(2, store.getInt(KEY, 0))
+    }
+
     private fun <T> PersistedPropertyWrapper<T>.loaded(store: KeyValuePersistenceManager): T {
         assertTrue(load(store))
         return flow.value
-    }
-
-    private class InMemoryKeyValuePersistenceManager(
-        private val shouldThrowOnPut: Boolean = false,
-    ) : KeyValuePersistenceManager {
-        private val values = mutableMapOf<String, Any>()
-
-        override fun getBoolean(key: String, defaultValue: Boolean) = values[key] as? Boolean ?: defaultValue
-
-        override fun putBoolean(key: String, value: Boolean) = put(key, value)
-
-        override fun getInt(key: String, defaultValue: Int) = values[key] as? Int ?: defaultValue
-
-        override fun putInt(key: String, value: Int) = put(key, value)
-
-        override fun getFloat(key: String, defaultValue: Float) = values[key] as? Float ?: defaultValue
-
-        override fun putFloat(key: String, value: Float) = put(key, value)
-
-        override fun getString(key: String, defaultValue: String) = getStringOrNull(key) ?: defaultValue
-
-        override fun getStringOrNull(key: String) = values[key] as? String
-
-        override fun putString(key: String, value: String) = put(key, value)
-
-        private fun put(key: String, value: Any) {
-            if (shouldThrowOnPut) throw IllegalStateException("Storage refused \"$key\"")
-            values[key] = value
-        }
     }
 
     private companion object {
