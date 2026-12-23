@@ -230,4 +230,11 @@ public interface BlockTypes {
      * @return Whether what is in memory is what is on disk.
      */
     public suspend fun reload(): Boolean
+
+    /**
+     * Brings the generated code in line with the types and the project's Scenes: after the Scenes changed, since a Scene's
+     * music decides whether the game plays audio, after its files were put back to an earlier state, and once the project
+     * may be changed again.
+     */
+    public fun regenerate()
 }

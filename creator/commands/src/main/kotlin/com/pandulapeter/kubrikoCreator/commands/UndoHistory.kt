@@ -31,10 +31,16 @@ internal class UndoHistory(private val context: CommandContext) {
 
     /**
      * Forgets the undoable steps the conversation [conversationId] made after [sinceRevision], up to and including
-     * [untilRevision].
+     * [untilRevision]: those touching the files at [paths], or all of them if null.
      */
-    fun forgetStepsOf(conversationId: String, sinceRevision: Int, untilRevision: Int) {
-        current = current.copy(undoable = current.undoable.filterNot { it.conversationId == conversationId && it.revision in (sinceRevision + 1)..untilRevision })
+    suspend fun forgetStepsOf(conversationId: String, sinceRevision: Int, untilRevision: Int, paths: Set<String>?) {
+        val undoable = current.undoable
+        val kept = withContext(context.ioDispatcher) {
+            undoable.filterNot { step ->
+                step.conversationId == conversationId && step.revision in (sinceRevision + 1)..untilRevision && (paths == null || step.touchesAnyOf(context, paths))
+            }
+        }
+        current = current.copy(undoable = kept)
     }
 
     /**

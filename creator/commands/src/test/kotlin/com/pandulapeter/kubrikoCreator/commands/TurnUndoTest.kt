@@ -444,6 +444,24 @@ class TurnUndoTest {
     }
 
     @Test
+    fun aTurnWhoseEveryFileSomeoneElseChangedTooIsNotSaidToBeUndone() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Bat", 20, assistant)
+        executor.setWidth("Bat", 50, origin = null)
+        executor.turns.end("conversation", revision)
+        val ended = executor.changeLog.revision
+        val generated = root.walkTopDown().single { it.name == "Bat.kt" }
+        val code = generated.readText()
+        assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = false), executor.turns.undo("conversation", revision))
+        assertEquals(ended, executor.changeLog.revision)
+        executor.context.blockTypes!!.awaitWrites()
+        assertEquals(code, generated.readText())
+        assertEquals(2, executor.history.value.undoable.size)
+    }
+
+    @Test
     fun whatALaterTurnChangedAgainIsUndoneOnceThatTurnIs() = runTest {
         val executor = executor()
         val first = executor.changeLog.revision
@@ -455,12 +473,23 @@ class TurnUndoTest {
         executor.turns.begin("conversation", second)
         executor.setWidth("Bat", 30, assistant)
         executor.turns.end("conversation", second)
+        val ended = executor.changeLog.revision
+        fun undone() = executor.changeLog.since(ended).map { "${it.step} ${it.target?.notation()}" }
         assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), executor.turns.undo("conversation", first))
         assertEquals(listOf(null, 30f), listOf("Ball", "Bat").map { executor.widthOf(it) })
+        assertEquals(listOf("UNDO Ball"), undone())
+        assertEquals(2, executor.history.value.undoable.size)
+        val partlyUndone = executor.changeLog.revision
         assertEquals(UndoneTurn(leftFileCount = 1, isRestUndoable = true), executor.turns.undo("conversation", first))
+        assertEquals(partlyUndone, executor.changeLog.revision, "Nothing was put back.")
+        assertEquals(2, executor.history.value.undoable.size)
         assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", second))
         assertEquals(10f, executor.widthOf("Bat"))
+        assertEquals(1, executor.history.value.undoable.size)
         assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", first))
+        // The two in a row for Bat read the same, so they are kept as one.
+        assertEquals(listOf("UNDO Ball", "UNDO Bat"), undone())
+        assertEquals(0, executor.history.value.undoable.size)
         assertNull(executor.widthOf("Bat"))
         assertNull(executor.turns.undo("conversation", first))
     }
@@ -468,14 +497,36 @@ class TurnUndoTest {
     @Test
     fun generatedCodeThatChangedSinceIsNothingLeft() = runTest {
         val executor = executor()
+        executor.setWidth("Bat", 10, origin = null)
+        executor.context.blockTypes!!.awaitWrites()
+        val generated = root.walkTopDown().single { it.name == "Ball.kt" }
+        val before = generated.readText()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", revision)
+        assertFalse(generated.readText() == before)
+        generated.delete()
+        assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", revision))
+        assertNull(executor.widthOf("Ball"))
+        executor.context.blockTypes!!.awaitWrites()
+        assertEquals(before, generated.readText())
+    }
+
+    @Test
+    fun generatedCodeChangedByHandSinceIsNothingLeftAndStaysTheUsers() = runTest {
+        val executor = executor()
         val revision = executor.changeLog.revision
         executor.turns.begin("conversation", revision)
         executor.setWidth("Ball", 20, assistant)
         executor.turns.end("conversation", revision)
         val generated = root.walkTopDown().single { it.name == "Ball.kt" }
-        generated.appendText("// Written anew.\n")
+        generated.appendText("// The user's.\n")
+        val changed = generated.readText()
         assertEquals(UndoneTurn(leftFileCount = 0, isRestUndoable = false), executor.turns.undo("conversation", revision))
         assertNull(executor.widthOf("Ball"))
+        executor.context.blockTypes!!.awaitWrites()
+        assertEquals(changed, generated.readText())
     }
 
     @Test

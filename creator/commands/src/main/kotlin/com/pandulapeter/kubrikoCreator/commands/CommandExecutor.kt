@@ -103,9 +103,7 @@ public class CommandExecutor(
     /**
      * The turns of the assistant's conversations, which can be undone.
      */
-    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals) { conversationId, sinceRevision, untilRevision ->
-        undoHistory.forgetStepsOf(conversationId, sinceRevision, untilRevision)
-    }
+    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals, undoHistory::forgetStepsOf)
 
     /**
      * Why [invocation] can't be applied right now, or null if it can.

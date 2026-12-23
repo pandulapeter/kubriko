@@ -29,10 +29,19 @@ internal fun withoutNewestAndItsTargets(steps: List<HistoryEntry>): List<History
  */
 internal suspend fun CommandHistory.withoutStepsTouchingPaths(context: CommandContext, paths: Set<String>): CommandHistory {
     val rewritten = paths.mapTo(HashSet()) { context.targetOfPath(it).withoutDetails() }
-    fun touched(step: HistoryEntry) = (step.contentHashes.keys + step.revert.targets(context) + step.reapply.targets(context)).mapTo(HashSet()) { it.withoutDetails() }
+    fun touched(step: HistoryEntry) = step.touched(context)
     suspend fun rewrittenIn(steps: List<HistoryEntry>) = HashSet(rewritten).apply { if (SceneDescriptions.FILE in paths) addAll(steps.descriptionsChanged(context)) }
     return CommandHistory(undoable.withoutStepsTouching(rewrittenIn(undoable), ::touched), redoable.withoutStepsTouching(rewrittenIn(redoable), ::touched))
 }
+
+/**
+ * Whether the step touches what one of the files at [paths] holds, or what every other file follows.
+ */
+internal fun HistoryEntry.touchesAnyOf(context: CommandContext, paths: Set<String>): Boolean =
+    touched(context).any { it == CommandTarget.Project || context.isInAnyOf(it, paths) }
+
+private fun HistoryEntry.touched(context: CommandContext): Set<CommandTarget> =
+    (contentHashes.keys + revert.targets(context) + reapply.targets(context)).mapTo(HashSet()) { it.withoutDetails() }
 
 /**
  * The Scene descriptions that aren't what the newest of these steps, newest last, to touch them left.
@@ -61,7 +70,7 @@ private fun List<HistoryEntry>.withoutStepsTouching(targets: MutableSet<CommandT
 /**
  * [this] without the Event, Block, or Actors it names within its type or Scene, and a document as the file it is.
  */
-private fun CommandTarget.withoutDetails(): CommandTarget = when (this) {
+internal fun CommandTarget.withoutDetails(): CommandTarget = when (this) {
     is CommandTarget.BlockType -> CommandTarget.BlockType(name)
     is CommandTarget.Scene -> CommandTarget.Scene(name)
     is CommandTarget.Document -> CommandTarget.File(path)

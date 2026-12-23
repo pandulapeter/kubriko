@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import java.io.File
@@ -33,6 +34,25 @@ internal fun CommandContext.targetOfPath(path: String): CommandTarget {
         SCENES_FOLDER in path && path.endsWith(".json") -> CommandTarget.Scene(SceneStore.nameOf(File(project.rootDirectory, path)))
         else -> PageNaming.nameOf(path)?.let(CommandTarget::Page) ?: CommandTarget.File(path)
     }
+}
+
+/**
+ * Whether one of the files at [paths] holds [target], or is in the folder it names.
+ */
+internal fun CommandContext.isInAnyOf(target: CommandTarget, paths: Collection<String>): Boolean = when (val whole = target.withoutDetails()) {
+    is CommandTarget.SceneDescription -> SceneDescriptions.FILE in paths
+    is CommandTarget.File -> paths.any { it == whole.path || it.startsWith("${whole.path}/") }
+    else -> paths.any { targetOfPath(it) == whole }
+}
+
+/**
+ * Whether a turn's change to [target] is undone once the files at [putBack] are as before the turn and those at [left]
+ * aren't. One naming none of them, such as a change to the whole project, is once [isAllUndone].
+ */
+internal fun CommandContext.isUndone(target: CommandTarget?, putBack: Set<String>, left: Collection<String>, isAllUndone: Boolean): Boolean = when {
+    target != null && isInAnyOf(target, left) -> false
+    target != null && isInAnyOf(target, putBack) -> true
+    else -> isAllUndone
 }
 
 /**

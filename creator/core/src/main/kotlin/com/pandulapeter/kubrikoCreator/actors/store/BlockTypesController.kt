@@ -328,11 +328,7 @@ public class BlockTypesController(
 
     override fun convertedClass(name: String): String = repository.convertedClass(name)
 
-    /**
-     * Brings the generated code in line with the types and the project's Scenes: after the Scenes changed, since a Scene's
-     * music decides whether the game plays audio, and once the project may be changed again.
-     */
-    public fun regenerate(): Unit = queue(PendingWrite.Regenerate, haveTypesChanged = false)
+    override fun regenerate(): Unit = queue(PendingWrite.Regenerate, haveTypesChanged = false)
 
     /**
      * Reads the definitions again after they changed outside Kubriko Creator (in IntelliJ, or through git), unless one

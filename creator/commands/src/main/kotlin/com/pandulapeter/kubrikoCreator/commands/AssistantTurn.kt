@@ -58,7 +58,7 @@ internal class AssistantTurn(before: FileCheckpoint, val mistakes: List<ProjectM
     val editedMeanwhile: MutableList<Set<String>> = CopyOnWriteArrayList()
 
     /**
-     * What someone else changed during the turn, and what the turn changed itself, once it ended.
+     * What someone else changed during the turn, and what the turn changed itself and wasn't undone yet, once it ended.
      */
     var othersFiles = emptySet<String>()
     var changes = emptyList<ChangeRecord>()
