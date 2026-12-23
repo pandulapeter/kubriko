@@ -102,6 +102,7 @@ class Navigator internal constructor(
     private var maxX = Float.POSITIVE_INFINITY
     private var maxY = Float.POSITIVE_INFINITY
     private var hasAreaChanged = false
+    private val area = WalkingArea()
 
     /**
      * Whether the manager stopped looking for a path that is still needed, and whether it has this in its queue.
@@ -195,13 +196,16 @@ class Navigator internal constructor(
         goOn()
         val last = path.count - 1
         val isFollowingDestination = next == last && path.reachesDestination
-        val nextX = if (isFollowingDestination) destinationX else path.xs[next]
-        val nextY = if (isFollowingDestination) destinationY else path.ys[next]
+        // It may have moved out of the area by too little to be looked for again otherwise.
+        val hasDestinationLeft = path.reachesDestination && !area.isInside(destinationX, destinationY)
+        if (hasDestinationLeft) requestPlan()
+        val nextX = if (isFollowingDestination) area.nearestX(destinationX) else path.xs[next]
+        val nextY = if (isFollowingDestination) area.nearestY(destinationY) else path.ys[next]
         val distance = distanceBetween(x, y, nextX, nextY)
         val isAtEnd = next == last && distance <= tolerance
         if (!path.isComplete && next == last && distance < 2 * range) requestPlan()
         if (!isAtEnd && maximumStep.raw > 0f) noteProgress(distance, maximumStep.raw, deltaTimeInMilliseconds)
-        hasArrived = destinationMovedBy <= (if (endsShort) tolerance else range) && (hasGivenUp || (isAtEnd && path.isComplete))
+        hasArrived = !hasDestinationLeft && destinationMovedBy <= (if (endsShort) tolerance else range) && (hasGivenUp || (isAtEnd && path.isComplete))
         if (isPlanNeeded) requestPlan()
         return if (next < last && distance < maximumStep.raw) goAround(maximumStep.raw) else SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
     }
@@ -237,6 +241,7 @@ class Navigator internal constructor(
         this.reach = reach
         tolerance = CellLayer.toleranceOf(radius.raw)
         slack = slackOf(radius.raw, reach.raw)
+        area.set(minX, minY, maxX, maxY, range)
         reset()
     }
 
@@ -257,6 +262,7 @@ class Navigator internal constructor(
         minY = topLeft.y.raw
         maxX = bottomRight.x.raw
         maxY = bottomRight.y.raw
+        area.set(minX, minY, maxX, maxY, range)
         hasAreaChanged = true
         if (path.count == 0) return
         if (leadsOutside()) tryAgain() else retryLater()

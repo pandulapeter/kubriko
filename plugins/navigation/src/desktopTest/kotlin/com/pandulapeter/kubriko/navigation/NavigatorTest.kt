@@ -128,6 +128,47 @@ class NavigatorTest {
     }
 
     @Test
+    fun oneOutsideItsAreaGoesAroundWhatStandsBeforeIt() = scene {
+        val wall = box(-200f, -100f, -180f, 100f)
+        val walker = Walker(manager, at(-300f, 0f), at(300f, 0f), walls = listOf(wall))
+        walker.navigator.confineTo(at(0f, -200f), at(400f, 200f))
+        add(Wall(wall), walker)
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(at(300f, 0f), walker.position)
+    }
+
+    @Test
+    fun itDoesNotFollowADestinationOutOfItsArea() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(175f, 0f))
+        walker.navigator.confineTo(at(-100f, -100f), at(200f, 100f))
+        add(walker)
+        assertTrue(tickUntil(4_000) { walker.navigator.hasArrived })
+
+        walker.destination = at(190f, 0f)
+        tick(1_000)
+
+        assertEquals(180f, walker.position.x.raw, 0.2f)
+        assertTrue(walker.navigator.hasArrived)
+        assertEquals(180f, walker.navigator.end.x.raw, 0.2f)
+    }
+
+    /**
+     * With these bounds, rounding puts the lowest place for its center after the highest one.
+     */
+    @Test
+    fun itsAreaMayBeJustAsWideAsItIs() = scene {
+        val walker = Walker(manager, at(0f, 0f), at(300f, 0f), radius = 22.2f)
+        walker.navigator.confineTo(at(-1_000f, 25.6f), at(1_000f, 70f))
+        add(walker)
+
+        assertTrue(tickUntil(4_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(47.8f, walker.position.y.raw, 0.2f)
+    }
+
+    @Test
     fun oneThatShrinksFitsThroughAGapItDidNotBefore() = scene {
         val walls = arrayOf(Wall(box(200f, -2_500f, 220f, -15f)), Wall(box(200f, 15f, 220f, 2_500f)), Wall(box(-300f, -2_500f, 220f, -2_480f)), Wall(box(-300f, 2_480f, 220f, 2_500f)), Wall(box(-300f, -2_500f, -280f, 2_500f)))
         val walker = Walker(manager, at(0f, 0f), at(400f, 0f))

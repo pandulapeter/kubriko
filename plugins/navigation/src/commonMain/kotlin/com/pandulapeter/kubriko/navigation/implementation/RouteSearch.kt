@@ -45,6 +45,11 @@ internal class RouteSearch(
     private var isEndInWindow = false
 
     /**
+     * Whether the start is in the area. One that isn't may walk anywhere until it gets in, but not out again.
+     */
+    private var isStartInArea = true
+
+    /**
      * The column and the row on the window's border that face the end, or [NONE] where it is between the two of them.
      */
     private var facingColumn = NONE
@@ -78,6 +83,7 @@ internal class RouteSearch(
     private var cellX = 0f
     private var cellY = 0f
     private var cellRoom = 0f
+    private var isCellInArea = true
 
     fun begin(layer: CellLayer, fromX: Float, fromY: Float, toX: Float, toY: Float) {
         this.layer = layer
@@ -92,9 +98,9 @@ internal class RouteSearch(
         startY = fromY
         endX = toX
         endY = toY
-        // One that is outside its area sets off for the nearest cell in it.
-        val fromCellX = layer.cellOf(area.nearestX(fromX))
-        val fromCellY = layer.cellOf(area.nearestY(fromY))
+        isStartInArea = area.isInside(fromX, fromY)
+        val fromCellX = layer.cellOf(fromX)
+        val fromCellY = layer.cellOf(fromY)
         val toCellX = layer.cellOf(toX)
         val toCellY = layer.cellOf(toY)
         windowX = windowStart(fromCellX, toCellX)
@@ -108,7 +114,7 @@ internal class RouteSearch(
         nearestFreeDistance = Float.POSITIVE_INFINITY
         ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
-        bestDistance = distanceBetween(fromX, fromY, toX, toY)
+        bestDistance = if (isStartInArea) distanceBetween(fromX, fromY, toX, toY) else Float.POSITIVE_INFINITY
         borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
@@ -144,7 +150,7 @@ internal class RouteSearch(
             val step = if (x == -ring || x == ring) 1 else ring * 2
             for (y in -ring..ring step step) {
                 loadCell(toCellX + x, toCellY + y)
-                if (cellRoom >= layer.fittingRoom) nearestFreeDistance = min(nearestFreeDistance, distanceBetween(cellX, cellY, endX, endY))
+                if (cellRoom >= layer.fittingRoom && isCellInArea) nearestFreeDistance = min(nearestFreeDistance, distanceBetween(cellX, cellY, endX, endY))
                 count++
             }
         }
@@ -157,6 +163,7 @@ internal class RouteSearch(
             cellX = startX
             cellY = startY
             cellRoom = startRoom
+            isCellInArea = isStartInArea
         } else {
             loadCell(windowX + cell % WINDOW_SIZE, windowY + cell / WINDOW_SIZE)
         }
@@ -168,12 +175,13 @@ internal class RouteSearch(
         cellY = layer.ys[index]
         cellRoom = layer.rooms[index]
         val distanceOutside = area.distanceOutside(cellX, cellY)
-        if (distanceOutside == 0f) return
+        isCellInArea = distanceOutside <= layer.cellSize
+        if (distanceOutside == 0f || (!isCellInArea && !isStartInArea)) return
         // The cells along the edge stand on it, so that a passage between it and something is found by its real width. The layer
         // knows nothing of it, being shared with walkers of other areas.
         cellX = area.nearestX(cellX)
         cellY = area.nearestY(cellY)
-        cellRoom = if (distanceOutside > layer.cellSize) Float.NEGATIVE_INFINITY else surroundings.roomAt(cellX, cellY, farthestRoom = layer.radius)
+        cellRoom = if (!isCellInArea) Float.NEGATIVE_INFINITY else surroundings.roomAt(cellX, cellY, farthestRoom = layer.radius)
     }
 
     /**
@@ -196,18 +204,19 @@ internal class RouteSearch(
             val x = cellX
             val y = cellY
             val room = cellRoom
-            if (isOver(cell, x, y, room)) return left
-            visitNeighbors(cell, x, y, room)
+            val isInArea = isCellInArea
+            if (isOver(cell, x, y, room, isInArea)) return left
+            visitNeighbors(cell, x, y, room, isInArea)
         }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
         if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
         return left
     }
 
-    private fun isOver(cell: Int, x: Float, y: Float, room: Float): Boolean {
+    private fun isOver(cell: Int, x: Float, y: Float, room: Float, isInArea: Boolean): Boolean {
         val isFree = room >= layer.fittingRoom
         val distance = distanceBetween(x, y, endX, endY)
-        if (isFree && distance < bestDistance) {
+        if (isFree && isInArea && distance < bestDistance) {
             bestDistance = distance
             bestCell = cell
         }
@@ -217,7 +226,7 @@ internal class RouteSearch(
             isEndAsNearAsPossible = true
             return true
         }
-        if (isFree && distance <= nearestFreeDistance + layer.cellSize / 2 && nearestFreeDistance.isFinite()) {
+        if (isFree && isInArea && distance <= nearestFreeDistance + layer.cellSize / 2 && nearestFreeDistance.isFinite()) {
             bestCell = cell
             isEndAsNearAsPossible = true
             return true
@@ -239,7 +248,7 @@ internal class RouteSearch(
 
     private val groundStep get() = layer.cellSize / 2
 
-    private fun visitNeighbors(cell: Int, x: Float, y: Float, room: Float) {
+    private fun visitNeighbors(cell: Int, x: Float, y: Float, room: Float, isInArea: Boolean) {
         val column = cell % WINDOW_SIZE
         val row = cell / WINDOW_SIZE
         for (direction in 0 until DIRECTION_COUNT) {
@@ -250,6 +259,7 @@ internal class RouteSearch(
             val state = states[neighbor]
             if (state == closedState) continue
             load(neighbor)
+            if (isInArea && !isCellInArea) continue
             // One that doesn't fit where it is may still walk to where there is more room, so it gets out from what it is in.
             if (cellRoom < layer.fittingRoom && cellRoom <= room) continue
             val cost = costs[cell] + distanceBetween(x, y, cellX, cellY)
@@ -296,7 +306,7 @@ internal class RouteSearch(
      */
     private fun findBend(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
         surroundings.findPlace((ax + bx) / 2, (ay + by) / 2, layer.radius, reach = layer.cellSize / 2, farthestRoom = layer.radius)
-        return surroundings.placeRoom >= layer.fittingRoom && area.distanceOutside(surroundings.placeX, surroundings.placeY) <= CellLayer.toleranceOf(layer.radius)
+        return surroundings.placeRoom >= layer.fittingRoom && (!isStartInArea || area.distanceOutside(surroundings.placeX, surroundings.placeY) <= CellLayer.toleranceOf(layer.radius))
     }
 
     /**
@@ -357,7 +367,7 @@ internal class RouteSearch(
                 val nextX = x + STEP_X[direction] * step
                 val nextY = y + STEP_Y[direction] * step
                 val nextDistance = distanceBetween(nextX, nextY, endX, endY)
-                if (nextDistance < nearest && area.distanceOutside(nextX, nextY) == 0f && surroundings.isClear(cellX, cellY, nextX, nextY, room, groundStep)) {
+                if (nextDistance < nearest && area.isInside(nextX, nextY) && surroundings.isClear(cellX, cellY, nextX, nextY, room, groundStep)) {
                     nearestX = nextX
                     nearestY = nextY
                     nearest = nextDistance

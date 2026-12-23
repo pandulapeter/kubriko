@@ -28,12 +28,18 @@ internal class WalkingArea {
      * Takes the area a walker of [radius] keeps within the bounds in, which is their middle where they are narrower than it.
      */
     fun set(minX: Float, minY: Float, maxX: Float, maxY: Float, radius: Float) {
-        val isTooNarrow = maxX - minX < 2 * radius
-        val isTooLow = maxY - minY < 2 * radius
-        this.minX = if (isTooNarrow) (minX + maxX) / 2 else minX + radius
-        this.maxX = if (isTooNarrow) this.minX else maxX - radius
-        this.minY = if (isTooLow) (minY + maxY) / 2 else minY + radius
-        this.maxY = if (isTooLow) this.minY else maxY - radius
+        this.minX = minX + radius
+        this.maxX = maxX - radius
+        this.minY = minY + radius
+        this.maxY = maxY - radius
+        if (this.minX > this.maxX) {
+            this.minX = (minX + maxX) / 2
+            this.maxX = this.minX
+        }
+        if (this.minY > this.maxY) {
+            this.minY = (minY + maxY) / 2
+            this.maxY = this.minY
+        }
     }
 
     /**
@@ -42,6 +48,8 @@ internal class WalkingArea {
     fun nearestX(x: Float) = x.coerceIn(minX, maxX)
 
     fun nearestY(y: Float) = y.coerceIn(minY, maxY)
+
+    fun isInside(x: Float, y: Float) = distanceOutside(x, y) == 0f
 
     /**
      * How far outside the place is along the axis it is farther out on, zero inside.
