@@ -27,9 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -42,8 +40,8 @@ internal class ActorBatchProcessor(
     private val shouldComposeLayers: Boolean,
     private val log: (message: String, details: String?) -> Unit,
 ) {
-    private val _allActors = MutableStateFlow<PersistentList<Actor>>(persistentListOf())
-    val allActors: StateFlow<ImmutableList<Actor>> = _allActors.asStateFlow()
+    private val _allActors = ActorListFlow<PersistentList<Actor>>(persistentListOf())
+    val allActors: StateFlow<ImmutableList<Actor>> = _allActors
     private lateinit var kubrikoImpl: KubrikoImpl
     private lateinit var scope: CoroutineScope
     private val operationChannel = Channel<Operation>(Channel.UNLIMITED)
@@ -126,9 +124,13 @@ internal class ActorBatchProcessor(
                 batch.add(operation)
             }
             val operations = batch.filter { it !is Operation.Track }
-            if (operations.isNotEmpty()) processBatch(operations)
-            for (operation in batch) {
-                if (operation is Operation.Track) typedActorLists.recompute(operation.type, _allActors.value)
+            try {
+                if (operations.isNotEmpty()) processBatch(operations)
+            } finally {
+                // A new type's list may have been started from a scene that is gone, whatever became of the batch.
+                for (operation in batch) {
+                    if (operation is Operation.Track) typedActorLists.recompute(operation.type, _allActors.value)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -202,7 +204,7 @@ internal class ActorBatchProcessor(
         if (shouldComposeLayers) overlayActors.append(newlyAdded.filterIsInstance<Overlay>())
         typedActorLists.append(newlyAdded)
         val newPublishedList = publishedList.addingAll(newlyAdded)
-        _allActors.value = newPublishedList
+        _allActors.publish(newPublishedList)
         membershipOf = newPublishedList
         if (isDisposing.load()) return
         val failure = firstFailure
@@ -248,7 +250,8 @@ internal class ActorBatchProcessor(
         refreshMembership(workingList, publishedList)
         var didChange = false
         val newlyAdded = LinkedHashSet<Actor>()
-        val newlyRemoved = LinkedHashSet<Actor>()
+        // By the actor asked for, which may only be equal to the one in the scene, whose removal it is.
+        val newlyRemoved = LinkedHashMap<Actor, Actor>()
         val moved = ArrayList<Actor>()
         // Actors no longer in workingSet that workingList still holds. They leave it together, in one pass, so that a
         // batch of single removals doesn't walk the whole scene for each of them.
@@ -256,7 +259,11 @@ internal class ActorBatchProcessor(
 
         fun compact() {
             if (pendingRemovals.isEmpty()) return
-            workingList.removeAll(pendingRemovals)
+            workingList.removeAll { actor ->
+                val isRemoved = actor in pendingRemovals
+                if (isRemoved) newlyRemoved[actor] = actor
+                isRemoved
+            }
             pendingRemovals.clear()
         }
         for ((index, op) in batch.withIndex()) {
@@ -283,7 +290,7 @@ internal class ActorBatchProcessor(
                             if (actor::class in uniqueTypesToReplace && actor !== latestUniqueByClass[actor::class]) {
                                 iterator.remove()
                                 workingSet.remove(actor)
-                                newlyRemoved.add(actor)
+                                newlyRemoved[actor] = actor
                                 didChange = true
                             }
                         }
@@ -294,7 +301,7 @@ internal class ActorBatchProcessor(
                             if (a in pendingRemovals) compact()
                             workingList.add(a)
                             didChange = true
-                            if (newlyRemoved.remove(a)) {
+                            if (newlyRemoved.remove(a) != null) {
                                 moved.add(a)
                             } else {
                                 newlyAdded.add(a)
@@ -310,16 +317,16 @@ internal class ActorBatchProcessor(
                         for (a in validRemovals) {
                             workingSet.remove(a)
                             pendingRemovals.add(a)
+                            newlyRemoved[a] = a
                         }
                         didChange = true
-                        newlyRemoved.addAll(validRemovals)
                     }
                 }
 
                 is Operation.RemoveAll -> {
                     compact()
                     if (workingList.isNotEmpty()) {
-                        newlyRemoved.addAll(workingList)
+                        for (actor in workingList) newlyRemoved[actor] = actor
                         workingList.clear()
                         workingSet.clear()
                         didChange = true
@@ -340,15 +347,15 @@ internal class ActorBatchProcessor(
         }
         if (didChange) {
             publishDerivedActorLists(workingList)
-            typedActorLists.update(added = newlyAdded, removed = newlyRemoved, moved = moved, scene = workingList, members = workingSet)
+            typedActorLists.update(added = newlyAdded, removed = newlyRemoved.keys, moved = moved, scene = workingList, members = workingSet)
             val newPublishedList = workingList.toPersistentList()
-            _allActors.publishActors(newPublishedList, empty = persistentListOf())
+            _allActors.publish(newPublishedList)
             if (isMembershipIntact) membershipOf = _allActors.value
         } else if (isMembershipIntact) {
             membershipOf = publishedList
         }
         if (isDisposing.load()) return
-        val failure = runRemovalCallbacks(newlyRemoved, firstFailure)
+        val failure = runRemovalCallbacks(newlyRemoved.values, firstFailure)
         if (failure != null) {
             scope.launch { throw failure }
         }

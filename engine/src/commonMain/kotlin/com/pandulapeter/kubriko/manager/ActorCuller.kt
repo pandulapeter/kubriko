@@ -19,9 +19,7 @@ import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class ActorCuller(
     private val viewportManager: ViewportManagerImpl,
@@ -33,8 +31,8 @@ internal class ActorCuller(
     private val dynamicActors: PublishedActors<Dynamic>,
     private val visibleActors: PublishedActors<Visible>,
     private val overlayActors: PublishedActors<Overlay>,
-    private val _visibleActorsWithinViewport: MutableStateFlow<ImmutableList<Visible>>,
-    private val _activeDynamicActors: MutableStateFlow<ImmutableList<Dynamic>>,
+    private val _visibleActorsWithinViewport: ActorListFlow<ImmutableList<Visible>>,
+    private val _activeDynamicActors: ActorListFlow<ImmutableList<Dynamic>>,
 ) {
     private val drawingOrderComparator = Comparator<Visible> { a, b ->
         // +0f normalizes -0.0f to +0.0f: Float.compareTo distinguishes them via bit patterns,
@@ -119,11 +117,10 @@ internal class ActorCuller(
                 visibleScratch.add(actor)
             }
         }
-        // Only publish a fresh ImmutableList when the visible set actually changed. The StateFlow
-        // already dedupes equal values, so consumers observe identical emissions and identical
-        // .value contents — we just skip allocating the list in the common unchanged case.
+        // Only publish a fresh ImmutableList when the visible set actually changed. The flow
+        // ignores an unchanged one anyway, so this only skips allocating the list in the common case.
         if (!publishedVisibleActorsMirror.of(_visibleActorsWithinViewport.value).contentEquals(visibleScratch)) {
-            _visibleActorsWithinViewport.publishActors(visibleScratch.toImmutableList(), empty = persistentListOf())
+            _visibleActorsWithinViewport.publish(visibleScratch.toImmutableList())
         }
 
         // Everything below only feeds the draw loop, so a headless instance stops here.
@@ -218,7 +215,7 @@ internal class ActorCuller(
             }
         }
         if (!publishedDynamicActorsMirror.of(_activeDynamicActors.value).contentEquals(dynamicScratch)) {
-            _activeDynamicActors.publishActors(dynamicScratch.toImmutableList(), empty = persistentListOf())
+            _activeDynamicActors.publish(dynamicScratch.toImmutableList())
         }
     }
 
@@ -232,7 +229,7 @@ internal class ActorCuller(
         if (currentDynamicActors !== lastDynamicActors) {
             if (!shouldPutFarAwayActorsToSleep) {
                 lastDynamicActors = currentDynamicActors
-                _activeDynamicActors.publishActors(currentDynamicActors, empty = persistentListOf())
+                _activeDynamicActors.publish(currentDynamicActors)
             } else if (!viewportManager.size.value.isEmpty()) {
                 updateActiveDynamicActors(viewportManager.cameraPosition.value, viewportManager.currentScaleFactor())
                 didCullDynamicActorsBeforeUpdate = true
@@ -241,7 +238,7 @@ internal class ActorCuller(
                 lastDynamicActors = currentDynamicActors
                 lastViewportSizeForDynamic = Size.Unspecified
                 if (_activeDynamicActors.value !== currentDynamicActors) {
-                    _activeDynamicActors.publishActors(currentDynamicActors, empty = persistentListOf())
+                    _activeDynamicActors.publish(currentDynamicActors)
                 }
             }
         }

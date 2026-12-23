@@ -119,6 +119,20 @@ class ActorManagerMembershipTest {
     }
 
     @Test
+    fun removingAnEqualActorIsTheRemovalOfTheOneInTheScene() {
+        val original = EqualActor(key = 1)
+        val equal = EqualActor(key = 1)
+        addAndAwait(original)
+
+        actorManager.remove(equal)
+        actorManager.awaitProcessed()
+
+        assertTrue(actorManager.allActors.value.isEmpty())
+        assertEquals(1, original.removed.get())
+        assertEquals(0, equal.removed.get())
+    }
+
+    @Test
     fun removeAllRemovesEveryActorWithItsCallbacks() {
         val actors = List(3) { CountingActor() }
         addAndAwait(*actors.toTypedArray())

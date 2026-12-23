@@ -26,6 +26,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -51,10 +52,10 @@ internal class ActorManagerImpl(
         log(message = message, details = details)
     }
     override val allActors = batchProcessor.allActors
-    private val _visibleActorsWithinViewport = MutableStateFlow<ImmutableList<Visible>>(persistentListOf())
-    override val visibleActorsWithinViewport = _visibleActorsWithinViewport.asStateFlow()
-    private val _activeDynamicActors = MutableStateFlow<ImmutableList<Dynamic>>(persistentListOf())
-    override val activeDynamicActors = _activeDynamicActors.asStateFlow()
+    private val _visibleActorsWithinViewport = ActorListFlow<ImmutableList<Visible>>(persistentListOf())
+    override val visibleActorsWithinViewport: StateFlow<ImmutableList<Visible>> = _visibleActorsWithinViewport
+    private val _activeDynamicActors = ActorListFlow<ImmutableList<Dynamic>>(persistentListOf())
+    override val activeDynamicActors: StateFlow<ImmutableList<Dynamic>> = _activeDynamicActors
     private lateinit var kubrikoImpl: KubrikoImpl
     private lateinit var culler: ActorCuller
     /**

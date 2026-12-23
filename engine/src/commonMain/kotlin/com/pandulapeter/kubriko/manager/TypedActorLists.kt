@@ -12,11 +12,8 @@ package com.pandulapeter.kubriko.manager
 import com.pandulapeter.kubriko.actor.Actor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
@@ -86,23 +83,23 @@ internal class TypedActorLists {
         private val type: KClass<T>,
         scene: List<Actor>,
     ) {
-        private val _actors = MutableStateFlow(matching(scene).toPersistentList())
-        val actors: StateFlow<ImmutableList<T>> = _actors.asStateFlow()
+        private val _actors = ActorListFlow(matching(scene).toPersistentList())
+        val actors: StateFlow<ImmutableList<T>> = _actors
 
         fun matchesAny(candidates: Collection<Actor>) = candidates.any { type.isInstance(it) }
 
         fun recompute(scene: List<Actor>) {
             val matching = matching(scene)
-            if (!_actors.value.contentEquals(matching)) _actors.publishActors(matching.toPersistentList(), empty = persistentListOf())
+            if (!_actors.value.contentEquals(matching)) _actors.publish(matching.toPersistentList())
         }
 
         fun append(added: Collection<Actor>) {
             val matching = matching(added)
-            if (matching.isNotEmpty()) _actors.value = _actors.value.addingAll(matching)
+            if (matching.isNotEmpty()) _actors.publish(_actors.value.addingAll(matching))
         }
 
         fun remove(removed: Set<Actor>) {
-            _actors.value = _actors.value.removingAll { (it as Actor) in removed }
+            _actors.publish(_actors.value.removingAll { (it as Actor) in removed })
         }
 
         private fun matching(candidates: Collection<Actor>): List<T> {

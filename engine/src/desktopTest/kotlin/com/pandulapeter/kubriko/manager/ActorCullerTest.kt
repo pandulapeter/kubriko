@@ -14,7 +14,6 @@ import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.newTestKubriko
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,8 +38,8 @@ class ActorCullerTest {
         dynamicActors = PublishedActors<Dynamic>(),
         visibleActors = visibleActors,
         overlayActors = overlayActors,
-        _visibleActorsWithinViewport = MutableStateFlow(persistentListOf()),
-        _activeDynamicActors = MutableStateFlow(persistentListOf()),
+        _visibleActorsWithinViewport = ActorListFlow(persistentListOf()),
+        _activeDynamicActors = ActorListFlow(persistentListOf()),
     )
 
     private fun cull() = culler.refreshAfterUpdate(shouldPutFarAwayActorsToSleep = false, didCullDynamicActorsBeforeUpdate = false)
