@@ -65,7 +65,7 @@ internal fun WithActorsParameters(
  */
 internal fun whichActorsOffered(scope: BlockScope, current: WhichActors) = WhichActors.entries.filter { it == current || it != WhichActors.NEAREST || scope.kind == BlockTypeKind.ACTOR }
 
-private val WhichActors.title: StringResource
+internal val WhichActors.title: StringResource
     get() = when (this) {
         WhichActors.EVERY -> Res.string.with_actors_every
         WhichActors.NEAREST -> Res.string.with_actors_nearest

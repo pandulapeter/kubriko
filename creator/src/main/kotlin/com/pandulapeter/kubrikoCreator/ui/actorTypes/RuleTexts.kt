@@ -15,19 +15,25 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ListedRule
 import com.pandulapeter.kubrikoCreator.actors.RuleSection
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
+import com.pandulapeter.kubrikoCreator.actors.phrase
 import com.pandulapeter.kubrikoCreator.actors.sentence
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.rule_always
 import kubriko.creator.generated.resources.rule_if
+import kubriko.creator.generated.resources.rule_nothing_chosen
 import kubriko.creator.generated.resources.rule_repeated
 import kubriko.creator.generated.resources.rule_switch
 import kubriko.creator.generated.resources.rule_switch_kept
 import kubriko.creator.generated.resources.rule_unless
 import kubriko.creator.generated.resources.rule_with_actors
+import kubriko.creator.generated.resources.rule_with_named_actors
 import kubriko.creator.generated.resources.rules_of_parent
 import kubriko.creator.generated.resources.state_choose
+import kubriko.creator.generated.resources.with_actors_name
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -55,8 +61,18 @@ private fun RuleSection.textIn(blocks: List<BlockDefinition>): String = when (va
         val keyNames = opener.condition.keys().associateWith { it.text() }
         stringResource(if (isOtherwise) Res.string.rule_unless else Res.string.rule_if, opener.condition.sentence(keyNames::getValue).text())
     }
-    is BlockDefinition.WithActors -> stringResource(Res.string.rule_with_actors, opener.actorType)
+    is BlockDefinition.WithActors -> opener.ruleText()
     else -> stringResource(Res.string.rule_repeated)
+}
+
+@Composable
+private fun BlockDefinition.WithActors.ruleText(): String {
+    val nothing = stringResource(Res.string.rule_nothing_chosen)
+    val actors = stringResource(which.title)
+    val type = actorType.ifEmpty { nothing }
+    if (which != WhichActors.NAMED) return stringResource(Res.string.rule_with_actors, actors, type)
+    val named = name?.takeIf { it != TextValue.Fixed("") }?.phrase()?.text() ?: nothing
+    return stringResource(Res.string.rule_with_named_actors, actors, type, stringResource(Res.string.with_actors_name), named)
 }
 
 /**

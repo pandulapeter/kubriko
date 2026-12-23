@@ -28,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.RuleList
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -118,6 +120,34 @@ class RulesUiTest {
         waitForIdle()
         onNodeWithText("Move up").performClick()
         assertEquals(listOf(2 to RuleDrop(0, 1, isAfter = false)), moves)
+    }
+
+    @Test
+    fun aRuleAmongActorsSaysWhichOnes() = uiTest(width = 420, height = 360) {
+        fun among(actors: BlockDefinition.WithActors) = listOf(actors, BlockDefinition.SwitchState("fleeing"), BlockDefinition.End)
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("fleeing"),
+            events = listOf(
+                EventDefinition(
+                    EventType.DECIDE_STATE,
+                    blocks = among(BlockDefinition.WithActors("Wolf")) +
+                        among(BlockDefinition.WithActors("Wolf", WhichActors.NEAREST)) +
+                        among(BlockDefinition.WithActors("", WhichActors.RANDOM)) +
+                        among(BlockDefinition.WithActors("Wolf", WhichActors.NAMED, TextValue.Fixed("Fang"))) +
+                        among(BlockDefinition.WithActors("Wolf", WhichActors.NAMED, TextValue.Fixed(""))),
+                ),
+            ),
+        )
+        showing { RulesSection(groups = RuleList.of(dog, null), definition = dog, parent = null, selectedEventIndex = null, onRuleSelected = {}, onMoved = { _, _ -> }, scrollState = rememberLazyListState()) }
+        listOf(
+            "With every Actor of Wolf",
+            "With the nearest Actor of Wolf",
+            "With a random Actor of …",
+            "With the named Actors of Wolf called “Fang”",
+            "With the named Actors of Wolf called …",
+        ).forEach { onNodeWithText(it).assertExists() }
+        saveSnapshot("rules-section-among-actors")
     }
 
     @Test

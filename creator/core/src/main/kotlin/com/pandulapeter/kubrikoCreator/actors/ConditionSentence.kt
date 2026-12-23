@@ -103,7 +103,10 @@ private fun NumberValue.phrase(): Phrase = when (this) {
     is NumberValue.ActorsWithin -> Phrase.Of(ConditionPhrase.ACTORS_WITHIN, named(actorType), distance.phrase())
 }
 
-private fun TextValue.phrase(): Phrase = when (this) {
+/**
+ * What this text is, as a condition's sentence names it ([sentence]).
+ */
+public fun TextValue.phrase(): Phrase = when (this) {
     is TextValue.Fixed -> Phrase.Of(ConditionPhrase.QUOTED, Phrase.Name(text))
     is TextValue.Property -> named(property, manager)
     is TextValue.Item -> Phrase.Of(ConditionPhrase.ITEM, named(property, manager), position.phrase())

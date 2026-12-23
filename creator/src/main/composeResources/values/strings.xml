@@ -2348,7 +2348,9 @@
     <string name="condition_phrase_time_in_state">its time in the state</string>
     <string name="condition_phrase_time_in_state_of_other">the other Actor's time in the state</string>
     <string name="condition_phrase_offered">what it is offered</string>
-    <string name="rule_with_actors">With the Actors of %1$s</string>
+    <string name="rule_with_actors">With %1$s %2$s</string>
+    <string name="rule_with_named_actors">With %1$s %2$s %3$s %4$s</string>
+    <string name="rule_nothing_chosen">…</string>
     <string name="rule_repeated">Repeated</string>
     <string name="error_command_rule_unknown">That Block isn't a rule: a Switch to Block of a Decide the state Event, or a Run the parent's Event Block among a child's rules.</string>
     <string name="error_command_rule_target_not_deciding">A rule goes only into one of its type's Decide the state Events.</string>
