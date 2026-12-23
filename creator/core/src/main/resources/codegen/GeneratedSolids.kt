@@ -15,10 +15,8 @@ import com.pandulapeter.kubriko.collision.Collidable
 import com.pandulapeter.kubriko.collision.extensions.collisionResultWith
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.helpers.extensions.get
-import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.types.SceneOffset
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -31,7 +29,7 @@ import kotlin.math.sqrt
  */
 @OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 class GeneratedSolids private constructor(private val kubriko: Kubriko) {
-    private val lists = GeneratedActorLists.of(kubriko)
+    private val grid = GeneratedSolidGrid(GeneratedActorLists.of(kubriko))
 
     /**
      * An Actor that may be solid.
@@ -69,10 +67,15 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         private lateinit var solids: GeneratedSolids
 
         /**
-         * The rounds of [grid] it last stepped in, and was in it with the bounds below.
+         * The rounds of the [GeneratedSolidGrid] it last stepped in, and was in it with the bounds below.
          */
         internal var steppedRound = NEVER
         internal var gridRound = NEVER
+
+        /**
+         * The round it went farther in than others are looked for, so it is among the strays.
+         */
+        internal var strayRound = NEVER
 
         /**
          * The Actors that stopped the last step, or that it was pushed out of, whose collision Events are still to run.
@@ -86,7 +89,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         internal val received = ArrayList<Solid>(8)
 
         /**
-         * The bounds of its collision mask as [grid] has them.
+         * The bounds of its collision mask as the [GeneratedSolidGrid] has them.
          */
         internal var minX = 0f
         internal var minY = 0f
@@ -100,6 +103,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
             solids = of(kubriko)
             steppedRound = NEVER
             gridRound = NEVER
+            strayRound = NEVER
             hits.clear()
             received.clear()
         }
@@ -123,7 +127,7 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
          * collision mask is where it is.
          */
         fun finish(actor: Solid) {
-            solids.note(actor)
+            solids.grid.note(actor)
             for (index in hits.indices) {
                 val other = hits[index]
                 // The collision plugin runs those of two that still overlap.
@@ -154,21 +158,6 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         }
     }
 
-    private val grid = com.pandulapeter.kubriko.collision.SpatialHashGrid()
-    private var solids: List<Solid> = emptyList()
-
-    /**
-     * Counts how many times [grid] was brought up to date: when an Actor steps for the second time since the last time,
-     * which is once a frame.
-     */
-    private var round = 0
-
-    /**
-     * How far the bounds of any collision mask moved at most since [grid] was brought up to date, which searching it makes
-     * up for.
-     */
-    private var drift = 0f
-
     /**
      * Those near the Actor stepping now that it can't move into.
      */
@@ -183,9 +172,9 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         val mask = actor.collisionMask
         val bounds = mask.axisAlignedBoundingBox
         if (!(x + y + bounds.min.x.raw + bounds.min.y.raw + bounds.max.x.raw + bounds.max.y.raw).isFinite()) return movement
-        refresh(actor._solid)
+        grid.refresh(actor._solid)
         val side = smallestSideOf(mask)
-        findObstacles(actor, reach = sqrt(x * x + y * y) + 2 * separationSpeed(side) * seconds + drift + TOUCHING_DEPTH)
+        grid.find(actor, reach = sqrt(x * x + y * y) + 2 * separationSpeed(side) * seconds + TOUCHING_DEPTH, obstacles)
         if (obstacles.isEmpty()) return movement
         val start = mask.position
         val step = stepAmongObstacles(actor, mask, movement, side, seconds)
@@ -198,69 +187,12 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
         val mask = actor.collisionMask
         val start = mask.position
         mask.position = start + offset
-        findObstacles(actor, reach = drift)
+        grid.find(actor, reach = 0f, obstacles)
         val isFree = !isInObstacle(mask, depth)
         mask.position = start
         obstacles.clear()
         return isFree
     }
-
-    private fun refresh(body: Body) {
-        val current = lists.of<Solid>("GeneratedSolids.Solid")
-        if (current !== solids) {
-            solids = current
-            grid.clear()
-            for (index in current.indices) grid.add(current[index].collisionMask)
-        } else if (body.steppedRound != round) {
-            body.steppedRound = round
-            return
-        }
-        grid.rebuild()
-        round++
-        for (index in current.indices) {
-            val inGrid = current[index]._solid
-            val bounds = current[index].collisionMask.axisAlignedBoundingBox
-            inGrid.gridRound = round
-            inGrid.minX = bounds.min.x.raw
-            inGrid.minY = bounds.min.y.raw
-            inGrid.maxX = bounds.max.x.raw
-            inGrid.maxY = bounds.max.y.raw
-        }
-        drift = 0f
-        body.steppedRound = round
-    }
-
-    /**
-     * Notes how far the collision mask of [actor] is from where [grid] has it.
-     */
-    private fun note(actor: Solid) {
-        val body = actor._solid
-        if (body.gridRound != round) return
-        val bounds = actor.collisionMask.axisAlignedBoundingBox
-        val farthest = max(
-            max(abs(bounds.min.x.raw - body.minX), abs(bounds.min.y.raw - body.minY)),
-            max(abs(bounds.max.x.raw - body.maxX), abs(bounds.max.y.raw - body.maxY)),
-        )
-        // Not so for one that is nowhere, which nothing meets.
-        if (farthest > drift && farthest.isFinite()) drift = farthest
-    }
-
-    private fun findObstacles(actor: Solid, reach: Float) {
-        val bounds = actor.collisionMask.axisAlignedBoundingBox
-        val count = grid.findCandidates(
-            minX = limited(bounds.min.x.raw - reach),
-            minY = limited(bounds.min.y.raw - reach),
-            maxX = limited(bounds.max.x.raw + reach),
-            maxY = limited(bounds.max.y.raw + reach),
-        )
-        val candidates = grid.candidateIndices
-        for (index in 0 until count) {
-            val solid = solids[candidates[index]]
-            if (solid !== actor && solid._isInTheWay) obstacles.add(solid)
-        }
-    }
-
-    private fun limited(place: Float) = place.coerceIn(-FARTHEST_PLACE, FARTHEST_PLACE).sceneUnit
 
     /**
      * Takes the step in parts short enough that the Actor, or anything as thick, can't be passed over, being pushed out of
@@ -474,11 +406,6 @@ class GeneratedSolids private constructor(private val kubriko: Kubriko) {
 
         const val SEPARATIONS_PER_SECOND = 10f
         const val SLOWEST_SEPARATION = 100f
-
-        /**
-         * Beyond what any Scene has, and near enough for the grid to count its cells up to.
-         */
-        const val FARTHEST_PLACE = 100_000_000f
 
         fun smallestSideOf(mask: CollisionMask) = if (mask is com.pandulapeter.kubriko.collision.mask.ComplexCollisionMask) {
             min(mask.size.width.raw, mask.size.height.raw)

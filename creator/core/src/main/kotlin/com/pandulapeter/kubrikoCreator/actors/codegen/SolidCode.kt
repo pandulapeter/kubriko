@@ -18,8 +18,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
 
 /**
  * Solid Actors ([com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition.isSolid]), through `GeneratedSolids`
- * (`codegen/GeneratedSolids.kt` among the resources, which Creator's own tests compile and run), which only a project that
- * has some gets, since it needs the collision plugin. Their update moves them by the step it lets them take, and runs the
+ * (`codegen/GeneratedSolids.kt` among the resources, with `GeneratedSolidGrid.kt`, which Creator's own tests compile and
+ * run), which only a project that has some gets, since it needs the collision plugin. Their update moves them by the step it lets them take, and runs the
  * collision Events of what stopped them last, which the collision plugin can't, since they never overlap.
  */
 internal object SolidCode {
@@ -95,7 +95,7 @@ internal object SolidCode {
      * The class's file, in the generated package of [packageName]. Every solid Actor is in the way of those that go around if any
      * [goesAround], those of types converted to code before one did too; otherwise the project may not have the plugin for it.
      */
-    fun generate(packageName: String, goesAround: Boolean) = GeneratedFile.fromResource(NAME, packageName) { text ->
+    fun generate(packageName: String, goesAround: Boolean) = GeneratedFile.fromResources(NAME, GeneratedNames.SOLID_GRID, packageName) { text ->
         if (goesAround) text else OBSTACLE_LINES.entries.fold(text) { changed, (line, replacement) ->
             check(line in changed) { "$NAME.kt has no line \"${line.trim()}\"." }
             changed.replace(line, replacement)

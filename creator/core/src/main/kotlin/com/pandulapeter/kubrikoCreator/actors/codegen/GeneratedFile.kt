@@ -30,11 +30,26 @@ internal object GeneratedFile {
      * The file a resource among `codegen/` holds word for word, [name] (Kotlin that names nothing of the project's, which
      * Creator's own tests compile and run), moved to the generated package of [packageName], after [change].
      */
-    fun fromResource(name: String, packageName: String, change: (String) -> String = { it }): String {
-        val source = checkNotNull(GeneratedFile::class.java.getResource("/codegen/$name.kt")) { "$name.kt isn't among the resources." }.readText()
-        val body = source.replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n').let(change)
-        return withHeader("", "package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}\n$body")
+    fun fromResource(name: String, packageName: String, change: (String) -> String = { it }): String =
+        withHeader("", "package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}\n${change(resourceOf(name))}")
+
+    /**
+     * As [fromResource], with what the resource [helper] declares, which only that of [name] uses, after it in the same file.
+     */
+    fun fromResources(name: String, helper: String, packageName: String, change: (String) -> String): String = fromResource(name, packageName) { text ->
+        val texts = listOf(text, resourceOf(helper))
+        val imports = texts.flatMap { it.lines().filter(::isImport) }.distinct().sorted()
+        val declarations = texts.map { it.lines().dropWhile { line -> line.isBlank() || isImport(line) }.joinToString("\n").trimEnd() }
+        change("\n${imports.joinToString("\n")}\n\n${declarations.joinToString("\n\n")}\n")
     }
+
+    private fun isImport(line: String) = line.startsWith("import ")
+
+    /**
+     * What follows the package in the resource called [name].
+     */
+    private fun resourceOf(name: String) = checkNotNull(GeneratedFile::class.java.getResource("/codegen/$name.kt")) { "$name.kt isn't among the resources." }
+        .readText().replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n')
 
     /**
      * [body] with the header naming its [origin] in front of it.
