@@ -68,6 +68,10 @@
     <string name="demo_isometric_graphics">Isometric Graphics</string>
     <string name="demo_isometric_graphics_subtitle">Programmatically drawn isometric shapes</string>
 
+    <!-- Demo - Navigation -->
+    <string name="demo_navigation">Navigation</string>
+    <string name="demo_navigation_subtitle">Characters finding their way around obstacles</string>
+
     <!-- Demo - Particles -->
     <string name="demo_particles">Particles</string>
     <string name="demo_particles_subtitle">Demo for editing and testing particle effects</string>

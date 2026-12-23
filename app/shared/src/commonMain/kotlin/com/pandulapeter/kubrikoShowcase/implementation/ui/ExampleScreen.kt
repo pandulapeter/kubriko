@@ -16,6 +16,8 @@ import com.pandulapeter.kubriko.demoContentShaders.ContentShadersDemo
 import com.pandulapeter.kubriko.demoContentShaders.implementation.ContentShadersDemoStateHolder
 import com.pandulapeter.kubriko.demoIsometricGraphics.IsometricGraphicsDemo
 import com.pandulapeter.kubriko.demoIsometricGraphics.implementation.IsometricGraphicsDemoStateHolder
+import com.pandulapeter.kubriko.demoNavigation.NavigationDemo
+import com.pandulapeter.kubriko.demoNavigation.implementation.NavigationDemoStateHolder
 import com.pandulapeter.kubriko.demoParticles.ParticlesDemo
 import com.pandulapeter.kubriko.demoParticles.implementation.ParticlesDemoStateHolder
 import com.pandulapeter.kubriko.demoPerformance.PerformanceDemo
@@ -89,6 +91,11 @@ internal fun ShowcaseEntry.ExampleScreen(
 
         ShowcaseEntry.ISOMETRIC_GRAPHICS -> IsometricGraphicsDemo(
             stateHolder = stateHolder as IsometricGraphicsDemoStateHolder,
+            windowInsets = windowInsets,
+        )
+
+        ShowcaseEntry.NAVIGATION -> NavigationDemo(
+            stateHolder = stateHolder as NavigationDemoStateHolder,
             windowInsets = windowInsets,
         )
 

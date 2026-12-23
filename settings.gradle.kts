@@ -73,6 +73,7 @@ include(
     ":engine",
     ":examples:demo-content-shaders",
     ":examples:demo-isometric-graphics",
+    ":examples:demo-navigation",
     ":examples:demo-particles",
     ":examples:demo-performance",
     ":examples:demo-physics",

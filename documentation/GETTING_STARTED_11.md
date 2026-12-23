@@ -40,6 +40,7 @@ The engine core is deliberately small. These plugins extend it, and each one has
 | Plugin | What it adds |
 |---|---|
 | [sprites](https://github.com/pandulapeter/kubriko/tree/main/plugins/sprites) | Images and frame-based animation from sprite sheets. |
+| [navigation](https://github.com/pandulapeter/kubriko/tree/main/plugins/navigation) | Finds the ways of actors around obstacles. |
 | [particles](https://github.com/pandulapeter/kubriko/tree/main/plugins/particles) | Efficient particle effects: explosions, smoke, trails. |
 | [physics](https://github.com/pandulapeter/kubriko/tree/main/plugins/physics) | Proper rigid body simulation, with joints and ray casting. |
 | [persistence](https://github.com/pandulapeter/kubriko/tree/main/plugins/persistence) | Saving values (like a high score) between sessions. |

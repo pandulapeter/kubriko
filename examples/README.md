@@ -26,6 +26,7 @@ These examples are simple, but fully completed games that achieve their feature 
 ### Demos
 These examples demonstrate the usefulness of individual plugins.
 - [demo-content-shaders](https://github.com/pandulapeter/kubriko/tree/main/examples/demo-content-shaders) - Playground for testing various shader effects
+- [demo-navigation](https://github.com/pandulapeter/kubriko/tree/main/examples/demo-navigation) - Characters finding their way around obstacles
 - [demo-particles](https://github.com/pandulapeter/kubriko/tree/main/examples/demo-particles) - Demo for editing and testing particle effects
 - [demo-performance](https://github.com/pandulapeter/kubriko/tree/main/examples/demo-performance) - Stress test using a large number of dynamic actors
 - [demo-physics](https://github.com/pandulapeter/kubriko/tree/main/examples/demo-physics) - Rigid body collisions, chains, explosions

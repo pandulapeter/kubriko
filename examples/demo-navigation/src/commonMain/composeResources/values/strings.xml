@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ This file is part of Kubriko.
+ Copyright (c) Pandula Péter 2025-2026.
+ https://github.com/pandulapeter/kubriko
+
+ This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ If a copy of the MPL was not distributed with this file, You can obtain one at
+ https://mozilla.org/MPL/2.0/.
+-->
+<resources>
+
+    <string name="description">In this demo you can see characters finding their way around obstacles and each other. Drag any of the obstacles to block their way, or open a new one. Tap / click anywhere else to call everybody there. You can show or hide the ways they take using the button in the bottom right corner of the screen.</string>
+    <string name="paths">Show ways</string>
+
+</resources>

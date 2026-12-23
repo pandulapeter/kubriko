@@ -1,0 +1,66 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.demoNavigation.implementation.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubriko.shared.ui.LocalInfoPanelVisibility
+import com.pandulapeter.kubriko.uiComponents.FloatingButton
+import com.pandulapeter.kubriko.uiComponents.InfoPanel
+import com.pandulapeter.kubriko.uiComponents.LoadingOverlay
+import kubriko.examples.demo_navigation.generated.resources.Res
+import kubriko.examples.demo_navigation.generated.resources.description
+import kubriko.examples.demo_navigation.generated.resources.ic_paths
+import kubriko.examples.demo_navigation.generated.resources.paths
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun NavigationDemoOverlay(
+    windowInsets: WindowInsets,
+    shouldShowLoadingIndicator: Boolean,
+    arePathsVisible: Boolean,
+    onPathsButtonPressed: () -> Unit,
+) = Box {
+    LoadingOverlay(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shouldShowLoadingIndicator = shouldShowLoadingIndicator,
+    )
+    Column(
+        modifier = Modifier
+            .windowInsetsPadding(windowInsets)
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
+        InfoPanel(
+            stringResource = Res.string.description,
+            isVisible = LocalInfoPanelVisibility.current,
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        FloatingButton(
+            icon = Res.drawable.ic_paths,
+            isSelected = arePathsVisible,
+            onButtonPressed = onPathsButtonPressed,
+            contentDescription = stringResource(Res.string.paths),
+        )
+    }
+}

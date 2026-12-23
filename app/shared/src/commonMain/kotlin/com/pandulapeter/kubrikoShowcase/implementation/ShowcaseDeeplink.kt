@@ -17,6 +17,7 @@ internal val ShowcaseEntry?.deeplink
         ShowcaseEntry.BLOCKYS_JOURNEY -> "blockys-journey"
         ShowcaseEntry.CONTENT_SHADERS -> "content-shaders"
         ShowcaseEntry.ISOMETRIC_GRAPHICS -> "isometric-graphics"
+        ShowcaseEntry.NAVIGATION -> "navigation"
         ShowcaseEntry.PARTICLES -> "particles"
         ShowcaseEntry.PERFORMANCE -> "performance"
         ShowcaseEntry.PHYSICS -> "physics"

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoShowcase.implementation.ui
 
 import com.pandulapeter.kubriko.demoContentShaders.createContentShadersDemoStateHolder
 import com.pandulapeter.kubriko.demoIsometricGraphics.createIsometricGraphicsDemoStateHolder
+import com.pandulapeter.kubriko.demoNavigation.createNavigationDemoStateHolder
 import com.pandulapeter.kubriko.demoParticles.createParticlesDemoStateHolder
 import com.pandulapeter.kubriko.demoPerformance.createPerformanceDemoStateHolder
 import com.pandulapeter.kubriko.demoPhysics.createPhysicsDemoStateHolder
@@ -66,6 +67,10 @@ internal fun createShowcaseStateHolder(
     )
 
     ShowcaseEntry.ISOMETRIC_GRAPHICS -> createIsometricGraphicsDemoStateHolder(
+        isLoggingEnabled = BuildConfig.IS_DEBUG_MENU_ENABLED,
+    )
+
+    ShowcaseEntry.NAVIGATION -> createNavigationDemoStateHolder(
         isLoggingEnabled = BuildConfig.IS_DEBUG_MENU_ENABLED,
     )
 

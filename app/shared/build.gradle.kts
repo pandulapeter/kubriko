@@ -32,6 +32,7 @@ kotlin {
             implementation(projects.examples.gameBlockysJourney)
             implementation(projects.examples.demoContentShaders)
             implementation(projects.examples.demoIsometricGraphics)
+            implementation(projects.examples.demoNavigation)
             implementation(projects.examples.demoParticles)
             implementation(projects.examples.demoPerformance)
             implementation(projects.examples.demoPhysics)
