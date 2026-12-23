@@ -41,7 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
@@ -251,8 +251,8 @@ private fun InlineParameters(
             label = Res.string.block_parameter_seconds,
             value = block.seconds,
             scope = scope,
+            role = NumberRole.TIME,
             onValueChange = { onBlockChange(block.copy(seconds = it)) },
-            limits = NumberLimits.NON_NEGATIVE,
         )
         LabeledSwitch(
             label = stringResource(Res.string.block_parameter_repeating),
@@ -276,18 +276,16 @@ private fun InlineParameters(
         label = Res.string.block_parameter_times,
         value = block.times,
         scope = scope,
+        role = NumberRole.COUNT,
         onValueChange = { onBlockChange(block.copy(times = it)) },
-        isWhole = true,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     is BlockDefinition.WithActors -> WithActorsParameters(block, scope, onBlockChange)
     is TimeBlock.Wait -> NumberValueField(
         label = Res.string.block_parameter_seconds,
         value = block.seconds,
         scope = scope,
+        role = NumberRole.TIME,
         onValueChange = { onBlockChange(block.copy(seconds = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     is MovingBlock.Patrol -> PatrolParameters(block, scope, onBlockChange)
     is MovingBlock.SlowToStop -> SlowToStopParameters(block, scope, onBlockChange)
@@ -299,15 +297,15 @@ private fun InlineParameters(
     is BlockDefinition.JumpTo -> OffsetParameters(block.x, block.y, scope, isVelocity = false) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
     is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation -> AnimationBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.SetColor -> SetColorParameters(block, scope, onBlockChange)
-    is BlockDefinition.SetOpacity -> PercentField(Res.string.block_parameter_opacity, block.percent, scope, { onBlockChange(block.copy(percent = it)) }, limits = NumberLimits.PERCENT)
-    is BlockDefinition.ChangeOpacity -> PercentField(Res.string.block_parameter_by, block.by, scope, { onBlockChange(block.copy(by = it)) })
+    is BlockDefinition.SetOpacity -> PercentField(Res.string.block_parameter_opacity, block.percent, scope, NumberRole.OPACITY, { onBlockChange(block.copy(percent = it)) })
+    is BlockDefinition.ChangeOpacity -> PercentField(Res.string.block_parameter_by, block.by, scope, NumberRole.CHANGE, { onBlockChange(block.copy(by = it)) })
     is BlockDefinition.SetSize -> SizeBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.SetScale -> SizeBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.ChangeScale -> SizeBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.Animate -> AnimateParameters(block, scope, onBlockChange)
     is CameraBlock.MoveCamera -> OffsetParameters(block.x, block.y, scope, isVelocity = false) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
     is CameraBlock.ShakeCamera -> ShakeCameraParameters(block, scope, onBlockChange)
-    is CameraBlock.ZoomCamera -> PercentField(Res.string.block_parameter_zoom, block.zoom, scope, { onBlockChange(block.copy(zoom = it)) }, limits = NumberLimits.ZOOM)
+    is CameraBlock.ZoomCamera -> PercentField(Res.string.block_parameter_zoom, block.zoom, scope, NumberRole.ZOOM, { onBlockChange(block.copy(zoom = it)) })
     is BlockDefinition.CallBlock -> CallBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.SendEvent -> SendEventParameters(block, scope, onBlockChange)
     is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> ResultBlockParameters(block, scope, onBlockChange)
@@ -331,8 +329,8 @@ private fun SpeedParameter(speed: NumberValue, scope: BlockScope, onSpeedChange:
         label = Res.string.block_parameter_speed,
         value = speed,
         scope = scope,
+        role = NumberRole.SPEED,
         onValueChange = onSpeedChange,
-        offersEdges = false,
     )
     UnitText(Res.string.block_velocity_unit)
 }

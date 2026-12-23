@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
@@ -54,8 +55,8 @@ internal fun MoveWithKeysParameters(
         label = Res.string.block_parameter_speed,
         value = block.speed,
         scope = scope,
+        role = NumberRole.SPEED,
         onValueChange = { onBlockChange(block.copy(speed = it)) },
-        offersEdges = false,
         offersRandom = false,
     )
     UnitText(Res.string.block_velocity_unit)

@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.ui.components.ItemListField
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_sight_blocker
@@ -45,24 +45,22 @@ internal fun SightParameters(
         label = Res.string.condition_can_see_distance,
         value = condition.distance,
         scope = scope,
+        role = NumberRole.DISTANCE,
         onValueChange = { onConditionChange(condition.copy(distance = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     NumberValueField(
         label = Res.string.condition_can_see_angle,
         value = condition.angle,
         scope = scope,
+        role = NumberRole.ANGLE,
         onValueChange = { onConditionChange(condition.copy(angle = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     NumberValueField(
         label = Res.string.condition_can_see_facing,
         value = condition.facing,
         scope = scope,
+        role = NumberRole.DIRECTION,
         onValueChange = { onConditionChange(condition.copy(facing = it)) },
-        offersEdges = false,
     )
     ItemListField(
         modifier = Modifier.fillMaxWidth(),

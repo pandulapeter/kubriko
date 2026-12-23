@@ -37,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSentence
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TextValue
@@ -285,6 +286,7 @@ private fun ArgumentValueField(
         label = Res.string.block_parameter_value,
         value = argument.value,
         scope = scope,
+        role = NumberRole.VALUE,
         onValueChange = { onArgumentChange(argument.copy(value = it)) },
     )
     is BlockArgument.Text -> if (choices.isEmpty()) {

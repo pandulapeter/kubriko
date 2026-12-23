@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_frame
@@ -44,15 +44,15 @@ internal fun AnimationBlockParameters(
             label = Res.string.block_parameter_frame,
             value = block.frame,
             scope = scope,
+            role = NumberRole.COUNT,
             onValueChange = { onBlockChange(block.copy(frame = it)) },
-            isWhole = true,
-            limits = NumberLimits.NON_NEGATIVE,
         )
         is BlockDefinition.SetAnimation -> {
             NumberValueField(
                 label = Res.string.block_parameter_speed,
                 value = block.speed,
                 scope = scope,
+                role = NumberRole.SPEED,
                 onValueChange = { onBlockChange(block.copy(speed = it)) },
             )
             LabeledSwitch(

@@ -19,7 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -81,6 +81,7 @@ internal fun ConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.VALUE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
                 offersEdges = !isForText,
                 offersRandom = !isForText,
@@ -115,6 +116,7 @@ internal fun ConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.VALUE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
             )
             ComparisonChoice(condition.comparison) { onConditionChange(condition.copy(comparison = it)) }
@@ -122,6 +124,7 @@ internal fun ConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.to,
                 scope = scope,
+                role = NumberRole.VALUE,
                 onValueChange = { onConditionChange(condition.copy(to = it)) },
             )
         }
@@ -129,8 +132,8 @@ internal fun ConditionParameters(
             label = Res.string.condition_percent,
             value = condition.percent,
             scope = scope,
+            role = NumberRole.CHANCE,
             onValueChange = { onConditionChange(condition.copy(percent = it)) },
-            limits = NumberLimits.PERCENT,
         )
         is ConditionDefinition.Combined -> CombinedConditionParameters(condition, scope, isForText, onConditionChange)
         is ConditionDefinition.InState -> {

@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -53,12 +54,14 @@ internal fun PropertyBlockParameters(
             label = Res.string.block_parameter_value,
             value = block.value,
             scope = scope,
+            role = NumberRole.VALUE,
             onValueChange = { onBlockChange(block.copy(value = it)) },
         )
         is BlockDefinition.ChangeNumber -> NumberValueField(
             label = Res.string.block_parameter_by,
             value = block.by,
             scope = scope,
+            role = NumberRole.VALUE,
             onValueChange = { onBlockChange(block.copy(by = it)) },
         )
         is BlockDefinition.SetText -> TextValueField(block.value, scope, fieldWidth = 180.dp) { onBlockChange(block.copy(value = it)) }

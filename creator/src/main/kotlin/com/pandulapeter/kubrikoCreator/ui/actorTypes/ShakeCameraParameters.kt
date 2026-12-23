@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_milliseconds_unit
 import kubriko.creator.generated.resources.block_parameter_duration
@@ -43,18 +43,16 @@ internal fun ShakeCameraParameters(
         label = Res.string.block_parameter_strength,
         value = block.strength,
         scope = scope,
+        role = NumberRole.SHAKE,
         onValueChange = { onBlockChange(block.copy(strength = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_units_unit)
     NumberValueField(
         label = Res.string.block_parameter_duration,
         value = block.durationInMilliseconds,
         scope = scope,
+        role = NumberRole.SHAKE,
         onValueChange = { onBlockChange(block.copy(durationInMilliseconds = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_milliseconds_unit)
 }

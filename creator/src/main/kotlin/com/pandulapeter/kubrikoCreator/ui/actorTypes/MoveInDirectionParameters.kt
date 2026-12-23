@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_direction_unit
 import kubriko.creator.generated.resources.block_parameter_direction
@@ -41,16 +42,16 @@ internal fun MoveInDirectionParameters(
         label = Res.string.block_parameter_direction,
         value = block.direction,
         scope = scope,
+        role = NumberRole.DIRECTION,
         onValueChange = { onBlockChange(block.copy(direction = it)) },
-        offersEdges = false,
     )
     UnitText(Res.string.block_direction_unit)
     NumberValueField(
         label = Res.string.block_parameter_speed,
         value = block.speed,
         scope = scope,
+        role = NumberRole.SPEED,
         onValueChange = { onBlockChange(block.copy(speed = it)) },
-        offersEdges = false,
     )
     UnitText(Res.string.block_velocity_unit)
 }

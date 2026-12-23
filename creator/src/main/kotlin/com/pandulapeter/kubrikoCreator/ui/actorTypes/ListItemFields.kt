@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import kubriko.creator.generated.resources.Res
@@ -35,10 +35,9 @@ internal fun ListItemFields(
         label = Res.string.value_item_position,
         value = position,
         scope = scope,
+        role = NumberRole.COUNT,
         onValueChange = onPositionChange,
-        isWhole = true,
         offersRandom = offersRandom,
         offersResults = offersResults,
-        limits = NumberLimits.NON_NEGATIVE,
     )
 }

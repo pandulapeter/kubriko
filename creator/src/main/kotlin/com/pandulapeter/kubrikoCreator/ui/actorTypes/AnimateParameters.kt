@@ -20,7 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.AnimationEasing
 import com.pandulapeter.kubrikoCreator.actors.AnimationTarget
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
@@ -68,9 +68,8 @@ internal fun AnimateParameters(
         label = Res.string.block_parameter_seconds,
         value = block.seconds,
         scope = scope,
+        role = NumberRole.TIME,
         onValueChange = { onBlockChange(block.copy(seconds = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     MenuButton(
         label = stringResource(block.easing.title),
@@ -94,9 +93,9 @@ private fun AnimatedValueParameters(
     scope: BlockScope,
     onValueChange: (AnimatedValue) -> Unit,
 ) = when (value) {
-    is AnimatedValue.Scale -> EndsParameters(value.from, value.to, scope, limits = NumberLimits.NON_NEGATIVE) { from, to -> onValueChange(value.copy(from = from, to = to)) }
+    is AnimatedValue.Scale -> EndsParameters(value.from, value.to, scope, NumberRole.SCALE) { from, to -> onValueChange(value.copy(from = from, to = to)) }
     is AnimatedValue.Opacity -> {
-        EndsParameters(value.from, value.to, scope, limits = NumberLimits.PERCENT) { from, to -> onValueChange(value.copy(from = from, to = to)) }
+        EndsParameters(value.from, value.to, scope, NumberRole.OPACITY) { from, to -> onValueChange(value.copy(from = from, to = to)) }
         UnitText(Res.string.block_percent_unit)
     }
     is AnimatedValue.Color -> {
@@ -120,24 +119,22 @@ private fun EndsParameters(
     from: NumberValue,
     to: NumberValue,
     scope: BlockScope,
-    limits: NumberLimits,
+    role: NumberRole,
     onChange: (from: NumberValue, to: NumberValue) -> Unit,
 ) {
     NumberValueField(
         label = Res.string.block_parameter_start,
         value = from,
         scope = scope,
+        role = role,
         onValueChange = { onChange(it, to) },
-        offersEdges = false,
-        limits = limits,
     )
     NumberValueField(
         label = Res.string.block_parameter_end,
         value = to,
         scope = scope,
+        role = role,
         onValueChange = { onChange(from, it) },
-        offersEdges = false,
-        limits = limits,
     )
 }
 

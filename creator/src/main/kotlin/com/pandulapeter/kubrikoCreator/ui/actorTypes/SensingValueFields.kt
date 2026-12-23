@@ -13,7 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -51,9 +51,8 @@ internal fun SensingValueFields(
                 label = Res.string.number_value_within,
                 value = value.distance,
                 scope = scope,
+                role = NumberRole.DISTANCE,
                 onValueChange = { onValueChange(value.copy(distance = it)) },
-                offersEdges = false,
-                limits = NumberLimits.NON_NEGATIVE,
             )
         }
     }

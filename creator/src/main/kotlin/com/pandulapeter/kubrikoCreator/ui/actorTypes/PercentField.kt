@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_percent_unit
@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.StringResource
 /**
  * A percent a Block takes (an opacity, a change of one, a volume, or a zoom), which takes no edge.
  *
- * @param limits Which numbers the field takes: from 0 to 100, any change of one, or a zoom of at least 1.
+ * @param role What the percent is for: from 0 to 100, any change of one, or a zoom of at least 1.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -33,8 +33,8 @@ internal fun PercentField(
     label: StringResource,
     value: NumberValue,
     scope: BlockScope,
+    role: NumberRole,
     onValueChange: (NumberValue) -> Unit,
-    limits: NumberLimits = NumberLimits.ANY,
 ) = FlowRow(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -44,9 +44,8 @@ internal fun PercentField(
         label = label,
         value = value,
         scope = scope,
+        role = role,
         onValueChange = onValueChange,
-        offersEdges = false,
-        limits = limits,
     )
     UnitText(Res.string.block_percent_unit)
 }

@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_looping
@@ -40,7 +40,7 @@ internal fun AudioBlockParameters(
     itemVerticalAlignment = Alignment.CenterVertically,
 ) {
     SoundValueField(block.sound, scope) { onBlockChange(block.copy(sound = it)) }
-    PercentField(Res.string.block_parameter_volume, block.volume, scope, { onBlockChange(block.copy(volume = it)) }, limits = NumberLimits.VOLUME)
+    PercentField(Res.string.block_parameter_volume, block.volume, scope, NumberRole.VOLUME, { onBlockChange(block.copy(volume = it)) })
 }
 is BlockDefinition.PlayMusic -> FlowRow(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -53,7 +53,7 @@ is BlockDefinition.PlayMusic -> FlowRow(
         checked = block.isLooping,
         onCheckedChange = { onBlockChange(block.copy(isLooping = it)) },
     )
-    PercentField(Res.string.block_parameter_volume, block.volume, scope, { onBlockChange(block.copy(volume = it)) }, limits = NumberLimits.VOLUME)
+    PercentField(Res.string.block_parameter_volume, block.volume, scope, NumberRole.VOLUME, { onBlockChange(block.copy(volume = it)) })
 }
     else -> throw IllegalArgumentException("$block plays nothing.")
 }

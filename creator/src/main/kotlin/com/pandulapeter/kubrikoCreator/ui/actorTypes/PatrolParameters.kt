@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import kubriko.creator.generated.resources.Res
@@ -69,9 +69,8 @@ internal fun PatrolParameters(
         label = Res.string.block_parameter_speed,
         value = block.speed,
         scope = scope,
+        role = NumberRole.PACE,
         onValueChange = { onBlockChange(block.copy(speed = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_velocity_unit)
 }

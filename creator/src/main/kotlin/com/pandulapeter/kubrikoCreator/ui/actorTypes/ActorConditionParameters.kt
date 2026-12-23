@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
@@ -43,6 +44,7 @@ internal fun ActorConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.VALUE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
             )
         }
@@ -53,8 +55,8 @@ internal fun ActorConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.MEASURE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
-                offersEdges = false,
             )
         }
         is ConditionDefinition.ActorCount -> {
@@ -68,8 +70,8 @@ internal fun ActorConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.MEASURE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
-                offersEdges = false,
             )
         }
         else -> Unit

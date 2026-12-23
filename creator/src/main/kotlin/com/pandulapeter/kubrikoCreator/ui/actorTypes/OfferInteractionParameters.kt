@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_offer_interaction_reach
@@ -42,9 +42,8 @@ internal fun OfferInteractionParameters(
         label = Res.string.block_offer_interaction_reach,
         value = block.reach,
         scope = scope,
+        role = NumberRole.DISTANCE,
         onValueChange = { onBlockChange(block.copy(reach = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_units_unit)
 }

@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_by
 import kubriko.creator.generated.resources.block_parameter_height
@@ -43,17 +43,15 @@ internal fun SizeBlockParameters(
         label = Res.string.block_parameter_width,
         value = block.width,
         scope = scope,
+        role = NumberRole.SIZE,
         onValueChange = { onBlockChange(block.copy(width = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     NumberValueField(
         label = Res.string.block_parameter_height,
         value = block.height,
         scope = scope,
+        role = NumberRole.SIZE,
         onValueChange = { onBlockChange(block.copy(height = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_units_unit)
 }
@@ -70,9 +68,8 @@ internal fun SizeBlockParameters(
     label = Res.string.block_parameter_scale,
     value = block.scale,
     scope = scope,
+    role = NumberRole.SCALE,
     onValueChange = { onBlockChange(block.copy(scale = it)) },
-    offersEdges = false,
-    limits = NumberLimits.NON_NEGATIVE,
 )
 
 /**
@@ -87,6 +84,6 @@ internal fun SizeBlockParameters(
     label = Res.string.block_parameter_by,
     value = block.by,
     scope = scope,
+    role = NumberRole.CHANGE,
     onValueChange = { onBlockChange(block.copy(by = it)) },
-    offersEdges = false,
 )

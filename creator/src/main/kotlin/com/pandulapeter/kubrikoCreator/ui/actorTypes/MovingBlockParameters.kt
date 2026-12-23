@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import kubriko.creator.generated.resources.Res
@@ -57,9 +57,8 @@ internal fun MovingBlockParameters(
             },
             value = distance,
             scope = scope,
+            role = NumberRole.DISTANCE,
             onValueChange = { onBlockChange(block.withDistance(it)) },
-            offersEdges = false,
-            limits = NumberLimits.NON_NEGATIVE,
         )
         UnitText(Res.string.block_units_unit)
     }
@@ -67,9 +66,8 @@ internal fun MovingBlockParameters(
         label = Res.string.block_parameter_speed,
         value = block.speed,
         scope = scope,
+        role = NumberRole.PACE,
         onValueChange = { onBlockChange(block.withSpeed(it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(if (block is MovingBlock.TurnTowards) Res.string.block_turn_speed_unit else Res.string.block_velocity_unit)
     if (block is MovingBlock.Wander) {
@@ -77,9 +75,8 @@ internal fun MovingBlockParameters(
             label = Res.string.block_wander_pause,
             value = block.pauseSeconds,
             scope = scope,
+            role = NumberRole.TIME,
             onValueChange = { onBlockChange(block.copy(pauseSeconds = it)) },
-            offersEdges = false,
-            limits = NumberLimits.NON_NEGATIVE,
         )
         UnitText(Res.string.block_seconds_unit)
     }

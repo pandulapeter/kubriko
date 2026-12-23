@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_slow_to_stop_rate
 import kubriko.creator.generated.resources.block_slow_to_stop_unit
@@ -40,9 +40,8 @@ internal fun SlowToStopParameters(
         label = Res.string.block_slow_to_stop_rate,
         value = block.speed,
         scope = scope,
+        role = NumberRole.PACE,
         onValueChange = { onBlockChange(block.copy(speed = it)) },
-        offersEdges = false,
-        limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_slow_to_stop_unit)
 }

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
@@ -27,7 +28,7 @@ internal fun ResultBlockParameters(
     scope: BlockScope,
     onBlockChange: (BlockDefinition) -> Unit,
 ) = when (block) {
-    is BlockDefinition.ResultNumber -> NumberValueField(Res.string.block_parameter_value, block.value, scope, { onBlockChange(block.copy(value = it)) })
+    is BlockDefinition.ResultNumber -> NumberValueField(Res.string.block_parameter_value, block.value, scope, NumberRole.VALUE, { onBlockChange(block.copy(value = it)) })
     is BlockDefinition.ResultText -> TextValueField(block.value, scope, fieldWidth = 180.dp) { onBlockChange(block.copy(value = it)) }
     is BlockDefinition.ResultToggle -> ToggleValueField(block.value, scope, onValueChange = { onBlockChange(block.copy(value = it)) }) { isOn ->
         Switch(checked = isOn, onCheckedChange = { onBlockChange(block.copy(value = ToggleValue.Fixed(it))) })

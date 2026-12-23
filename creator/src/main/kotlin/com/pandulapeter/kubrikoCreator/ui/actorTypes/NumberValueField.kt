@@ -21,7 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
@@ -71,13 +71,11 @@ import org.jetbrains.compose.resources.stringResource
  * random number is drawn between, which of the number Properties in [scope] it reads, an edge of the Scene (or two)
  * with what is added to it, whose time in its state it reads, or what the Actor senses of the Actors around it.
  *
- * @param isWhole Whether the field only takes whole numbers.
- * @param axis Which axis the field is a position (or a velocity) on, if it is one: only that axis's edges are offered.
- * @param offersEdges False for a field that is no position (a direction or a speed), which offers no edges.
+ * @param role What the field is for: whether it takes only whole numbers, which edges it offers, and which numbers it takes,
+ *   a number typed outside them being shown as an error and not reported, and a kind chosen for it starting within them.
+ * @param offersEdges False for a field whose [role] takes edges but that has none to offer, in a text's condition.
  * @param offersRandom False for a field read on every frame, where a random number would change on every frame.
  * @param offersResults False for a field a text's condition compares with, which only follows Compose state.
- * @param limits Which numbers the field takes; a number typed outside them is shown as an error and isn't reported, and a
- *   kind chosen for it starts within them.
  * @param numberWidth How wide each number is, its field growing by its label's width.
  */
 @Composable
@@ -85,18 +83,19 @@ internal fun NumberValueField(
     label: StringResource,
     value: NumberValue,
     scope: BlockScope,
+    role: NumberRole,
     onValueChange: (NumberValue) -> Unit,
-    isWhole: Boolean = false,
-    axis: Axis? = null,
-    offersEdges: Boolean = true,
+    offersEdges: Boolean = role.edges != NumberRole.Edges.NONE,
     offersRandom: Boolean = true,
     offersResults: Boolean = true,
-    limits: NumberLimits = NumberLimits.ANY,
     numberWidth: Dp = NUMBER_WIDTH,
 ): Unit = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    val isWhole = role.isWhole
+    val axis = role.edges.axis
+    val limits = role.limits
     fun isAccepted(number: Float) = number in limits && (!isWhole || number == number.toLong().toFloat())
     val kind = NumberValueKind.of(value, isWhole)
     val timeOwners = timeOwnersOf(scope)

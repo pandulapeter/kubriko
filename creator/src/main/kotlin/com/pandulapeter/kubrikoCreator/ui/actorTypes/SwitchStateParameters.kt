@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_minimum_time
@@ -43,9 +43,8 @@ internal fun SwitchStateParameters(
             label = Res.string.block_parameter_seconds,
             value = block.minimumSeconds ?: NumberValue.Fixed(0f),
             scope = scope,
+            role = NumberRole.TIME,
             onValueChange = { onBlockChange(block.copy(minimumSeconds = it.takeUnless { value -> (value as? NumberValue.Fixed)?.value == 0f })) },
-            offersEdges = false,
-            limits = NumberLimits.NON_NEGATIVE,
         )
     }
 }

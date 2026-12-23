@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.becomesTrueProblem
 import com.pandulapeter.kubrikoCreator.actors.checkCadenceOf
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
@@ -55,9 +55,8 @@ internal fun IfParameters(
                 label = Res.string.block_parameter_seconds,
                 value = cadence,
                 scope = scope,
+                role = NumberRole.TIME,
                 onValueChange = { onBlockChange(block.copy(checkedEvery = it)) },
-                offersEdges = false,
-                limits = NumberLimits.NON_NEGATIVE,
             )
         }
     }

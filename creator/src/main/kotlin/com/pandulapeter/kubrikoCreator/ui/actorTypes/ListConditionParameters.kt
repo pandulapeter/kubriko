@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.withPropertyReference
 import kubriko.creator.generated.resources.Res
@@ -40,6 +41,7 @@ internal fun ListConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.VALUE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
                 offersEdges = !isForText,
                 offersRandom = !isForText,
@@ -56,8 +58,8 @@ internal fun ListConditionParameters(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
+                role = NumberRole.MEASURE,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
-                offersEdges = false,
                 offersRandom = !isForText,
                 offersResults = !isForText,
             )
