@@ -18,7 +18,6 @@ import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.collision.Collidable
 import com.pandulapeter.kubriko.collision.CollisionManager
-import com.pandulapeter.kubriko.collision.extensions.segmentCast
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.gameSpaceSquadron.implementation.managers.AudioManager
 import com.pandulapeter.kubriko.gameSpaceSquadron.implementation.managers.GameplayManager
@@ -97,9 +96,8 @@ internal abstract class Bullet(
                 x = direction.cos,
                 y = direction.sin,
             ) * bulletBaseSpeed * deltaTimeInMilliseconds * speedIncrement(scoreManager.score.value)
-            if (body.axisAlignedBoundingBox.isWithinViewportBounds(viewportManager)) {
-                detectHit(previousPosition)
-            } else {
+            detectHit(previousPosition)
+            if (!body.axisAlignedBoundingBox.isWithinViewportBounds(viewportManager)) {
                 actorManager.remove(this)
             }
         }
@@ -117,14 +115,8 @@ internal abstract class Bullet(
                 targetMasks.add(collidable.collisionMask)
             }
         }
-        val hit = targetMasks.segmentCast(start = previousPosition, end = body.position) ?: return
-        for (index in targetCandidates.indices) {
-            val candidate = targetCandidates[index]
-            if (candidate.collisionMask === hit.mask) {
-                onHit(candidate)
-                return
-            }
-        }
+        val index = targetMasks.indexOfFirstHit(start = previousPosition, end = body.position)
+        if (index >= 0) onHit(targetCandidates[index])
     }
 
     override fun createParticleState() = BulletParticleState(
