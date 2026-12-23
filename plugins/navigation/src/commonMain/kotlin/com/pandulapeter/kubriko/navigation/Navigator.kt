@@ -225,8 +225,8 @@ class Navigator internal constructor(
             next++
             distance = distanceBetween(fromX, fromY, path.xs[next], path.ys[next])
         }
+        // Setting off for the place after that isn't any progress yet.
         nearestToNext = Float.POSITIVE_INFINITY
-        heldUpFor = 0
         val share = if (distance > left) left / distance else 1f
         return SceneOffset((fromX + (path.xs[next] - fromX) * share).sceneUnit, (fromY + (path.ys[next] - fromY) * share).sceneUnit)
     }
@@ -249,8 +249,8 @@ class Navigator internal constructor(
      * Keeps the actor's ways within an area, such as the scene's bounds, with all of its [radius]. A destination outside it is
      * one that can't be reached, and an actor that is outside goes in. Nothing limits them until this is called.
      *
-     * It may be called on every frame, with an area that keeps changing: the way is looked for again at once if it leads outside,
-     * and otherwise after a while, in case there is a better one.
+     * It may be called on every frame, with an area that keeps changing: the way is looked for again at once if it leads out of
+     * it, and otherwise after a while, in case there is a better one.
      *
      * @param topLeft The corner of the area with the lowest coordinates, in scene units.
      * @param bottomRight The corner of the area with the highest coordinates.
@@ -268,16 +268,23 @@ class Navigator internal constructor(
         if (leadsOutside()) tryAgain() else retryLater()
     }
 
+    /**
+     * Whether the way leads out of the area from inside it. Until an actor that is outside gets in, its way may lead anywhere.
+     */
     private fun leadsOutside(): Boolean {
-        // A place a little outside is one that was on the edge of an area that has hardly changed.
-        val margin = range - tolerance
+        var hasEntered = isAboutInArea(x, y)
         for (index in next until path.count) {
-            val x = path.xs[index]
-            val y = path.ys[index]
-            if (x < minX + margin || y < minY + margin || x > maxX - margin || y > maxY - margin) return true
+            val isInside = isAboutInArea(path.xs[index], path.ys[index])
+            if (hasEntered && !isInside) return true
+            hasEntered = isInside
         }
         return false
     }
+
+    /**
+     * Whether the place is in the area, or as little outside as one that was on the edge of an area that has hardly changed.
+     */
+    private fun isAboutInArea(x: Float, y: Float) = area.distanceOutside(x, y) <= tolerance
 
     private fun retryLater() {
         shouldRetry = true

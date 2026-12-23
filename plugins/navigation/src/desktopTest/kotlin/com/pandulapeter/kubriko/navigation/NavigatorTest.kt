@@ -140,6 +140,61 @@ class NavigatorTest {
     }
 
     @Test
+    fun oneALittleOutsideItsAreaDoesNotGoAroundThroughTheOutside() = scene {
+        val wall = box(100f, 0f, 120f, 100f)
+        val walker = Walker(manager, at(0f, 15f), at(200f, 30f), walls = listOf(wall))
+        walker.navigator.confineTo(at(-200f, 0f), at(400f, 400f))
+        add(Wall(wall), walker)
+
+        assertTrue(tickUntil(8_000) { assertTrue(walker.position.y.raw >= 14f, "It is at ${walker.position}"); walker.navigator.hasArrived })
+
+        assertEquals(at(200f, 30f), walker.position)
+    }
+
+    @Test
+    fun oneALittleOutsideItsAreaGoesAroundWhatStandsRightBeforeIt() = scene {
+        val wall = box(-90f, 36f, 90f, 60f)
+        val walker = Walker(manager, at(0f, 15f), at(0f, 300f), walls = listOf(wall))
+        walker.navigator.confineTo(at(-400f, 0f), at(400f, 400f))
+        add(Wall(wall), walker)
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(at(0f, 300f), walker.position)
+    }
+
+    @Test
+    fun oneThatGotIntoItsAreaDoesNotLeaveItForAPassage() = scene {
+        val wall = box(199.5f, 38f, 200.5f, 2_500f)
+        val wallOutside = box(50f, -2_500f, 60f, 0f)
+        val walker = Walker(manager, at(-100f, 100f), at(300f, 100f), walls = listOf(wall, wallOutside))
+        walker.navigator.confineTo(at(0f, 0f), at(600f, 400f))
+        add(Wall(wall), Wall(wallOutside), walker)
+
+        assertTrue(tickUntil(8_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertTrue(walker.position.x.raw in 100f..200f, "It is at ${walker.position}")
+    }
+
+    @Test
+    fun oneHeldUpOutsideAnAreaThatKeepsChangingArrives() = scene {
+        val wall = box(-230f, -100f, -210f, 100f)
+        val unseen = box(-400f, -150f, 400f, -130f)
+        val unseenBelow = box(-400f, 130f, 400f, 150f)
+        val walker = Walker(manager, at(-300f, 0f), at(300f, 0f), walls = listOf(wall, unseen, unseenBelow))
+        walker.navigator.confineTo(at(0f, -200f), at(400f, 200f))
+        add(Wall(wall), walker)
+        var frame = 0
+
+        val hasArrived = tickUntil(12_000) {
+            walker.navigator.confineTo(at(frame++ % 7 * 0.1f, -200f), at(400f, 200f))
+            walker.navigator.hasArrived
+        }
+
+        assertTrue(hasArrived, "It is at ${walker.position}")
+    }
+
+    @Test
     fun itDoesNotFollowADestinationOutOfItsArea() = scene {
         val walker = Walker(manager, at(0f, 0f), at(175f, 0f))
         walker.navigator.confineTo(at(-100f, -100f), at(200f, 100f))

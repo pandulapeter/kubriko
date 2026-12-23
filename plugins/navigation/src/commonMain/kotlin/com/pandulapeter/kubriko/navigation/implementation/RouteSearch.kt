@@ -45,9 +45,12 @@ internal class RouteSearch(
     private var isEndInWindow = false
 
     /**
-     * Whether the start is in the area. One that isn't may walk anywhere until it gets in, but not out again.
+     * Whether every step has to lead into the area or stay in it. One that starts farther outside, or can't get in like that, may
+     * walk anywhere until it gets in, but not out again.
      */
+    private var isConfined = true
     private var isStartInArea = true
+    private var hasEnteredArea = false
 
     /**
      * The column and the row on the window's border that face the end, or [NONE] where it is between the two of them.
@@ -92,29 +95,35 @@ internal class RouteSearch(
             arrivals = ByteArray(WINDOW_SIZE * WINDOW_SIZE)
             states = IntArray(WINDOW_SIZE * WINDOW_SIZE)
         }
-        openState += 2
-        queue.clear()
         startX = fromX
         startY = fromY
         endX = toX
         endY = toY
         isStartInArea = area.isInside(fromX, fromY)
-        val fromCellX = layer.cellOf(fromX)
-        val fromCellY = layer.cellOf(fromY)
-        val toCellX = layer.cellOf(toX)
-        val toCellY = layer.cellOf(toY)
+        startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
+        isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
+        start(isConfined = area.distanceOutside(fromX, fromY) <= layer.radius)
+    }
+
+    private fun start(isConfined: Boolean) {
+        this.isConfined = isConfined
+        openState += 2
+        queue.clear()
+        val fromCellX = layer.cellOf(if (isConfined) area.nearestX(startX) else startX)
+        val fromCellY = layer.cellOf(if (isConfined) area.nearestY(startY) else startY)
+        val toCellX = layer.cellOf(endX)
+        val toCellY = layer.cellOf(endY)
         windowX = windowStart(fromCellX, toCellX)
         windowY = windowStart(fromCellY, toCellY)
         facingColumn = facingSide(toCellX, windowX)
         facingRow = facingSide(toCellY, windowY)
         isEndInWindow = facingColumn == NONE && facingRow == NONE
         startCell = (fromCellY - windowY) * WINDOW_SIZE + fromCellX - windowX
-        startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
-        isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
         nearestFreeDistance = Float.POSITIVE_INFINITY
         ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
-        bestDistance = if (isStartInArea) distanceBetween(fromX, fromY, toX, toY) else Float.POSITIVE_INFINITY
+        bestDistance = if (isStartInArea) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
+        hasEnteredArea = isStartInArea
         borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
@@ -176,7 +185,7 @@ internal class RouteSearch(
         cellRoom = layer.rooms[index]
         val distanceOutside = area.distanceOutside(cellX, cellY)
         isCellInArea = distanceOutside <= layer.cellSize
-        if (distanceOutside == 0f || (!isCellInArea && !isStartInArea)) return
+        if (distanceOutside == 0f || (!isCellInArea && !isConfined)) return
         // The cells along the edge stand on it, so that a passage between it and something is found by its real width. The layer
         // knows nothing of it, being shared with walkers of other areas.
         cellX = area.nearestX(cellX)
@@ -205,8 +214,13 @@ internal class RouteSearch(
             val y = cellY
             val room = cellRoom
             val isInArea = isCellInArea
+            if (isInArea) hasEnteredArea = true
             if (isOver(cell, x, y, room, isInArea)) return left
             visitNeighbors(cell, x, y, room, isInArea)
+        }
+        if (isConfined && !hasEnteredArea) {
+            start(isConfined = false)
+            return advance(left)
         }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
         if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
@@ -306,8 +320,11 @@ internal class RouteSearch(
      */
     private fun findBend(ax: Float, ay: Float, bx: Float, by: Float): Boolean {
         surroundings.findPlace((ax + bx) / 2, (ay + by) / 2, layer.radius, reach = layer.cellSize / 2, farthestRoom = layer.radius)
-        return surroundings.placeRoom >= layer.fittingRoom && (!isStartInArea || area.distanceOutside(surroundings.placeX, surroundings.placeY) <= CellLayer.toleranceOf(layer.radius))
+        if (surroundings.placeRoom < layer.fittingRoom) return false
+        return isAboutInArea(surroundings.placeX, surroundings.placeY) || !(isConfined || (isAboutInArea(ax, ay) && isAboutInArea(bx, by)))
     }
+
+    private fun isAboutInArea(x: Float, y: Float) = area.distanceOutside(x, y) <= CellLayer.toleranceOf(layer.radius)
 
     /**
      * Adds the places [isBentLineClear] bent the line from one place to the other at, the last one first.
