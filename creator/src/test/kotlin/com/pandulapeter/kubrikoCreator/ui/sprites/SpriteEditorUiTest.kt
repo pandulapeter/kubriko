@@ -207,7 +207,11 @@ class SpriteEditorUiTest {
         showing { SpriteOperationDialog(SpriteImageAction.SCALE, frameWidth = 8, frameHeight = 8, isEveryFrame = null, onApply = { applied += it }, onDismiss = {}) }
         onNode(androidx.compose.ui.test.hasSetTextAction() and hasText("2")).performTextReplacement("17")
         onNodeWithText("Apply").assertIsNotEnabled()
-        onNode(androidx.compose.ui.test.hasSetTextAction() and hasText("17")).performTextReplacement("3")
+        onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("2.5")
+        onNodeWithText("Apply").assertIsNotEnabled()
+        onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("")
+        onNodeWithText("Apply").assertIsNotEnabled()
+        onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("3")
         onNodeWithText("Apply").performClick()
         assertEquals(listOf<EditSprite.Operation>(EditSprite.Operation.Scale(3)), applied)
     }

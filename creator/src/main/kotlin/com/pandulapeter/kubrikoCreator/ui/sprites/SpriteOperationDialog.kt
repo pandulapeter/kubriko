@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
 import com.pandulapeter.kubrikoCreator.sprites.pixels.CanvasAnchor
+import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
-import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.sprite_operation_anchor
@@ -59,13 +58,15 @@ internal fun SpriteOperationDialog(
     onApply: (EditSprite.Operation) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var first by remember { mutableIntStateOf(if (action == SpriteImageAction.RESIZE_CANVAS) frameWidth else if (action == SpriteImageAction.SCALE) 2 else 1) }
-    var second by remember { mutableIntStateOf(if (action == SpriteImageAction.RESIZE_CANVAS) frameHeight else 0) }
+    var first by remember { mutableStateOf((if (action == SpriteImageAction.RESIZE_CANVAS) frameWidth else if (action == SpriteImageAction.SCALE) 2 else 1).toString()) }
+    var second by remember { mutableStateOf((if (action == SpriteImageAction.RESIZE_CANVAS) frameHeight else 0).toString()) }
     var anchor by remember { mutableStateOf(CanvasAnchor.CENTER) }
+    val firstNumber = wholeNumberOf(first)
+    val secondNumber = wholeNumberOf(second)
     val operation = when (action) {
-        SpriteImageAction.SHIFT -> EditSprite.Operation.Shift(first, second)
-        SpriteImageAction.RESIZE_CANVAS -> EditSprite.Operation.ResizeCanvas(first, second, anchor)
-        SpriteImageAction.SCALE -> EditSprite.Operation.Scale(first)
+        SpriteImageAction.SHIFT -> if (firstNumber != null && secondNumber != null) EditSprite.Operation.Shift(firstNumber, secondNumber) else null
+        SpriteImageAction.RESIZE_CANVAS -> if (firstNumber != null && secondNumber != null) EditSprite.Operation.ResizeCanvas(firstNumber, secondNumber, anchor) else null
+        SpriteImageAction.SCALE -> firstNumber?.let(EditSprite.Operation::Scale)
         else -> action.operation
     }?.takeIf { EditSprite.validateOperation(it) == null }
     CreatorDialog(
@@ -109,11 +110,16 @@ internal fun SpriteOperationDialog(
     }
 }
 
+/**
+ * A field of one of the dialog's numbers, shown as an error while its [text] is no whole number.
+ */
 @Composable
-private fun WholeNumber(label: String, value: Int, onValueChange: (Int) -> Unit) = NumberField(
+private fun WholeNumber(label: String, text: String, onTextChange: (String) -> Unit) = CompactTextField(
     modifier = Modifier.width(150.dp),
     label = label,
-    value = value.toFloat(),
-    onValueChange = { onValueChange(it.toInt()) },
-    isValid = { it == it.toInt().toFloat() },
+    value = text,
+    onValueChange = onTextChange,
+    isError = wholeNumberOf(text) == null,
 )
+
+private fun wholeNumberOf(text: String): Int? = text.trim().toIntOrNull()
