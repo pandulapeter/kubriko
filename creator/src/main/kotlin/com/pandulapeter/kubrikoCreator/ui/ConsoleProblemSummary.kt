@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How many problems the last build has, pinned above the [lines] that say them until the next build starts.
+ * How many problems the last build has, or that the game didn't start after it, pinned above the [lines] that say them until the next build starts.
  *
  * @param onShowFirst Goes to the first of them, offered while its line is still there.
  * @param onAskToFix Hands them to the assistant, or null while there is none.
@@ -90,7 +90,7 @@ internal fun ConsoleProblemSummary(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (problems.firstProblem != null) {
+                    if (problems.firstProblemNumber != null) {
                         SummaryAction(Res.drawable.ic_search, Res.string.action_show_first_problem, isCompact, onShowFirst)
                     }
                     if (onAskToFix != null) {
@@ -128,11 +128,10 @@ private fun SummaryAction(
 }
 
 /**
- * How many problems [lines] have since the last build started: a game that didn't start has only that one, which no build
- * reported.
+ * How many problems the last build has, going by [lines], or that the game didn't start, which no build reported.
  */
 @Composable
-internal fun problemsText(lines: ConsoleLines): String = if (lines.problemCount == 1 && lines.latestProblem is ConsoleEntry.SessionFailure) {
+internal fun problemsText(lines: ConsoleLines): String = if (lines.firstProblem is ConsoleEntry.SessionFailure) {
     stringResource(Res.string.console_problem_starting)
 } else {
     pluralStringResource(Res.plurals.console_problems_summary, lines.problemCount, lines.problemCount)
@@ -141,4 +140,4 @@ internal fun problemsText(lines: ConsoleLines): String = if (lines.problemCount 
 /**
  * Under how wide a console its summary names what it offers with icons only.
  */
-private val COMPACT_SUMMARY_WIDTH = 420.dp
+private val COMPACT_SUMMARY_WIDTH = 580.dp

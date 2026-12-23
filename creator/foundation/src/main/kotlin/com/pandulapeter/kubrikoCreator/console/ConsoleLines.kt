@@ -20,10 +20,10 @@ package com.pandulapeter.kubrikoCreator.console
  *   console cleared, if any, so that only that one opens the console by itself however often the console is shown again.
  * @param latestProblem The newest [ConsoleEntry.Failing] line among [entries], unless a status that isn't an error came
  *   after it (something went well since), kept as lines are added rather than looked for among them.
- * @param problemCount How many [ConsoleEntry.Failing] lines were added since the last status that isn't an error, so since the
- *   latest build started, whether or not [entries] still has them all.
- * @param firstProblem The first of those lines, while it is among [entries].
- * @param firstProblemNumber The number of the [firstProblem].
+ * @param problemCount How many problems the last build reported ([ConsoleEntry.Problem]), whether or not [entries] still has
+ *   them all, until the next one starts, or 1 for a game that failed to start after it ([ConsoleEntry.SessionFailure]).
+ * @param firstProblem The first of those lines.
+ * @param firstProblemNumber The number of the [firstProblem], while it is among [entries].
  */
 public data class ConsoleLines(
     val revision: Long = 0,

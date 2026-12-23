@@ -90,6 +90,7 @@ internal class CreatorTaskRunner(
     }
 
     private suspend fun startBuild() {
+        console.startBuild()
         console.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
         awaitWrites()?.let { unsaved ->
             console.append(

@@ -58,12 +58,9 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
                 entry is ConsoleEntry.Failing -> {
                     latestProblem = entry
                     latestProblemNumber = addedCount
-                    if (problemCount++ == 0) {
-                        firstProblem = entry
-                        firstProblemNumber = addedCount
-                    }
+                    countProblem(entry)
                 }
-                entry is ConsoleEntry.Status && !entry.isError -> forgetProblems()
+                entry is ConsoleEntry.Status && !entry.isError -> latestProblem = null
                 entry is ConsoleEntry.Log && isLogAwaited -> {
                     firstLogNumber = addedCount
                     isLogAwaited = false
@@ -96,6 +93,29 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
         synchronized(lock) { isLogAwaited = true }
     }
 
+    /**
+     * Forgets the problems of the build before the one that starts now ([ConsoleLines.problemCount]). Nothing else but
+     * [clear] does: a game that was stopped, say, leaves the build that failed while it ran as it was.
+     */
+    fun startBuild() {
+        synchronized(lock) {
+            forgetProblems()
+            publish()
+        }
+    }
+
+    /**
+     * Counts [entry], the newest line, among the last build's problems, unless a game failed to start, which stands for
+     * itself: no build reported it.
+     */
+    private fun countProblem(entry: ConsoleEntry.Failing) {
+        if (entry is ConsoleEntry.SessionFailure || firstProblem is ConsoleEntry.SessionFailure) problemCount = 0
+        if (problemCount++ == 0) {
+            firstProblem = entry
+            firstProblemNumber = addedCount
+        }
+    }
+
     private fun forgetProblems() {
         latestProblem = null
         problemCount = 0
@@ -104,7 +124,6 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
 
     private fun publish() {
         val firstNumber = addedCount - (end - start)
-        val shownFirstProblem = firstProblem?.takeIf { firstProblemNumber >= firstNumber }
         _lines.value = ConsoleLines(
             revision = ++revision,
             entries = ConsoleWindow(storage, start, end),
@@ -112,8 +131,8 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
             firstLogNumber = firstLogNumber,
             latestProblem = latestProblem?.takeIf { latestProblemNumber >= firstNumber },
             problemCount = problemCount,
-            firstProblem = shownFirstProblem,
-            firstProblemNumber = shownFirstProblem?.let { firstProblemNumber },
+            firstProblem = firstProblem,
+            firstProblemNumber = firstProblemNumber.takeIf { firstProblem != null && it >= firstNumber },
         )
     }
 

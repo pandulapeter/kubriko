@@ -92,7 +92,7 @@ internal fun ConsoleHeader(
             enter = fadeIn(CreatorMotion.medium()),
             exit = fadeOut(CreatorMotion.short()),
         ) {
-            val problem = (lines.firstProblem ?: lines.latestProblem).takeIf { lines.problemCount > 0 }
+            val problem = lines.firstProblem
             if (problem != null) {
                 CollapsedProblem(problem, problemsText(lines), lines.problemCount, onShowProblem)
             } else {

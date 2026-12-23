@@ -54,7 +54,7 @@
     <string name="action_ask_assistant">Ask the assistant</string>
     <string name="action_ask_to_fix_it">Ask the assistant to fix it</string>
     <string name="action_ask_to_fix_them">Ask the assistant to fix them</string>
-    <string name="action_show_first_problem">Show the first</string>
+    <string name="action_show_first_problem">Show the first problem</string>
     <string name="console_problem_starting">The game didn't start</string>
     <plurals name="console_problems_summary">
         <item quantity="one">%1$d problem in the last build</item>

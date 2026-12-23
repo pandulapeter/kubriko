@@ -151,16 +151,13 @@ internal fun Console(
 private class ShownProblem(val number: Long)
 
 /**
- * Hands the problems of the last build to the assistant: the only one, or the first of them with how many there are, or the
- * newest once the first is gone from [lines].
+ * Hands the problems of the last build to the assistant: the only one, or the first of them with how many there are.
  */
 private fun askingToFixAll(lines: ConsoleLines, problemActions: ConsoleProblemActions?): (() -> Unit)? {
     if (problemActions == null) return null
-    val first = lines.firstProblem
+    val first = lines.firstProblem ?: return null
     val askToFixAll = problemActions.onAskToFixAll
-    if (first != null && askToFixAll != null && lines.problemCount > 1) return { askToFixAll(first, lines.problemCount) }
-    val problem = first ?: lines.latestProblem ?: return null
-    return { problemActions.onAskToFix(problem) }
+    return if (askToFixAll != null && lines.problemCount > 1) ({ askToFixAll(first, lines.problemCount) }) else ({ problemActions.onAskToFix(first) })
 }
 
 /**

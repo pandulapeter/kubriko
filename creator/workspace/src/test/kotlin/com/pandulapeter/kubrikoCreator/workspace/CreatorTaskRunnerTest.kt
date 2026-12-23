@@ -338,6 +338,25 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
+    fun everyBuildCountsItsOwnProblemsWhateverTheConsoleSaysBetweenThem() = runTest {
+        val runner = createRunner()
+        fun report(message: String) = build.currentRun.onEvent(GradleBuildEvent.Problem(message, file = null, line = null, column = null))
+        start(runner)
+        report("Unresolved reference")
+        report("Type mismatch")
+        build.currentRun.finish(isSuccessful = false)
+        console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STOPPED))
+        assertEquals(2, console.lines.value.problemCount)
+        start(runner)
+        assertEquals(0, console.lines.value.problemCount)
+        report("Type mismatch")
+        build.currentRun.finish(isSuccessful = false)
+        assertEquals(1, console.lines.value.problemCount)
+        assertTrue(runner.runOutside { true })
+        assertEquals(0, console.lines.value.problemCount)
+    }
+
+    @Test
     fun aSuccessfulClasspathBuildReportsItsTime() = runTest {
         val times = ArrayDeque(listOf(1_000L, 2_500L))
         val result = start(createRunner(currentTimeMillis = { times.removeFirst() }))

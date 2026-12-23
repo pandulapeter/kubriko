@@ -309,7 +309,7 @@ class ConsoleTest {
             }
             onNodeWithText("3 problems in the last build").assertIsDisplayed()
             onNodeWithText("Unresolved reference: speed1").assertDoesNotExist()
-            onNodeWithText("Show the first").performClick()
+            onNodeWithText("Show the first problem").performClick()
             waitForIdle()
             onNodeWithText("Unresolved reference: speed1").assertIsDisplayed()
             saveSnapshot("console-problem-summary-${theme.name.lowercase()}")
@@ -333,8 +333,8 @@ class ConsoleTest {
             Console(lines = aFailedBuild(problemCount = 2, chatterCount = 40), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, problemActions = recordingProblemActions(done))
         }
         saveSnapshot("console-problem-summary-narrow")
-        onNodeWithText("Show the first").assertDoesNotExist()
-        onNodeWithContentDescription("Show the first").performClick()
+        onNodeWithText("Show the first problem").assertDoesNotExist()
+        onNodeWithContentDescription("Show the first problem").performClick()
         waitForIdle()
         onNodeWithText("Unresolved reference: speed1").assertIsDisplayed()
         onNodeWithContentDescription("Ask the assistant to fix them").performClick()
@@ -344,10 +344,11 @@ class ConsoleTest {
     @Test
     fun problemsWhoseFirstLineIsGoneAreStillCountedAndAskedAbout() = uiTest(width = 800) {
         val done = mutableListOf<String>()
+        val first = ConsoleEntry.Problem("Unresolved reference: speed", location = null)
         val newest = ConsoleEntry.Problem("Type mismatch", location = null)
         showing {
             Console(
-                lines = ConsoleLines(1, listOf(newest), firstNumber = 500, latestProblem = newest, problemCount = 400),
+                lines = ConsoleLines(1, listOf(newest), firstNumber = 500, latestProblem = newest, problemCount = 400, firstProblem = first),
                 isExpanded = true,
                 onExpandedChange = {},
                 onClear = {},
@@ -356,9 +357,9 @@ class ConsoleTest {
             )
         }
         onNodeWithText("400 problems in the last build").assertIsDisplayed()
-        onNodeWithText("Show the first").assertDoesNotExist()
+        onNodeWithText("Show the first problem").assertDoesNotExist()
         onNodeWithText("Ask the assistant to fix them").performClick()
-        assertEquals(listOf("one: Type mismatch"), done)
+        assertEquals(listOf("400 from Unresolved reference: speed"), done)
     }
 
     @Test
