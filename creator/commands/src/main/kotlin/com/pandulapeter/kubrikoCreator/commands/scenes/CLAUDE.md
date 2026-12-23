@@ -13,3 +13,5 @@ Commands on Scenes and their Actors, which are addressed by ID.
 
 - `SetActorValues` and `SetActorsValues` merge only what is typed (`isTyped`) into the same field of the same Actors, so
   that a drag and each choice stay steps of their own.
+- What goes last in a Scene is sent without an index (`MoveActorOrder`, `RestoreActors`), since the Scene may have other Actors
+  once the change's turn comes.

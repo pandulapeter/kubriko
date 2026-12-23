@@ -192,7 +192,7 @@ internal fun CommandContext.validateRestorations(scene: String, restorations: Li
         val ids = actors.mapTo(HashSet()) { it.id }
         restorations.withIndex().firstNotNullOfOrNull { (position, restored) ->
             when {
-                restored.actorIndex !in 0..actors.size + position -> Rejection(LookupProblem.INDEX_INVALID, restored.actorIndex.toString(), (actors.size + position).toString())
+                restored.actorIndex != null && restored.actorIndex !in 0..actors.size + position -> Rejection(LookupProblem.INDEX_INVALID, restored.actorIndex.toString(), (actors.size + position).toString())
                 SceneDocument.stateObject(restored.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
                 else -> validateHasActors(restored.typeId) ?: restored.actorId?.let { id -> validateNewActorId(id) { it in ids } }
             }
@@ -211,7 +211,7 @@ internal suspend fun CommandContext.restoreActors(scene: String, restorations: L
     val restoredEntries = restorations.map { restored ->
         val id = restored.actorId ?: SceneDocument.newId(ids).also(ids::add)
         val entry = SceneActorEntry(restored.typeId, restored.state, id)
-        actors.add(restored.actorIndex, entry)
+        actors.add(restored.actorIndex ?: actors.size, entry)
         entry
     }
     writeScene(scene, actors)

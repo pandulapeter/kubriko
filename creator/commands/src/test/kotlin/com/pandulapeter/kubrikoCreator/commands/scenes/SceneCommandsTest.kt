@@ -22,13 +22,17 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.gatedChange
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -39,6 +43,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SceneCommandsTest {
     private val ball = ActorTypeDefinition(name = "Ball", width = 30f, height = 40f)
     private val wall = SceneActorEntry("Wall", """{"body":{"position":{"x":1.0,"y":2.0}}}""", "wall")
@@ -144,6 +149,26 @@ class SceneCommandsTest {
         assertEquals(Rejection(LookupProblem.INDEX_INVALID, "2", "1"), MoveActorOrder.validate(context, MoveActorOrder.Input("main", "wall", 2)))
         assertEquals(Rejection(LookupProblem.INDEX_INVALID, "-1", "1"), MoveActorOrder.validate(context, MoveActorOrder.Input("main", "wall", -1)))
         assertEquals(Rejection(LookupProblem.SCENE_ACTOR_MISSING, "main", "ghost"), MoveActorOrder.validate(context, MoveActorOrder.Input("main", "ghost", 0)))
+    }
+
+    @Test
+    fun whatGoesLastGoesAfterTheActorsAddedOrRemovedWhileItWaits() = runTest {
+        val context = context(wall, music)
+        val refused = mutableListOf<Rejection>()
+        val executor = CommandExecutor(context, testScope(), onRejected = { refused += it })
+        val gate = CompletableDeferred<Unit>()
+        executor.dispatch(gatedChange(gate))
+        executor.dispatch(Invocation(RestoreActor, RestoreActor.Input("main", 2, "Wall", "{}", "late")))
+        executor.dispatch(Invocation(MoveActorOrder, MoveActorOrder.Input("main", "wall")))
+        executor.dispatch(Invocation(RemoveActors, RemoveActors.Input("main", listOf("music", "late"))))
+        executor.dispatch(Invocation(RestoreActors, RestoreActors.Input("main", listOf("copy", "other").map { RestoreActors.Restored(typeId = "Wall", state = "{}", actorId = it) })))
+        assertEquals(listOf(wall, music), context.main())
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(emptyList(), refused)
+        assertEquals(listOf("wall", "copy", "other"), context.main()?.map { it.id })
+        repeat(2) { executor.undo() }
+        assertEquals(listOf("music", "late", "wall"), context.main()?.map { it.id })
     }
 
     @Test

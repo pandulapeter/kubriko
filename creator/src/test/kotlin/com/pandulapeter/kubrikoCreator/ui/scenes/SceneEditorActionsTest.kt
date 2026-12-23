@@ -59,7 +59,7 @@ class SceneEditorActionsTest {
     @Test
     fun copiesGoToTheEndInTheScenesOrderMovedWhenTheySaveAPosition() {
         val copies = duplicatesOf(listOf(ball, handWritten, wall), setOf("wall", "spawner"), offset = 16f)
-        assertEquals(listOf(3, 4), copies.map { it.actorIndex })
+        assertEquals(listOf<Int?>(null, null), copies.map { it.actorIndex })
         assertEquals(listOf("Spawner", "Wall"), copies.map { it.typeId })
         assertEquals(handWritten.state, copies[0].state)
         assertEquals(26f to 36f, SceneDocument.positionOf(copies[1].state))

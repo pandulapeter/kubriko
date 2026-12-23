@@ -248,7 +248,7 @@ class SceneEditorPaneTest {
         assertEquals(emptyList(), commands, "The key that isn't the system's shortcut key duplicated the Actors.")
         onRoot().performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.D) } }
         val copies = (commands.single().input as RestoreActors.Input).actors
-        assertEquals(listOf(2, 3), copies.map { it.actorIndex })
+        assertEquals(listOf<Int?>(null, null), copies.map { it.actorIndex })
         actors = actors + copies.map { SceneActorEntry(it.typeId, it.state, it.actorId!!) }
         waitForIdle()
         commands.clear()
@@ -421,7 +421,7 @@ class SceneEditorPaneTest {
         onNodeWithContentDescription(REMOVE).assertExists()
         saveSnapshot("scene-editor-actor-menu")
         onNodeWithText("Add last, in front of", substring = true).performClick()
-        assertEquals(listOf<Invocation<*>>(Invocation(MoveActorOrder, MoveActorOrder.Input("level", "ball", 1))), commands)
+        assertEquals(listOf<Invocation<*>>(Invocation(MoveActorOrder, MoveActorOrder.Input("level", "ball"))), commands)
         onRoot().performMouseInput { rightClick(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
         waitForIdle()
         onNodeWithText("Select every Ball").performClick()

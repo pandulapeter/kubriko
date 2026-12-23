@@ -76,7 +76,7 @@ internal class SceneEditorActions(
     /**
      * Puts the Actor [actorId] last in the Scene, in front of the others of its drawing order.
      */
-    fun bringToFront(actorId: String) = onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, actorId, view.entries.lastIndex)))
+    fun bringToFront(actorId: String) = onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, actorId)))
 
     fun selectAll() = selection.select(view.drawnActorIds())
 
@@ -125,9 +125,9 @@ internal data class ActorMove(val actorId: String, val x: Float, val y: Float)
  */
 internal fun duplicatesOf(entries: List<SceneActorEntry>, actorIds: Set<String>, offset: Float): List<RestoreActors.Restored> {
     val ids = entries.mapTo(HashSet()) { it.id }
-    return entries.filter { it.id in actorIds }.mapIndexed { index, entry ->
+    return entries.filter { it.id in actorIds }.map { entry ->
         val id = SceneDocument.newId(ids).also(ids::add)
         val state = SceneDocument.positionOf(entry.state)?.let { (x, y) -> SceneDocument.withPosition(entry.state, x + offset, y + offset) } ?: entry.state
-        RestoreActors.Restored(actorIndex = entries.size + index, typeId = entry.typeId, state = state, actorId = id)
+        RestoreActors.Restored(typeId = entry.typeId, state = state, actorId = id)
     }
 }

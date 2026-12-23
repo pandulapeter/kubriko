@@ -49,9 +49,12 @@ public object RestoreActors : WriteCommand<RestoreActors.Input> {
         @SerialName("actors") val actors: List<Restored>,
     )
 
+    /**
+     * @param actorIndex Where it goes among the Scene's Actors, or null for the end, however many there are by then.
+     */
     @Serializable
     public data class Restored(
-        @SerialName("actorIndex") val actorIndex: Int,
+        @SerialName("actorIndex") val actorIndex: Int? = null,
         @SerialName("typeId") val typeId: String,
         @SerialName("state") val state: String,
         @SerialName("actorId") val actorId: String? = null,

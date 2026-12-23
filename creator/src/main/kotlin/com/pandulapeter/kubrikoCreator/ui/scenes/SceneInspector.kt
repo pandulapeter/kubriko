@@ -143,7 +143,7 @@ internal fun SceneInspector(
                 IconActionButton(
                     icon = Res.drawable.ic_move_up,
                     label = Res.string.action_bring_actor_to_front,
-                    onClick = { onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, selectedId, view.entries.lastIndex))) },
+                    onClick = { onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, selectedId))) },
                     isEnabled = index < view.entries.lastIndex,
                 )
                 IconActionButton(icon = Res.drawable.ic_copy, label = Res.string.action_duplicate_actor, onClick = { onDuplicate(selectedIds) })

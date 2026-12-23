@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -28,22 +27,26 @@ public object MoveActorOrder : WriteCommand<MoveActorOrder.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSceneActor(input.scene, input.actorId)
-        ?: validateIndex(input.index, context.readScene(input.scene).lastIndex)
+        ?: input.index?.let { validateIndex(it, context.readScene(input.scene).lastIndex) }
 
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val actors = context.readScene(input.scene).toMutableList()
         val index = actors.indexOfFirst { it.id == input.actorId }
-        actors.add(input.index, actors.removeAt(index))
+        val actor = actors.removeAt(index)
+        actors.add(input.index ?: actors.size, actor)
         context.writeScene(input.scene, actors)
         return Applied(inverse = Invocation(MoveActorOrder, input.copy(index = index)))
     }
 
+    /**
+     * @param index Where it goes among the Scene's Actors, or null for the end, however many there are by then.
+     */
     @Serializable
     public data class Input(
         @SerialName("scene") val scene: String,
         @SerialName("actorId") val actorId: String,
-        @SerialName("index") val index: Int,
+        @SerialName("index") val index: Int? = null,
     )
 }
