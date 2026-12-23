@@ -72,7 +72,7 @@ class AssistantChatTest {
     private val keptTurns = CopyOnWriteArrayList<Pair<String, Int>>()
     private val endedTurns = CopyOnWriteArrayList<Triple<String, String?, String?>>()
 
-    private suspend fun newChat(changeLog: ChangeLog? = null, planAwaitingApproval: List<String> = emptyList(), agent: AcpAgent = this.agent) = withContext(mainThread) {
+    private suspend fun newChat(changeLog: ChangeLog? = null, continued: SavedConversation? = null, agent: AcpAgent = this.agent) = withContext(mainThread) {
         AssistantChat(
             parentScope = scope,
             start = { permissions, _ -> agent.newConversation(File("/projects/breakout"), permissions = permissions) },
@@ -85,7 +85,7 @@ class AssistantChatTest {
                 endedTurns += Triple(turn.title, turn.lastAnswer, turn.toolsId)
                 endedPlans += turn.planAwaitingApproval
             },
-            planAwaitingApproval = planAwaitingApproval,
+            continued = continued,
             project = object : OpenProjectAccess {
                 override suspend fun digest(): String? = null
 
@@ -282,7 +282,7 @@ class AssistantChatTest {
 
     @Test
     fun aContinuedConversationOffersThePlanItWaitedOnAgain() = blockingTest {
-        val chat = newChat(planAwaitingApproval = listOf("Add lives", "Lose a life")).also { chat -> chat.state.first { it == ChatState.Ready } }
+        val chat = newChat(continued = SavedConversation("/projects/breakout", "claude-acp", "earlier", "Make it harder", updatedAt = 1, planAwaitingApproval = listOf("Add lives", "Lose a life"))).also { chat -> chat.state.first { it == ChatState.Ready } }
         assertEquals(listOf("Add lives", "Lose a life"), chat.transcript.value.plan.map { it.content })
         assertTrue(chat.transcript.value.isPlanAwaitingApproval)
     }

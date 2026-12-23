@@ -240,17 +240,17 @@ public class AssistantController(
     override fun resume(conversation: SavedConversation) {
         if (!host.isOn) return
         chatList.onResumed(conversation.id)
-        openChat(lastMessageAt = conversation.updatedAt, isWritersRoom = conversation.isWritersRoom, planAwaitingApproval = conversation.planAwaitingApproval) { owner, directory, permissions, onHistory ->
+        openChat(continued = conversation, isWritersRoom = conversation.isWritersRoom) { owner, directory, permissions, onHistory ->
             owner.resumeConversation(directory, conversation.id, permissions, onHistory, openProject.digest(), AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })
         }
     }
 
     private fun openChat(
-        lastMessageAt: Long? = null,
+        continued: SavedConversation? = null,
         firstPrompt: String? = null,
         isWritersRoom: Boolean = false,
-        planAwaitingApproval: List<String> = emptyList(),
-        start: suspend (Assistant, File, PermissionHandler, suspend (SessionUpdate) -> Unit) -> AgentConversation) {
+        start: suspend (Assistant, File, PermissionHandler, suspend (SessionUpdate) -> Unit) -> AgentConversation,
+    ) {
         val directory = project ?: return
         val agentId = selection.agent.value.id
         var owner: Assistant? = null
@@ -269,10 +269,9 @@ public class AssistantController(
                 val saved = SavedConversation(directory.path, agentId, turn.id, turn.title, clock(), turn.lastAnswer?.take(LastConversation.ANSWER_LENGTH), isWritersRoom, summary)
                 withContext(ioDispatcher) { storage.conversations?.save(saved.copy(planAwaitingApproval = turn.planAwaitingApproval), turn.messages) }
             },
-            lastMessageAt = lastMessageAt,
+            continued = continued,
             clock = clock,
             firstPrompt = firstPrompt,
-            planAwaitingApproval = planAwaitingApproval,
         )
         chatList.add(chat)
     }

@@ -57,13 +57,11 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   them since its last turn ([ChangesSummary]); reverting what the conversation changed after a revision (Undo); and
  *   the plan the conversation lays out with Kubriko Creator's tool, which is shown as an ACP plan is.
  * @param onTurnEnded Called after each turn with what keeping the conversation needs, so that it can be continued later.
- * @param lastMessageAt When the last message of a continued conversation was said, or null for a new one, which counts
- *   from now.
+ * @param continued What was kept of the conversation when it is an earlier one, or null for a new one. A plan that waited
+ *   to be approved then ([EndedTurn.planAwaitingApproval]) is offered again once it is loaded.
  * @param clock The time, in milliseconds since the epoch.
  * @param firstPrompt What is sent as soon as the conversation is ready, for one started with a request, such as the
  *   writers' room's.
- * @param planAwaitingApproval The steps of a continued conversation's plan that waited to be approved when it was kept
- *   ([EndedTurn.planAwaitingApproval]), offered again once it is loaded.
  */
 public class AssistantChat(
     parentScope: CoroutineScope,
@@ -72,10 +70,9 @@ public class AssistantChat(
     private val toolsIdOf: (AgentConversation) -> String? = { null },
     private val onTurnEnded: suspend (EndedTurn) -> Unit = {},
     private val project: OpenProjectAccess = OpenProjectAccess.None,
-    lastMessageAt: Long? = null,
+    private val continued: SavedConversation? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     firstPrompt: String? = null,
-    private val planAwaitingApproval: List<String> = emptyList(),
 ) {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]))
     private var pendingFirstPrompt = firstPrompt
@@ -120,19 +117,20 @@ public class AssistantChat(
      * The agent's options for the conversation, such as its model.
      */
     public val configOptions: StateFlow<List<SessionConfigOption>> = _configOptions.asStateFlow()
-    private val _conversationId = MutableStateFlow<String?>(null)
+    private val _conversationId = MutableStateFlow(continued?.id)
 
     /**
-     * The agent's ID of the conversation, which continues it after a restart, once it has started.
+     * The agent's ID of the conversation, which continues it after a restart, once it has started; a continued one has it
+     * from the start.
      */
     public val conversationId: StateFlow<String?> = _conversationId.asStateFlow()
-    private val _lastMessageAt = MutableStateFlow(lastMessageAt ?: clock())
+    private val _lastMessageAt = MutableStateFlow(continued?.updatedAt ?: clock())
 
     /**
      * When the user or the agent last said something, in milliseconds since the epoch, which orders the conversations.
      */
     public val lastMessageAt: StateFlow<Long> = _lastMessageAt.asStateFlow()
-    private val _isEmpty = MutableStateFlow(lastMessageAt == null)
+    private val _isEmpty = MutableStateFlow(continued == null)
 
     /**
      * Whether nothing has been said in the conversation yet: a new one the user hasn't written in. A continued one never is.
@@ -437,6 +435,7 @@ public class AssistantChat(
             }
             conversation = started
             _toolsId.value = toolsIdOf(started)
+            val planAwaitingApproval = continued?.planAwaitingApproval.orEmpty()
             if (planAwaitingApproval.isNotEmpty() && _transcript.value.plan.isEmpty()) {
                 _transcript.update { transcript -> transcript.withCreatorPlan(planAwaitingApproval.map { PlanEntry(it, PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING) }) }
             }

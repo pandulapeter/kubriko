@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.AuthMethodId
 import com.agentclientprotocol.model.StopReason
+import com.agentclientprotocol.protocol.JsonRpcException
+import com.agentclientprotocol.rpc.JsonRpcErrorCode
 import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClient
 import com.pandulapeter.kubrikoCreator.testing.FakeProcessRunner
@@ -645,6 +647,28 @@ class AssistantControllerTest {
     }
 
     private fun savedTitles() = SavedConversationStore(File(settingsDirectory, "conversations.json")).of(projectDirectory).map { it.title }
+
+    @Test
+    fun aContinuedConversationThatCouldntBeLoadedIsFoundAgainAndCanBeDeleted() = blockingTest {
+        val earlier = controller()
+        val first = earlier.startChat()
+        first.state.first { it == ChatState.Ready }
+        onMain { first.send("hello") }
+        first.isBusy.first { !it }
+        nextAgents += FakeAgent(onLoadSession = { throw JsonRpcException(JsonRpcErrorCode.INTERNAL_ERROR.code, "Offline") })
+        val controller = controller()
+        onMain { controller.setProject(projectDirectory) }
+        val saved = controller.savedConversations.first { it.isNotEmpty() }.single()
+        onMain { controller.resume(saved) }
+        val continued = controller.currentChat.value!!
+        continued.state.first { it is ChatState.Failed }
+        onMain { controller.newChat() }
+        assertNotSame(continued, controller.currentChat.value)
+        onMain { controller.show(saved) }
+        assertSame(continued, controller.currentChat.value)
+        onMain { controller.delete(continued) }
+        while (savedTitles().isNotEmpty()) delay(10)
+    }
 
     @Test
     fun closingTheProjectEndsItsConversations() = blockingTest {
