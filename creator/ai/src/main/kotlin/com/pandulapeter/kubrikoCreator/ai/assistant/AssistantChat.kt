@@ -15,13 +15,11 @@ import com.agentclientprotocol.model.PermissionOption
 import com.agentclientprotocol.model.PlanEntry
 import com.agentclientprotocol.model.PlanEntryPriority
 import com.agentclientprotocol.model.PlanEntryStatus
-import com.agentclientprotocol.model.PromptResponse
 import com.agentclientprotocol.model.SessionConfigId
 import com.agentclientprotocol.model.SessionConfigOption
 import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
-import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import kotlinx.coroutines.CancellationException
@@ -164,6 +162,7 @@ public class AssistantChat(
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
+    private val turns = ProjectTurns(project, _transcript, toolsId) { isStopRequested }
     private val reviews = TurnReviews(scope, project, _transcript, toolsId)
 
     init {
@@ -230,19 +229,17 @@ public class AssistantChat(
                 val changes = log?.let { ChangesSummary.of(it, since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
                 val response = try {
-                    project.trackingTurn(turnStart) {
-                        content.sendTo(conversation, turnStart) {
-                            isSent = true
-                            turnStart?.let { seenRevision = it }
-                        }
+                    turns.run(conversation, content, turnStart) {
+                        isSent = true
+                        turnStart?.let { seenRevision = it }
                     }
                 } catch (exception: Exception) {
-                    showTurnChanges(log, turnStart)
+                    turns.showChanges(log, turnStart)
                     throw exception
                 }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
-                showTurnChanges(log, turnStart)
+                turns.showChanges(log, turnStart)
                 saveTurn(conversation)
             } catch (exception: CancellationException) {
                 if (!currentCoroutineContext().isActive) {
@@ -272,41 +269,6 @@ public class AssistantChat(
         turn.invokeOnCompletion { _isBusy.value = false }
         turnGatheringContext = turn
         turn.start()
-    }
-
-    private fun showTurnChanges(log: ChangeLog?, turnStart: Int?) {
-        if (log == null || turnStart == null) return
-        val toolsId = _toolsId.value
-        _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
-    }
-
-    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?, onSending: () -> Unit = {}) = conversation.prompt(this, onSending) { update, toolCall ->
-        _transcript.update { it.withUpdate(update) }
-        val edited = toolCall?.editedPaths.orEmpty()
-        val toolsId = _toolsId.value
-        if (edited.isNotEmpty() && turnStart != null && toolsId != null) project.noteEdits(toolsId, turnStart, edited)
-    }
-
-    /**
-     * Runs [turn], which begins at [revision], so that it can be undone however it ends. Mistakes it left in the project's
-     * files are handed back to the agent once, as part of the turn. A Stop while no prompt runs (the files are kept or checked)
-     * keeps the next one from being sent.
-     */
-    private suspend fun OpenProjectAccess.trackingTurn(revision: Int?, turn: suspend () -> PromptResponse): PromptResponse {
-        val toolsId = _toolsId.value
-        if (revision == null || toolsId == null) return turn()
-        beginTurn(toolsId, revision)
-        try {
-            if (isStopRequested) return PromptResponse(StopReason.CANCELLED)
-            val response = turn()
-            val mistakes = if (response.stopReason == StopReason.END_TURN) newMistakes(toolsId, revision) else emptyList()
-            val conversation = conversation
-            if (mistakes.isEmpty() || conversation == null || isStopRequested) return response
-            return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation, revision)
-        } finally {
-            val forgotten = withContext(NonCancellable) { endTurn(toolsId, revision) }
-            forgotten.forEach { old -> _transcript.update { it.withTurnReviewState(old, TranscriptItem.TurnReview.State.NOT_UNDONE) } }
-        }
     }
 
     /**
@@ -478,11 +440,6 @@ public class AssistantChat(
         }
     }
 }
-
-/**
- * What the agent is told before the mistakes its turn left.
- */
-private const val MISTAKES_LEAD = "Kubriko Creator found mistakes in the files you changed. Fix them, and tell the user only what matters to them:\n"
 
 private const val MODEL_SWITCH_TIMEOUT_IN_MILLISECONDS = 30_000L
 
