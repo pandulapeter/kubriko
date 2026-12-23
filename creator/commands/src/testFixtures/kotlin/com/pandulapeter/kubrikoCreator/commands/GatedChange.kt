@@ -7,22 +7,16 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ui.actorTypes
+package com.pandulapeter.kubrikoCreator.commands
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.commands.Applied
-import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.NoInput
-import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * An AI's change that holds the change lock until [gate], and leaves [definition].
+ * An AI's change that holds the change lock until [gate], and leaves [definition], if there is one.
  */
-internal fun gatedChange(gate: CompletableDeferred<Unit>, definition: ActorTypeDefinition): Invocation<*> = Invocation(
+public fun gatedChange(gate: CompletableDeferred<Unit>, definition: BlockTypeDefinition? = null): Invocation<*> = Invocation(
     command = object : WriteCommand<NoInput> {
         override val name = "gated"
         override val description = "gated"
@@ -35,7 +29,7 @@ internal fun gatedChange(gate: CompletableDeferred<Unit>, definition: ActorTypeD
         @OptIn(EditorMutation::class)
         override suspend fun apply(context: CommandContext, input: NoInput): Applied {
             gate.await()
-            context.blockTypes!!.put(definition)
+            definition?.let { context.blockTypes!!.put(it) }
             return Applied(inverse = null)
         }
     },

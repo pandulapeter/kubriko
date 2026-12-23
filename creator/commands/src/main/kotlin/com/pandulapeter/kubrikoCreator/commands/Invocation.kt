@@ -16,8 +16,8 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
  *
  * @param isRestoring Whether it undoes or redoes a change, restoring what was there ([WriteCommand.restore]),
  *   rather than being a new one.
- * @param expected What the user saw at the places its input names by their indices, for a change of an Event or a Block:
- *   it is refused if something else is there by the time it is applied. An AI's has none, since it read the type itself.
+ * @param expected What the user saw at the places of a type its input names by their indices: it is refused if something
+ *   else is there by the time it is applied. An AI's has none, since it read the type itself.
  */
 public data class Invocation<I>(
     val command: WriteCommand<I>,

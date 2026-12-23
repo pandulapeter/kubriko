@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 
 /**
  * The places a change of [shown] is about, which the command names by their indices, as the user saw them when asking for
@@ -22,25 +24,36 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
  *
  * @param events The indices of the Events it is about.
  * @param blocks The indices of the Blocks it is about, by the index of their Event.
+ * @param texts The indices of the texts of a Manager type it is about.
+ * @param states The indices of the states of an Actor type it is about.
  */
 public data class ExpectedPlaces(
     val shown: BlockTypeDefinition,
-    val events: Set<Int>,
+    val events: Set<Int> = emptySet(),
     val blocks: Map<Int, Set<Int>> = emptyMap(),
+    val texts: Set<Int> = emptySet(),
+    val states: Set<Int> = emptySet(),
 ) {
     /**
      * Refuses the change if something else is at one of the places now. A type that is gone is left for the command to refuse.
      */
     internal fun validate(context: CommandContext): Rejection? {
-        val current = context.blockTypes?.get(shown.name)?.events ?: return null
-        val isHeld = areEventsHeld(current) && blocks.all { (event, places) ->
-            val shownBlocks = shown.events.getOrNull(event)?.blocks.orEmpty()
-            val currentBlocks = current.getOrNull(event)?.blocks.orEmpty()
-            places.all { it in currentBlocks.indices && currentBlocks[it] == shownBlocks.getOrNull(it) } ||
-                isOnlyEdited(shownBlocks, currentBlocks) { one, other -> one::class == other::class }
-        }
+        val current = context.blockTypes?.get(shown.name) ?: return null
+        val isHeld = areEventsHeld(current.events) &&
+            blocks.all { (event, places) ->
+                areHeld(places, shown.events.getOrNull(event)?.blocks.orEmpty(), current.events.getOrNull(event)?.blocks.orEmpty()) { one, other -> one::class == other::class }
+            } &&
+            areHeld(texts, shown.shownTexts, current.shownTexts) { _, _ -> true } &&
+            areHeld(states, shown.ownStates, current.ownStates) { _, _ -> true }
         return if (isHeld) null else Rejection(CommandProblem.CHANGED_MEANWHILE, shown.name)
     }
+
+    private val BlockTypeDefinition.shownTexts get() = (this as? ManagerTypeDefinition)?.texts.orEmpty()
+
+    private val BlockTypeDefinition.ownStates get() = (this as? ActorTypeDefinition)?.states.orEmpty()
+
+    private fun <T> areHeld(places: Set<Int>, shown: List<T>, current: List<T>, isSameKind: (T, T) -> Boolean) =
+        places.all { it in current.indices && current[it] == shown.getOrNull(it) } || isOnlyEdited(shown, current, isSameKind)
 
     /**
      * An Event is told by what makes it happen, or by everything in it where the type has another number of such Events now.

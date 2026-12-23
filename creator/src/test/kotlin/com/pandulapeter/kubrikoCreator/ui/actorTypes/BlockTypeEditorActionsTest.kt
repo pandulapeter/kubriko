@@ -267,6 +267,19 @@ class BlockTypeEditorActionsTest {
     }
 
     @Test
+    fun whatNamesATextOrAStatesPlaceByItsIndexSaysWhatItIsAbout() {
+        val hud = ManagerTypeDefinition("Hud", texts = listOf(ScreenTextDefinition("Score"), ScreenTextDefinition("Lives")))
+        actionsOf(hud).editText(1, ScreenTextDefinition("Life"))
+        actionsOf(hud).removeText(0)
+        val animal = ball.copy(states = listOf("idle", "flying", "stuck"))
+        actionsOf(animal).moveState("stuck", 1)
+        assertEquals(
+            listOf<ExpectedPlaces?>(ExpectedPlaces(hud, texts = setOf(1)), ExpectedPlaces(hud, texts = setOf(0)), ExpectedPlaces(animal, states = setOf(1, 2))),
+            expected,
+        )
+    }
+
+    @Test
     fun aComposableIsMadeAndNoLongerShownForTheType() {
         val actions = actionsOf(ManagerTypeDefinition("Hud"))
 

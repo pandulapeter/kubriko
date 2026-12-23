@@ -116,6 +116,8 @@ internal class BlockTypeEditorActions(
 
     private fun <I> Invocation<I>.of(eventIndex: Int, blocks: Set<Int> = emptySet()) = of(setOf(eventIndex), mapOf(eventIndex to blocks))
 
+    private fun <I> Invocation<I>.ofText(index: Int) = copy(expected = ExpectedPlaces(definition, texts = setOf(index)))
+
     fun delete() = when (definition) {
         is ActorTypeDefinition -> dispatch(Invocation(DeleteActorType, DeleteActorType.Input(name)))
         is ManagerTypeDefinition -> dispatch(Invocation(DeleteManagerType, DeleteManagerType.Input(name)))
@@ -170,9 +172,9 @@ internal class BlockTypeEditorActions(
 
     fun addText() = dispatch(Invocation(AddText, AddText.Input(name, ScreenTextDefinition.defaultFor(definition.properties))))
 
-    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(Invocation(EditText, EditText.Input(name, index, text, isTyped = TypedEdits.isTyping)))
+    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(Invocation(EditText, EditText.Input(name, index, text, isTyped = TypedEdits.isTyping)).ofText(index))
 
-    fun removeText(index: Int) = dispatch(Invocation(RemoveText, RemoveText.Input(name, index)))
+    fun removeText(index: Int) = dispatch(Invocation(RemoveText, RemoveText.Input(name, index)).ofText(index))
 
     fun setKotlinUi(code: String) = dispatch(Invocation(SetKotlinUi, SetKotlinUi.Input(name, code)))
 
@@ -309,7 +311,13 @@ internal class BlockTypeEditorActions(
 
     fun renameState(oldName: String, newName: String) = dispatch(Invocation(RenameState, RenameState.Input(name, oldName, newName)))
 
-    fun moveState(state: String, index: Int) = dispatch(Invocation(MoveState, MoveState.Input(name, state, index)))
+    /**
+     * Moves the [state] to [index], past the ones that are shown between.
+     */
+    fun moveState(state: String, index: Int) {
+        val passed = placesPassed((definition as? ActorTypeDefinition)?.states.orEmpty().indexOf(state), index)
+        dispatch(Invocation(MoveState, MoveState.Input(name, state, index)).copy(expected = ExpectedPlaces(definition, states = passed)))
+    }
 
     fun deleteState(state: String) = dispatch(Invocation(DeleteState, DeleteState.Input(name, state)))
 

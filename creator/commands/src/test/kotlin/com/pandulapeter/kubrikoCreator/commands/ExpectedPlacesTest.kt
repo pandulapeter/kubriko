@@ -11,16 +11,21 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
-import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -50,42 +55,27 @@ class ExpectedPlacesTest {
      * valid before it.
      */
     private fun after(shown: List<EventDefinition>, ahead: List<EventDefinition>, vararg queued: Invocation<*>): Pair<List<EventDefinition>, List<Rejection>> {
-        lateinit var result: Pair<List<EventDefinition>, List<Rejection>>
+        val (type, refused) = typeAfter(ActorTypeDefinition("Ball", events = shown), ActorTypeDefinition("Ball", events = ahead), *queued)
+        return type.events to refused
+    }
+
+    private fun typeAfter(shown: BlockTypeDefinition, ahead: BlockTypeDefinition, vararg queued: Invocation<*>): Pair<BlockTypeDefinition, List<Rejection>> {
+        lateinit var result: Pair<BlockTypeDefinition, List<Rejection>>
         runTest { result = queuedBehind(shown, ahead, queued.toList()) }
         return result
     }
 
-    private suspend fun TestScope.queuedBehind(shown: List<EventDefinition>, ahead: List<EventDefinition>, queued: List<Invocation<*>>): Pair<List<EventDefinition>, List<Rejection>> {
-        val context = commandContext(ActorTypeDefinition("Ball", events = shown))
+    private suspend fun TestScope.queuedBehind(shown: BlockTypeDefinition, ahead: BlockTypeDefinition, queued: List<Invocation<*>>): Pair<BlockTypeDefinition, List<Rejection>> {
+        val context = commandContext(shown)
         val refused = mutableListOf<Rejection>()
         val executor = CommandExecutor(context, testScope(), onRejected = { refused += it })
         val gate = CompletableDeferred<Unit>()
-        executor.dispatch(Invocation(gated(gate, ActorTypeDefinition("Ball", events = ahead)), NoInput))
+        executor.dispatch(gatedChange(gate, ahead))
         queued.forEach { assertNull(executor.dispatchIfValid(it)) }
-        assertEquals(shown, context.blockTypes!!.get("Ball")!!.events, "nothing is made before the change ahead")
+        assertEquals(shown, context.blockTypes!!.get(shown.name), "nothing is made before the change ahead")
         gate.complete(Unit)
         advanceUntilIdle()
-        return context.blockTypes!!.get("Ball")!!.events to refused
-    }
-
-    /**
-     * An AI's change that takes until [gate], and leaves [definition].
-     */
-    private fun gated(gate: CompletableDeferred<Unit>, definition: ActorTypeDefinition) = object : WriteCommand<NoInput> {
-        override val name = "gated"
-        override val description = "gated"
-        override val inputSerializer = NoInput.serializer()
-
-        override fun validate(context: CommandContext, input: NoInput): Rejection? = null
-
-        override fun retainedBytes(input: NoInput): Long = 0
-
-        @OptIn(EditorMutation::class)
-        override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-            gate.await()
-            context.blockTypes!!.put(definition)
-            return Applied(inverse = null)
-        }
+        return context.blockTypes!!.get(shown.name)!! to refused
     }
 
     private fun <I> Invocation<I>.shownWith(shown: List<EventDefinition>, vararg blocks: Int, event: Int = 0) =
@@ -147,6 +137,41 @@ class ExpectedPlacesTest {
         val setKey = Invocation(SetEventKey, SetEventKey.Input("Ball", 0, KeyChoice("C"))).shownWith(shown)
         val addBlock = Invocation(AddBlock, AddBlock.Input("Ball", 0, new)).shownWith(shown)
         assertEquals(listOf(key(KeyChoice("C"), new), everyFrame(b)) to emptyList(), after(shown, shown, setKey, addBlock))
+    }
+
+    private val score = ScreenTextDefinition("Score")
+    private val lives = ScreenTextDefinition("Lives")
+
+    private fun hud(vararg texts: ScreenTextDefinition) = ManagerTypeDefinition("Hud", texts = texts.toList())
+
+    private fun <I> Invocation<I>.shownWith(shown: ManagerTypeDefinition, text: Int) = copy(expected = ExpectedPlaces(shown, texts = setOf(text)))
+
+    @Test
+    fun aChangeOfATextIsNotMadeToTheOneThatTookItsPlace() {
+        val shown = hud(score, lives)
+        val removal = Invocation(RemoveText, RemoveText.Input("Hud", 0)).shownWith(shown, 0)
+        val edit = Invocation(EditText, EditText.Input("Hud", 0, ScreenTextDefinition("Points"))).shownWith(shown, 0)
+        val refused = Rejection(CommandProblem.CHANGED_MEANWHILE, "Hud")
+        assertEquals(hud(lives) to listOf(refused, refused), typeAfter(shown, ahead = hud(lives), edit, removal))
+        assertEquals(hud(lives, score) to listOf(refused), typeAfter(shown, ahead = hud(lives, score), removal))
+        assertEquals(hud(lives, ScreenTextDefinition("Time")) to emptyList(), typeAfter(shown, ahead = hud(score, lives, ScreenTextDefinition("Time")), removal))
+    }
+
+    @Test
+    fun everythingTypedIntoATextWhileWaitingIsKept() {
+        val shown = hud(score, lives)
+        fun typing(text: String) = Invocation(EditText, EditText.Input("Hud", 1, ScreenTextDefinition(text))).shownWith(shown, 1)
+        assertEquals(hud(score, ScreenTextDefinition("Life")) to emptyList(), typeAfter(shown, shown, typing("Lif"), typing("Life")))
+    }
+
+    @Test
+    fun aStateIsNotMovedPastOnesItWasNotShownNextTo() {
+        fun ball(vararg states: String) = ActorTypeDefinition("Ball", states = states.toList())
+        val shown = ball("idle", "flying", "stuck")
+        val move = Invocation(MoveState, MoveState.Input("Ball", "stuck", 1)).copy(expected = ExpectedPlaces(shown, states = setOf(1, 2)))
+        assertEquals(ball("new", "idle", "flying", "stuck") to listOf(changedMeanwhile), typeAfter(shown, ahead = ball("new", "idle", "flying", "stuck"), move))
+        assertEquals(ball("idle", "stuck", "flying", "new") to emptyList(), typeAfter(shown, ahead = ball("idle", "flying", "stuck", "new"), move))
+        assertEquals(ball("idle", "stuck", "soaring") to emptyList(), typeAfter(shown, ahead = ball("idle", "soaring", "stuck"), move))
     }
 
     @Test
