@@ -40,6 +40,9 @@ interface KeyboardInputAware : Actor {
      * Called when a key reported through [onKeyPressed] is released, or when the instance loses focus while it is
      * held. Every release follows exactly one press.
      *
+     * Android reports it about 20 milliseconds late, since some input sources repeat a held key as releases and presses, which
+     * this leaves out. One that takes longer than that between the two still reports a held key as tapped repeatedly.
+     *
      * @param key The key that was released.
      */
     fun onKeyReleased(key: Key) = Unit

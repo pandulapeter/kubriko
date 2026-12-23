@@ -130,7 +130,8 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
         gamepads?.get(slot)?.reset()
     }
 
-    private fun slotOf(deviceId: Int) = deviceIds.indexOfFirst { it == deviceId }
+    /** An event without a device behind it, such as one of the on-screen keyboard's, has the ID empty slots are marked with. */
+    private fun slotOf(deviceId: Int) = if (deviceId == NO_DEVICE) NO_SLOT else deviceIds.indexOfFirst { it == deviceId }
 }
 
 private fun GamepadSources.applyAxes(event: MotionEvent, gamepad: RawGamepadState) = applyAxes(
