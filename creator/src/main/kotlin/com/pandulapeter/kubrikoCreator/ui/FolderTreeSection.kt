@@ -299,7 +299,7 @@ private fun FolderTreeItem(
             actions.onDuplicate?.takeIf { isCreating && group.hasCopies }?.let { onDuplicate ->
                 duplicateAction(kotlinBlock) { onDuplicate(group, row.name) { copyName -> naming.start(SidebarNaming.RenamedItem(group, copyName)) } }
             },
-            ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
+            ListShortcut.REMOVE.action(Res.drawable.ic_delete, group.deleteItemLabel, isDestructive = true) { actions.onDeleteItem(group, row.name) },
         ),
     )
 }

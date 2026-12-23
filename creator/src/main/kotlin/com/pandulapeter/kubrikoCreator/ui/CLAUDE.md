@@ -45,7 +45,7 @@ their own.
 
 ## The sidebar
 
-- Groups, folders, and items all work alike: the same ⋮ and right-click menu, F2 for its Rename, names typed in place as a field looking
+- Groups, folders, and items all work alike: the same ⋮ and right-click menu, the keys written in it (`ListShortcut`, and F2 for Rename), names typed in place as a field looking
   like the row it becomes, and an item or folder dropped on any row moves into that row's folder (onto the header or an
   item outside every folder, out of them all), through `move_folder` for a folder, never into itself.
   Whatever can be dragged has "Move to folder…" in its menu too (`SidebarItem`'s and `SidebarFolderRow`'s `moved`, `SidebarMoving`), which reaches

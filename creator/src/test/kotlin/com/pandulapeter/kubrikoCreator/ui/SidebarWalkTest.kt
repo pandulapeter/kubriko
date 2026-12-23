@@ -308,6 +308,30 @@ class SidebarWalkTest {
         }
     }
 
+    @Test
+    fun theDeleteKeyDeletesTheRowOnceAndLeavesTheKeysAtTheNextOne() = showingTheSidebar {
+        walkTo("Ball")
+        onAllNodes(isRoot()).onFirst().performKeyInput {
+            keyDown(Key.Delete)
+            advanceEventTime(1_000)
+        }
+        waitForIdle()
+        assertEquals(listOf("Bat", "Paddle"), types.map { it.name })
+        onNodeWithText("Paddle").assertIsFocused()
+        onAllNodes(isRoot()).onFirst().performKeyInput { keyUp(Key.Delete) }
+        press(Key.Backspace)
+        assertEquals(listOf("Bat"), types.map { it.name })
+    }
+
+    @Test
+    fun theDeleteKeyInANameBeingTypedOnlyChangesTheName() = showingTheSidebar {
+        walkTo("Ball")
+        press(Key.F2)
+        press(Key.Delete)
+        onNode(field and hasText("")).assertExists()
+        assertEquals(listOf("Ball", "Bat", "Paddle"), types.map { it.name })
+    }
+
     private fun ComposeUiTest.pressWithPrimary(key: Key) {
         onAllNodes(isRoot()).onFirst().performKeyInput { withKeyDown(if (isRunningOnMacOs) Key.MetaLeft else Key.CtrlLeft) { pressKey(key) } }
         waitForIdle()

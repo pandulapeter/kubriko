@@ -161,7 +161,7 @@ private fun ResourceTreeItem(
                 listOf(
                     ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { actions.onFindUsages(group, row.name) },
                     renameAction { naming.start(SidebarNaming.RenamedItem(group, row.name)) },
-                    ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
+                    ListShortcut.REMOVE.action(Res.drawable.ic_delete, group.deleteItemLabel, isDestructive = true) { actions.onDeleteItem(group, row.name) },
                 )
             } else {
                 emptyList()

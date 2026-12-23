@@ -110,9 +110,10 @@ internal fun RulesSection(
     val draggedIndex = dragState.dragged?.let(keys::indexOf)?.takeIf { it >= 0 }
     val dropGap = draggedIndex?.let { dragged -> dragState.gap?.takeIf { drops.of(dragged, it) != null } }
     Box(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).scrolledListDropTarget(dragState, scrollState),
+        modifier = Modifier.scrolledListDropTarget(dragState, scrollState),
     ) {
-        Column(modifier = Modifier.animateContentSize(CreatorMotion.medium())) {
+        // Animating the size clips to it, so the padding is inside for the rows to reach the pane's edges.
+        Column(modifier = Modifier.animateContentSize(CreatorMotion.medium()).padding(horizontal = 12.dp, vertical = 4.dp)) {
             val arrivals = rememberArrivals()
             val hasNone = groups.none { it.rules.isNotEmpty() || it.inheritedFrom != null }
             if (hasNone) RulesHint(Res.string.rules_empty)

@@ -142,7 +142,7 @@ internal fun folderActions(
 ) = listOf(
     ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder, onClick = onNewFolder),
     renameAction(onRename),
-    ContextAction(stringResource(Res.string.action_delete_folder), Res.drawable.ic_delete, isDestructive = true, onClick = onDelete),
+    ListShortcut.REMOVE.action(Res.drawable.ic_delete, Res.string.action_delete_folder, isDestructive = true, onClick = onDelete),
 )
 
 /**

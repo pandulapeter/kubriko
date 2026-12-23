@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -167,8 +168,8 @@ class BlockTypesOnDiskTest {
     fun aCustomBlockOrCustomEventWhoseFileCantBeOpenedStaysAsItWas() {
         val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
         val hit = CustomEventDefinition("Hit")
-        store.saveProjectBlock(wobble)
-        store.saveCustomEvent(hit)
+        store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, wobble)
+        store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, hit)
         store.load()
         withoutOpening(File(root, ".kubriko/blocks/wobble.json")) {
             withoutOpening(File(root, ".kubriko/events/Hit.json")) {

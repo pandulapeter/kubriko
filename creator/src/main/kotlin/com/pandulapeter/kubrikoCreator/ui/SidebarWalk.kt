@@ -86,6 +86,11 @@ internal class SidebarWalk(
     private var ancestors = emptyList<String>()
 
     /**
+     * The key deleting a row until it is let go, since one held down would delete the rows after it too.
+     */
+    private var heldRemoveKey: Key? = null
+
+    /**
      * Whether the keys are at the row of [key].
      */
     fun isAt(key: String?) = hasFocus && naming.current == null && current == key
@@ -129,6 +134,7 @@ internal class SidebarWalk(
         } else {
             awaited = null
             isMouseDriven = false
+            heldRemoveKey = null
         }
     }
 
@@ -169,12 +175,16 @@ internal class SidebarWalk(
      * @return Whether [event] was one of them.
      */
     fun onKeyEvent(event: KeyEvent, tree: SidebarTree): Boolean {
+        if (event.type == KeyEventType.KeyUp && event.key == heldRemoveKey) heldRemoveKey = null
         if (event.type != KeyEventType.KeyDown || naming.current != null) return false
         val shortcut = ListShortcut.of(event)?.takeIf { it in ROW_SHORTCUTS }
         if (shortcut == null && (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed)) return false
         val move = SidebarMove.of(event.key)
         when {
-            shortcut != null -> act { handle -> handle.run(shortcut.shortcut.label()) }
+            shortcut != null -> if (event.key != heldRemoveKey) {
+                if (shortcut == ListShortcut.REMOVE) heldRemoveKey = event.key
+                act { handle -> handle.run(shortcut.shortcut.label()) }
+            }
             event.isMenuKey -> act { handle -> if (handle.actions.isNotEmpty()) handle.menu.openByKey() }
             event.isShiftPressed -> return false
             event.key == Key.F2 -> act { handle -> handle.run(RENAME_SHORTCUT) }
@@ -235,7 +245,7 @@ internal class SidebarWalk(
     }
 
     private companion object {
-        val ROW_SHORTCUTS = setOf(ListShortcut.DUPLICATE)
+        val ROW_SHORTCUTS = setOf(ListShortcut.DUPLICATE, ListShortcut.REMOVE)
     }
 }
 
