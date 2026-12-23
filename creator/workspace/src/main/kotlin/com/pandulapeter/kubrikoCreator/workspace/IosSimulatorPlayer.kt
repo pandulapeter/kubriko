@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,13 +25,12 @@ import java.io.File
  * ends, the simulator shuts down, or it is stopped, which ends the app.
  *
  * @param simulators This Mac's simulators, or null if it can't build for iOS.
- * @param runOutside Runs Xcode's build as Kubriko Creator's own builds run ([CreatorTaskRunner.runOutside]), since its
- *   build phase runs Gradle on the same project.
+ * @param builds The project's builds, which Xcode's keeps waiting, since its build phase runs Gradle on the same project.
  */
 internal class IosSimulatorPlayer(
     private val rootDirectory: File,
     private val simulators: () -> IosSimulators?,
-    private val runOutside: suspend (suspend () -> Boolean) -> Boolean,
+    private val builds: ProjectBuilds,
     private val tools: ToolProcesses,
     private val console: ConsoleLog,
     private val ioDispatcher: CoroutineDispatcher,
@@ -41,14 +41,15 @@ internal class IosSimulatorPlayer(
     /**
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
-     * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
+     * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
+     *   time, so it stays as it was compared until it is installed, which waits for the simulator.
      * @param onPhase Told what the start waits for besides the build.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
     suspend fun play(
         target: PlayTarget,
         firstScene: String?,
-        mayStart: suspend () -> Boolean = { true },
+        permission: RunPermission = RunPermission.Given,
         onPhase: (StartPhase?) -> Unit = {},
         onUp: () -> Unit,
     ): Boolean {
@@ -59,13 +60,11 @@ internal class IosSimulatorPlayer(
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_XCODE_MISSING, isError = true))
             return false
         }
-        builtAlongside(build = { runOutside { build(udid) } }, ready = { booted(simulators, udid, name, phases) }) ?: return false
-        val app = withContext(ioDispatcher) { newestApp() }
-        val bundleId = app?.let { bundleIdOf(it) } ?: run {
-            console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(File(BUILD_PATH, PRODUCTS_PATH).path)))
-            return false
-        }
-        if (!mayStart()) return false
+        val (built, _) = builtAlongside(
+            build = { builds.buildAndRun(permission, build = { if (build(udid)) builtApp() else null }) { _, app -> app } },
+            ready = { booted(simulators, udid, name, phases) },
+        ) ?: return false
+        val (app, bundleId) = built
         onPhase(StartPhase(WorkspaceStatus.GAME_STARTING))
         val installed = tools.run(listOf("xcrun", "simctl", "install", udid, app.path), INSTALL_TIMEOUT_IN_MILLISECONDS)
         if (!installed.isSuccessful) {
@@ -99,6 +98,17 @@ internal class IosSimulatorPlayer(
         console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FAILED, isError = true))
         synchronized(errors) { errors.toList() }.ifEmpty { tail.toList() }.forEach { console.append(ConsoleEntry.BuildOutput(it)) }
         return false
+    }
+
+    /**
+     * The app the build made with its bundle ID, or null once the console says that there is none.
+     */
+    private suspend fun builtApp(): Pair<File, String>? {
+        val app = withContext(ioDispatcher) { newestApp() }
+        val bundleId = app?.let { bundleIdOf(it) }
+        if (bundleId != null) return app to bundleId
+        console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(File(BUILD_PATH, PRODUCTS_PATH).path)))
+        return null
     }
 
     /**

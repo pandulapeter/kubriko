@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import kotlinx.coroutines.CancellationException
@@ -22,24 +23,28 @@ import java.io.File
  * and the changed classes are reloaded into the running game when only their code changed, or the game is started again
  * when a class changed in a way a reload can't apply ([ClassShape]).
  *
- * Changes made while one is applied are applied together after it.
+ * Changes made while one is applied are applied together after it. No other build runs from the build of a change until the
+ * reload is over ([buildAndRun]): a reload hands over whatever class files changed since the last one, as they are when it
+ * runs, so that one another build compiled would neither have been compared nor be among the shapes read.
  *
+ * @param builds The project's builds, which [buildClasses] and [reload] are given one hold of.
  * @param buildClasses Builds the project, returning the folders of its own classes, or null if the build failed.
  * @param isGameRunning Waits until the game that plays has started, returning whether one plays.
  * @param isGamePlaying Whether a game plays right now, without waiting for one that starts.
  * @param reload Runs the reload task with the given name, which hands the classes built last to the game, returning whether
  *   it succeeded.
- * @param restartGame Builds the game and starts it again, as it was started last time, if its argument says it may once built.
+ * @param restartGame Builds the game and starts it again, as it was started last time, with its argument once built.
  * @param heldChange Holds the changes while code an agent changed waits for the user to allow running it.
  */
 internal class GameReloader(
     scope: CoroutineScope,
-    private val buildClasses: suspend () -> List<File>?,
+    private val builds: ProjectBuilds,
+    private val buildClasses: suspend (BuildHold) -> List<File>?,
     private val readShapes: suspend (List<File>) -> Map<String, ClassShape>,
     private val isGameRunning: suspend () -> Boolean,
     private val isGamePlaying: () -> Boolean,
-    private val reload: suspend (taskName: String) -> Boolean,
-    private val restartGame: (mayStart: suspend () -> Boolean) -> Unit,
+    private val reload: suspend (hold: BuildHold, taskName: String) -> Boolean,
+    private val restartGame: (RunPermission) -> Unit,
     private val console: ConsoleLog,
     private val heldChange: HeldGameChange = HeldGameChange(console),
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
@@ -90,25 +95,32 @@ internal class GameReloader(
         // Read once the game is up, since one that starts is known only after its build, which the change may have missed.
         val game = game ?: return
         if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isAllowed = isGameJustStarted, retry = ::onCodeChanged)) return
-        val folders = buildClasses() ?: return
-        val built = readShapes(folders)
-        if (!isStillPlaying(game)) return
-        if (!heldChange.mayApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) return
+        builds.buildAndRun(
+            permission = heldChange.permissionToApply(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged),
+            build = { hold -> buildClasses(hold)?.let { readShapes(it) }?.takeIf { isStillPlaying(game) } },
+        ) { hold, built -> bringUpToDate(game, built, hold) }
+    }
+
+    /**
+     * Brings [game] up to date with the classes of the shapes [built], which [hold] built.
+     */
+    private suspend fun bringUpToDate(game: Game, built: Map<String, ClassShape>, hold: BuildHold) {
         val changedClasses = ClassShape.changesNeedingRestart(game.shapes, built)
         if (changedClasses.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RESTARTING, arguments = listOf(typeNamesOf(changedClasses).joinToString())))
-            restartGame(heldChange::mayRestart)
+            restartGame(heldChange.permissionToRestart)
             return
         }
         val startTime = currentTimeMillis()
-        val isReloaded = reload(game.reloadTaskName)
+        val isReloaded = reload(hold, game.reloadTaskName)
+        heldChange.reportBuildChanges()
         if (!isStillPlaying(game)) return
         if (isReloaded) {
             game.shapes += built
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOADED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
         } else {
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOAD_FAILED, isError = true))
-            restartGame(heldChange::mayRestart)
+            restartGame(heldChange.permissionToRestart)
         }
     }
 

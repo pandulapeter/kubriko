@@ -23,7 +23,7 @@ class BuildAlongsideTest {
     @Test
     fun aDeviceMissingAtOnceStopsTheBuildThatBegan() = runTest {
         val events = mutableListOf<String>()
-        val result = builtAlongside(
+        val result = builtAlongside<String, String>(
             build = {
                 events += "build started"
                 try {
@@ -32,26 +32,26 @@ class BuildAlongsideTest {
                     events += "build stopped"
                 }
             },
-            ready = { null as String? },
+            ready = { null },
         )
         assertNull(result)
         assertEquals(listOf("build started", "build stopped"), events)
     }
 
     @Test
-    fun theDeviceIsReturnedOnceTheBuildIsDone() = runTest {
+    fun whatWasBuiltAndTheDeviceAreReturnedOnceTheBuildIsDone() = runTest {
         val built = CompletableDeferred<Unit>()
-        assertEquals("phone", builtAlongside(build = { built.complete(Unit) }, ready = { "phone" }))
+        assertEquals("app" to "phone", builtAlongside(build = { "app".also { built.complete(Unit) } }, ready = { "phone" }))
         assertTrue(built.isCompleted)
     }
 
     @Test
     fun aFailedBuildStopsGettingTheDeviceReady() = runTest {
         var isStopped = false
-        val result = builtAlongside(
+        val result = builtAlongside<String, String>(
             build = {
                 yield()
-                false
+                null
             },
             ready = {
                 try {

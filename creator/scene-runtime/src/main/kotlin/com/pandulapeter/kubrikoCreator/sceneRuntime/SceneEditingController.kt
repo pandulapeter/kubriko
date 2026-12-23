@@ -39,7 +39,8 @@ import kotlinx.coroutines.withContext
  * @param mayLoadChangedCode Whether classes built from the sources as they are now may be loaded, which runs them: not
  *   while code an agent changed waits for the user to allow running it. Until it may, the open Scene keeps its classes
  *   as outdated and waiting, and one opened without any waits for [loadApprovedChanges]. The classes [prepare] loads as
- *   the project opens aren't asked about.
+ *   the project opens aren't asked about. What an agent changed while classes were built is asked about before they are
+ *   loaded ([SceneClassesBuild.buildAndRead]), by when this has to say no if it was refused, and waits as well.
  */
 public class SceneEditingController(
     runtime: SceneRuntimeSetup,
@@ -152,6 +153,7 @@ public class SceneEditingController(
                     report(ConsoleEntry.Status(SceneStatus.OPENED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
                 }
                 is LoadResult.Failed -> SceneEditingState.Failed(openingScene ?: scene, result.reason, result.arguments).also { forget(loading) }
+                LoadResult.NotAllowed -> SceneEditingState.Failed(openingScene ?: scene, SceneProblem.WAITING_FOR_APPROVAL).also { onNotAllowed(loading) }
                 is LoadResult.Unsupported -> SceneEditingState.Unsupported(openingScene ?: scene, result.reason, result.arguments).also { forget(loading) }
             }
             if (isLoadingOutdated) followChange()
@@ -251,6 +253,8 @@ public class SceneEditingController(
                         isOutdated = false,
                         isUpdating = isLoadingOutdated,
                     )
+                } else if (result == LoadResult.NotAllowed) {
+                    onNotAllowed(deferred)
                 } else {
                     forget(deferred)
                     _state.value = open.copy(isOutdated = true, isUpdating = false)
@@ -293,6 +297,14 @@ public class SceneEditingController(
      */
     private fun forget(failed: Deferred<LoadResult>) {
         if (loading === failed) loading = null
+    }
+
+    /**
+     * Drops [refused], whose classes may not be loaded, leaving the change it was for to load once it may.
+     */
+    private fun onNotAllowed(refused: Deferred<LoadResult>) {
+        forget(refused)
+        isLoadingOutdated = true
     }
 
     /**

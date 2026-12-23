@@ -19,4 +19,10 @@ public fun interface EntryPointLoader {
      * Loads the classes of [classpath] and finds the project's entry point among them.
      */
     public fun load(classpath: ProjectClasspath): LoadedEntryPoint
+
+    /**
+     * Reads the classes of [classpath] without running any of them, so that the next build may change them before they are
+     * loaded. By default nothing is read until then.
+     */
+    public fun read(classpath: ProjectClasspath): ReadEntryPoint = ReadEntryPoint(load = { load(classpath) }, close = {})
 }

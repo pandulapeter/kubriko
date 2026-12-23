@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -27,7 +28,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -40,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * The session process that plays the game: starting and stopping it, and what it reports. The build says how to start the
  * game (the preparation [play] is given), and [runGame] starts it, without Gradle.
  *
+ * @param builds The project's builds, all kept waiting until a game that was built is up.
  * @param runGame Plays the game with the given system properties until it ends, and stops it when cancelled.
  * @param isFirstBuild Whether the game hasn't been built for a target before, which may take until the build runs to know.
  * @param onEnding Called when a session is stopped or replaced, and as each one ends, before the next one starts.
@@ -48,6 +54,7 @@ internal class SessionController(
     private val channel: SessionChannel,
     private val console: ConsoleLog,
     private val scope: CoroutineScope,
+    private val builds: ProjectBuilds,
     private val runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
     private val isFirstBuild: suspend (PlayTarget) -> Boolean = { false },
     private val onEnding: () -> Unit = {},
@@ -85,7 +92,7 @@ internal class SessionController(
      */
     @Volatile
     private var sessionTarget = PlayTarget.DESKTOP
-    private var lastPrepareLaunch: (suspend () -> GameLaunchPreparation)? = null
+    private var lastPrepareLaunch: (suspend (BuildHold) -> GameLaunchPreparation)? = null
 
     /**
      * Whether the session that runs waits for its game to say it is up: a game being replaced may still say so as it
@@ -106,23 +113,39 @@ internal class SessionController(
      *
      * @param firstScene The Scene the game starts with instead of its first one, which only projects on template version 7
      *   or later honor.
-     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
+     * @param permission What the game starts with once the project is built.
      * @param prepareLaunch Builds the project for the session, saying how to start the game.
      */
-    fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, prepareLaunch: suspend () -> GameLaunchPreparation) {
+    fun play(firstScene: String?, permission: RunPermission = RunPermission.Given, prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation) {
         lastFirstScene = firstScene
         lastPrepareLaunch = prepareLaunch
         launchSession(PlayTarget.DESKTOP) { session ->
             channel.expectSession()
             isAwaitingHello = true
-            when (val preparation = prepareLaunch()) {
-                is GameLaunchPreparation.Ready -> {
-                    if (!mayStart()) return@launchSession false
+            coroutineScope {
+                val game = builds.buildAndRun(permission, build = { (prepareLaunch(it) as? GameLaunchPreparation.Ready)?.launch }) { hold, launch ->
+                    hold.onBuilt()
                     updateStarting(session) { it.copy(phase = StartPhase(WorkspaceStatus.GAME_STARTING)) }
-                    runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
+                    async(start = CoroutineStart.UNDISPATCHED) { runGame(launch, systemPropertiesOf(firstScene)) }.also { awaitUp(it) }
                 }
-                GameLaunchPreparation.Failed -> false
+                game?.await()?.also(::reportFailure)?.isSuccessful == true
             }
+        }
+    }
+
+    /**
+     * Waits until [game], which the current session starts, is up, by when it has read the classes it starts with from where
+     * the next build puts its own, or ended, or didn't say that it is up for a while, so that it holds up no build for good.
+     */
+    private suspend fun awaitUp(game: Job) {
+        withTimeoutOrNull(START_TIMEOUT_IN_MILLISECONDS) {
+            merge(
+                _state.filter { it !is SessionState.Starting }.map { },
+                flow {
+                    game.join()
+                    emit(Unit)
+                },
+            ).first()
         }
     }
 
@@ -195,11 +218,11 @@ internal class SessionController(
      * Plays the game again, from the Scene it was started with last time, prepared as it was then, if a desktop session
      * runs: a game stopped since the restart was asked for stays stopped.
      *
-     * @param mayStart As in [play].
+     * @param permission As in [play].
      */
-    fun restart(mayStart: suspend () -> Boolean = { true }) {
+    fun restart(permission: RunPermission = RunPermission.Given) {
         val prepareLaunch = lastPrepareLaunch ?: return
-        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, mayStart, prepareLaunch)
+        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, permission, prepareLaunch)
     }
 
     private fun systemPropertiesOf(firstScene: String?) = mapOf(
@@ -249,6 +272,11 @@ internal class SessionController(
 
     companion object {
         private const val MINIMUM_PROTOCOL_VERSION = 1
+
+        /**
+         * How long the project's builds wait for a game that starts.
+         */
+        private const val START_TIMEOUT_IN_MILLISECONDS = 15_000L
 
         /**
          * The first protocol version whose sessions take [SessionCommand]s.

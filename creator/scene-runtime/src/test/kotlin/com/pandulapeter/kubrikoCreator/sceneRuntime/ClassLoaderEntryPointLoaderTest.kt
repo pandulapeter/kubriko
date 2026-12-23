@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import org.junit.Assume.assumeFalse
 import java.io.File
+import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -177,6 +178,30 @@ class ClassLoaderEntryPointLoaderTest {
             assertSame(loaded, classLoader.loadClass(name))
             assertEquals(classLoader, loaded.classLoader)
         }
+    }
+
+    @Test
+    fun theClassesReadAreLoadedWhateverIsBuiltMeanwhileOrReleasedUnloaded() {
+        val name = SnapshotProbe::class.java.name
+        val path = name.replace('.', '/') + ".class"
+        val classes = classesRegistering(TestEntryPoint::class.java.name)
+        val jar = File(root, "build/libs/game.jar").apply { parentFile.mkdirs() }
+        fun writeJar() = JarOutputStream(jar.outputStream()).use { output ->
+            output.putNextEntry(JarEntry(path))
+            output.write(checkNotNull(SnapshotProbe::class.java.classLoader.getResourceAsStream(path)).use { it.readBytes() })
+        }
+        writeJar()
+        val loader = ClassLoaderEntryPointLoader(root, copiesDirectory = copiesDirectory)
+        val classpath = ProjectClasspath(kubrikoVersion = "1.0.0", files = listOf(classes, jar))
+        val read = loader.read(classpath)
+        val copy = copiesDirectory.listFiles().orEmpty().single()
+        jar.writeText("rebuilt into something that isn't a jar")
+        assertEquals(listOf("0-game.jar"), copy.list().orEmpty().toList())
+        read.load().close()
+        assertFalse(copy.exists())
+        writeJar()
+        loader.read(classpath).close()
+        assertEquals(emptyList(), copiesDirectory.listFiles().orEmpty().toList())
     }
 }
 

@@ -420,7 +420,7 @@ public class CommandExecutor(
                 }
                 is ActionCommand ->
                     runApprovals.reject(command, origin)?.let { CommandOutcome.Rejected(it) }
-                        ?: command.run(context, input, origin) { runApprovals.reject(command, origin, hasBegun = true) }
+                        ?: command.run(context, input, origin, runApprovals.permissionOf(command, origin))
             }
             var outcome = run()
             // An agent uses a file right after making or deleting it, with a tool or on its own, before the watcher has seen it.

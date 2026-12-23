@@ -47,7 +47,7 @@ class AndroidPlayerTest {
     private fun player(runTask: suspend (String) -> Boolean = { taskPath -> builds += taskPath; isBuildSuccessful }) = AndroidPlayer(
         rootDirectory = root,
         devices = { if (hasSdk) AndroidDevices(sdk, tools, isWindows = false) else null },
-        runTask = runTask,
+        builds = FakeProjectBuilds { taskPath, _ -> runTask(taskPath) },
         tools = tools,
         console = console,
         ioDispatcher = Dispatchers.IO,
@@ -96,7 +96,7 @@ class AndroidPlayerTest {
         built()
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
-        assertFalse(player().play(phone, firstScene = null, mayStart = { false }) {})
+        assertFalse(player().play(phone, firstScene = null, permission = FakeRunPermission { false }) {})
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
         assertFalse(tools.commands.any { "install" in it })
     }

@@ -224,7 +224,7 @@ public class WorkspaceController(
      */
     public val sceneEditing: SceneEditingController = SceneEditingController(
         runtime = sceneRuntime,
-        classes = WorkspaceSceneClasses(tasks, incrementalCompilation, SessionInitScript.classpathFileOf(project.rootDirectory), blockTypes),
+        classes = WorkspaceSceneClasses(tasks, runGate.scenePermission, incrementalCompilation, SessionInitScript.classpathFileOf(project.rootDirectory), blockTypes),
         sources = WorkspaceSceneSources(scenes, resources, blockTypes) { commands.context.spriteFolders.state.value.sheets },
         scope = scope,
         releaseScope = parentScope,

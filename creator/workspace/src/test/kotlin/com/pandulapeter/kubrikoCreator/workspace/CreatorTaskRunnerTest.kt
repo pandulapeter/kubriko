@@ -142,17 +142,36 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
-    fun whereTheGameIsWaitsForABuildOnlyWhileGradleHasntSaid() = runTest {
+    fun whereTheGameIsIsAskedFromGradleOnce() = runTest {
         val lookups = mutableListOf<CompletableDeferred<String>>()
         val runner = createRunner(findDesktopModulePath = { CompletableDeferred<String>().also(lookups::add).await() })
-        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.gameModulePath() }
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.gameModulePath() } }
         assertFalse(path.isCompleted)
         lookups.single().complete(":app:desktop")
         assertEquals(":app:desktop", path.await())
-        start(runner)
-        gameModule.onBuildFilesChanged()
-        assertEquals(":app:desktop", runner.gameModulePath(), "the module that was built")
+        assertEquals(":app:desktop", runner.holding { it.gameModulePath() })
         assertEquals(1, lookups.size)
+    }
+
+    @Test
+    fun aBuildWaitsUntilWhatTheOneBeforeItMadeIsUsedWhichNoLongerCountsAsBuilding() = runTest {
+        val runner = createRunner()
+        val isUsed = CompletableDeferred<Unit>()
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) {
+            runner.holding { hold ->
+                hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, emptyMap())
+                hold.onBuilt()
+                isUsed.await()
+            }
+        }
+        assertEquals(1, runner.runningBuilds.value)
+        build.currentRun.finish(isSuccessful = true)
+        assertEquals(0, runner.runningBuilds.value)
+        start(runner)
+        assertEquals(1, build.runs.size)
+        isUsed.complete(Unit)
+        assertEquals(2, build.runs.size)
+        assertEquals(1, runner.runningBuilds.value)
     }
 
     @Test
@@ -161,8 +180,8 @@ class CreatorTaskRunnerTest {
         val runner = createRunner(findDesktopModulePath = { if (++lookupCount == 1) throw IOException("Offline.") else ":app:desktop" })
         assertFalse(start(runner).await())
         val isBuilt = CompletableDeferred<Unit>()
-        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runOutside { isBuilt.await() } }
-        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.gameModulePath() }
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { isBuilt.await() } }
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.gameModulePath() } }
         assertEquals(1, lookupCount)
         isBuilt.complete(Unit)
         assertEquals(":app:desktop", path.await())
@@ -248,7 +267,7 @@ class CreatorTaskRunnerTest {
     fun aTaskOfAnotherModuleRunsByItsPathAfterTheClasspathBuildAndFailsLikeAnyOther() = runTest {
         val runner = createRunner(findDesktopModulePath = { ":game" })
         start(runner)
-        val android = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runAt(":androidApp:assembleDebug") }
+        val android = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.runTaskAt(":androidApp:assembleDebug") } }
         assertEquals(1, build.runs.size, "the task waits for the classpath build")
         build.currentRun.finish(isSuccessful = true)
         assertEquals(":androidApp:assembleDebug", build.currentRun.taskPath)
@@ -262,7 +281,7 @@ class CreatorTaskRunnerTest {
         val writes = CompletableDeferred<UnsavedWrites?>()
         val runner = createRunner(awaitWrites = { writes.await() })
         val events = mutableListOf<String>()
-        val outside = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runOutside { events += "built"; true } }
+        val outside = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { events += "built"; true } }
         assertEquals(emptyList(), events, "the build waits for the writes")
         writes.complete(null)
         assertTrue(outside.await())
@@ -352,7 +371,7 @@ class CreatorTaskRunnerTest {
         report("Type mismatch")
         build.currentRun.finish(isSuccessful = false)
         assertEquals(1, console.lines.value.problemCount)
-        assertTrue(runner.runOutside { true })
+        assertTrue(runner.holding { true })
         assertEquals(0, console.lines.value.problemCount)
     }
 
@@ -364,7 +383,7 @@ class CreatorTaskRunnerTest {
         report("Unresolved reference")
         start(runner)
         val outside = CompletableDeferred<Unit>()
-        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runOutside { outside.await() } }
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { outside.await() } }
         assertEquals(1, console.lines.value.problemCount)
         report("Type mismatch")
         assertEquals(2, console.lines.value.problemCount)

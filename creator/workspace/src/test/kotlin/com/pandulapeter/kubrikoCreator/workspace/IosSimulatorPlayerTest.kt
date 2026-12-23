@@ -33,7 +33,7 @@ class IosSimulatorPlayerTest {
     private val tools = FakeToolProcesses()
     private val console = ConsoleLog()
     private var canBuildIos = true
-    private var outsideBuilds = 0
+    private val projectBuilds = FakeProjectBuilds()
     private val target = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)")
     private val app = File(root, "${IosSimulatorPlayer.BUILD_PATH}/${IosSimulatorPlayer.PRODUCTS_PATH}/Game.app")
     private val build = "xcodebuild -project ${File(root, IosSimulatorPlayer.PROJECT_PATH).path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
@@ -45,10 +45,7 @@ class IosSimulatorPlayerTest {
     private fun player() = IosSimulatorPlayer(
         rootDirectory = root,
         simulators = { if (canBuildIos) IosSimulators(tools) else null },
-        runOutside = { build ->
-            outsideBuilds++
-            build()
-        },
+        builds = projectBuilds,
         tools = tools,
         console = console,
         ioDispatcher = Dispatchers.IO,
@@ -78,7 +75,7 @@ class IosSimulatorPlayerTest {
         val phases = mutableListOf<StartPhase?>()
         assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"", onPhase = { phases += it }) { isUp = true })
         assertEquals(listOf(StartPhase(WorkspaceStatus.IOS_SIMULATOR_BOOTING, listOf("iPhone 16 (iOS 18.2)")), null, StartPhase(WorkspaceStatus.GAME_STARTING)), phases)
-        assertEquals(1, outsideBuilds)
+        assertEquals(1, projectBuilds.holdCount)
         assertTrue(isUp)
         assertTrue(tools.ran("-a Simulator --args -CurrentDeviceUDID U1"))
         assertContains(console.lines.value.entries, ConsoleEntry.Log(message = "Hit a brick", source = "Ball", isImportant = true))
@@ -115,8 +112,8 @@ class IosSimulatorPlayerTest {
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotInstalled() = blockingTest {
         tools.answer("simctl list devices available --json", simulator("Booted"))
         builds()
-        assertFalse(player().play(target, firstScene = null, mayStart = { false }) {})
-        assertEquals(1, outsideBuilds)
+        assertFalse(player().play(target, firstScene = null, permission = FakeRunPermission { false }) {})
+        assertEquals(1, projectBuilds.holdCount)
         assertFalse(tools.commands.any { "install" in it })
     }
 
@@ -144,7 +141,7 @@ class IosSimulatorPlayerTest {
                 }
             }
         }
-        val player = IosSimulatorPlayer(root, { IosSimulators(slowBuild) }, { it() }, slowBuild, console, Dispatchers.IO)
+        val player = IosSimulatorPlayer(root, { IosSimulators(slowBuild) }, FakeProjectBuilds(), slowBuild, console, Dispatchers.IO)
         assertFalse(withTimeout(5_000) { player.play(target, firstScene = null) {} })
         assertTrue(buildCancelled.isCompleted)
         tools.answer("simctl list devices available --json", simulator("Shutdown"))

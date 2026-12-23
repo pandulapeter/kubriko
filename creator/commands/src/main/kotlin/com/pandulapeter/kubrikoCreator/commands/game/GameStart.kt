@@ -11,25 +11,21 @@ package com.pandulapeter.kubrikoCreator.commands.game
 
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
+import com.pandulapeter.kubrikoCreator.commands.CommandRunPermission
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
-import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.toJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * What a command that builds and starts the game answers: whether it started, with what the console showed, or what
- * [reject] returned once the project was built, in which case the game never ran ([ActionCommand.run]).
+ * What a command that builds and starts the game answers: whether it started, with what the console showed, or why
+ * [permission] was refused once the project was built, in which case the game never ran ([ActionCommand.run]).
  *
- * @param start Starts the game unless the function it is given, asked right before the game runs, returns false.
+ * @param start Starts the game with [permission].
  */
-internal suspend fun startUnlessRejected(reject: suspend () -> Rejection?, start: suspend (mayStart: suspend () -> Boolean) -> ProjectRunner.RunResult): CommandOutcome {
-    var rejection: Rejection? = null
-    val result = start {
-        rejection = reject()
-        rejection == null
-    }
-    rejection?.let { return CommandOutcome.Rejected(it) }
+internal suspend fun startUnlessRejected(permission: CommandRunPermission, start: suspend () -> ProjectRunner.RunResult): CommandOutcome {
+    val result = start()
+    permission.rejection?.let { return CommandOutcome.Rejected(it) }
     return CommandOutcome.Success(
         buildJsonObject {
             put("hasStarted", result.isSuccessful)

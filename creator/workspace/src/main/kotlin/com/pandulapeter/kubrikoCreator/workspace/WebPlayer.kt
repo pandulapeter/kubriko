@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
 import kotlinx.coroutines.CancellationException
@@ -25,10 +26,10 @@ import java.net.URI
  * browser on it. A change while it plays (its first build included) builds it again and reloads the page, which is the
  * web's stand-in for hot reload, once no other change followed it for [settlingTimeInMilliseconds], so a burst of edits
  * is one build; a change during that build builds once more after it, and stopping the game stops it. What it serves is a
- * copy ([WebGameCopies]), made before it is asked whether the build may run, so a page loaded again by hand never gets more.
+ * copy ([WebGameCopies]), made before it is asked whether the build may run ([buildAndRun]), so a page loaded again by
+ * hand never gets more.
  *
- * @param runTask Runs a task of the game's module, returning whether it succeeded.
- * @param moduleDirectory The folder of the game's module, once a build of it worked.
+ * @param moduleDirectory The folder of the game's module, asked with the hold that built it.
  * @param openBrowser Opens the system's browser on an address, returning whether it could.
  * @param startServer Serves a folder, as [WebGameServer.start] does.
  * @param settlingTimeInMilliseconds How long after the last change the game is built again.
@@ -36,8 +37,8 @@ import java.net.URI
  *   game again from the sources as they are now runs them.
  */
 internal class WebPlayer(
-    private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
-    private val moduleDirectory: suspend () -> File,
+    private val builds: ProjectBuilds,
+    private val moduleDirectory: suspend (BuildHold) -> File,
     private val openBrowser: (URI) -> Boolean,
     private val console: ConsoleLog,
     private val ioDispatcher: CoroutineDispatcher,
@@ -55,26 +56,18 @@ internal class WebPlayer(
      * Builds and serves the game, starting in [firstScene] (its first Scene when null), calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
-     * @param mayStart Asked once the game is built and copied, before it is served, which it isn't if this returns false.
+     * @param permission What the game is served with once it is built and copied.
      * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
-    suspend fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
+    suspend fun play(firstScene: String?, permission: RunPermission = RunPermission.Given, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds = it }
         var copies: WebGameCopies? = null
         try {
-            if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return false
-            val module = moduleDirectory()
-            val directory = File(module, DISTRIBUTION_PATH)
-            if (!withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) {
-                console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
-                return false
-            }
-            val playedCopies = WebGameCopies(directory, File(module, COPIES_PATH)).also { copies = it }
-            val copy = withContext(ioDispatcher) { playedCopies.copy() }
-            if (!mayStart()) return false
-            val server = startServer(copy)
-            playedCopies.onServed(copy)
+            val server = builds.buildAndRun(
+                permission,
+                build = { hold -> if (isBuilt(hold)) (copies ?: newCopies(hold)?.also { copies = it })?.let { copyInto(it) } else null },
+            ) { _, copy -> startServer(copy).also { copies?.onServed(copy) } } ?: return false
             try {
                 val address = server.addressOf(firstScene)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_SERVED, arguments = listOf(address.toString())))
@@ -84,7 +77,7 @@ internal class WebPlayer(
                 onUp()
                 for (change in changes) {
                     while (withTimeoutOrNull(settlingTimeInMilliseconds) { changes.receive() } != null) Unit
-                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) rebuild(server, playedCopies)
+                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) copies?.let { rebuild(server, it) }
                 }
                 error("The changes stopped coming in while the game played.")
             } finally {
@@ -97,11 +90,29 @@ internal class WebPlayer(
         }
     }
 
+    private suspend fun isBuilt(hold: BuildHold) = hold.runTask(DISTRIBUTION_TASK_NAME, emptyMap())
+
+    private suspend fun copyInto(copies: WebGameCopies): File = withContext(ioDispatcher) { copies.copy() }
+
+    /**
+     * Where the game [hold] just built is copied to while it plays, or null once the console says that it has no page.
+     */
+    private suspend fun newCopies(hold: BuildHold): WebGameCopies? {
+        val module = moduleDirectory(hold)
+        val directory = File(module, DISTRIBUTION_PATH)
+        if (withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) {
+            return WebGameCopies(directory, File(module, COPIES_PATH))
+        }
+        console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
+        return null
+    }
+
     private suspend fun rebuild(server: WebGameServer, copies: WebGameCopies) {
         try {
-            if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return
-            val copy = withContext(ioDispatcher) { copies.copy() }
-            if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, isAllowed = true, retry = ::onCodeChanged)) {
+            builds.buildAndRun(
+                heldChange.permissionToApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged),
+                build = { hold -> if (isBuilt(hold)) copyInto(copies) else null },
+            ) { _, copy ->
                 server.reload(copy)
                 copies.onServed(copy)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED))

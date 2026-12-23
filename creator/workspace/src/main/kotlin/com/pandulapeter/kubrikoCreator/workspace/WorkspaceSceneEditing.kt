@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -24,14 +25,18 @@ import java.io.File
 
 /**
  * The Scene editor's builds, run by the workspace's task runner after the type changes are written.
+ *
+ * @param permission What the classes built are read with, to be loaded.
  */
 internal class WorkspaceSceneClasses(
     private val tasks: CreatorTaskRunner,
+    private val permission: RunPermission,
     private val incrementalCompilation: IncrementalCompilationPolicy,
     override val classpathFile: File,
     private val blockTypes: BlockTypesController?,
 ) : SceneClassesBuild {
-    override suspend fun runTask(taskName: String, properties: Map<String, String>) = tasks.run(taskName, properties)
+    override suspend fun <B : Any, T : Any> buildAndRead(build: suspend (runTask: suspend (String, Map<String, String>) -> Boolean) -> B?, read: suspend (B) -> T): T? =
+        tasks.buildAndRun(permission, build = { hold -> build(hold::runTask) }) { _, built -> read(built) }
 
     override fun requestCleanBuild() = incrementalCompilation.requestCleanBuild()
 

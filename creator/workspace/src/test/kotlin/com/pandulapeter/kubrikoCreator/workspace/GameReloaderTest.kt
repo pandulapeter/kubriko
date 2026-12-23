@@ -9,12 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -44,13 +46,18 @@ class GameReloaderTest {
     private var builds = 0
     private var shapesFailure: Exception? = null
     private var restarts = 0
-    private var mayRestart: suspend () -> Boolean = { true }
+    private var restartPermission: RunPermission = RunPermission.Given
+    private val projectBuilds = FakeProjectBuilds()
     private var mayLoadChangedCode = true
     private var unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE }
-    private val heldChange = HeldGameChange(console, { unapprovedChanges() }) { mayLoadChangedCode }
+    private var unapprovedBuildChanges = UnapprovedChanges.NONE
+    private val heldChange = HeldGameChange(console, { unapprovedChanges() }, { unapprovedBuildChanges }) { mayLoadChangedCode }
+
+    private suspend fun mayStart(permission: RunPermission) = permission.isGiven() || permission.ask()
 
     private fun TestScope.createReloader() = GameReloader(
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+        builds = projectBuilds,
         buildClasses = {
             builds++
             buildResult()
@@ -65,13 +72,13 @@ class GameReloaderTest {
             isGameRunning
         },
         isGamePlaying = { isGameRunning && isUp.isCompleted },
-        reload = {
-            reloads += it
+        reload = { _, taskName ->
+            reloads += taskName
             reloadResult()
         },
-        restartGame = { mayStart ->
+        restartGame = { permission ->
             restarts++
-            mayRestart = mayStart
+            restartPermission = permission
         },
         console = console,
         heldChange = heldChange,
@@ -222,11 +229,11 @@ class GameReloaderTest {
         builtShapes = mapOf("game/Ball" to ballWithLabel)
         reloader.onCodeChanged()
         assertEquals(1, restarts)
-        assertTrue(mayRestart())
+        assertTrue(mayStart(restartPermission))
         mayLoadChangedCode = false
-        assertTrue(mayRestart(), "an agent at work changed nothing yet")
+        assertTrue(mayStart(restartPermission), "an agent at work changed nothing yet")
         unapprovedChanges = { UnapprovedChanges.FOUND }
-        assertFalse(mayRestart())
+        assertFalse(mayStart(restartPermission))
         assertEquals(WorkspaceStatus.GAME_NOT_RESTARTED, statuses.last().text)
     }
 
@@ -238,7 +245,7 @@ class GameReloaderTest {
         unapprovedChanges = { UnapprovedChanges.UNKNOWN }
         reloader.onCodeChanged()
         assertTrue(heldChange.isWaiting.value)
-        assertFalse(heldChange.mayRestart())
+        assertFalse(mayStart(heldChange.permissionToRestart))
         assertEquals(listOf(WorkspaceStatus.GAME_WAITING_UNCOMPARED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED), statuses.map { it.text })
     }
 
@@ -398,5 +405,35 @@ class GameReloaderTest {
         firstReload.complete(true)
         assertEquals(2, builds)
         assertEquals(2, reloads.size)
+    }
+
+    @Test
+    fun nothingElseIsBuiltFromTheBuildOfAChangeUntilItIsReloaded() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        val isReloaded = CompletableDeferred<Boolean>()
+        val comparison = CompletableDeferred<UnapprovedChanges>()
+        reloadResult = { isReloaded.await() }
+        buildResult = {
+            unapprovedChanges = { comparison.await() }
+            folders
+        }
+        reloader.onCodeChanged()
+        val other = async(UnconfinedTestDispatcher(testScheduler)) { projectBuilds.holding { reloads.size } }
+        assertFalse(other.isCompleted, "the files are being compared")
+        comparison.complete(UnapprovedChanges.NONE)
+        assertEquals(listOf("hotReloadDesktopMain"), reloads)
+        assertFalse(other.isCompleted, "the reload hands over what is built when it runs")
+        isReloaded.complete(true)
+        assertEquals(1, other.await())
+    }
+
+    @Test
+    fun buildFilesAnAgentChangedByTheTimeTheReloadRanAreSaid() = runTest {
+        val reloader = createReloader()
+        reloader.onGameStarting("hotReloadDesktopMain", mapOf("game/Ball" to ball))
+        reloadResult = { true.also { unapprovedBuildChanges = UnapprovedChanges.FOUND } }
+        reloader.onCodeChanged()
+        assertEquals(listOf(WorkspaceStatus.GAME_RELOADED_WITH_CHANGED_BUILD, WorkspaceStatus.GAME_RELOADED), statuses.map { it.text })
     }
 }

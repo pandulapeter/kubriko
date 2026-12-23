@@ -43,10 +43,11 @@ internal class CreatorTaskRunner(
     private val console: ConsoleLog,
     private val awaitWrites: suspend () -> UnsavedWrites?,
     private val currentTimeMillis: () -> Long,
-) {
+) : ProjectBuilds {
     /**
      * Keeps builds from overlapping each other, since one that starts while another runs needs a Gradle daemon of its own.
-     * Asking Gradle for the game's module needs one too, so builds wait for [gameModule] while they hold it.
+     * Asking Gradle for the game's module needs one too, so builds wait for [gameModule] while they hold it. It is also held
+     * until what a build made is compared and read ([buildAndRun]), so nothing that holds the change lock may wait for it.
      */
     private val buildLock = Mutex()
     private val _runningBuilds = MutableStateFlow(0)
@@ -58,41 +59,44 @@ internal class CreatorTaskRunner(
     val runningBuilds: StateFlow<Int> = _runningBuilds.asStateFlow()
 
     /**
-     * Runs one of the init script's tasks in the game's module with Kubriko Creator's [properties], reporting
-     * compiler errors (or, when the build reports none, the end of its output) in the console.
-     *
-     * @return Whether the build succeeded.
+     * One hold of [buildLock], counted among the [runningBuilds] from when it is asked for until what it builds is built.
      */
-    suspend fun run(taskName: String, properties: Map<String, String>): Boolean = runBuild(
-        properties = properties,
-        reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME,
-    ) { modulePath -> taskPathOf(modulePath, taskName) }
+    private inner class Hold : BuildHold {
+        private val isCounted = AtomicBoolean(true)
 
-    /**
-     * Runs the task at [taskPath] (in any of the project's modules), as [run] does.
-     */
-    suspend fun runAt(taskPath: String): Boolean = runBuild(properties = emptyMap(), reportsTime = false) { taskPath }
-
-    /**
-     * Runs a build Kubriko Creator doesn't run through Gradle itself (Xcode's, whose build phase runs Gradle), as [run]
-     * runs its own: once the changes made so far are written, and never alongside another build of the classpath.
-     */
-    suspend fun <T> runOutside(build: suspend () -> T): T = counted {
-        announceBuild()
-        buildLock.withLock {
-            console.startBuild()
-            build()
+        init {
+            _runningBuilds.update { it + 1 }
         }
+
+        override fun onBuilt() {
+            if (isCounted.compareAndSet(true, false)) _runningBuilds.update { it - 1 }
+        }
+
+        override suspend fun runTask(taskName: String, properties: Map<String, String>) =
+            runBuild(properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME) { modulePath -> taskPathOf(modulePath, taskName) }
+
+        override suspend fun runTaskAt(taskPath: String) = runBuild(properties = emptyMap(), reportsTime = false) { taskPath }
+
+        override suspend fun gameModulePath() = gameModule.modules.value?.chosen ?: gameModule.await()
     }
 
-    private suspend fun <T> counted(block: suspend () -> T): T {
-        _runningBuilds.update { it + 1 }
+    override suspend fun <T> holding(block: suspend (BuildHold) -> T): T {
+        val hold = Hold()
         try {
-            return block()
+            announceBuild()
+            return buildLock.withLock {
+                console.startBuild()
+                block(hold)
+            }
         } finally {
-            _runningBuilds.update { it - 1 }
+            hold.onBuilt()
         }
     }
+
+    /**
+     * Runs a build of which nothing runs ([BuildHold.runTask]).
+     */
+    suspend fun run(taskName: String, properties: Map<String, String>): Boolean = holding { it.runTask(taskName, properties) }
 
     /**
      * Says that the project is being built, which may wait for the build that runs, and waits for the changes made so far.
@@ -109,15 +113,12 @@ internal class CreatorTaskRunner(
         }
     }
 
-    private suspend fun runBuild(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean =
-        counted { buildWith(properties, reportsTime, taskPathIn) }
-
-    private suspend fun buildWith(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
-        announceBuild()
+    private suspend fun runBuild(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
+        val modulePath = findGameModule() ?: return false
         var startTime = 0L
         val outputTail = OutputTail()
         val hasReportedProblems = AtomicBoolean(false)
-        suspend fun runBuild(modulePath: String) = incrementalCompilation.build { mode ->
+        val isSuccessful = incrementalCompilation.build { mode ->
             startTime = currentTimeMillis()
             build.run(
                 taskPath = taskPathIn(modulePath),
@@ -134,10 +135,6 @@ internal class CreatorTaskRunner(
                     }
                 },
             )
-        }
-        val isSuccessful = buildLock.withLock {
-            console.startBuild()
-            runBuild(findGameModule() ?: return false)
         }
         if (!isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FAILED, isError = true))
@@ -163,16 +160,6 @@ internal class CreatorTaskRunner(
         console.append(ConsoleEntry.Status(ProjectProblem.NOT_A_GRADLE_PROJECT, isError = true))
         null
     }
-
-    /**
-     * The Gradle path of the game's module, asked from Gradle, never alongside a build, only if it hasn't named it yet.
-     */
-    suspend fun gameModulePath(): String = knownGameModulePath() ?: buildLock.withLock { gameModule.await() }
-
-    /**
-     * The Gradle path of the game's module, or null while Gradle hasn't named it.
-     */
-    private fun knownGameModulePath(): String? = gameModule.modules.value?.chosen
 
     /**
      * The Gradle path of the game's module, once Gradle has named it for whatever needs it, without asking for it.

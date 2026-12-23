@@ -26,13 +26,12 @@ import java.io.File
  * The builds behind playing the game: the one that says how to start it, with Compose Hot Reload when the project can,
  * and those that bring a game started so up to date with the changes made while it plays ([GameReloader]).
  *
- * @param runTask Runs one of the init script's tasks with Kubriko Creator's properties, returning whether it succeeded.
  * @param heldChange Holds the changes the game may not be updated with yet.
  */
 internal class GameBuilds(
     private val rootDirectory: File,
     sessions: SessionController,
-    private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
+    builds: ProjectBuilds,
     private val console: ConsoleLog,
     heldChange: HeldGameChange,
     scope: CoroutineScope,
@@ -41,11 +40,12 @@ internal class GameBuilds(
 ) {
     private val reloader = GameReloader(
         scope = scope,
+        builds = builds,
         buildClasses = ::buildProjectClasses,
         readShapes = { withContext(ioDispatcher) { ClassShape.read(it) } },
         isGameRunning = { sessions.state.first { it !is SessionState.Starting } == SessionState.Running(SessionMode.PLAY) },
         isGamePlaying = { sessions.state.value == SessionState.Running(SessionMode.PLAY) },
-        reload = { runTask(it, mapOf(MODE_PROPERTY to "reload")) },
+        reload = { hold, taskName -> hold.runTask(taskName, mapOf(MODE_PROPERTY to "reload")) },
         restartGame = sessions::restart,
         console = console,
         heldChange = heldChange,
@@ -53,11 +53,11 @@ internal class GameBuilds(
     )
 
     /**
-     * Builds the project's classpath for a play session, with how to start the game from it.
+     * Builds the project's classpath for a play session with [hold], with how to start the game from it.
      */
-    suspend fun prepareLaunch(): GameLaunchPreparation {
+    suspend fun prepareLaunch(hold: BuildHold): GameLaunchPreparation {
         val file = SessionInitScript.playClasspathFileOf(rootDirectory)
-        if (!runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "true"))) return GameLaunchPreparation.Failed
+        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "true"))) return GameLaunchPreparation.Failed
         val (launch, shapes) = withContext(ioDispatcher) {
             val classpath = file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse)
             val launch = classpath?.launch?.let { launch ->
@@ -81,11 +81,11 @@ internal class GameBuilds(
     fun onCodeChanged() = reloader.onCodeChanged()
 
     /**
-     * Builds all that a reload hands to the running game, which compiles nothing itself.
+     * Builds all that a reload hands to the running game with [hold], since the reload compiles none of the game's code.
      */
-    private suspend fun buildProjectClasses(): List<File>? {
+    private suspend fun buildProjectClasses(hold: BuildHold): List<File>? {
         val file = SessionInitScript.reloadClasspathFileOf(rootDirectory)
-        if (!runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "changes"))) return null
+        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "changes"))) return null
         return withContext(ioDispatcher) { file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse).ownClassFolders() }
     }
 

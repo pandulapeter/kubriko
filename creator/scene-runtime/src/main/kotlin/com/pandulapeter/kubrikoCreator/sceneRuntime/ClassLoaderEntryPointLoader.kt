@@ -39,7 +39,9 @@ public class ClassLoaderEntryPointLoader(
 ) : EntryPointLoader {
     private val classFileCache = ClassFileCache()
 
-    override fun load(classpath: ProjectClasspath): LoadedEntryPoint {
+    override fun load(classpath: ProjectClasspath): LoadedEntryPoint = read(classpath).load()
+
+    override fun read(classpath: ProjectClasspath): ReadEntryPoint {
         val copies = try {
             ProcessFolders.create(copiesDirectory, COPIES_PREFIX)
         } catch (exception: IOException) {
@@ -51,6 +53,19 @@ public class ClassLoaderEntryPointLoader(
             copies.deleteRecursively()
             throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_NOT_LOADED, exception)
         }
+        return ReadEntryPoint(
+            load = { entryPointOf(classLoader, copies) },
+            close = {
+                classLoader.close()
+                copies.deleteRecursively()
+            },
+        )
+    }
+
+    /**
+     * The entry point among the classes of [classLoader], which is closed, and its [copies] deleted, if there isn't one.
+     */
+    private fun entryPointOf(classLoader: ProjectClassLoader, copies: File): LoadedEntryPoint {
         try {
             val entryPoints = ServiceLoader.load(CreatorEntryPoint::class.java, classLoader).toList()
             val entryPoint = when (entryPoints.size) {

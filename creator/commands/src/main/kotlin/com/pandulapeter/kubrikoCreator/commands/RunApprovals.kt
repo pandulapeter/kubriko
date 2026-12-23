@@ -111,7 +111,7 @@ public class RunApprovals internal constructor(
 
     /**
      * Why [command] may not run for [origin] (null for an outside client), or null if it may, which is asked before it begins
-     * and, once it [hasBegun], before the project it built runs ([ActionCommand.run]).
+     * and, once it [hasBegun], before the project it built runs ([permissionOf]).
      */
     internal suspend fun reject(command: ActionCommand<*>, origin: AiStepOrigin?, hasBegun: Boolean = false): Rejection? {
         if (!command.runsProjectCode && !command.runsBuildFiles) return null
@@ -121,6 +121,27 @@ public class RunApprovals internal constructor(
             approve(origin, isBuildOnly, hasBegun) -> null
             else -> Rejection(CommandProblem.RUN_DECLINED)
         }
+    }
+
+    /**
+     * What the project [command] built runs with for [origin], as [reject] tells.
+     */
+    internal fun permissionOf(command: ActionCommand<*>, origin: AiStepOrigin?) = CommandRunPermission(
+        isAllowed = { mayGoOn(isBuildOnly = !command.runsProjectCode, origin) },
+        reject = { reject(command, origin, hasBegun = true) },
+    )
+
+    /**
+     * Whether a run that began for [origin] may go on without asking anybody.
+     */
+    private suspend fun mayGoOn(isBuildOnly: Boolean, origin: AiStepOrigin?): Boolean {
+        if (origin == null) return !waitsForUser(isBuildOnly)
+        if (!hasBaselines()) return true
+        val now = moments.now()
+        val scope = moments.scopeOf(isBuildOnly, now)
+        val isUnchanged = unapprovedAt(now, scope)?.isEmpty == true
+        if (isUnchanged) approved(now, scope)
+        return isUnchanged
     }
 
     /**
@@ -176,6 +197,11 @@ public class RunApprovals internal constructor(
      * ever tell apart from one that ended. Otherwise what changed is the user's own, whatever they edited it with.
      */
     public val mustCompare: Boolean get() = needsApproval.value || work.isAnyLateCallSilent
+
+    /**
+     * Whether an agent worked since the project was opened, without which there is nothing to compare or approve.
+     */
+    public val hasAgentWorked: Boolean get() = hasBaselines()
 
     private fun hasBaselines() = synchronized(lock) { baselines != null }
 
@@ -256,10 +282,17 @@ public class RunApprovals internal constructor(
      * once an agent wrote something after that, so that allowing it is never in vain. What is found waits for the user
      * from then on ([needsApproval]). Reads the disk.
      */
-    public suspend fun unapprovedChanges(): UnapprovedChanges {
+    public suspend fun unapprovedChanges(): UnapprovedChanges = unapprovedChanges(Scope.RUN)
+
+    /**
+     * As [unapprovedChanges], of the build files alone ([BuildFiles]).
+     */
+    public suspend fun unapprovedBuildChanges(): UnapprovedChanges = unapprovedChanges(Scope.BUILD)
+
+    private suspend fun unapprovedChanges(scope: Scope): UnapprovedChanges {
         if (!hasBaselines()) return UnapprovedChanges.NONE
         val now = moments.now()
-        val changed = unapprovedAt(now)
+        val changed = unapprovedAt(now, scope)
         // Noted unless the files were compared later already, since the user may have allowed them by then.
         if (changed?.isEmpty != true) synchronized(lock) { if ((now.files?.order ?: lastCompared) >= lastCompared) noteCompared(now, hasChanges = true) }
         return when {

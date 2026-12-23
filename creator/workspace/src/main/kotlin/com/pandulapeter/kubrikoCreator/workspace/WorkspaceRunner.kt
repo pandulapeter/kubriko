@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.delay
@@ -33,7 +34,7 @@ import java.util.Base64
  */
 internal class WorkspaceRunner(
     private val sessions: SessionController,
-    private val startSession: (firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean) -> Unit,
+    private val startSession: (firstScene: String?, target: PlayTarget, permission: RunPermission) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
     private val console: ConsoleLog,
@@ -49,8 +50,8 @@ internal class WorkspaceRunner(
 
     override suspend fun playTargets() = playTargets.invoke()
 
-    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, mayStart: suspend () -> Boolean) = recordConsole {
-        val hasStarted = startAndAwait(firstScene = null, target, mayStart)
+    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = recordConsole {
+        val hasStarted = startAndAwait(firstScene = null, target, permission)
         if (hasStarted) {
             delay(durationInMilliseconds)
             stopAndAwait()
@@ -58,8 +59,8 @@ internal class WorkspaceRunner(
         hasStarted
     }
 
-    override suspend fun startGame(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean) = recordConsole {
-        startAndAwait(firstScene, target, mayStart).also { hasStarted ->
+    override suspend fun startGame(firstScene: String?, target: PlayTarget, permission: RunPermission) = recordConsole {
+        startAndAwait(firstScene, target, permission).also { hasStarted ->
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
                 // So that a screenshot taken right away shows the first Scene; a game that can't tell starts all the same.
@@ -144,9 +145,9 @@ internal class WorkspaceRunner(
      *
      * @return Whether it is up.
      */
-    private suspend fun startAndAwait(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean): Boolean {
+    private suspend fun startAndAwait(firstScene: String?, target: PlayTarget, permission: RunPermission): Boolean {
         stopAndAwait()
-        startSession(firstScene, target, mayStart)
+        startSession(firstScene, target, permission)
         val session = checkNotNull(sessions.job)
         return merge(
             sessions.state.filterIsInstance<SessionState.Running>().map { true },

@@ -670,7 +670,9 @@ class RunApprovalsTest {
         val executor = executor()
         executor.turn {}
         executor.noteLateWork("call", isOver = false)
+        code.writeText("fun main() = println()\n")
         executor.turns.forget(assistant.conversationId)
+        assertEquals(UnapprovedChanges.FOUND, executor.runApprovals.unapprovedChanges())
         assertTrue(executor.runApprovals.needsApproval.value)
         executor.runApprovals.approveCurrent()
         assertFalse(executor.runApprovals.needsApproval.value)
@@ -952,5 +954,22 @@ class RunApprovalsTest {
         assertFalse(executor.runApprovals.mustCompare && !executor.runApprovals.needsApproval.value, "it is compared, or waits for the user until it is")
         executor.runApprovals.needsApproval.first { !it }
         assertFalse(executor.runApprovals.mustCompare)
+    }
+
+    @Test
+    fun aProjectBuiltAgainAfterTheAnswerIsComparedAgain() = runTest {
+        val executor = executor()
+        executor.turn {
+            val permission = executor.runApprovals.permissionOf(StartGame, assistant)
+            assertTrue(permission.isGiven())
+            code.writeText("fun main() = println()\n")
+            assertFalse(permission.isGiven())
+            val asked = async { permission.ask() }
+            executor.runApprovals.answer(executor.runApprovals.requests.first { it.isNotEmpty() }.single().id, isAllowed = true)
+            assertTrue(asked.await())
+            assertTrue(permission.isGiven())
+            editByHand(code)
+            assertFalse(permission.isGiven(), "it changed while it was built once more")
+        }
     }
 }

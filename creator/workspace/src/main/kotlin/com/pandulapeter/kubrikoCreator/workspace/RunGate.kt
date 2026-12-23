@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.RunApprovals
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
@@ -17,9 +18,9 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /**
- * Where the workspace's own runs of the project's code (the Scene editor's classes, and the changes the game playing is
- * updated with, [HeldGameChange]) meet
- * [RunApprovals], which exists only once the commands do, after the parts that ask it.
+ * Where the workspace's own runs of the project's code (the user's Play, the Scene editor's classes, and the changes the
+ * game playing is updated with, [HeldGameChange]) meet [RunApprovals], which exists only once the commands do, after the
+ * parts that ask it.
  *
  * @param onApproved Called each time code that waited may run.
  */
@@ -35,9 +36,26 @@ internal class RunGate(
     fun mayLoadChangedCode() = approvals?.needsApproval?.value != true
 
     /**
-     * What an agent changed since the user last allowed code to run. Reads the disk.
+     * What an agent changed since the user last allowed code to run. Reads the disk, unless no agent may have changed
+     * anything ([RunApprovals.mustCompare]).
      */
-    suspend fun unapprovedChanges(): UnapprovedChanges = approvals?.unapprovedChanges() ?: UnapprovedChanges.NONE
+    suspend fun unapprovedChanges(): UnapprovedChanges = comparing()?.unapprovedChanges() ?: UnapprovedChanges.NONE
+
+    /**
+     * As [unapprovedChanges], of the build files alone.
+     */
+    suspend fun unapprovedBuildChanges(): UnapprovedChanges = comparing()?.unapprovedBuildChanges() ?: UnapprovedChanges.NONE
+
+    private fun comparing() = approvals?.takeIf { it.mustCompare }
+
+    /**
+     * What the classes built for the Scene editor are loaded with, which says itself what it waits for.
+     */
+    val scenePermission: RunPermission = object : RunPermission {
+        override suspend fun isGiven() = unapprovedChanges() == UnapprovedChanges.NONE
+
+        override suspend fun ask() = false
+    }
 
     /**
      * Starts following [approvals].
@@ -49,10 +67,11 @@ internal class RunGate(
 
     /**
      * Runs [run], which runs the project's code because the user asked to (Play, Reload), once the files as they are now
-     * are approved, so that an agent still writing can't slip code in between.
+     * are approved, those the user changed on their own included. What an agent changes from then on is compared with them
+     * once the project is built ([buildAndRun]).
      */
     fun approvingCurrent(run: () -> Unit) {
-        val approvals = approvals?.takeIf { it.needsApproval.value } ?: return run()
+        val approvals = approvals?.takeIf { it.hasAgentWorked } ?: return run()
         scope.launch {
             approvals.approveCurrent()
             run()

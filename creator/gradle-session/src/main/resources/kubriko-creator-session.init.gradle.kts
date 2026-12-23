@@ -14,7 +14,8 @@
 // Creator to play the game without Gradle, and the versions its runtime classpath resolved (the "library." lines), for Kubriko Creator to
 // check against its own; with kubrikoCreatorHotReload, also how Compose Hot Reload would run it ("launch.hot" lines), so that changes
 // reach the running game through its reload task, for which such a build makes everything too, since a build of the "reload" mode runs
-// nothing but Hot Reload's own tasks: it loads what the build before it made, never code changed since. kubrikoCreatorWarmUp compiles
+// none of the project's tasks but Hot Reload's own: it loads what the build before it made, never code changed since, though the build
+// scripts, buildSrc, and included builds run as they are by then. kubrikoCreatorWarmUp compiles
 // one generated file next to the module's code, so that Kotlin's compile daemon is running and warm before the first change, even when
 // the classpath build at opening found everything up to date. Nothing here keeps the configuration cache from being used.
 if (gradle.startParameter.projectProperties["kubrikoCreatorMode"] != null) {

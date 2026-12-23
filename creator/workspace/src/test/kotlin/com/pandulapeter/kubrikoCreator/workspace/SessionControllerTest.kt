@@ -45,6 +45,7 @@ import kotlin.test.assertTrue
 class SessionControllerTest {
     private val channel = FakeSessionChannel()
     private val console = ConsoleLog()
+    private val builds = FakeProjectBuilds()
 
     private val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
     private val games = mutableListOf<Game>()
@@ -73,6 +74,7 @@ class SessionControllerTest {
         channel = channel,
         console = console,
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+        builds = builds,
         runGame = runGame,
         isFirstBuild = isFirstBuild,
         onEnding = onEnding,
@@ -185,7 +187,7 @@ class SessionControllerTest {
     fun aLateHelloOfTheGameBeingReplacedDoesNotCountForTheNextOne() = runTest {
         val isGone = CompletableDeferred<Unit>()
         var preparationCount = 0
-        val prepareLaunch: suspend () -> GameLaunchPreparation = {
+        val prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation = {
             if (++preparationCount == 1) {
                 try {
                     awaitCancellation()
@@ -361,7 +363,7 @@ class SessionControllerTest {
     fun aGameThatMayNotStartOnceBuiltAgainIsNotRestarted() = runTest {
         val controller = createController()
         controller.play()
-        controller.restart { false }
+        controller.restart(FakeRunPermission { false })
         assertEquals(1, games.size)
         assertTrue(games.single().isCancelled)
         assertEquals(SessionState.Idle, controller.state.value)
@@ -549,7 +551,7 @@ class SessionControllerTest {
         val isBuilt = CompletableDeferred<Unit>()
         val answer = CompletableDeferred<Boolean>()
         val controller = createController()
-        controller.play(firstScene = null, mayStart = { answer.await() }) {
+        controller.play(firstScene = null, permission = FakeRunPermission { answer.await() }) {
             isBuilt.await()
             GameLaunchPreparation.Ready(launch)
         }
@@ -567,5 +569,39 @@ class SessionControllerTest {
         val controller = createController()
         repeat(2) { controller.play(firstScene = null) { awaitCancellation() } }
         assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2), controller.state.value)
+    }
+
+    @Test
+    fun nothingIsBuiltUntilTheGameIsUpOrEndsOrTakesTooLong() = runTest {
+        val controller = createController()
+        controller.play()
+        assertTrue(builds.isHeld, "it still reads the classes that were compared")
+        assertTrue(builds.isBuilt)
+        hello()
+        assertFalse(builds.isHeld)
+        controller.play()
+        assertTrue(builds.isHeld)
+        games.last().exit.complete(GameProcess.Exit(0, emptyList()))
+        assertFalse(builds.isHeld)
+        controller.play()
+        advanceTimeBy(60_000)
+        assertFalse(builds.isHeld)
+        controller.assertStarting(PlayTarget.DESKTOP)
+        controller.play()
+        controller.stop()
+        assertFalse(builds.isHeld)
+    }
+
+    @Test
+    fun aGameStoppedWhileTheUserIsAskedAboutItNeverStarts() = runTest {
+        val controller = createController()
+        val answer = CompletableDeferred<Boolean>()
+        controller.play(firstScene = null, permission = FakeRunPermission(whenAsked = answer::await) { false }) { GameLaunchPreparation.Ready(launch) }
+        assertFalse(builds.isHeld, "others build while the user is asked")
+        controller.stop()
+        answer.complete(true)
+        assertEquals(SessionState.Idle, controller.state.value)
+        assertEquals(emptyList(), games)
+        assertFalse(checkNotNull(controller.job).isActive)
     }
 }

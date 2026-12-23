@@ -15,8 +15,7 @@ import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.ServiceConfigurationError
@@ -37,11 +36,6 @@ internal class SceneClassesLoader(
     private val ioDispatcher: CoroutineDispatcher,
     private val report: (ConsoleEntry) -> Unit,
 ) {
-    /**
-     * Held from the start of a build until the classpath file it wrote is read and deleted, since every build writes the
-     * same one, and a cancelled load may still be reading it when the next build is asked for.
-     */
-    private val classpathFileLock = Mutex()
     private var lastReportedNewer: List<String> = emptyList()
 
     /**
@@ -58,13 +52,22 @@ internal class SceneClassesLoader(
         LoadResult.Failed(SceneProblem.NOT_PREPARED, arguments)
     }
 
-    private suspend fun tryBuildingAndLoading(): LoadResult = when (val built = build()) {
-        Built.Failed -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
-        is Built.Unread -> {
-            report(ConsoleEntry.Status(built.reason, isError = true, arguments = built.arguments))
-            LoadResult.Failed(built.reason, built.arguments)
-        }
-        is Built.Read -> load(built.classpath, built.looks)
+    private suspend fun tryBuildingAndLoading(): LoadResult {
+        var failure: LoadResult? = null
+        val load = classes.buildAndRead(
+            build = { runTask ->
+                when (val built = build(runTask)) {
+                    Built.Failed -> null.also { failure = LoadResult.Failed(SceneProblem.BUILD_FAILED) }
+                    is Built.Unread -> {
+                        report(ConsoleEntry.Status(built.reason, isError = true, arguments = built.arguments))
+                        null.also { failure = LoadResult.Failed(built.reason, built.arguments) }
+                    }
+                    is Built.Read -> built
+                }
+            },
+            read = { built -> read(built.classpath, built.looks) },
+        )
+        return if (load == null) failure ?: LoadResult.NotAllowed else load()
     }
 
     /**
@@ -79,55 +82,82 @@ internal class SceneClassesLoader(
     }
 
     /**
-     * Builds the project and reads the classpath the build wrote, before another one can write it again.
+     * Builds the project with [runTask] and reads the classpath the build wrote.
      */
-    private suspend fun build(): Built = classpathFileLock.withLock {
+    private suspend fun build(runTask: suspend (String, Map<String, String>) -> Boolean): Built {
         classes.awaitWrites()
         val looks = sources.actorTypeLooks()
-        val isBuilt = classes.runTask(
+        val isBuilt = runTask(
             SessionInitScript.CLASSPATH_TASK_NAME,
             mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classes.classpathFile.absolutePath),
         )
-        if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile, looks) } else Built.Failed
+        return if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile, looks) } else Built.Failed
     }
 
     /**
-     * Loads the classes of [classpath] if they can share Creator's, which is said in the console when it isn't certain.
+     * Reads the classes of [classpath] if they can share Creator's, which is said in the console when it isn't certain, and
+     * returns what loads them, or says why it can't.
      */
-    private suspend fun load(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>): LoadResult = when {
-        classpath.kubrikoVersion != runtime.creatorKubrikoVersion -> LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion))
+    private suspend fun read(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>): suspend () -> LoadResult = when {
+        classpath.kubrikoVersion != runtime.creatorKubrikoVersion ->
+            suspend { LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion)) }
         else -> when (val verdict = SharedLibraries.check(classpath.libraries, runtime.creatorLibraries)) {
-            is SharedLibraries.Verdict.Refused -> LoadResult.Unsupported(
-                SceneProblem.UNSUPPORTED_LIBRARY,
-                verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) },
-            )
+            is SharedLibraries.Verdict.Refused ->
+                suspend { LoadResult.Unsupported(SceneProblem.UNSUPPORTED_LIBRARY, verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) }) }
             else -> {
                 val newerLibraries = (verdict as? SharedLibraries.Verdict.Newer)?.libraries.orEmpty().map { it.description }
                 reportNewer(newerLibraries)
-                loadEntryPoint(classpath, looks, newerLibraries)
+                readEntryPoint(classpath, looks, newerLibraries)
             }
         }
     }
 
-    private suspend fun loadEntryPoint(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>, newerLibraries: List<String>) = try {
-        val loaded = createDisposingIfCancelled(
-            ioDispatcher,
-            create = { runtime.entryPointLoader.load(classpath).also(actorTypes::update) },
-            dispose = { loaded ->
-                actorTypes.release(loaded)
-                loaded.close()
-            },
-        )
+    private suspend fun readEntryPoint(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>, newerLibraries: List<String>): suspend () -> LoadResult = try {
+        val read = createDisposingIfCancelled(ioDispatcher, create = { runtime.entryPointLoader.read(classpath) }, dispose = { it.close() })
+        suspend { loadEntryPoint(read, looks, newerLibraries) }
+    } catch (exception: EntryPointLoadingException) {
+        val failure = failureOf(exception, newerLibraries)
+        suspend { failure }
+    }
+
+    private suspend fun loadEntryPoint(read: ReadEntryPoint, looks: Map<String, ActorTypeLook>, newerLibraries: List<String>): LoadResult = try {
+        val loaded = loadOrClose(read)
         val sceneClasses = SceneClasses(releaseScope, ioDispatcher) {
             actorTypes.release(loaded)
             loaded.close()
         }
         LoadResult.Loaded(loaded.entryPoint, sceneClasses, newerLibraries, looks)
     } catch (exception: EntryPointLoadingException) {
+        failureOf(exception, newerLibraries)
+    }
+
+    /**
+     * Loads the classes [read], closing them if the caller was cancelled before that began.
+     */
+    private suspend fun loadOrClose(read: ReadEntryPoint): LoadedEntryPoint {
+        var hasBegun = false
+        try {
+            return createDisposingIfCancelled(
+                ioDispatcher,
+                create = {
+                    hasBegun = true
+                    read.load().also(actorTypes::update)
+                },
+                dispose = { loaded ->
+                    actorTypes.release(loaded)
+                    loaded.close()
+                },
+            )
+        } finally {
+            if (!hasBegun) withContext(NonCancellable + ioDispatcher) { read.close() }
+        }
+    }
+
+    private fun failureOf(exception: EntryPointLoadingException, newerLibraries: List<String>): LoadResult {
         if (exception.cause != null) classes.requestCleanBuild()
         val (problem, arguments) = problemOf(exception, newerLibraries)
         report(ConsoleEntry.Status(problem, isError = true, arguments = arguments))
-        LoadResult.Failed(problem, arguments)
+        return LoadResult.Failed(problem, arguments)
     }
 
     /**

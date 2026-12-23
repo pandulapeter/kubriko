@@ -27,5 +27,11 @@ internal sealed interface LoadResult {
 
     data class Failed(val reason: SceneProblem, val arguments: List<String> = emptyList()) : LoadResult
 
+    /**
+     * The classes were built but not loaded, since an agent changed something the user hasn't allowed to run
+     * ([SceneClassesBuild.buildAndRead]).
+     */
+    data object NotAllowed : LoadResult
+
     data class Unsupported(val reason: SceneProblem, val arguments: List<String>) : LoadResult
 }

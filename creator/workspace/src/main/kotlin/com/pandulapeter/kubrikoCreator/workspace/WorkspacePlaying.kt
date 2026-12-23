@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TargetHost
@@ -40,7 +41,7 @@ public class WorkspacePlaying internal constructor(
     private val gameTargets: () -> GameTargets?,
     private val projectUpgrade: () -> TemplateUpgrade,
 ) {
-    private val heldChange = HeldGameChange(console, runGate::unapprovedChanges, runGate::mayLoadChangedCode)
+    private val heldChange = HeldGameChange(console, runGate::unapprovedChanges, runGate::unapprovedBuildChanges, runGate::mayLoadChangedCode)
 
     /** Whether the game playing holds a change waiting for the user to allow it to run ([runWaitingGameChange]). */
     public val isGameWaitingForApproval: StateFlow<Boolean> = heldChange.isWaiting
@@ -49,6 +50,7 @@ public class WorkspacePlaying internal constructor(
         channel = processes.sessionChannel,
         console = console,
         scope = scope,
+        builds = tasks,
         runGame = processes.runGame,
         isFirstBuild = FirstBuilds(rootDirectory, tasks::awaitKnownGameModulePath, ioDispatcher)::isFirstFor,
         onEnding = heldChange::clear,
@@ -67,7 +69,6 @@ public class WorkspacePlaying internal constructor(
         androidDevices = ::androidDevices,
         iosSimulators = ::iosSimulators,
         heldChange = heldChange,
-        gameModule = tasks::gameModulePath,
     )
 
     /** Where the game can be played, and where Play plays it. */
@@ -86,7 +87,7 @@ public class WorkspacePlaying internal constructor(
     private val gameBuilds = GameBuilds(
         rootDirectory = rootDirectory,
         sessions = sessions,
-        runTask = tasks::run,
+        builds = tasks,
         console = console,
         heldChange = heldChange,
         scope = scope,
@@ -96,9 +97,12 @@ public class WorkspacePlaying internal constructor(
 
     /**
      * Plays the game on [target], from its first Scene or [firstScene], which a project whose template files are older than
-     * that may not honor, as the console says then.
+     * that may not honor, as the console says then. It allows the project's code to run as it is now: if an agent changes it
+     * while it is built, the game isn't started, as the console says.
      */
-    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent { start(firstScene, target) }
+    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent {
+        start(firstScene, target, UsersRunPermission(runGate::unapprovedChanges, console, WorkspaceStatus.GAME_CHANGED_BEFORE_START, WorkspaceStatus.GAME_UNCOMPARED_BEFORE_START))
+    }
 
     /** Updates the game playing with the change it holds, approving it. */
     public fun runWaitingGameChange(): Unit = runGate.approvingCurrent(heldChange::applyApproved)
@@ -115,16 +119,16 @@ public class WorkspacePlaying internal constructor(
 
     /**
      * Plays the game as [play] does, but without approving what an agent changed: the AI's tool asks the user itself,
-     * once more through [mayStart] when the game is built.
+     * once more through [permission] when the game is built.
      */
-    internal fun start(firstScene: String?, target: PlayTarget, mayStart: suspend () -> Boolean = { true }) {
+    internal fun start(firstScene: String?, target: PlayTarget, permission: RunPermission) {
         if (firstScene != null && projectUpgrade() is TemplateUpgrade.Needed) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
         }
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, mayStart, gameBuilds::prepareLaunch)
+            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, permission, gameBuilds::prepareLaunch)
             PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { progress ->
-                players.play(target, firstScene, mayStart, progress::onPhase, progress::onUp)
+                players.play(target, firstScene, permission, progress::onPhase, progress::onUp)
             }
         }
     }

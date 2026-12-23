@@ -25,6 +25,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -69,6 +71,7 @@ class SceneEditingControllerTest {
     private var sceneProblem: SceneFileProblem? = null
     private var warmUpCount = 0
     private var mayLoadChangedCode = true
+    private var mayRunOnceBuilt = { true }
 
     /**
      * What a build writes as its classpath file, given what it should; null to write none.
@@ -100,7 +103,12 @@ class SceneEditingControllerTest {
         classes = object : SceneClassesBuild {
             override val classpathFile = File(root, "classpath.txt")
 
-            override suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean {
+            private val lock = Mutex()
+
+            override suspend fun <B : Any, T : Any> buildAndRead(build: suspend (runTask: suspend (String, Map<String, String>) -> Boolean) -> B?, read: suspend (B) -> T): T? =
+                lock.withLock { build(::runTask)?.takeIf { mayRunOnceBuilt() }?.let { read(it) } }
+
+            private suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean {
                 tasks += taskName to properties
                 buildFailure?.let { throw it }
                 buildGate?.await()
@@ -1140,6 +1148,41 @@ class SceneEditingControllerTest {
         advanceTimeBy(6_000)
         runCurrent()
         assertEquals(1, closedCount, "the classes shown before the build are released")
+    }
+
+    @Test
+    fun classesThatMayNotRunOnceBuiltAreNotLoadedUntilTheyMay() = runTest {
+        val controller = createController()
+        mayRunOnceBuilt = { false.also { mayLoadChangedCode = false } }
+        controller.open(scene)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL), controller.state.value)
+        assertEquals(0, loadedClasspaths.size)
+        mayRunOnceBuilt = { true }
+        controller.reload()
+        val open = assertIs<SceneEditingState.Open>(controller.state.value)
+        mayLoadChangedCode = true
+        mayRunOnceBuilt = { false.also { mayLoadChangedCode = false } }
+        controller.markOutdated()
+        val waiting = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(Triple(true, true, false), Triple(waiting.isOutdated, waiting.isWaitingForApproval, waiting.isUpdating))
+        assertEquals(open.revision, waiting.revision)
+        assertEquals(1 to 3, loadedClasspaths.size to tasks.size)
+        mayRunOnceBuilt = { true }
+        controller.reload()
+        assertFalse(assertIs<SceneEditingState.Open>(controller.state.value).isOutdated)
+        assertEquals(2 to 4, loadedClasspaths.size to tasks.size)
+        assertEquals(0, cleanBuildRequests)
+    }
+
+    @Test
+    fun aSceneOpenedOnceItsPreparedClassesMayRunBuildsThemAgain() = runTest {
+        val controller = createController()
+        mayRunOnceBuilt = { false }
+        controller.prepare()
+        mayRunOnceBuilt = { true }
+        controller.open(scene)
+        assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(2, tasks.size)
     }
 
     private companion object {

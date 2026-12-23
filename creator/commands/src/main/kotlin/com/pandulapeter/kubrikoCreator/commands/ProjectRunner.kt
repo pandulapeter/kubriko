@@ -29,20 +29,20 @@ public interface ProjectRunner {
     /**
      * Builds and starts the game on [target], lets it run for [durationInMilliseconds] once it is up, and stops it.
      *
-     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
+     * @param permission What the game starts with once the project is built.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun play(durationInMilliseconds: Long, target: PlayTarget = PlayTarget.DESKTOP, mayStart: suspend () -> Boolean = { true }): RunResult
+    public suspend fun play(durationInMilliseconds: Long, target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
 
     /**
      * Builds and starts the game on [target], waits until it is up, and leaves it running for [pressKeys], [wait], and
      * [captureScreen], until [stopGame].
      *
      * @param firstScene The Scene the game starts in instead of its first one.
-     * @param mayStart Asked once the project is built, right before the game starts, which it doesn't if this returns false.
+     * @param permission What the game starts with once the project is built.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun startGame(firstScene: String? = null, target: PlayTarget = PlayTarget.DESKTOP, mayStart: suspend () -> Boolean = { true }): RunResult
+    public suspend fun startGame(firstScene: String? = null, target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
 
     /**
      * @return Whether a game was running, and what the console showed while it stopped.

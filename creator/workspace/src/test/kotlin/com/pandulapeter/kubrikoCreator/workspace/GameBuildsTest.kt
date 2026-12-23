@@ -39,6 +39,7 @@ class GameBuildsTest {
     private val reloadClasspathFile = SessionInitScript.reloadClasspathFileOf(rootDirectory)
     private val channel = FakeSessionChannel()
     private lateinit var sessions: SessionController
+    private lateinit var builds: FakeProjectBuilds
     private val console = ConsoleLog()
     private val tasks = mutableListOf<Pair<String, Map<String, String>>>()
 
@@ -54,11 +55,12 @@ class GameBuildsTest {
             tasks += taskName to properties
             classpath?.also { content -> properties["kubrikoCreatorClasspathFile"]?.let { File(it).writeText(content) } } != null
         }
-        sessions = SessionController(channel, console, scope, runGame = { _, _ -> awaitCancellation() })
+        builds = FakeProjectBuilds(runTask)
+        sessions = SessionController(channel, console, scope, builds, runGame = { _, _ -> awaitCancellation() })
         return GameBuilds(
             rootDirectory = rootDirectory,
             sessions = sessions,
-            runTask = runTask,
+            builds = builds,
             console = console,
             heldChange = HeldGameChange(console),
             scope = scope,
@@ -66,6 +68,8 @@ class GameBuildsTest {
             currentTimeMillis = { 0L },
         )
     }
+
+    private suspend fun GameBuilds.preparedLaunch() = builds.holding { prepareLaunch(it) }
 
     @AfterTest
     fun deleteClasspathFiles() {
@@ -76,19 +80,19 @@ class GameBuildsTest {
     @Test
     fun aFailedClasspathBuildMeansFailed() = runTest {
         classpath = null
-        assertEquals(GameLaunchPreparation.Failed, createGameBuilds().prepareLaunch())
+        assertEquals(GameLaunchPreparation.Failed, createGameBuilds().preparedLaunch())
     }
 
     @Test
     fun aBuildThatDoesntSayHowToStartTheGameFailsAndSaysSo() = runTest {
         classpath = "kubrikoVersion=1.0.0\n${File(rootDirectory, "build/classes").path}\n"
-        assertEquals(GameLaunchPreparation.Failed, createGameBuilds().prepareLaunch())
+        assertEquals(GameLaunchPreparation.Failed, createGameBuilds().preparedLaunch())
         assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(WorkspaceStatus.GAME_WITHOUT_MAIN_CLASS, isError = true)), console.lines.value.entries)
     }
 
     @Test
     fun theRunTaskGetsTheClasspathAndHotReloadProperties() = runTest {
-        createGameBuilds().prepareLaunch()
+        createGameBuilds().preparedLaunch()
         assertEquals(
             listOf(
                 SessionInitScript.CLASSPATH_TASK_NAME to mapOf(
@@ -108,10 +112,10 @@ class GameBuildsTest {
         File(otherClasses, "Library.class").writeText("Not a class file.")
         classpath = hotReloadClasspathOf(ownClasses, otherClasses)
         val gameBuilds = createGameBuilds()
-        val preparation = assertIs<GameLaunchPreparation.Ready>(gameBuilds.prepareLaunch(), "the folder outside the project isn't read")
+        val preparation = assertIs<GameLaunchPreparation.Ready>(gameBuilds.preparedLaunch(), "the folder outside the project isn't read")
         assertEquals("hotReloadDesktopMain", preparation.launch.reloadTaskName)
         File(ownClasses, "Ball.class").writeText("Not a class file.")
-        assertFailsWith<IOException>("the project's own folder is read") { gameBuilds.prepareLaunch() }
+        assertFailsWith<IOException>("the project's own folder is read") { gameBuilds.preparedLaunch() }
     }
 
     @Test

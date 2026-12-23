@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
@@ -80,6 +81,7 @@ class WorkspaceRunnerTest {
             channel = channel,
             console = console,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            builds = FakeProjectBuilds(),
             runGame = { _, _ ->
                 gamesRun++
                 try {
@@ -90,7 +92,7 @@ class WorkspaceRunnerTest {
             },
         )
         val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
-        val startSession: (String?, PlayTarget, suspend () -> Boolean) -> Unit = { firstScene, _, mayStart -> sessions.play(firstScene, mayStart) { GameLaunchPreparation.Ready(launch) } }
+        val startSession: (String?, PlayTarget, RunPermission) -> Unit = { firstScene, _, permission -> sessions.play(firstScene, permission) { GameLaunchPreparation.Ready(launch) } }
         return WorkspaceRunner(sessions = sessions, startSession = startSession, runTask = runTask, console = console, classpathFile = classpathFile)
     }
 
@@ -106,16 +108,16 @@ class WorkspaceRunnerTest {
     }
 
     @Test
-    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotRun() = runTest { assertNotRunUnlessItMay { runner, mayStart -> runner.startGame(mayStart = mayStart) } }
+    fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotRun() = runTest { assertNotRunUnlessItMay { runner, permission -> runner.startGame(permission = permission) } }
 
     @Test
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotPlayedForAWhileEither() =
-        runTest { assertNotRunUnlessItMay { runner, mayStart -> runner.play(durationInMilliseconds = 2_000, mayStart = mayStart) } }
+        runTest { assertNotRunUnlessItMay { runner, permission -> runner.play(durationInMilliseconds = 2_000, permission = permission) } }
 
-    private suspend fun TestScope.assertNotRunUnlessItMay(run: suspend (runner: WorkspaceRunner, mayStart: suspend () -> Boolean) -> ProjectRunner.RunResult) {
+    private suspend fun TestScope.assertNotRunUnlessItMay(run: suspend (runner: WorkspaceRunner, permission: RunPermission) -> ProjectRunner.RunResult) {
         val runner = createRunner()
         val answer = CompletableDeferred<Boolean>()
-        val started = async { run(runner, answer::await) }
+        val started = async { run(runner, FakeRunPermission { answer.await() }) }
         runCurrent()
         assertFalse(started.isCompleted)
         answer.complete(false)

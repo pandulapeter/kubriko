@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.ProjectChange
@@ -45,6 +46,7 @@ class WorkspaceRunGateTest {
     private val root = testDirectory()
     private val build = FakeProjectBuild()
     private val channel = FakeSessionChannel()
+    private var gamesRun = 0
     private val scene = ProjectResource(ResourceGroup.SCENES, File(root, "scenes/level.json"), "scenes/level.json")
 
     private fun TestScope.controller(): WorkspaceController {
@@ -56,15 +58,18 @@ class WorkspaceRunGateTest {
             ioDispatcher = dispatcher,
             build = build,
             sessionChannel = channel,
-            runGame = { _, _ -> awaitCancellation() },
+            runGame = { _, _ ->
+                gamesRun++
+                awaitCancellation()
+            },
             openGitRepository = { null },
         )
     }
 
-    private suspend fun WorkspaceController.agentChangesCode() {
+    private suspend fun WorkspaceController.agentChangesCode(code: String = "fun main() = println()\n") {
         val revision = commands.changeLog.revision
         commands.turns.begin("conversation", revision)
-        File(root, "src/Game.kt").writeText("fun main() = println()\n")
+        File(root, "src/Game.kt").writeText(code)
         commands.turns.end("conversation", revision)
     }
 
@@ -84,7 +89,7 @@ class WorkspaceRunGateTest {
     fun aGameStartedWithoutTheUserApprovesNothing() = runTest {
         val controller = controller()
         controller.agentChangesCode()
-        controller.playing.start(firstScene = null, target = PlayTarget.DESKTOP)
+        controller.playing.start(firstScene = null, target = PlayTarget.DESKTOP, permission = RunPermission.Given)
         runCurrent()
         assertTrue(controller.commands.runApprovals.needsApproval.value)
     }
@@ -195,5 +200,79 @@ class WorkspaceRunGateTest {
         controller.commands.runApprovals.approveCurrent()
         runCurrent()
         assertTrue(build.runs.size > runsBefore)
+    }
+
+    @Test
+    fun whatAnAgentWritesWhileTheUsersGameIsBuiltKeepsItFromStartingUntilTheyPlayAgain() = runTest {
+        val controller = controller()
+        controller.agentChangesCode()
+        controller.playing.play()
+        runCurrent()
+        controller.agentChangesCode("fun main() = print(1)\n")
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(0, gamesRun)
+        assertEquals(SessionState.Idle, controller.playing.sessionState.value)
+        assertEquals(1, controller.console.value.entries.count { it == ConsoleEntry.Status(WorkspaceStatus.GAME_CHANGED_BEFORE_START) })
+        assertTrue(controller.commands.runApprovals.needsApproval.value)
+        controller.playing.play()
+        runCurrent()
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(1, gamesRun)
+    }
+
+    @Test
+    fun whatTheUserChangesWhileTheirGameIsBuiltKeepsNothingFromStarting() = runTest {
+        val controller = controller()
+        controller.agentChangesCode()
+        controller.playing.play()
+        runCurrent()
+        File(root, "src/Game.kt").writeText("fun main() = Unit // The user's\n")
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(1, gamesRun)
+    }
+
+    @Test
+    fun aSceneWaitsWithWhatAnAgentWritesWhileItIsBuilt() = runTest {
+        val controller = controller()
+        controller.sceneEditing.open(scene)
+        runCurrent()
+        controller.agentChangesCode()
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL), controller.sceneEditing.state.value)
+        val runsBefore = build.runs.size
+        controller.reloadScene()
+        runCurrent()
+        assertTrue(build.runs.size > runsBefore)
+    }
+
+    @Test
+    fun whatATaskThatWentSilentWritesIsHeldOnceTheGamesNextChangeIsBuilt() = runTest {
+        val controller = controller()
+        controller.playing.play()
+        runCurrent()
+        finishClasspathBuild()
+        channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
+        val turns = controller.commands.turns
+        suspend fun turn() = controller.commands.changeLog.revision.let { revision ->
+            turns.begin("conversation", revision)
+            turns.end("conversation", revision)
+        }
+        turn()
+        turns.noteLateWork("conversation", "call", emptyList(), isOver = false)
+        turn()
+        assertFalse(controller.commands.runApprovals.needsApproval.value)
+        File(root, "src/Game.kt").writeText("fun main() = println()\n")
+        val runsBefore = build.runs.size
+        controller.onProjectChanged(setOf(ProjectChange.SOURCES))
+        runCurrent()
+        finishClasspathBuild()
+        runCurrent()
+        assertEquals(runsBefore + 1, build.runs.size, "it isn't reloaded")
+        assertTrue(controller.playing.isGameWaitingForApproval.value)
+        controller.playing.stop()
     }
 }

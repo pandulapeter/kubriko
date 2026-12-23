@@ -13,8 +13,8 @@ import com.pandulapeter.kubrikoCreator.commands.ActionCommand
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
+import com.pandulapeter.kubrikoCreator.commands.CommandRunPermission
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -39,9 +39,9 @@ public object StartGame : ActionCommand<StartGame.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
 
-    override suspend fun run(context: CommandContext, input: Input): CommandOutcome = run(context, input, origin = null) { null }
+    override suspend fun run(context: CommandContext, input: Input): CommandOutcome = run(context, input, origin = null, CommandRunPermission.given())
 
-    override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?, reject: suspend () -> Rejection?): CommandOutcome {
+    override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?, permission: CommandRunPermission): CommandOutcome {
         if (input.scene != null && !context.scenes.exists(input.scene)) {
             return CommandOutcome.Rejected(context.missingScene(input.scene))
         }
@@ -49,6 +49,6 @@ public object StartGame : ActionCommand<StartGame.Input> {
             is PlayTargetLookup.Found -> lookup.target
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        return startUnlessRejected(reject) { mayStart -> context.runner.startGame(firstScene = input.scene, target = target, mayStart = mayStart) }
+        return startUnlessRejected(permission) { context.runner.startGame(firstScene = input.scene, target = target, permission = permission) }
     }
 }

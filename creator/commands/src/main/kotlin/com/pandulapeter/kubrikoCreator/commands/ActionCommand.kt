@@ -44,8 +44,8 @@ public interface ActionCommand<I> : EditorCommand<I> {
 
     /**
      * Runs the command as the one above does. One that runs the project's code only some time after it began, once the
-     * project is built, calls [reject] right before, and gives up with what it returns: the files may have changed since the
-     * user allowed the command.
+     * project is built, runs it only with [permission], and gives up with why that was refused: the files may have changed
+     * since the user allowed the command.
      */
-    public suspend fun run(context: CommandContext, input: I, origin: AiStepOrigin?, reject: suspend () -> Rejection?): CommandOutcome = run(context, input, origin)
+    public suspend fun run(context: CommandContext, input: I, origin: AiStepOrigin?, permission: CommandRunPermission): CommandOutcome = run(context, input, origin)
 }

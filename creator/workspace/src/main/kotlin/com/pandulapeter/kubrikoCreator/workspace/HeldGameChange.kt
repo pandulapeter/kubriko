@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,11 +21,13 @@ import kotlinx.coroutines.flow.asStateFlow
  * running it. One game plays at a time, so its player ([GameReloader] or [WebPlayer]) is the only one asking.
  *
  * @param unapprovedChanges What an agent changed since the user last allowed code to run.
+ * @param unapprovedBuildChanges As [unapprovedChanges], of the build files alone.
  * @param mayLoadChangedCode Whether the project's code as it is now may run without the user allowing it ([RunGate]).
  */
 internal class HeldGameChange(
     private val console: ConsoleLog,
     private val unapprovedChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE },
+    private val unapprovedBuildChanges: suspend () -> UnapprovedChanges = { UnapprovedChanges.NONE },
     private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
     private val _isWaiting = MutableStateFlow(false)
@@ -55,10 +58,9 @@ internal class HeldGameChange(
         isApproved = false
         val gameCount = endedGameCount
         val isSaid = wasApproved || !_isWaiting.value
-        val mayLoad = mayLoadChangedCode()
-        val changes = if (!mayLoad && (isSaid || isAllowed)) unapprovedChanges() else UnapprovedChanges.NONE
-        // Asked again, since comparing took a while, and nothing calls this once the code may run in the meantime.
-        val mayApply = mayLoadChangedCode() || (!mayLoad && (wasApproved || isAllowed) && changes == UnapprovedChanges.NONE)
+        val changes = if (isAllowed || wasApproved || (isSaid && !mayLoadChangedCode())) unapprovedChanges() else UnapprovedChanges.NONE
+        // Asked after comparing, which took a while, since nothing calls this once the code may run in the meantime.
+        val mayApply = mayLoadChangedCode() || ((wasApproved || isAllowed) && changes == UnapprovedChanges.NONE)
         if (gameCount != endedGameCount) return false
         if (!mayApply && isSaid) {
             apply = retry
@@ -69,18 +71,27 @@ internal class HeldGameChange(
     }
 
     /**
-     * Whether a game that starts again to take a change in may start now that it is built once more, saying so in the
-     * console if not.
+     * What the game is updated with once an allowed change is built, which holds it instead if an agent changed something
+     * meanwhile ([mayApply]).
      */
-    suspend fun mayRestart(): Boolean {
-        if (mayLoadChangedCode()) return true
-        val status = when (unapprovedChanges()) {
-            UnapprovedChanges.NONE -> return true
-            UnapprovedChanges.FOUND -> WorkspaceStatus.GAME_NOT_RESTARTED
-            UnapprovedChanges.UNKNOWN -> WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED
-        }
-        console.append(ConsoleEntry.Status(status))
-        return false
+    fun permissionToApply(waitingStatus: WorkspaceStatus, retry: () -> Unit): RunPermission = object : RunPermission {
+        override suspend fun isGiven() = mayApply(waitingStatus, isAllowed = true, retry)
+
+        override suspend fun ask() = false
+    }
+
+    /**
+     * What a game that starts again to take a change in starts with.
+     */
+    val permissionToRestart: RunPermission =
+        UsersRunPermission(unapprovedChanges, console, WorkspaceStatus.GAME_NOT_RESTARTED, WorkspaceStatus.GAME_NOT_RESTARTED_UNCOMPARED)
+
+    /**
+     * Says so if an agent changed the project's build files since the user last allowed code to run, right after a reload,
+     * whose run of Gradle reads them again once nothing can be asked about any more.
+     */
+    suspend fun reportBuildChanges() {
+        if (unapprovedBuildChanges() == UnapprovedChanges.FOUND) console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_RELOADED_WITH_CHANGED_BUILD))
     }
 
     /**

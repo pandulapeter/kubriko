@@ -22,9 +22,17 @@ public interface SceneClassesBuild {
     public val classpathFile: File
 
     /**
-     * Runs one of the init script's tasks with the given properties, reporting problems in the console; whether it worked.
+     * Builds the classes with [build], given what runs one of the init script's tasks with the given properties, which
+     * reports problems in the console and returns whether it worked, and reads what that made with [read], unless an agent
+     * changed something meanwhile that the user hasn't allowed to run. No other build of the project runs until it returns,
+     * so that what is read is what was compared, and [read] runs nothing of it, which may never end.
+     *
+     * @return What [read] returned, or null if [build] returned null or the classes may not run.
      */
-    public suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean
+    public suspend fun <B : Any, T : Any> buildAndRead(
+        build: suspend (runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean) -> B?,
+        read: suspend (B) -> T,
+    ): T?
 
     /**
      * Makes the next build compile everything from scratch, for when the classes may not match the sources: on Reload, and

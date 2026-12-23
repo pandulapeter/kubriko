@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,19 +43,19 @@ internal class TargetPlayers(
     )
 
     /**
-     * Plays the game on [target], as [SessionController.playElsewhere] runs it, if [mayStart] allows it once it is built.
+     * Plays the game on [target], as [SessionController.playElsewhere] runs it, with [permission] once it is built.
      */
     suspend fun play(
         target: PlayTarget,
         firstScene: String?,
-        mayStart: suspend () -> Boolean,
+        permission: RunPermission,
         onPhase: (StartPhase?) -> Unit,
         onUp: () -> Unit,
     ): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
-        PlayTarget.Kind.WEB -> web.play(firstScene, mayStart, onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, mayStart, onPhase, onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, firstScene, mayStart, onPhase, onUp)
+        PlayTarget.Kind.WEB -> web.play(firstScene, permission, onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, permission, onPhase, onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, firstScene, permission, onPhase, onUp)
     }
 
     /**
@@ -69,7 +70,6 @@ internal class TargetPlayers(
         /**
          * The players of the project in [rootDirectory], which build through [tasks] and run [processes]' tools.
          *
-         * @param gameModule The Gradle path of the game's module, once it is known.
          * @param heldChange Holds the changes the web game may not be built again with yet ([WebPlayer]).
          */
         fun of(
@@ -82,13 +82,12 @@ internal class TargetPlayers(
             androidDevices: () -> AndroidDevices?,
             iosSimulators: () -> IosSimulators?,
             heldChange: HeldGameChange,
-            gameModule: suspend () -> String,
         ) = TargetPlayers(
             targets = targets,
             androidDevices = androidDevices,
             web = WebPlayer(
-                runTask = tasks::run,
-                moduleDirectory = { File(rootDirectory, gameModule().removePrefix(":").replace(':', File.separatorChar)) },
+                builds = tasks,
+                moduleDirectory = { hold -> File(rootDirectory, hold.gameModulePath().removePrefix(":").replace(':', File.separatorChar)) },
                 openBrowser = processes.openBrowser,
                 console = console,
                 ioDispatcher = ioDispatcher,
@@ -97,13 +96,13 @@ internal class TargetPlayers(
             android = AndroidPlayer(
                 rootDirectory = rootDirectory,
                 devices = androidDevices,
-                runTask = tasks::runAt,
+                builds = tasks,
                 tools = processes.tools,
                 console = console,
                 ioDispatcher = ioDispatcher,
             ),
             iosSimulators = iosSimulators,
-            ios = IosSimulatorPlayer(rootDirectory, iosSimulators, tasks::runOutside, processes.tools, console, ioDispatcher),
+            ios = IosSimulatorPlayer(rootDirectory, iosSimulators, tasks, processes.tools, console, ioDispatcher),
         )
     }
 }

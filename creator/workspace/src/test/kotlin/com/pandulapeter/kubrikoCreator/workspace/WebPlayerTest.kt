@@ -55,7 +55,7 @@ class WebPlayerTest {
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
     private fun player() = WebPlayer(
-        runTask = { taskName, _ ->
+        builds = FakeProjectBuilds { taskName, _ ->
             assertEquals(WebPlayer.DISTRIBUTION_TASK_NAME, taskName)
             builds.send(Unit)
             isBuildSuccessful
@@ -121,7 +121,7 @@ class WebPlayerTest {
         val rebuildCancelled = CompletableDeferred<Unit>()
         var buildCount = 0
         val player = WebPlayer(
-            runTask = { _, _ ->
+            builds = FakeProjectBuilds { _, _ ->
                 if (++buildCount == 1) {
                     true
                 } else {
@@ -154,7 +154,7 @@ class WebPlayerTest {
         var buildCount = 0
         val heldChange = HeldGameChange(console) { false }
         val player = WebPlayer(
-            runTask = { _, _ -> true.also { buildCount++ } },
+            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
@@ -181,7 +181,7 @@ class WebPlayerTest {
         var buildCount = 0
         val heldChange = HeldGameChange(console, { UnapprovedChanges.FOUND }) { buildCount < 2 }
         val player = WebPlayer(
-            runTask = { _, _ -> true.also { buildCount++ } },
+            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
@@ -206,7 +206,7 @@ class WebPlayerTest {
         var changes = UnapprovedChanges.FOUND
         val heldChange = HeldGameChange(console, { changes }) { index.readText() == "allowed" }
         val player = WebPlayer(
-            runTask = { _, _ ->
+            builds = FakeProjectBuilds { _, _ ->
                 if (opened.isNotEmpty()) index.writeText("built")
                 true
             },
@@ -238,7 +238,7 @@ class WebPlayerTest {
         var mayLoad = false
         val heldChange = HeldGameChange(console) { mayLoad }
         val player = WebPlayer(
-            runTask = { _, _ -> true.also { buildCount++ } },
+            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
             moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
@@ -277,7 +277,7 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0
         val player = WebPlayer(
-            runTask = { _, _ ->
+            builds = FakeProjectBuilds { _, _ ->
                 buildCount++
                 true
             },
@@ -306,7 +306,7 @@ class WebPlayerTest {
     @Test
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotServed() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
-        assertFalse(player().play(firstScene = null, mayStart = { false }) { error("Up without being allowed to") })
+        assertFalse(player().play(firstScene = null, permission = FakeRunPermission { false }) { error("Up without being allowed to") })
         builds.receive()
         assertTrue(opened.isEmpty())
     }
