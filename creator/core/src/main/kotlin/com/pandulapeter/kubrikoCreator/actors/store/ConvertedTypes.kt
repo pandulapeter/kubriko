@@ -42,16 +42,25 @@ internal class ConvertedTypes(
      * Reads every converted type again, adding the files that couldn't be read to [unreadable], which stop the generated
      * code from being written until they are fixed, since leaving their type out would take its sprite or plugins from the
      * game.
+     *
+     * @throws IOException If the folder can't be listed, or the file of a type that was read before can't be opened.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<ActorTypeDefinition> {
         val types = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            val text = try {
+                file.readText()
+            } catch (exception: IOException) {
+                if (this.types.any { it.name == file.nameWithoutExtension } && file.exists()) throw exception
+                if (file.exists()) unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unopened(reasonOf(exception)))
+                return@mapNotNull null
+            }
             try {
-                val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText())
+                val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), text)
                 decoded.takeIf { it.name == file.nameWithoutExtension }
                     ?: null.also { unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.NameMismatch(decoded.name)) }
             } catch (exception: Exception) {
-                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
                 null
             }
         }
@@ -63,6 +72,8 @@ internal class ConvertedTypes(
      * Notes that memory now holds what was last [read].
      */
     fun onReadTaken() = known.onTaken()
+
+    private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 
     /**
      * Where the class of the converted type [name] goes, relative to the project root.

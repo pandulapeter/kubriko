@@ -48,6 +48,7 @@ internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
 private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
     val reason = when (val problem = file.problem) {
         is BlockTypeFileProblem.Unparsable -> "can't be read: ${problem.message}"
+        is BlockTypeFileProblem.Unopened -> "can't be opened, so it is read again in a while: ${problem.message}"
         is BlockTypeFileProblem.NameMismatch -> "holds \"${problem.name}\", which has to be the file's name."
         is BlockTypeFileProblem.InvalidName -> "\"${problem.name}\" can't be a name here."
         is BlockTypeFileProblem.ReservedName -> "\"${problem.name}\" is a name Kubriko or the generated code uses."

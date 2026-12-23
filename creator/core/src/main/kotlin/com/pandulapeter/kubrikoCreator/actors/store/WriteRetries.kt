@@ -46,7 +46,7 @@ internal class WriteRetries(
         val previous = _failure.value
         _failure.value = failure
         consecutiveFailures++
-        val retryDelay = RETRY_DELAYS[minOf(consecutiveFailures, RETRY_DELAYS.size) - 1]
+        val retryDelay = delayAfter(consecutiveFailures)
         retryJob?.cancel()
         retryJob = scope.launch {
             delay(retryDelay)
@@ -63,7 +63,12 @@ internal class WriteRetries(
         }
     }
 
-    private companion object {
-        val RETRY_DELAYS = longArrayOf(2_000, 10_000, 30_000)
+    companion object {
+        private val RETRY_DELAYS = longArrayOf(2_000, 10_000, 30_000)
+
+        /**
+         * How many milliseconds to wait after as many failures in a row.
+         */
+        fun delayAfter(consecutiveFailures: Int): Long = RETRY_DELAYS[minOf(consecutiveFailures, RETRY_DELAYS.size) - 1]
     }
 }

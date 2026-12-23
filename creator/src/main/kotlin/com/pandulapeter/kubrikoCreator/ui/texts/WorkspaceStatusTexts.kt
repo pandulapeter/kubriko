@@ -83,6 +83,7 @@ import kubriko.creator.generated.resources.status_type_file_name_invalid
 import kubriko.creator.generated.resources.status_type_file_name_mismatch
 import kubriko.creator.generated.resources.status_type_file_name_reserved
 import kubriko.creator.generated.resources.status_type_file_property_name_invalid
+import kubriko.creator.generated.resources.status_type_file_unopened
 import kubriko.creator.generated.resources.status_type_file_unreadable
 import kubriko.creator.generated.resources.status_type_files_readable_again
 import kubriko.creator.generated.resources.status_type_folder_not_saved
@@ -170,6 +171,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.DEFINITION_FILE_NAME_RESERVED_ON_WINDOWS -> Res.string.status_definition_file_name_reserved_on_windows
     WorkspaceStatus.TYPE_FILE_NAME_RESERVED -> Res.string.status_type_file_name_reserved
     WorkspaceStatus.TYPE_FILE_PROPERTY_NAME_INVALID -> Res.string.status_type_file_property_name_invalid
+    WorkspaceStatus.TYPE_FILE_UNOPENED -> Res.string.status_type_file_unopened
     WorkspaceStatus.TYPE_FILE_UNREADABLE -> Res.string.status_type_file_unreadable
     WorkspaceStatus.TYPE_FILES_READABLE_AGAIN -> Res.string.status_type_files_readable_again
     WorkspaceStatus.TYPE_FOLDER_NOT_SAVED -> Res.string.status_type_folder_not_saved

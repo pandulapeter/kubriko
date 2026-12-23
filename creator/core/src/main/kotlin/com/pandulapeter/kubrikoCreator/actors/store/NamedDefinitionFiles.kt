@@ -58,10 +58,15 @@ internal class NamedDefinitionFiles<T : Any>(
      * case), so none of those is loaded.
      *
      * @param texts Given what each file held.
+     * @throws IOException If the folder can't be listed, or the file of a definition that was read before can't be opened, so
+     *   that it isn't taken from memory while another program holds it.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<T> {
         val found = ArrayList<UnreadableBlockTypeFile>()
-        val definitions = readInto(found, texts::put)
+        val definitions = readInto(found, texts::put) { file, exception ->
+            if (overwritten.isKnown(file) && file !in unreadableFiles.current.orEmpty()) throw exception
+            BlockTypeFileProblem.Unopened(reasonOf(exception))
+        }
         unreadableFiles.onRead(found.mapTo(HashSet()) { File(rootDirectory, it.path) })
         unreadable += found
         return definitions
@@ -72,13 +77,26 @@ internal class NamedDefinitionFiles<T : Any>(
      */
     fun onReadTaken() = unreadableFiles.onTaken()
 
-    private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>, onText: (File, String) -> Unit = { _, _ -> }): List<T> {
+    /**
+     * @param problemOfUnopened What to report of a file that can't be opened, or it throws the exception.
+     */
+    private fun readInto(
+        unreadable: MutableList<UnreadableBlockTypeFile>,
+        onText: (File, String) -> Unit = { _, _ -> },
+        problemOfUnopened: (File, IOException) -> BlockTypeFileProblem = { _, exception -> throw exception },
+    ): List<T> {
         val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            val text = try {
+                file.readText().also { onText(file, it) }
+            } catch (exception: IOException) {
+                if (file.exists()) unreadable += UnreadableBlockTypeFile(path, problemOfUnopened(file, exception))
+                return@mapNotNull null
+            }
             val definition = try {
-                DefinitionJson.decode(serializer, file.readText().also { onText(file, it) })
+                DefinitionJson.decode(serializer, text)
             } catch (exception: Exception) {
-                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
                 return@mapNotNull null
             }
             val name = nameOf(definition)
@@ -104,9 +122,11 @@ internal class NamedDefinitionFiles<T : Any>(
         }.sortedBy { nameOf(it) }
     }
 
+    private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
+
     /**
      * @throws UnreadableDefinitionException If what the file of [definition], called [name], holds can't be read, now either.
-     * @throws IOException If it can't be written.
+     * @throws IOException If it can't be opened or written.
      */
     fun write(name: String, definition: T) {
         val file = fileOf(name)

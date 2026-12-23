@@ -128,6 +128,7 @@ public class BlockTypesController(
      */
     private var refused = emptyMap<FailedWrite.Subject, UnreadableDefinitionException>()
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
+    private val readRetries = ReadRetries(scope, ::reloadFromDisk)
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
 
     /**
@@ -157,11 +158,13 @@ public class BlockTypesController(
                     definitions.setLoaded(loaded)
                     setTypes(loaded.types)
                     withContext(ioDispatcher) { repository.onReadTaken() }
+                    readAgainIfUnopened(loaded)
                 }
                 listener.onFirstLoaded(_types.value)
             } catch (exception: Throwable) {
                 if (exception is CancellationException) throw exception
                 setUnreadableFiles(listOf(UnreadableBlockTypeFile(DefinitionPaths.CREATOR_DIRECTORY, BlockTypeFileProblem.Unparsable(exception.message ?: exception.toString()))))
+                readRetries.onFailed()
             }
             _isLoaded.value = true
             for (request in writeRequests) {
@@ -335,7 +338,7 @@ public class BlockTypesController(
     }
 
     /**
-     * Reads the definitions again, as [reloadFromDisk] does, returning once they are in memory, unless a change of a type
+     * Reads the definitions again, as [reloadFromDisk] does, and again after a while when files can't be opened, returning once they are in memory, unless a change of a type
      * was queued while they were read, after which they are read again once it is written.
      */
     override suspend fun reload(): Boolean = writing.withLock {
@@ -348,6 +351,7 @@ public class BlockTypesController(
         } catch (exception: Throwable) {
             if (exception is CancellationException) throw exception
             isReloadRequested = true
+            readRetries.onFailed()
             return false
         }
         // Changed while the files were read, so what they held is older than what is in memory.
@@ -367,8 +371,11 @@ public class BlockTypesController(
         }
         // Even for a caller that gave up: memory holds what was read by now.
         withContext(NonCancellable + ioDispatcher) { repository.onReadTaken() }
+        readAgainIfUnopened(loaded)
         true
     }
+
+    private fun readAgainIfUnopened(loaded: LoadedBlockTypes) = if (loaded.unreadableFiles.any { it.problem is BlockTypeFileProblem.Unopened }) readRetries.onFailed() else readRetries.onSucceeded()
 
     private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() to BlockTypeKind.entries.associateWith(repository::folders) }
 

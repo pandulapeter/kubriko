@@ -64,6 +64,12 @@ public sealed interface BlockTypeFileProblem {
     public data class Unparsable(val message: String) : BlockTypeFileProblem
 
     /**
+     * The file couldn't be opened, as while another program holds it; [message] says why, on one line. It may hold nothing
+     * wrong, so it is read again after a while.
+     */
+    public data class Unopened(val message: String) : BlockTypeFileProblem
+
+    /**
      * The type inside is called [name], which isn't the file's name.
      */
     public data class NameMismatch(val name: String) : BlockTypeFileProblem

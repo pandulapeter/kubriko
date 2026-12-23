@@ -42,7 +42,8 @@ public interface BlockTypeRepository {
      * Reads every type, each file on its own, so that one that can't be read leaves the others readable. The writes go on
      * from what was taken before, until the caller takes this ([onReadTaken]).
      *
-     * @throws java.io.IOException If a folder of them can't be listed, since its types would count as deleted.
+     * @throws java.io.IOException If a folder of them can't be listed, or the file of one taken before can't be opened (while
+     *   another program holds it), since its types would count as deleted.
      */
     public fun read(): LoadedBlockTypes
 

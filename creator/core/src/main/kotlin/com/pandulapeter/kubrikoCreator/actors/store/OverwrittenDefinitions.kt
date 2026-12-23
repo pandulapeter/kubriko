@@ -47,6 +47,11 @@ internal class OverwrittenDefinitions(private val rootDirectory: File) {
     }
 
     /**
+     * Whether what is in memory came from [file], or was written to it.
+     */
+    fun isKnown(file: File) = known.current?.containsKey(file) == true
+
+    /**
      * Notes that [file] is now at [newFile], holding what it did.
      */
     fun onMoved(file: File, newFile: File) {

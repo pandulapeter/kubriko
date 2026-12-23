@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
  */
 internal fun UnreadableBlockTypeFile.toConsoleEntry() = when (val problem = problem) {
     is BlockTypeFileProblem.Unparsable -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_UNREADABLE, isError = true, arguments = listOf(path, problem.message))
+    is BlockTypeFileProblem.Unopened -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_UNOPENED, isError = true, arguments = listOf(path, problem.message))
     is BlockTypeFileProblem.NameMismatch -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_MISMATCH, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.InvalidName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_INVALID, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.ReservedName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_RESERVED, isError = true, arguments = listOf(path, problem.name))

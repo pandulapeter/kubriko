@@ -70,7 +70,8 @@ internal class TypeDefinitionFiles(
      * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable].
      *
      * @param texts Given what each file held.
-     * @throws IOException If a folder can't be listed.
+     * @throws IOException If a folder can't be listed, or the file of a type that was read before can't be opened, so that
+     *   it isn't taken from memory while another program holds it.
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>, texts: MutableMap<File, String>): List<BlockTypeDefinition> {
         val found = ArrayList<UnreadableBlockTypeFile>()
@@ -79,9 +80,16 @@ internal class TypeDefinitionFiles(
         BlockTypeKind.entries.forEach { kind ->
             val filesByName = index.filesByName.getValue(kind)
             files(kind).forEach { file ->
+                val content = try {
+                    contentOf(kind, file) { texts[file] = it }
+                } catch (exception: IOException) {
+                    if (!file.exists()) return@forEach
+                    if (overwritten.isKnown(file) && file !in unreadableFiles) throw exception
+                    Content.Unreadable(BlockTypeFileProblem.Unopened(reasonOf(exception)))
+                }
                 filesByName.getOrPut(file.nameWithoutExtension) { HashSet() } += file
                 val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                when (val content = contentOf(kind, file) { texts[file] = it }) {
+                when (content) {
                     is Content.Readable -> readable += path to content.definition
                     is Content.Unreadable -> found += UnreadableBlockTypeFile(path, content.problem)
                 }
@@ -113,7 +121,7 @@ internal class TypeDefinitionFiles(
      * leaves the type where it was.
      *
      * @throws UnreadableDefinitionException If what its file holds can't be read, now either.
-     * @throws IOException If its file can't be written, or another one can't be deleted.
+     * @throws IOException If its file can't be opened or written, or another one can't be deleted.
      */
     fun write(definition: BlockTypeDefinition) {
         val encoded = when (definition) {
@@ -223,9 +231,13 @@ internal class TypeDefinitionFiles(
         class Unreadable(val problem: BlockTypeFileProblem) : Content
     }
 
+    /**
+     * @throws IOException If [file] can't be opened, which says nothing of what it holds.
+     */
     private fun contentOf(kind: BlockTypeKind, file: File, onText: (String) -> Unit = {}): Content {
+        val text = file.readText().also(onText)
         val definition = try {
-            decode(kind, file.readText().also(onText)).withFolder(folderOf(kind, file))
+            decode(kind, text).withFolder(folderOf(kind, file))
         } catch (exception: Exception) {
             return Content.Unreadable(BlockTypeFileProblem.Unparsable(reasonOf(exception)))
         }
