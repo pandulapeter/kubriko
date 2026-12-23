@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NameTransform
+import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
@@ -212,7 +213,7 @@ internal class ReferenceCleanup(
 
         fun isDeletedCall(call: CallsCustomBlock) = deleted.isDeleted(call.manager) || relations.subjectOf(RelationSubject.CustomBlock(call.manager ?: typeName, call.block)) in deleted
 
-        override fun number(value: NumberValue) = when {
+        override fun number(value: NumberValue, role: NumberRole) = when {
             value is NumberValue.Result && isDeletedCall(value) -> NumberValue.Fixed(0f)
             value is NumberValue.TimeInState && deleted.isDeleted(value.actorType) -> NumberValue.Fixed(0f)
             else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value

@@ -66,7 +66,7 @@ public fun isOwnValueCheckedOrNamedInKotlin(event: EventDefinition, name: String
 private fun startingValueOf(removed: PropertyDefinition): ValueTransform = object : ValueTransform {
     fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == removed.name && reference.fits(removed)
 
-    override fun number(value: NumberValue) = if (isIt(value.propertyReference)) NumberValue.Fixed((removed as PropertyDefinition.Number).initialValue) else value
+    override fun number(value: NumberValue, role: NumberRole) = if (isIt(value.propertyReference)) NumberValue.Fixed((removed as PropertyDefinition.Number).initialValue) else value
 
     override fun color(value: ColorValue) = if (isIt(value.propertyReference)) ColorValue.Fixed((removed as PropertyDefinition.Color).initialValue) else value
 

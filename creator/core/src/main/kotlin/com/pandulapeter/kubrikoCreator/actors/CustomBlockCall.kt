@@ -69,7 +69,7 @@ public fun BlockDefinition.withCustomBlockCalls(change: (CustomBlockCall, Custom
  * Collects every call the values reach into [calls].
  */
 private class CallCollector(private val calls: MutableList<CallsCustomBlock>) : ValueTransform {
-    override fun number(value: NumberValue) = value.also { if (it is NumberValue.Result) calls += it }
+    override fun number(value: NumberValue, role: NumberRole) = value.also { if (it is NumberValue.Result) calls += it }
 
     override fun text(value: TextValue) = value.also { if (it is TextValue.Result) calls += it }
 

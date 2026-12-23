@@ -15,10 +15,11 @@ import kotlin.math.roundToLong
  * What [withValues] makes of each value a Block, a condition, or an animated value takes, by its kind; each kind is left
  * as it is unless overridden. Every value field of every Block is reached through the one exhaustive `when` of
  * [withValues], so a new field, or a new kind of value, is added in one place and every reader and replacer follows.
- * What a field names by itself (an Actor type, a Scene, a sound, or music) comes with what it names it for.
+ * What a field names by itself (an Actor type, a Scene, a sound, or music) comes with what it names it for, and a number
+ * with what it is for, so no number field can be added without saying which numbers it takes.
  */
 public interface ValueTransform {
-    public fun number(value: NumberValue): NumberValue = value
+    public fun number(value: NumberValue, role: NumberRole): NumberValue = value
 
     public fun color(value: ColorValue): ColorValue = value
 
@@ -54,20 +55,21 @@ public interface ValueTransform {
 
 /**
  * [value] transformed by [this], after the values inside it: those its custom Block's call gives the parameters, the
- * position of the item it reads, or the distance it counts Actors within.
+ * position of the item it reads, or the distance it counts Actors within, in a field for [role].
  */
-internal fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
+internal fun ValueTransform.numberOf(value: NumberValue, role: NumberRole): NumberValue = number(
     when (value) {
         is NumberValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER))
         is NumberValue.Item -> value.copy(position = positionOf(value.position))
-        is NumberValue.ActorsWithin -> value.copy(distance = numberOf(value.distance))
+        is NumberValue.ActorsWithin -> value.copy(distance = numberOf(value.distance, NumberRole.DISTANCE))
         else -> value
     },
+    role,
 )
 
 private fun ValueTransform.placeOf(value: PlaceValue): PlaceValue = place(
     when (value) {
-        is PlaceValue.Point -> value.copy(x = numberOf(value.x), y = numberOf(value.y))
+        is PlaceValue.Point -> value.copy(x = numberOf(value.x, NumberRole.X), y = numberOf(value.y, NumberRole.Y))
         is PlaceValue.Marker -> value.copy(name = textOf(value.name))
         PlaceValue.Start, PlaceValue.Other, is PlaceValue.Nearest -> value
     },
@@ -84,7 +86,7 @@ private fun ValueTransform.textOf(value: TextValue): TextValue = text(
 /**
  * [position] transformed as [numberOf] does, and whole, as it is saved, when what it became is a fixed number.
  */
-private fun ValueTransform.positionOf(position: NumberValue): NumberValue = numberOf(position).let {
+private fun ValueTransform.positionOf(position: NumberValue): NumberValue = numberOf(position, NumberRole.COUNT).let {
     if (it is NumberValue.Fixed && it.value.isFinite()) NumberValue.Fixed(it.value.roundToLong().toFloat()) else it
 }
 
@@ -94,54 +96,54 @@ private fun CustomBlockCall.withArgumentValues(transform: ValueTransform) = copy
  * [this] Block with each value it takes, in the order its fields are declared, replaced by what [transform] makes of it.
  */
 public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinition = when (this) {
-    is BlockDefinition.SetVelocity -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
-    is BlockDefinition.AddToVelocity -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
-    is BlockDefinition.MoveInDirection -> copy(direction = transform.numberOf(direction), speed = transform.numberOf(speed))
-    is BlockDefinition.MoveWithKeys -> copy(speed = transform.numberOf(speed))
-    is BlockDefinition.JumpTo -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
-    is BlockDefinition.SetNumber -> copy(value = transform.numberOf(value))
-    is BlockDefinition.ChangeNumber -> copy(by = transform.numberOf(by))
+    is BlockDefinition.SetVelocity -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
+    is BlockDefinition.AddToVelocity -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
+    is BlockDefinition.MoveInDirection -> copy(direction = transform.numberOf(direction, NumberRole.DIRECTION), speed = transform.numberOf(speed, NumberRole.SPEED))
+    is BlockDefinition.MoveWithKeys -> copy(speed = transform.numberOf(speed, NumberRole.SPEED))
+    is BlockDefinition.JumpTo -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
+    is BlockDefinition.SetNumber -> copy(value = transform.numberOf(value, NumberRole.VALUE))
+    is BlockDefinition.ChangeNumber -> copy(by = transform.numberOf(by, NumberRole.VALUE))
     is BlockDefinition.SetText -> copy(value = transform.textOf(value))
     is BlockDefinition.SetToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
-    is ListBlock.ChangeNumberList -> copy(value = transform.numberOf(value))
+    is ListBlock.ChangeNumberList -> copy(value = transform.numberOf(value, NumberRole.VALUE))
     is ListBlock.ChangeTextList -> copy(value = transform.textOf(value))
-    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType, NameRole.ADDS), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
-    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType, NameRole.MOVES_TOWARDS), speed = transform.numberOf(speed))
-    is BlockDefinition.MoveTowardsOther -> copy(speed = transform.numberOf(speed))
-    is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds))
-    is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame))
-    is BlockDefinition.SetAnimation -> copy(speed = transform.numberOf(speed))
+    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType, NameRole.ADDS), x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y), arguments = arguments.map { it.withValues(transform) })
+    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType, NameRole.MOVES_TOWARDS), speed = transform.numberOf(speed, NumberRole.SPEED))
+    is BlockDefinition.MoveTowardsOther -> copy(speed = transform.numberOf(speed, NumberRole.SPEED))
+    is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds, NumberRole.TIME))
+    is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame, NumberRole.COUNT))
+    is BlockDefinition.SetAnimation -> copy(speed = transform.numberOf(speed, NumberRole.SPEED))
     is BlockDefinition.SetColor -> copy(colors = colors.map(transform::color))
-    is BlockDefinition.SetOpacity -> copy(percent = transform.numberOf(percent))
-    is BlockDefinition.ChangeOpacity -> copy(by = transform.numberOf(by))
-    is BlockDefinition.SetSize -> copy(width = transform.numberOf(width), height = transform.numberOf(height))
-    is BlockDefinition.SetScale -> copy(scale = transform.numberOf(scale))
-    is BlockDefinition.ChangeScale -> copy(by = transform.numberOf(by))
-    is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.numberOf(seconds))
-    is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
-    is TimeBlock.Wait -> copy(seconds = transform.numberOf(seconds))
-    is MovingBlock.WalkTo -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed))
-    is MovingBlock.TurnTowards -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed))
-    is MovingBlock.Patrol -> copy(places = places.map { transform.placeOf(it) }, speed = transform.numberOf(speed))
-    is MovingBlock.SlowToStop -> copy(speed = transform.numberOf(speed))
-    is MovingBlock.Follow -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed))
-    is MovingBlock.KeepAway -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed))
-    is MovingBlock.Wander -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed), pauseSeconds = transform.numberOf(pauseSeconds))
+    is BlockDefinition.SetOpacity -> copy(percent = transform.numberOf(percent, NumberRole.OPACITY))
+    is BlockDefinition.ChangeOpacity -> copy(by = transform.numberOf(by, NumberRole.CHANGE))
+    is BlockDefinition.SetSize -> copy(width = transform.numberOf(width, NumberRole.SIZE), height = transform.numberOf(height, NumberRole.SIZE))
+    is BlockDefinition.SetScale -> copy(scale = transform.numberOf(scale, NumberRole.SCALE))
+    is BlockDefinition.ChangeScale -> copy(by = transform.numberOf(by, NumberRole.CHANGE))
+    is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.numberOf(seconds, NumberRole.TIME))
+    is BlockDefinition.Repeat -> copy(times = transform.numberOf(times, NumberRole.COUNT))
+    is TimeBlock.Wait -> copy(seconds = transform.numberOf(seconds, NumberRole.TIME))
+    is MovingBlock.WalkTo -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.TurnTowards -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.Patrol -> copy(places = places.map { transform.placeOf(it) }, speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.SlowToStop -> copy(speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.Follow -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance, NumberRole.DISTANCE), speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.KeepAway -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance, NumberRole.DISTANCE), speed = transform.numberOf(speed, NumberRole.PACE))
+    is MovingBlock.Wander -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance, NumberRole.DISTANCE), speed = transform.numberOf(speed, NumberRole.PACE), pauseSeconds = transform.numberOf(pauseSeconds, NumberRole.TIME))
     is TimeBlock.WaitUntil -> copy(condition = condition.withValues(transform))
     is BlockDefinition.WithActors -> copy(name = name?.let(transform::textOf))
-    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound, NameRole.PLAYS), volume = transform.numberOf(volume))
-    is BlockDefinition.PlayMusic -> copy(music = transform.music(music, NameRole.PLAYS), volume = transform.numberOf(volume))
+    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound, NameRole.PLAYS), volume = transform.numberOf(volume, NumberRole.VOLUME))
+    is BlockDefinition.PlayMusic -> copy(music = transform.music(music, NameRole.PLAYS), volume = transform.numberOf(volume, NumberRole.VOLUME))
     is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene, NameRole.GOES_TO))
-    is CameraBlock.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
-    is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
-    is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
-    is BlockDefinition.If -> copy(condition = condition.withValues(transform), checkedEvery = checkedEvery?.let(transform::numberOf))
-    is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.let(transform::numberOf))
-    is OfferInteraction -> copy(prompt = transform.textOf(prompt), reach = transform.numberOf(reach))
+    is CameraBlock.MoveCamera -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
+    is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength, NumberRole.SHAKE), durationInMilliseconds = transform.numberOf(durationInMilliseconds, NumberRole.SHAKE))
+    is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom, NumberRole.ZOOM))
+    is BlockDefinition.If -> copy(condition = condition.withValues(transform), checkedEvery = checkedEvery?.let { transform.numberOf(it, NumberRole.TIME) })
+    is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.let { transform.numberOf(it, NumberRole.TIME) })
+    is OfferInteraction -> copy(prompt = transform.textOf(prompt), reach = transform.numberOf(reach, NumberRole.DISTANCE))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
-    is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))
+    is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value, NumberRole.VALUE))
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
@@ -157,17 +159,17 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
  */
 public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionDefinition = transform.condition(
     when (this) {
-    is ConditionDefinition.Number -> copy(value = transform.numberOf(value))
-    is ConditionDefinition.Velocity -> copy(value = transform.numberOf(value))
-    is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value))
-    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType, NameRole.MEASURES), value = transform.numberOf(value))
-    is ConditionDefinition.Compare -> copy(value = transform.numberOf(value), to = transform.numberOf(to))
-    is ConditionDefinition.CanSee -> copy(distance = transform.numberOf(distance), angle = transform.numberOf(angle), facing = transform.numberOf(facing))
-    is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
+    is ConditionDefinition.Number -> copy(value = transform.numberOf(value, NumberRole.VALUE))
+    is ConditionDefinition.Velocity -> copy(value = transform.numberOf(value, NumberRole.VALUE))
+    is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value, NumberRole.MEASURE))
+    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType, NameRole.MEASURES), value = transform.numberOf(value, NumberRole.MEASURE))
+    is ConditionDefinition.Compare -> copy(value = transform.numberOf(value, NumberRole.VALUE), to = transform.numberOf(to, NumberRole.VALUE))
+    is ConditionDefinition.CanSee -> copy(distance = transform.numberOf(distance, NumberRole.DISTANCE), angle = transform.numberOf(angle, NumberRole.ANGLE), facing = transform.numberOf(facing, NumberRole.DIRECTION))
+    is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent, NumberRole.CHANCE))
     is ConditionDefinition.Text -> copy(value = transform.textOf(value))
-    is ConditionDefinition.NumberList -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.NumberList -> copy(value = transform.numberOf(value, NumberRole.VALUE))
     is ConditionDefinition.TextList -> copy(value = transform.textOf(value))
-    is ConditionDefinition.ListCount -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.ListCount -> copy(value = transform.numberOf(value, NumberRole.MEASURE))
     is ConditionDefinition.Toggle -> copy(isOn = transform.toggle(isOn))
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
@@ -177,7 +179,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
 )
 
 internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
-    is BlockArgument.Number -> copy(value = transform.numberOf(value))
+    is BlockArgument.Number -> copy(value = transform.numberOf(value, NumberRole.VALUE))
     is BlockArgument.Text -> copy(value = transform.textOf(value))
     is BlockArgument.Toggle -> copy(value = transform.toggle(value))
     is BlockArgument.Color -> copy(value = transform.color(value))
@@ -191,9 +193,9 @@ internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {
-    is AnimatedValue.Scale -> copy(from = transform.numberOf(from), to = transform.numberOf(to))
-    is AnimatedValue.Opacity -> copy(from = transform.numberOf(from), to = transform.numberOf(to))
-    is AnimatedValue.Position -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is AnimatedValue.Scale -> copy(from = transform.numberOf(from, NumberRole.SCALE), to = transform.numberOf(to, NumberRole.SCALE))
+    is AnimatedValue.Opacity -> copy(from = transform.numberOf(from, NumberRole.OPACITY), to = transform.numberOf(to, NumberRole.OPACITY))
+    is AnimatedValue.Position -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
     is AnimatedValue.Color -> copy(from = transform.color(from), to = transform.color(to))
 }
 
@@ -213,7 +215,7 @@ internal class CollectedValues : ValueTransform {
     val keys = ArrayList<KeyValue>()
     val places = ArrayList<PlaceValue>()
 
-    override fun number(value: NumberValue) = value.also(numbers::add)
+    override fun number(value: NumberValue, role: NumberRole) = value.also(numbers::add)
 
     override fun color(value: ColorValue) = value.also(colors::add)
 

@@ -70,7 +70,7 @@ private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinit
  */
 private class NamesOfValues(private val transform: NameTransform) : ValueTransform {
 
-    override fun number(value: NumberValue): NumberValue = when {
+    override fun number(value: NumberValue, role: NumberRole): NumberValue = when {
         value is NumberValue.TimeInState -> value.copy(actorType = value.actorType?.let { transform.name(NamedKind.TYPE, it, NameRole.READS_TIME_IN_STATE_OF) })
         value is NumberValue.Sensing -> value.sensedType?.let { value.withSensedTypeRenamed(it, transform.name(NamedKind.TYPE, it, NameRole.SENSES)) } ?: value
         else -> value.propertyReference?.let { value.withPropertyReference(ownerRead(it.name, it.manager), valueRead(it.name, it.manager)) } ?: value
