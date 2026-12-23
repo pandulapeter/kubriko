@@ -37,6 +37,7 @@ import kubriko.creator.generated.resources.assistant_run_request
 import kubriko.creator.generated.resources.assistant_run_request_again
 import kubriko.creator.generated.resources.assistant_run_request_files
 import kubriko.creator.generated.resources.assistant_run_request_more_files
+import kubriko.creator.generated.resources.assistant_run_request_uncovered
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,6 +78,15 @@ internal fun RunApprovalCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        val uncovered = request.uncovered - request.changedMeanwhile.toSet()
+        if (uncovered.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.assistant_run_request_uncovered),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            ChangedFiles(uncovered)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = { onAnswer(true) }) { Text(stringResource(if (request.isBuildOnly) Res.string.assistant_build_allow else Res.string.assistant_run_allow)) }

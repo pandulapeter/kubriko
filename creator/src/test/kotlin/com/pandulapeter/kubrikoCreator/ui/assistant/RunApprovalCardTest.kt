@@ -72,6 +72,14 @@ class RunApprovalCardTest {
     }
 
     @Test
+    fun filesUndoDoesNotReachAreNamed() = uiTest {
+        showing { RunApprovalCard(request = request.copy(changedCount = 2, uncovered = listOf("node_modules/skiko/skiko.js")), onAnswer = {}) }
+        onNodeWithText("Undo doesn't reach these files", substring = true).assertExists()
+        onNodeWithText("skiko.js", substring = true).assertExists()
+        saveSnapshot("run-approval-card-uncovered")
+    }
+
+    @Test
     fun aRequestWhoseChangesCantBeCountedSaysNoCount() = uiTest {
         showing { RunApprovalCard(request = request.copy(changedCount = null), onAnswer = {}) }
         onNodeWithText("changed", substring = true).assertExists()

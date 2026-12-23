@@ -31,7 +31,8 @@ import java.util.concurrent.atomic.AtomicLong
  * once the user allows it: `start_game` asks ([approve]), as does `build` once a build file changed, and the Scene editor
  * and the game playing, on the desktop and in the browser, wait with their updates ([needsApproval]).
  * What the user changed through Creator (and the code Creator regenerated after it) is never asked about, nor are
- * screenplay pages, which aren't code.
+ * screenplay pages, which aren't code. A file an agent said it edited where no checkpoint sees it can't be compared, so it
+ * is always asked about ([UncoveredEdits]).
  *
  * @param changes The change lock, held while a checkpoint is taken, so it never catches a change half made.
  */
@@ -48,6 +49,8 @@ public class RunApprovals internal constructor(
      * @param isBuildOnly Whether the project would only be built, so what changed are its build files.
      * @param changedMeanwhile The files an agent changed while the user was already asked about this run, by their paths,
      *   when it is asked again because of them.
+     * @param uncovered The files among those changed that Undo doesn't reach and version control may not show, by their
+     *   paths ([UncoveredEdits]).
      */
     public data class RunRequest(
         val id: Long,
@@ -55,6 +58,7 @@ public class RunApprovals internal constructor(
         val changedCount: Int?,
         val changedMeanwhile: List<String> = emptyList(),
         val isBuildOnly: Boolean = false,
+        val uncovered: List<String> = emptyList(),
     )
 
     private class Pending(
@@ -65,17 +69,34 @@ public class RunApprovals internal constructor(
     /**
      * The files at an approval, or at the start of the session's first turn; null if they couldn't be kept. Only compared
      * ([FileCheckpoint.forComparing]), as is every checkpoint held here, and never an incomplete one ([orNullUnlessComplete]).
+     *
+     * @param edit The last of the [uncoveredEdits] made by then.
      */
-    private class Baseline(
+    private class Moment(
         val files: FileCheckpoint?,
+        val edit: Long,
     )
 
     /**
-     * What the build files were compared with last ([BuildFiles]), and every other file, which allowing a build leaves to
-     * approve. Null before any turn, since no agent changed anything yet.
+     * What the build files are compared with ([BuildFiles]), and every other file, which allowing a build leaves to approve.
      */
-    private var buildBaseline: Baseline? = null
-    private var codeBaseline: Baseline? = null
+    private class Baselines(
+        val build: Moment,
+        val code: Moment,
+    )
+
+    private class Changes(
+        val covered: List<String>,
+        val uncovered: List<String>,
+    ) {
+        val all get() = covered + uncovered
+    }
+
+    /**
+     * Null before any turn, since no agent changed anything yet.
+     */
+    private var baselines: Baselines? = null
+    private val uncoveredEdits = UncoveredEdits(context.project.rootDirectory, context.checkpoints)
     private var hasAgentChanges = false
     private val runningTurns = HashSet<Pair<String, Int>>()
     private val lock = Any()
@@ -104,17 +125,18 @@ public class RunApprovals internal constructor(
      * @param isBuildOnly Whether the project is only built, which runs nothing but its build files.
      */
     public suspend fun approve(origin: AiStepOrigin?, isBuildOnly: Boolean = false): Boolean {
-        if (origin == null || synchronized(lock) { codeBaseline == null }) return true
+        if (origin == null || !hasBaselines()) return true
         var changedMeanwhile = emptyList<String>()
         while (true) {
-            val now = checkpoint()
+            val now = moment()
             val changed = unapprovedAt(now, isBuildOnly)
-            if (changed?.isEmpty() == true) {
+            if (changed?.all?.isEmpty() == true) {
                 approved(now, isBuildOnly)
                 return true
             }
-            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.size, changedMeanwhile, isBuildOnly))) return false
-            val meanwhile = if (now == null) emptyList() else checkpoint()?.let { changesBetween(Baseline(now), Baseline(now), it, isBuildOnly) }
+            if (!ask(RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty()))) return false
+            // Files that can't be compared were allowed as such.
+            val meanwhile = if (now.files == null) uncoveredSince(now.edit) else changesBetween(Baselines(now, now), moment(), isBuildOnly)?.all
             if (meanwhile?.isEmpty() == true) {
                 approved(now, isBuildOnly)
                 return true
@@ -123,27 +145,31 @@ public class RunApprovals internal constructor(
         }
     }
 
+    private fun hasBaselines() = synchronized(lock) { baselines != null }
+
     /**
      * What an agent changed by [now] that the user hasn't allowed to run, or null if that can't be told.
      */
-    private suspend fun unapprovedAt(now: FileCheckpoint?, isBuildOnly: Boolean = false): List<String>? {
-        val (build, code) = synchronized(lock) { buildBaseline to codeBaseline }
-        return if (now == null || build == null || code == null) null else changesBetween(build, code, now, isBuildOnly)
-    }
+    private suspend fun unapprovedAt(now: Moment, isBuildOnly: Boolean = false): Changes? =
+        synchronized(lock) { baselines }?.let { changesBetween(it, now, isBuildOnly) }
 
-    private suspend fun changesBetween(build: Baseline, code: Baseline, now: FileCheckpoint, isBuildOnly: Boolean): List<String>? {
-        val buildFrom = build.files ?: return null
-        val codeFrom = if (isBuildOnly) buildFrom else code.files ?: return null
+    private suspend fun changesBetween(from: Baselines, now: Moment, isBuildOnly: Boolean): Changes? {
+        val buildFrom = from.build.files ?: return null
+        val codeFrom = if (isBuildOnly) buildFrom else from.code.files ?: return null
+        val files = now.files ?: return null
         return withContext(context.ioDispatcher) {
             val buildFiles = BuildFiles(context.project.rootDirectory)
-            val (changedBuild, others) = agentChangesBetween(buildFrom, now).partition { it in buildFiles }
-            changedBuild + when {
+            val (changedBuild, others) = agentChangesBetween(buildFrom, files).partition { it in buildFiles }
+            val changedCode = when {
                 isBuildOnly -> emptyList()
                 codeFrom === buildFrom -> others
-                else -> agentChangesBetween(codeFrom, now).filter { it !in buildFiles }
+                else -> agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
+            Changes(changedBuild + changedCode, uncoveredEdits.since((if (isBuildOnly) from.build else from.code).edit))
         }
     }
+
+    private suspend fun uncoveredSince(edit: Long) = withContext(context.ioDispatcher) { uncoveredEdits.since(edit) }
 
     /**
      * Shows [request], and returns the user's answer.
@@ -187,15 +213,21 @@ public class RunApprovals internal constructor(
      * nothing before any turn, so playing a project no agent worked on keeps no checkpoint.
      */
     public suspend fun approveCurrent() {
-        if (synchronized(lock) { codeBaseline == null }) return
-        approved(checkpoint())
+        if (hasBaselines()) approved(moment())
+    }
+
+    /**
+     * Notes that an agent says it edits the files at [paths] itself, during a turn or after it.
+     */
+    internal fun noteEdits(paths: Collection<String>) {
+        if (hasBaselines()) uncoveredEdits.note(paths)
     }
 
     /**
      * Whether an agent changed anything since the last approval, or that can't be told, whatever [needsApproval] says while
      * a turn runs: what the user allowed a moment ago may have changed again before it runs. Reads the disk.
      */
-    public suspend fun hasUnapprovedChanges(): Boolean = synchronized(lock) { codeBaseline != null } && unapprovedAt(checkpoint())?.isEmpty() != true
+    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment())?.all?.isEmpty() != true
 
     /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
@@ -206,12 +238,9 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
         synchronized(lock) {
-            if (codeBaseline == null) {
-                codeBaseline = Baseline(before?.orNullUnlessComplete())
-                buildBaseline = codeBaseline
-            }
+            if (baselines == null) baselines = Moment(before?.orNullUnlessComplete(), edit = 0).let { Baselines(it, it) }
         }
-        val unapproved = unapprovedAt(before?.orNullUnlessComplete())?.toSet()
+        val unapproved = unapprovedAt(Moment(before?.orNullUnlessComplete(), uncoveredEdits.latest))?.covered?.toSet()
         synchronized(lock) {
             runningTurns += conversationId to revision
             publishNeedsApproval()
@@ -255,24 +284,24 @@ public class RunApprovals internal constructor(
      * turn ended, so that nothing is left to approve once only the user's changes are left.
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
-        if (synchronized(lock) { codeBaseline == null }) return
-        val hasChanges = unapprovedAt(if (now == null) checkpoint() else now.orNullUnlessComplete())?.isEmpty() != true
+        if (!hasBaselines()) return
+        val hasChanges = unapprovedAt(if (now == null) moment() else Moment(now.orNullUnlessComplete(), uncoveredEdits.latest))?.all?.isEmpty() != true
         synchronized(lock) {
             hasAgentChanges = hasChanges
             publishNeedsApproval()
         }
     }
 
-    private suspend fun approved(now: FileCheckpoint?, isBuildOnly: Boolean = false) {
+    private suspend fun approved(now: Moment, isBuildOnly: Boolean = false) {
         synchronized(lock) {
-            buildBaseline = Baseline(now)
+            baselines = Baselines(build = now, code = baselines?.code.takeIf { isBuildOnly } ?: now)
             if (!isBuildOnly) {
-                codeBaseline = buildBaseline
+                uncoveredEdits.forgetUntil(now.edit)
                 hasAgentChanges = false
                 publishNeedsApproval()
             }
         }
-        if (isBuildOnly) recheck(now)
+        if (isBuildOnly) recheck(now.files)
     }
 
     /**
@@ -292,6 +321,12 @@ public class RunApprovals internal constructor(
             .partition { path -> path !in writers || isAgents(path) || !ownWrites.isAsLastWritten(File(root, path)) }
         val takenOver = if (users.any { OwnWrites.USER in writers.getValue(it) }) writers.keys.filter { PageNaming.nameOf(it) == null && isTakenOver(it) } else emptyList()
         return agents + takenOver
+    }
+
+    private suspend fun moment(): Moment {
+        // Read first, so that an edit made while the files are kept counts as a later one.
+        val edit = uncoveredEdits.latest
+        return Moment(checkpoint(), edit)
     }
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {

@@ -69,6 +69,13 @@ class FileCheckpointsTest {
     }
 
     @Test
+    fun aFileIsCoveredWhereACheckpointHoldsIt() {
+        listOf("src/Game.kt", "src/build/Game.kt", "new/file.txt", file("src/Game.kt").path, file("src/Game.kt").canonicalPath, "src/../Game.kt").forEach { assertTrue(checkpoints.covers(it), it) }
+        listOf("node_modules/a/b.js", "app/build/Game.class", ".gradle/tool.jar", "kotlin-js-store/yarn.lock", ".kubriko/local/notes.txt", "../other/Game.kt", "src/../build/Game.kt", File(root.parentFile, "Game.kt").path)
+            .forEach { assertFalse(checkpoints.covers(it), it) }
+    }
+
+    @Test
     fun onlyWhatIsPutBackIsForcedToTheDisk() {
         val writes = mutableListOf<Pair<File, Boolean>>()
         val checkpoints = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints")) { file, content, isDurable ->

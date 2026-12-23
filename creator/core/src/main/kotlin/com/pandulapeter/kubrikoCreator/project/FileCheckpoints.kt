@@ -201,6 +201,27 @@ public class FileCheckpoints(
     private fun pathBeforeRename(path: String) = if (ATOMIC_WRITE_SUFFIX in path) path.split('/').joinToString("/") { nameBeforeInterruptedRename(it) ?: it } else path
 
     /**
+     * Whether a checkpoint holds the file at [path], absolute or from the project's root, once it is there: not one outside
+     * the project, nor one in a folder the walk leaves out, whose changes no comparison shows. Blocks.
+     */
+    public fun covers(path: String): Boolean {
+        val file = File(path).let { if (it.isAbsolute) it else File(rootDirectory, path) }
+        // The walk follows links, so a file is held under the path that leads through them too.
+        if (".." !in file.invariantSeparatorsPath.split('/') && isWalked(rootDirectory.absoluteFile, file.absoluteFile)) return true
+        return try {
+            isWalked(rootDirectory.canonicalFile, file.canonicalFile)
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun isWalked(root: File, file: File): Boolean {
+        if (!file.startsWith(root)) return false
+        val path = file.relativeTo(root).invariantSeparatorsPath
+        return !path.startsWith("$LOCAL_DIRECTORY/", ignoreCase = true) && !ProjectTree.leavesOut(path.split('/').dropLast(1))
+    }
+
+    /**
      * Lets go of [checkpoint]'s contents, which the next [take] deletes unless another checkpoint holds them. Doesn't wait
      * for a [take] that runs, and does nothing the second time, or for a copy that only compares.
      */

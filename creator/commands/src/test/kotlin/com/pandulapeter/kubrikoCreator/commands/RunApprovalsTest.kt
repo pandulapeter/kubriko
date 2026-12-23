@@ -323,6 +323,52 @@ class RunApprovalsTest {
         assertFalse(executor.runApprovals.needsApproval.value)
     }
 
+    private fun CommandExecutor.noteEdit(path: String) = turns.noteEdits(assistant.conversationId, changeLog.revision, listOf(path))
+
+    @Test
+    fun anEditNoCheckpointCoversIsAskedAboutUntilItIsAllowed() = runTest {
+        val executor = executor()
+        val library = File(root, "node_modules/skiko/skiko.js").path
+        executor.turn {
+            executor.noteEdit(code.path)
+            executor.noteEdit(library)
+            executor.noteEdit("/home/agent/plans/plan.md")
+        }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        val started = async { executor.startGame() }
+        val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        assertEquals(1 to listOf("node_modules/skiko/skiko.js"), request.changedCount to request.uncovered)
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertTrue(started.await() is CommandOutcome.Success)
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+        executor.turn { executor.noteEdit(library) }
+        executor.assertAsks()
+    }
+
+    @Test
+    fun aBuildAsksAboutAnEditNoCheckpointCoversToo() = runTest {
+        val executor = executor()
+        executor.turn { executor.noteEdit("/home/agent/.gradle/init.gradle") }
+        val built = async { executor.call(Build.name, JsonObject(emptyMap()), assistant) }
+        val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+        assertEquals(1, request.uncovered.size)
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertTrue(built.await() is CommandOutcome.Success)
+        executor.assertAsks()
+    }
+
+    @Test
+    fun undoingATurnLeavesWhatItEditedWhereNoCheckpointSeesToApprove() = runTest {
+        val executor = executor()
+        val turn = executor.turnToUndo {
+            editByHand(code)
+            executor.noteEdit(".gradle/tool.jar")
+        }
+        executor.turns.undo(assistant.conversationId, turn)
+        executor.assertAsks()
+    }
+
     @Test
     fun aDeclinedRunIsRejected() = runTest {
         val executor = executor()

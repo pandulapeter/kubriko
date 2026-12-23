@@ -124,9 +124,10 @@ public class AssistantTurns internal constructor(
 
     /**
      * Notes that the turn's agent edits the files at [paths] itself, so that a turn of another conversation running meanwhile
-     * doesn't take them for its own.
+     * doesn't take them for its own, and running the project asks about those no checkpoint holds.
      */
     public fun noteEdits(conversationId: String, revision: Int, paths: Collection<String>) {
+        runApprovals.noteEdits(paths)
         turns[conversationId to revision]?.editedPaths?.addAll(paths)
     }
 
