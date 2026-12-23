@@ -76,7 +76,7 @@ public class RunApprovals internal constructor(
     )
 
     /**
-     * Null before any turn, since no agent changed anything yet.
+     * Null before any turn, since no agent changed anything since the project was opened, which runs what it holds.
      */
     private var baselines: Baselines? = null
     private val uncoveredEdits = UncoveredEdits(context.project.rootDirectory, context.checkpoints)

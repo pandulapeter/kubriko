@@ -141,6 +141,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   (`build`) asks only when an agent changed a build file since the last approval, or any code while a build script hands
   one of the project's modules to a processor (`BuildFiles.runModules`), and once more when its turn to build came. A
   request nobody answered is declined when its turn or conversation ends, and one that would come later is never shown.
+  Opening a project starts with nothing to approve, what waited when it was closed included: opening is itself the user's
+  choice to run what the folder holds, and what anyone changed while it was closed can't be told apart from an agent's.
   What an agent may only ask the user for is refused through `WriteCommand.validateCall`, which only tool calls run:
   `add_page_image` copies no file from outside the project.
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers, or its turn is
