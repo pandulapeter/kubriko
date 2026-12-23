@@ -22,7 +22,7 @@ details are.
 | `.kubriko/sprites`, `fonts`, `palette.json` | Creator | `sprites` |
 | `.kubriko/project.json` | Creator | read through `ProjectSettingsReader` alone, which names what is wrong in plain words: it stops the opening, or is reported while open |
 | `.kubriko/scenes.json`, `screenplay.json` | Creator | `scenes`, `screenplay` |
-| `.kubriko/local/` | Creator | this computer's (checkpoints, and definitions written over, `actors/store`); ignored by a `.gitignore` of its own, since a project Creator didn't make doesn't ignore it |
+| `.kubriko/local/` | Creator | this computer's (checkpoints, and definitions written over or dropped, `actors/store`); ignored by a `.gitignore` of its own, since a project Creator didn't make doesn't ignore it |
 | `<package>/generated/*.kt` | Creator | a checksum mismatch stops the updates and offers to discard the edits; committed, so projects build without Creator |
 | `composeResources/files/scenes` | Shared | `scenes` |
 | Sprites, fonts, sounds, and music | Shared | changed only through `commands/resources` |
@@ -53,7 +53,8 @@ details are.
 - **Checkpoints** (`FileCheckpoints`, under `.kubriko/local/checkpoints`) keep a content only while a checkpoint holding
   it is held: its holder releases it when done, and a holder that only compares keeps a `forComparing()` copy, so that
   releasing a checkpoint never frees what another holder still reads, and one that needs a few files only keeps those
-  (`keepOnly`). What `restore` puts back is noted as written then (`OwnWrites.recordPutBack`), so the run gate and the
+  (`keepOnly`). What couldn't be read is noted (`unread`), never taken for missing, and left alone by `restore`; the run
+  gate asks rather than trust such a checkpoint. What `restore` puts back is noted as written then (`OwnWrites.recordPutBack`), so the run gate and the
   other turns don't take it for an agent's.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
   (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table. A project folder that is gone

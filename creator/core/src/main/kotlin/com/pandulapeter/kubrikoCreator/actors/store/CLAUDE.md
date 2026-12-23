@@ -11,14 +11,23 @@
 
 Reads and writes the types' definitions in `.kubriko/`, and keeps their generated code in step.
 
+- **What may disagree, and who brings it back together:**
+  - The hashes and file maps (`KnownState`) describe what memory was built from, never merely what was read: they change
+    when a read is taken (`onReadTaken`) or a file is written, and stay when a read is dropped.
+  - Memory is ahead of the files by the queued writes, which the next batch writes.
+  - The files are ahead of memory after a change made outside: a reload takes it, or a write keeps it in
+    `.kubriko/local/overwritten` first. Reloads and batches never overlap (`writing`).
+  - After a refused write, memory is ahead for good: what was dropped is kept there too, and a reload takes the files.
+  - A file that can't be opened says nothing: memory keeps what it has, and the read is retried (`ReadRetries`).
 - **Block type files:** `BlockTypesController` writes changes in batches, 100 ms after the last, with one regeneration
   and build file sync per batch. A write that fails stays queued with everything after it, is retried with the next
   change or after 2, 10, then every 30 seconds, and is named in the console once; nothing is regenerated meanwhile. A
   type saved again keeps its first save's place, and a delete followed by a save of the same name becomes a replacing
   save (`isReplacing`, the same files as both) in the delete's place. A rename differing only in capital letters moves
   the type's files before its save (`PendingWrite.RenameCase`) rather than deleting the old name after it, since a disk
-  ignoring case takes the two names for one file; a custom Block or custom Event renamed so has its old file deleted
-  before the new one is written, and renamed any other way after it, as a type does. A conversion to code and a batch never overlap
+  ignoring case takes the two names for one file, and so does a custom Block's or custom Event's; any other rename
+  deletes the old file after the new one is written. One cut short between the two gets its name back when the project
+  opens (`InterruptedCaseRenames`). A conversion to code and a batch never overlap
   (`writing`), so no batch regenerates the class of a type converted meanwhile.
 - Definition files are written through `DefinitionJson`, which keeps each Block on a line of its own, for short git diffs
   and for the AI to read.
@@ -26,7 +35,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   (ignoring case), or has a Property whose name can't be one (`PropertyNaming`) is left out and reported by path;
   nothing is regenerated or synced until it is fixed, its name stays taken, and `BlockTypeStore` never writes over or
   deletes it. A write to one reads it again first, since it may be fixed by then; otherwise that subject's queued writes
-  are dropped, said in the console, and the files are read again (`UnreadableDefinitionException`).
+  are dropped with those that belong to them, such as the types naming a renamed one (`LeftOutWrites`), their definitions
+  kept and named in the console, and the files are read again (`UnreadableDefinitionException`).
 - A definition file found neither as last read nor as last written before a write or a delete was changed outside within
   the second before the watcher looked: Creator's change wins, and what the file held is kept in
   `.kubriko/local/overwritten` and named in the console (`OverwrittenDefinitions`).
