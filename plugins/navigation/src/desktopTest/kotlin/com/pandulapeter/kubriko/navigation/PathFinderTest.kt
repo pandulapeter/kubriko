@@ -147,6 +147,14 @@ class PathFinderTest {
     }
 
     @Test
+    fun aWalkerInsideTheSameThingAsItsDestinationIsLedOutOfIt() {
+        find(box(300f, -100f, 500f, 100f), from = 310f to 0f, to = 400f to 0f)
+
+        assertTrue(path.isComplete && !path.reachesDestination)
+        assertEquals(280f, path.points.last().x.raw, 0.2f)
+    }
+
+    @Test
     fun aPlaceInsideSomethingIsLookedForNoFartherThanItIsWorth() {
         var askedCount = 0
         val ground = NavigationGround {

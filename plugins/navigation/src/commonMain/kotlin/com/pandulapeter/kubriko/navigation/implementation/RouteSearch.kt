@@ -124,7 +124,7 @@ internal class RouteSearch(
         nearestFreeDistance = Float.POSITIVE_INFINITY
         ring = if (isEndFree || !isEndInWindow) NONE else 0
         bestCell = startCell
-        bestDetourLength = if (isStartInArea) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
+        bestDetourLength = if (isStartInArea && startRoom >= layer.fittingRoom) distanceBetween(startX, startY, endX, endY) else Float.POSITIVE_INFINITY
         borderCell = NONE
         hasTouchedBorder = false
         isEndReached = false
