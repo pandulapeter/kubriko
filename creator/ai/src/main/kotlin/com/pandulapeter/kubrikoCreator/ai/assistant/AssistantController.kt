@@ -234,12 +234,12 @@ public class AssistantController(
     override suspend fun keptMessagesOf(conversation: SavedConversation): List<KeptMessage> =
         withContext(ioDispatcher) { storage.conversations?.texts?.read(conversation.agentId, conversation.id).orEmpty() }
 
-    override fun show(conversation: SavedConversation) {
-        chatList.open.value.firstOrNull { it.conversationId.value == conversation.id }?.let(chatList::select) ?: resume(conversation)
-    }
-
     override fun resume(conversation: SavedConversation) {
         if (!host.isOn) return
+        chatList.open.value.firstOrNull { it.conversationId.value == conversation.id }?.let { open ->
+            chatList.select(open)
+            return
+        }
         chatList.onResumed(conversation.id)
         openChat(continued = conversation, isWritersRoom = conversation.isWritersRoom) { owner, directory, permissions, onHistory ->
             owner.resumeConversation(directory, conversation.id, permissions, onHistory, openProject.digest(), AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })

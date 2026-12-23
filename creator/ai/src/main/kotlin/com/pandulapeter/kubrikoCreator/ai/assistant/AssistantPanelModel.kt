@@ -145,7 +145,8 @@ public interface AssistantPanelModel {
     public fun startWritersRoom(prompt: String)
 
     /**
-     * Continues [conversation], an earlier one about the open project, and shows it.
+     * Shows [conversation], an earlier one about the open project held by the agent chosen: the open conversation it is, or
+     * else continues it.
      */
     public fun resume(conversation: SavedConversation)
 
@@ -159,11 +160,6 @@ public interface AssistantPanelModel {
      * What was said in [conversation] as Kubriko Creator kept it, for reading one its own agent isn't there to continue.
      */
     public suspend fun keptMessagesOf(conversation: SavedConversation): List<KeptMessage> = emptyList()
-
-    /**
-     * Shows [conversation], held by the agent chosen: the open conversation it is, or continues it.
-     */
-    public fun show(conversation: SavedConversation): Unit = resume(conversation)
 
     /**
      * Shows the conversation [chat] instead.

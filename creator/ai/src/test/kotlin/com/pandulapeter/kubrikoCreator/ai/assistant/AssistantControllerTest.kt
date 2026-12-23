@@ -568,6 +568,28 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun aSavedConversationClickedTwiceIsContinuedOnce() = blockingTest {
+        val earlier = controller()
+        val chat = earlier.startChat()
+        chat.state.first { it == ChatState.Ready }
+        onMain { chat.send("hello") }
+        chat.isBusy.first { !it }
+        val controller = controller()
+        onMain { controller.setProject(projectDirectory) }
+        val saved = controller.savedConversations.first { it.isNotEmpty() }.single()
+        val openBefore = controller.chats.value.size
+        onMain {
+            controller.resume(saved)
+            controller.resume(saved)
+        }
+        assertEquals(openBefore + 1, controller.chats.value.size)
+        val resumed = controller.currentChat.value!!
+        assertEquals(saved.id, resumed.conversationId.value)
+        resumed.state.first { it == ChatState.Ready }
+        assertEquals(1, launcher.agents.last().loadedSessions.size)
+    }
+
+    @Test
     fun aConversationIsContinuedThroughALinkToItsProjectInTheSameFolder() = blockingTest {
         val game = File(settingsDirectory, "game").apply { mkdirs() }
         val link = File(settingsDirectory, "link")
@@ -697,7 +719,7 @@ class AssistantControllerTest {
         continued.state.first { it is ChatState.Failed }
         onMain { controller.newChat() }
         assertNotSame(continued, controller.currentChat.value)
-        onMain { controller.show(saved) }
+        onMain { controller.resume(saved) }
         assertSame(continued, controller.currentChat.value)
         onMain { controller.delete(continued) }
         while (savedTitles().isNotEmpty()) delay(10)

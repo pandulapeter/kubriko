@@ -72,7 +72,7 @@ internal class FakeAssistantPanelModel(
     }
 
     override fun resume(conversation: SavedConversation) {
-        calls += "resume"
+        calls += "resume: ${conversation.id}"
     }
 
     var conversationMatches = emptyList<ConversationMatch>()
@@ -81,10 +81,6 @@ internal class FakeAssistantPanelModel(
     override suspend fun searchConversations(query: String) = conversationMatches.filter { it.query == query }.map { it.copy(isHeldByAnotherAgent = it.conversation.agentId != agent.value.id) }
 
     override suspend fun keptMessagesOf(conversation: SavedConversation) = keptMessages
-
-    override fun show(conversation: SavedConversation) {
-        calls += "show: ${conversation.id}"
-    }
 
     override fun select(chat: AssistantChat) {
         calls += "select"

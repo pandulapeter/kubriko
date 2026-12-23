@@ -140,7 +140,7 @@ class ConversationSearchTest {
         onNode(hasSetTextAction()).performTextInput("ball")
         awaitText("Make the ball faster · You")
         onNodeWithText("Make the ball faster · You").performClick()
-        waitUntil(timeoutMillis = 5_000) { "show: a" in model.calls }
+        waitUntil(timeoutMillis = 5_000) { "resume: a" in model.calls }
         onNodeWithContentDescription("Back to the conversation").assertDoesNotExist()
     }
 
@@ -179,7 +179,7 @@ class ConversationSearchTest {
         awaitText("Make the ball faster · You · held by another agent")
         onNodeWithText("Make the ball faster · You · held by another agent").performClick()
         awaitText("Another agent holds this conversation", substring = true)
-        assertTrue(model.calls.none { it.startsWith("show") })
+        assertTrue(model.calls.none { it.startsWith("resume") })
     }
 
     private fun ComposeUiTest.awaitText(text: String, substring: Boolean) =
