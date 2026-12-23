@@ -39,6 +39,8 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         input.sprite?.ifEmpty { null }?.let { context.validateSprite(it) } ?: validateSize(input.width ?: appearance.width, input.height ?: appearance.height)
     }
 
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
+
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

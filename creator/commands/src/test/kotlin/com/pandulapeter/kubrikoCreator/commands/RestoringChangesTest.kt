@@ -11,18 +11,23 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
@@ -128,5 +133,23 @@ class RestoringChangesTest {
         executor.assertSuccess(Invocation(DeleteScene, DeleteScene.Input("main")))
         executor.assertStepped(isUndo = true)
         assertEquals(content, context.scenes.read("main"))
+    }
+
+    @Test
+    fun replacingAMissingSpriteOrStartingValueIsUndone() = runTest {
+        val enemy = ActorTypeDefinition(
+            name = "Enemy",
+            sprite = "drawable/gone.png",
+            properties = listOf(PropertyDefinition.Sound("cry", "files/sounds/gone.wav"), PropertyDefinition.Music("theme", "files/music/gone.mp3"), PropertyDefinition.ActorType("prey", "Gone")),
+        )
+        val context = commandContext(enemy, audioFiles = AudioFiles(), spriteFiles = SpriteFiles())
+        val executor = executor(context)
+        executor.assertSuccess(Invocation(SetAppearance, SetAppearance.Input("Enemy", sprite = "")))
+        val cleared = listOf(PropertyDefinition.Sound("cry"), PropertyDefinition.Music("theme"), PropertyDefinition.ActorType("prey"))
+        cleared.forEach { executor.assertSuccess(Invocation(EditProperty, EditProperty.Input("Enemy", it.name, it))) }
+        repeat(4) { executor.assertStepped(isUndo = true) }
+        assertEquals(enemy, context.blockTypes!!["Enemy"])
+        repeat(4) { executor.assertStepped(isUndo = false) }
+        assertEquals(ActorTypeDefinition(name = "Enemy", properties = cleared), context.blockTypes["Enemy"])
     }
 }

@@ -51,18 +51,30 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
-        ?: (if (context.inheritedProperty(input) == null) context.validateProperty(input.actorType, input.property) else null)
+    /**
+     * The value undo brings back may name a sound, music, or an Actor type deleted since.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
+        if (input.newProperty.name == input.property) context.validateReplaced(input) else validate(context, input)
+
+    /**
+     * Why the type has no Property [input] can replace, declared or inherited, or one of another kind.
+     */
+    private fun CommandContext.validateReplaced(input: Input): Rejection? = validateType(input.actorType) ?: run {
+        val previous = inheritedProperty(input) ?: requireType(input.actorType).properties.firstOrNull { it.name == input.property }
+        when {
+            previous == null -> validateProperty(input.actorType, input.property)
+            PropertyKind.of(previous) != PropertyKind.of(input.newProperty) -> Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
+            else -> null
+        }
+    }
+
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateReplaced(input)
         ?: context.requireType(input.actorType).let { definition ->
-            val previous = context.inheritedProperty(input) ?: definition.properties.first { it.name == input.property }
-            if (PropertyKind.of(previous) != PropertyKind.of(input.newProperty)) {
-                Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
-            } else {
-                context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
-                    ?: (if (definition is ActorTypeDefinition && input.newProperty.name != input.property) context.validateFamilyRename(definition.name, input.property, input.newProperty.name) else null)
-                    ?: (if (input.newProperty.name != input.property) context.validateNotNeeded(definition.name, input.property) ?: context.validateAgainstKotlinParent(definition.name, input.newProperty) else null)
-                    ?: if (input.newProperty.name != input.property) context.validatePropertyNotHidden(definition.name, input.newProperty.name) else null
-            }
+            context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
+                ?: (if (definition is ActorTypeDefinition && input.newProperty.name != input.property) context.validateFamilyRename(definition.name, input.property, input.newProperty.name) else null)
+                ?: (if (input.newProperty.name != input.property) context.validateNotNeeded(definition.name, input.property) ?: context.validateAgainstKotlinParent(definition.name, input.newProperty) else null)
+                ?: if (input.newProperty.name != input.property) context.validatePropertyNotHidden(definition.name, input.newProperty.name) else null
         }
 
     /**
