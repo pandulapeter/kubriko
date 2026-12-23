@@ -53,7 +53,7 @@ class MyEffect : Actor, ContentShader<MyEffect.State> {
 
     override val shaderState = State()
 
-    inner class State : Shader.State {
+    class State : Shader.State {
         var threshold = 0.5f
 
         override fun ShaderUniformProvider.applyUniforms() {
@@ -90,7 +90,7 @@ The plugin comes with several pre-implemented effects:
 
 ```kotlin
 val blurEffect = BlurShader(BlurShader.State(blurHorizontal = 10f, blurVertical = 10f))
-val vignetteEffect = VignetteShader(VignetteShader.State(intensity = 0.8f))
+val vignetteEffect = VignetteShader(VignetteShader.State(intensity = 20f))
 
 // Shaders are Actors, so you can add them to the engine
 actorManager.add(blurEffect)

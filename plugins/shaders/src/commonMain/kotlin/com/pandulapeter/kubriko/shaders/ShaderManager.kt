@@ -44,7 +44,7 @@ sealed class ShaderManager(
      * time, so set the images a shader samples first: another kind of image can take another program.
      *
      * Needs a `KubrikoViewport` that shows the Kubriko instance, so keep that in the composition, under the loading screen rather
-     * than instead of it. Once the instance is initialized, shaders that no viewport was there to draw for a few seconds are dropped,
+     * than instead of it. Shaders that no viewport was there to draw for a few seconds are dropped,
      * so that nothing waits for [isPreparing] forever.
      *
      * Does nothing where [areShadersSupported] is false, nor for a

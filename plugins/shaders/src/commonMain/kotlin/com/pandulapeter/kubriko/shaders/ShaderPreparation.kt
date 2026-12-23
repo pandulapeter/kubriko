@@ -27,17 +27,30 @@ import com.pandulapeter.kubriko.shaders.extensions.createRenderEffect
 import com.pandulapeter.kubriko.shaders.extensions.drawGenerativeShader
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
-/** The shaders waiting to be drawn once as a [preparationPixel], in the order they were asked for. */
-internal class ShaderPreparation {
+/**
+ * The shaders waiting to be drawn once as a [preparationPixel], in the order they were asked for.
+ *
+ * @param scope What waits for a viewport runs in this rather than in the Manager's own, which there is none of until a viewport is shown.
+ * @param onGivenUp Called when shaders are dropped since there is no viewport to draw them.
+ */
+internal class ShaderPreparation(
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val onGivenUp: () -> Unit,
+) {
 
     /** One request to draw [shader], so that asking for the same one again is told apart from the request before it. */
     class Request(val shader: Shader<*>)
@@ -46,13 +59,11 @@ internal class ShaderPreparation {
 
     /** Changed only as a whole: shaders are asked for on any thread, and drawn on the UI thread. */
     private val state = MutableStateFlow(State(current = null, waiting = persistentListOf()))
-    private val _current = MutableStateFlow<Request?>(null)
-    private val _isPreparing = MutableStateFlow(false)
 
     /** What to draw now, or null once nothing is left. */
-    val current: StateFlow<Request?> = _current.asStateFlow()
+    val current: StateFlow<Request?> = MappedStateFlow(state) { it.current }
 
-    val isPreparing: StateFlow<Boolean> = _isPreparing.asStateFlow()
+    val isPreparing: StateFlow<Boolean> = MappedStateFlow(state) { it.current != null }
 
     private val viewportCount = MutableStateFlow(0)
 
@@ -62,7 +73,7 @@ internal class ShaderPreparation {
 
     /** Queues [shaders] behind the ones already waiting, each instance once. */
     fun enqueue(shaders: Collection<Shader<*>>) {
-        state.update { state ->
+        val previous = state.getAndUpdate { state ->
             var waiting = state.waiting
             shaders.forEach { shader ->
                 if (shader !is BlurShader && shader !== state.current?.shader && waiting.none { it.shader === shader }) {
@@ -71,38 +82,42 @@ internal class ShaderPreparation {
             }
             if (state.current == null) advanced(waiting) else State(state.current, waiting)
         }
-        publish()
+        if (!scope.isActive) {
+            dropAll()
+        } else if (previous.current == null && state.value.current != null) {
+            scope.launch { giveUpWithoutViewport() }
+        }
     }
 
     /** Moves on from [request], which has been drawn. Ignored unless it is the [current] one. */
     fun onDrawn(request: Request) {
         state.update { state -> if (request === state.current) advanced(state.waiting) else state }
-        publish()
     }
 
-    /** Drops what is waiting whenever no viewport was there to draw it for a while, and calls [onGivenUp]. */
-    suspend fun giveUpWithoutViewport(onGivenUp: () -> Unit): Unit = combine(isPreparing, viewportCount) { isPreparing, viewportCount -> isPreparing && viewportCount == 0 }
-        .distinctUntilChanged()
-        .collectLatest { isStuck ->
-            if (isStuck) {
-                delay(GIVE_UP_AFTER_IN_MILLISECONDS)
-                state.value = State(current = null, waiting = persistentListOf())
-                publish()
+    /** Drops what is waiting once no viewport was there to draw it for a while. Over once nothing is left to draw. */
+    private suspend fun giveUpWithoutViewport() {
+        while (state.value.current != null) {
+            if (withTimeoutOrNull(GIVE_UP_AFTER_IN_MILLISECONDS) { viewportCount.first { it > 0 } } == null) {
+                dropAll()
                 onGivenUp()
+                return
             }
+            combine(isPreparing, viewportCount) { isPreparing, viewportCount -> !isPreparing || viewportCount == 0 }.first { it }
         }
+    }
+
+    /** Nobody waits for shaders any more, nor for those asked for later. */
+    fun dispose() {
+        scope.cancel()
+        dropAll()
+    }
+
+    private fun dropAll() {
+        state.value = State(current = null, waiting = persistentListOf())
+    }
 
     private fun advanced(waiting: PersistentList<Request>) =
         if (waiting.isEmpty()) State(current = null, waiting = waiting) else State(current = waiting[0], waiting = waiting.removingAt(0))
-
-    /** Publishes again if the state changed meanwhile, so that the last thread to publish never leaves an older one behind. */
-    private fun publish() {
-        do {
-            val published = state.value
-            _current.value = published.current
-            _isPreparing.value = published.current != null
-        } while (state.value !== published)
-    }
 }
 
 /** Moves [preparation] on once its current shader has been drawn by [preparationPixel]. */

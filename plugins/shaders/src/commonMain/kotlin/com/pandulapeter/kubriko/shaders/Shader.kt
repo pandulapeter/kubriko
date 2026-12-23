@@ -101,7 +101,8 @@ interface Shader<T : Shader.State> : LayerAware {
 
     companion object {
         /**
-         * The reserved uniform name for the viewport resolution.
+         * The reserved uniform name for the viewport resolution, set on every shader that declares it as a `float2`.
+         * One that has no use for it can leave it out.
          */
         const val RESOLUTION = "resolution"
     }

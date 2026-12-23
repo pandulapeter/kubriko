@@ -31,7 +31,7 @@ class SmoothPixelationShader(
     /**
      * The state of the [SmoothPixelationShader].
      *
-     * @param pixelSize The size of the pixels in the effect.
+     * @param pixelSize The size of the pixels in the effect, in physical pixels of the screen. Multiply it by the screen's density for the effect to look the same size on every screen.
      */
     data class State(
         val pixelSize: Float = 2f,

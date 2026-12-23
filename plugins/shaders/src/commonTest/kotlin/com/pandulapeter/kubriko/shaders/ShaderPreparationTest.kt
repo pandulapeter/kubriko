@@ -13,7 +13,9 @@ import com.pandulapeter.kubriko.shaders.collection.BlurShader
 import com.pandulapeter.kubriko.shaders.collection.ChromaticAberrationShader
 import com.pandulapeter.kubriko.shaders.collection.RippleShader
 import com.pandulapeter.kubriko.shaders.collection.VignetteShader
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -25,12 +27,24 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ShaderPreparationTest {
 
-    private val preparation = ShaderPreparation()
+    private val preparation = ShaderPreparation(CoroutineScope(StandardTestDispatcher())) { }
     private val first = VignetteShader()
     private val second = ChromaticAberrationShader()
     private val third = RippleShader()
+
+    @Test
+    fun nothingIsPreparedOnceDisposed() {
+        preparation.enqueue(listOf(first))
+
+        preparation.dispose()
+        assertFalse(preparation.isPreparing.value)
+
+        preparation.enqueue(listOf(second))
+        assertFalse(preparation.isPreparing.value)
+    }
 
     @Test
     fun nothingIsPreparedUntilAsked() {
@@ -132,7 +146,7 @@ class ShaderPreparationTest {
     @Test
     fun whatNoViewportDrawsIsDroppedAfterAWhile() = runTest {
         var givenUpCount = 0
-        backgroundScope.launch { preparation.giveUpWithoutViewport { givenUpCount++ } }
+        val preparation = ShaderPreparation(backgroundScope) { givenUpCount++ }
         preparation.enqueue(listOf(first, second))
 
         advanceTimeBy(1_000)
@@ -142,18 +156,23 @@ class ShaderPreparationTest {
         assertFalse(preparation.isPreparing.value)
         assertNull(preparation.current.value)
         assertEquals(1, givenUpCount)
+
+        preparation.enqueue(listOf(first))
+        advanceTimeBy(5_000)
+        assertFalse(preparation.isPreparing.value)
+        assertEquals(2, givenUpCount)
     }
 
     @Test
     fun aViewportIsWaitedForHoweverSlowlyItDraws() = runTest {
-        backgroundScope.launch { preparation.giveUpWithoutViewport { fail("Gave up on ${preparation.current.value}") } }
+        val preparation = ShaderPreparation(backgroundScope) { fail("Gave up although there is a viewport") }
         preparation.enqueue(listOf(first, second))
         advanceTimeBy(1_000)
         preparation.onViewportShown()
 
         advanceTimeBy(60_000)
 
-        assertEquals(listOf<Shader<*>>(first, second), drawAll())
+        assertEquals<Shader<*>?>(first, preparation.current.value?.shader)
     }
 
     private fun drawCurrent() = preparation.onDrawn(preparation.current.value!!)

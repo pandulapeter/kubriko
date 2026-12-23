@@ -16,6 +16,9 @@ import com.pandulapeter.kubriko.shaders.Shader
  * A provider for setting uniform values on a [Shader].
  *
  * Implementations are platform-specific and handle the actual binding of values to the SKSL program.
+ *
+ * Every uniform set here has to be declared in [Shader.shaderCode], with the type of the value: Android throws an
+ * [IllegalArgumentException] for one that isn't, while the other platforms don't report it.
  */
 interface ShaderUniformProvider {
     /**

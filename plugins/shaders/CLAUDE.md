@@ -23,6 +23,7 @@ actors appear in `ActorManager.allActors`.
 earlier one has the same class, the same `layerIndex` and an equal (`equals`) `shaderState` — applying
 it again would only repeat the same effect (this also collapses one instance added twice). The same
 shader on different layers, or different shader classes with equal-looking states, all render.
+The class comparison relies on the engine's `consumer-rules.pro`, which keeps R8 from merging Actor classes.
 
 ## Compiled shader caching
 Each `Shader` actor owns a `Shader.Cache` that holds a platform-specific compiled program object
@@ -33,7 +34,9 @@ reused across frames — do not recreate `Shader.Cache` each frame.
 ## SKSL entry point and reserved uniforms
 The SKSL function signature must be `half4 main(float2 fragCoord)`. Two uniforms are automatically
 set by the engine before each frame:
-- `uniform float2 resolution` (`Shader.RESOLUTION`) — viewport size in pixels
+- `uniform float2 resolution` (`Shader.RESOLUTION`) — viewport size in pixels; a shader may leave it out. Android's
+  `RuntimeShader` throws for a uniform the program doesn't have, where Skia ignores it, so `ResolutionUniform` takes the
+  first refusal as the answer for that shader. Uniforms a state sets itself keep that difference
 - `uniform shader content` (`ContentShader.CONTENT`) — only injected for `ContentShader`
 
 Additional uniforms are declared in the SKSL and bound by overriding

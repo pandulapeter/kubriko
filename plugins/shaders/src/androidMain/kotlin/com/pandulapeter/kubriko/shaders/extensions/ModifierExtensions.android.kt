@@ -96,7 +96,9 @@ private class ShaderUniformProviderImpl(
 
     val uniforms = UniformCache()
 
-    fun updateResolution(size: Size) = uniform(Shader.RESOLUTION, size.width, size.height)
+    private val resolution = ResolutionUniform(this)
+
+    fun updateResolution(size: Size) = resolution.update(size)
 
     override fun uniform(name: String, value: Int) {
         if (uniforms.hasChanged(name, UniformCache.KIND_INT, value)) runtimeShader.setIntUniform(name, value)

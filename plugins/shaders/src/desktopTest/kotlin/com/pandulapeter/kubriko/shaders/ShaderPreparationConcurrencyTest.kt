@@ -21,7 +21,7 @@ class ShaderPreparationConcurrencyTest {
     @Test
     fun everyShaderIsDrawnWhileOthersAreAskedForOnAnotherThread() {
         repeat(200) {
-            val preparation = ShaderPreparation()
+            val preparation = ShaderPreparation { }
             val shaders = List(200) { index -> VignetteShader(layerIndex = index) }
             val drawn = HashSet<Int?>()
             val requesting = thread { shaders.forEach { preparation.enqueue(listOf(it)) } }
@@ -32,6 +32,7 @@ class ShaderPreparationConcurrencyTest {
             }
             assertEquals(shaders.size, drawn.size)
             assertFalse(preparation.isPreparing.value)
+            preparation.dispose()
         }
     }
 }
