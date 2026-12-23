@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -46,6 +47,8 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
         ?: context.validateRestoredTypeName(input.newName, renamed = input.managerType)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

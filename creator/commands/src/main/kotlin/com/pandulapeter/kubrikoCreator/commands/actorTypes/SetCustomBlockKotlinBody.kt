@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
@@ -59,6 +60,8 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
             else -> null
         }
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

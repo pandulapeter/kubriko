@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -41,6 +42,44 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class FieldMergingTest {
+    private fun merged(shown: BlockDefinition, changed: BlockDefinition, now: BlockDefinition, isChangedByOthers: Boolean = true) =
+        withChangesOf(BlockDefinition.serializer(), shown, changed, now, isChangedByOthers)
+
+    private fun call(vararg arguments: Pair<String, Float>, block: String = "hit", manager: String? = null) =
+        BlockDefinition.CallBlock(block, manager, arguments.map { (name, value) -> BlockArgument.Number(name, NumberValue.Fixed(value)) })
+
+    @Test
+    fun argumentsAreMergedByTheParametersTheyAreFor() {
+        assertEquals(call("b" to 5f, "a" to 3f), merged(call("a" to 1f, "b" to 2f), changed = call("a" to 3f, "b" to 2f), now = call("b" to 5f, "a" to 1f)))
+        assertEquals(call("b" to 2f, "a" to 1f), merged(call(), changed = call("a" to 1f), now = call("b" to 2f)), "one added on either side")
+        assertEquals(call("a" to 3f), merged(call("a" to 1f, "b" to 2f), changed = call("a" to 3f, "b" to 2f), now = call("a" to 1f)), "one removed meanwhile")
+    }
+
+    @Test
+    fun itemsWithoutNamesAreMergedOnlyWhileThereAreAsManyAsBefore() {
+        fun merged(shown: List<String>, changed: List<String>, now: List<String>, isChangedByOthers: Boolean = true) =
+            withChangesOf(PropertyDefinition.serializer(), PropertyDefinition.TextList("names", shown), PropertyDefinition.TextList("names", changed), PropertyDefinition.TextList("names", now), isChangedByOthers)
+        assertEquals(PropertyDefinition.TextList("names", listOf("x", "y")), merged(listOf("a", "b"), changed = listOf("x", "b"), now = listOf("a", "y")))
+        assertNull(merged(listOf("a", "b"), changed = listOf("x", "b"), now = listOf("b")), "nobody can tell which is which")
+        assertEquals(PropertyDefinition.TextList("names", listOf("a", "b", "c")), merged(listOf("a"), changed = listOf("a", "b", "c"), now = listOf("a", "b"), isChangedByOthers = false))
+    }
+
+    @Test
+    fun fieldsThatMeanSomethingOnlyTogetherAreNeverMixed() {
+        val shown = BlockDefinition.SetNumber("score")
+        val ofManager = shown.copy(property = "points", manager = "Game")
+        assertNull(merged(shown, changed = shown.copy(property = "lives"), now = ofManager))
+        assertEquals(shown.copy(property = "lives"), merged(shown, changed = shown.copy(property = "lives"), now = shown.copy(property = "points")), "only one field was changed")
+        assertEquals(ofManager.copy(value = NumberValue.Fixed(5f)), merged(shown, changed = shown.copy(value = NumberValue.Fixed(5f)), now = ofManager), "the value stands for itself")
+        assertNull(merged(call("a" to 1f), changed = call("a" to 2f), now = call("a" to 1f, block = "heal")), "the arguments of another call")
+        val added = BlockDefinition.AddActor(x = NumberValue.Fixed(1f), isRelative = true)
+        assertNull(merged(added, changed = added.copy(x = NumberValue.Fixed(9f)), now = added.copy(isRelative = false)))
+        assertEquals(added.copy(x = NumberValue.Fixed(9f), isRelative = false), merged(added, changed = added.copy(x = NumberValue.Fixed(9f)), now = added.copy(isRelative = false), isChangedByOthers = false), "the user's own changes, one after the other")
+    }
+
+    @Test
+    fun whatIsOfAnotherKindByThenIsLeft() = assertNull(merged(BlockDefinition.Log("a"), changed = BlockDefinition.Log("b"), now = BlockDefinition.Stop()))
+
     private val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(velocity(1f, 1f)))))
     private val game = ManagerTypeDefinition(name = "Game", texts = listOf(ScreenTextDefinition("Score")))
 
@@ -108,13 +147,6 @@ class FieldMergingTest {
                 assertEquals(if (isTyped) 1 else 2, executor.history.value.undoable.size, "Changing $field, typed: $isTyped")
             }
         }
-    }
-
-    @Test
-    fun whatWasTypedIsOnlyWhatIsNew() {
-        assertEquals("Points", changedTextOf(ScreenTextDefinition.serializer(), ScreenTextDefinition("Score", size = 30f), ScreenTextDefinition("Points", size = 30f)))
-        assertEquals("Hi", changedTextOf(BlockDefinition.serializer(), BlockDefinition.Stop(), BlockDefinition.Log("Hi")))
-        assertNull(changedTextOf(ScreenTextDefinition.serializer(), ScreenTextDefinition("Score"), ScreenTextDefinition("")))
     }
 
     @Test

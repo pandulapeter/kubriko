@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -44,6 +45,8 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
     } ?: context.validateCarryingKept(changed(context, input), input.actorType)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: context.validateStateOf(input.actorType, input.state)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

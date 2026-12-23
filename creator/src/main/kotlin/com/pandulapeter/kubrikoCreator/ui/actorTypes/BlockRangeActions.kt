@@ -81,7 +81,10 @@ internal class BlockRangeActions(
         val placed = if (isUp) moved + blocks[passed] else listOf(blocks[passed]) + moved
         val selected = (if (isUp) index else index + 1).let { it until it + moved.size }
         val invocation = when {
-            ends.isNotEmpty() -> replacement(index, range.count() + 1, placed)
+            ends.isNotEmpty() -> {
+                val run = List(range.count()) { if (isUp) it + 1 else it } + ends.map { null }
+                replacement(index, range.count() + 1, placed, origins = if (isUp) run + 0 else listOf(range.count()) + run)
+            }
             range.first == range.last -> moving(range.first, passed)
             // The other way around, so that every Block of the run stays what it is, whatever else happens to it meanwhile.
             else -> moving(passed, if (isUp) range.last else range.first)
@@ -99,8 +102,8 @@ internal class BlockRangeActions(
 
     private fun moving(index: Int, targetIndex: Int) = Invocation(MoveBlock, MoveBlock.Input(typeName, eventIndex, index, targetIndex))
 
-    private fun replacement(index: Int, count: Int, blocks: List<BlockDefinition> = emptyList()) =
-        Invocation(ReplaceBlocks, ReplaceBlocks.Input(typeName, eventIndex, index, count, blocks))
+    private fun replacement(index: Int, count: Int, blocks: List<BlockDefinition> = emptyList(), origins: List<Int?>? = null) =
+        Invocation(ReplaceBlocks, ReplaceBlocks.Input(typeName, eventIndex, index, count, blocks, origins))
 }
 
 /**

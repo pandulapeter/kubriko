@@ -21,6 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
@@ -41,7 +43,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -282,5 +286,51 @@ class AskedTest {
             assertFalse(field.isWaiting)
             assertEquals(listOf(isRefused), outcomes)
         }
+    }
+
+    @Test
+    fun aPropertyAndAParameterKeepWhatWasChangedBesideThem() {
+        fun type(name: String, speed: PropertyDefinition, power: PropertyDefinition) =
+            ActorTypeDefinition(name, properties = listOf(speed), events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "hit", parameters = listOf(power))))
+        val speed = PropertyDefinition.TextList("speed", listOf("a", "b"))
+        val power = PropertyDefinition.Number("power", 1f)
+        val left = after(
+            type("Ball", speed, power),
+            listOf(
+                Invocation(EditProperty, EditProperty.Input("Ball", "speed", speed.copy(initialValue = listOf("x", "b")))),
+                Invocation(EditParameter, EditParameter.Input("Ball", "hit", "power", power.copy(initialValue = 5f))),
+                Invocation(RenameActorType, RenameActorType.Input("Ball", "Puck")),
+            ),
+            Invocation(EditProperty, EditProperty.Input("Ball", "speed", speed.copy(initialValue = listOf("a", "y")))),
+            Invocation(EditParameter, EditParameter.Input("Ball", "hit", "power", power.copy(name = "force"))),
+            name = "Puck",
+        )
+        assertEquals<BlockTypeDefinition>(type("Puck", speed.copy(initialValue = listOf("x", "y")), power.copy(name = "force", initialValue = 5f)), left)
+        assertNoneRefused()
+    }
+
+    private val added = BlockDefinition.AddActor(x = NumberValue.Fixed(1f), isRelative = true)
+
+    @Test
+    fun theUsersOwnChangesOfFieldsThatBelongTogetherGoTogether() {
+        val left = after(ball(everyFrame(added)), listOf(adding(new, 0)), editing(0, added.copy(isRelative = false)), editing(0, added.copy(x = NumberValue.Fixed(9f))))
+        assertEquals<BlockTypeDefinition>(ball(everyFrame(new, added.copy(x = NumberValue.Fixed(9f), isRelative = false))), left)
+        assertNoneRefused()
+    }
+
+    @Test
+    fun aFieldMeantForWhatAnAiChangedIsRefused() = runTest {
+        val context = commandContext(ball(everyFrame(added)))
+        val executor = CommandExecutor(context, testScope())
+        val gate = CompletableDeferred<Unit>()
+        val byAi = EditBlock.Input("Ball", 0, 0, added.copy(isRelative = false))
+        executor.dispatch(gatedChange(gate))
+        testScope().launch { executor.call(EditBlock.name, Json.encodeToJsonElement(EditBlock.inputSerializer, byAi).jsonObject) }
+        runCurrent()
+        executor.dispatch(editing(0, added.copy(x = NumberValue.Fixed(9f))).copy(asked = Asked(context.blockTypes!!.get("Ball")!!) { refused += it }))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(everyFrame(added.copy(isRelative = false))), context.blockTypes!!.get("Ball")!!.events)
+        assertGone()
     }
 }

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -48,6 +49,8 @@ public object RenameState : WriteCommand<RenameState.Input> {
 
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
         setOfNotNull(target(context, input)) + renamedOf(context, input).map { (definition, _) -> CommandTarget.BlockType(definition.name) }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

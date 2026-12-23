@@ -39,8 +39,8 @@ public interface WriteCommand<I> : EditorCommand<I> {
 
     /**
      * [input], asked for where the [type] was shown as it was before, with what its indexes named where it is now, or null when
-     * that is gone. A command whose input names something in a type by an index has to say, or it would change what has come to
-     * be there since.
+     * that is gone. A command whose input names a type, or something in one by an index, has to say, or it would change what has
+     * come to be there since, or nothing once the type is renamed (`CommandFollowingTest` checks it).
      */
     public fun followed(input: I, type: FollowedType): I? = input
 

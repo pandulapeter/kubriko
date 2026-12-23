@@ -56,9 +56,14 @@ public data class Invocation<I>(
     internal fun followed(context: CommandContext): Invocation<I>? {
         val shown = asked?.shown?.takeIf { !isRestoring } ?: return this
         val blockTypes = context.blockTypes ?: return this
-        val type = FollowedType.of(shown, blockTypes.types.value, blockTypes.projectBlocks.value) ?: return this
-        return command.followed(input, type)?.let { copy(input = it) }
+        val type = FollowedType.of(shown, blockTypes.types.value, blockTypes.projectBlocks.value) { now -> !context.userEdits.areAllBetween(shown, now) } ?: return this
+        return followed(type)
     }
+
+    /**
+     * This about what it names where that is now in [type], or null when it is gone.
+     */
+    internal fun followed(type: FollowedType): Invocation<I>? = command.followed(input, type)?.let { copy(input = it) }
 
     /**
      * Why this can't be made once what it was [asked] for is gone.

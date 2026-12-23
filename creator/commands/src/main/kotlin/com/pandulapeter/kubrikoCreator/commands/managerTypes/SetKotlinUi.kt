@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -32,6 +33,8 @@ public object SetKotlinUi : WriteCommand<SetKotlinUi.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.code)
 

@@ -585,7 +585,7 @@ class AssistantControllerTest {
         val resumed = controller.currentChat.value!!
         assertEquals(saved.id, resumed.conversationId.value)
         resumed.state.first { it == ChatState.Ready }
-        assertEquals(1, launcher.agents.last().loadedSessions.size)
+        assertEquals(1, launcher.agents.sumOf { it.loadedSessions.size })
     }
 
     @Test

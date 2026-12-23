@@ -9,8 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -32,6 +36,11 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override fun target(context: CommandContext, input: Input) = input.main.target(context)
 
     override fun targets(context: CommandContext, input: Input) = input.parts.flatMapTo(LinkedHashSet()) { it.targets(context) }
+
+    /**
+     * Follows each part from what was shown, before any of them is made ([asOneStep]).
+     */
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(parts = input.parts.map { it.followed(type) ?: return null })
 
     override fun retainedBytes(input: Input): Long = input.parts.sumOf { it.retainedBytes }
 
@@ -147,6 +156,20 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
 
 /**
  * [parts] as one change, for the UI's actions that no single command makes: made in order as one step to undo, and none
- * of them if one is refused or fails.
+ * of them if one is refused or fails. Only the first may name something by an index: the index in a later one would be of what
+ * the ones before it leave, which can't be followed from what was shown ([Asked]).
  */
-public fun asOneStep(parts: List<Invocation<*>>): Invocation<*> = parts.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(parts))
+public fun asOneStep(parts: List<Invocation<*>>): Invocation<*> {
+    require(parts.drop(1).none { it.command.namesAnIndex }) { "Only the first part of one step may name something by an index." }
+    return parts.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(parts))
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+private val WriteCommand<*>.namesAnIndex get() = inputSerializer.descriptor.let { input -> (0 until input.elementsCount).any { isIndex(input, it) } }
+
+/**
+ * Whether the field at [element] of [input] says where something is by its number.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+internal fun isIndex(input: SerialDescriptor, element: Int): Boolean =
+    input.getElementDescriptor(element).kind == PrimitiveKind.INT && input.getElementName(element).endsWith("index", ignoreCase = true)

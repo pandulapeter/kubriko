@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -36,6 +37,8 @@ public object SetComposable : WriteCommand<SetComposable.Input> {
         ?: input.composable.takeIf { it.isNotEmpty() && !ManagerComposables.isValid(it) }?.let { Rejection(CommandProblem.COMPOSABLE_NAME_INVALID, it) }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -30,6 +31,8 @@ public object DiscardChangesMadeByHand : WriteCommand<DiscardChangesMadeByHand.I
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
         ?: if (input.actorType !in context.requireBlockTypes.changedByHand.value) Rejection(CommandProblem.NOT_CHANGED_BY_HAND, input.actorType) else context.validateGeneratesCode()
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -43,6 +44,8 @@ public object SetInteracts : WriteCommand<SetInteracts.Input> {
             validateInteractor(definition.copy(interacts = interacts), context.requireBlockTypes.actorTypes.value)
                 ?: context.validateInteractorUnused(input.actorType).takeIf { interacts == null }
         }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

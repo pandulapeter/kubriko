@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockCallsRenamed
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDeclarationRenamed
@@ -41,6 +42,8 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
         val owner = context.customBlockTarget(input.actorType, input.oldName).owner
         validateRenamed(input.oldName, input.newName) ?: CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(owner).filter { it != input.oldName })?.let(::Rejection)
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

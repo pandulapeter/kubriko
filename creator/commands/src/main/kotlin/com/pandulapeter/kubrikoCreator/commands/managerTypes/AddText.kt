@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.withTextInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -37,6 +38,8 @@ public object AddText : WriteCommand<AddText.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType) ?: context.validateText(input.managerType, input.text)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name, index = input.index?.let { type.textGap(it) ?: return null })
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

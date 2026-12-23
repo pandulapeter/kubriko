@@ -208,7 +208,7 @@ public class CommandExecutor(
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
         val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(withContext(context.ioDispatcher) { invocation.targets(context) }) else emptyMap()
         val applied = try {
-            invocation.apply(context)
+            if (isByAi) invocation.apply(context) else context.userEdits.recording(context.blockTypes) { invocation.apply(context) }
         } catch (exception: Exception) {
             return AppliedChange(CommandOutcome.Rejected(failureOf(exception)))
         }

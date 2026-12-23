@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.withPropertyInserted
@@ -36,6 +37,8 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
         ?: context.requireType(input.actorType).let { type -> context.validateProperty(input.property, type.properties, type.kind) }
         ?: context.validateInheritedKind(input.actorType, input.property)
         ?: context.validatePropertyNotHidden(input.actorType, input.property.name)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name, index = input.index?.let { type.propertyGap(it) ?: return null })
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

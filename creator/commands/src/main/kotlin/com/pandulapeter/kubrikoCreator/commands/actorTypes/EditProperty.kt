@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -34,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
+import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 import kotlinx.serialization.KSerializer
@@ -101,6 +103,16 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         val definition = requireType(input.actorType)
         if (definition !is ActorTypeDefinition || definition.properties.any { it.name == input.property }) return null
         return model.family.propertiesOf(definition.name).firstOrNull { it.name == input.property }
+    }
+
+    /**
+     * What was changed in the Property shown goes onto it as it is now, unless that is one of another kind.
+     */
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val shown = type.shownProperty(input.property)
+        val now = type.now.properties.firstOrNull { it.name == input.property }
+        val value = if (shown == null || now == null) input.newProperty else withChangesOf(PropertyDefinition.serializer(), shown, input.newProperty, now, type.isChangedByOthers) ?: return null
+        return input.copy(actorType = type.now.name, newProperty = value)
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

@@ -71,8 +71,11 @@ edit the project's files instead, and exactly the commands with a `description` 
   changes and undo steps go to the console.
 - **A change the user asks for by an index follows what it is about** (`Invocation.asked`): once it holds the lock, its
   `WriteCommand.followed` finds the Event, Block, or text shown at that index where it is now, by its `Place`, and the change
-  is refused (`CHANGED_MEANWHILE`) only when that is gone. A command taking an index has to override it. An edit is merged
+  is refused (`CHANGED_MEANWHILE`) only when that is gone. A command naming a type, or taking an index in one, has to override it
+  (`CommandFollowingTest`), and only the first part of `asOneStep` may take one. An edit is merged
   field by field into what the thing is now (`withChangesOf`), so it keeps what an AI changed beside it.
+- Fields that mean something only with one another are never merged from two sides but refused: say which in the class's
+  `@FieldsTogether` (`FieldsTogetherTest`); only the user's own changes in a row go together (`UserEdits`).
 - `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; a part
   the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step, while one that
   changed nothing is left out of the rollback and the undo. Like

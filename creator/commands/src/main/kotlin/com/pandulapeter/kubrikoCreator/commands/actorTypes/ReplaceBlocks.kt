@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Several Blocks of an Event added, removed, or rewritten in one call and one undo step, where one add_block or remove_block
@@ -69,9 +70,13 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
-        context.requireBlockTypes.put(context.requireType(input.actorType).withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks))
+        context.requireBlockTypes.put(context.requireType(input.actorType).withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks, input.origins))
     }
 
+    /**
+     * @param origins Which of the Blocks replaced each of [blocks] is, counted from the first of them, or null for a new one, for
+     *   the editor, which knows; without it only those that can be told stay what they were.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
@@ -79,5 +84,12 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
         @SerialName("index") val index: Int,
         @SerialName("count") val count: Int = 0,
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
-    )
+        @Transient val origins: List<Int?>? = null,
+    ) {
+        init {
+            require(origins == null || (origins.size == blocks.size && origins.filterNotNull().let { it.distinct().size == it.size && it.all { origin -> origin in 0 until count } })) {
+                "Every Block kept is one of those replaced, once."
+            }
+        }
+    }
 }

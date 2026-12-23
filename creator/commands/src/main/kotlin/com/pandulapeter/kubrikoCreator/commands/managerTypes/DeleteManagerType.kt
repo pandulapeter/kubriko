@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -40,6 +41,8 @@ public object DeleteManagerType : DeletingCommand<DeleteManagerType.Input> {
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.targetsDeletedWithType(input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

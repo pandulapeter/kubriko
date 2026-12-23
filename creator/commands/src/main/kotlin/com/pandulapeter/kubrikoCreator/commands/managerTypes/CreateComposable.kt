@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.managerTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -47,6 +48,8 @@ public object CreateComposable : WriteCommand<CreateComposable.Input> {
         !ManagerComposables.isValidFunctionName(nameOf(input), input.managerType) -> Rejection(CommandProblem.COMPOSABLE_NAME_INVALID, nameOf(input))
         else -> null
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(managerType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

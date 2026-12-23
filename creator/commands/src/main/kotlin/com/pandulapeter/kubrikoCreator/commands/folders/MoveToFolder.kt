@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.folders
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -38,6 +39,8 @@ public object MoveToFolder : WriteCommand<MoveToFolder.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.type)
         ?: context.validateFolder(FolderGroup.of(context.requireType(input.type).kind), input.folder)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(type = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

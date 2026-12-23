@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.project
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -54,6 +55,8 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
      * The description undo brings back may be longer than one Kubriko Creator takes, written into the file by an agent or by hand.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validateSubject(context, input)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(type = input.type?.let { type.now.name })
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.description)
 

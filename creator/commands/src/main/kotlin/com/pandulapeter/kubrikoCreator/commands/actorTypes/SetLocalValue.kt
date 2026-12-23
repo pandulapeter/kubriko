@@ -59,8 +59,8 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
         val eventIndex = type.event(input.eventIndex) ?: return null
         val shown = input.local?.let { type.shownLocal(input.eventIndex, it) }
         val now = type.now.events.getOrNull(eventIndex)?.locals?.firstOrNull { it.name == input.local }
-        val value = if (input.value == null || shown == null || now == null) input.value else withChangesOf(PropertyDefinition.serializer(), shown, input.value, now) ?: return null
-        return input.copy(actorType = type.now.name, eventIndex = eventIndex, value = value)
+        val value = if (input.value == null || shown == null || now == null) input.value else withChangesOf(PropertyDefinition.serializer(), shown, input.value, now, type.isChangedByOthers) ?: return null
+        return input.copy(actorType = type.now.name, eventIndex = eventIndex, value = value, index = input.index?.let { type.localGap(input.eventIndex, it) ?: return null })
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

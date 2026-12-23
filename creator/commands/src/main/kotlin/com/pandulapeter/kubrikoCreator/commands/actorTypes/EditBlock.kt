@@ -50,7 +50,7 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
         val place = type.block(input.eventIndex, input.blockIndex) ?: return null
         val shown = type.shownBlock(input.eventIndex, input.blockIndex) ?: return null
         val now = type.now.events[place.eventIndex].blocks.getOrNull(place.blockIndex) ?: return null
-        val block = withChangesOf(BlockDefinition.serializer(), shown, input.block, now) ?: return null
+        val block = withChangesOf(BlockDefinition.serializer(), shown, input.block, now, type.isChangedByOthers) ?: return null
         return input.copy(actorType = type.now.name, eventIndex = place.eventIndex, blockIndex = place.blockIndex, block = block)
     }
 

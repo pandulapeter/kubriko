@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -33,6 +34,8 @@ public object AddState : WriteCommand<AddState.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
         ?: input.name?.let { StateNaming.validate(it, context.familyStatesOf(input.actorType))?.let(::Rejection) }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name, index = input.index?.let { type.stateGap(it) ?: return null })
 
     override fun retainedBytes(input: Input): Long = 0
 

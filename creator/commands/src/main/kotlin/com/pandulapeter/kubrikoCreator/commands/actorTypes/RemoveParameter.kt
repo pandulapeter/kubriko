@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.isOwnValueCheckedOrNamedInKotlin
 import com.pandulapeter.kubrikoCreator.actors.withArgumentsRemoved
@@ -37,6 +38,8 @@ public object RemoveParameter : WriteCommand<RemoveParameter.Input> {
             context.requireType(declarer).customBlocks.any { it.name == input.customBlock && isOwnValueCheckedOrNamedInKotlin(it, input.parameter) }
         }?.let { Rejection(CommandProblem.PARAMETER_STILL_CHECKED, input.parameter, it) }
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

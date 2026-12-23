@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -62,6 +63,8 @@ public object SetParent : WriteCommand<SetParent.Input> {
      * The Actor type as the change leaves it, or null for a Manager type.
      */
     private fun CommandContext.withNewParent(input: Input): ActorTypeDefinition? = (requireType(input.actorType) as? ActorTypeDefinition)?.copy(parent = input.parent)
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

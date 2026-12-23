@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.withParameterInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -36,6 +37,8 @@ public object AddParameter : WriteCommand<AddParameter.Input> {
             validateParameters(parameters + input.parameter, context.scopeOf(context.requireType(declarer)), previous = parameters)
         } ?: context.validateParameterAgainstLocals(target, input.parameter.name) ?: context.validateParameterAgainstFamily(input.actorType, input.parameter.name)
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name, index = input.index?.let { type.parameterGap(input.customBlock, it) ?: return null })
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

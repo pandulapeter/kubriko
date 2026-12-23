@@ -100,6 +100,19 @@ class BlockRangeActionsTest {
         assertChange(listOf(a, BlockDefinition.If(), b), listOf(BlockDefinition.If(), b, BlockDefinition.End, a), selected = 0..2) { move(it, 1..2, isUp = true) }
 
     @Test
+    fun aBlockOfASectionMovedWithANewEndIsStillWhatItWas() {
+        val edited = EditedType(ballOf(listOf(a, BlockDefinition.If(), a)))
+        val gate = CompletableDeferred<Unit>()
+        val actions = BlockTypeEditorActions(edited.current, edited.commands::dispatch, edited.commands::dispatchIfValid)
+        edited.commands.dispatch(gatedChange(gate))
+        assertIs<BlockRangeOutcome.Done>(actions.rangeActions(0).move(edited.current.events.single().blocks, 1..2, isUp = true))
+        actions.editBlock(0, 2, c)
+        gate.complete(Unit)
+        assertEquals(listOf(BlockDefinition.If(), c, BlockDefinition.End, a), edited.current.events.single().blocks)
+        assertEquals(emptyList(), actions.refusedIn(EditorArea.BLOCKS))
+    }
+
+    @Test
     fun nothingIsAskedAtTheEdges() {
         val actions = BlockRangeActions(typeName = "Ball", eventIndex = 0, onCommandIfValid = { error("Asked for $it") })
         assertNull(actions.move(listOf(a, b), 0..0, isUp = true))

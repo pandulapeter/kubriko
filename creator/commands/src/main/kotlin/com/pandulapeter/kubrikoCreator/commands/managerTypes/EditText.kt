@@ -50,7 +50,7 @@ public object EditText : WriteCommand<EditText.Input> {
         val index = type.text(input.index) ?: return null
         val shown = type.shownText(input.index) ?: return null
         val now = (type.now as? ManagerTypeDefinition)?.texts?.getOrNull(index) ?: return null
-        return input.copy(managerType = type.now.name, index = index, text = withChangesOf(ScreenTextDefinition.serializer(), shown, input.text, now) ?: return null)
+        return input.copy(managerType = type.now.name, index = index, text = withChangesOf(ScreenTextDefinition.serializer(), shown, input.text, now, type.isChangedByOthers) ?: return null)
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

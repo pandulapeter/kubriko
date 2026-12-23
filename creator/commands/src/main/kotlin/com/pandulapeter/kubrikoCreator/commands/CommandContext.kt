@@ -83,6 +83,8 @@ public class CommandContext(
      */
     public val checkpoints: FileCheckpoints = FileCheckpoints(project.rootDirectory, File(project.rootDirectory, ".kubriko/local/checkpoints"), scenes.ownWrites)
 
+    internal val userEdits = UserEdits()
+
     /**
      * The questions an AI asks the user ([com.pandulapeter.kubrikoCreator.commands.project.AskUser]) that wait for an answer.
      */

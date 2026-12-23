@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.actors.withRoutineRenamed
@@ -50,6 +51,8 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
             else -> validateRenamed(input.oldName, input.newName) ?: RoutineNaming.validate(input.newName)?.let(::Rejection) ?: if (input.newName in routineNames) Rejection(CommandProblem.ROUTINE_NAME_TAKEN, input.newName, input.actorType) else null
         }
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = 0
 

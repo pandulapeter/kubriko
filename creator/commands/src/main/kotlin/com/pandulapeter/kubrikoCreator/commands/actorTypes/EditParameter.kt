@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -28,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
+import com.pandulapeter.kubrikoCreator.commands.withChangesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -55,6 +57,16 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
             } ?: (context.validateParameterAgainstLocals(target, input.newParameter.name) ?: context.validateParameterAgainstFamily(input.actorType, input.newParameter.name))
                 .takeIf { input.newParameter.name != input.parameter }
         }
+    }
+
+    /**
+     * What was changed in the parameter shown goes onto it as it is now, unless that is one of another kind.
+     */
+    override fun followed(input: Input, type: FollowedType): Input? {
+        val shown = type.shownParameter(input.customBlock, input.parameter)
+        val now = type.nowParameter(input.customBlock, input.parameter)
+        val value = if (shown == null || now == null) input.newParameter else withChangesOf(PropertyDefinition.serializer(), shown, input.newParameter, now, type.isChangedByOthers) ?: return null
+        return input.copy(actorType = type.now.name, newParameter = value)
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)

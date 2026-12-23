@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -44,6 +45,8 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         validateCustomBlockDetails(input.description, input.sentence, input.category, context.declarationOf(target).parameters.map { it.name })
             ?: input.result?.let { context.validateResultChange(target, it.result) }
     }
+
+    override fun followed(input: Input, type: FollowedType): Input? = input.copy(actorType = type.now.name)
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
