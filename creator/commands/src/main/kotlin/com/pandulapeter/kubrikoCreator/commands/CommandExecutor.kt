@@ -187,7 +187,8 @@ public class CommandExecutor(
      * the caller checks for its cancellation once this returns. Only what is left after it ([Applied.completion]) runs
      * without the lock.
      */
-    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = execute(origin, isByAi) { Route.To(invocation) }
+    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange =
+        invocation.prepared(context).let { prepared -> execute(origin, isByAi) { Route.To(prepared) } }
 
     /**
      * Applies what [route] leads to, asked for once the change lock is held.

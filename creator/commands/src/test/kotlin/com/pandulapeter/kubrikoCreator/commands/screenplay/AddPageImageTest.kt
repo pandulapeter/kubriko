@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -26,7 +27,10 @@ import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageImages
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -37,6 +41,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -46,7 +51,7 @@ class AddPageImageTest {
 
     private fun png(width: Int = 20, height: Int = 10) = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB), "png", it) }.toByteArray()
 
-    private fun TestScope.context(spriteFiles: SpriteFiles? = null): CommandContext {
+    private fun TestScope.context(spriteFiles: SpriteFiles? = null, runner: ProjectRunner = this@AddPageImageTest.runner): CommandContext {
         val root = testDirectory()
         return commandContext(rootDirectory = root, runner = runner, spriteFiles = spriteFiles).apply {
             File(root, "screenplay/levels").mkdirs()
@@ -104,10 +109,32 @@ class AddPageImageTest {
     fun `a screenshot comes from the running game, and a game that isn't running is said so`() = runTest {
         val context = context()
         runner.step = GameStep.Done(console = emptyList(), png = png())
-        AddPageImage.apply(context, AddPageImage.Input("levels/cave", "The cave", screenshot = true))
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(AddPageImage, AddPageImage.Input("levels/cave", "The cave", screenshot = true))))
         assertEquals(png().size.toLong(), File(context.project.rootDirectory, "screenplay/levels/cave-1.png").length())
         runner.step = GameStep.NotPlaying
-        assertEquals(Rejection(CommandProblem.GAME_NOT_RUNNING), AddPageImage.apply(context, AddPageImage.Input("levels/cave", "Again", screenshot = true)).failure)
+        assertEquals(
+            CommandOutcome.Rejected(Rejection(CommandProblem.GAME_NOT_RUNNING)),
+            executor.execute(Invocation(AddPageImage, AddPageImage.Input("levels/cave", "Again", screenshot = true))),
+        )
+    }
+
+    @Test
+    fun aGameThatDoesNotAnswerForItsScreenshotHoldsUpNoOtherChange() = runTest {
+        val answer = CompletableDeferred<GameStep>()
+        val frozen = object : ProjectRunner by runner {
+            override suspend fun captureScreen() = answer.await()
+        }
+        val executor = CommandExecutor(context(runner = frozen), testScope())
+        val adding = async { executor.call(AddPageImage.name, buildJsonObject { put("page", "levels/cave"); put("description", "The cave"); put("screenshot", true) }, AiStepOrigin("conversation")) }
+        runCurrent()
+        val creating = async { executor.execute(Invocation(CreatePage, CreatePage.Input("levels/forest", "# Forest\n"))) }
+        runCurrent()
+        assertTrue(creating.isCompleted, "The user's change waits for the game.")
+        assertIs<CommandOutcome.Success>(creating.await())
+        answer.complete(GameStep.Done(console = emptyList(), png = png()))
+        assertIs<CommandOutcome.Success>(adding.await())
+        assertTrue(File(executor.context.project.rootDirectory, "screenplay/levels/cave-1.png").isFile)
     }
 
     @Test

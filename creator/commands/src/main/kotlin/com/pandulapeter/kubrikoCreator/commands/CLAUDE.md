@@ -34,6 +34,8 @@ edit the project's files instead, and exactly the commands with a `description` 
   page, or file without Event, Block, or Actor (`HistoryPruning.kt`), and the steps touching what a dropped one touches.
 - A `RoutingCommand` (`rename`, `delete`) leads to the command of its input's kind, routed under the change lock, and
   everything after sees only that one.
+- Nothing waits for the game under the change lock: what a `WriteCommand` needs of it (a screenshot) it gets in
+  `prepared`, before.
 - An `ActionCommand` (build, play) runs outside the change lock (one that starts nothing and touches no file, such as
   `ask_user`, says `leavesEverythingAsItWas`, so its tool is marked read-only and an agent's read-only mode lets it
   run); a `ReadCommand` runs under it, so an AI never reads a change half made (one that reads only Creator's own

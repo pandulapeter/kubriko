@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -59,12 +60,18 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
         }
     }
 
-    override fun retainedBytes(input: Input): Long = 0
+    /**
+     * Takes the screenshot, which a game that hangs answers only after a while, or never.
+     */
+    override suspend fun prepared(context: CommandContext, input: Input): Input =
+        if (input.screenshot && validate(context, input) == null) input.copy(captured = context.runner.captureScreen()) else input
+
+    override fun retainedBytes(input: Input): Long = (input.captured as? GameStep.Done)?.png?.size?.toLong() ?: 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val image = when {
             input.sprite != null -> null
-            input.screenshot -> when (val step = context.runner.captureScreen()) {
+            input.screenshot -> when (val step = checkNotNull(input.captured) { "The screenshot is taken before the change is made." }) {
                 is GameStep.Done -> step.png?.let { png -> PageImages.encoded(png, "png") } ?: return Applied.failed(Rejection(CommandProblem.GAME_NO_ANSWER))
                 else -> return Applied.failed(checkNotNull(step.rejection()))
             }
@@ -123,5 +130,6 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
         @SerialName("file") val file: String? = null,
         @Description("The heading of the section to end with it (without #), or none for the end of the page, before Planned.")
         @SerialName("section") val section: String? = null,
+        @Transient internal val captured: GameStep? = null,
     )
 }

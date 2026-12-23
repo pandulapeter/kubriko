@@ -62,6 +62,12 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public suspend fun validateCall(context: CommandContext, input: I): Rejection? = null
 
     /**
+     * [input] with what [apply] needs that takes waiting for something else than the project, such as the running game: asked
+     * for before the change lock is held, so that no other change waits for it too. What [validate] refuses needs nothing.
+     */
+    public suspend fun prepared(context: CommandContext, input: I): I = input
+
+    /**
      * Why [input], made by undoing or redoing a change, can't restore what was there before. What was there may refer to
      * types, Scenes, or sounds deleted since, which is valid to keep though not to create, so a command whose input holds
      * such content checks only the structure here (that its type, Event, or Scene exists, and that names don't clash).
