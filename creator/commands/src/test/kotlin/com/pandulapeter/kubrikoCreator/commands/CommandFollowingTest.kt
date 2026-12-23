@@ -40,6 +40,7 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -50,6 +51,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Holds every command that names a type, or something in one by an index, to following it to where it is by the time the change is
@@ -119,18 +121,25 @@ class CommandFollowingTest {
         CommandRegistry.editor.commands.filterIsInstance<WriteCommand<*>>().forEach { command ->
             val fields = command.inputSerializer.descriptor.namingFields()
             if (fields.isEmpty()) return@forEach
+            assertTrue(fields.count { !it.endsWith("index", ignoreCase = true) } <= 1, "${command.name} names two types, and this test can't tell which of them is the one shown: teach it to.")
             val (type, name) = if ("managerType" in fields) managerType to hud.name else actorType to ball.name
             val input = sampleOf(command.inputSerializer.descriptor, fields.toSet(), name).jsonObject
             val left = assertNotNull(command.following(input, type), command.name)
             // One left out names nothing any longer.
-            fields.filter { it in left && left[it] != if (it.endsWith("index", ignoreCase = true)) JsonPrimitive(2) else JsonPrimitive(type.now.name) }
+            fields.filter { left.getValue(it) != JsonNull && left[it] != if (it.endsWith("index", ignoreCase = true)) JsonPrimitive(2) else JsonPrimitive(type.now.name) }
                 .forEach { notFollowing += "${command::class.simpleName}.$it" }
         }
         assertEquals(notFollowed.keys, notFollowing, "A command has to override followed, or say here why it can't be about what a type's editor showed.")
     }
 
-    private fun <I> WriteCommand<I>.following(input: JsonObject, type: FollowedType): JsonObject? =
-        followed(Json.decodeFromJsonElement(inputSerializer, input), type)?.let { Json.encodeToJsonElement(inputSerializer, it).jsonObject }
+    private fun <I> WriteCommand<I>.following(input: JsonObject, type: FollowedType): JsonObject? {
+        val sample = try {
+            Json.decodeFromJsonElement(inputSerializer, input)
+        } catch (exception: IllegalArgumentException) {
+            throw AssertionError("The input of $name doesn't take the least one there can be, $input: have sampleOf make one it takes.", exception)
+        }
+        return followed(sample, type)?.let { WITH_DEFAULTS.encodeToJsonElement(inputSerializer, it).jsonObject }
+    }
 
     /**
      * The least a value of [descriptor] can be, but for its fields of the names [filled], which are given too: every index is 1, and
@@ -196,5 +205,10 @@ class CommandFollowingTest {
 
     private companion object {
         const val NAME = "one"
+
+        /**
+         * Says what an index is even if it is what the command takes when it is left out.
+         */
+        val WITH_DEFAULTS = Json { encodeDefaults = true }
     }
 }

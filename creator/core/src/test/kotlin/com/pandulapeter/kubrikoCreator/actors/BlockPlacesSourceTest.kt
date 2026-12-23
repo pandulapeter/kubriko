@@ -17,30 +17,35 @@ import kotlin.test.assertEquals
 class BlockPlacesSourceTest {
 
     /**
-     * Where the Blocks of something are replaced in a copy of it, though what is copied keeps no places to lose, and why.
+     * What gives something other Blocks in a copy or a new Event, though it is of nothing that has places to lose, and why: the
+     * file, and what the Blocks are made by.
      */
     private val allowed = mapOf(
-        "Place.kt" to "It hands the places on.",
-        "BlockSections.kt" to "The Event is only asked about.",
-        "AddEvent.kt" to "The Event is new.",
-        "BlockPalette.kt" to "They are search results.",
-        "TypeOutline.kt" to "They are an outline.",
+        "Place.kt: blocks" to "It hands the places on.",
+        "BlockSections.kt: reaching" to "The Event is only asked about.",
+        "AddEvent.kt: listOf" to "The Event is new.",
+        "AddEvent.kt: blocks" to "The Event is new.",
+        "BlockPalette.kt: matchingBlocks" to "They are search results.",
+        "TypeOutline.kt: blocks.mapNotNull" to "They are an outline.",
     )
 
     @Test
     fun anEventsBlocksAreReplacedOnlyWithTheirPlaces() {
-        val files = creatorSourceRoots().flatMap { root ->
-            File(root, "com/pandulapeter/kubrikoCreator").walkTopDown().filter { it.extension == "kt" && it.readText().copiesBlocks() }.map { it.name }
+        val found = creatorSourceRoots().flatMap { root ->
+            File(root, "com/pandulapeter/kubrikoCreator").walkTopDown().filter { it.extension == "kt" }.flatMap { file -> file.readText().blocksGiven().map { "${file.name}: $it" } }
         }
-        assertEquals(allowed.keys.sorted(), files.sorted(), "Use withBlocks or one of its kind (Place.kt): a copy with other Blocks doesn't know which of them is which.")
+        assertEquals(emptyList(), found - allowed.keys, "Use withBlocks or one of its kind (Place.kt): a copy with other Blocks doesn't know which of them is which.")
+        assertEquals(allowed.keys.sorted(), found.sorted(), "Each allowed place is there once: drop the ones that are gone, and give a second one Blocks with their places.")
     }
 
     /**
-     * Whether a call of `copy` in [this] source gives `blocks` itself anything but an empty list.
+     * What makes the `blocks` each copy or new Event in [this] source is given itself, unless there are none.
      */
-    private fun String.copiesBlocks() = COPY.findAll(this).any { call ->
+    private fun String.blocksGiven(): List<String> = CALL.findAll(this).toList().flatMap { call ->
         val arguments = substring(call.range.last + 1, endOfCall(call.range.last + 1))
-        BLOCKS.findAll(arguments).any { match -> arguments.substring(0, match.range.first).let { before -> before.count { it in OPENING } == before.count { it in CLOSING } } }
+        BLOCKS.findAll(arguments)
+            .filter { match -> arguments.substring(0, match.range.first).let { before -> before.count { it in OPENING } == before.count { it in CLOSING } } }
+            .map { it.groupValues[1] }
     }
 
     private fun String.endOfCall(start: Int): Int {
@@ -53,8 +58,8 @@ class BlockPlacesSourceTest {
     }
 
     private companion object {
-        val COPY = Regex("\\bcopy\\(")
-        val BLOCKS = Regex("\\bblocks = (?!emptyList\\(\\))")
+        val CALL = Regex("\\b(?:copy|EventDefinition)\\(")
+        val BLOCKS = Regex("\\bblocks = (?!emptyList\\(\\))([\\w.]+)")
         const val OPENING = "([{"
         const val CLOSING = ")]}"
     }
