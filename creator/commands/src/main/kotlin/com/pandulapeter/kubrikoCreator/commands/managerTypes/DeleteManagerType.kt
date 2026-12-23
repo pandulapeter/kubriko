@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.targetsDeletedWithType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.withKotlinBodiesDeleted
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
@@ -35,6 +36,8 @@ public object DeleteManagerType : DeletingCommand<DeleteManagerType.Input> {
     override fun subject(input: Input): RelationSubject = RelationSubject.Type(input.managerType)
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.targetsDeletedWithType(input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
 

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -41,13 +42,25 @@ internal sealed interface KotlinBodyFiles {
 }
 
 /**
+ * The type called [name] and the files of the Kotlin bodies of its custom Blocks, which are deleted with it.
+ */
+internal fun CommandContext.targetsDeletedWithType(name: String): Set<CommandTarget> =
+    setOf(CommandTarget.BlockType(name)) + blockTypes?.get(name)?.let(::kotlinBodyPathsOf).orEmpty().map(CommandTarget::File)
+
+/**
+ * The paths from the project's root of the files of the Kotlin bodies of [type]'s custom Blocks, whether they are there or not.
+ */
+private fun CommandContext.kotlinBodyPathsOf(type: BlockTypeDefinition): List<String> {
+    val location = blockTypes?.codeLocation ?: return emptyList()
+    return type.customBlocks.filter { it.kotlinBody }.map { KotlinBodies.pathOf(location, type.name, checkNotNull(it.name)) }
+}
+
+/**
  * Deletes the files of the Kotlin bodies of [type]'s custom Blocks, which would no longer build without its class, after
  * [deleted] took the type away; undoing it brings them back with the type.
  */
 internal suspend fun CommandContext.withKotlinBodiesDeleted(type: BlockTypeDefinition, deleted: Applied): Applied {
-    val location = requireBlockTypes.codeLocation ?: return deleted
-    val paths = type.customBlocks.filter { it.kotlinBody }.map { KotlinBodies.pathOf(location, type.name, checkNotNull(it.name)) }
-        .filter { withContext(ioDispatcher) { File(project.rootDirectory, it).isFile } }
+    val paths = withContext(ioDispatcher) { kotlinBodyPathsOf(type).filter { File(project.rootDirectory, it).isFile } }
     if (paths.isEmpty()) return deleted
     val filesApplied = try {
         ReplaceFiles.apply(this, ReplaceFiles.Input(paths.associateWith { null }))

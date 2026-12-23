@@ -19,12 +19,16 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.sun.nio.file.ExtendedOpenOption
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +39,7 @@ import java.nio.file.StandardOpenOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -157,10 +162,21 @@ class KotlinBodyCommandsTest {
         val text = moved.readText()
         assertTrue("import com.example.game.generated.World\n" in text && "fun World.half(of: Float): Float" in text && "generated.Game\n" !in text, text)
         assertFalse(context.file().exists())
-        val deleted = context.assertRoundTrip(Invocation(com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType, com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType.Input("World", keepsUsages = true))) {
+        val deleted = context.assertRoundTrip(Invocation(DeleteManagerType, DeleteManagerType.Input("World", keepsUsages = true))) {
             moved.takeIf { it.isFile }?.readText()
         }
         assertNull(deleted)
+    }
+
+    @Test
+    fun aKotlinBodyWrittenSinceATypeCameBackIsNotDeletedByDeletingTheTypeAgain() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(DeleteManagerType, DeleteManagerType.Input("Game"))))
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        context.file().apply { parentFile.mkdirs() }.writeText("// Mine\n")
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.CHANGED_OUTSIDE, KotlinBodies.pathOf(location, "Game", "half"))), executor.step(isUndo = false))
+        assertEquals("// Mine\n", context.file().readText())
     }
 
     @Test

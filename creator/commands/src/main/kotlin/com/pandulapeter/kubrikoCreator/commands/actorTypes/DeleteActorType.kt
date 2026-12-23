@@ -36,6 +36,8 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.targetsDeletedWithType(input.actorType)
+
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
         if (input.keepsUsages) {
             ActorTypeFamily(context.requireBlockTypes.actorTypes.value).childrenOf(input.actorType).firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
