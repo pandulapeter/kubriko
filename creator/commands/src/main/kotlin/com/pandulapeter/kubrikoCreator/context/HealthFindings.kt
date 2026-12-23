@@ -15,15 +15,17 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.firstSceneSettings
 import kotlinx.coroutines.withContext
 
 /**
- * What about the open project is worth a look ([HealthChecks]), among every Scene, those that can't be read too.
+ * What about the open project is worth a look ([HealthChecks]), among every Scene, those that can't be read too, each
+ * once: two Events of a type may give the same one.
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val types = typesWithWordsFollowed()
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin().values }
-    return HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten, spriteAndFontPaths()) +
+    val findings = HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames, handWritten, spriteAndFontPaths()) +
         withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWrittenKotlin() + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, blockTypes?.words?.value.orEmpty()) + screenplay
+    return findings.distinct()
 }
 
 /**

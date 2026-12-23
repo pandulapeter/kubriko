@@ -35,7 +35,7 @@ internal fun LazyGridScope.healthSection(
 ) {
     if (findings.isEmpty()) return
     fullWidthItem(key = "health") { SectionTitle(Res.string.game_map_worth_a_look) }
-    items(findings, key = { "health:$it" }, span = { GridItemSpan(maxLineSpan) }) { finding ->
+    items(findings, span = { GridItemSpan(maxLineSpan) }) { finding ->
         Text(
             modifier = Modifier.gameMapRow {
                 when (val place = finding.place) {

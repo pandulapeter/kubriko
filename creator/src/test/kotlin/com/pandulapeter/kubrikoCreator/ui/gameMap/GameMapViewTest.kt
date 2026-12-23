@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
@@ -59,6 +61,14 @@ class GameMapViewTest {
         onNodeWithText("the Timer spawn never starts", substring = true).performClick()
         assertEquals(listOf("Ball"), opened)
         saveSnapshot("map-worth-a-look")
+    }
+
+    @Test
+    fun theSameFindingTwiceIsTwoRows() = uiTest(width = 1000, height = 600) {
+        val finding = HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn")
+        val digest = ProjectDigest(projectName = "breakout", actorTypes = emptyList(), managerTypes = emptyList(), scenes = emptyList(), relations = emptyList())
+        showing { GameMapView(digest = digest, onTypeSelected = {}, onSceneSelected = {}, findings = listOf(finding, finding)) }
+        onAllNodesWithText("the Timer spawn never starts", substring = true).assertCountEquals(2)
     }
 
     @Test

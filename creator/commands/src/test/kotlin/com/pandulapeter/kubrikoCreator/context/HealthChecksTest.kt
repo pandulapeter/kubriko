@@ -338,6 +338,15 @@ class HealthChecksTest {
     }
 
     @Test
+    fun twoEventsGivingTheSameFindingGiveItOnce() = runTest {
+        val twice = ActorTypeDefinition(name = "Clock", events = List(2) { EventDefinition(EventType.TIMER_FINISHED, timer = "spawn") })
+        assertEquals(
+            listOf(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Clock"), "spawn")),
+            commandContext(twice).healthFindings().filter { it.kind == HealthFinding.Kind.TIMER_NEVER_STARTED },
+        )
+    }
+
+    @Test
     fun theFirstSceneIsReadFromTheProjectsSettings() = runTest {
         val context = commandContext(brick)
         context.writeScene("main", emptyList())
