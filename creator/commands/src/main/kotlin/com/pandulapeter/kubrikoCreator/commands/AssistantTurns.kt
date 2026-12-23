@@ -231,39 +231,56 @@ public class AssistantTurns internal constructor(
         val after = turn?.after ?: return null
         if (turn.isBeingUndone) return null
         turn.isBeingUndone = true
-        val undone = try {
+        var hasBegun = false
+        return try {
             inFlight.counting {
                 changes.withLock {
                     context.blockTypes?.awaitWrites()
-                    withContext(NonCancellable) { putBack(turn, after, conversationId, revision) }
+                    withContext(NonCancellable) {
+                        hasBegun = true
+                        putBack(turn, after, conversationId, revision)
+                    }
                 }
             }
         } finally {
             turn.isBeingUndone = false
             if (turns[key] !== turn) turn.release()
+            if (hasBegun) withContext(NonCancellable) { runApprovals.recheck() }
         }
-        runApprovals.recheck()
-        return undone
     }
 
     /**
-     * Puts back what [undo] does of [turn], and forgets the turn unless some of the rest can still be put back.
+     * Puts back what [undo] does of [turn], which is noted even if reading the types again fails.
      */
     private suspend fun putBack(turn: AssistantTurn, after: FileCheckpoint, conversationId: String, revision: Int): UndoneTurn {
         val left = withContext(context.ioDispatcher) {
             context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles, isUsers = { turn.unapproved != null && it !in turn.unapproved })
         }
-            .also { context.reloadTypes() }
-            // The generated code follows its definitions, whatever became of its files.
-            .filterNot(::isGenerated)
         val changed = turn.before.changesUntil(after)
-        // Even where no definition was put back, which reading them again wouldn't tell.
-        if (changed.any(::isGenerated)) context.blockTypes?.regenerate()
+        val failure = try {
+            context.reloadTypes()
+            // Even where no definition was put back, which reading them again wouldn't tell.
+            if (changed.any(::isGenerated)) context.blockTypes?.regenerate()
+            null
+        } catch (throwable: Throwable) {
+            throwable
+        }
+        // The generated code follows its definitions, whatever became of its files.
+        val undone = noteUndone(turn, changed, left.filterNot(::isGenerated), conversationId, revision)
+        failure?.let { throw it }
+        return undone
+    }
+
+    /**
+     * Notes that the files [turn] [changed] are as before it but those [left], and forgets the turn unless some of these can
+     * still be put back.
+     */
+    private suspend fun noteUndone(turn: AssistantTurn, changed: List<String>, left: List<String>, conversationId: String, revision: Int): UndoneTurn {
         val putBack = changed.filterNot(::isGenerated).toSet() - left.toSet()
         val rest = changed.toSet().intersect(left.toSet()) - turn.othersFiles
         if (rest.isEmpty()) drop(conversationId to revision) else turn.keepOnlyChanged(rest, context.checkpoints)
         if (putBack.isNotEmpty()) {
-            val undone = turn.changes.filter { context.isUndone(it.target, putBack, left, isAllUndone = rest.isEmpty()) }
+            val undone = turn.changes.filter { context.isUndone(it.target, putBack, left, isAllUndone = left.isEmpty()) }
             turn.changes -= undone.toSet()
             undone.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
             forgetSteps(conversationId, revision, turn.endRevision, putBack.takeIf { left.isNotEmpty() })

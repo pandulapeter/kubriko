@@ -47,7 +47,7 @@ internal fun CommandContext.isInAnyOf(target: CommandTarget, paths: Collection<S
 
 /**
  * Whether a turn's change to [target] is undone once the files at [putBack] are as before the turn and those at [left]
- * aren't. One naming none of them, such as a change to the whole project, is once [isAllUndone].
+ * aren't. One naming none of them, such as a change to the whole project, is only if [isAllUndone], with nothing left.
  */
 internal fun CommandContext.isUndone(target: CommandTarget?, putBack: Set<String>, left: Collection<String>, isAllUndone: Boolean): Boolean = when {
     target != null && isInAnyOf(target, left) -> false

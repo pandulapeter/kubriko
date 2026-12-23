@@ -67,6 +67,7 @@ class TurnUndoTest {
     }
 
     private var isAwaitingWritesFailing = false
+    private var isReloadingFailing = false
     private var heldWrites: CompletableDeferred<Unit>? = null
 
     private suspend fun TestScope.executor(rescan: suspend () -> Unit = {}): CommandExecutor {
@@ -81,6 +82,11 @@ class TurnUndoTest {
                 if (isAwaitingWritesFailing) throw IOException("The disk is gone.")
                 heldWrites?.await()
                 return controller.awaitWrites()
+            }
+
+            override suspend fun reload(): Boolean {
+                if (isReloadingFailing) throw IOException("The disk is gone.")
+                return controller.reload()
             }
         }
         return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, rescan = rescan, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
@@ -751,5 +757,41 @@ class TurnUndoTest {
         repeat(2) { executor.context.checkpoints.take() }
         assertTrue("the user's" in storedContents())
         assertEquals(emptySet(), storedContents().intersect(setOf("before the turn", "the turn's")))
+    }
+
+    @Test
+    fun aChangeThatNamesNoFileIsNotSaidToBeUndoneWhileAFileOfTheUsersIsLeft() = runTest {
+        suspend fun undoneAfter(executor: CommandExecutor, duringTurn: suspend () -> Unit): List<String?> {
+            val revision = executor.changeLog.revision
+            executor.turns.begin("conversation", revision)
+            executor.setWidth("Ball", 20, assistant)
+            executor.changeLog.record("commit", CommandTarget.VersionControl, assistant, isByAi = true)
+            duringTurn()
+            executor.turns.end("conversation", revision)
+            val ended = executor.changeLog.revision
+            executor.turns.undo("conversation", revision)
+            return executor.changeLog.since(ended).filter { it.step == ChangeRecord.Step.UNDO }.map { it.target?.notation() }
+        }
+        val executor = executor()
+        assertEquals(listOf("Ball"), undoneAfter(executor) { executor.setWidth("Bat", 50, origin = null) })
+        assertEquals(listOf("Ball", CommandTarget.VersionControl.notation()), undoneAfter(executor) {})
+    }
+
+    @Test
+    fun anUndoWhoseTypesCanNotBeReadAgainIsNotedAllTheSame() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        executor.turns.end("conversation", revision)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        isReloadingFailing = true
+        assertFailsWith<IOException> { executor.turns.undo("conversation", revision) }
+        isReloadingFailing = false
+        assertEquals("before the turn", notes.readText())
+        assertEquals(ChangeRecord.Step.UNDO, executor.changeLog.since(revision).last().step, "the agent is told")
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertNull(executor.turns.undo("conversation", revision))
     }
 }
