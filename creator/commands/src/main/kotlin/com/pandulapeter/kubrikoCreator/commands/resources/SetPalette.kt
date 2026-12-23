@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
@@ -22,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.File
 import java.io.IOException
 
 @OptIn(EditorMutation::class)
@@ -36,26 +38,25 @@ public object SetPalette : WriteCommand<SetPalette.Input> {
         else -> null
     }
 
-    /**
-     * The palette undo brings back may hold more colors than Kubriko Creator takes, written into the file by an agent or by hand.
-     */
-    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = null
-
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = write(context, input.colors.distinct())
-
-    override suspend fun restore(context: CommandContext, input: Input): Applied = write(context, input.colors)
-
-    private suspend fun write(context: CommandContext, colors: List<Long>): Applied {
-        val previous = context.palette.colors.value
-        return try {
-            withContext(context.ioDispatcher) { context.palette.set(colors) }
-            Applied(inverse = Invocation(SetPalette, Input(previous)))
+    /**
+     * Undone by putting the files back, since the user may have written the palette in a way Kubriko Creator wouldn't, or can't
+     * read, which writing it sets aside.
+     */
+    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+        val previous = context.paletteFiles()
+        try {
+            context.palette.set(input.colors.distinct())
         } catch (exception: IOException) {
-            Applied.failed(Rejection(SpriteProblem.PALETTE_NOT_WRITTEN, exception.message ?: exception.toString()))
+            return@withContext Applied.failed(Rejection(SpriteProblem.PALETTE_NOT_WRITTEN, exception.message ?: exception.toString()))
         }
+        val changed = context.paletteFiles().let { now -> previous.filter { (path, bytes) -> !now[path].contentEquals(bytes) } }
+        if (changed.isEmpty()) Applied(inverse = null, isUnchanged = true) else Applied(inverse = Invocation(ReplaceFiles, ReplaceFiles.Input(changed)))
     }
+
+    private fun CommandContext.paletteFiles(): Map<String, ByteArray?> =
+        listOf(SpritePalette.FILE, SpritePalette.SET_ASIDE_FILE).associateWith { path -> File(project.rootDirectory, path).takeIf { it.isFile }?.readBytes() }
 
     private const val MAXIMUM_COLORS = 64
 

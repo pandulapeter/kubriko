@@ -71,5 +71,10 @@ public class SpritePalette(
 
     public companion object {
         public const val FILE: String = "${DefinitionPaths.CREATOR_DIRECTORY}/palette.json"
+
+        /**
+         * Where [set] moves a palette that can't be read, rather than writing over it.
+         */
+        public val SET_ASIDE_FILE: String = JsonFileStore.backupPathOf(FILE)
     }
 }

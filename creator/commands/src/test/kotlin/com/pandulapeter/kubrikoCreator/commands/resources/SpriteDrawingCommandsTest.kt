@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -230,5 +231,17 @@ class SpriteDrawingCommandsTest {
         val context = context()
         context.palette.set(List(70) { 0xFF000000L + it } + 0xFF000000L)
         assertEquals(listOf(red), context.assertRoundTrip(Invocation(SetPalette, SetPalette.Input(listOf(red)))) { context.palette.colors.value })
+    }
+
+    @Test
+    fun aPaletteWrittenByHandComesBackByteForByteEvenIfItCantBeRead() = runTest {
+        listOf("{\"colors\":[\"#FF0000\"],\"note\":\"mine\"}", "red, green, and blue\n").forEach { written ->
+            val context = context()
+            val file = File(context.project.rootDirectory, SpritePalette.FILE).apply { parentFile.mkdirs() }
+            file.writeText(written)
+            context.palette.refresh()
+            fun files() = file.parentFile.walkTopDown().filter { it.isFile && it.name.startsWith(file.name) }.associate { it.name to it.readText() }
+            context.assertRoundTrip<Any?>(Invocation(SetPalette, SetPalette.Input(listOf(blue)))) { files() to context.palette.colors.value }
+        }
     }
 }

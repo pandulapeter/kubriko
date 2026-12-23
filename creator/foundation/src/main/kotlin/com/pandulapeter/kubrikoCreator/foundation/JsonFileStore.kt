@@ -32,7 +32,7 @@ public class JsonFileStore<T>(
     private val readText: (File) -> String = File::readText,
     private val isEmpty: (T) -> Boolean = { false },
 ) {
-    private val backup get() = File(file.parentFile, "${file.name}.bak")
+    private val backup get() = File(backupPathOf(file.path))
 
     /**
      * What the file holds now.
@@ -104,6 +104,11 @@ public class JsonFileStore<T>(
     }
 
     public companion object {
+        /**
+         * Where the file at [path] is moved when its content is broken, before it is written anew.
+         */
+        public fun backupPathOf(path: String): String = "$path.bak"
+
         /**
          * Indented, and reading files that hold keys this version doesn't know.
          */
