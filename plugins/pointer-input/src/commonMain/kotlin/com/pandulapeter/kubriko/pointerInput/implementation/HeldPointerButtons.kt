@@ -37,16 +37,16 @@ internal class HeldPointerButtons {
 
     fun press(id: PointerId, buttons: PointerButtonSet) {
         val newlyPressed = buttons - get(id)
-        held.update { it.put(id, buttons) }
+        held.update { it.putting(id, buttons) }
         if (!newlyPressed.isEmpty) {
-            pressedSinceLastTick.update { it.put(id, (it[id] ?: PointerButtonSet.Empty) + newlyPressed) }
+            pressedSinceLastTick.update { it.putting(id, (it[id] ?: PointerButtonSet.Empty) + newlyPressed) }
         }
     }
 
     /**
      * Narrows the buttons of the pointer [id] to [buttons], unless it has been released meanwhile.
      */
-    fun keepOnly(id: PointerId, buttons: PointerButtonSet) = held.update { if (it.containsKey(id)) it.put(id, buttons) else it }
+    fun keepOnly(id: PointerId, buttons: PointerButtonSet) = held.update { if (it.containsKey(id)) it.putting(id, buttons) else it }
 
     /**
      * Forgets the pointer [id], returning the buttons it held: [PointerButton.Primary] for one pressed before this
@@ -54,7 +54,7 @@ internal class HeldPointerButtons {
      */
     fun release(id: PointerId): PointerButtonSet {
         val buttons = get(id)
-        held.update { it.remove(id) }
+        held.update { it.removing(id) }
         return if (buttons.isEmpty) PointerButtonSet.of(PointerButton.Primary) else buttons
     }
 
