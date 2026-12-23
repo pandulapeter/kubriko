@@ -83,7 +83,9 @@ public class GradleWorkspaceOpener(
             throw ProjectInspectionException(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN)
         }
         if (formatStatus !is ProjectFormatStatus.ReadOnly) withContext(Dispatchers.IO) { InterruptedWrites.cleanUp(directory, isAlone = lock.isHeld) }
-        val blockTypeStore = withContext(Dispatchers.IO) { openBlockTypeStore(directory, ownWrites, formatStatus) }
+        val blockTypeStore = withContext(Dispatchers.IO) {
+            openBlockTypeStore(directory, ownWrites, formatStatus)?.also { if (formatStatus !is ProjectFormatStatus.ReadOnly && lock.isHeld) it.undoInterruptedRenames() }
+        }
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))
             WorkspaceController(

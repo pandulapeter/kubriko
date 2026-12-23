@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -908,6 +909,26 @@ class BlockTypeStoreTest {
         assertEquals(listOf("BALL.json"), File(root, ".kubriko/actors/toys").list().orEmpty().sorted())
         assertEquals(listOf("BALL.kt"), generated.list().orEmpty().filter { it.equals("Ball.kt", ignoreCase = true) })
         assertEquals(listOf(ball.withName("BALL").withFolder("toys")), store.load().types)
+    }
+
+    @Test
+    fun whatWasBeingRenamedOnlyInCaseGetsTheNameItHoldsBackOnceTheProjectOpensAgain() {
+        optIn()
+        val hit = CustomEventDefinition("Hit")
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        store.saveAndRegenerate(ball.withFolder("toys"))
+        store.saveCustomEvent(hit)
+        File(root, ".kubriko/actors/broken.json").writeText("{")
+        store.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
+        store.renameCustomEventCase("Hit", "HIT")
+        val reopened = BlockTypeStore.open(root)!!
+        reopened.undoInterruptedRenames()
+        val loaded = reopened.load()
+        assertEquals(listOf(ball.withFolder("toys")), loaded.types)
+        assertEquals(listOf(hit), loaded.customEvents)
+        assertEquals(listOf(".kubriko/actors/broken.json"), loaded.unreadableFiles.map { it.path })
+        assertEquals(listOf("Ball.kt"), generated.list().orEmpty().filter { it.equals("Ball.kt", ignoreCase = true) })
     }
 
     @Test

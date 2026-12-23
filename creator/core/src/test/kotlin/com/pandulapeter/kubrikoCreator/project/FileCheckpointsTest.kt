@@ -119,13 +119,17 @@ class FileCheckpointsTest {
 
     @Test
     fun aFileRenamedWhileTheProjectIsWalkedIsNotMissing() {
-        write("a.txt", "a")
-        write("z/ball.json", "ball")
-        val renaming = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints")) { file, content, isDurable ->
-            if (content.decodeToString() == "a") assertTrue(file("z/ball.json").delete() && file("z/later.json").apply { writeText("ball") }.isFile)
-            file.writeBytesAtomically(content, isDurable = isDurable)
+        val names = listOf("a.txt", "b.txt")
+        names.forEach { write(it, it) }
+        var isRenamed = false
+        val checkpoints = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints")) { target, content, isDurable ->
+            target.writeBytesAtomically(content, isDurable = isDurable)
+            if (!isRenamed) assertTrue(file((names - content.decodeToString()).single()).renameTo(file("later.txt")))
+            isRenamed = true
         }
-        assertTrue("z/later.json" in renaming.take())
+        val checkpoint = checkpoints.take()
+        assertTrue("later.txt" in checkpoint)
+        assertEquals(emptyList(), checkpoint.changesUntil(checkpoints.take()))
     }
 
     @Test

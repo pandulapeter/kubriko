@@ -252,6 +252,13 @@ public class BlockTypeStore private constructor(
     }
 
     /**
+     * Gives the files of what was being renamed only in capital letters when Kubriko Creator ended the name they hold back.
+     * Called before the first [read], while no other Kubriko Creator has the project open. Blocks.
+     */
+    @Synchronized
+    public fun undoInterruptedRenames(): Unit = InterruptedCaseRenames.undo(rootDirectory, generatedDirectory) { ownWrites.record(it) }
+
+    /**
      * Deletes the generated code of [name], unless it was changed by hand and isn't [evenIfChangedByHand]: the next
      * [regenerate] keeps that and reports it as a leftover.
      */
