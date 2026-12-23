@@ -33,6 +33,7 @@ import java.nio.file.Files
 internal class TypeDefinitionFiles(
     private val rootDirectory: File,
     private val ownWrites: OwnWrites,
+    private val overwritten: OverwrittenDefinitions,
 ) {
 
     /**
@@ -72,7 +73,7 @@ internal class TypeDefinitionFiles(
             files.getValue(kind).forEach { file ->
                 index.getOrPut(file.nameWithoutExtension) { HashSet() } += file
                 val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                when (val content = contentOf(kind, file)) {
+                when (val content = contentOf(kind, file) { overwritten.onKnown(file, it) }) {
                     is Content.Readable -> readable += path to content.definition
                     is Content.Unreadable -> found += UnreadableBlockTypeFile(path, content.problem)
                 }
@@ -103,16 +104,18 @@ internal class TypeDefinitionFiles(
      * @throws IOException If its file can't be written, or another one can't be deleted.
      */
     fun write(definition: BlockTypeDefinition) {
-        val text = when (definition) {
+        val encoded = when (definition) {
             is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
             is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
         }
         val file = File(rootDirectory, definitionPath(definition))
         requireReadable(definition.kind, file)
+        overwritten.keepIfChanged(file, replacement = encoded)
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
-        file.writeTextAtomically(text.withLineBreaksOf(file))
+        file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
+        overwritten.onKnown(file, encoded)
         if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
         delete(definition.kind, definition.name, except = file)
     }
@@ -141,6 +144,7 @@ internal class TypeDefinitionFiles(
      */
     fun tryDeleting(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
         val attempted = named(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
+            overwritten.keepIfChanged(file, replacement = null)
             ownWrites.noteFound(file)
             file.delete()
             ownWrites.record(file)
@@ -162,9 +166,10 @@ internal class TypeDefinitionFiles(
         named(kind, oldName).filter { it !in unreadableFiles && it.exists() }.map { it to File(it.parentFile, "$newName.json") }
 
     /**
-     * Brings the index in step with the [moves] made for the rename of [oldName] to [newName].
+     * Brings what is known of the files in step with the [moves] made for the rename of [oldName] to [newName].
      */
     fun onMoved(kind: BlockTypeKind, oldName: String, newName: String, moves: List<Pair<File, File>>) {
+        moves.forEach { (file, newFile) -> overwritten.onMoved(file, newFile) }
         if (!isIndexed) return
         val index = filesByName.getValue(kind)
         index.remove(oldName)
@@ -203,9 +208,9 @@ internal class TypeDefinitionFiles(
         class Unreadable(val problem: BlockTypeFileProblem) : Content
     }
 
-    private fun contentOf(kind: BlockTypeKind, file: File): Content {
+    private fun contentOf(kind: BlockTypeKind, file: File, onText: (String) -> Unit = {}): Content {
         val definition = try {
-            decode(kind, file.readText()).withFolder(folderOf(kind, file))
+            decode(kind, file.readText().also(onText)).withFolder(folderOf(kind, file))
         } catch (exception: Exception) {
             return Content.Unreadable(BlockTypeFileProblem.Unparsable(reasonOf(exception)))
         }

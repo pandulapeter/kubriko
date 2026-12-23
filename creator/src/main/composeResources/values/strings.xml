@@ -225,6 +225,7 @@
     <string name="status_type_folder_not_saved">The folder %1$s couldn't be changed: %2$s</string>
     <string name="status_generated_code_not_written">The generated code couldn't be written: %1$s</string>
     <string name="status_block_types_saved_again">Kubriko Creator could write its changes again.</string>
+    <string name="status_type_changed_outside_overwritten">%1$s was changed outside Kubriko Creator just before a change made here was saved, which took its place. What its file held is kept in %2$s.</string>
     <string name="status_type_changes_dropped">The latest changes to %1$s were dropped, since the file was changed outside Kubriko Creator and can't be read now. Fix it, then make them again.</string>
     <string name="status_type_file_unreadable">Kubriko Creator couldn't read %1$s, so that type is left out and no code is generated until the file is fixed: %2$s</string>
     <string name="status_type_file_name_mismatch">%1$s holds a type named %2$s rather than after the file, so that type is left out and no code is generated until the two names match.</string>

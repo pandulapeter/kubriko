@@ -28,7 +28,10 @@ internal class BlockTypeBatchWriter(
      * the regeneration. A write whose file can't be read is left out, with the later ones of its subject and the delete of
      * its old name, and so is the regeneration then.
      */
-    fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
+    fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult =
+        attempt(batch, types, customEvents, unregenerated).copy(overwritten = repository.takeOverwritten())
+
+    private fun attempt(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
         val refused = LinkedHashMap<FailedWrite.Subject, UnreadableDefinitionException>()
         batch.forEachIndexed { index, write ->
             if (write.isLeftOutWith(refused)) return@forEachIndexed
@@ -71,13 +74,16 @@ internal class BlockTypeBatchWriter(
 /**
  * How a batch of writes went: how many of its writes are dealt with, what failed or the regeneration that followed, and
  * the subjects whose writes were left out for good ([refused]), since their files can't be read.
+ *
+ * @param overwritten The changes made outside Kubriko Creator that the writes took the place of.
  */
-internal class BatchResult(
+internal data class BatchResult(
     val writtenCount: Int,
     val failure: BatchFailure? = null,
     val regenerated: RegeneratedCode? = null,
     val buildFileChanges: KubrikoBuildFileChanges? = null,
     val refused: Map<FailedWrite.Subject, UnreadableDefinitionException> = emptyMap(),
+    val overwritten: List<OverwrittenDefinition> = emptyList(),
 ) {
 
     /**

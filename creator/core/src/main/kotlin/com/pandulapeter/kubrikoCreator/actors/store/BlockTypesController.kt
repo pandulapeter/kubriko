@@ -328,7 +328,8 @@ public class BlockTypesController(
     /**
      * Reads the definitions again after they changed outside Kubriko Creator (in IntelliJ, or through git), unless one
      * of Creator's own changes is still being written, in which case they are read once it is. While a write keeps
-     * failing, they are read only after it succeeds, so the retried write wins over an outside change to the same file.
+     * failing, they are read only after it succeeds, so the retried write wins over an outside change to the same file,
+     * which is kept ([OverwrittenDefinition]), as is one a write takes the place of before it was read.
      */
     public fun reloadFromDisk() {
         if (writes.hasUnwritten) {
@@ -426,6 +427,7 @@ public class BlockTypesController(
         }
         try {
             completed.refused.values.forEach { listener.onChangesDropped(it.file) }
+            completed.overwritten.forEach(listener::onOverwritten)
             val failure = completed.failure
             if (failure != null) {
                 retries.onFailed(FailedWrite.of(failure.write?.subject ?: FailedWrite.Subject.GeneratedCode, failure.exception))

@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
+import com.pandulapeter.kubrikoCreator.actors.store.OverwrittenDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
@@ -89,6 +90,15 @@ class BlockTypesReportTest {
     fun changesDroppedForAnUnreadableFileAreReportedAsAnError() {
         report.onChangesDropped(UnreadableBlockTypeFile(".kubriko/actors/Ball.json", BlockTypeFileProblem.Unparsable("Broken.")))
         assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(".kubriko/actors/Ball.json"))), console.lines.value.entries)
+    }
+
+    @Test
+    fun aChangeMadeOutsideThatWasWrittenOverIsReportedWithWhereItIsKept() {
+        report.onOverwritten(OverwrittenDefinition("Ball", ".kubriko/local/overwritten/1-Ball.json"))
+        assertEquals(
+            listOf(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGED_OUTSIDE_OVERWRITTEN, isError = true, arguments = listOf("Ball", ".kubriko/local/overwritten/1-Ball.json"))),
+            console.lines.value.entries,
+        )
     }
 
     @Test

@@ -22,7 +22,7 @@ details are.
 | `.kubriko/sprites`, `fonts`, `palette.json` | Creator | `sprites` |
 | `.kubriko/project.json` | Creator | read through `ProjectSettingsReader` alone, which names what is wrong in plain words: it stops the opening, or is reported while open |
 | `.kubriko/scenes.json`, `screenplay.json` | Creator | `scenes`, `screenplay` |
-| `.kubriko/local/` | Creator | this computer's; ignored by a `.gitignore` of its own, since a project Creator didn't make doesn't ignore it |
+| `.kubriko/local/` | Creator | this computer's (checkpoints, and definitions written over, `actors/store`); ignored by a `.gitignore` of its own, since a project Creator didn't make doesn't ignore it |
 | `<package>/generated/*.kt` | Creator | a checksum mismatch stops the updates and offers to discard the edits; committed, so projects build without Creator |
 | `composeResources/files/scenes` | Shared | `scenes` |
 | Sprites, fonts, sounds, and music | Shared | changed only through `commands/resources` |

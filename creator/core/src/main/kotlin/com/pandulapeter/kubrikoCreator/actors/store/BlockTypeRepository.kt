@@ -96,6 +96,12 @@ public interface BlockTypeRepository {
     public fun deleteCustomEvent(name: String)
 
     /**
+     * The definitions a write or a delete since the last call found changed by someone else since they were last read, each
+     * with where what its file held was kept.
+     */
+    public fun takeOverwritten(): List<OverwrittenDefinition> = emptyList()
+
+    /**
      * Turns the Actor type [definition] into the user's own code: its generated class is moved into the project's
      * package, and its definition and generated class go, while it stays recorded as converted, so the generated code
      * still gives the game what its class uses.

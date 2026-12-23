@@ -76,10 +76,11 @@ public class BlockTypeStore private constructor(
     private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory) { ownWrites.record(it) }
     private val supportFiles = GeneratedSupportFiles(generatedCode)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
-    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
+    private val overwritten = OverwrittenDefinitions(rootDirectory)
+    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites, overwritten)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
-    private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites)
-    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites)
+    private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites, overwritten)
+    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites, overwritten)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -91,7 +92,7 @@ public class BlockTypeStore private constructor(
      * Synchronized with [save] and [delete], which a write batch may run on another thread while a reload loads.
      */
     @Synchronized
-    override fun load(): LoadedBlockTypes {
+    override fun load(): LoadedBlockTypes = overwritten.reading {
         val unreadable = ArrayList<UnreadableBlockTypeFile>()
         val types = typeFiles.read(unreadable)
         unreadable += converted.read()
@@ -99,24 +100,31 @@ public class BlockTypeStore private constructor(
         val customEvents = customEventFiles.read(unreadable)
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
+        LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
     }
 
+    @Synchronized
+    override fun takeOverwritten(): List<OverwrittenDefinition> = overwritten.take()
+
+    @Synchronized
     override fun saveProjectBlock(block: EventDefinition) {
         requireRoot()
         projectBlockFiles.write(checkNotNull(block.name), block)
     }
 
+    @Synchronized
     override fun deleteProjectBlock(name: String) {
         requireRoot()
         projectBlockFiles.delete(projectBlockFiles.fileOf(name))
     }
 
+    @Synchronized
     override fun saveCustomEvent(event: CustomEventDefinition) {
         requireRoot()
         customEventFiles.write(event.name, event)
     }
 
+    @Synchronized
     override fun deleteCustomEvent(name: String) {
         requireRoot()
         customEventFiles.delete(customEventFiles.fileOf(name))

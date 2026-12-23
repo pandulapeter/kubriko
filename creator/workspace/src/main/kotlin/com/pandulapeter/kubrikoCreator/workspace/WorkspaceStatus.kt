@@ -82,6 +82,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     SESSION_STOPPED("Session stopped."),
     SPRITE_CHANGES_DROPPED("The sprite %1\$s is gone, so the changes to it that weren't saved were dropped."),
     SUPPORT_FILE_CHANGED_BY_HAND("%1\$s.kt was changed by hand, so Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it back."),
+    TYPE_CHANGED_OUTSIDE_OVERWRITTEN("%1\$s was changed outside Kubriko Creator just before a change made here was saved, which took its place. What its file held is kept in %2\$s."),
     TYPE_CHANGES_DROPPED("The latest changes to %1\$s were dropped, since the file was changed outside Kubriko Creator and can't be read now. Fix it, then make them again."),
     TYPE_FILE_NAME_DUPLICATE("%1\$s holds a type of the same name as %2\$s, so those types are left out and no code is generated until all but one are renamed or removed."),
     TYPE_FILE_NAME_INVALID("%1\$s holds a type named %2\$s, which can't be a type's name (it starts with an uppercase letter and uses only the letters a to z, without accents, and numbers), so that type is left out and no code is generated until it is renamed."),

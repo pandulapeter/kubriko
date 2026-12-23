@@ -33,6 +33,7 @@ import java.io.IOException
 internal class NamedDefinitionFiles<T : Any>(
     private val rootDirectory: File,
     private val ownWrites: OwnWrites,
+    private val overwritten: OverwrittenDefinitions,
     private val directoryPath: String,
     private val serializer: KSerializer<T>,
     private val nameOf: (T) -> String?,
@@ -58,18 +59,18 @@ internal class NamedDefinitionFiles<T : Any>(
      */
     fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
         val found = ArrayList<UnreadableBlockTypeFile>()
-        val definitions = readInto(found)
+        val definitions = readInto(found, overwritten::onKnown)
         unreadableFiles.clear()
         found.mapTo(unreadableFiles) { File(rootDirectory, it.path) }
         unreadable += found
         return definitions
     }
 
-    private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
+    private fun readInto(unreadable: MutableList<UnreadableBlockTypeFile>, onText: (File, String) -> Unit = { _, _ -> }): List<T> {
         val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val definition = try {
-                DefinitionJson.decode(serializer, file.readText())
+                DefinitionJson.decode(serializer, file.readText().also { onText(file, it) })
             } catch (exception: Exception) {
                 unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
                 return@mapNotNull null
@@ -109,14 +110,18 @@ internal class NamedDefinitionFiles<T : Any>(
             problems.firstOrNull { File(rootDirectory, it.path) == file }?.let { throw UnreadableDefinitionException(it) }
             unreadableFiles -= file
         }
+        val encoded = DefinitionJson.encode(serializer, definition)
+        overwritten.keepIfChanged(file, replacement = encoded)
         file.parentFile.mkdirs()
         ownWrites.noteFound(file)
-        file.writeTextAtomically(DefinitionJson.encode(serializer, definition).withLineBreaksOf(file))
+        file.writeTextAtomically(encoded.withLineBreaksOf(file))
         ownWrites.record(file)
+        overwritten.onKnown(file, encoded)
     }
 
     fun delete(file: File) {
         if (!file.exists()) return
+        overwritten.keepIfChanged(file, replacement = null)
         ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
@@ -127,9 +132,10 @@ internal class NamedDefinitionFiles<T : Any>(
         /**
          * The files of the project's own custom Blocks, each the Event of one.
          */
-        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites) = NamedDefinitionFiles(
+        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites, overwritten: OverwrittenDefinitions) = NamedDefinitionFiles(
             rootDirectory = rootDirectory,
             ownWrites = ownWrites,
+            overwritten = overwritten,
             directoryPath = DefinitionPaths.PROJECT_BLOCKS_DIRECTORY,
             serializer = EventDefinition.serializer(),
             nameOf = { block -> block.name?.takeIf { block.type.isCustomBlock } },
@@ -140,9 +146,10 @@ internal class NamedDefinitionFiles<T : Any>(
         /**
          * The files of the project's custom Events.
          */
-        fun customEvents(rootDirectory: File, ownWrites: OwnWrites) = NamedDefinitionFiles(
+        fun customEvents(rootDirectory: File, ownWrites: OwnWrites, overwritten: OverwrittenDefinitions) = NamedDefinitionFiles(
             rootDirectory = rootDirectory,
             ownWrites = ownWrites,
+            overwritten = overwritten,
             directoryPath = DefinitionPaths.CUSTOM_EVENTS_DIRECTORY,
             serializer = CustomEventDefinition.serializer(),
             nameOf = CustomEventDefinition::name,

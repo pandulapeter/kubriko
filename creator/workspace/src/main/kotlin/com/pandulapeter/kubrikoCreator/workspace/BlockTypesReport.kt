@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesListener
 import com.pandulapeter.kubrikoCreator.actors.store.FailedWrite
+import com.pandulapeter.kubrikoCreator.actors.store.OverwrittenDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.KotlinBlockScopeChecks
@@ -38,6 +39,9 @@ internal class BlockTypesReport(
 
     override fun onChangesDropped(file: UnreadableBlockTypeFile) =
         console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGES_DROPPED, isError = true, arguments = listOf(file.path)))
+
+    override fun onOverwritten(definition: OverwrittenDefinition) =
+        console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_CHANGED_OUTSIDE_OVERWRITTEN, isError = true, arguments = listOf(definition.name, definition.keptPath)))
 
     override fun onFilesReadableAgain() = console.append(ConsoleEntry.Status(WorkspaceStatus.TYPE_FILES_READABLE_AGAIN))
 

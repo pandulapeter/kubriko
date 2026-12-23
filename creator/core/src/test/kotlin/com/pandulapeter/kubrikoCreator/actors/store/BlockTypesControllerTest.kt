@@ -62,6 +62,7 @@ class BlockTypesControllerTest {
     private val unreadableReports = mutableListOf<String>()
     private var readableAgainCount = 0
     private val droppedReports = mutableListOf<String>()
+    private val overwrittenReports = mutableListOf<OverwrittenDefinition>()
     private val removedLeftoverReports = mutableListOf<List<String>>()
     private val leftoverChangedByHandReports = mutableListOf<String>()
     private val managersNotCreatedReports = mutableListOf<Set<String>>()
@@ -101,6 +102,10 @@ class BlockTypesControllerTest {
 
             override fun onChangesDropped(file: UnreadableBlockTypeFile) {
                 droppedReports += file.path
+            }
+
+            override fun onOverwritten(definition: OverwrittenDefinition) {
+                overwrittenReports += definition
             }
 
             override fun onFilesReadableAgain() {
@@ -850,6 +855,28 @@ class BlockTypesControllerTest {
             assertEquals(listOf("Ball.json"), definitionFiles())
             assertEquals(listOf("Ball.kt"), generatedClasses())
             assertEquals(listOf(ball), store.load().types)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aChangeMadeOutsideThatASaveTakesThePlaceOfIsReportedWithWhereItIsKept() = runTest {
+        val root = createTempDirectory().toFile()
+        try {
+            File(root, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+            val store = assertNotNull(BlockTypeStore.open(root))
+            store.save(ball)
+            val controller = createController(store, writeDelayInMilliseconds = 100)
+            advance(200)
+            val outside = """{ "name": "Ball", "width": 77 }"""
+            File(root, ".kubriko/actors/Ball.json").writeText(outside)
+            controller.put(ball.copy(width = 5f))
+            controller.reloadFromDisk()
+            advance(200)
+            assertEquals(listOf("Ball"), overwrittenReports.map { it.name })
+            assertEquals(outside, File(root, overwrittenReports.single().keptPath).readText())
+            assertEquals(listOf(ball.copy(width = 5f)), controller.types.value)
         } finally {
             root.deleteRecursively()
         }
