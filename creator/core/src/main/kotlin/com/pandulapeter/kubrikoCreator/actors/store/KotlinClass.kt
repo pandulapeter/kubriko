@@ -16,10 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
-import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
  * A top-level class of the project that can be extended, or an interface, as its source text says without compiling it.
@@ -285,12 +283,13 @@ internal data class KotlinClass(
         private val hiding = setOf("private", "internal", "protected", "sealed", "expect", "inline", "value")
 
         /**
-         * The classes the Kotlin file at [path], which holds [text], declares that others can extend, and its Managers.
+         * The classes the Kotlin file at [path], which holds [source], declares that others can extend, and its Managers.
          */
-        fun allIn(text: String, path: String): List<KotlinClass> {
+        fun allIn(source: KotlinSource, path: String): List<KotlinClass> {
+            val text = source.text
             if ("abstract" !in text && "open" !in text && "interface" !in text && "Manager" !in text) return emptyList()
-            val code = KotlinBodies.codeOf(text)
-            val packageName = KotlinPackages.declaredPackage(text.lineSequence()).ifEmpty { return emptyList() }
+            val code = source.code
+            val packageName = source.packageName.ifEmpty { return emptyList() }
             val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1].replace("`", "") }
             return declaration.findAll(code).mapNotNull { match ->
                 val modifiers = modifiersIn(match.groupValues[1])

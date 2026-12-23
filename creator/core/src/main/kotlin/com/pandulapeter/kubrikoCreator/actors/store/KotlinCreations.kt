@@ -9,16 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator.WIRING_NAME
-import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
  * The classes a hand-written Kotlin file creates instances of, as its source text says. Where that isn't certain it creates none,
  * since a Manager created twice is only replaced by the later one, and one never created stops the game.
  */
-internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
-    private val code = KotlinBodies.codeOf(text)
+internal class KotlinCreations(source: KotlinSource, enums: List<KotlinEnum>) {
+    private val code = source.code
     private val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1].replace("`", "") }
     private val functions = function.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
     private val names = creation.findAll(code).mapTo(HashSet()) { it.groupValues[1] + it.groupValues[2] } - enums.flatMapTo(HashSet()) { it.entries }
@@ -33,7 +31,7 @@ internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
     } else {
         factories.filter { it.endsWith("Manager") && isFromKubriko(it) }.mapTo(HashSet()) { it.substringAfterLast('.') }
     }
-    val packageName = KotlinPackages.declaredPackage(text.lineSequence())
+    val packageName = source.packageName
 
     /**
      * Whether it creates the class called [qualifiedName], by its full name or one its package or imports give it.

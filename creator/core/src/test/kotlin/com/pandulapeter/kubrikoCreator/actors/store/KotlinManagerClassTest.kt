@@ -82,7 +82,7 @@ class KotlinManagerClassTest {
     }
 
     private fun parentsIn(text: String) =
-        KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { KotlinManagerClass.parentOf(it, classes) } }
+        KotlinClass.allIn(KotlinSource(text), EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { KotlinManagerClass.parentOf(it, classes) } }
 
     private fun namesIn(declaration: String) = parentsIn("$HEADER$declaration\n").map { it.qualifiedName.substringAfterLast('.') }
 

@@ -129,7 +129,7 @@ class KotlinClassTest {
             "abstract class Walker(val label: String = \"hp<10\", val limit: Boolean = 1<2, body: BoxBody) : Visible {\n" +
             "    abstract val tags: Map<String, Int>\n}\n"
 
-        assertEquals(listOf(KotlinClass.Parameter("body", "BoxBody")), KotlinClass.allIn(text, "Walker.kt").single().needs)
+        assertEquals(listOf(KotlinClass.Parameter("body", "BoxBody")), KotlinClass.allIn(KotlinSource(text), "Walker.kt").single().needs)
     }
 
     @Test
@@ -161,7 +161,7 @@ class KotlinClassTest {
         assertEquals(listOf(0, 1, 1), listOf("protected val _weatherManager = 1", "private val _weatherManager = 1", "protected val _weather = 1").map(::parents))
     }
 
-    private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes) } }
+    private fun parentsIn(text: String) = KotlinClass.allIn(KotlinSource(text), EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes) } }
 
     private fun namesIn(declaration: String) =
         parentsIn("$HEADER$declaration\n").map { it.qualifiedName.substringAfterLast('.') }

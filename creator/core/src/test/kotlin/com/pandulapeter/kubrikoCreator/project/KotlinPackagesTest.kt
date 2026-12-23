@@ -30,22 +30,37 @@ class KotlinPackagesTest {
                 /* one */ package com.game.ui // trailing
                 
                 import a.b
-                """.trimIndent().lineSequence(),
+                """.trimIndent(),
             ),
         )
     }
 
     @Test
     fun aSemicolonBackticksAndWindowsLineBreaksDoNotEndUpInThePackage() {
-        assertEquals("game.in.level", KotlinPackages.declaredPackage(sequenceOf("package game.`in`.level;\r")))
-        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("\uFEFFpackage game")))
+        assertEquals("game.in.level", KotlinPackages.declaredPackage(fileOf("package game.`in`.level;\r")))
+        assertEquals("game", KotlinPackages.declaredPackage(fileOf("\uFEFFpackage game")))
     }
 
     @Test
     fun aFileWithoutAPackageLineIsInTheDefaultPackage() {
-        assertEquals("", KotlinPackages.declaredPackage(sequenceOf("// Nothing", "import a.b", "package not.this")))
-        assertEquals("", KotlinPackages.declaredPackage(emptySequence()))
-        assertEquals("", KotlinPackages.declaredPackage(sequenceOf("/* never closed", "package not.this")))
+        assertEquals("", KotlinPackages.declaredPackage(fileOf("// Nothing", "import a.b", "package not.this")))
+        assertEquals("", KotlinPackages.declaredPackage(""))
+        assertEquals("game", KotlinPackages.declaredPackage(fileOf("/* never closed", "package game")), "as everything else reads it")
+    }
+
+    @Test
+    fun aHeaderOfAnyLengthIsReadToThePackage() {
+        val root = createTempDirectory().toFile()
+        try {
+            val comment = "/*\npackage not.this\n" + "A long license.\n".repeat(3_000) + "*/\n"
+            listOf("", "\uFEFF", comment, comment + comment, "// Note.\n".repeat(5_000)).forEachIndexed { index, header ->
+                val file = File(root, "File$index.kt").apply { writeText("${header}package game.ui\n\nclass Menu\n") }
+                assertEquals("game.ui", KotlinPackages.of(file, "Menu.kt"), "$index")
+            }
+            assertEquals("", KotlinPackages.of(File(root, "Empty.kt").apply { writeText(comment) }, "game/Empty.kt"))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test
@@ -62,8 +77,10 @@ class KotlinPackagesTest {
 
     @Test
     fun commentsInCommentsAndAnnotationsOnSeveralLinesComeBeforeThePackage() {
-        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("/* a /* b */", "package not.this", "*/ package game")))
-        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("@file:OptIn(", "    First::class, // (", "    Second::class,", ")", "", "package game")))
-        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("@file:OptIn(First::class", "", "package game")), "not closed yet")
+        assertEquals("game", KotlinPackages.declaredPackage(fileOf("/* a /* b */", "package not.this", "*/ package game")))
+        assertEquals("game", KotlinPackages.declaredPackage(fileOf("@file:OptIn(", "    First::class, // (", "    Second::class,", ")", "", "package game")))
+        assertEquals("game", KotlinPackages.declaredPackage(fileOf("@file:OptIn(First::class", "", "package game")), "not closed yet")
     }
+
+    private fun fileOf(vararg lines: String) = lines.joinToString("\n")
 }

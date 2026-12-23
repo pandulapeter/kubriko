@@ -43,7 +43,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             val stamp = FileStamp.of(file)
             if (knownFiles[file]?.stamp != stamp) {
                 try {
-                    knownFiles[file] = KnownFile(stamp, file.readText().withUnixLineBreaks(), file.relativeTo(rootDirectory).invariantSeparatorsPath)
+                    knownFiles[file] = KnownFile(stamp, KotlinSource(file.readText().withUnixLineBreaks()), file.relativeTo(rootDirectory).invariantSeparatorsPath)
                 } catch (_: IOException) {
                     // What was last read from it stays.
                 }
@@ -113,22 +113,22 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
     }
 
     /**
-     * What a file said when its [stamp] was taken, whose text is kept only if it declares words, since the types their
+     * What a file said when its [stamp] was taken, whose [source] is kept only if it declares words, since the types their
      * parameters take are in any file.
      */
-    private class KnownFile(val stamp: FileStamp?, text: String, private val path: String) {
-        val enums = KotlinEnum.allIn(text)
-        val creations = KotlinCreations(text, enums)
-        val classes = KotlinClass.allIn(text, path)
-        val classNames = KotlinSurroundings.classNamesIn(text)
-        val usesNavigation = NavigationCode.NAME in text
-        private val text = text.takeIf(KotlinWordReader::mayHaveWords)
+    private class KnownFile(val stamp: FileStamp?, source: KotlinSource, private val path: String) {
+        val enums = KotlinEnum.allIn(source)
+        val creations = KotlinCreations(source, enums)
+        val classes = KotlinClass.allIn(source, path)
+        val classNames = KotlinSurroundings.classNamesIn(source)
+        val usesNavigation = NavigationCode.NAME in source.text
+        private val source = source.takeIf { KotlinWordReader.mayHaveWords(it.text) }
         private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null
 
         fun wordsWith(surroundings: KotlinSurroundings): List<KotlinWord> {
-            val text = text ?: return emptyList()
+            val source = source ?: return emptyList()
             words?.takeIf { it.first == surroundings }?.let { return it.second }
-            return KotlinWordReader.read(text, path, surroundings).also { words = surroundings to it }
+            return KotlinWordReader.read(source, path, surroundings).also { words = surroundings to it }
         }
     }
 }

@@ -9,58 +9,69 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinScanner
 import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import java.io.File
 import java.io.IOException
+import java.io.Reader
 
 /**
  * The packages of the project's Kotlin files, for the resource tree.
  */
 internal object KotlinPackages {
+    private const val HEADER_LENGTH = 4096
 
     /**
-     * The package [file] declares, read from its header (empty when it declares none), or, when it can't be read, the
-     * package its folders below the source set's `kotlin` folder stand for ([relativePath] being its path in the project).
+     * The package [file] declares, reading only as much of it as says so (empty when it declares none), or, when it can't be
+     * read, the package its folders below the source set's `kotlin` folder stand for ([relativePath] being its path in the
+     * project).
      */
     fun of(file: File, relativePath: String): String = try {
-        file.bufferedReader().useLines(::declaredPackage)
+        file.bufferedReader().use { declaredPackage(it) }
     } catch (_: IOException) {
         packageOfFolders(relativePath)
     }
 
+    private fun declaredPackage(reader: Reader): String {
+        val text = StringBuilder()
+        val buffer = CharArray(HEADER_LENGTH)
+        while (true) {
+            // Twice as much each time, so that a long header isn't gone through once for each of its parts.
+            val wantedLength = maxOf(HEADER_LENGTH, text.length * 2)
+            var isWhole = false
+            while (text.length < wantedLength && !isWhole) {
+                val count = reader.read(buffer)
+                if (count < 0) isWhole = true else text.appendRange(buffer, 0, count)
+            }
+            if (isWhole) return declaredPackage(text.toString())
+            val scanner = KotlinScanner(text.substring(0, text.lastIndexOf('\n') + 1))
+            // A comment that hasn't ended so far may end further on.
+            if (!scanner.isUnfinished) packageIn(KotlinText.codeOf(scanner))?.let { return it }
+        }
+    }
+
     /**
-     * The package the [lines] of a Kotlin file declare: what follows `package` on the first line that isn't blank, a
-     * comment, or a file annotation, or empty when that line is something else. A byte order mark is skipped.
+     * The package the Kotlin file holding [text] declares, or empty when it declares none.
      */
-    fun declaredPackage(lines: Sequence<String>): String {
-        var commentDepth = 0
+    fun declaredPackage(text: String): String = packageIn(KotlinText.codeOf(text)).orEmpty()
+
+    /**
+     * The package a Kotlin file declares, whose [code] has its comments and strings blanked out: what follows `package` on the
+     * first line that is neither blank nor a file annotation, empty when that line is something else, or null when there is
+     * none. A byte order mark is skipped.
+     */
+    fun packageIn(code: String): String? {
         var annotationDepth = 0
-        for ((index, rawLine) in lines.withIndex()) {
-            var line = (if (index == 0) rawLine.removePrefix("\uFEFF") else rawLine).trim()
-            while (line.isNotEmpty()) {
-                if (commentDepth > 0) {
-                    val next = line.indexOfAny(listOf("/*", "*/"))
-                    if (next >= 0) commentDepth += if (line[next] == '/') 1 else -1
-                    line = if (next < 0) "" else line.substring(next + 2).trim()
-                } else if (line.startsWith("/*")) {
-                    commentDepth = 1
-                    line = line.substring(2)
-                } else if (line.startsWith("//") || line.startsWith("#!")) {
-                    line = ""
-                } else if (line.startsWith("@file:") || (annotationDepth > 0 && !line.isPackageLine)) {
-                    val code = KotlinText.codeOf(line)
-                    annotationDepth += code.count { it in "([" } - code.count { it in ")]" }
-                    line = ""
-                } else {
-                    return if (line.isPackageLine) {
-                        line.removePrefix("package").substringBefore("//").substringBefore("/*").substringBefore(';').trim().replace("`", "")
-                    } else {
-                        ""
-                    }
-                }
+        for (rawLine in code.removePrefix("\uFEFF").lineSequence()) {
+            val line = rawLine.trim()
+            when {
+                line.isEmpty() || line.startsWith("#!") -> Unit
+                line.startsWith("@file:") || (annotationDepth > 0 && !line.isPackageLine) -> annotationDepth += line.count { it in "([" } - line.count { it in ")]" }
+                line.isPackageLine -> return line.removePrefix("package").substringBefore(';').trim().replace("`", "")
+                else -> return ""
             }
         }
-        return ""
+        return null
     }
 
     private val String.isPackageLine get() = startsWith("package ") || startsWith("package\t")

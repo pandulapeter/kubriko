@@ -12,11 +12,9 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
-import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
-import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
  * Finds the functions and properties with a `@BlockSentence` or an `@EventSentence`, top-level ones and members of classes, in the text of a Kotlin file, without compiling it, so that a project
@@ -68,21 +66,20 @@ internal object KotlinWordReader {
     )
 
     /**
-     * The words of the file at [path], from the project's root, which holds [text], whose parameters may be of the
+     * The words of the file at [path], from the project's root, which holds [source], whose parameters may be of the
      * types [surroundings] know.
      */
-    fun read(text: String, path: String, surroundings: KotlinSurroundings = KotlinSurroundings()): List<KotlinWord> {
-        if (!mayHaveWords(text)) return emptyList()
-        val code = KotlinText.codeOf(text)
-        val uncommented = KotlinText.withoutComments(text)
-        val packageName = KotlinPackages.declaredPackage(text.lineSequence())
+    fun read(source: KotlinSource, path: String, surroundings: KotlinSurroundings = KotlinSurroundings()): List<KotlinWord> {
+        if (!mayHaveWords(source.text)) return emptyList()
+        val code = source.code
+        val packageName = source.packageName
         return annotation.findAll(code).mapNotNull { match ->
             val depth = depthAt(code, match.range.first)
             val owner = if (depth == 1) enclosing.findAll(code.substring(0, match.range.first)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
             if (depth > 1 || (depth == 1 && owner == null)) return@mapNotNull null
             val isEvent = match.groupValues[1] == "Event"
             if (isEvent && owner == null) return@mapNotNull null
-            val word = wordAt(uncommented, code, match.range, packageName, path, surroundings, isEvent)
+            val word = wordAt(source.codeWithStrings, code, match.range, packageName, path, surroundings, isEvent)
             if (owner == null) word else word?.takeIf { it.receiver == null }?.copy(
                 qualifiedName = "$packageName.$owner.${word.functionName}",
                 owner = "$packageName.$owner",

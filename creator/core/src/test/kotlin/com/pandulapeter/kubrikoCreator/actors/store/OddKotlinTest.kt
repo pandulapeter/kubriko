@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -39,7 +40,7 @@ class OddKotlinTest {
     @Test
     fun aFileAnnotationOnSeveralLinesLeavesTheWordsTheirPackage() {
         val text = "@file:OptIn(\n    First::class, // (\n    Second::class,\n)\n\npackage game\n\n@BlockSentence(\"Act\")\nfun act() {}\n"
-        assertEquals(listOf("game.act"), KotlinWordReader.read(text, PATH).map { it.qualifiedName })
+        assertEquals(listOf("game.act"), KotlinWordReader.read(KotlinSource(text), PATH).map { it.qualifiedName })
     }
 
     @Test
@@ -53,9 +54,9 @@ class OddKotlinTest {
         val text = EveryKotlinWord.text
         val windowsText = "\uFEFF" + text.replace("\n", "\r\n")
         assertEquals(everyWordOf(text), everyWordOf(windowsText))
-        assertEquals(KotlinClass.allIn(text, PATH), KotlinClass.allIn(windowsText, PATH))
-        assertEquals(KotlinEnum.allIn(text), KotlinEnum.allIn(windowsText))
-        assertEquals(KotlinSurroundings.classNamesIn(text), KotlinSurroundings.classNamesIn(windowsText))
+        assertEquals(KotlinClass.allIn(KotlinSource(text), PATH), KotlinClass.allIn(KotlinSource(windowsText), PATH))
+        assertEquals(KotlinEnum.allIn(KotlinSource(text)), KotlinEnum.allIn(KotlinSource(windowsText)))
+        assertEquals(KotlinSurroundings.classNamesIn(KotlinSource(text)), KotlinSurroundings.classNamesIn(KotlinSource(windowsText)))
     }
 
     @Test
@@ -65,27 +66,30 @@ class OddKotlinTest {
             val text = EveryKotlinWord.text.take(length)
             val made = everyWordOf(text).map { it.qualifiedName } - names
             assertTrue(made.isEmpty(), "$made in the first $length characters")
-            KotlinClass.allIn(text, PATH).let { classes -> classes.forEach { it.parentIn(classes.associateBy(KotlinClass::qualifiedName)) } }
-            KotlinCreations(text, KotlinEnum.allIn(text))
+            val source = KotlinSource(text)
+            KotlinClass.allIn(source, PATH).let { classes -> classes.forEach { it.parentIn(classes.associateBy(KotlinClass::qualifiedName)) } }
+            KotlinCreations(source, KotlinEnum.allIn(source))
         }
     }
 
     @Test
     fun onlyClassesTheFileDeclaresHideOthersAnAnnotationOnTheirLineOrNot() = assertEquals(
         setOf("game.Elf", "game.Troll"),
-        KotlinSurroundings.classNamesIn("package game\n\n/*\nclass Orc\n*/\nval text = \"\"\"\nclass Ogre\n\"\"\"\n\n@Serializable data class Elf(val age: Int)\n\nclass Troll\n"),
+        KotlinSurroundings.classNamesIn(KotlinSource("package game\n\n/*\nclass Orc\n*/\nval text = \"\"\"\nclass Ogre\n\"\"\"\n\n@Serializable data class Elf(val age: Int)\n\nclass Troll\n")),
     )
 
     @Test
     fun anImportOfAPackageCalledLikeAKeywordIsRead() {
-        val creations = KotlinCreations("package game\n\nimport game.`in`.Weather\n\nval weather = Weather()\n", emptyList())
+        val creations = KotlinCreations(KotlinSource("package game\n\nimport game.`in`.Weather\n\nval weather = Weather()\n"), emptyList())
         assertTrue(creations.creates("game.in.Weather"))
     }
 
-    private fun wordsOf(code: String) = KotlinWordReader.read("package game\n\n" + code.replace("$[", "$" + "{"), PATH).map { it.qualifiedName }
+    private fun wordsOf(code: String) = KotlinWordReader.read(KotlinSource("package game\n\n" + code.replace("$[", "$" + "{")), PATH).map { it.qualifiedName }
 
-    private fun everyWordOf(text: String) =
-        KotlinWordReader.read(text, PATH, KotlinSurroundings(KotlinEnum.allIn(text), "com.example.integration.generated", KotlinSurroundings.classNamesIn(text)))
+    private fun everyWordOf(text: String): List<KotlinWord> {
+        val source = KotlinSource(text)
+        return KotlinWordReader.read(source, PATH, KotlinSurroundings(KotlinEnum.allIn(source), "com.example.integration.generated", KotlinSurroundings.classNamesIn(source)))
+    }
 
     private companion object {
         const val PATH = EveryKotlinWord.PATH

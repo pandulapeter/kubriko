@@ -20,7 +20,7 @@ class KotlinEnumTest {
             "enum class Gait { WALK, RUN }",
             "internal enum class Gait {\n    WALK, // Slowly, calmly\n    RUN,\n}",
             "enum class Gait(val speed: Float) : Named { WALK(min(1f, 2f)) { override fun a() = 1 }, @Deprecated(\"a, b\") RUN(2f); fun b() = 2 }",
-        ).forEach { assertEquals(listOf(KotlinEnum("game.Gait", listOf("WALK", "RUN"))), KotlinEnum.allIn("package game\n\n$it\n"), it) }
+        ).forEach { assertEquals(listOf(KotlinEnum("game.Gait", listOf("WALK", "RUN"))), KotlinEnum.allIn(KotlinSource("package game\n\n$it\n")), it) }
     }
 
     @Test
@@ -29,11 +29,11 @@ class KotlinEnumTest {
         "class Walker { enum class Gait { WALK } }",
         "enum class Gait {}",
         "// enum class Gait { WALK }",
-    ).forEach { assertEquals(emptyList(), KotlinEnum.allIn("package game\n\n$it\n"), it) }
+    ).forEach { assertEquals(emptyList(), KotlinEnum.allIn(KotlinSource("package game\n\n$it\n")), it) }
 
     @Test
     fun anEntrysNameIsReadWhole() {
-        fun entries(body: String) = KotlinEnum.allIn("package game\n\nenum class Gait { $body }\n").single().entries
+        fun entries(body: String) = KotlinEnum.allIn(KotlinSource("package game\n\nenum class Gait { $body }\n")).single().entries
         assertEquals(listOf("WALK", "RUN"), entries("@Deprecated(\"Use RUN\", ReplaceWith(\"RUN\")) WALK, RUN"))
         assertEquals(listOf("NY\u00c1R", "T\u00c9L"), entries("NY\u00c1R, T\u00c9L"))
         assertEquals(listOf("`on foot`", "RUN"), entries("`on foot`, RUN"))

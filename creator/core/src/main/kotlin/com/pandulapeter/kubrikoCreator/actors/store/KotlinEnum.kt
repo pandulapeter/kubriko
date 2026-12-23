@@ -9,9 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
-import com.pandulapeter.kubrikoCreator.project.KotlinPackages
-
 /**
  * A top-level enum of the project, whose [entries] a word's parameter of that type is one of.
  */
@@ -48,12 +45,12 @@ internal data class KotlinEnum(
         }
 
         /**
-         * The enums the Kotlin file holding [text] declares, which other files can name.
+         * The enums the Kotlin file holding [source] declares, which other files can name.
          */
-        fun allIn(text: String): List<KotlinEnum> {
-            if ("enum" !in text) return emptyList()
-            val code = KotlinBodies.codeOf(text)
-            val packageName = KotlinPackages.declaredPackage(text.lineSequence()).ifEmpty { return emptyList() }
+        fun allIn(source: KotlinSource): List<KotlinEnum> {
+            if ("enum" !in source.text) return emptyList()
+            val code = source.code
+            val packageName = source.packageName.ifEmpty { return emptyList() }
             return declaration.findAll(code).filter { "private" !in it.groupValues[1] && isTopLevel(code, it.range.first) }.mapNotNull { match ->
                 val start = bodyStart(code, match.range.last + 1) ?: return@mapNotNull null
                 KotlinEnum("$packageName.${match.groupValues[2]}", entriesFrom(code, start)).takeIf { it.entries.isNotEmpty() }

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.store.KotlinSource
 import com.pandulapeter.kubrikoCreator.actors.store.KotlinWordReader
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -24,7 +25,7 @@ class PlaceArgumentTest {
     @Test
     fun aSceneOffsetParameterIsAPlaceAndOneWithADefaultMayBeLeftToIt() {
         val word = KotlinWordReader.read(
-            "package game\n\nimport com.pandulapeter.kubriko.types.SceneOffset\n\n@BlockSentence(\"Look at {at}\")\nfun look(at: SceneOffset, from: SceneOffset = SceneOffset.Zero) {}",
+            KotlinSource("package game\n\nimport com.pandulapeter.kubriko.types.SceneOffset\n\n@BlockSentence(\"Look at {at}\")\nfun look(at: SceneOffset, from: SceneOffset = SceneOffset.Zero) {}"),
             "Words.kt",
         ).single()
         assertEquals(listOf(PropertyDefinition.Place("at"), PropertyDefinition.Place("from")), word.parameters.map { it.definition })
@@ -35,9 +36,9 @@ class PlaceArgumentTest {
     @Test
     fun aClassOfTheGamesOwnCalledSceneOffsetIsNoPlaceAndNeitherIsAnEventsParameter() {
         val ownClass = "package game\n\nclass SceneOffset\n\n@BlockSentence(\"Look at {at}\")\nfun look(at: SceneOffset) {}"
-        assertEquals(emptyList(), KotlinWordReader.read(ownClass, "Words.kt"))
+        assertEquals(emptyList(), KotlinWordReader.read(KotlinSource(ownClass), "Words.kt"))
         val event = "package game\n\nimport com.pandulapeter.kubriko.types.SceneOffset\n\nopen class Guard {\n    @EventSentence(\"When it hears a sound at {at}\")\n    open fun onHeard(at: SceneOffset) {}\n}"
-        assertEquals(emptyList(), KotlinWordReader.read(event, "Words.kt").filter { it.isEvent })
+        assertEquals(emptyList(), KotlinWordReader.read(KotlinSource(event), "Words.kt").filter { it.isEvent })
     }
 
     @Test
