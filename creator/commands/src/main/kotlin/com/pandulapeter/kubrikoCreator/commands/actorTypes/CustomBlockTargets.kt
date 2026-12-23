@@ -142,8 +142,10 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
  * text, nor one labeled with another name (`return@forEach`), which only ends a lambda.
  */
 internal fun returnsFromFunction(code: String, functionName: String): Boolean = KotlinIdentifiers.find(code).any { occurrence ->
-    val label = code.substring(occurrence.range.last + 1).takeIf { it.startsWith('@') }?.drop(1)?.takeWhile { it.isLetterOrDigit() || it == '_' }
-    occurrence.name == "return" && (label == null || label == functionName)
+    val labelStart = occurrence.range.last + 2
+    val labelEnd = labelStart + functionName.length
+    occurrence.name == "return" &&
+        (code.getOrNull(labelStart - 1) != '@' || (code.startsWith(functionName, labelStart) && code.getOrNull(labelEnd)?.let { it.isLetterOrDigit() || it == '_' } != true))
 }
 
 private fun BlockDefinition.givesResult(result: CustomBlockResult?) = when (this) {

@@ -46,6 +46,19 @@ class KotlinTextTest {
         assertEquals("a = \"b/*c\" + \"//e\" + \"\"\"*/\"\"\"", wordsOf(KotlinText.withoutComments(text)))
     }
 
+    @Test
+    fun whatFollowsSeveralUnfinishedPartsIsStillReadAsItIs() = listOf("/*\n", "\"\"\"$[\n", "\"$[\n", "/* \"$[\n\"$[ /*\n").forEach { typed ->
+        assertCode("a = + b + `c d`", (typed.repeat(3) + "a = \"$[e { \"/*\" }}\" + b + `c d`").replace("$[", "$" + "{"))
+    }
+
+    @Test
+    fun groovyHasStringsInSingleQuotesAndNoCommentsInComments() = mapOf(
+        "a '**/*.kt' // b\nc '**/*.java'" to "a '**/*.kt' c '**/*.java'",
+        "url 'https://example.com' /* a /* b */ c" to "url 'https://example.com' c",
+        "a = 'it\\'s // b' // c" to "a = 'it\\'s // b'",
+        "a = '''b\n// c''' // d" to "a = '''b // c'''",
+    ).forEach { (text, expected) -> assertEquals(expected, wordsOf(KotlinText.withoutComments(text, isGroovy = true)), text) }
+
     private fun assertCode(expected: String, text: String) {
         val code = KotlinText.codeOf(text)
         assertEquals(expected, wordsOf(code), text)

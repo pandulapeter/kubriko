@@ -142,5 +142,7 @@ class CustomBlockResultCommandsTest {
         assertFalse(returnsFromFunction("/* a /* b */ return */ println()", "half"))
         assertFalse(returnsFromFunction("println(\"${'$'}{names[\"a\"]} return\")", "half"))
         assertTrue(returnsFromFunction("println(\"${'$'}{name ?: return}\")", "half"))
+        assertFalse(returnsFromFunction("list.halfway { return@halfway }", "half"))
+        assertFalse(returnsFromFunction("`return`()", "half"))
     }
 }

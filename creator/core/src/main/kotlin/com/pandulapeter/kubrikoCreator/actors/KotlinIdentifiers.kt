@@ -9,10 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinScanner.Companion.isIdentifierPart
+import com.pandulapeter.kubrikoCreator.actors.KotlinScanner.Companion.isIdentifierStart
+
 /**
  * Finds and renames the identifiers of Kotlin code written into Kotlin Blocks and Kotlin UI, so that it can follow the
- * renames Blocks follow. It knows Kotlin's comments, strings, and string templates, not its grammar: a rename changes every
- * matching identifier, a local variable of the same name included.
+ * renames Blocks follow. It knows Kotlin's comments, strings, and string templates ([KotlinScanner]), not its grammar: a
+ * rename changes every matching identifier, a local variable of the same name included.
  */
 public object KotlinIdentifiers {
 
@@ -27,6 +30,8 @@ public object KotlinIdentifiers {
     /**
      * An identifier in code.
      *
+     * @param range Where it is, without the backticks it may be in, but for a keyword's.
+     * @param name What it is called; a keyword used as a name has its backticks, since without them it is something else.
      * @param receiver What comes before it and a dot: null if nothing does, the identifier if it is a plain one itself
      *   (`this` included), and an empty string for anything else, such as a call or a longer chain.
      * @param depth How many braces of the code enclose it, those of string templates not counted.
@@ -38,10 +43,7 @@ public object KotlinIdentifiers {
         val depth: Int = 0,
     )
 
-    public fun find(code: String): List<KotlinIdentifiers.Occurrence> = Scanner(code).run {
-        scanCode(isTemplate = false)
-        occurrences.toList()
-    }
+    public fun find(code: String): List<KotlinIdentifiers.Occurrence> = Reader(code).read()
 
     /**
      * [code] with [oldName] renamed to [newName] wherever it has no receiver (or `this`), or, if [receiver] is given,
@@ -62,141 +64,96 @@ public object KotlinIdentifiers {
     /**
      * Whether [occurrence] in [code] is called: an opening parenthesis follows it, after any spaces.
      */
-    public fun isCall(code: String, occurrence: Occurrence): Boolean =
-        code.substring(occurrence.range.last + 1).trimStart().startsWith("(")
+    public fun isCall(code: String, occurrence: Occurrence): Boolean {
+        var index = occurrence.range.last + 1
+        if (code.getOrNull(index) == '`') index++
+        while (code.getOrNull(index)?.isWhitespace() == true) index++
+        return code.getOrNull(index) == '('
+    }
 
     private const val THIS = "this"
 
-    private class Scanner(private val code: String) {
-        val occurrences = mutableListOf<Occurrence>()
-        private var index = 0
+    /**
+     * Reads the identifiers of [code] in the order they are in it.
+     */
+    private class Reader(private val code: String) {
+        private val scanner = KotlinScanner(code)
+        private val occurrences = mutableListOf<Occurrence>()
+        private var previous: Occurrence? = null
+        private var isAfterDot = false
         private var braceDepth = 0
 
-        private fun peek(offset: Int = 0) = code.getOrNull(index + offset)
-
-        private fun startsWith(text: String) = code.startsWith(text, index)
+        fun read(): List<Occurrence> {
+            var index = 0
+            while (index < code.length) index = read(index)
+            return occurrences
+        }
 
         /**
-         * Code until its end, or, in a `${…}` template, until the brace that closes it.
+         * Reads what is at [index], and returns the index after it.
          */
-        fun scanCode(isTemplate: Boolean) {
-            var depth = 0
-            var previous: Occurrence? = null
-            var isAfterDot = false
-            while (index < code.length) {
-                val char = code[index]
-                when {
-                    char.isIdentifierStart() -> {
-                        val start = index
-                        while (peek()?.isIdentifierPart() == true) index++
-                        val receiver = if (isAfterDot) previous?.takeIf { it.receiver == null }?.name.orEmpty() else null
-                        previous = Occurrence(start until index, code.substring(start, index), receiver, braceDepth).also { occurrences += it }
-                        isAfterDot = false
-                    }
-                    char.isDigit() -> {
-                        while (peek()?.isIdentifierPart() == true || (peek() == '.' && peek(1)?.isDigit() == true)) index++
-                        previous = null
-                    }
-                    char.isWhitespace() -> index++
-                    startsWith("//") -> skipLineComment()
-                    startsWith("/*") -> skipBlockComment()
-                    startsWith("\"\"\"") -> {
-                        index += 3
-                        scanString(isRaw = true)
-                        previous = null
-                    }
-                    char == '"' -> {
-                        index++
-                        scanString(isRaw = false)
-                        previous = null
-                    }
-                    char == '\'' -> {
-                        skipCharLiteral()
-                        previous = null
-                    }
-                    (char == '.' && peek(1) != '.') || startsWith("?.") -> {
-                        index += if (char == '?') 2 else 1
-                        isAfterDot = true
-                    }
-                    else -> {
-                        if (char == '{') {
-                            depth++
-                            braceDepth++
-                        }
-                        if (char == '}') {
-                            if (isTemplate && depth == 0) {
-                                index++
-                                return
-                            }
-                            depth--
-                            braceDepth--
-                        }
-                        index += if (startsWith("..")) 2 else 1
-                        previous = null
-                        isAfterDot = false
-                    }
+        private fun read(index: Int): Int {
+            when (scanner.kindAt(index) and KotlinScanner.IN_STRING.inv()) {
+                KotlinScanner.CODE -> return readCode(index)
+                KotlinScanner.NAME -> {
+                    val end = code.indexOf('`', index + 1)
+                    val name = code.substring(index + 1, end)
+                    // A keyword is only a name in its backticks.
+                    if (name in hardKeywords) add(index..end, "`$name`") else add(index + 1 until end, name)
+                    return end + 1
+                }
+                KotlinScanner.TEMPLATE_NAME -> {
+                    val end = identifierEnd(index)
+                    occurrences += Occurrence(index until end, code.substring(index, end), receiver = null, braceDepth)
+                    return end
+                }
+                // What a string holds never goes on in the code around it.
+                KotlinScanner.TEXT, KotlinScanner.TEMPLATE_START, KotlinScanner.TEMPLATE_END -> forgetPrevious()
+            }
+            return index + 1
+        }
+
+        private fun readCode(index: Int): Int {
+            val character = code[index]
+            when {
+                character.isIdentifierStart() -> {
+                    val end = identifierEnd(index)
+                    add(index until end, code.substring(index, end))
+                    return end
+                }
+                character.isDigit() -> {
+                    var end = index
+                    while (code.getOrNull(end)?.isIdentifierPart() == true || (code.getOrNull(end) == '.' && code.getOrNull(end + 1)?.isDigit() == true)) end++
+                    previous = null
+                    return end
+                }
+                character.isWhitespace() -> return index + 1
+                (character == '.' && code.getOrNull(index + 1) != '.') || code.startsWith("?.", index) -> {
+                    isAfterDot = true
+                    return index + if (character == '?') 2 else 1
                 }
             }
+            if (character == '{') braceDepth++
+            if (character == '}') braceDepth--
+            forgetPrevious()
+            return index + if (code.startsWith("..", index)) 2 else 1
         }
 
-        private fun scanString(isRaw: Boolean) {
-            while (index < code.length) {
-                when {
-                    isRaw && startsWith("\"\"\"") -> {
-                        index += 3
-                        while (peek() == '"') index++
-                        return
-                    }
-                    !isRaw && peek() == '"' -> {
-                        index++
-                        return
-                    }
-                    !isRaw && peek() == '\\' -> index += 2
-                    !isRaw && peek() == '\n' -> return
-                    startsWith("\${") -> {
-                        index += 2
-                        scanCode(isTemplate = true)
-                    }
-                    peek() == '$' && peek(1)?.isIdentifierStart() == true -> {
-                        val start = ++index
-                        while (peek()?.isIdentifierPart() == true) index++
-                        occurrences += Occurrence(start until index, code.substring(start, index), null, braceDepth)
-                    }
-                    else -> index++
-                }
-            }
+        private fun add(range: IntRange, name: String) {
+            val receiver = if (isAfterDot) previous?.takeIf { it.receiver == null }?.name.orEmpty() else null
+            previous = Occurrence(range, name, receiver, braceDepth).also { occurrences += it }
+            isAfterDot = false
         }
 
-        private fun skipLineComment() {
-            while (index < code.length && code[index] != '\n') index++
+        private fun forgetPrevious() {
+            previous = null
+            isAfterDot = false
         }
 
-        private fun skipBlockComment() {
-            var depth = 0
-            while (index < code.length) {
-                when {
-                    startsWith("/*") -> {
-                        depth++
-                        index += 2
-                    }
-                    startsWith("*/") -> {
-                        index += 2
-                        if (--depth == 0) return
-                    }
-                    else -> index++
-                }
-            }
+        private fun identifierEnd(start: Int): Int {
+            var end = start
+            while (code.getOrNull(end)?.isIdentifierPart() == true) end++
+            return end
         }
-
-        private fun skipCharLiteral() {
-            index++
-            if (peek() == '\\') index += 2
-            while (index < code.length && code[index] != '\'' && code[index] != '\n') index++
-            index++
-        }
-
-        private fun Char.isIdentifierStart() = isLetter() || this == '_'
-
-        private fun Char.isIdentifierPart() = isLetterOrDigit() || this == '_'
     }
 }

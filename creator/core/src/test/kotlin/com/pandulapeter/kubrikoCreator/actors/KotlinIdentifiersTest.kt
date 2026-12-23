@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class KotlinIdentifiersTest {
 
@@ -52,5 +53,23 @@ class KotlinIdentifiersTest {
     @Test
     fun bracesInsideTemplatesDoNotEndThem() {
         assertEquals("\"\${list.map { points }} score\" + points", rename("\"\${list.map { score }} score\" + score"))
+    }
+
+    @Test
+    fun aNameInBackticksIsOneAndKeepsThem() {
+        assertEquals("`points` + `my score` + this.`points`.a", rename("`score` + `my score` + this.`score`.a"))
+        assertEquals(listOf("a" to null, "my name" to "a", "`return`" to ""), KotlinIdentifiers.find("a.`my name`.`return`").map { it.name to it.receiver })
+        val code = "`score`  (1)"
+        assertTrue(KotlinIdentifiers.isCall(code, KotlinIdentifiers.find(code).single()))
+    }
+
+    @Test
+    fun theDollarSignsBeforeAStringSayWhatStartsItsTemplates() {
+        assertEquals("$$\"\"\"\$score \${score} $\$points $\${points}\"\"\"", rename("$$\"\"\"\$score \${score} $\$score $\${score}\"\"\""))
+    }
+
+    @Test
+    fun aCommentNotFinishedYetHidesOnlyItsLine() {
+        assertEquals("points /* score\npoints", rename("score /* score\nscore"))
     }
 }
