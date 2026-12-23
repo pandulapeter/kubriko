@@ -13,14 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.commands.Applied
-import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
-import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,30 +121,10 @@ class BlockRangeActionsTest {
             val edited = EditedType(ballOf(blocks))
             val gate = CompletableDeferred<Unit>()
             val shifted = listOf(BlockDefinition.Stop()) + blocks
-            edited.commands.dispatch(Invocation(gatedChange(gate, ballOf(shifted)), NoInput))
+            edited.commands.dispatch(gatedChange(gate, ballOf(shifted)))
             assertIs<BlockRangeOutcome.Done>(BlockRangeActions(eventIndex = 0, currentDefinition = { edited.current }, edited.commands::dispatchIfValid).change())
             gate.complete(Unit)
             assertEquals(shifted, edited.current.events.single().blocks)
-        }
-    }
-
-    /**
-     * An AI's change that holds the change lock until [gate], and leaves [definition].
-     */
-    private fun gatedChange(gate: CompletableDeferred<Unit>, definition: ActorTypeDefinition) = object : WriteCommand<NoInput> {
-        override val name = "gated"
-        override val description = "gated"
-        override val inputSerializer = NoInput.serializer()
-
-        override fun validate(context: CommandContext, input: NoInput): Rejection? = null
-
-        override fun retainedBytes(input: NoInput): Long = 0
-
-        @OptIn(EditorMutation::class)
-        override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-            gate.await()
-            context.blockTypes!!.put(definition)
-            return Applied(inverse = null)
         }
     }
 

@@ -29,7 +29,7 @@ internal class EventSelectionState {
     private val itemKeys = ListItemKeys<EventDefinition>()
     private var selectedKey by mutableStateOf<Long?>(null)
     private var pendingKey by mutableStateOf<Long?>(null)
-    private var keysBeforeInsertion by mutableStateOf<List<Long>?>(null)
+    private var awaitedCopy by mutableStateOf<AwaitedCopy?>(null)
     private var lastShownIndex: Int? = null
 
     /**
@@ -43,10 +43,11 @@ internal class EventSelectionState {
     fun isRecentlyAdded(key: Long) = itemKeys.isRecentlyAdded(key)
 
     /**
-     * Shows the Event of [key].
+     * Shows the Event of [key], whatever else was to be shown once it is there.
      */
     fun select(key: Long) {
         selectedKey = key
+        awaitedCopy = null
     }
 
     /**
@@ -57,17 +58,18 @@ internal class EventSelectionState {
     fun selectAdded(events: List<EventDefinition>): Long? = itemKeys.update(events).lastOrNull().also { pendingKey = it }
 
     /**
-     * Shows the Event that the Events shown now, which have [keys], don't hold yet, once they do.
+     * Shows the copy of [event] being added to the Events shown now, which have [keys], once they hold it. Another Event
+     * added meanwhile isn't it, nor is one added later if the copy is refused after all.
      */
-    fun selectInserted(keys: List<Long>) {
-        keysBeforeInsertion = keys
+    fun selectCopy(event: EventDefinition, keys: List<Long>) {
+        awaitedCopy = AwaitedCopy(event, keys)
     }
 
     /**
-     * The index of the Event shown of the ones with [keys], selecting the one [highlight] points at when it changes.
+     * The index of the Event shown of [events], which have [keys], selecting the one [highlight] points at when it changes.
      */
     @Composable
-    fun shownIndex(keys: List<Long>, highlight: ActorTypeHighlight?): Int? {
+    fun shownIndex(events: List<EventDefinition>, keys: List<Long>, highlight: ActorTypeHighlight?): Int? {
         val currentKeys by rememberUpdatedState(keys)
         LaunchedEffect(highlight?.key) {
             highlight?.eventIndex?.let(currentKeys::getOrNull)?.let(::select)
@@ -78,11 +80,8 @@ internal class EventSelectionState {
                 pendingKey = null
             }
         }
-        LaunchedEffect(keys, keysBeforeInsertion) {
-            keysBeforeInsertion?.takeIf { it != keys }?.let { before ->
-                keys.firstOrNull { it !in before }?.let(::select)
-                keysBeforeInsertion = null
-            }
+        LaunchedEffect(keys, awaitedCopy) {
+            awaitedCopy?.let { copy -> keys.indices.firstOrNull { keys[it] !in copy.keysBefore && copy.matches(events[it]) } }?.let { select(keys[it]) }
         }
         val index = selectedEventIndex(keys, selectedKey, lastShownIndex)
         SideEffect {
@@ -93,5 +92,15 @@ internal class EventSelectionState {
             }
         }
         return index
+    }
+
+    /**
+     * A copy of [event] added to the Events with [keysBefore].
+     */
+    private class AwaitedCopy(private val event: EventDefinition, val keysBefore: List<Long>) {
+        /**
+         * Whether [added] is the copy, which gets a name or a state of its own where those of [event] are taken.
+         */
+        fun matches(added: EventDefinition) = added.copy(name = event.name, routine = event.routine, state = event.state) == event
     }
 }

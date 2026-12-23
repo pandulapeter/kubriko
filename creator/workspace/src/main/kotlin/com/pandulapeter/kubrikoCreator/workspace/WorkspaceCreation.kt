@@ -22,14 +22,19 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Creates what the sidebar names in place, each through its command, and shows it once it exists; moves a document so
  * that it stays shown wherever it goes.
+ *
+ * @param timeSource Tells whether a copy came soon enough for the user to be waiting for it still.
  */
 public class WorkspaceCreation internal constructor(
     private val commands: CommandExecutor,
     private val selection: SelectionController,
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
 
     /**
@@ -51,7 +56,8 @@ public class WorkspaceCreation internal constructor(
      * go on naming what the original's do, the original itself included. Only one Actor type of a game can interact with
      * what Actors offer, so the copy of that one doesn't. A copy that is refused is reported.
      *
-     * @param onCreated Given the copy's name once it is selected.
+     * @param onCreated Given the copy's name once it is selected, which it isn't when the user went on to something else
+     *   ([ifAwaited]).
      */
     public fun duplicateType(name: String, onCreated: (copyName: String) -> Unit): Unit = selection.leaving {
         // Only now, since leaving the type applies what was still being typed into it.
@@ -61,10 +67,13 @@ public class WorkspaceCreation internal constructor(
                 is ActorTypeDefinition -> Invocation(CreateActorType, definition.copy(name = copyName, interacts = null))
                 is ManagerTypeDefinition -> Invocation(CreateManagerType, definition.copy(name = copyName))
             }
-            commands.dispatch(invocation) {
-                selection.selectType(copyName)
-                onCreated(copyName)
-            }
+            commands.dispatch(
+                invocation = invocation,
+                onSuccess = ifAwaited {
+                    selection.selectType(copyName)
+                    onCreated(copyName)
+                },
+            )
         }
     }
 
@@ -84,14 +93,24 @@ public class WorkspaceCreation internal constructor(
      * Copies the Scene [name] with its description into the same folder. The copy isn't shown, as a new Scene isn't, and
      * one that is refused is reported.
      *
-     * @param onCreated Given the copy's name once there is one.
+     * @param onCreated Given the copy's name once there is one, unless the user went on to something else ([ifAwaited]).
      */
     public fun duplicateScene(name: String, onCreated: (copyName: String) -> Unit) {
         // What was just done in the Scene shown may still wait to be applied.
         if (selection.current.value == WorkspaceSelection.Scene(name)) selection.openEdits.commitAll()
         val takenNames = commands.context.scenes.names()
         val copyName = freeCopyName(name, SCENE_COPY_SUFFIX, numberSeparator = "-") { copy -> takenNames.any { it.equals(copy, ignoreCase = true) } }
-        commands.dispatch(Invocation(DuplicateScene, DuplicateScene.Input(name, copyName))) { onCreated(copyName) }
+        commands.dispatch(Invocation(DuplicateScene, DuplicateScene.Input(name, copyName)), onSuccess = ifAwaited { onCreated(copyName) })
+    }
+
+    /**
+     * [show] for a copy asked for now, doing nothing once the copy took longer than [PATIENCE], as behind an AI's change, or
+     * something else is shown: the user is doing something else by then, and would have the focus taken from it.
+     */
+    private fun ifAwaited(show: () -> Unit): () -> Unit {
+        val shown = selection.current.value
+        val askedAt = timeSource.markNow()
+        return { if (selection.current.value == shown && askedAt.elapsedNow() <= PATIENCE) show() }
     }
 
     /**
@@ -127,5 +146,6 @@ public class WorkspaceCreation internal constructor(
     private companion object {
         const val TYPE_COPY_SUFFIX = "Copy"
         const val SCENE_COPY_SUFFIX = "-copy"
+        val PATIENCE = 1.seconds
     }
 }

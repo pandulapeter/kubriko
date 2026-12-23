@@ -92,7 +92,7 @@ internal fun BlockTypeEditor(
 ) {
     val eventSelection = remember(identity) { EventSelectionState() }
     val eventKeys = remember(eventSelection, definition.events) { eventSelection.keysOf(definition.events) }
-    val eventIndex = eventSelection.shownIndex(eventKeys, highlight)
+    val eventIndex = eventSelection.shownIndex(definition.events, eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
     ReportShownEvent(definition.name, eventIndex, event?.type, onEventShown)
     val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
@@ -143,7 +143,7 @@ internal fun BlockTypeEditor(
                         // The shared custom Blocks' order isn't saved: their files load sorted by name.
                         onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
-                        onInserted = { copied, index -> actions.insertEvent(copied, index).also { if (it == null) eventSelection.selectInserted(eventKeys) } },
+                        onInserted = { copied, index -> actions.insertEvent(copied, index).also { if (it == null) eventSelection.selectCopy(copied, eventKeys) } },
                         isCurrent = { currentDefinition()?.events == definition.events },
                         lists = lists,
                         highlight = highlight,
@@ -255,7 +255,7 @@ private fun ShownEventBlocks(
     onCustomEventChange = { customEvent -> shown?.index?.let { actions.setEventCustomEvent(it, customEvent) } },
     onBlockChange = { blockIndex, block -> shown?.index?.let { actions.editBlock(it, blockIndex, block) } },
     dragState = dragState,
-    rangeActions = actions.rangeActions(shown?.index ?: 0, currentDefinition),
+    rangeActions = rememberRangeActions(actions, shown?.index ?: 0, currentDefinition),
     highlight = highlight?.takeIf { it.eventIndex == shown?.index },
     listIdentity = identity to shown?.key,
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
@@ -266,6 +266,16 @@ private fun ShownEventBlocks(
         shown?.index?.let { LocalValuesSection(event, it, scope, actions) }
     },
 )
+
+/**
+ * What the keys and menus do to the Blocks of the Event at [eventIndex], the same for as long as it is shown, so that typing in
+ * a Block or dragging one doesn't compose every row again.
+ */
+@Composable
+private fun rememberRangeActions(actions: BlockTypeEditorActions, eventIndex: Int, currentDefinition: () -> BlockTypeDefinition?): BlockRangeActions {
+    val latestDefinition by rememberUpdatedState(currentDefinition)
+    return remember(actions, eventIndex) { actions.rangeActions(eventIndex, currentDefinition = { latestDefinition() }) }
+}
 
 /**
  * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into

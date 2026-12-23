@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -91,6 +92,18 @@ class EventListKeyboardTest {
         edited.commands.undo()
         edited.commands.undo()
         assertEquals(listOf(alpha, beta), edited.events)
+    }
+
+    @Test
+    fun aCopyRefusedAfterAnotherChangeLeavesTheEventShownWhereItIs() = editing(alpha, beta) { edited ->
+        eventRow("beta").performClick()
+        val gate = CompletableDeferred<Unit>()
+        edited.commands.dispatch(gatedChange(gate, ActorTypeDefinition("Ball", events = listOf(gamma, alpha, beta))))
+        press(Key.D, shortcutKey)
+        gate.complete(Unit)
+        waitForIdle()
+        assertEquals(listOf(gamma, alpha, beta), edited.events)
+        onNodeWithText("in beta").assertExists()
     }
 
     @Test
