@@ -51,6 +51,7 @@ import com.pandulapeter.kubriko.debugMenu.DebugMenu
 import com.pandulapeter.kubrikoShowcase.BuildConfig
 import com.pandulapeter.kubrikoShowcase.implementation.ShowcaseEntry
 import com.pandulapeter.kubrikoShowcase.implementation.hasDebugMenu
+import com.pandulapeter.kubrikoShowcase.implementation.isExample
 import com.pandulapeter.kubrikoShowcase.implementation.shouldShowInfoButton
 import com.pandulapeter.kubrikoShowcase.implementation.shouldShowLogo
 import kubriko.app.shared.generated.resources.Res
@@ -78,7 +79,7 @@ internal fun TopBar(
     isInfoPanelVisible: Boolean,
     toggleInfoPanelVisibility: () -> Unit,
 ) = Surface(
-    modifier = modifier,
+    modifier = modifier.leavingKeysToExample(selectedShowcaseEntry.isExample),
     tonalElevation = when (isSystemInDarkTheme()) {
         true -> 4.dp
         false -> 0.dp

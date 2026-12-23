@@ -9,7 +9,10 @@
  */
 package com.pandulapeter.kubrikoShowcase.implementation
 
-internal val ShowcaseEntry?.hasDebugMenu get() = this != null && this.type != ShowcaseEntryType.OTHER
+/** Whether the entry is a game, a demo, or a test rather than a screen of text. */
+internal val ShowcaseEntry?.isExample get() = this != null && this.type != ShowcaseEntryType.OTHER
+
+internal val ShowcaseEntry?.hasDebugMenu get() = isExample
 
 internal val ShowcaseEntry?.shouldShowInfoButton get() = this?.type == ShowcaseEntryType.DEMO || this?.type == ShowcaseEntryType.TEST
 

@@ -67,6 +67,7 @@ import com.pandulapeter.kubrikoShowcase.BuildConfig
 import com.pandulapeter.kubrikoShowcase.implementation.ShowcaseEntry
 import com.pandulapeter.kubrikoShowcase.implementation.ShowcaseSession
 import com.pandulapeter.kubrikoShowcase.implementation.hasDebugMenu
+import com.pandulapeter.kubrikoShowcase.implementation.isExample
 import com.pandulapeter.kubrikoShowcase.implementation.ui.welcome.WelcomeScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -346,6 +347,7 @@ private fun SideMenu(
     onShowcaseEntrySelected: (ShowcaseEntry?) -> Unit,
 ) = Surface(
     modifier = Modifier
+        .leavingKeysToExample(selectedShowcaseEntry.isExample)
         .padding(end = 8.dp)
         .width(width)
         .fillMaxHeight(),

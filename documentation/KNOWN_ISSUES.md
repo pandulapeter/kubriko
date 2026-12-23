@@ -23,6 +23,10 @@ The [Gamepad API](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API) 
 - Browsers hide gamepads from the page until one of their buttons has been pressed, as a fingerprinting countermeasure. A controller that is plugged in and switched on therefore doesn't exist as far as the game is concerned until the player uses it once, which is worth keeping in mind when writing a "press start" screen.
 - Only controllers the browser can fit into its ["standard" mapping](https://w3c.github.io/gamepad/#remapping) are interpreted. Anything else reports its buttons and axes in an order that has no defined meaning, so the plugin ignores it rather than guessing.
 
+## Android limitations
+### Focused buttons take keys from the game
+On Android, the [keyboard-input](https://github.com/pandulapeter/kubriko/tree/main/plugins/keyboard-input) plugin only hears the keys no focused Composable has a use for. If there are buttons around or on top of the `KubrikoViewport`, the first key pressed gives one of them the focus, after which the arrows move it, and Space and Enter press the button. Add `Modifier.focusProperties { canFocus = false }` to the buttons shown during gameplay to leave every key to the game.
+
 ## Desktop limitations
 ### Missing touchscreen and multi-touch support
 Touchscreens on the JVM don't work on the Compose level ([CMP-1609](https://youtrack.jetbrains.com/issue/CMP-1609/Desktop.-Support-touch-screens-natively), [CMP-2209](https://youtrack.jetbrains.com/issue/CMP-2209/Desktop.-Unable-to-zoom-using-detectTransformGestures-in-Modifier.pointerInput-using-touch-screens)). The JetBrains Runtime turns a finger into mouse events: a tap becomes a click, and a drag becomes mouse wheel scrolling, which the [pointer-input](https://github.com/pandulapeter/kubriko/tree/main/plugins/pointer-input#touchscreens-on-desktop) plugin reports as zoom. Only one finger is passed on, so there is no multi-touch either. The plugin's README describes exactly what a game receives. I don't consider this such an important issue as on the web, as Windows / Linux systems with touch screens generally have other input methods as well.
