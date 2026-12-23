@@ -207,6 +207,17 @@ class GoingAroundTest {
     }
 
     @Test
+    fun aPatrolLeavesASlotWithSomethingBesideItsMouth() = playableGameTest {
+        slot()
+        val courier = longCourier().walkingTo(280f, 0f, order = 4f)
+        advanceUntil { courier.x > 250f }
+        wall(150f, 25f, 170f, 45f)
+        // Straight back is closed too.
+        wall(60f, -60f, 80f, 60f)
+        advanceUntil { courier.distanceTo(0f, 0f) < 0.1f }
+    }
+
+    @Test
     fun aFollowerGoesOnThroughASlotOnlyItsOwnShapeFitsIntoOnceItIsOpen() = playableGameTest {
         slot()
         val door = wall(200f, -21f, 220f, 21f)

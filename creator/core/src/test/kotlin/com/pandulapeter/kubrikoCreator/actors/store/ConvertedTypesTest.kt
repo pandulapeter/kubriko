@@ -143,6 +143,9 @@ class ConvertedTypesTest {
         store.regenerateAll()
         assertContains(File(source, "Spark.kt").readText(), "GeneratedSolids.Solid")
         assertContains(solids.readText().substringAfter("interface Solid :").substringBefore("}"), "NavigationObstacle")
+        // One changed by hand stays as it is, so what goes around can't count on it.
+        assertEquals(1, Regex("NavigationObstacle").findAll(File(generated, "GeneratedNavigation.kt").readText()).count())
+        assertContains(File(generated, "GeneratedNavigation.kt").readText(), "actor as? com.pandulapeter.kubriko.navigation.NavigationObstacle")
     }
 
     @Test
