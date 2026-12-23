@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.navigation
 
 import com.pandulapeter.kubriko.collision.SpatialHashGrid
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.navigation.implementation.CellLayer
 import com.pandulapeter.kubriko.navigation.implementation.RouteSearch
 import com.pandulapeter.kubriko.navigation.implementation.Surroundings
@@ -52,6 +53,12 @@ class PathFinder(
      * What the way [startSearch] started to look for is written into, or null while nothing is looked for.
      */
     private var searchedPath: NavigationPath? = null
+
+    /**
+     * What [confineTo] took.
+     */
+    private var topLeft = SceneOffset(Float.NEGATIVE_INFINITY.sceneUnit, Float.NEGATIVE_INFINITY.sceneUnit)
+    private var bottomRight = SceneOffset(Float.POSITIVE_INFINITY.sceneUnit, Float.POSITIVE_INFINITY.sceneUnit)
 
     /**
      * The layers of the radii searched for last, the latest first.
@@ -106,7 +113,7 @@ class PathFinder(
         walker: CollisionMask? = null,
     ): Boolean {
         cancelSearch()
-        area.setUnlimited()
+        area.set(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw, radius.raw)
         if (begin(from.x.raw, from.y.raw, to.x.raw, to.y.raw, radius.raw, walker, path)) return true
         searchedPath = path
         return false
@@ -134,6 +141,22 @@ class PathFinder(
         if (searchedPath == null) return
         searchedPath = null
         endSearch()
+    }
+
+    /**
+     * Keeps the ways of the searches started from now on within an area, with all of the walker's radius: the scene's bounds, or the
+     * part of a larger scene that is worth looking at, or is loaded. A destination outside it is one that can't be reached, and a
+     * walker that is outside goes in. Nothing limits them until this is called.
+     *
+     * What is known of the cells is kept, so the area may change with every search.
+     *
+     * @param topLeft The corner of the area with the lowest coordinates, in scene units.
+     * @param bottomRight The corner of the area with the highest coordinates.
+     */
+    fun confineTo(topLeft: SceneOffset, bottomRight: SceneOffset) {
+        require(topLeft.x.raw <= bottomRight.x.raw && topLeft.y.raw <= bottomRight.y.raw) { "The area from $topLeft to $bottomRight has its corners the wrong way around." }
+        this.topLeft = topLeft
+        this.bottomRight = bottomRight
     }
 
     /**

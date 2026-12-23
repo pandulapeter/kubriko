@@ -43,7 +43,7 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   no progress by itself: only getting away from there, or a change that opens a way, clears the count.
 - A walker that isn't round (`reach`) is searched for as a circle and sets off for the next place `slack` early, since its corners stop
   it beside an arc's points, where it would count as held up at every corner.
-- **A walker's area** (`confineTo`, `WalkingArea`) is only looked at by the search, never by a `CellLayer`, which walkers of other areas
+- **A walker's area** (`confineTo` of a `Navigator` or a `PathFinder`, `WalkingArea`) is only looked at by the search, never by a `CellLayer`, which walkers of other areas
   share. A rectangle has no way out between two places in it, so places are checked and lines aren't. One that starts farther outside than
   its radius, or doesn't get to its destination through the area alone, may walk anywhere until it gets in, but not out again.
 - `maximumCellsPerTick` is the only limit on a tick's cost, so whatever is added to a search has to count towards it.

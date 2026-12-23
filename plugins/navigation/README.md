@@ -103,6 +103,8 @@ if (pathFinder.findPath(from, to, radius = 20f.sceneUnit, path)) {
 }
 ```
 
+A search that may have a lot to look at can be spread over ticks with `startSearch` and `continueSearch(maximumCellCount)`, and kept to a part of the scene with `confineTo(topLeft, bottomRight)`. What is learned of the scene is kept, so call `onChanged(topLeft, bottomRight)` when the grid changes.
+
 ## Limits
 
 - An actor counts as a circle of its radius. For a box, pass half of its longer side as the `radius` and the distance to its corners as the `reach`, and let it slide along what it touches.

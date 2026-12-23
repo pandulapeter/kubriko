@@ -184,6 +184,29 @@ class PathFinderTest {
     }
 
     @Test
+    fun aSearchKeepsWithinItsArea() {
+        // The way around its upper end is the shorter one, and leads out of the area.
+        val finder = PathFinder(gridOf(box(200f, -100f, 220f, 300f)))
+        finder.confineTo(at(-50f, -110f), at(500f, 500f))
+
+        assertTrue(finder.findPath(at(0f, 0f), at(400f, 0f), 20f.sceneUnit, path))
+        assertTrue(path.reachesDestination)
+        assertTrue(path.points.minOf { it.y.raw } >= -90f)
+        assertTrue(path.points.maxOf { it.y.raw } >= 319f)
+
+        finder.confineTo(at(-50f, -110f), at(500f, 310f))
+        assertTrue(finder.findPath(at(0f, 0f), at(400f, 0f), 20f.sceneUnit, path))
+        assertTrue(path.isComplete && !path.reachesDestination)
+        assertEquals(180f, path.points.last().x.raw, 0.2f)
+
+        finder.confineTo(at(-50f, -500f), at(500f, 500f))
+        assertTrue(finder.findPath(at(0f, 0f), at(400f, 0f), 20f.sceneUnit, path))
+        assertTrue(path.reachesDestination)
+        assertTrue(path.points.minOf { it.y.raw } <= -119f)
+        assertFailsWith<IllegalArgumentException> { finder.confineTo(at(0f, 0f), at(-1f, 1f)) }
+    }
+
+    @Test
     fun aSearchThatIsGivenUpLeavesItsPathEmpty() {
         val finder = PathFinder(gridOf(box(200f, -300f, 220f, 100f)))
         val first = NavigationPath()
