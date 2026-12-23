@@ -59,6 +59,16 @@ class HiddenPropertiesTest {
     }
 
     @Test
+    fun aCopiedEventHidingAPropertyOfAnotherTypeOfTheFamilyIsRefusedUnlessItIsPutBack() = runTest {
+        val context = contextOf(ActorTypeDefinition(name = "Enemy"), bat.copy(parent = "Enemy"))
+        val copy = Invocation(InsertEvent, InsertEvent.Input("Enemy", 0, explode))
+        assertEquals(hidden, copy.validate(context))
+        assertNull(copy.copy(isRestoring = true).validate(context))
+        val receiving = InsertEvent.Input("Enemy", 0, EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit"))
+        assertEquals(Rejection(CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER, "Enemy", "strength"), InsertEvent.validate(context, receiving))
+    }
+
+    @Test
     fun whatIsHiddenAlreadyIsAMistakeSaidAtThePropertyAndStopsNoOtherChange() = runTest {
         val context = contextOf(enemy, bat.copy(parent = "Enemy"), ActorTypeDefinition(name = "Rat"))
         assertEquals(listOf(".kubriko/actors/Bat.json properties[0]" to CommandProblem.PROPERTY_IS_PARAMETER), context.projectMistakes().map { it.path + it.place to it.problem })

@@ -68,20 +68,6 @@ private fun statesCarryingFirst(family: ActorTypeFamily, root: String): Sequence
 }
 
 /**
- * Why [actorTypes], once the type [typeName] is in its new family, would have two states in one family spelled alike but
- * for capital letters.
- */
-internal fun validateFamilyStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? =
-    ActorTypeFamily(actorTypes).let { family -> statesSpelledTwice(family, family.rootOf(typeName)).firstOrNull()?.second }
-
-/**
- * Why [actorTypes], as a change to the family of [typeName] leaves them, would have Actors of one of its types start in a
- * state that carries an Actor.
- */
-internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? =
-    ActorTypeFamily(actorTypes).let { family -> statesCarryingFirst(family, family.rootOf(typeName)).firstOrNull()?.second }
-
-/**
  * The Actor types of the project with [changed] in place of those of their names.
  */
 internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): List<ActorTypeDefinition> =

@@ -33,7 +33,7 @@ public object RemoveState : WriteCommand<RemoveState.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
-        ?: validateCarryingFirstStates(context.actorTypesWith(listOf(removed(context, input))), input.actorType)
+        ?: context.validateFamilyWith(listOf(removed(context, input)), input.actorType)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
 

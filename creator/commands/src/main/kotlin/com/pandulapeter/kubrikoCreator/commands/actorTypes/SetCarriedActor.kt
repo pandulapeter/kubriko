@@ -40,7 +40,7 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
             ?: carriedType.takeIf { name -> context.requireBlockTypes.actorTypes.value.none { it.name == name } }?.let {
                 missingActorType(it, context.requireBlockTypes.actorTypes.value.map { type -> type.name }, context.requireBlockTypes.managerTypes.value.map { type -> type.name })
             }
-            ?: validateCarryingFirstStates(context.actorTypesWith(changed(context, input)), input.actorType)
+            ?: context.validateFamilyWith(changed(context, input), input.actorType)
     } ?: context.validateCarryingKept(changed(context, input), input.actorType)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: context.validateStateOf(input.actorType, input.state)

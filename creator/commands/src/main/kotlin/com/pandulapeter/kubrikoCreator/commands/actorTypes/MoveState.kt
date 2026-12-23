@@ -31,7 +31,7 @@ public object MoveState : WriteCommand<MoveState.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
-        ?: validateCarryingFirstStates(context.actorTypesWith(listOf(moved(context, input))), input.actorType)
+        ?: context.validateFamilyWith(listOf(moved(context, input)), input.actorType)
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
 

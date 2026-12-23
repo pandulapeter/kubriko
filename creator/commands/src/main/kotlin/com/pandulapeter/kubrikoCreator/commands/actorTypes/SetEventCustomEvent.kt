@@ -35,7 +35,7 @@ public object SetEventCustomEvent : WriteCommand<SetEventCustomEvent.Input> {
         validateEvent(definition.events[input.eventIndex].copy(customEvent = input.customEvent), context.scopeOf(definition), otherCustomBlockNames = emptyList())
             ?: (definition as? ActorTypeDefinition)?.let { type ->
                 val events = type.events.mapIndexed { index, event -> if (index == input.eventIndex) event.copy(customEvent = input.customEvent) else event }
-                context.validateNothingHiddenBy(listOf(type.copy(events = events)), type.name)
+                context.validateFamilyWith(listOf(type.copy(events = events)), type.name)
             }
     }
 

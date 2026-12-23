@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -34,26 +33,35 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = validateRestoring(context, input)
-        ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { context.validateNothingHiddenBy(listOf(it.copy(parent = input.parent)), it.name) }
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateParentOf(input)
+        ?: context.withNewParent(input)?.let { context.validateFamilyWith(listOf(it), it.name) }
+        ?: context.validateKept(input)
 
     /**
-     * Everything but a Property the new family would hide, which a file edited by hand may have had before the change undone.
+     * Everything but what the new family doesn't agree on, which it didn't before the change undone either.
      */
-    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
-        val type = context.requireType(input.actorType)
-        if (type !is ActorTypeDefinition) return@let context.model.validateNewParent(type.name, parent, listOf(type), context.sharedCustomBlockNames())
-        val family = context.model.family.familyOf(input.actorType)
-        context.model.validateNewParent(input.actorType, parent, family.map(context::requireActorType), context.sharedCustomBlockNames())
-            ?: context.model.actorTypes.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
-                validateFamilyCustomBlocks(ActorTypeFamily(actorTypes), parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateCarryingFirstStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.model.managerTypes)
-            }
-    } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.takeIf { input.parent == null }?.let { type ->
-        validateCarryingFirstStates(context.actorTypesWith(listOf(type.copy(parent = null))), input.actorType)
-    } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { type ->
-        context.validateInteractionKept(context.actorTypesWith(listOf(type.copy(parent = input.parent))))
-            ?: context.validateCarryingKept(listOf(type.copy(parent = input.parent)), input.actorType)
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateParentOf(input) ?: context.validateKept(input)
+
+    private fun CommandContext.validateParentOf(input: Input): Rejection? = validateType(input.actorType) ?: input.parent?.let { parent ->
+        val type = requireType(input.actorType)
+        val relatives = if (type is ActorTypeDefinition) model.family.familyOf(type.name).map(::requireActorType) else listOf(type)
+        model.validateNewParent(type.name, parent, relatives, sharedCustomBlockNames())
     }
+
+    /**
+     * What the change would take from the Blocks of the type and its relatives, or make run itself that doesn't already.
+     */
+    private fun CommandContext.validateKept(input: Input): Rejection? = withNewParent(input)?.let { type ->
+        val actorTypes = actorTypesWith(listOf(type))
+        (if (input.parent == null) null else validateNoRecursion(actorTypes + model.managerTypes)?.takeIf { it != validateNoRecursion(model.actorTypes + model.managerTypes) })
+            ?: validateInteractionKept(actorTypes)
+            ?: validateCarryingKept(listOf(type), type.name)
+    }
+
+    /**
+     * The Actor type as the change leaves it, or null for a Manager type.
+     */
+    private fun CommandContext.withNewParent(input: Input): ActorTypeDefinition? = (requireType(input.actorType) as? ActorTypeDefinition)?.copy(parent = input.parent)
 
     override fun retainedBytes(input: Input): Long = 0
 

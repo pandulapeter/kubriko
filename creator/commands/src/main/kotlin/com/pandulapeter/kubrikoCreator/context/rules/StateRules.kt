@@ -16,18 +16,15 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingActorType
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.stateProblemsOf
 
 /**
- * What the states of an Actor type are called, what they carry, and what the types of a family have to agree on about them.
+ * What the states of an Actor type are called, and what they carry.
  */
 internal object StateRules : ProjectRule {
-    override fun brokenIn(project: RuleProject): Sequence<Broken> =
-        project.actorTypes.asSequence().flatMap { type -> stateNames(project, type) + carriedActors(project, type) } +
-            project.familyRoots.asSequence().flatMap { root -> stateProblemsOf(project.model.family, root).mapNotNull { (type, rejection) -> project.broken(type, " states", rejection) } }
+    override fun brokenIn(project: RuleProject): Sequence<Broken> = project.actorTypes.asSequence().flatMap { type -> stateNames(project, type) + carriedActors(project, type) }
 
     /**
-     * Those differing in capital letters alone are said of the family, so only a name repeated exactly is said here.
+     * Those differing in capital letters alone are said of the family ([FamilyRules]), so only a name repeated exactly is said here.
      */
     private fun stateNames(project: RuleProject, type: ActorTypeDefinition) = type.states.mapIndexedNotNull { index, state ->
         project.broken(type, " states[$index]", StateNaming.validate(state, type.states.take(index).filter { it == state })?.let(::Rejection))

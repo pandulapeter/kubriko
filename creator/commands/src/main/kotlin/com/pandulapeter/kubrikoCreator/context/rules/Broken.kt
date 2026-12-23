@@ -22,4 +22,23 @@ internal data class Broken(
     val path: String,
     val place: String,
     val rejection: Rejection,
-)
+) {
+
+    /**
+     * Whether [other] is this mistake, whatever names each is told with: those can change with another type of the family.
+     */
+    fun isSameMistakeAs(other: Broken): Boolean = path == other.path && place == other.place && rejection.reason == other.rejection.reason
+}
+
+/**
+ * Those of these that a change brought to what was broken [before] it: each earlier mistake accounts for one that is the same
+ * ([Broken.isSameMistakeAs]), the one told alike first.
+ */
+internal fun List<Broken>.broughtTo(before: List<Broken>): List<Broken> {
+    val unaccounted = before.toMutableList()
+    return filterNot { broken -> unaccounted.remove(broken) }.filterNot { broken ->
+        val index = unaccounted.indexOfFirst(broken::isSameMistakeAs)
+        if (index >= 0) unaccounted.removeAt(index)
+        index >= 0
+    }
+}

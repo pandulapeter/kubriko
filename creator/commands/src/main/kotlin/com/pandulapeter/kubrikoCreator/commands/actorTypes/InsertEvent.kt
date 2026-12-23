@@ -50,7 +50,7 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
             validateEvent(event, context.scopeOf(definition))
                 ?: context.validateLocalValuesIn(definition, event)
                 ?: validateOneRoutinePerState(event, definition.events, definition.name)
-                ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
+                ?: (definition as? ActorTypeDefinition)?.let { context.validateFamilyWith(listOf(it.copy(events = it.events + event)), it.name) }
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)

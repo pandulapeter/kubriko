@@ -33,7 +33,7 @@ Manager types too.
   section and an or only the check, before taking it out of the types declaring it. A new Event about a state is about
   the type's first unless it names one.
 - No change (moving, removing, or deleting a state, a parent, or `set_carried_actor`) may leave a carrying state the one
-  a family member's Actors start in (`validateCarryingFirstStates`), or take from an Event the carried Actor its Blocks
+  a family member's Actors start in (`validateFamilyWith`), or take from an Event the carried Actor its Blocks
   or Kotlin reach (`validateCarryingKept`, as a custom Event keeps its sender). Deleting a carried Actor's type leaves
   its state carrying nothing and removes the Events reaching it, as a collision Event goes with the type it collides with.
 

@@ -50,16 +50,3 @@ internal fun hiddenPropertiesOf(family: ActorTypeFamily, root: String, receivabl
         }
     }
 }
-
-/**
- * Why the family of [typeName] can't become as [changed], some of its types, would leave it: a Property would be hidden in it
- * ([hiddenPropertiesOf]) that isn't already.
- */
-internal fun CommandContext.validateNothingHiddenBy(changed: List<ActorTypeDefinition>, typeName: String): Rejection? {
-    val family = ActorTypeFamily(actorTypesWith(changed))
-    val root = family.rootOf(typeName)
-    val hidden = hiddenPropertiesOf(family, root, model.receivableEvents).map { it.type.name to it.rejection }.toList()
-    if (hidden.isEmpty()) return null
-    val before = family.familyOf(root).map(model.family::rootOf).distinct().flatMap { rootBefore -> hiddenPropertiesOf(model.family, rootBefore, model.receivableEvents).map { it.type.name to it.rejection } }
-    return hidden.firstOrNull { it !in before }?.second
-}

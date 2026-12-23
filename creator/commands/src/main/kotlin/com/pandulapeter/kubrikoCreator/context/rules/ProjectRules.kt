@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 
 /**
@@ -30,16 +30,28 @@ internal object ProjectRules {
      * What the new type [definition] would break in the project of [context]: every rule about it, and in its family what isn't
      * broken without it.
      */
-    fun brokenBy(definition: BlockTypeDefinition, context: CommandContext): Sequence<Broken> {
-        val before = context.model
+    fun brokenBy(definition: BlockTypeDefinition, context: CommandContext): List<Broken> = brokenBy(definition, context.model.withType(definition), context, ofTypes)
+
+    /**
+     * What the family of [typeName] would no longer agree on in the project of [context] with [changed], some of its Actor
+     * types, as a change leaves them: only what the change brings, never what is broken already.
+     */
+    fun brokenInFamilyBy(changed: List<ActorTypeDefinition>, typeName: String, context: CommandContext): List<Broken> {
+        val changedByName = changed.associateBy { it.name }
+        val after = context.model.run { withTypes(types.map { changedByName[it.name] ?: it }) }
+        return after.actorType(typeName)?.let { brokenBy(it, after, context, listOf(FamilyRules)) }.orEmpty()
+    }
+
+    /**
+     * What [rules] find about [type] in the project as [after], and not already about its family in the project of [context].
+     */
+    private fun brokenBy(type: BlockTypeDefinition, after: ProjectModel, context: CommandContext, rules: List<ProjectRule>): List<Broken> {
         val surroundings = ProjectSurroundings(context)
-        val model = before.withType(definition)
-        val path = DefinitionPaths.definitionPath(definition)
-        val brokenAlready by lazy {
-            val relatives = if (definition is ActorTypeDefinition) model.family.run { familyOf(rootOf(definition.name)) }.mapNotNull(before.family::definitionOf) else emptyList()
-            brokenIn(RuleProject(before, surroundings, relatives), ofTypes).toSet()
-        }
-        return brokenIn(RuleProject(model, surroundings, listOf(definition)), ofTypes).filter { it.path == path || it !in brokenAlready }
+        val broken = brokenIn(RuleProject(after, surroundings, listOf(type)), rules).toList()
+        if (broken.isEmpty()) return broken
+        val before = context.model
+        val relatives = if (type is ActorTypeDefinition) after.family.run { familyOf(rootOf(type.name)) }.mapNotNull(before::actorType) else emptyList()
+        return broken.broughtTo(brokenIn(RuleProject(before, surroundings, relatives), rules).toList())
     }
 
     private fun brokenIn(project: RuleProject, rules: List<ProjectRule>) = rules.asSequence().flatMap { it.brokenIn(project) }

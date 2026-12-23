@@ -37,7 +37,7 @@ public object DeleteState : DeletingCommand<DeleteState.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
         val states = context.familyStatesOf(input.actorType)
         if (input.state in states) {
-            validateCarryingFirstStates(context.actorTypesWith(removalsOf(context, input).map { RemoveState.removed(context, it) }), input.actorType)
+            context.validateFamilyWith(removalsOf(context, input).map { RemoveState.removed(context, it) }, input.actorType)
         } else {
             SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, input.state, states, input.actorType, input.state)
         }

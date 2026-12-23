@@ -17,8 +17,11 @@ What has to hold of a project's content, as one list (`ProjectRules`), so that w
   an edit costs no walk through the project, and isn't refused over a mistake somewhere else.
 - A new type is held to the whole list (`ProjectRules.brokenBy`), except for what its family breaks without it. Nothing that
   runs while something is typed may ask for the list, and putting back what an undo or a redo does never does.
-- What a change can break in another type's file (a Property hidden by a relative) is refused only if the change brings it,
-  so that a mistake already there stops no other edit.
+- **Every command that changes what a family has to agree on calls `validateFamilyWith`** (Events, states, carried Actors,
+  a parent), which asks `FamilyRules` before and after the change. Only what the change brings is refused, so a mistake
+  already there stops no other edit: a mistake is the same by its path, place, and reason, never by the names it is told
+  with, which another type can change. A new rule a family has to keep goes into `FamilyRules`, and every one of them has it.
+- An undo isn't held to it, since it puts back what was there.
 - **What only a command's input can hold stays out:** a name to look up, an index, an operation that failed.
   `EveryContentRuleReachesTheAiTest` asks of each new `CommandProblem` which of the two it is, and doesn't compile until
   it is told.

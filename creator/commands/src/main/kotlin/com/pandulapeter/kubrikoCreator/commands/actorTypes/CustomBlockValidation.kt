@@ -38,7 +38,7 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 /**
  * Why the custom Block [event] can't be one of the type [scope] is about, as far as the type alone tells: its name (one
  * [otherNames], the type's other custom Blocks, don't have; one it inherits it replaces), and its parameters. Its
- * family's other members are checked by [validateFamilyCustomBlocks].
+ * family's other members are checked by [validateFamilyWith].
  */
 internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, otherNames: List<String>): Rejection? =
     CustomBlockNaming.validate(event.name.orEmpty(), otherNames)?.let(::Rejection)
@@ -115,12 +115,6 @@ private fun validateActors(arguments: List<BlockArgument>, word: KotlinWord, sco
 private fun BlockScope.isOwnManager(manager: String?) = manager == null || manager == typeName
 
 /**
- * Why the relatives of [member] in [family] (the Actor types as they would be after a change of parents) can't keep its custom
- * Blocks: the first of [customBlockProblemsOf] their family.
- */
-internal fun validateFamilyCustomBlocks(family: ActorTypeFamily, member: String): Rejection? = customBlockProblemsOf(family, family.rootOf(member)).firstOrNull()?.second
-
-/**
  * What keeps the types of the family [root] is the topmost type of from having the custom Blocks they do, each with the type it
  * is said of: one written in Kotlin, a parameter or a local value named like a Property its type has or inherits, or two of
  * one name taking other parameters. The project custom Blocks are in no family: they have no Properties, and [validateEvent]
@@ -147,13 +141,6 @@ internal fun customBlockProblemsOf(family: ActorTypeFamily, root: String): Seque
         }
     }
 }
-
-/**
- * Why the family of the Actor type [changed] (as it would be with this change) can't keep its custom Blocks
- * ([validateFamilyCustomBlocks]).
- */
-internal fun CommandContext.validateFamilyCustomBlocksWith(changed: ActorTypeDefinition): Rejection? =
-    validateFamilyCustomBlocks(ActorTypeFamily(model.actorTypes.map { if (it.name == changed.name) changed else it }), changed.name)
 
 /**
  * Why the types [actorTypes] (as they would be after a change of parents) can't keep their custom Blocks' calls: one
