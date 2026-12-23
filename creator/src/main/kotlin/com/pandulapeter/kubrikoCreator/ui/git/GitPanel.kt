@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.git.CommitSummary
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
@@ -88,7 +88,7 @@ internal fun GitPanel(
         title = stringResource(Res.string.git_title),
     )
     when (val state = state.collectAsState().value) {
-        GitState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally))
+        GitState.Loading -> Spinner(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally), strokeWidth = 4.dp)
         GitState.NoRepository -> NoRepository(onStartVersionControl)
         is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, onCancelSigning, areScreenplayRemindersShown, Modifier.weight(1f))
     }

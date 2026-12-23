@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +43,7 @@ import com.agentclientprotocol.model.PlanEntry
 import com.agentclientprotocol.model.PlanEntryStatus
 import com.pandulapeter.kubrikoCreator.ai.assistant.SmallerModel
 import com.pandulapeter.kubrikoCreator.ui.SidebarChevron
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_plan
@@ -153,9 +153,8 @@ private fun PlanStep(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
         )
-        PlanEntryStatus.IN_PROGRESS -> CircularProgressIndicator(
+        PlanEntryStatus.IN_PROGRESS -> Spinner(
             modifier = Modifier.size(14.dp),
-            strokeWidth = 2.dp,
         )
         else -> Text(
             modifier = Modifier.size(14.dp),

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientStatus
 import com.pandulapeter.kubrikoCreator.ui.components.FailureDetails
 import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_connect
 import kubriko.creator.generated.resources.action_disconnect
@@ -95,9 +95,8 @@ internal fun AiClientRow(
         }
     }
     when (status) {
-        AiClientStatus.Checking -> CircularProgressIndicator(
+        AiClientStatus.Checking -> Spinner(
             modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
         )
         AiClientStatus.NotInstalled -> OutlinedButton(onClick = { systemOpening.openAddress(installUrl) }) {
             Text(stringResource(Res.string.action_install))

@@ -39,8 +39,8 @@ Use these rather than your own:
   under More options.
 - **Calm and desktop-like:** soft, low-contrast colors, compact controls, small corners, and dialogs of several groups
   as a list of pages beside the chosen one rather than one long scroll.
-- What moves for as long as something works (the AI may for an hour) is `pulsing`, never an infinite transition, which
-  redraws the window on every display frame.
+- What moves for as long as something works (the AI may for an hour) is a `Spinner` or `pulsing`, never an infinite
+  transition or one of Material's own spinners, which redraw the window on every display frame (`CalmMotionTest`).
 - A row shows its main action; the rest (remove, or a ⋮ `RowActionsButton` opening the same `RightClickMenu` as a
   right-click) fade in while it is pointed at or focused, never only in the right-click menu.
 - A name that titles something (a type, a state, a routine, a custom Block, a custom Event) is renamed one way: by a click

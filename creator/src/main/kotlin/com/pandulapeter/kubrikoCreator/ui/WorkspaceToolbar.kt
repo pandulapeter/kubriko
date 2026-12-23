@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -56,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
@@ -208,9 +208,8 @@ private fun RowScope.SessionStatus(
 ) {
     val description = sessionState.description()
     if (sessionState is SessionState.Starting) {
-        CircularProgressIndicator(
+        Spinner(
             modifier = Modifier.size(16.dp),
-            strokeWidth = 2.dp,
         )
     }
     if (description == null) {
@@ -375,9 +374,8 @@ private fun ButtonContent(
     isBusy: Boolean = false,
 ) {
     if (isBusy) {
-        CircularProgressIndicator(
+        Spinner(
             modifier = Modifier.size(16.dp).padding(2.dp),
-            strokeWidth = 2.dp,
             color = LocalContentColor.current,
         )
     } else {

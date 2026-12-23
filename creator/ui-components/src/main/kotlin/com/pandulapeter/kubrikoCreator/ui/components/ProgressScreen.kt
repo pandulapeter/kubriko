@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,7 +54,7 @@ public fun ProgressScreen(
         modifier = Modifier.height(INDICATOR_HEIGHT),
         contentAlignment = Alignment.Center,
     ) {
-        if (fraction == null) CircularProgressIndicator() else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.width(INDICATOR_WIDTH))
+        if (fraction == null) Spinner(strokeWidth = 4.dp) else LinearProgressIndicator(progress = { fraction }, modifier = Modifier.width(INDICATOR_WIDTH))
     }
     Text(
         text = text,

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -24,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentDownload
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.assistant_downloading
@@ -45,9 +45,8 @@ internal fun AssistantStarting(
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     if (download == null) {
-        CircularProgressIndicator(
+        Spinner(
             modifier = Modifier.size(20.dp),
-            strokeWidth = 2.dp,
         )
         Text(
             text = listOfNotNull(
@@ -60,7 +59,7 @@ internal fun AssistantStarting(
     } else {
         val total = download.totalBytes
         if (total == null) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Spinner(modifier = Modifier.size(20.dp))
         } else {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),

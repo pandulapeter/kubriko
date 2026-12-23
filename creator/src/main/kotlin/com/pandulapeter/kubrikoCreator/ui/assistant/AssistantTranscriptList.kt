@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.ui.canBeShown
 import com.pandulapeter.kubrikoCreator.ui.commandTitle
 import com.pandulapeter.kubrikoCreator.ui.components.FailureDetails
 import com.pandulapeter.kubrikoCreator.ui.components.MarkdownText
+import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import com.pandulapeter.kubrikoCreator.ui.description
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -311,9 +311,8 @@ private fun ToolCallCard(
     when (toolCall.status) {
         ToolCallStatus.COMPLETED -> StatusIcon(Res.drawable.ic_check)
         ToolCallStatus.FAILED -> StatusIcon(Res.drawable.ic_warning, isError = true)
-        else -> CircularProgressIndicator(
+        else -> Spinner(
             modifier = Modifier.size(14.dp),
-            strokeWidth = 2.dp,
         )
     }
 }
@@ -334,9 +333,8 @@ private fun Working() = Row(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    CircularProgressIndicator(
+    Spinner(
         modifier = Modifier.size(14.dp),
-        strokeWidth = 2.dp,
     )
     Text(
         text = stringResource(Res.string.assistant_working),
