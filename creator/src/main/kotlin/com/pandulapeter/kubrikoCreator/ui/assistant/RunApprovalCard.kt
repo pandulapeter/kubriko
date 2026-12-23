@@ -38,6 +38,7 @@ import kubriko.creator.generated.resources.assistant_run_request_again
 import kubriko.creator.generated.resources.assistant_run_request_files
 import kubriko.creator.generated.resources.assistant_run_request_more_files
 import kubriko.creator.generated.resources.assistant_run_request_uncovered
+import kubriko.creator.generated.resources.assistant_run_request_unread
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,7 +73,7 @@ internal fun RunApprovalCard(
             style = MaterialTheme.typography.bodyMedium,
         )
         if (isAskedAgain) ChangedFiles(request.changedMeanwhile)
-        request.changedCount?.let { count ->
+        request.changedCount?.takeIf { it > 0 }?.let { count ->
             Text(
                 text = pluralStringResource(Res.plurals.assistant_run_request_files, count, count),
                 style = MaterialTheme.typography.bodySmall,
@@ -88,6 +89,14 @@ internal fun RunApprovalCard(
             )
             ChangedFiles(uncovered)
         }
+        if (request.unread.isNotEmpty()) {
+            Text(
+                text = stringResource(Res.string.assistant_run_request_unread),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+            ChangedFiles(request.unread)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = { onAnswer(true) }) { Text(stringResource(if (request.isBuildOnly) Res.string.assistant_build_allow else Res.string.assistant_run_allow)) }
             TextButton(onClick = { onAnswer(false) }) { Text(stringResource(if (request.isBuildOnly) Res.string.assistant_build_decline else Res.string.assistant_run_decline)) }
@@ -96,7 +105,7 @@ internal fun RunApprovalCard(
 }
 
 /**
- * The [paths] that changed, the first ones by name and the rest counted, so the answers stay in sight.
+ * The [paths] that changed or may have, the first ones by name and the rest counted, so the answers stay in sight.
  */
 @Composable
 private fun ChangedFiles(paths: List<String>) = Column {

@@ -390,12 +390,14 @@ public class AssistantTurns internal constructor(
         val checkpoint = takeCheckpoint() ?: return@withLock Look(null, null, changeLog.revision)
         val last = lastChecked
         val mistakes = checkpoint.releasedOnFailure {
-            val isUnchanged = last != null && last.first.isComplete && checkpoint.isComplete && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }
+            val isUnchanged = last != null && withContext(context.ioDispatcher) { last.first.isSameAs(checkpoint) }
             if (isUnchanged) last.second else checkMistakes()
         }
         if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint.forComparing() to it }
         Look(checkpoint, mistakes, changeLog.revision)
     }
+
+    private fun FileCheckpoint.isSameAs(later: FileCheckpoint) = later.unknownPaths.isEmpty() && unreadChangesUntil(later).isEmpty() && changesUntil(later).isEmpty()
 
     /**
      * The mistakes in the files and the files as they are now, in one hold of the change lock, checked first so that the

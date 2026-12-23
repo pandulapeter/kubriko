@@ -110,10 +110,11 @@ edit the project's files instead, and exactly the commands with a `description` 
   wrote (`OwnWrites.noteFound`, called before every change to a definition or Scene, which keeps what the file held),
   and it is as Creator left it, so code Creator regenerates is written as the writers whose types it follows. A file an
   agent said it edited where no checkpoint sees it (`node_modules`, outside the project; `UncoveredEdits`) can't be
-  compared, so it is asked about until allowed, undone turn or not. What changed while the project was built is asked
-  about once more before the game starts (`reject` in `ActionCommand.run`), but what the user allowed although it
-  couldn't be compared isn't asked about twice. One that `runsBuildFiles` (`build`) asks only when an agent changed a
-  build file since the last approval, or any code while a build script hands one of the project's modules to a processor
+  compared, so it is asked about until allowed, undone turn or not. So is a folder that can't be listed, at every run,
+  and a file that can't be read, once its size or time changed. What changed while the project was built is asked about
+  once more before the game starts (`reject` in `ActionCommand.run`), but what the user allowed although it couldn't be
+  compared isn't asked about twice. One that `runsBuildFiles` (`build`) asks only when an agent changed a build file
+  since the last approval, or any code while a build script hands one of the project's modules to a processor
   (`BuildFiles.runModules`). A request nobody answered is declined when its turn or conversation ends, and one that
   would come later is never shown. What an agent may only ask the user for is refused through
   `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no file from outside the project.

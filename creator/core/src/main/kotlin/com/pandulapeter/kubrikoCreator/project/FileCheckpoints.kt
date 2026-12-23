@@ -27,15 +27,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param order Tells which of two checkpoints was taken later: the one with the higher number.
  * @param ownWritesGeneration Where Kubriko Creator's own writes were then ([OwnWrites.generation]).
  * @param isForComparing Whether it holds no contents ([forComparing]).
- * @param unread The files and folders that were there but couldn't be read, by path: what they held isn't known, so nothing
- *   there counts as changed, and nothing there is put back.
+ * @param unread The files and folders that were there but couldn't be read, by path, with the size and time of each file
+ *   where those could: what they held isn't known, so nothing there counts as changed, and nothing there is put back.
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
     public val order: Long,
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
-    internal val unread: Set<String> = emptySet(),
+    internal val unread: Map<String, FileStamp?> = emptyMap(),
 ) {
     internal val isReleased = AtomicBoolean(false)
 
@@ -46,11 +46,26 @@ public class FileCheckpoint internal constructor(
     public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread)
 
     /**
-     * Whether every file could be read, so that [changesUntil] misses none.
+     * The files and folders that were there but couldn't be read, by their paths from the project's root, which [paths]
+     * leaves out.
      */
-    public val isComplete: Boolean get() = unread.isEmpty()
+    public val unreadPaths: Set<String> get() = unread.keys
 
-    private fun isUnread(path: String) = unread.any { path == it || path.startsWith("$it/") }
+    /**
+     * The [unreadPaths] whose size and time couldn't be read either, folders above all, so that nothing tells whether what
+     * is there changed.
+     */
+    public val unknownPaths: Set<String> get() = unread.filterValues { it == null }.keys
+
+    /**
+     * The files and folders that couldn't be read at this moment or at [later] and aren't as they were in between, by path:
+     * all but those that could be read at neither, with the same size and time as far as those could. Together with [later]'s
+     * [unknownPaths], they are what [changesUntil] can't tell about.
+     */
+    public fun unreadChangesUntil(later: FileCheckpoint): List<String> =
+        (unread.keys + later.unread.keys).filter { it !in unread || it !in later.unread || unread[it] != later.unread[it] }.sorted()
+
+    private fun isUnread(path: String) = unread.keys.any { path == it || path.startsWith("$it/") }
 
     /**
      * The files there were, by their paths from the project's root.
@@ -149,7 +164,7 @@ public class FileCheckpoints(
      */
     private class Walk {
         val hashes = HashMap<String, String>()
-        val unread = HashSet<String>()
+        val unread = HashMap<String, FileStamp?>()
 
         /**
          * Whether a file was gone when the walk reached it, or was halfway through a rename that changes the case of a name
@@ -166,7 +181,7 @@ public class FileCheckpoints(
         ProjectTree.walkWithStamps(
             root = rootDirectory,
             hiddenDirectory = LOCAL_DIRECTORY,
-            onUnread = { path, exception -> if (path.isEmpty()) throw exception else walk.unread += pathBeforeRename(path) },
+            onUnread = { path, exception -> if (path.isEmpty()) throw exception else walk.unread[pathBeforeRename(path)] = null },
             onVanished = { path -> if (!isUnfinishedWrite(path)) walk.isMoving = true },
         ) { path, stamp ->
             when {
@@ -177,7 +192,7 @@ public class FileCheckpoints(
         }
         if (renaming.isEmpty()) return
         walk.isMoving = true
-        val found = (walk.hashes.keys + walk.unread).mapTo(HashSet()) { it.lowercase() }
+        val found = (walk.hashes.keys + walk.unread.keys).mapTo(HashSet()) { it.lowercase() }
         renaming.forEach { (path, stamp) ->
             pathBeforeRename(path).let { name -> if (name.lowercase() !in found) keepFile(name, File(rootDirectory, path), stamp, walk) }
         }
@@ -195,7 +210,7 @@ public class FileCheckpoints(
         val content = try {
             file.readBytes()
         } catch (_: IOException) {
-            if (file.exists()) walk.unread += path else walk.isMoving = true
+            if (file.exists()) walk.unread[path] = stamp else walk.isMoving = true
             return
         }
         walk.hashes[path] = keep(content).also { known[path] = stamp to it }
@@ -266,8 +281,8 @@ public class FileCheckpoints(
      *
      * @param isUsers Whether what a file held at [earlier] was the user's own rather than an agent's, by its path, which the
      *   files put back are noted as ([OwnWrites.recordPutBack]).
-     * @return The paths of the files left alone for any of these reasons, and of those that could be read at only one of the
-     *   two moments.
+     * @return The paths of the files left alone for any of these reasons, and of those that couldn't be read at one of the two
+     *   moments and may have changed ([FileCheckpoint.unreadChangesUntil]).
      * @throws ProjectFolderGoneException If the project's folder is gone, before anything is put back.
      * @throws IllegalArgumentException If [earlier] only compares ([FileCheckpoint.forComparing]).
      */
@@ -280,7 +295,7 @@ public class FileCheckpoints(
         val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
         val kept = failed + if (failed.isEmpty()) created.filterNot { path -> succeeds { delete(path) } } else created
         (restored - kept.toSet()).forEach { path -> ownWrites.recordPutBack(File(rootDirectory, path), isUsers(path)) }
-        return left + kept + (earlier.unread - later.unread) + (later.unread - earlier.unread)
+        return left + kept + earlier.unreadChangesUntil(later)
     }
 
     private fun isLeftAsAt(checkpoint: FileCheckpoint, path: String) = try {

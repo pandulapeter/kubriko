@@ -80,6 +80,15 @@ class RunApprovalCardTest {
     }
 
     @Test
+    fun filesThatCouldNotBeReadAreNamed() = uiTest {
+        showing { RunApprovalCard(request = request.copy(changedCount = 0, unread = listOf("src/commonMain/composeResources/locked")), onAnswer = {}) }
+        onNodeWithText("couldn't read these", substring = true).assertExists()
+        onNodeWithText("locked", substring = true).assertExists()
+        onNodeWithText("0 files changed").assertDoesNotExist()
+        saveSnapshot("run-approval-card-unread")
+    }
+
+    @Test
     fun aRequestWhoseChangesCantBeCountedSaysNoCount() = uiTest {
         showing { RunApprovalCard(request = request.copy(changedCount = null), onAnswer = {}) }
         onNodeWithText("changed", substring = true).assertExists()

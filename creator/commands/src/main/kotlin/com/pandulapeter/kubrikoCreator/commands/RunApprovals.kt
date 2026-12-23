@@ -51,6 +51,8 @@ public class RunApprovals internal constructor(
      *   project was built for it, by their paths, when it is asked again because of them.
      * @param uncovered The files among those changed that Undo doesn't reach and version control may not show, by their
      *   paths ([UncoveredEdits]).
+     * @param unread The files and folders that couldn't be read, so that an agent may have changed them too, by their paths.
+     *   Making them readable, or moving them out of the project, keeps them from being asked about.
      */
     public data class RunRequest(
         val id: Long,
@@ -59,6 +61,7 @@ public class RunApprovals internal constructor(
         val changedMeanwhile: List<String> = emptyList(),
         val isBuildOnly: Boolean = false,
         val uncovered: List<String> = emptyList(),
+        val unread: List<String> = emptyList(),
     )
 
     private class Pending(
@@ -68,7 +71,7 @@ public class RunApprovals internal constructor(
 
     /**
      * The files at an approval, or at the start of the session's first turn; null if they couldn't be kept. Only compared
-     * ([FileCheckpoint.forComparing]), as is every checkpoint held here, and never an incomplete one ([orNullUnlessComplete]).
+     * ([FileCheckpoint.forComparing]), as is every checkpoint held here.
      *
      * @param edit The last of the [uncoveredEdits] made by then.
      */
@@ -101,11 +104,16 @@ public class RunApprovals internal constructor(
         )
     }
 
+    /**
+     * @param unread The files and folders that can't be told to be as they were, since they couldn't be read.
+     */
     private class Changes(
         val covered: List<String>,
         val uncovered: List<String>,
+        val unread: List<String> = emptyList(),
     ) {
         val all get() = covered + uncovered
+        val isEmpty get() = all.isEmpty() && unread.isEmpty()
     }
 
     /**
@@ -177,19 +185,19 @@ public class RunApprovals internal constructor(
             val now = moment()
             val scope = scopeOf(isBuildOnly, now)
             val changed = unapprovedAt(now, scope, isAllowedUncompared = hasBegun)
-            if (changed?.all?.isEmpty() == true) {
+            if (changed?.isEmpty == true) {
                 approved(now, scope)
                 return true
             }
             if (hasBegun && changedMeanwhile.isEmpty()) changedMeanwhile = changed?.all.orEmpty()
-            val request = RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty())
+            val request = RunRequest(ids.incrementAndGet(), origin, changed?.all?.size, changedMeanwhile, isBuildOnly, changed?.uncovered.orEmpty(), changed?.unread.orEmpty())
             if (!ask(request, mustBeAtWork)) return false
-            val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedUncompared = true)?.all
-            if (meanwhile?.isEmpty() == true) {
+            val meanwhile = changesBetween(Baselines(now), moment(), scope, isAllowedUncompared = true)
+            if (meanwhile?.isEmpty == true) {
                 approved(now, scope)
                 return true
             }
-            changedMeanwhile = meanwhile.orEmpty()
+            changedMeanwhile = meanwhile?.all.orEmpty()
         }
     }
 
@@ -201,12 +209,12 @@ public class RunApprovals internal constructor(
     private suspend fun waitsForUser(isBuildOnly: Boolean): Boolean {
         if (!needsApproval.value) return false
         val now = moment()
-        return unapprovedAt(now, scopeOf(isBuildOnly, now))?.all?.isEmpty() != true
+        return unapprovedAt(now, scopeOf(isBuildOnly, now))?.isEmpty != true
     }
 
     private suspend fun scopeOf(isBuildOnly: Boolean, now: Moment) = when {
         !isBuildOnly -> Scope.RUN
-        now.files != null && withContext(context.ioDispatcher) { BuildFiles(context.project.rootDirectory).runModules(now.files.paths) } -> Scope.BUILD_WITH_MODULES
+        now.files != null && withContext(context.ioDispatcher) { BuildFiles(context.project.rootDirectory).runModules(now.files.paths + now.files.unreadPaths) } -> Scope.BUILD_WITH_MODULES
         else -> Scope.BUILD
     }
 
@@ -221,8 +229,8 @@ public class RunApprovals internal constructor(
     /**
      * What an agent changed between [from] and [now], or null if that can't be told.
      *
-     * @param isAllowedUncompared Whether the user allowed what was there at [from], so that where it couldn't be kept, only
-     *   what an agent is known to have changed since counts.
+     * @param isAllowedUncompared Whether the user allowed what was there at [from], so that where it couldn't be kept, or a
+     *   folder still can't be listed, only what an agent is known to have changed since counts.
      */
     private suspend fun changesBetween(from: Baselines, now: Moment, scope: Scope, isAllowedUncompared: Boolean = false): Changes? {
         val edit = (if (scope == Scope.RUN) from.code else from.build).edit
@@ -242,7 +250,8 @@ public class RunApprovals internal constructor(
                 codeFrom === buildFrom -> others
                 else -> agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
-            Changes(changedBuild + changedCode, uncoveredSince(edit))
+            val unread = buildFrom.unreadChangesUntil(files) + codeFrom.unreadChangesUntil(files) + if (isAllowedUncompared) emptySet<String>() else files.unknownPaths
+            Changes(changedBuild + changedCode, uncoveredSince(edit), unread.distinct().filter { PageNaming.nameOf(it) == null })
         }
     }
 
@@ -315,7 +324,7 @@ public class RunApprovals internal constructor(
      * are known, whatever [needsApproval] says while a turn runs: what the user allowed a moment ago may have changed again
      * before it runs. Reads the disk.
      */
-    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment(), isAllowedUncompared = true)?.all?.isEmpty() != true
+    public suspend fun hasUnapprovedChanges(): Boolean = hasBaselines() && unapprovedAt(moment(), isAllowedUncompared = true)?.isEmpty != true
 
     /**
      * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
@@ -326,9 +335,9 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?): Set<String>? {
         synchronized(lock) {
-            if (baselines == null) baselines = Baselines(Moment(before?.orNullUnlessComplete(), edit = 0))
+            if (baselines == null) baselines = Baselines(Moment(before?.forComparing(), edit = 0))
         }
-        val unapproved = unapprovedAt(Moment(before?.orNullUnlessComplete(), uncoveredEdits.latest))?.covered?.toSet()
+        val unapproved = unapprovedAt(Moment(before?.forComparing(), uncoveredEdits.latest))?.takeIf { it.unread.isEmpty() }?.covered?.toSet()
         synchronized(lock) {
             runningTurns += conversationId to revision
             publishNeedsApproval()
@@ -376,8 +385,8 @@ public class RunApprovals internal constructor(
      */
     internal suspend fun recheck(now: FileCheckpoint? = null) {
         if (!hasBaselines()) return
-        val moment = if (now == null) moment() else Moment(now.orNullUnlessComplete(), uncoveredEdits.latest)
-        val hasChanges = unapprovedAt(moment)?.all?.isEmpty() != true
+        val moment = if (now == null) moment() else Moment(now.forComparing(), uncoveredEdits.latest)
+        val hasChanges = unapprovedAt(moment)?.isEmpty != true
         if (!synchronized(lock) { noteCompared(moment, hasChanges) }) recheck()
     }
 
@@ -448,16 +457,11 @@ public class RunApprovals internal constructor(
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.orNullUnlessComplete()
+            withContext(context.ioDispatcher) { context.checkpoints.take().also(context.checkpoints::release) }.forComparing()
         } catch (_: IOException) {
             null
         }
     }
-
-    /**
-     * For comparing, or null when a file couldn't be read: an agent may have changed it, and it may still run.
-     */
-    private fun FileCheckpoint.orNullUnlessComplete() = if (isComplete) forComparing() else null
 
     private fun publishRequests() {
         _requests.value = waiting.map { it.request }

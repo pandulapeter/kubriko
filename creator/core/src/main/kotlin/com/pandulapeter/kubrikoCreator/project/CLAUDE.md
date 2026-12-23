@@ -54,9 +54,10 @@ details are.
   it is held: its holder releases it when done, and a holder that only compares keeps a `forComparing()` copy, so that
   releasing a checkpoint never frees what another holder still reads, and one that needs a few files only keeps those
   (`keepOnly`). They hold nothing outside the project or in the folders the walk leaves out, which `covers` tells. What
-  couldn't be read is noted (`unread`), never taken for missing, and left alone by `restore`; the run gate asks rather
-  than trust such a checkpoint. What `restore` puts back is noted as written then (`OwnWrites.recordPutBack`), so the run
-  gate and the other turns don't take it for an agent's.
+  couldn't be read is noted (`unread`), never taken for missing, and left alone by `restore`; the run gate asks about
+  it, naming it, unless it is a file whose size and time are as they were (`unreadChangesUntil`). What `restore` puts
+  back is noted as written then (`OwnWrites.recordPutBack`), so the run gate and the other turns don't take it for an
+  agent's.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
   (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table. A project folder that is gone
   (deleted, or moved while open) is reported as gone rather than as every file deleted.

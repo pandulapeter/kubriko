@@ -99,13 +99,33 @@ class FileCheckpointsTest {
         listOf("unlisted/a.txt", "unsearched/a.txt", "unopened.txt", "b.txt").forEach { write(it, "before") }
         lateinit var before: FileCheckpoint
         withoutListing(file("unlisted")) { withoutSearching(file("unsearched"), "a.txt") { withoutOpening(file("unopened.txt")) { before = checkpoints.take() } } }
-        assertFalse(before.isComplete)
+        assertEquals(setOf("unlisted", "unsearched/a.txt", "unopened.txt"), before.unreadPaths)
+        assertEquals(setOf("unlisted", "unsearched/a.txt"), before.unknownPaths)
         write("b.txt", "after")
         val after = checkpoints.take()
-        assertTrue(after.isComplete)
+        assertEquals(emptySet(), after.unreadPaths)
+        assertEquals(listOf("unlisted", "unopened.txt", "unsearched/a.txt"), before.unreadChangesUntil(after))
         assertEquals(listOf("b.txt"), before.changesUntil(after))
         assertEquals(setOf("unlisted", "unsearched/a.txt", "unopened.txt"), checkpoints.restore(before, after).toSet())
         listOf("unlisted/a.txt", "unsearched/a.txt", "unopened.txt", "b.txt").forEach { assertEquals("before", file(it).readText(), it) }
+    }
+
+    @Test
+    fun aFileThatCanNeverBeReadChangesWithItsSizeAndTime() {
+        val file = file("locked.txt")
+        write("locked.txt", "before")
+        withoutOpening(file) {
+            val before = checkpoints.take()
+            write("b.txt", "new")
+            val after = checkpoints.take()
+            assertEquals(emptyList(), before.unreadChangesUntil(after))
+            assertEquals(emptyList(), checkpoints.restore(before, after))
+            assertTrue(file.setLastModified(file.lastModified() + 2_000))
+            val changed = checkpoints.take()
+            assertEquals(listOf("locked.txt"), before.unreadChangesUntil(changed))
+            assertEquals(emptyList(), before.changesUntil(changed))
+            assertEquals(listOf("locked.txt"), checkpoints.restore(before, changed))
+        }
     }
 
     @Test

@@ -969,6 +969,7 @@
         <item quantity="other">%1$d files changed</item>
     </plurals>
     <string name="assistant_run_request_uncovered">Undo doesn't reach these files, and version control may not show them:</string>
+    <string name="assistant_run_request_unread">Kubriko Creator couldn't read these, so it can't tell whether they changed. To stop being asked about them, make them readable or move them out of the project:</string>
     <string name="assistant_run_allow">Run</string>
     <string name="assistant_run_decline">Don't run</string>
     <string name="question_late">The agent stopped waiting for this answer, so it goes to the agent as your next message.</string>

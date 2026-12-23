@@ -33,6 +33,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -137,6 +138,52 @@ class RunApprovalsTest {
             executor.assertAsks()
         } finally {
             code.setReadable(true)
+        }
+    }
+
+    @Test
+    fun aFileThatCanNeverBeReadIsAskedAboutOnlyOnceItsSizeOrTimeChanges() = runTest {
+        val executor = executor()
+        val locked = File(root, "src/Locked.kt").apply { writeText("val locked = 1\n") }
+        try {
+            locked.setReadable(false)
+            assumeFalse(locked.canRead())
+            executor.turn {}
+            assertFalse(executor.runApprovals.needsApproval.value)
+            assertTrue(executor.startGame() is CommandOutcome.Success)
+            executor.turn { locked.setLastModified(locked.lastModified() + 2_000) }
+            assertTrue(executor.runApprovals.needsApproval.value)
+            val started = async { executor.startGame() }
+            val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+            assertEquals(0 to listOf("src/Locked.kt"), request.changedCount to request.unread)
+            executor.runApprovals.answer(request.id, isAllowed = true)
+            assertTrue(started.await() is CommandOutcome.Success)
+            assertFalse(executor.runApprovals.needsApproval.value)
+        } finally {
+            locked.setReadable(true)
+        }
+    }
+
+    @Test
+    fun aFolderThatCanNotBeListedIsNamedOnceForEachRun() = runTest {
+        val executor = executor()
+        val locked = File(root, "src/locked").apply { mkdirs() }
+        try {
+            locked.setReadable(false)
+            assumeTrue(locked.listFiles() == null)
+            executor.turn {}
+            assertTrue(executor.runApprovals.needsApproval.value)
+            repeat(2) {
+                val started = async { executor.startGame() }
+                val request = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
+                assertEquals(0 to listOf("src/locked"), request.changedCount to request.unread)
+                executor.runApprovals.answer(request.id, isAllowed = true)
+                assertTrue(started.await() is CommandOutcome.Success)
+                assertFalse(executor.runApprovals.hasUnapprovedChanges())
+            }
+            assertEquals(2, starts())
+        } finally {
+            locked.setReadable(true)
         }
     }
 
