@@ -167,7 +167,7 @@ internal class EventListState(
     fun onKeyEvent(event: KeyEvent): Boolean {
         val shown = shown ?: return false
         if (!focus.isHeld || event.type != KeyEventType.KeyDown) return false
-        val selected = shown.selectedKey ?: return false
+        val selected = shown.selectedKey ?: return shown.events.isEmpty() && onKeyEventWithoutEvents(event)
         val wasSelectedInPlace = isSelectedInPlace
         isSelectedInPlace = false
         if (event.isMenuKey) {
@@ -184,6 +184,19 @@ internal class EventListState(
         }
         if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed || event.isShiftPressed) return false
         return onPlainKey(event.key, shown)
+    }
+
+    /**
+     * Takes the keys that do something where there is nothing to select: those that paste, open the menu, and put the [note] away.
+     */
+    private fun onKeyEventWithoutEvents(event: KeyEvent): Boolean {
+        when {
+            event.isMenuKey -> emptyMenu.openByKey()
+            ListShortcut.of(event) == ListShortcut.PASTE -> act(ListShortcut.PASTE, key = null)
+            event.key == Key.Escape && note != null -> note = null
+            else -> return false
+        }
+        return true
     }
 
     private fun onPlainKey(key: Key, shown: Shown): Boolean {

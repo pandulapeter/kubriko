@@ -38,20 +38,22 @@ import org.jetbrains.compose.resources.stringResource
  * handlers and their menus both read. None is an [AppAction]'s, which works everywhere.
  *
  * @param otherKey A second key doing the same, for keyboards on which the shortcut's own is out of reach.
+ * @param olderKeys The keys that do the same on Windows and Linux too, from before Ctrl+C.
  */
 internal enum class ListShortcut(
     val label: StringResource,
     val shortcut: AppShortcut,
     private val otherKey: Key? = null,
+    private val olderKeys: AppShortcut? = null,
 ) {
-    COPY(Res.string.action_copy, AppShortcut(Key.C, "C")),
-    CUT(Res.string.action_cut, AppShortcut(Key.X, "X")),
-    PASTE(Res.string.action_paste, AppShortcut(Key.V, "V")),
+    COPY(Res.string.action_copy, AppShortcut(Key.C, "C"), olderKeys = AppShortcut(Key.Insert, "Insert")),
+    CUT(Res.string.action_cut, AppShortcut(Key.X, "X"), olderKeys = AppShortcut(Key.Delete, "Del", isPrimary = false, isShift = true)),
+    PASTE(Res.string.action_paste, AppShortcut(Key.V, "V"), olderKeys = AppShortcut(Key.Insert, "Insert", isPrimary = false, isShift = true)),
     DUPLICATE(Res.string.action_duplicate, AppShortcut(Key.D, "D")),
     SELECT_ALL(Res.string.action_select_all, AppShortcut(Key.A, "A")),
     MOVE_UP(Res.string.action_move_up, AppShortcut(Key.DirectionUp, "↑", isPrimary = false, isAlt = true)),
     MOVE_DOWN(Res.string.action_move_down, AppShortcut(Key.DirectionDown, "↓", isPrimary = false, isAlt = true)),
-    REMOVE(Res.string.action_remove, AppShortcut(Key.Delete, "Del", isPrimary = false), otherKey = Key.Backspace),
+    REMOVE(Res.string.action_remove, AppShortcut(Key.Delete, "Del", isPrimary = false, macKeyName = "⌫"), otherKey = Key.Backspace),
     ;
 
     /**
@@ -92,8 +94,12 @@ internal enum class ListShortcut(
         /**
          * What [key] pressed with these asks for, if anything.
          */
-        fun of(key: Key, isPrimaryPressed: Boolean, isShiftPressed: Boolean, isAltPressed: Boolean): ListShortcut? = entries.firstOrNull {
-            (it.shortcut.key == key || it.otherKey == key) && it.shortcut.isPrimary == isPrimaryPressed && it.shortcut.isShift == isShiftPressed && it.shortcut.isAlt == isAltPressed
+        fun of(key: Key, isPrimaryPressed: Boolean, isShiftPressed: Boolean, isAltPressed: Boolean, isMacOs: Boolean = isRunningOnMacOs): ListShortcut? {
+            fun AppShortcut.isPressedWith() = isPrimary == isPrimaryPressed && isShift == isShiftPressed && isAlt == isAltPressed
+            return entries.firstOrNull {
+                ((it.shortcut.key == key || it.otherKey == key) && it.shortcut.isPressedWith()) ||
+                    (!isMacOs && it.olderKeys?.let { older -> older.key == key && older.isPressedWith() } == true)
+            }
         }
     }
 }

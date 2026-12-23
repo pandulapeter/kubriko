@@ -9,10 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -107,7 +109,6 @@ internal fun EventList(
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) }
     }
     ListNote(state.note, onDone = state::dismissNote)
-    if (events.isEmpty()) NoEvents(state, addableEvents, labels, onAdded)
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
         val currentKeys by rememberUpdatedState(keys)
@@ -127,63 +128,64 @@ internal fun EventList(
         }
         val draggedKey = rememberLastDraggedKey(dragState.dragged)
         val gap = dragState.gap
-        Box {
-            LazyColumn(
-                modifier = Modifier
-                    .then(if (events.isEmpty()) Modifier else Modifier.listFocus(state.focus, state::onKeyEvent))
-                    .lazyListDropTarget(dragState, listState, events.size, EVENT_CONTENT_TYPE),
-                state = listState,
-            ) {
-                items(count = events.size, key = { keys[it] }, contentType = { EVENT_CONTENT_TYPE }) { index ->
-                    val eventKey = keys[index]
-                    val menu = remember(eventKey) { RightClickMenuState() }
-                    DisposableEffect(state, eventKey, menu) {
-                        state.register(eventKey, menu)
-                        onDispose { state.register(eventKey, null) }
-                    }
-                    LaunchedEffect(menu.isOpen) { if (menu.isOpen) state.onMenuOpened() }
-                    EventListItem(
-                        modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
-                        event = events[index],
-                        scope = scope,
-                        key = eventKey,
-                        isSelected = index == selectedIndex,
-                        dragState = dragState.takeIf { onMoved != null },
-                        isDropAbove = gap == index,
-                        isDropBelow = gap == events.size && index == events.lastIndex,
-                        onClick = { state.onClicked(index) },
-                        onRemove = { state.act(ListShortcut.REMOVE, eventKey) },
-                        flashKey = highlight?.key?.takeIf { highlight.eventIndex == index && highlight.blockIndex == null }
-                            ?: blockDrop?.flashKeyOf(eventKey)
-                            ?: eventKey.takeIf(isRecentlyAdded),
-                        blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
-                        isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
-                        actions = eventRowActions(index, events.size, isOrdered = onMoved != null, pasteProblem = state.pasteProblem) { state.act(it, eventKey) },
-                        menu = menu,
-                        isAtKeys = state.focus.isHeld && index == selectedIndex,
-                    )
-                }
-                if (inheritedEvents.isNotEmpty()) {
-                    item {
-                        Text(
-                            modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
-                            text = stringResource(Res.string.actor_type_inherited_events),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    items(inheritedEvents) { event ->
-                        InheritedEventItem(
-                            event = event,
+        Column(modifier = Modifier.listFocus(state.focus, state::onKeyEvent)) {
+            if (events.isEmpty()) NoEvents(state, addableEvents, labels, onAdded)
+            Box {
+                LazyColumn(
+                    modifier = Modifier.lazyListDropTarget(dragState, listState, events.size, EVENT_CONTENT_TYPE),
+                    state = listState,
+                ) {
+                    items(count = events.size, key = { keys[it] }, contentType = { EVENT_CONTENT_TYPE }) { index ->
+                        val eventKey = keys[index]
+                        val menu = remember(eventKey) { RightClickMenuState() }
+                        DisposableEffect(state, eventKey, menu) {
+                            state.register(eventKey, menu)
+                            onDispose { state.register(eventKey, null) }
+                        }
+                        LaunchedEffect(menu.isOpen) { if (menu.isOpen) state.onMenuOpened() }
+                        EventListItem(
+                            modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
+                            event = events[index],
                             scope = scope,
-                            isFaded = blockDrop?.dragState?.dragged != null,
-                            onOverride = { onOverride(event) },
-                            onCopied = { state.copy(event) },
+                            key = eventKey,
+                            isSelected = index == selectedIndex,
+                            dragState = dragState.takeIf { onMoved != null },
+                            isDropAbove = gap == index,
+                            isDropBelow = gap == events.size && index == events.lastIndex,
+                            onClick = { state.onClicked(index) },
+                            onRemove = { state.act(ListShortcut.REMOVE, eventKey) },
+                            flashKey = highlight?.key?.takeIf { highlight.eventIndex == index && highlight.blockIndex == null }
+                                ?: blockDrop?.flashKeyOf(eventKey)
+                                ?: eventKey.takeIf(isRecentlyAdded),
+                            blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
+                            isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
+                            actions = eventRowActions(index, events.size, isOrdered = onMoved != null, pasteProblem = state.pasteProblem) { state.act(it, eventKey) },
+                            menu = menu,
+                            isAtKeys = state.focus.isHeld && index == selectedIndex,
                         )
                     }
+                    if (inheritedEvents.isNotEmpty()) {
+                        item {
+                            Text(
+                                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
+                                text = stringResource(Res.string.actor_type_inherited_events),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        items(inheritedEvents) { event ->
+                            InheritedEventItem(
+                                event = event,
+                                scope = scope,
+                                isFaded = blockDrop?.dragState?.dragged != null,
+                                onOverride = { onOverride(event) },
+                                onCopied = { state.copy(event) },
+                            )
+                        }
+                    }
                 }
+                EventDragPreview(dragState, events, keys, scope)
             }
-            EventDragPreview(dragState, events, keys, scope)
         }
     }
 }
@@ -196,7 +198,8 @@ internal fun List<EventDefinition>.isInsteadOfParents(trigger: EventTrigger, rep
     trigger in replacedTriggers && none { it.trigger == trigger && BlockDefinition.RunParentEvent in it.blocks }
 
 /**
- * What stands in for the rows while there are none, with what adds or pastes the first one.
+ * What stands in for the rows while there are none, with what adds or pastes the first one, outlined while the list holds the
+ * focus.
  */
 @Composable
 private fun NoEvents(
@@ -204,15 +207,20 @@ private fun NoEvents(
     addableEvents: List<AddableEvent>,
     labels: EventListLabels,
     onAdded: (AddableEvent) -> Unit,
+) = Column(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 4.dp)
+        .then(if (state.focus.isHeld) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small) else Modifier),
 ) {
     Text(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         text = stringResource(labels.emptyText),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LaunchedEffect(state.emptyMenu.isOpen) { if (state.emptyMenu.isOpen) state.onMenuOpened() }

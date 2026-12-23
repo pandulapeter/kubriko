@@ -16,8 +16,8 @@ import kotlin.test.assertNull
 
 class ListShortcutTest {
 
-    private fun shortcutOf(key: Key, isPrimary: Boolean = false, isShift: Boolean = false, isAlt: Boolean = false) =
-        ListShortcut.of(key, isPrimaryPressed = isPrimary, isShiftPressed = isShift, isAltPressed = isAlt)
+    private fun shortcutOf(key: Key, isPrimary: Boolean = false, isShift: Boolean = false, isAlt: Boolean = false, isMacOs: Boolean = false) =
+        ListShortcut.of(key, isPrimaryPressed = isPrimary, isShiftPressed = isShift, isAltPressed = isAlt, isMacOs = isMacOs)
 
     @Test
     fun everyKeyAsksForItsOwnAction() {
@@ -39,7 +39,20 @@ class ListShortcutTest {
         assertNull(shortcutOf(Key.DirectionUp))
         assertNull(shortcutOf(Key.DirectionUp, isAlt = true, isPrimary = true))
         assertNull(shortcutOf(Key.Backspace, isPrimary = true))
-        assertNull(shortcutOf(Key.Delete, isShift = true))
+    }
+
+    @Test
+    fun theOlderKeysOfTheClipboardWorkWhereTheSystemHasThem() {
+        val pressed = listOf(
+            ListShortcut.COPY to { isMacOs: Boolean -> shortcutOf(Key.Insert, isPrimary = true, isMacOs = isMacOs) },
+            ListShortcut.CUT to { isMacOs: Boolean -> shortcutOf(Key.Delete, isShift = true, isMacOs = isMacOs) },
+            ListShortcut.PASTE to { isMacOs: Boolean -> shortcutOf(Key.Insert, isShift = true, isMacOs = isMacOs) },
+        )
+        pressed.forEach { (shortcut, press) ->
+            assertEquals(shortcut, press(false))
+            assertNull(press(true))
+        }
+        assertNull(shortcutOf(Key.Insert, isMacOs = false))
     }
 
     @Test
@@ -54,7 +67,7 @@ class ListShortcutTest {
         assertEquals("Ctrl+D", ListShortcut.DUPLICATE.shortcut.label(isMacOs = false))
         assertEquals("⌥↑", ListShortcut.MOVE_UP.shortcut.label(isMacOs = true))
         assertEquals("Alt+↑", ListShortcut.MOVE_UP.shortcut.label(isMacOs = false))
-        assertEquals("Del", ListShortcut.REMOVE.shortcut.label(isMacOs = true))
+        assertEquals("⌫", ListShortcut.REMOVE.shortcut.label(isMacOs = true))
         assertEquals("Del", ListShortcut.REMOVE.shortcut.label(isMacOs = false))
     }
 }

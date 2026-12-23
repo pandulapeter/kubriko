@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -176,6 +177,39 @@ class EventListKeyboardTest {
         edited.clipboard.text = BlockClipboard.textOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", kotlinBody = true))
         press(Key.V, shortcutKey)
         onNodeWithText("Can't paste here: half is written in Kotlin", substring = true).assertExists()
+        assertEquals(listOf(alpha), edited.events)
+    }
+
+    /**
+     * Goes with Tab from the button above the empty list into it.
+     */
+    private fun ComposeUiTest.tabIntoEmptyList() {
+        onAllNodesWithContentDescription("Add Event").onFirst().requestFocus()
+        press(Key.Tab)
+    }
+
+    @Test
+    fun aTypeWithoutEventsTakesOneFromTheKeysWhichGoOnInTheList() = editing { edited ->
+        tabIntoEmptyList()
+        saveSnapshot("event-list-empty-focused")
+        press(Key.V, shortcutKey)
+        onNodeWithText("No Event has been copied.").assertExists()
+        press(Key.Escape)
+        onNodeWithText("No Event has been copied.").assertDoesNotExist()
+        edited.clipboard.text = BlockClipboard.textOf(alpha)
+        press(Key.V, shortcutKey)
+        assertEquals(listOf(alpha), edited.events)
+        press(Key.Delete)
+        assertEquals(emptyList(), edited.events)
+    }
+
+    @Test
+    fun theMenuOfATypeWithoutEventsOpensByKey() = editing { edited ->
+        edited.clipboard.text = BlockClipboard.textOf(alpha)
+        tabIntoEmptyList()
+        press(Key.F10, Key.ShiftLeft)
+        onNodeWithText("Paste").performClick()
+        waitForIdle()
         assertEquals(listOf(alpha), edited.events)
     }
 
