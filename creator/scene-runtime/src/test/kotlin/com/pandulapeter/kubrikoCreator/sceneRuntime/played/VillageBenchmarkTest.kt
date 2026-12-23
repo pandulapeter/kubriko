@@ -11,9 +11,11 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.village.generated.Guard
 import com.example.village.generated.Player
+import com.example.village.generated.SceneMarker
 import com.example.village.generated.Sheep
 import com.example.village.generated.Villager
 import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.manager.ViewportManager
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -27,11 +29,16 @@ class VillageBenchmarkTest {
     @Test
     fun noFrameOfACrowdAllocates() = villageGameTest {
         placeCrowd()
+        // Guards make way for each other past the Scene's edges, and an Actor coming into view or leaving it allocates.
+        manager<ViewportManager>().setScaleFactor(0.5f)
         assertNoFrameAllocates()
     }
 
     @Test
     fun aCrowdKeepsToItsTime() = assertFrameTime("500 characters sensing one Actor", CROWD_BUDGET_IN_MILLISECONDS) { placeCrowd() }
+
+    @Test
+    fun aCrushKeepsToItsTime() = assertFrameTime("500 characters, 350 of them pushing to four places", CRUSH_BUDGET_IN_MILLISECONDS) { placeCharacters() }
 
     @Test
     fun aCrowdSensingACrowdKeepsToItsTime() = assertFrameTime("500 characters, 300 of them sensing 200 Actors", CROWDS_BUDGET_IN_MILLISECONDS) {
@@ -58,7 +65,17 @@ class VillageBenchmarkTest {
         }
     }
 
+    /**
+     * The characters, with places to work at and to guard all over the Scene.
+     */
     private fun GameTest.placeCrowd() {
+        listOf("field", "well", "northGate", "southGate").forEachIndexed { index, name ->
+            placeAll(100) { x, y -> place(SceneMarker.metadata, x + index * 14f, y + index * 25f).actorName = name }
+        }
+        placeCharacters()
+    }
+
+    private fun GameTest.placeCharacters() {
         placeAll(200) { x, y -> place(Villager.metadata, x, y).workplace = if (x < 0f) "field" else "well" }
         placeAll(150) { x, y -> place(Guard.metadata, x, y) }
         placeAll(150) { x, y -> place(Sheep.metadata, x, y) }
@@ -82,7 +99,8 @@ class VillageBenchmarkTest {
          */
         const val TIMEOUT_IN_MILLISECONDS = 120_000L
 
-        const val CROWD_BUDGET_IN_MILLISECONDS = 0.25
-        const val CROWDS_BUDGET_IN_MILLISECONDS = 0.75
+        const val CROWD_BUDGET_IN_MILLISECONDS = 2.5
+        const val CRUSH_BUDGET_IN_MILLISECONDS = 4.0
+        const val CROWDS_BUDGET_IN_MILLISECONDS = 3.0
     }
 }

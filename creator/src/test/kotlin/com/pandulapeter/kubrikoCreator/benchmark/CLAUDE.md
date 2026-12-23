@@ -14,7 +14,8 @@
 `KUBRIKO_CREATOR_BENCHMARK_ARGUMENTS`).
 
 The same switch times the games Creator generates, in `:creator:scene-runtime`'s tests, which can run them
-(`VillageBenchmarkTest`): a frame of the Village with 500 characters may take 0.25 ms, and with 300 of them sensing 200
-Actors 0.75 ms, about 3.5 times what an M-series Mac needs, since the web is several times slower and drawing comes on
-top. Sensing goes through a type's whole list for every Actor that asks, so the second number is where a slower lookup
+(`VillageBenchmarkTest`), about 3.5 times what an M-series Mac needs being allowed, since the web is several times slower and
+drawing comes on top: a frame of the Village with 500 characters, 350 of them solid and walking around each other, may take
+2.5 ms, with 300 of them sensing 200 Actors 3 ms, and with the solid ones all pushing to four places 4 ms. Most of it is solid
+Actors that touch (`GeneratedSolids`), a quarter looking for ways. Sensing goes through a type's whole list for every Actor that asks, so the second number is where a slower lookup
 shows first. That a frame allocates nothing is an ordinary test there.

@@ -50,7 +50,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 
 /**
  * A small top-down game that uses what gameplay in words has together: villagers working by day and sleeping at home by
- * night, a guard on patrol chasing the player it sees, a sheep keeping its distance, a door to open and close, and the time
+ * night, around the houses in between, a guard on patrol chasing the player it sees, a sheep keeping its distance, a door to open and close, and the time
  * of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
  */
 public object VillageFixture {
@@ -83,6 +83,7 @@ public object VillageFixture {
         color = 0xFFF0A030,
         width = SIZE,
         height = SIZE,
+        isSolid = true,
         properties = listOf(PropertyDefinition.Text("workplace")),
         states = listOf("working", "goingHome", "sleeping"),
         events = listOf(
@@ -206,6 +207,8 @@ public object VillageFixture {
 
     val wall = ActorTypeDefinition(name = "Wall", description = "what the guard can't see through, and nobody walks through", shape = ActorShape.RECTANGLE, color = 0xFF505050, width = 40f, height = 300f, isSolid = true)
 
+    val house = ActorTypeDefinition(name = "House", description = "stands between a villager's home and its work, and is walked around", shape = ActorShape.RECTANGLE, color = 0xFF8060A0, width = 120f, height = 100f, isSolid = true)
+
     val village = ManagerTypeDefinition(
         name = "Village",
         description = "the time of day, and what the player can do",
@@ -247,7 +250,7 @@ public object VillageFixture {
         ),
     )
 
-    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, door, wall, village)
+    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, door, wall, house, village)
 
     /**
      * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, then their Events, which
@@ -307,6 +310,8 @@ public object VillageFixture {
         Placed(NORTH_GATE, MARKER, 600f, -300f),
         Placed(SOUTH_GATE, MARKER, 600f, 100f),
         Placed("wall", "Wall", 400f, -100f),
+        Placed("farmhouse", "House", -450f, -300f),
+        Placed("bakery", "House", -450f, -100f),
         Placed("door", "Door", 0f, 0f),
         Placed("farmer", "Villager", -650f, -300f, workplace = "field"),
         Placed("baker", "Villager", -650f, -100f, workplace = "well"),

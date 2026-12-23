@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 import androidx.compose.ui.input.key.Key
 import com.example.village.generated.Door
 import com.example.village.generated.Guard
+import com.example.village.generated.House
 import com.example.village.generated.Player
 import com.example.village.generated.SceneMarker
 import com.example.village.generated.Sheep
@@ -21,6 +22,7 @@ import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,6 +56,30 @@ class VillageTest {
         }
         advanceUntil { village.hour == 7f }
         villagers.forEach { assertEquals(1f, it.opacity) }
+    }
+
+    @Test
+    fun theVillagersWalkAroundTheHouses() = villageGameTest {
+        val village = manager<Village>()
+        val houses = actors<House>()
+        val besideHouses = HashMap<Villager, Float>()
+        advanceUntil {
+            actors<Villager>().forEach { villager ->
+                val house = houses.single { it.body.position.y == homes.getValue(villager.workplace).y }
+                if (villager.body.position.x > house.body.position.x) besideHouses.getOrPut(villager) { abs((villager.body.position.y - house.body.position.y).raw) }
+            }
+            besideHouses.size == homes.size
+        }
+        besideHouses.values.forEach { assertTrue(it >= (HOUSE_HEIGHT + SIZE) / 2 - 0.1f, "It is $it from the middle of the house.") }
+        while (village.hour != 7f) {
+            advanceFrames()
+            actors<Villager>().forEach { villager ->
+                houses.forEach { house ->
+                    val isInside = abs(villager.body.position.x.raw - house.body.position.x.raw) < HOUSE_WIDTH / 2 && abs(villager.body.position.y.raw - house.body.position.y.raw) < HOUSE_HEIGHT / 2
+                    assertTrue(!isInside, "${villager.workplace} is in a house, at ${villager.body.position}.")
+                }
+            }
+        }
     }
 
     @Test
@@ -151,6 +177,8 @@ class VillageTest {
          */
         val homes = mapOf("field" to SceneOffset((-650f).sceneUnit, (-300f).sceneUnit), "well" to SceneOffset((-650f).sceneUnit, (-100f).sceneUnit))
         const val SIZE = 40f
+        const val HOUSE_WIDTH = 120f
+        const val HOUSE_HEIGHT = 100f
         const val WALL_LEFT = 380f
         const val WORK_DISTANCE = 40f
         const val SAFE_DISTANCE = 250f
