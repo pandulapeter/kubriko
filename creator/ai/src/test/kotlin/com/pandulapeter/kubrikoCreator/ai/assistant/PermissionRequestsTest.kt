@@ -20,12 +20,16 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class PermissionRequestsTest {
     private val allow = PermissionOption(PermissionOptionId("allow"), "Allow", PermissionOptionKind.ALLOW_ONCE)
 
     private fun call(id: String) = SessionUpdate.ToolCallUpdate(ToolCallId(id), title = id)
+
+    private fun PermissionRequests.answerCurrent() = answer(assertNotNull(current.value), allow)
 
     @Test
     fun requestsAskedTogetherAreAnsweredOneAtATimeInTheirOrder() = runTest {
@@ -34,13 +38,30 @@ class PermissionRequestsTest {
         val second = async { requests.handler.answer(call("second"), listOf(allow)) }
         runCurrent()
         assertEquals(ToolCallId("first"), requests.current.value?.toolCall?.toolCallId)
-        requests.answer(allow)
+        requests.answerCurrent()
         runCurrent()
         assertEquals(RequestPermissionOutcome.Selected(allow.optionId), first.await())
         assertEquals(ToolCallId("second"), requests.current.value?.toolCall?.toolCallId)
-        requests.answer(allow)
+        requests.answerCurrent()
         assertEquals(RequestPermissionOutcome.Selected(allow.optionId), second.await())
         assertNull(requests.current.value)
+    }
+
+    @Test
+    fun aSecondAnswerToARequestDoesNotAnswerTheOneAfterIt() = runTest {
+        val requests = PermissionRequests()
+        val first = async { requests.handler.answer(call("same"), listOf(allow)) }
+        val second = async { requests.handler.answer(call("same"), listOf(allow)) }
+        runCurrent()
+        val answered = assertNotNull(requests.current.value)
+        requests.answer(answered, allow)
+        runCurrent()
+        requests.answer(answered, allow)
+        runCurrent()
+        assertEquals(RequestPermissionOutcome.Selected(allow.optionId), first.await())
+        assertFalse(second.isCompleted)
+        requests.answerCurrent()
+        assertEquals(RequestPermissionOutcome.Selected(allow.optionId), second.await())
     }
 
     @Test
@@ -53,7 +74,7 @@ class PermissionRequestsTest {
         assertNull(requests.current.value)
         val later = async { requests.handler.answer(call("later"), listOf(allow)) }
         runCurrent()
-        requests.answer(allow)
+        requests.answerCurrent()
         assertEquals(RequestPermissionOutcome.Selected(allow.optionId), later.await())
     }
 }

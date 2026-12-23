@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.assistant
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -49,6 +51,29 @@ class QuestionCardsTest {
         onNode(hasSetTextAction()).performTextInput("Rides a dragon")
         onNodeWithText("Answer").performClick()
         assertEquals(listOf(1L to "Flies", 1L to "Rides a dragon"), answers)
+    }
+
+    @Test
+    fun aDoubleClickDoesNotAnswerTheQuestionThatMovesUnderIt() = uiTest {
+        val answers = mutableListOf<Pair<Long, String>>()
+        var questions by mutableStateOf(listOf(UserQuestions.Question(1, "Delete it?", listOf("Yes")), UserQuestions.Question(2, "Delete the other one too?", listOf("Yes"))))
+        var now = 0L
+        showing {
+            QuestionCards(
+                questions = questions,
+                guard = remember { AnswerGuard { now } },
+                onAnswer = { id, answer ->
+                    answers += id to answer
+                    questions = questions.filter { it.id != id }
+                },
+            )
+        }
+        onAllNodesWithText("Yes").onFirst().performClick()
+        onNodeWithText("Yes").performClick()
+        assertEquals(listOf(1L to "Yes"), answers)
+        now = AnswerGuard.DOUBLE_CLICK_IN_MILLISECONDS
+        onNodeWithText("Yes").performClick()
+        assertEquals(listOf(1L to "Yes", 2L to "Yes"), answers)
     }
 
     @Test

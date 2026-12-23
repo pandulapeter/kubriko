@@ -274,7 +274,7 @@ class AssistantChatTest {
         val request = chat.permissionRequest.first { it != null }!!
         plans.set("tools", listOf(PlanStep("Add lives", PlanStepStatus.PENDING)))
         withTimeout(10.seconds) { chat.transcript.first { it.plan.isNotEmpty() } }
-        withContext(mainThread) { chat.answer(request.options.first()) }
+        withContext(mainThread) { chat.answer(request, request.options.first()) }
         chat.isBusy.first { !it }
         chat.sendAndWait("hello")
         assertEquals(listOf(listOf("Add lives"), emptyList()), endedPlans)
@@ -293,7 +293,7 @@ class AssistantChatTest {
         withContext(mainThread) { chat.send("edit") }
         val request = chat.permissionRequest.first { it != null }!!
         assertEquals("Run a command", request.toolCall.title)
-        withContext(mainThread) { chat.answer(request.options.first()) }
+        withContext(mainThread) { chat.answer(request, request.options.first()) }
         chat.isBusy.first { !it }
         assertEquals(TranscriptItem.AgentMessage("allow"), chat.transcript.value.items.last())
         assertEquals(null, chat.permissionRequest.value)

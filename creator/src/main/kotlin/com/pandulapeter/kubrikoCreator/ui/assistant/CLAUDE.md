@@ -17,6 +17,9 @@ The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
   never cut off there.
 - A question shows as a card under the call that asked it in its conversation (`questionsOf`; an outside client's at the
   top of the AI panel).
+- An answer reaches only the request its card showed, never whichever is asked by then, and right after one, a click on
+  another card is ignored (`AnswerGuard`): the next card appears under the pointer, and a double click would allow it
+  unread.
 - **Leaving a conversation:** once it holds something and its agent isn't working, the panel offers a new one above the
   composer (`NewConversationOffer`), stopping a turn that waits for an answer and answering its questions for the user
   (`UserQuestions.LEFT_UNANSWERED`, since an agent may not cancel the call that asked), as a follow-up question

@@ -15,10 +15,13 @@ import com.agentclientprotocol.model.ToolCallContent
 
 /**
  * An agent asking whether it may run [toolCall], waiting for the user to choose one of [options].
+ *
+ * @param id What tells this request from the conversation's others, so that an answer reaches only the one it was given to.
  */
 public data class PermissionRequest(
     val toolCall: SessionUpdate.ToolCallUpdate,
     val options: List<PermissionOption>,
+    val id: Long = 0,
 ) {
     /**
      * Whether the call edits, deletes, or moves files or runs a command through the agent's own tools. Only what a turn's

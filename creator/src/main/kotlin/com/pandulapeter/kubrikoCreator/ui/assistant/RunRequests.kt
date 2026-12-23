@@ -33,13 +33,16 @@ internal class RunRequests(
 }
 
 /**
- * The run requests waiting in [LocalRunApprovals] that the conversation whose tools are at [toolsId] made.
+ * The run requests waiting in [LocalRunApprovals] that the conversation whose tools are at [toolsId] made, answered
+ * through [guard].
  */
 @Composable
-internal fun rememberRunRequests(toolsId: String?): RunRequests {
+internal fun rememberRunRequests(toolsId: String?, guard: AnswerGuard): RunRequests {
     val approvals = LocalRunApprovals.current
     val all = approvals?.requests?.collectAsState()?.value.orEmpty()
-    return remember(approvals, all, toolsId) {
-        RunRequests(all.filter { toolsId != null && it.origin.conversationId == toolsId }) { id, isAllowed -> approvals?.answer(id, isAllowed) }
+    return remember(approvals, all, toolsId, guard) {
+        RunRequests(all.filter { toolsId != null && it.origin.conversationId == toolsId }) { id, isAllowed ->
+            guard.answer("run $id") { approvals?.answer(id, isAllowed) }
+        }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.AttentionChip
 import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.ConversationMatch
 import com.pandulapeter.kubrikoCreator.ai.assistant.FailureReason
+import com.pandulapeter.kubrikoCreator.ai.assistant.PermissionRequest
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
 import com.pandulapeter.kubrikoCreator.ui.LocalAiActivitySettings
@@ -226,7 +228,7 @@ private fun ConversationSearchOf(
             query = search.query,
             onQueryChange = { search.query = it },
             search = model::searchConversations,
-            onChosen = { match -> search.choose(match.copy(isHeldByAnotherAgent = match.conversation.agentId != model.agent.value.id)) { model.show(it.conversation) } },
+            onChosen = { match -> search.choose(match.copy(isHeldByAnotherAgent = match.conversation.agentId != model.agent.value.id)) { model.resume(it.conversation) } },
             agentId = model.agent.collectAsState().value.id,
             onClose = search::close,
         )
@@ -297,6 +299,7 @@ private fun ChatContent(
     val waitingQuestions = remember(transcriptQuestions, toolCalls, isBusy) { transcriptQuestions.waitingQuestions(toolCalls, isBusy) }
     val waitingQuestion = waitingQuestions.lastOrNull()
     val answering = rememberCoroutineScope()
+    val answers = remember(chat) { AnswerGuard() }
     val composerFocus = remember { FocusRequester() }
     Box(
         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -315,10 +318,12 @@ private fun ChatContent(
                 canSendMessage = state == ChatState.Ready && !isBusy,
                 composerQuestionId = waitingQuestion?.id,
                 onAnswer = { question, answer, isLate ->
-                    onAnswer(question.id, answer)
-                    if (isLate) answering.launch { chat.send(getString(Res.string.assistant_question_late_answer, question.text, answer)) }
+                    answers.answer("question ${question.id}") {
+                        onAnswer(question.id, answer)
+                        if (isLate) answering.launch { chat.send(getString(Res.string.assistant_question_late_answer, question.text, answer)) }
+                    }
                 },
-                runRequests = rememberRunRequests(toolsId),
+                runRequests = rememberRunRequests(toolsId, answers),
                 jumpTo = jumpTo?.takeIf { state == ChatState.Ready },
                 onJumped = onJumped,
             )
@@ -337,12 +342,7 @@ private fun ChatContent(
     }
     ChatPlan(transcript.plan, rememberPlanApproval(chat, state, isBusy, isAnyQuestionOpen = transcriptQuestions.isAnyOpen))
     signInArea(transcript.needsSignIn || (state as? ChatState.Failed)?.reason == FailureReason.AUTH_REQUIRED)
-    permissionRequest?.let { request ->
-        PermissionCard(
-            request = request,
-            onAnswer = chat::answer,
-        )
-    }
+    permissionRequest?.let { ChatPermission(chat, it, answers) }
     var toggled by remember(chat) { mutableStateOf(emptySet<String>()) }
     AttentionLine(
         chips = attention,
@@ -376,6 +376,21 @@ private fun ChatContent(
             }
         },
         onStop = chat::stop,
+    )
+}
+
+/**
+ * What the agent of [chat] asks to be allowed, whose card starts over for the next request.
+ */
+@Composable
+private fun ChatPermission(
+    chat: AssistantChat,
+    request: PermissionRequest,
+    answers: AnswerGuard,
+) = key(request.id) {
+    PermissionCard(
+        request = request,
+        onAnswer = { option -> answers.answer("permission ${request.id}") { chat.answer(request, option) } },
     )
 }
 

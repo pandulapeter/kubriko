@@ -64,7 +64,7 @@ class EvalSetLiveTest {
         val refusing = launch(Dispatchers.Default) {
             chat.permissionRequest.filterNotNull().collect { request ->
                 println("  Refused: ${request.toolCall.title}")
-                request.options.firstOrNull { it.kind == PermissionOptionKind.REJECT_ONCE }?.let(chat::answer) ?: chat.stop()
+                request.options.firstOrNull { it.kind == PermissionOptionKind.REJECT_ONCE }?.let { chat.answer(request, it) } ?: chat.stop()
             }
         }
         try {

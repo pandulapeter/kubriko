@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * What an agent asks to be allowed, one request at a time in the order they came (an agent may ask for several tool
@@ -33,8 +34,12 @@ internal class PermissionRequests {
     private val queue = Mutex()
     private val cancellations = AtomicInteger()
 
+    private val nextId = AtomicLong()
+
     @Volatile
-    private var pendingAnswer: CompletableDeferred<RequestPermissionOutcome>? = null
+    private var pending: Pending? = null
+
+    private class Pending(val request: PermissionRequest, val answer: CompletableDeferred<RequestPermissionOutcome>)
 
     /**
      * Asks the user, once the requests before it were answered, unless they are all cancelled meanwhile.
@@ -44,23 +49,25 @@ internal class PermissionRequests {
         queue.withLock {
             if (cancellations.get() != cancellationsAtRequest) return@withLock RequestPermissionOutcome.Cancelled
             val answer = CompletableDeferred<RequestPermissionOutcome>()
-            pendingAnswer = answer
-            _current.value = PermissionRequest(toolCall, options)
+            val request = PermissionRequest(toolCall, options, nextId.incrementAndGet())
+            pending = Pending(request, answer)
+            _current.value = request
             if (cancellations.get() != cancellationsAtRequest) answer.complete(RequestPermissionOutcome.Cancelled)
             try {
                 answer.await()
             } finally {
-                pendingAnswer = null
+                pending = null
                 _current.value = null
             }
         }
     }
 
     /**
-     * Answers the [current] request with [option].
+     * Answers [request] with [option], unless it is no longer the [current] one: a late second click must not answer the
+     * request that took its place, which the user hasn't read.
      */
-    fun answer(option: PermissionOption) {
-        pendingAnswer?.complete(RequestPermissionOutcome.Selected(option.optionId))
+    fun answer(request: PermissionRequest, option: PermissionOption) {
+        pending?.takeIf { it.request.id == request.id }?.answer?.complete(RequestPermissionOutcome.Selected(option.optionId))
     }
 
     /**
@@ -68,6 +75,6 @@ internal class PermissionRequests {
      */
     fun cancelAll() {
         cancellations.incrementAndGet()
-        pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
+        pending?.answer?.complete(RequestPermissionOutcome.Cancelled)
     }
 }

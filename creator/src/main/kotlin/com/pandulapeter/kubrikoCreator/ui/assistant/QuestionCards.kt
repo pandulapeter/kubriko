@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
@@ -27,12 +28,15 @@ import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 /**
  * The questions outside AI clients ask the user ([UserQuestions]) that wait for an answer, each with its answers as buttons
  * and a field for any other answer, which [onAnswer] sends. The assistant's own questions are shown in its conversation.
+ *
+ * @param guard Ignores the second click of a double click on the question that moves under it.
  */
 @Composable
 internal fun QuestionCards(
     questions: List<UserQuestions.Question>,
     onAnswer: (id: Long, answer: String) -> Unit,
     modifier: Modifier = Modifier,
+    guard: AnswerGuard = remember { AnswerGuard() },
 ) = AnimatedVisibility(
     modifier = modifier,
     visible = questions.isNotEmpty() && LocalIsAiEnabled.current,
@@ -42,7 +46,7 @@ internal fun QuestionCards(
     Column {
         questions.forEach { question ->
             key(question.id) {
-                QuestionCard(modifier = Modifier.padding(8.dp), question = question, onAnswer = { onAnswer(question.id, it) })
+                QuestionCard(modifier = Modifier.padding(8.dp), question = question, onAnswer = { answer -> guard.answer(question.id) { onAnswer(question.id, answer) } })
             }
         }
     }

@@ -342,10 +342,10 @@ public class AssistantChat(
     }
 
     /**
-     * Answers the agent's [permissionRequest] with [option].
+     * Answers [request] with [option], while it is the [permissionRequest].
      */
-    public fun answer(option: PermissionOption) {
-        permissions.answer(option)
+    public fun answer(request: PermissionRequest, option: PermissionOption) {
+        permissions.answer(request, option)
     }
 
     /**
