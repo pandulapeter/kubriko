@@ -25,9 +25,12 @@ import com.example.playable.generated.Sentry
 import com.example.playable.generated.Stalker
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -619,6 +622,14 @@ class StatesAndRulesTest {
     }
 
     @Test
+    fun statesThatKeepSwitchingAsTheyStartAreLoggedOnceNamingThem() = playableGameTest {
+        place(Fidget.metadata)
+        place(Fidget.metadata, x = 200f)
+        advanceFrames(3)
+        assertContains(assertNotNull(logsOf("Fidget").singleOrNull()).message, "left, right")
+    }
+
+    @Test
     fun aSwitchThroughEveryStateEndsOnTheFrameItBegan() = playableGameTest {
         val relay = place(Relay.metadata)
         relay.order = 1f
@@ -627,7 +638,10 @@ class StatesAndRulesTest {
         assertEquals(RELAY_STATES - 1f, relay.starts)
         advanceFrames(3)
         assertEquals(RELAY_STATES - 1f, relay.starts)
+        assertTrue(logsOf("Relay").isEmpty(), "No state had to wait.")
     }
+
+    private fun logsOf(typeName: String) = Logger.logs.value.filter { it.source == typeName }
 
     private fun GameTest.family(): List<AnimalBase> = listOf(place(Animal.metadata), place(Deer.metadata, x = 200f), place(Fox.metadata, x = 400f))
 

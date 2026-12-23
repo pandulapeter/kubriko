@@ -242,6 +242,26 @@ class StateCodeTest {
     }
 
     @Test
+    fun aStateThatWaitsToStartIsLoggedOnceNamingTheStatesThatSwitchAsTheyStart() {
+        val dog = ActorTypeDefinition(
+            "Dog",
+            states = listOf("idle", "fleeing", "resting"),
+            events = listOf(
+                EventDefinition(EventType.STATE_STARTED, state = "resting", blocks = listOf(BlockDefinition.RemoveSelf)),
+                EventDefinition(EventType.STATE_STARTED, state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"))),
+                EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
+            ),
+        )
+        listOf(generate(dog), generate(dog, listOf(ActorTypeDefinition("Puppy", parent = "Dog")))).forEach { code ->
+            assertContains(code, "import com.pandulapeter.kubriko.logger.Logger\n")
+            assertContains(code, "            if (!_hasLoggedWaiting) {\n                _hasLoggedWaiting = true\n                Logger.log(message = \"")
+            assertContains(code, "The states that may switch as they start: idle, fleeing.\", source = \"Dog\")\n")
+            assertContains(code, "        const val STATE_RESTING = 2\n        private var _hasLoggedWaiting = false\n    }\n")
+        }
+        assertFalse("_hasLoggedWaiting" in generate(dog.copy(events = dog.events.take(1))))
+    }
+
+    @Test
     fun aStartedEventThatTellsOthersIsBoundedWhenAChildSwitchesTheState() {
         val puppy = ActorTypeDefinition("Puppy", parent = "Dog", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "bark", blocks = listOf(BlockDefinition.SwitchState("fleeing")))))
         assertContains(generate(telling(), listOf(puppy)), "        if (_isStartWaiting) _startState()\n")

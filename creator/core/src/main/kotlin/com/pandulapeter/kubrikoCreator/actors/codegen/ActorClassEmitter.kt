@@ -182,6 +182,7 @@ internal class ActorClassEmitter(
         with(CustomBlockRoutineCode) { appendMembers(features.customBlocksTakingTime, visibility) }
         stateCode?.run {
             if (carries) imports += CustomEventCode.ACTOR_IMPORT
+            if (boundsStarts) imports += BlockCodeGenerator.LOGGER_IMPORT
             appendField(visibility)
         }
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
@@ -231,11 +232,11 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendStopFunction(definition.name, features.countedTypes, scope)
         stateCode?.run { appendFunctions(visibility) }
         if (role == Role.STANDALONE) {
-            appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports) { stateCode?.run { appendConstants() } }
+            appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports) { stateCode?.run { appendCompanionMembers() } }
         } else if (stateCode != null) {
             appendLine()
             appendLine("    companion object {")
-            stateCode.run { appendConstants() }
+            stateCode.run { appendCompanionMembers() }
             appendLine("    }")
         }
         appendLine("}")

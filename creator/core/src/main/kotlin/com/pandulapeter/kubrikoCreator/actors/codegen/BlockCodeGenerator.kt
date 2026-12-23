@@ -72,7 +72,7 @@ public object BlockCodeGenerator {
     private const val ABSOLUTE_VALUE = "absoluteValue"
     internal const val SCENE_UNIT_EXTENSION_IMPORT = "com.pandulapeter.kubriko.helpers.extensions.sceneUnit"
     internal const val NORMALIZED_IMPORT = "com.pandulapeter.kubriko.helpers.extensions.normalized"
-    private const val LOGGER_IMPORT = "com.pandulapeter.kubriko.logger.Logger"
+    internal const val LOGGER_IMPORT = "com.pandulapeter.kubriko.logger.Logger"
     internal const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
     private const val RANDOM_IMPORT = "kotlin.random.Random"
     private const val RANDOM = "Random"

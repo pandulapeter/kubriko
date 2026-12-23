@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 
 /**
@@ -31,7 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
  *
  * States whose started Events may switch again ([boundsStarts]) start at most [startLimit] times before the first of them is
  * done, and the update starts the one the Actor is in then, so states switching to each other neither hang the game nor
- * overflow its stack.
+ * overflow its stack. The first Actor of the class that has a state wait logs the states that do so, once.
  *
  * @param states The states of the family, from its topmost type down, numbered in that order.
  * @param startingState The state the Actors of the class start in, or null for none.
@@ -87,7 +88,16 @@ internal class StateCode(
 
     private val startedCalls = callsOf(events, EventType.STATE_STARTED)
     private val endedCalls = callsOf(events, EventType.STATE_ENDED)
-    private val boundsStarts = startedCalls.isNotEmpty() && boundsStarts(events)
+
+    /**
+     * The states whose start may switch again, so one may have to wait for the update, which then says so in the log.
+     */
+    private val switchingStates = startsThatMaySwitch(events).mapNotNull { it.trigger.state }.let { switching -> startedCalls.map { (state, _) -> state }.filter { it in switching } }
+
+    /**
+     * Whether a state may have to wait for the update to start.
+     */
+    val boundsStarts: Boolean = switchingStates.isNotEmpty()
 
     /**
      * Enough for a switch through every state, however many the family has.
@@ -252,7 +262,10 @@ internal class StateCode(
             appendLine("    private fun $START_FUNCTION_CALL {")
             if (boundsStarts) {
                 appendLine("        $IS_START_WAITING_FIELD = $START_COUNT_FIELD == $startLimit")
-                appendLine("        if ($IS_START_WAITING_FIELD) return")
+                appendLine("        if ($IS_START_WAITING_FIELD) {")
+                appendWaitingLog()
+                appendLine("            return")
+                appendLine("        }")
                 appendLine("        val _isFirst = $START_COUNT_FIELD++ == 0")
             }
             appendWhen(startedCalls, indent = "        ")
@@ -260,6 +273,18 @@ internal class StateCode(
             appendLine("    }")
         }
         dispatches.values.forEach { appendDispatch(it) }
+    }
+
+    /**
+     * The lines telling once, whatever the number of Actors and frames, that the class's states keep switching.
+     */
+    private fun StringBuilder.appendWaitingLog() {
+        val message = "${scope.typeName} started $startLimit states one after the other, so it goes on in the next frame. The states that may switch as they start: ${switchingStates.joinToString()}."
+        appendLine("            if (!$HAS_LOGGED_WAITING_FIELD) {")
+        appendLine("                $HAS_LOGGED_WAITING_FIELD = true")
+        appendLine("                Logger.log(message = ${stringLiteral(message)}, source = ${stringLiteral(scope.typeName)})")
+        appendLine("                println(${stringLiteral("[${scope.typeName}] $message")})")
+        appendLine("            }")
     }
 
     /**
@@ -360,9 +385,12 @@ internal class StateCode(
     }
 
     /**
-     * The constants naming the states, for the class's companion object.
+     * The constants naming the states, and whether an Actor has logged that a state waits, for the class's companion object.
      */
-    fun StringBuilder.appendConstants() = states.forEachIndexed { index, state -> appendLine("        const val ${StateNaming.constantOf(state)} = $index") }
+    fun StringBuilder.appendCompanionMembers() {
+        states.forEachIndexed { index, state -> appendLine("        const val ${StateNaming.constantOf(state)} = $index") }
+        if (boundsStarts) appendLine("        private var $HAS_LOGGED_WAITING_FIELD = false")
+    }
 
     private fun callsOf(events: List<EventDefinition>, type: EventType) = states.mapNotNull { state ->
         events.firstOrNull { it.type == type && it.trigger.state == state }?.let { EventFunctions.of(it, scope) }?.takeIf { it in functions }?.let { state to callOf(state, it, runsAsItGoes = type == EventType.STATE_ENDED) }
@@ -390,16 +418,22 @@ internal class StateCode(
             block.state in scope.stateNames && scope.carriedActors[block.state]?.let { scope.canOtherBe(it.actorType) } != false
 
         /**
-         * Whether a started Event among [events], all those of a family, has a Block that may switch the state again as it
-         * runs, itself or through what it runs, so the update has to be there to start a state that waits.
+         * Whether a started Event among [events] may switch the state again ([startsThatMaySwitch]), so the update has to be
+         * there to start a state that waits.
+         */
+        fun boundsStarts(events: List<EventDefinition>): Boolean = startsThatMaySwitch(events).isNotEmpty()
+
+        /**
+         * The started Events among [events], all those of a family, with a Block that may switch the state again as it runs,
+         * itself or through what it runs.
          *
          * Only the family's own Blocks and Kotlin Blocks reach its switch, which isn't public, so whatever a custom Event or
          * a custom Block runs elsewhere, hand-written functions included, switches only through another of [events].
          */
-        fun boundsStarts(events: List<EventDefinition>): Boolean {
+        private fun startsThatMaySwitch(events: List<EventDefinition>): List<EventDefinition> {
             // The rules of a Decide the state Event run in the update alone, never while a state starts.
             val isSwitchReachable = events.any { event -> event.type != EventType.DECIDE_STATE && event.blocks.any(::mayCallSwitch) }
-            return isSwitchReachable && events.any { event ->
+            return if (!isSwitchReachable) emptyList() else events.filter { event ->
                 event.type == EventType.STATE_STARTED && event.blocks.any { mayCallSwitch(it) || it is BlockDefinition.SendEvent || it.customBlockCalls.isNotEmpty() }
             }
         }
@@ -412,6 +446,7 @@ internal class StateCode(
         private const val MINIMUM_START_LIMIT = 32
         private const val START_COUNT_FIELD = "_startCount"
         private const val IS_START_WAITING_FIELD = "_isStartWaiting"
+        private const val HAS_LOGGED_WAITING_FIELD = "_hasLoggedWaiting"
         private const val NO_STATE = -1
         private const val START_FUNCTION_CALL = "_startState()"
         private const val NEXT_STATE_FIELD = "_nextState"
