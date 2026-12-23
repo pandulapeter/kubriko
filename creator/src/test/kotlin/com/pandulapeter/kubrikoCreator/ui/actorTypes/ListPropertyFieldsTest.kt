@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -87,6 +88,25 @@ class ListPropertyFieldsTest {
         waitForIdle()
         onNodeWithText("9").assertExists()
         onAllNodesWithContentDescription("Remove this item").fetchSemanticsNodes().let { assertEquals(1, it.size) }
+    }
+
+    @Test
+    fun whatIsTypedIntoAnItemThatIsRemovedWhileItWaitsIsNotShownInTheNextOne() = uiTest(height = 200) {
+        val changes = mutableListOf<List<String>>()
+        showing {
+            TextListField("Starts with", listOf("key", "map"), {
+                changes += it
+                FieldEdits.holding()
+            })
+        }
+        onNode(hasSetTextAction() and hasText("key")).performTextReplacement("lock")
+        waitForIdle()
+        onAllNodesWithContentDescription("Remove this item").onFirst().performClick()
+        waitForIdle()
+        onNodeWithText("lock").assertDoesNotExist()
+        onNode(hasSetTextAction() and hasText("map")).performTextReplacement("rope")
+        waitForIdle()
+        assertEquals(listOf(listOf("lock", "map"), listOf("map"), listOf("rope")), changes)
     }
 
     @Test

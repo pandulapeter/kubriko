@@ -158,4 +158,21 @@ class NumberFieldTest {
         assertEquals(null, acceptedNumber("-1", isPositive))
         assertEquals(null, acceptedNumber("x", isPositive))
     }
+
+    @Test
+    fun aNumberSomeoneElseChangedWhileAnEditWaitedIsShownOnceTheEditIsMade() = uiTest {
+        var value by mutableStateOf(5f)
+        var settle: (Boolean) -> Unit = {}
+        showing { NumberField(label = "Speed", value = value, onValueChange = { settle = FieldEdits.holding() }) }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextReplacement("12")
+        waitForIdle()
+        value = 7f
+        waitForIdle()
+        onNodeWithText("12").assertExists()
+        runOnIdle { settle(true) }
+        waitForIdle()
+        onNodeWithText("7").assertExists()
+    }
 }

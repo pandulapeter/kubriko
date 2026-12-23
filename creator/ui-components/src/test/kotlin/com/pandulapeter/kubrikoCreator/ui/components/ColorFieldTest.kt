@@ -19,14 +19,19 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -96,5 +101,20 @@ class ColorFieldTest {
         swatch.performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         onNodeWithText("Done").assertExists()
+    }
+
+    @Test
+    fun aPickedColorStaysWhileItWaitsAndIsTheOneBeforeOnceItIsRefused() = uiTest {
+        var settle: (Boolean) -> Unit = {}
+        showing { ColorField(color = 0xFFFF0000, onColorChange = { settle = FieldEdits.holding() }) }
+        onNodeWithContentDescription("Choose a color").performClick()
+        onAllNodes(hasSetTextAction()).filterToOne(hasAnyAncestor(isDialog())).performTextReplacement("#00FF00")
+        waitForIdle()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+        onNodeWithText("#00FF00").assertExists()
+        runOnIdle { settle(false) }
+        waitForIdle()
+        onNodeWithText("#FF0000").assertExists()
     }
 }

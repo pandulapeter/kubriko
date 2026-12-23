@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.ui.CommittingOpenEdit
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.confirmingOnEnter
+import com.pandulapeter.kubrikoCreator.ui.components.rememberIsWaitingLong
 import com.pandulapeter.kubrikoCreator.workspace.OpenEdit
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -87,6 +88,7 @@ internal fun CommittedNameField(
         },
         label = stringResource(label),
         isError = rejection != null || !isValid(text),
+        isWaiting = rememberIsWaitingLong(edits),
     )
 }
 

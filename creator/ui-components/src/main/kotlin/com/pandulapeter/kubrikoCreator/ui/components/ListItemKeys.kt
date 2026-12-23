@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ui.actorTypes
+package com.pandulapeter.kubrikoCreator.ui.components
 
 /**
  * Keys that follow the items of a list from one version to the next, for items without an identity of their own
@@ -16,7 +16,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
  * keys of the old ones left, in order (an edit), and those left over get new keys, which count as added for
  * [ADDED_DURATION_IN_NANOSECONDS] (except on the first version).
  */
-internal class ListItemKeys<T>(
+public class ListItemKeys<T>(
     private val clock: () -> Long = System::nanoTime,
 ) {
     private var items: List<T>? = null
@@ -27,7 +27,7 @@ internal class ListItemKeys<T>(
     /**
      * The keys of [next], index by index.
      */
-    fun update(next: List<T>): List<Long> {
+    public fun update(next: List<T>): List<Long> {
         val previous = items
         if (previous == next) return keys
         val previousItems = previous.orEmpty()
@@ -65,9 +65,9 @@ internal class ListItemKeys<T>(
     /**
      * Whether the item of [key] was added by one of the last updates, recently enough to be pointed out.
      */
-    fun isRecentlyAdded(key: Long) = addedAt[key]?.let { clock() - it < ADDED_DURATION_IN_NANOSECONDS } == true
+    public fun isRecentlyAdded(key: Long): Boolean = addedAt[key]?.let { clock() - it < ADDED_DURATION_IN_NANOSECONDS } == true
 
-    companion object {
-        const val ADDED_DURATION_IN_NANOSECONDS = 2_000_000_000L
+    public companion object {
+        public const val ADDED_DURATION_IN_NANOSECONDS: Long = 2_000_000_000L
     }
 }

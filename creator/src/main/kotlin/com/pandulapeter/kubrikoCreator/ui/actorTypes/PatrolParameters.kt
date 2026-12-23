@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_speed
 import kubriko.creator.generated.resources.block_patrol_add_place

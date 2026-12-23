@@ -12,12 +12,22 @@ package com.pandulapeter.kubrikoCreator.ui.components
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextRange
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class)
 class FieldTextStateTest {
@@ -34,5 +44,30 @@ class FieldTextStateTest {
         isComposing = false
         waitForIdle()
         assertEquals("a", state.text.toString())
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun whatAnInputMethodComposesIsKnownToTheField() = uiTest {
+        var request: PlatformTextInputMethodRequest? = null
+        lateinit var state: TextFieldState
+        showing {
+            InterceptPlatformTextInput(
+                interceptor = { started, _ ->
+                    request = started
+                    awaitCancellation()
+                },
+            ) {
+                state = remember { TextFieldState("a", TextRange(1)) }
+                CompactTextField(state = state)
+            }
+        }
+        onNode(hasSetTextAction()).requestFocus()
+        waitForIdle()
+        runOnIdle { assertNotNull(request).editText { setComposingText("n", 1) } }
+        assertEquals(TextRange(1, 2), state.composition)
+        runOnIdle { assertNotNull(request).editText { commitText("ñ", 1) } }
+        assertNull(state.composition)
+        assertEquals("añ", state.text.toString())
     }
 }

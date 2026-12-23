@@ -9,9 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.foundation
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 /**
@@ -29,6 +32,11 @@ public class FieldEdits {
      * Whether something asked for has still to be made or refused.
      */
     public val isWaiting: Boolean get() = waiting.value > 0
+
+    /**
+     * Whether something asked for has still to be made or refused, now and whenever that changes.
+     */
+    public val waits: Flow<Boolean> get() = waiting.map { it > 0 }.distinctUntilChanged()
 
     /**
      * Runs [ask], which asks for a change, or for none after all, before it returns.

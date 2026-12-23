@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
@@ -68,6 +69,8 @@ import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_close
  *
  * @param textWidth How wide the text is, for a field as wide as its label and that, which then needs no width of its
  *   own; null for a field whose text takes whatever its width leaves.
+ * @param isWaiting Whether something asked for beside what is typed is waited for, such as a rename: the field is marked then, as
+ *   it is by itself once an edit typed into it has waited for a while.
  * @param leading What stands before the field inside its outline, beside the width [modifier] gives the field.
  */
 @Composable
@@ -84,25 +87,31 @@ public fun CompactTextField(
     isClearable: Boolean = false,
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    isWaiting: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
-): Unit = CompactTextField(
-    state = rememberFieldTextState(value, onValueChange),
-    modifier = modifier,
-    label = label,
-    placeholder = placeholder,
-    isError = isError,
-    isSingleLine = isSingleLine,
-    isWrapping = isWrapping,
-    isSecret = isSecret,
-    isClearable = isClearable,
-    textWidth = textWidth,
-    textStyle = textStyle,
-    leading = leading,
-)
+) {
+    val edits = remember { FieldEdits() }
+    CompactTextField(
+        state = rememberFieldTextState(value, onValueChange, edits),
+        modifier = modifier,
+        label = label,
+        placeholder = placeholder,
+        isError = isError,
+        isSingleLine = isSingleLine,
+        isWrapping = isWrapping,
+        isSecret = isSecret,
+        isClearable = isClearable,
+        textWidth = textWidth,
+        textStyle = textStyle,
+        isWaiting = rememberIsWaitingLong(edits) || isWaiting,
+        leading = leading,
+    )
+}
 
 /**
  * The [CompactTextField] of a [TextFieldState], for a caller that keeps the text, or places the cursor or the selection,
- * itself. [inputTransformation] changes what is typed before it reaches [state].
+ * itself. [inputTransformation] changes what is typed before it reaches [state]. A quiet mark says that what was typed
+ * [isWaiting] to be made.
  */
 @Composable
 public fun CompactTextField(
@@ -118,6 +127,7 @@ public fun CompactTextField(
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     inputTransformation: InputTransformation? = null,
+    isWaiting: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val onClear = remember(state, isClearable) { if (isClearable) state::clearText else null }
@@ -135,6 +145,7 @@ public fun CompactTextField(
             textWidth = textWidth,
             textStyle = textStyle,
             isOutlined = leading == null,
+            isWaiting = isWaiting,
             innerTextField = innerTextField,
         )
     }
@@ -213,6 +224,7 @@ private fun Decoration(
     textWidth: Dp?,
     textStyle: TextStyle,
     isOutlined: Boolean,
+    isWaiting: Boolean,
     innerTextField: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -220,6 +232,7 @@ private fun Decoration(
         modifier = Modifier
             .heightIn(min = FIELD_HEIGHT)
             .then(if (isOutlined) Modifier.fieldOutline(isError, interactionSource) else Modifier)
+            .waitingMark(isWaiting)
             .padding(horizontal = 8.dp, vertical = 6.dp),
         content = {
             if (label != null) {

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 
 /**
  * Which Event the type editor shows, kept as the Event's [ListItemKeys] key rather than its index, so it stays on the same

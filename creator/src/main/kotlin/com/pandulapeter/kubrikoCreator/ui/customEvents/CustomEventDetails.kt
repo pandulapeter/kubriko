@@ -43,7 +43,6 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventPa
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
-import com.pandulapeter.kubrikoCreator.ui.actorTypes.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.NamedValueRow
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.RenamableName
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.TypeLink
@@ -54,6 +53,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.FieldError
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
+import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 import com.pandulapeter.kubrikoCreator.ui.toFieldError

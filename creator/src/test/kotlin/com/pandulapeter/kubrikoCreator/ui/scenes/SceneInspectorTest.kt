@@ -11,18 +11,24 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.serialization.Serializable
+import com.pandulapeter.kubriko.types.SceneOffset
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.WaitingCommands
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -34,6 +40,7 @@ class SceneInspectorTest {
             override fun createSerializationManager() = EditableMetadata.newSerializationManagerInstance(
                 EditableMetadata<NeverCreated>(typeId = UNLINKED, deserializeState = { throw NoSuchMethodError("launch") }, instantiate = { error("Not placed.") }),
                 EditableMetadata<NeverCreated>(typeId = THROWING, deserializeState = { error("Broken.") }, instantiate = { error("Not placed.") }),
+                EditableMetadata(typeId = PLACED, deserializeState = { PlacedState }, instantiate = { PlacedState }),
             )
         },
     )
@@ -61,7 +68,19 @@ class SceneInspectorTest {
         onNode(hasText(OUTDATED_CLASS, substring = true)).assertExists()
     }
 
-    private fun ComposeUiTest.showInspectorOf(typeId: String, newerLibraries: List<String>) {
+    @Test
+    fun whatIsTypedStaysWhileItWaitsBehindAnAisChangeAndGoesOnceItIsRefused() = uiTest {
+        val commands = WaitingCommands()
+        showInspectorOf(PLACED, newerLibraries = emptyList(), onCommand = commands.executor::dispatch)
+        onNode(hasSetTextAction() and hasText("7")).performTextReplacement("57")
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("57")).assertExists()
+        commands.finish()
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("7")).assertExists()
+    }
+
+    private fun ComposeUiTest.showInspectorOf(typeId: String, newerLibraries: List<String>, onCommand: (Invocation<*>) -> Unit = {}) {
         runBlocking { view.load(listOf(SceneActorEntry(typeId, SceneDocument.blockBuiltState(0f, 0f, 10f, 10f), "a"))) }
         showing {
             SceneInspector(
@@ -73,7 +92,7 @@ class SceneInspectorTest {
                 audioFiles = null,
                 newerLibraries = newerLibraries,
                 onOpenSceneSettings = {},
-                onCommand = {},
+                onCommand = onCommand,
                 onRemove = {},
                 onDuplicate = {},
             )
@@ -86,7 +105,20 @@ class SceneInspectorTest {
         override fun save(): Serializable.State<NeverCreated> = error("Never created.")
     }
 
+    private class Placed : Editable<Placed> {
+        override val body = PointBody(SceneOffset(7f.sceneUnit, 3f.sceneUnit))
+
+        override fun save() = PlacedState
+    }
+
+    private object PlacedState : Serializable.State<Placed> {
+        override fun restore() = Placed()
+
+        override fun serialize() = "{}"
+    }
+
     private companion object {
+        const val PLACED = "Placed"
         const val UNLINKED = "Spawner"
         const val THROWING = "Broken"
         const val COROUTINES = "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.12.0 (Creator: 1.11.0)"

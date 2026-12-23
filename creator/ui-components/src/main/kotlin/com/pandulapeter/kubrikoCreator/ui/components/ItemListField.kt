@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,7 +36,8 @@ import org.jetbrains.compose.resources.StringResource
 /**
  * The [items] of a list, one below the other, each with a button removing it, below [label] and a button adding [newItem]
  * at the end. The items may be changed faster than the model reports them back: what was changed shows at once, and each
- * change starts from it, so that none undoes the one before.
+ * change starts from it, so that none undoes the one before. Each item keeps its field, with what is typed into it, when one
+ * above it goes.
  *
  * @param itemField The field of one item, in a row with its button.
  */
@@ -53,6 +55,8 @@ public fun <T> ItemListField(
 ) {
     var shownItems by remember { mutableStateOf(items) }
     val sentItems = remember { SentValues<List<T>>() }
+    val itemKeys = remember { ListItemKeys<T>() }
+    val shownKeys = remember(shownItems) { itemKeys.update(shownItems) }
     val edits = remember { FieldEdits() }
     val currentItems by rememberUpdatedState(items)
     LaunchedEffect(items) {
@@ -89,12 +93,14 @@ public fun <T> ItemListField(
             IconActionButton(icon = addIcon, label = addLabel, onClick = { change(shownItems + newItem) })
         }
         shownItems.forEachIndexed { index, item ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                itemField(item) { changed -> if (index < shownItems.size) change(shownItems.toMutableList().also { it[index] = changed }) }
-                IconActionButton(icon = Res.drawable.ic_close, label = removeLabel, onClick = { if (index < shownItems.size) change(shownItems.filterIndexed { other, _ -> other != index }) })
+            key(shownKeys[index]) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    itemField(item) { changed -> if (index < shownItems.size) change(shownItems.toMutableList().also { it[index] = changed }) }
+                    IconActionButton(icon = Res.drawable.ic_close, label = removeLabel, onClick = { if (index < shownItems.size) change(shownItems.filterIndexed { other, _ -> other != index }) })
+                }
             }
         }
     }

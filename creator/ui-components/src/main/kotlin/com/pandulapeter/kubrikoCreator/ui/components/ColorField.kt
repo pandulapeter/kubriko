@@ -108,6 +108,7 @@ public fun ColorField(
         placeholder = placeholder,
         isError = isError,
         textWidth = COLOR_CODE_WIDTH,
+        isWaiting = rememberIsWaitingLong(draft.edits),
     )
 }
 

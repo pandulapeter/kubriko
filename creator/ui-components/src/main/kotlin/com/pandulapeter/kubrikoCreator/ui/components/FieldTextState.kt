@@ -25,16 +25,16 @@ import kotlinx.coroutines.flow.first
 /**
  * Remembers a [TextFieldState] that shows [value] and reports every edit through [onValueChange]. It puts [value] back when the
  * caller doesn't take an edit up, but only once it is known what came of the change the edit asked for, and never while an input
- * method is still composing a word ([isComposing]), which replacing the text would end.
+ * method is still composing a word ([isComposing]), which replacing the text would end. What is typed is asked for as [edits].
  */
 @Composable
 internal fun rememberFieldTextState(
     value: String,
     onValueChange: (String) -> Unit,
+    edits: FieldEdits = remember { FieldEdits() },
     isComposing: (TextFieldState) -> Boolean = { it.composition != null },
 ): TextFieldState {
     val state = remember { TextFieldState(value, TextRange(value.length)) }
-    val edits = remember { FieldEdits() }
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     suspend fun showValue() {

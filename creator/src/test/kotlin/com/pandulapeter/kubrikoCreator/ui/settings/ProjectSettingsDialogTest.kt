@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginReason
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginUse
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -36,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.template.TargetState
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.WaitingCommands
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -150,6 +153,44 @@ class ProjectSettingsDialogTest {
         onNodeWithText("Game").performClick()
         waitForIdle()
         onNodeWithText("The viewport's width and height are numbers from 1 to 100000.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aSettingTypedBackToWhatItWasWhileItWaitsIsAskedForToo() = uiTest(width = 960, height = 640) {
+        val commands = WaitingCommands()
+        val changes = mutableListOf<SetProjectSettings.Input>()
+        val game = GameSettings(aspectRatio = AspectRatio.FIXED, viewportWidth = 1280f, viewportHeight = 720f)
+        showing {
+            ProjectSettingsDialog(
+                settings = ProjectSettingsSnapshot(identity, GameSettingsReading(game), libraries = emptyList(), scenes = emptyList()),
+                onChange = {
+                    changes += it
+                    commands.executor.dispatch(Invocation(SetProjectSettings, it))
+                },
+                onReviewUpgrade = null,
+                onDismiss = {},
+            )
+        }
+        fun type(shown: String, typed: String) {
+            onNode(hasSetTextAction() and hasText(shown)).performTextReplacement(typed)
+            waitForIdle()
+            onNode(hasSetTextAction() and hasText(typed)).assertExists()
+        }
+        type("Breakout", "Breakouts")
+        type("Breakouts", "Breakout")
+        assertEquals(listOf(SetProjectSettings.Input(name = "Breakouts"), SetProjectSettings.Input(name = "Breakout")), changes)
+        changes.clear()
+        onNodeWithText("Game").performClick()
+        type("1280", "1281")
+        type("1281", "1280")
+        type("720", "721")
+        type("721", "720")
+        val sizes = listOf(1281f, 1280f).map { SetProjectSettings.Input(viewportWidth = it) } + listOf(721f, 720f).map { SetProjectSettings.Input(viewportHeight = it) }
+        assertEquals(sizes, changes)
+        type("1280", "1300")
+        commands.finish()
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("1280")).assertExists()
     }
 
     @Test

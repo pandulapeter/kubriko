@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
+import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MentionedInRow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_prompt_describe_actor_type
