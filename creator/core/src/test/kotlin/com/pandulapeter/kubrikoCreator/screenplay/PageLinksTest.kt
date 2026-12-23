@@ -64,6 +64,7 @@ class PageLinksTest {
         assertEquals("screenplay/levels/cave.md", PageLinks.resolve("screenplay/README.md", "./levels/cave.md#bats"))
         assertEquals("screenplay/my file.md", PageLinks.resolve("screenplay/levels/cave.md", "../my%20file.md"))
         assertEquals("screenplay/lévels.md", PageLinks.resolve("screenplay/README.md", "l%C3%A9vels.md?raw=true"))
+        assertEquals("screenplay/🦇 cave.md", PageLinks.resolve("screenplay/README.md", "🦇%20cave.md"))
     }
 
     @Test

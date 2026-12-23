@@ -276,8 +276,9 @@ public object PageLinks {
                 bytes.write(code)
                 index += 3
             } else {
-                bytes.write(path[index].toString().toByteArray(Charsets.UTF_8))
-                index++
+                val end = path.offsetByCodePoints(index, 1)
+                bytes.write(path.substring(index, end).toByteArray(Charsets.UTF_8))
+                index = end
             }
         }
         return bytes.toString(Charsets.UTF_8)
