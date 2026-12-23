@@ -78,8 +78,11 @@ internal class CreatorTaskRunner(
      * runs its own: once the changes made so far are written, and never alongside another build of the classpath.
      */
     suspend fun <T> runOutside(build: suspend () -> T): T = counted {
-        startBuild()
-        buildLock.withLock { build() }
+        announceBuild()
+        buildLock.withLock {
+            console.startBuild()
+            build()
+        }
     }
 
     private suspend fun <T> counted(block: suspend () -> T): T {
@@ -91,8 +94,10 @@ internal class CreatorTaskRunner(
         }
     }
 
-    private suspend fun startBuild() {
-        console.startBuild()
+    /**
+     * Says that the project is being built, which may wait for the build that runs, and waits for the changes made so far.
+     */
+    private suspend fun announceBuild() {
         console.append(ConsoleEntry.Status(WorkspaceStatus.BUILDING))
         awaitWrites()?.let { unsaved ->
             console.append(
@@ -108,7 +113,7 @@ internal class CreatorTaskRunner(
         counted { buildWith(properties, reportsTime, taskPathIn) }
 
     private suspend fun buildWith(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
-        startBuild()
+        announceBuild()
         var startTime = 0L
         val outputTail = OutputTail()
         val hasReportedProblems = AtomicBoolean(false)
@@ -130,7 +135,10 @@ internal class CreatorTaskRunner(
                 },
             )
         }
-        val isSuccessful = buildLock.withLock { runBuild(findGameModule() ?: return false) }
+        val isSuccessful = buildLock.withLock {
+            console.startBuild()
+            runBuild(findGameModule() ?: return false)
+        }
         if (!isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FAILED, isError = true))
             if (!hasReportedProblems.get()) outputTail.toList().forEach { console.append(ConsoleEntry.BuildOutput(it)) }

@@ -21,7 +21,7 @@ package com.pandulapeter.kubrikoCreator.console
  * @param latestProblem The newest [ConsoleEntry.Failing] line among [entries], unless a status that isn't an error came
  *   after it (something went well since), kept as lines are added rather than looked for among them.
  * @param problemCount How many problems the last build reported ([ConsoleEntry.Problem]), whether or not [entries] still has
- *   them all, until the next one starts, or 1 for a game that failed to start after it ([ConsoleEntry.SessionFailure]).
+ *   them all, until the next one starts, or, if it reported none, 1 for a game that failed to start ([ConsoleEntry.SessionFailure]).
  * @param firstProblem The first of those lines.
  * @param firstProblemNumber The number of the [firstProblem], while it is among [entries].
  */

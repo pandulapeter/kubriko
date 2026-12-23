@@ -357,6 +357,27 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
+    fun aBuildWaitingForAnotherLeavesTheProblemsOfTheOneThatRunsUntilItStarts() = runTest {
+        val runner = createRunner()
+        fun report(message: String) = build.currentRun.onEvent(GradleBuildEvent.Problem(message, file = null, line = null, column = null))
+        start(runner)
+        report("Unresolved reference")
+        start(runner)
+        val outside = CompletableDeferred<Unit>()
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runOutside { outside.await() } }
+        assertEquals(1, console.lines.value.problemCount)
+        report("Type mismatch")
+        assertEquals(2, console.lines.value.problemCount)
+        build.currentRun.finish(isSuccessful = false)
+        assertEquals(2, build.runs.size)
+        assertEquals(0, console.lines.value.problemCount)
+        report("Type mismatch")
+        assertEquals(1, console.lines.value.problemCount)
+        build.currentRun.finish(isSuccessful = false)
+        assertEquals(0, console.lines.value.problemCount, "the build outside Gradle started")
+    }
+
+    @Test
     fun aSuccessfulClasspathBuildReportsItsTime() = runTest {
         val times = ArrayDeque(listOf(1_000L, 2_500L))
         val result = start(createRunner(currentTimeMillis = { times.removeFirst() }))

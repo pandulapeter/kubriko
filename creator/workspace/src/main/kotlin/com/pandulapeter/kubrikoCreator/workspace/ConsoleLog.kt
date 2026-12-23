@@ -105,11 +105,12 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     }
 
     /**
-     * Counts [entry], the newest line, among the last build's problems, unless a game failed to start, which stands for
-     * itself: no build reported it.
+     * Counts [entry], the newest line, among the last build's problems. A game that failed to start stands for itself, since no
+     * build reported it, and only while the build has none.
      */
     private fun countProblem(entry: ConsoleEntry.Failing) {
-        if (entry is ConsoleEntry.SessionFailure || firstProblem is ConsoleEntry.SessionFailure) problemCount = 0
+        if (firstProblem is ConsoleEntry.SessionFailure) problemCount = 0
+        if (entry is ConsoleEntry.SessionFailure && problemCount > 0) return
         if (problemCount++ == 0) {
             firstProblem = entry
             firstProblemNumber = addedCount

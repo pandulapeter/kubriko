@@ -141,13 +141,16 @@ class ConsoleLogTest {
         val failure = ConsoleEntry.SessionFailure("There is no main function")
         val problem = ConsoleEntry.Problem("Unresolved reference: speed", "Ball.kt:12")
         fun problems() = log.lines.value.let { Triple(it.problemCount, it.firstProblem, it.firstProblemNumber) }
-        log.append(problem)
         log.append(ConsoleEntry.SessionFailure("The first one"))
         log.append(failure)
         log.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STOPPED))
-        assertEquals(Triple(1, failure, 2L), problems())
+        assertEquals(Triple(1, failure, 1L), problems())
         log.append(problem)
-        assertEquals(Triple(1, problem, 4L), problems())
+        assertEquals(Triple(1, problem, 3L), problems())
+        log.append(failure)
+        assertEquals(failure, log.lines.value.latestProblem)
+        log.append(problem)
+        assertEquals(Triple(2, problem, 3L), problems(), "a game that fails while the build runs takes none of its problems away")
     }
 
     @Test
