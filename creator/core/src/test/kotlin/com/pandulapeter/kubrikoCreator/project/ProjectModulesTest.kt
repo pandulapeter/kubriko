@@ -58,4 +58,10 @@ class ProjectModulesTest {
         val snapshot = ProjectSnapshot(mapOf("game/build.gradle.kts" to FileStamp(1, 1), "gone/build.gradle.kts" to FileStamp(1, 1)))
         assertEquals(setOf("game"), ProjectModules.find(root, snapshot).keys, "Only the snapshot's build files are read, and one gone since is skipped")
     }
+
+    @Test
+    fun aPatternOfFilesThatLooksLikeACommentHidesNoLibrary() {
+        write("build.gradle.kts", "packaging { excludes += \"META-INF/*\" }\ndependencies { implementation(\"io.github.pandulapeter.kubriko:engine:0.1.0\") }\nsources.include(\"**/*.kt\")\n")
+        assertEquals(mapOf("" to ProjectModule(usesKubriko = true)), ProjectModules.find(root))
+    }
 }

@@ -57,7 +57,7 @@ class ProjectSettingsTest {
 
     @Test
     fun theSettingsAreReadFromTheProjectAndTheLibrariesFollowTheTypes() = uiTest(width = 960, height = 640) {
-        File(root, "build.gradle.kts").writeText("// Reads game.name and game.firstScene.\n")
+        File(root, "build.gradle.kts").writeText("val keys = listOf(\"game.name\", \"game.firstScene\")\n")
         File(root, "gradle.properties").writeText(GameSettings(firstScene = "levels/1-1").writtenTo(GameIdentity("Breakout", "1.0.0", 1, "com.example.breakout", "", "").writtenTo("")))
         File(root, "src/commonMain/kotlin/Gravity.kt").apply { parentFile.mkdirs() }.writeText("import com.pandulapeter.kubriko.physics.RigidBody\n")
         File(root, "src/commonMain/kotlin/generated/Ball.kt").apply { parentFile.mkdirs() }.writeText("import com.pandulapeter.kubriko.collision.Collidable\n")
@@ -87,7 +87,7 @@ class ProjectSettingsTest {
 
     @Test
     fun anUndoWhileItIsOpenShowsTheSettingsItBroughtBack() = uiTest(width = 960, height = 640) {
-        File(root, "build.gradle.kts").writeText("// Reads game.name.\n")
+        File(root, "build.gradle.kts").writeText("val keys = listOf(\"game.name\")\n")
         val properties = File(root, "gradle.properties").apply { writeText(identityNamed("Breakout")) }
         val renaming = HistoryEntry(revert = Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Pong")), reapply = Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Breakout")))
         val history = MutableStateFlow(CommandHistory(undoable = listOf(renaming)))

@@ -38,7 +38,7 @@ internal object GameSettingsUpgrade {
     fun properties(text: String, firstScene: String) = GameSettings(firstScene = firstScene)
         .writtenTo(text, GameSettings.ALL_KEYS.filter { GradleProperties.valueOf(text, it) == null })
 
-    fun isBuildFileDone(text: String) = GameSettings.FIRST_SCENE in text
+    fun isBuildFileDone(text: String) = GameSettings.isReadBy(text)
 
     /**
      * [text] (a `build.gradle.kts`) ending with the block that turns the settings into `GameSettings`, or null if it

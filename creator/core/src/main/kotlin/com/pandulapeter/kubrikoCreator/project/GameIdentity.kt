@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import java.io.File
@@ -119,6 +120,11 @@ public data class GameIdentity(
         @EditorMutation
         public fun write(rootDirectory: File, identity: GameIdentity): Unit = GradlePropertiesFile.update(rootDirectory) { identity.writtenTo(it) }
 
-        internal fun isReadByBuild(rootDirectory: File) = File(rootDirectory, BUILD_FILE).takeIf { it.isFile }?.readText()?.let { NAME in it } == true
+        internal fun isReadByBuild(rootDirectory: File) = File(rootDirectory, BUILD_FILE).takeIf { it.isFile }?.readText()?.let(::isReadBy) == true
+
+        /**
+         * Whether the build file holding [buildText] reads the identity, rather than only naming its keys in a comment.
+         */
+        public fun isReadBy(buildText: String): Boolean = "\"$NAME\"" in KotlinText.withoutComments(buildText)
     }
 }

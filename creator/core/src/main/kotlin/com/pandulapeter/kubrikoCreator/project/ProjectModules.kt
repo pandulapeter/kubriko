@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import java.io.File
 import java.io.IOException
 
@@ -19,7 +20,6 @@ public object ProjectModules {
 
     private const val KUBRIKO_GROUP = "io.github.pandulapeter.kubriko:"
     private val settingsFileNames = setOf("settings.gradle.kts", "settings.gradle")
-    private val comments = Regex("""//[^\n]*|/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
 
     /**
      * Every module of the project in [rootDirectory], by its folder (empty for the root project).
@@ -34,7 +34,7 @@ public object ProjectModules {
         val buildFiles = snapshot?.stamps?.keys?.filter(ResourceScanner::isBuildFile)?.map { File(rootDirectory, it) }
             ?: ProjectTree.walk(rootDirectory, skipped = setOf("src", ".kubriko")).filter { it.isFile && ResourceScanner.isBuildFile(it.name) }.toList()
         return buildFiles.mapNotNull { buildFile ->
-            val text = read(buildFile)?.replace(comments, "") ?: return@mapNotNull null
+            val text = read(buildFile)?.let(KotlinText::withoutComments) ?: return@mapNotNull null
             val folder = buildFile.parentFile
             val path = folder.relativeTo(rootDirectory).invariantSeparatorsPath
             path to ProjectModule(

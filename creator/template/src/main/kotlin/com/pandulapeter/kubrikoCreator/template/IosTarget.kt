@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.template
 
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
+
 /**
  * The iOS target: the Kotlin framework the Xcode project in `iosApp/` builds the app around, and the build task that hands
  * Xcode the game's identity.
@@ -33,7 +35,7 @@ internal object IosTarget : TargetEdits {
 
     override val keptPaths = setOf(TargetFiles.GITIGNORE_FILE)
 
-    override fun isOn(files: TargetFiles) = files.build?.contains("iosSimulatorArm64(") == true
+    override fun isOn(files: TargetFiles) = files.buildCode?.contains("iosSimulatorArm64(") == true
 
     override fun turnedOn(files: TargetFiles): Map<String, String>? {
         val build = files.build ?: return null
@@ -61,7 +63,7 @@ internal object IosTarget : TargetEdits {
         val withoutTarget = BuildFileLines.withoutBlock(build, countsParentheses = true) { lines, index ->
             lines[index].trim() == block.first() && lines.getOrNull(index + 1)?.trim()?.startsWith("ios") == true
         } ?: return null
-        if ("iosSimulatorArm64(" in withoutTarget) return null
+        if ("iosSimulatorArm64(" in KotlinBodies.codeOf(withoutTarget)) return null
         return mapOf(TargetFiles.BUILD_FILE to (BuildFileLines.withoutAppended(withoutTarget, files.buildBlockOf(target)) ?: return null))
     }
 }

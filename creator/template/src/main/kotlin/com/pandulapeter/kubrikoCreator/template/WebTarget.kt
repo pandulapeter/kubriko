@@ -20,7 +20,7 @@ internal object WebTarget : TargetEdits {
 
     override val target = GameTarget.WEB
 
-    override fun isOn(files: TargetFiles) = files.build?.lines()?.any { it.trim() == BLOCK_START } == true
+    override fun isOn(files: TargetFiles) = files.buildCode?.lines()?.any { it.trim() == BLOCK_START } == true
 
     override fun turnedOn(files: TargetFiles): Map<String, String>? {
         val build = files.build ?: return null

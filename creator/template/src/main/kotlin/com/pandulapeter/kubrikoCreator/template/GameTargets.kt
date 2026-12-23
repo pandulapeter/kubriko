@@ -82,16 +82,17 @@ public class GameTargets(
             val before = files.read(path)
             if (before == text) null else ProposedFileChange(path = path, before = before.orEmpty(), after = text, isNew = before == null)
         }
-        return TargetChange.Proposed(target = target, isOn = isOn, changes = changes, isReversible = isReversible(edits, isOn, files, changes))
+        val after = files.after(changes)
+        // The parts of a target commented out by hand may look as if they were still there.
+        if (edits.isOn(after) != isOn) return TargetChange.Refused(TargetProblem.CHANGED_BY_HAND, listOf(target.key))
+        return TargetChange.Proposed(target = target, isOn = isOn, changes = changes, isReversible = isReversible(edits, isOn, files, after, changes))
     }
 
     /**
-     * Whether turning [edits]' target back after [changes] brings every file they change back as [files] has it, keeping only
-     * the files they create and what they add to the kept paths.
+     * Whether turning [edits]' target back [after] [changes] brings every file they change back as [files] has it, keeping
+     * only the files they create and what they add to the kept paths.
      */
-    private fun isReversible(edits: TargetEdits, isOn: Boolean, files: TargetFiles, changes: List<ProposedFileChange>): Boolean {
-        val changed = changes.associate { it.path to it.after }
-        val after = files.copy { path -> if (path in changed) changed[path] else files.read(path) }
+    private fun isReversible(edits: TargetEdits, isOn: Boolean, files: TargetFiles, after: TargetFiles, changes: List<ProposedFileChange>): Boolean {
         val reverted = (if (isOn) edits.turnedOff(after) else edits.turnedOn(after)) ?: return false
         return reverted.all { (path, text) -> text == files.read(path) } &&
             changes.all { it.isNew || it.path in edits.keptPaths || reverted[it.path] == it.before }

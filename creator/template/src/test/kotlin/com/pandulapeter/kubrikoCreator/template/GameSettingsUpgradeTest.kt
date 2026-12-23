@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.template
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -93,5 +94,12 @@ class GameSettingsUpgradeTest {
             upgraded,
         )
         assertTrue(GameSettingsUpgrade.isPropertiesDone(upgraded))
+    }
+
+    @Test
+    fun aBlockCommentedOutIsStillToBeAdded() {
+        val build = "kotlin {\n    sourceSets {\n        commonMain.dependencies { }\n    }\n}\n\n/*\nval scene = providers.gradleProperty(\"game.firstScene\")\n*/\n"
+        assertFalse(GameSettingsUpgrade.isBuildFileDone(build))
+        assertTrue(GameSettingsUpgrade.isBuildFileDone(checkNotNull(GameSettingsUpgrade.buildFile(build, "com.example.mygame"))))
     }
 }

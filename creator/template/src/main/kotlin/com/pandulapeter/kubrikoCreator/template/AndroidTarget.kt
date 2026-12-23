@@ -31,7 +31,7 @@ internal object AndroidTarget : TargetEdits {
 
     override val keptPaths = setOf(SystemTargetHost.LOCAL_PROPERTIES)
 
-    override fun isOn(files: TargetFiles) = files.build?.lines()?.any { it.trim() == LIBRARY_PLUGIN } == true
+    override fun isOn(files: TargetFiles) = files.buildCode?.lines()?.any { it.trim() == LIBRARY_PLUGIN } == true
 
     override fun turnedOn(files: TargetFiles): Map<String, String>? {
         val build = files.build ?: return null

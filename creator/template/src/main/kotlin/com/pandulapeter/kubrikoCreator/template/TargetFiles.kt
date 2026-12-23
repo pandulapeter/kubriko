@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.template
 
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.foundation.AndroidVersions
 import java.io.File
 
@@ -35,9 +36,17 @@ internal class TargetFiles(
     val build get() = read(BUILD_FILE)
 
     /**
-     * These files as [reader] has them instead.
+     * The [build] file without its comments and strings: a target only a comment holds isn't built.
      */
-    fun copy(reader: (String) -> String?) = TargetFiles(packageName, projectId, applicationId, android, androidSdk, reader)
+    val buildCode get() = build?.let(KotlinBodies::codeOf)
+
+    /**
+     * These files as [changes] leave them.
+     */
+    fun after(changes: List<ProposedFileChange>): TargetFiles {
+        val changed = changes.associate { it.path to it.after }
+        return TargetFiles(packageName, projectId, applicationId, android, androidSdk) { path -> if (path in changed) changed[path] else read(path) }
+    }
 
     /**
      * The files of [target]'s template that the project doesn't have, by their paths, filled in.

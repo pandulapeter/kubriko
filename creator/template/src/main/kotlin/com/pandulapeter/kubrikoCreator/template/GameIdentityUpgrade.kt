@@ -42,7 +42,7 @@ internal object GameIdentityUpgrade {
         return keys.filter { GradleProperties.valueOf(text, it) == null }.fold(text) { result, key -> GradleProperties.withValue(result, key, defaults.getValue(key)) }
     }
 
-    fun isBuildFileDone(text: String) = GameIdentity.NAME in text
+    fun isBuildFileDone(text: String) = GameIdentity.isReadBy(text)
 
     /**
      * [text] (a `build.gradle.kts`) ending with the block that reads the identity, or null if it doesn't have the

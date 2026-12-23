@@ -27,7 +27,7 @@ class RememberGameSettingsTest {
     @Test
     fun aChangeMadeOutsideIsReadWhileTheWindowKeepsTheFocus() = uiTest {
         val root = testDirectory()
-        File(root, GameIdentity.BUILD_FILE).apply { parentFile.mkdirs() }.writeText(GameSettings.FIRST_SCENE)
+        File(root, GameIdentity.BUILD_FILE).apply { parentFile.mkdirs() }.writeText("val key = \"${GameSettings.FIRST_SCENE}\"\n")
         val properties = File(root, "gradle.properties").apply { writeText("${GameSettings.FIRST_SCENE}=cave\n") }
         val history = MutableStateFlow(CommandHistory())
         val outsideChanges = MutableStateFlow(0)

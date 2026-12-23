@@ -942,7 +942,7 @@ class WorkspaceControllerTest {
                     "game.name=Game\ngame.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.game\ngame.vendor=\ngame.description=\n" +
                     "game.firstScene=main\ngame.aspectRatio=dynamic\ngame.viewportWidth=1920\ngame.viewportHeight=1080\ngame.frameRate=60\n",
             )
-            File(root, "build.gradle.kts").writeText("// Reads game.name and game.firstScene into commonMain.\n")
+            File(root, "build.gradle.kts").writeText("val keys = listOf(\"game.name\", \"game.firstScene\") // For commonMain.\n")
             val game = File(root, "src/commonMain/kotlin/com/example/game/Game.kt").apply { parentFile.mkdirs() }
             game.writeText("package com.example.game\n\nval kubriko = Kubriko.newInstance(\n    SceneLoader(scenePath = \"files/scenes/main.json\"),\n)\n")
             File(root, "src/desktopMain/kotlin/com/example/game/Main.kt").apply { parentFile.mkdirs() }.writeText("// Sets KubrikoWiring.isLoggingEnabled and KubrikoWiring.firstSceneOverride.\n")
@@ -970,7 +970,7 @@ class WorkspaceControllerTest {
                     "game.name=Game\ngame.versionName=1.0.0\ngame.versionNumber=1\ngame.applicationId=com.example.game\ngame.vendor=\ngame.description=\n" +
                     "game.firstScene=main\ngame.aspectRatio=dynamic\ngame.viewportWidth=1920\ngame.viewportHeight=1080\ngame.frameRate=60\n",
             )
-            File(root, "build.gradle.kts").writeText("// Reads game.name and game.firstScene into commonMain.\n")
+            File(root, "build.gradle.kts").writeText("val keys = listOf(\"game.name\", \"game.firstScene\") // For commonMain.\n")
             val game = File(root, "src/commonMain/kotlin/com/example/game/Game.kt").apply { parentFile.mkdirs() }
             game.writeText("package com.example.game\n\nval kubriko = Kubriko.newInstance(\n    SceneLoader(scenePath = \"files/scenes/main.json\"),\n)\n")
             File(root, "src/desktopMain/kotlin/com/example/game/Main.kt").apply { parentFile.mkdirs() }.writeText("// Sets KubrikoWiring.isLoggingEnabled and KubrikoWiring.firstSceneOverride.\n")

@@ -34,4 +34,10 @@ class BuildScriptTest {
         assertEquals(0, BuildScript.blockEnd(lines, 0))
         assertEquals(5, BuildScript.blockEnd(lines, 0, countsParentheses = true))
     }
+
+    @Test
+    fun bracketsInCommentsAndStringsOnSeveralLinesDontEndABlock() {
+        val lines = "commonMain.dependencies {\n    /* a {\n    /* b } */ } */\n    val text = \"\"\"\n        }\n    \"\"\"\n}\nafter()".lines()
+        assertEquals(6, BuildScript.blockEnd(lines, 0))
+    }
 }

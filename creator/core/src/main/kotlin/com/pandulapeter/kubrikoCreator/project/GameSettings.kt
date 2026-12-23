@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import java.io.File
@@ -125,7 +126,12 @@ public data class GameSettings(
         public fun write(rootDirectory: File, settings: GameSettings, keys: Collection<String> = ALL_KEYS): Unit =
             GradlePropertiesFile.update(rootDirectory) { settings.writtenTo(it, keys) }
 
-        internal fun isReadByBuild(rootDirectory: File) = File(rootDirectory, GameIdentity.BUILD_FILE).takeIf { it.isFile }?.readText()?.let { FIRST_SCENE in it } == true
+        internal fun isReadByBuild(rootDirectory: File) = File(rootDirectory, GameIdentity.BUILD_FILE).takeIf { it.isFile }?.readText()?.let(::isReadBy) == true
+
+        /**
+         * Whether the build file holding [buildText] reads the settings, rather than only naming their keys in a comment.
+         */
+        public fun isReadBy(buildText: String): Boolean = "\"$FIRST_SCENE\"" in KotlinText.withoutComments(buildText)
     }
 }
 

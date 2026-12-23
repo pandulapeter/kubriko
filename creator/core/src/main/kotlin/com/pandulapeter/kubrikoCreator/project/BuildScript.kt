@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinText
+
 /**
  * Line-based edits of a Kotlin Multiplatform build file (`build.gradle.kts`), which leave every other line as it was.
  */
@@ -49,33 +51,14 @@ public object BuildScript {
 
     /**
      * The index of the line closing the block opened on the line at [start] (counting parentheses too if
-     * [countsParentheses]), or null if it isn't closed. Brackets in string literals and line comments don't count.
+     * [countsParentheses]), or null if it isn't closed. Brackets in strings and comments don't count.
      */
     public fun blockEnd(lines: List<String>, start: Int, countsParentheses: Boolean = false): Int? {
         var depth = 0
-        for (index in start until lines.size) {
-            val code = codeOf(lines[index])
+        KotlinText.codeOf(lines.drop(start).joinToString("\n")).lines().forEachIndexed { index, code ->
             depth += code.count { it == '{' || (countsParentheses && it == '(') } - code.count { it == '}' || (countsParentheses && it == ')') }
-            if (depth <= 0) return index
+            if (depth <= 0) return start + index
         }
         return null
-    }
-
-    /**
-     * [line] without its string literals and its line comment.
-     */
-    private fun codeOf(line: String) = buildString {
-        var isInString = false
-        var index = 0
-        while (index < line.length) {
-            val character = line[index]
-            when {
-                isInString && character == '\\' -> index++
-                character == '"' -> isInString = !isInString
-                !isInString && character == '/' && line.getOrNull(index + 1) == '/' -> return@buildString
-                !isInString -> append(character)
-            }
-            index++
-        }
     }
 }

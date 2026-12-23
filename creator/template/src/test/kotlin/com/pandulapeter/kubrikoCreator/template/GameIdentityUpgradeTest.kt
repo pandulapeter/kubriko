@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.template
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -57,5 +58,12 @@ class GameIdentityUpgradeTest {
             upgraded,
         )
         assertTrue(GameIdentityUpgrade.isPropertiesDone(upgraded))
+    }
+
+    @Test
+    fun aBlockCommentedOutIsStillToBeAdded() {
+        val build = "kotlin {\n    wasmJs { }\n}\n\ncompose.desktop {\n}\n\n// val gameName = providers.gradleProperty(\"game.name\")\n"
+        assertFalse(GameIdentityUpgrade.isBuildFileDone(build))
+        assertTrue(GameIdentityUpgrade.isBuildFileDone(checkNotNull(GameIdentityUpgrade.buildFile(build, "com.example.mygame"))))
     }
 }
