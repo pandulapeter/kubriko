@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.looks.SpriteLook
@@ -149,6 +150,20 @@ class SceneViewTest {
         assertEquals(SceneCamera(SceneOffset(300f.sceneUnit, (-40f).sceneUnit), 2f), view.camera)
         view.centerOn("ghost")
         assertEquals(SceneOffset(300f.sceneUnit, (-40f).sceneUnit), view.camera.position)
+    }
+
+    @Test
+    fun aPointOfTheSceneIsOnThePixelThatShowsItHoweverFarAwayAndZoomedIn() {
+        view.viewportManager.setHeadlessSize(Size(800f, 600f))
+        listOf(0.1f, 1f, 10f).forEach { zoom ->
+            listOf(SceneOffset.Zero, SceneOffset(20_000f.sceneUnit, (-8_000f).sceneUnit)).forEach { position ->
+                view.camera = SceneCamera(position, zoom)
+                listOf(Offset.Zero, Offset(1f, 1f), Offset(400f, 300f), Offset(790f, 20f)).forEach { pixel ->
+                    val shown = view.toScreen(view.toScene(pixel))
+                    assertEquals(0f, (shown - pixel).getDistance(), absoluteTolerance = 0.1f, "$pixel at $position and $zoom is at $shown")
+                }
+            }
+        }
     }
 
     @Test

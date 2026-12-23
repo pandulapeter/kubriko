@@ -420,12 +420,14 @@ public class SceneView(
     public fun toScene(screenOffset: Offset): SceneOffset = screenOffset.toSceneOffset(viewportManager)
 
     /**
-     * Where [position] is in the viewport, in pixels: the inverse of [toScene].
+     * Where [position] is in the viewport, in pixels: the inverse of [toScene], worked out from the camera, since far from
+     * the origin the points two neighbouring pixels show are too close together to tell the zoom from.
      */
     public fun toScreen(position: SceneOffset): Offset {
-        val origin = toScene(Offset.Zero)
-        val unit = toScene(Offset(1f, 1f)) - origin
-        return Offset((position.x - origin.x).raw / unit.x.raw, (position.y - origin.y).raw / unit.y.raw)
+        val size = viewportManager.size.value
+        val scale = viewportManager.scaleFactor.value
+        val fromCamera = position - viewportManager.cameraPosition.value
+        return Offset(fromCamera.x.raw * scale.horizontal + size.width / 2, fromCamera.y.raw * scale.vertical + size.height / 2)
     }
 
     /**
