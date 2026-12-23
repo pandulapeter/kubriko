@@ -9,8 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
@@ -28,7 +26,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
-import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -72,6 +69,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.validateReceivingEv
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSend
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSendsOffTheFrame
 import com.pandulapeter.kubrikoCreator.commands.resources.gameResourcePaths
+import com.pandulapeter.kubrikoCreator.context.rules.ProjectRules
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 
 /**
@@ -383,30 +381,13 @@ internal fun CommandContext.validateProperty(property: PropertyDefinition, prope
     validateProperty(property, properties, kind, requireBlockTypes.actorTypes.value.map { it.name }, requireBlockTypes.managerTypes.value.map { it.name }, replacedName, audioFiles())
 
 /**
- * Why the new type [definition] can't be part of the project: its Blocks are checked against the project with it, so
- * an Actor type's Blocks may use what its parent has.
+ * Why the new type [definition] can't be part of the project: it breaks one of the rules the project's files are held to
+ * ([ProjectRules]) in the project with it, so an Actor type's Blocks may use what its parent has.
  */
 internal fun CommandContext.validateContents(definition: BlockTypeDefinition): Rejection? {
-    val project = model.withType(definition)
-    val scope = scopeOf(definition, project)
-    val actorType = definition as? ActorTypeDefinition
-    // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
-    val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
     // Only the command writing a custom Block in Kotlin makes the file its calls need.
     definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
-    return actorType?.let { validateSize(it.width ?: ActorAppearance().width, it.height ?: ActorAppearance().height) }
-        ?: definition.parent?.let { parent -> validateNewParent(definition.name, parent, listOf(definition)) ?: validateKotlinProperties(definition) }
-        ?: actorType?.sprite?.ifEmpty { null }?.let { validateSprite(it) }
-        ?: definition.properties.indices.firstNotNullOfOrNull { index ->
-            validateProperty(definition.properties[index], definition.properties.take(index), definition.kind, scope.actorTypeNames, scope.managerTypes.map { it.name }, audioFiles = scope.audioFiles)
-        }
-        ?: definition.events.withIndex().firstNotNullOfOrNull { (index, event) ->
-            val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
-            validateEvent(event, scope, otherNames)
-        }
-        ?: actorType?.let { validateFamilyCustomBlocks(project.family, it.name) }
-        ?: actorType?.let { validateInteractor(it, requireBlockTypes.actorTypes.value) }
-        ?: (definition as? ManagerTypeDefinition)?.texts?.firstNotNullOfOrNull { validateText(it, scope) ?: it.fontFile?.let(::validateFont) }
+    return ProjectRules.brokenBy(definition, this).firstOrNull()?.rejection
 }
 
 /**

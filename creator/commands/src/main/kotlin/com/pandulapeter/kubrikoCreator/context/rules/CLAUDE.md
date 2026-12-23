@@ -15,6 +15,10 @@ What has to hold of a project's content, as one list (`ProjectRules`), so that w
 - **A rule about what a file can hold is called from here as well as from the command that checks it**, through the same
   validator, which stays beside its command. A command's own `validate` calls the validators of what it changes alone, so
   an edit costs no walk through the project, and isn't refused over a mistake somewhere else.
+- A new type is held to the whole list (`ProjectRules.brokenBy`), except for what its family breaks without it. Nothing that
+  runs while something is typed may ask for the list, and putting back what an undo or a redo does never does.
+- What a change can break in another type's file (a Property hidden by a relative) is refused only if the change brings it,
+  so that a mistake already there stops no other edit.
 - **What only a command's input can hold stays out:** a name to look up, an index, an operation that failed.
   `EveryContentRuleReachesTheAiTest` asks of each new `CommandProblem` which of the two it is, and doesn't compile until
   it is told.

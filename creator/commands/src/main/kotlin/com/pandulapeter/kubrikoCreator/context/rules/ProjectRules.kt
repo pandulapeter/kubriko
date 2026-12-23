@@ -9,14 +9,36 @@
  */
 package com.pandulapeter.kubrikoCreator.context.rules
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+
 /**
  * Every rule about a project's content, in the order a command says them.
  */
 internal object ProjectRules {
-    private val all: List<ProjectRule> = listOf(TypeRules, PropertyRules, EventRules, FamilyRules, InteractorRules, TextRules, StateRules, CustomEventRules, SceneRules)
+    private val ofTypes: List<ProjectRule> = listOf(TypeRules, PropertyRules, EventRules, FamilyRules, InteractorRules, TextRules, StateRules)
+    private val all: List<ProjectRule> = ofTypes + CustomEventRules + SceneRules
 
     /**
      * What [project] breaks, worked out as it is asked for.
      */
-    fun brokenIn(project: RuleProject): Sequence<Broken> = all.asSequence().flatMap { it.brokenIn(project) }
+    fun brokenIn(project: RuleProject): Sequence<Broken> = brokenIn(project, all)
+
+    /**
+     * What the new type [definition] would break in the project of [context]: every rule about it, and in its family what isn't
+     * broken without it.
+     */
+    fun brokenBy(definition: BlockTypeDefinition, context: CommandContext): Sequence<Broken> {
+        val model = context.model.withType(definition)
+        val path = DefinitionPaths.definitionPath(definition)
+        val brokenAlready by lazy {
+            val relatives = if (definition is ActorTypeDefinition) model.family.run { familyOf(rootOf(definition.name)) }.mapNotNull(context.model.family::definitionOf) else emptyList()
+            brokenIn(RuleProject(context, context.model, relatives), ofTypes).toSet()
+        }
+        return brokenIn(RuleProject(context, model, listOf(definition)), ofTypes).filter { it.path == path || it !in brokenAlready }
+    }
+
+    private fun brokenIn(project: RuleProject, rules: List<ProjectRule>) = rules.asSequence().flatMap { it.brokenIn(project) }
 }

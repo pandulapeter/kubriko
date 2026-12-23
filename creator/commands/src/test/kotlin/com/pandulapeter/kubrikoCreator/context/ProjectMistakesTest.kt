@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProjectMistakesTest {
@@ -100,6 +102,15 @@ class ProjectMistakesTest {
             ),
             commandContext(guard).projectMistakes().map { it.place to it.problem },
         )
+    }
+
+    @Test
+    fun aMistakeThatIsThereAlreadyStopsNoNewTypeButOneOfItsOwnDoesUnlessItIsPutBack() = runTest {
+        val context = commandContext(ActorTypeDefinition(name = "Animal", states = listOf("fleeing", "fLeeing")), ActorTypeDefinition(name = "Wall", width = -1f))
+        assertNull(CreateActorType.validate(context, ActorTypeDefinition(name = "Cat", parent = "Animal", states = listOf("idle"))))
+        val dog = ActorTypeDefinition(name = "Dog", parent = "Animal", states = listOf("Fleeing2"))
+        assertEquals(NameProblem.STATE_FIRST_CHARACTER, CreateActorType.validate(context, dog)?.reason)
+        assertNull(CreateActorType.validateRestoring(context, dog))
     }
 
     @OptIn(EditorMutation::class)

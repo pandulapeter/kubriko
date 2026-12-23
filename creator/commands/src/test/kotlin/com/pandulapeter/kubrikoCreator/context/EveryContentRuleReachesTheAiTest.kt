@@ -23,8 +23,10 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
@@ -32,6 +34,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Holds the check of the project to every reason a command refuses something for: a new one doesn't compile until [reachOf]
@@ -48,6 +51,30 @@ class EveryContentRuleReachesTheAiTest {
     fun everyMistakeAFileCanHoldIsReported() = runTest {
         val unreported = CommandProblem.entries.filter { problem -> (reachOf(problem) as? InFiles)?.let { problem !in problemsOf(it.breakIt(Project())) } == true }
         assertEquals(emptyList(), unreported)
+    }
+
+    /**
+     * A new type is refused for what the check of the project says of it, by the first of its rules. One written in Kotlin is refused
+     * for that alone, before any of them.
+     */
+    @Test
+    fun aNewTypeIsHeldToTheRulesTheFilesAre() = runTest {
+        val valid = Project()
+        val refused = CommandProblem.entries.filter { problem ->
+            val broken = (reachOf(problem) as? InFiles)?.breakIt?.invoke(valid) ?: return@filter false
+            val changed = broken.types.filterNot { it in valid.types }.singleOrNull() ?: return@filter false
+            if (changed.events.any { it.kotlinBody }) return@filter false
+            val expected = problemsOf(broken)
+            val before = contextOf(broken.copy(actorTypes = broken.actorTypes.filter { it !== changed }, managerType = broken.managerType.takeIf { it !== changed }, actors = emptyList()))
+            val rejection = when (changed) {
+                is ActorTypeDefinition -> CreateActorType.validate(before, changed)
+                is ManagerTypeDefinition -> CreateManagerType.validate(before, changed)
+                else -> error("$changed can't be created.")
+            }
+            assertTrue(rejection != null && rejection.reason in expected, "$problem: creating ${changed.name} says $rejection, and the check says $expected.")
+            true
+        }
+        assertTrue(refused.size > 20, "$refused")
     }
 
     private suspend fun TestScope.problemsOf(project: Project) = contextOf(project).projectMistakes().mapNotNull { it.problem }
@@ -207,7 +234,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.RULE_ALREADY_THERE, CommandProblem.RULE_OTHER_GROUP, CommandProblem.RULE_SECTION_UNENDED_NOT_LAST,
         CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, CommandProblem.CUSTOM_EVENT_SENDER_USED,
         CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.KOTLIN_BODY_HAS_BLOCKS,
-        CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.KOTLIN_BODY_FILE_TAKEN,
+        CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.KOTLIN_BODY_NOT_COPIED, CommandProblem.KOTLIN_BODY_FILE_TAKEN,
         CommandProblem.KOTLIN_BODY_NOT_WRITTEN, CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.LOCAL_STILL_CHECKED,
         CommandProblem.NAMED_WITHOUT_TYPE, CommandProblem.NAMED_WITHOUT_GROUP, CommandProblem.RESULT_STILL_READ,
         CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN,
