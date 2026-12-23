@@ -63,9 +63,10 @@ edit the project's files instead, and exactly the commands with a `description` 
 - **Every write is attributed:** a change sets `OwnWrites.writer` (its conversation, `OUTSIDE_CLIENT`, or `USER`; undo
   and redo are the user's) while it holds the lock, and a block-built type's write, made later by its controller, is made
   as the writers that queued it (`BlockTypeRepository.writingAs`), so a turn's Undo keeps every file someone else wrote.
-  Creator's automatic commands (`FollowKotlinWords`) count as the user's, the code regenerated after a batch as its
-  writers', and the build files synced after it as Creator's own, which a turn's Undo puts back as it does generated
-  code. What a command changes in place that the watcher has to report (the build files, `gradle.properties`) goes
+  The code regenerated after a batch counts as its writers', and what only follows other files (the Blocks calling a
+  renamed function, `FollowKotlinWords`, and the build files synced) as Creator's own, which a turn's Undo puts back as it
+  does generated code. `TurnWritersTest` says for each writer whether Undo leaves the file, whose its mistakes are, and
+  whether running asks; a new one answers there. What a command changes in place that the watcher has to report (the build files, `gradle.properties`) goes
   through `CommandContext.editing`.
 - What reads the project's files asks first that every change is written, through the `awaitWrites` that takes what to do
   if some can't be: refuse with the reason it is given, or say in a comment why going on is right.

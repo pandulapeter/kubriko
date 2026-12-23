@@ -21,7 +21,8 @@ import kotlinx.serialization.KSerializer
 
 /**
  * Makes the Blocks call the hand-written functions that were renamed outside Kubriko Creator what they are called now. It can't be
- * undone: the Blocks would call functions that are gone. It names no target, so a type an AI turn changed stays that turn's to undo.
+ * undone: the Blocks would call functions that are gone. Its writes are Creator's own and it names no target, so a type an AI turn
+ * changed stays that turn's to undo, after which the Blocks follow whatever the functions are called then.
  */
 @OptIn(EditorMutation::class)
 public object FollowKotlinWords : WriteCommand<NoInput> {
@@ -41,7 +42,7 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
     override fun retainedBytes(input: NoInput): Long = 0
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-        context.requireBlockTypes.putAll(outdated(context))
+        context.scenes.ownWrites.writingAs(writers = emptySet()) { context.requireBlockTypes.putAll(outdated(context)) }
         return Applied(inverse = null)
     }
 

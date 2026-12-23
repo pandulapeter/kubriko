@@ -204,7 +204,7 @@ public class AssistantTurns internal constructor(
         turn.keepOnlyChanged(changed.toSet(), context.checkpoints)
         val known = withContext(context.ioDispatcher) {
             turn.othersFiles = turn.filesOthersChanged(conversationId)
-            turn.writersSinceBegun().keys.filterNotTo(HashSet()) { turn.isBuildFileEdited(it) } + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
+            turn.writersSinceBegun().filterNot { (path, writers) -> turn.isEditedToo(path, writers) }.keys + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
         }
         changed.filter { it !in known && !isGenerated(it) }.map(context::targetOfPath).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
@@ -345,11 +345,10 @@ public class AssistantTurns internal constructor(
      * The files someone else changed since the turn began: those Kubriko Creator wrote for anyone but the conversation
      * ([OwnWrites.writer], its background work included, so a file is kept when in doubt), and those another
      * conversation's agent said it edits. Generated code isn't among them: it follows its definitions, regenerated once
-     * they are put back. Nor are the build files Creator only brought in line with the sources, synced again then. Reads the
-     * disk.
+     * they are put back. Nor are the files Creator only kept in line with the others ([isKeptInLine]). Reads the disk.
      */
     private fun AssistantTurn.filesOthersChanged(conversationId: String): Set<String> =
-        writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && (writers - conversationId - listOfNotNull(OwnWrites.CREATOR.takeIf { path in KubrikoBuildFiles.PATHS })).isNotEmpty() }.keys + filesOtherTurnsEdited()
+        writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && (writers - conversationId - listOfNotNull(OwnWrites.CREATOR.takeIf { isKeptInLine(path) })).isNotEmpty() }.keys + filesOtherTurnsEdited()
 
     /**
      * Who wrote each file Kubriko Creator wrote since the turn began, by its path from the project's root.
@@ -360,11 +359,11 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * Whether [path] is a build file that also changed since the turn began in a way Creator didn't make while keeping it in
-     * line with the sources ([KubrikoBuildFiles]).
+     * Whether the file at [path], which Creator kept in line with the others ([isKeptInLine]), also changed since the turn
+     * began in a way no command of the [writers] made: a definition one changed is recorded as that command's.
      */
-    private fun AssistantTurn.isBuildFileEdited(path: String): Boolean {
-        if (path !in KubrikoBuildFiles.PATHS) return false
+    private fun AssistantTurn.isEditedToo(path: String, writers: Set<String>): Boolean {
+        if (path !in KubrikoBuildFiles.PATHS && !(isKeptInLine(path) && writers == setOf(OwnWrites.CREATOR))) return false
         val root = context.project.rootDirectory
         val ownWrites = context.scenes.ownWrites
         return path in ownWrites.foundSince(before, root) || !ownWrites.isAsLastWritten(File(root, path))

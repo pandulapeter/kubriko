@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -29,12 +30,22 @@ internal fun CommandContext.targetOfPath(path: String): CommandTarget {
     val name = File(path).nameWithoutExtension
     val definitionKind = DefinitionKinds.all.firstOrNull { it.holds(path) }
     return when {
-        BlockTypeKind.entries.any { path.startsWith(DefinitionPaths.folderPath(it, "") + "/") } -> CommandTarget.BlockType(name)
+        isTypeDefinition(path) -> CommandTarget.BlockType(name)
         definitionKind != null -> targetOf(definitionKind, name)
         SCENES_FOLDER in path && path.endsWith(".json") -> CommandTarget.Scene(SceneStore.nameOf(File(project.rootDirectory, path)))
         else -> PageNaming.nameOf(path)?.let(CommandTarget::Page) ?: CommandTarget.File(path)
     }
 }
+
+private fun isTypeDefinition(path: String) = BlockTypeKind.entries.any { path.startsWith(DefinitionPaths.folderPath(it, "") + "/") }
+
+/**
+ * Whether Creator changes the file at [path] by itself only to follow what the others say: the build files, and the
+ * definitions whose Blocks call renamed functions
+ * ([FollowKotlinWords][com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords]). It follows them again once
+ * they are put back.
+ */
+internal fun isKeptInLine(path: String): Boolean = path in KubrikoBuildFiles.PATHS || isTypeDefinition(path) || DefinitionKinds.all.any { it.holds(path) }
 
 /**
  * Whether one of the files at [paths] holds [target], or is in the folder it names.
