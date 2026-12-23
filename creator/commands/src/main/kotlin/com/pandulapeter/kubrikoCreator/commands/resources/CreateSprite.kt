@@ -37,7 +37,9 @@ public object CreateSprite : WriteCommand<CreateSprite.Input> {
     override val description: String = "Makes a new sprite: a see-through PNG of a size, right in drawable, to draw on with draw_pixels."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.path)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.resourceTargets(input.path)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         ResourceKind.of(input.path) != ResourceKind.SPRITE || !input.path.endsWith(".png") -> Rejection(SpriteProblem.SPRITE_PATH_INVALID, input.path)

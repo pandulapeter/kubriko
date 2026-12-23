@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -36,7 +35,9 @@ public object SetSpriteSheet : WriteCommand<SetSpriteSheet.Input> {
         "Set the animation Blocks control it), or shows it whole again. Only Kubriko Creator's note about the sprite changes, never the image."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.sprite)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.folderEntryTargets(input.sprite)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         ResourceKind.of(input.sprite) != ResourceKind.SPRITE -> Rejection(LookupProblem.RESOURCE_MISSING, input.sprite)

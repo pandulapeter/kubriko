@@ -200,14 +200,14 @@ public class CommandExecutor(
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
-        val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(invocation.targets(context)) else emptyMap()
+        val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(withContext(context.ioDispatcher) { invocation.targets(context) }) else emptyMap()
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
             return AppliedChange(CommandOutcome.Rejected(failureOf(exception)))
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
-        if (applied.isRewritingFiles) _history.value = applied.rewrittenPaths?.let { _history.value.withoutStepsTouchingPaths(context, it) } ?: CommandHistory()
+        if (applied.isRewritingFiles) _history.value = applied.rewrittenPaths?.let { withContext(context.ioDispatcher) { _history.value.withoutStepsTouchingPaths(context, it) } } ?: CommandHistory()
         if (hashesBefore.isNotEmpty()) {
             val hashes = context.contentHashesOf(hashesBefore.keys)
             _history.update { it.withContentHashesChanged(hashesBefore, hashes) }
@@ -219,7 +219,8 @@ public class CommandExecutor(
             record(entry.withContentHashes())
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)
-        val mentionedIn = mentionedBefore + mentionPathsOrNone { context.pagesMentioning(context.mentionPathsOf(invocation.targets(context))) }
+        val targets = withContext(context.ioDispatcher) { invocation.targets(context) }
+        val mentionedIn = mentionedBefore + mentionPathsOrNone { context.pagesMentioning(context.mentionPathsOf(targets)) }
         return AppliedChange(CommandOutcome.Success(JsonObject(context.writeSummary(revision, invocation.commandName, target, mentionedIn.distinct()) + applied.details.orEmpty())), target)
     }
 
@@ -428,12 +429,12 @@ public class CommandExecutor(
     }
 
     private suspend fun HistoryEntry.withContentHashes(): HistoryEntry {
-        val hashes = context.contentHashesOf(revert.targets(context) + reapply.targets(context))
+        val hashes = context.contentHashesOf(withContext(context.ioDispatcher) { revert.targets(context) + reapply.targets(context) })
         return copy(contentHashes = hashes.mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
     }
 
     /**
-     * The name of the type or Scene [entry] touches that changed since it was made or stepped, if one did. One that can't
+     * The name of the type, Scene, or file [entry] touches that changed since it was made or stepped, if one did. One that can't
      * be read right now isn't taken for changed.
      */
     private suspend fun changedOutside(entry: HistoryEntry): String? {
@@ -445,8 +446,9 @@ public class CommandExecutor(
             is CommandTarget.Scene -> changed.name
             is CommandTarget.Page -> changed.name
             is CommandTarget.Document -> changed.path
+            is CommandTarget.File -> changed.path
             is CommandTarget.CustomEvent -> changed.name
-            else -> null
+            CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
         }
     }
 

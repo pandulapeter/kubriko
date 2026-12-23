@@ -159,6 +159,12 @@ internal fun CommandContext.isGameResource(file: File): Boolean {
 private fun CommandContext.resourceModuleDirectory(): File = scenes.resourcesDirectory.absoluteFile.parentFile.parentFile.parentFile
 
 /**
+ * The `composeResources` folder of each source set of that module that can hold the game's own resources.
+ */
+internal fun CommandContext.composeResourcesDirectories(): Set<File> =
+    File(resourceModuleDirectory(), SOURCES).listFiles().orEmpty().map { File(it, ResourceKind.COMPOSE_RESOURCES) }.filterTo(sortedSetOf()) { it.isDirectory } + scenes.resourcesDirectory.absoluteFile
+
+/**
  * Moves each file of [moved] (pairs of where it was and where it went) back, the last first, saying in the console which
  * couldn't be, since such a file stays where it went while the change reports that nothing changed. Blocks.
  */

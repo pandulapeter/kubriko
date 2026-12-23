@@ -32,7 +32,9 @@ internal object ReplaceFiles : WriteCommand<ReplaceFiles.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<Input> = NotATool("ReplaceFiles")
 
-    override fun target(context: CommandContext, input: Input) = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input) = context.targetOfPath(input.contents.keys.first())
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = input.contents.keys.mapTo(LinkedHashSet()) { context.targetOfPath(it) }
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 

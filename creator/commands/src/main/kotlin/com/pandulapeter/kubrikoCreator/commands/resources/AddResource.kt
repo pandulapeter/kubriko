@@ -33,7 +33,9 @@ public object AddResource : WriteCommand<AddResource.Input> {
     override val name: String = "add_resource"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.path)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.resourceTargets(input.path)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewResource(input.path) ?: run {
         val extension = File(input.file).extension

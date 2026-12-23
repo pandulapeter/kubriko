@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.resources.folderEntryTargets
+import com.pandulapeter.kubrikoCreator.commands.resources.resourceTarget
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -25,7 +27,9 @@ public object MoveFontToFolder : WriteCommand<MoveFontToFolder.Input> {
     override val name: String = "move_font_to_folder"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.font)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.folderEntryTargets(input.font, listOf(input.folder))
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePutInVirtualFolder(FolderGroup.FONTS, input.font, input.folder)
 

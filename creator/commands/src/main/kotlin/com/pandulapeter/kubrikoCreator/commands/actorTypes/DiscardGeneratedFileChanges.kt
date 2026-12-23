@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -31,7 +32,7 @@ public object DiscardGeneratedFileChanges : WriteCommand<DiscardGeneratedFileCha
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val isDestructive: Boolean = true
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.File("${context.blockTypes?.codeLocation?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE).orEmpty()}/${input.file}.kt")
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         context.blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)

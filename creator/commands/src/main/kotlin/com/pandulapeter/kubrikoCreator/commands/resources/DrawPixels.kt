@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -31,7 +30,7 @@ public object DrawPixels : WriteCommand<DrawPixels.Input> {
         "Coordinates are pixels from the frame's top left. read_sprite shows what is there."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.sprite)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSprite(input.sprite)
         ?: context.validateFrame(input.sprite, input.frame)

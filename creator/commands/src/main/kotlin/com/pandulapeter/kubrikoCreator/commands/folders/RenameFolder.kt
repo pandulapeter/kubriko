@@ -28,7 +28,9 @@ public object RenameFolder : WriteCommand<RenameFolder.Input> {
     override val name: String = "rename_folder"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.folderTarget(input.group, input.newPath)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.folderTargets(input.group, input.path, input.newPath)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateFolder(input.group, input.path) ?: when {
         input.path.isEmpty() -> Rejection(CommandProblem.FOLDER_TOP)

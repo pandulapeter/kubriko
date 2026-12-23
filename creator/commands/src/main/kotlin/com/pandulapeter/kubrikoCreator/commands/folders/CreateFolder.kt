@@ -25,7 +25,7 @@ public object CreateFolder : WriteCommand<CreateFolder.Input> {
     override val name: String = "create_folder"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.folderTarget(input.group, input.path)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewFolder(input.group, input.path)
 

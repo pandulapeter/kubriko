@@ -160,14 +160,15 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 
 /**
  * Every command that changes the project, applied to one that has something of each kind, undone, made again, and undone
@@ -439,10 +440,52 @@ class EveryWriteCommandTest {
     private suspend fun TestScope.projectOfLongTexts() = project().also { context ->
         context.blockTypes!!.types.value.forEach { context.blockTypes.put(it.withDescription(LONG_TEXT)) }
         context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
-        context.scenes.write("main", sceneActors.map { it.copy(state = """{"note":"$LONG_TEXT"}""") })
-        context.scenes.write("other", sceneActors.map { it.copy(state = """{"note":"$LONG_TEXT"}""") })
+        context.scenes.write("main", sceneActors.map { it.copy(state = it.state.dropLast(1) + ""","note":"$LONG_TEXT"}""") })
         listOf("screenplay/levels/cave.md", "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
         context.screenplay.refresh()
+    }
+
+    /**
+     * Through the history, a step is dropped when what it touches isn't as it left it, which its own changes never look like.
+     * A Kotlin file made for the user to write on isn't named, since a change to it is no reason to keep the step from being undone.
+     */
+    @Test
+    fun everyStepIsSteppedThroughTheHistoryAndNamesTheFilesItChanges() = runTest(timeout = 5.minutes) {
+        val madeForTheUser = setOf("src/commonMain/kotlin/com/example/ui/HudScreen.kt", "src/commonMain/kotlin/com/example/blocks/GameHalf.kt")
+        val problems = invocations.flatMap { invocation ->
+            val context = project()
+            val name = "${invocation.command.name} ${invocation.input}"
+            val executor = CommandExecutor(context, testScope())
+            val before = context.snapshot()
+            executor.execute(invocation).let { if (it !is CommandOutcome.Success) return@flatMap listOf("$name: $it") }
+            val touched = executor.history.value.undoable.single().let { step -> step.contentHashes.keys + step.revert.targets(context) + step.reapply.targets(context) }
+            val after = context.snapshot()
+            val unnamed = (before.keys + after.keys).filter { it.contains('.') && it !in madeForTheUser && before[it] != after[it] && context.targetOfPath(it) !in touched.map { target -> context.withoutParts(target) } }
+            listOf(true, false, true).mapNotNull { isUndo ->
+                executor.step(isUndo).takeIf { it !is CommandOutcome.Success }?.let { "$name can't be ${if (isUndo) "undone" else "redone"}: $it" }
+            } + if (CommandTarget.Project in touched) emptyList() else unnamed.map { "$name changes $it without naming it." }
+        }
+        assertEquals("", problems.joinToString("\n"))
+    }
+
+    /**
+     * [target] as [targetOfPath] names the file it is in.
+     */
+    private fun CommandContext.withoutParts(target: CommandTarget) = when (target) {
+        is CommandTarget.BlockType -> CommandTarget.BlockType(target.name)
+        is CommandTarget.Scene -> CommandTarget.Scene(target.name)
+        is CommandTarget.Document -> targetOfPath(target.path)
+        else -> target
+    }
+
+    @Test
+    fun onlyWhatEveryFileFollowsIsNamedAsTheWholeProject() = runTest {
+        val context = project()
+        val wholesale = invocations.filter { CommandTarget.Project in it.targets(context) }.mapTo(HashSet()) { it.command.name }
+        assertEquals(setOf(SetProjectSettings.name), wholesale)
+        assertEquals(setOf<CommandTarget>(CommandTarget.Project), Invocation(UpgradeProject, NoInput).targets(context) + Invocation(SetTarget, SetTarget.Input(GameTarget.WEB, isOn = true)).targets(context))
+        val file = Invocation(DiscardGeneratedFileChanges, DiscardGeneratedFileChanges.Input("Scenes")).targets(context).single()
+        assertEquals(CommandTarget.File("src/commonMain/kotlin/com/example/generated/Scenes.kt"), file)
     }
 
     @Test

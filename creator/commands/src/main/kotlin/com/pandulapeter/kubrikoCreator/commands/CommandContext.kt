@@ -36,13 +36,14 @@ import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 
 /**
  * What commands read and change: the parts of the open project.
@@ -260,8 +261,8 @@ public class CommandContext(
     }
 
     /**
-     * A hash of the content of each type, Scene, page, and document in [targets], by its target without Event or Block indices, for telling
-     * whether it changed since. A deleted type or Scene hashes as 0, so one that is still deleted matches. A Scene that
+     * A hash of the content of each type, Scene, page, and file in [targets], by its target without Event or Block indices, for telling
+     * whether it changed since. A deleted type, Scene, or file hashes as 0, so one that is still deleted matches. A Scene that
      * exists but can't be read right now (the running game holds it open on Windows) gets null, and so does every other
      * kind of target: a null hash isn't compared.
      */
@@ -269,22 +270,23 @@ public class CommandContext(
         val hashes = LinkedHashMap<CommandTarget, Int?>()
         val sceneNames = ArrayList<String>()
         val pageNames = ArrayList<String>()
-        val documentPaths = ArrayList<String>()
+        val filesByTarget = LinkedHashMap<CommandTarget, File>()
         targets.forEach { target ->
             when (target) {
                 is CommandTarget.BlockType -> hashes[CommandTarget.BlockType(target.name)] = blockTypes?.let { it[target.name].hashCode() }
                 is CommandTarget.Scene -> sceneNames += target.name
                 is CommandTarget.Page -> pageNames += target.name
-                is CommandTarget.Document -> documentPaths += target.path
+                is CommandTarget.Document -> filesByTarget[target] = documents.fileOf(target.path)
+                is CommandTarget.File -> filesByTarget[target] = File(project.rootDirectory, target.path)
                 is CommandTarget.CustomEvent -> hashes[target] = blockTypes?.let { types -> types.customEvents.value.firstOrNull { it.name == target.name }.hashCode() }
-                else -> Unit
+                CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> Unit
             }
         }
         if (pageNames.isNotEmpty()) {
             withContext(ioDispatcher) { pageNames.forEach { name -> hashes[CommandTarget.Page(name)] = screenplay.readBytes(name)?.contentHashCode() ?: 0 } }
         }
-        if (documentPaths.isNotEmpty()) {
-            withContext(ioDispatcher) { documentPaths.forEach { path -> hashes[CommandTarget.Document(path)] = documents.fileOf(path).takeIf { it.isFile }?.readBytes()?.contentHashCode() ?: 0 } }
+        if (filesByTarget.isNotEmpty()) {
+            withContext(ioDispatcher) { filesByTarget.forEach { (target, file) -> hashes[target] = hashOf(file) } }
         }
         if (sceneNames.isNotEmpty()) {
             withContext(ioDispatcher) {
@@ -292,5 +294,11 @@ public class CommandContext(
             }
         }
         return hashes
+    }
+
+    private fun hashOf(file: File): Int? = try {
+        if (file.isFile) file.readBytes().contentHashCode() else 0
+    } catch (_: IOException) {
+        null
     }
 }

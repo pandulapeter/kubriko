@@ -42,12 +42,13 @@ edit the project's files instead, and exactly the commands with a `description` 
   read (`BlockTypes.awaitLoaded`), since an AI client may call as the project opens. Consecutive changes with the same
   `mergeKey` and `Applied.mergePart` (typing into one field: the fields a whole edited value differs in,
   `changedFieldsOf`, or a list's item) are one undo step, while a choice (a switch, a menu) never merges; steps of
-  different conversations, or of an AI client and the user, never merge. A step that no longer validates, or whose type
-  or Scene changed outside Kubriko Creator since (each step keeps a hash of what it touches; a Scene that can't be read
-  right now isn't compared), is dropped, with the older steps that touch what it touches, whose hashes it would
-  otherwise fail. A change that holds the lock is never cut short (`NonCancellable`): a cancelled caller ends cancelled
-  once it is made whole, and a closing workspace (`closeAndAwaitIdle`) refuses new changes and waits for those
-  requested before, and only then cancels its scope.
+  different conversations, or of an AI client and the user, never merge. A step that no longer validates, or whose type,
+  Scene, page, or file changed outside Kubriko Creator since (each step keeps a hash of what it touches, every file it
+  writes or moves named in its `targets`; only what every other file follows, the template and build files, is
+  `CommandTarget.Project`, which has none; a Scene that can't be read right now isn't compared), is dropped, with the
+  older steps that touch what it touches, whose hashes it would otherwise fail. A change that holds the lock is never
+  cut short (`NonCancellable`): a cancelled caller ends cancelled once it is made whole, and a closing workspace
+  (`closeAndAwaitIdle`) refuses new changes and waits for those requested before, and only then cancels its scope.
 - **The history** keeps at most 200 steps and about 64 MiB (`HistoryBudget.kt`), the oldest dropped first and the newest
   kept however large, since a step may hold whole files: a command whose input holds files, texts, states, or
   definitions counts them (`WriteCommand.retainedBytes`, which has no default, so that none forgets to). The redoable

@@ -51,7 +51,7 @@ public sealed interface CommandTarget {
     ) : CommandTarget
 
     /**
-     * Any other file of the project, such as a Kotlin one, by its path from the project's root.
+     * Any other file of the project, such as a Kotlin one, a sprite, or a folder, by its path from the project's root.
      */
     public data class File(
         val path: String,
@@ -69,7 +69,8 @@ public sealed interface CommandTarget {
     public data object Game : CommandTarget
 
     /**
-     * The project's own files, like its template files.
+     * What the project's other files follow, like its template and build files: a change that may touch any of them, so it is
+     * neither compared with what is on disk nor kept when some are rewritten.
      */
     public data object Project : CommandTarget
 }

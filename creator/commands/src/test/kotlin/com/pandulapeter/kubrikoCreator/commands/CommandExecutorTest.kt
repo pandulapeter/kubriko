@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -71,6 +72,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -943,6 +945,20 @@ class CommandExecutorTest {
     }
 
     private suspend fun CommandExecutor.flipSprite() = assertIs<CommandOutcome.Success>(execute(Invocation(EditSprite, EditSprite.Input(spritePath, EditSprite.Operation.Flip()))))
+
+    @Test
+    fun aSpriteChangedOutsideDropsItsStepsAndNoOthers() = runTest {
+        val executor = spriteExecutor()
+        val file = executor.context.spriteImageFile(spritePath)
+        val page = Invocation(CreatePage, CreatePage.Input("hero", "# Hero\n"))
+        assertIs<CommandOutcome.Success>(executor.execute(page))
+        executor.flipSprite()
+        val redrawn = PixelImage(8, 8).toPng()
+        file.writeBytes(redrawn)
+        assertEquals(changedOutside("src/commonMain/composeResources/$spritePath"), executor.step(isUndo = true))
+        assertContentEquals(redrawn, file.readBytes())
+        assertEquals(listOf("create_page"), executor.history.value.undoable.map { it.commandName })
+    }
 
     @Test
     fun theHistoryDropsItsOldestStepsBeyondItsByteBudget() = runTest {

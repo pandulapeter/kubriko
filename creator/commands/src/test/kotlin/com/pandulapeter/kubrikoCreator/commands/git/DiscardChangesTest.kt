@@ -19,10 +19,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.gitController
+import com.pandulapeter.kubrikoCreator.commands.resources.CreateSprite
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.ChangeKind
@@ -92,6 +96,21 @@ class DiscardChangesTest {
         assertEquals(listOf(create(brick), document), executor.undoable())
         executor.discard("docs/combat.md")
         assertEquals(listOf(create(brick)), executor.undoable())
+    }
+
+    @Test
+    fun discardingAPageKeepsTheStepsOfSpritesAndFoldersAndASpriteThoseOfPages() = runTest {
+        val spriteFile = "src/commonMain/composeResources/drawable/ship.png"
+        val executor = executor("screenplay/hero.md", spriteFile)
+        val page = Invocation(CreatePage, CreatePage.Input("hero", "# Hero\n"))
+        val sprite = Invocation(CreateSprite, CreateSprite.Input("drawable/ship.png"))
+        val folder = Invocation(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "enemies"))
+        executor.make(page, sprite, folder)
+        executor.discard("screenplay/hero.md")
+        assertEquals(listOf(sprite, folder), executor.undoable())
+        executor.make(Invocation(CreatePage, CreatePage.Input("villain", "# Villain\n")))
+        executor.discard(spriteFile)
+        assertEquals(listOf("create_folder", "create_page"), executor.history.value.undoable.map { it.commandName })
     }
 
     @Test

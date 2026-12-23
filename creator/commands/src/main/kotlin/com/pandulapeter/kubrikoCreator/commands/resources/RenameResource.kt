@@ -28,18 +28,20 @@ import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
-import java.io.File
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.File
 
 @OptIn(EditorMutation::class)
 public object RenameResource : WriteCommand<RenameResource.Input> {
     override val name: String = "rename_resource"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.newPath)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.resourceTargets(input.path, input.newPath)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateExistingResource(input.path)
         ?: validateRenamed(input.path, input.newPath)

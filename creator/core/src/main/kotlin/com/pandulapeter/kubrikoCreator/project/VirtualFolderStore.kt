@@ -138,7 +138,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
     public fun rename(name: String, newName: String) {
         ProjectRoot.requirePresent(rootDirectory)
         filesOf(name).forEach { file ->
-            val target = File(file.parentFile, "$newName.$EXTENSION")
+            val target = File(file.parentFile, entryNameOf(newName))
             target.delete()
             if (file.moveWithoutReplacing(target)) {
                 ownWrites.record(file)
@@ -157,7 +157,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
     /**
      * Where the entry of the file called [name] goes in [folder].
      */
-    protected fun entryOf(name: String, folder: String): File = File(File(directory, folder), "$name.$EXTENSION")
+    public fun entryOf(name: String, folder: String): File = File(File(directory, folder), entryNameOf(name))
 
     public companion object {
 
@@ -166,6 +166,11 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
          */
         public const val DEFAULT_TEXT: String = "{}\n"
         private const val EXTENSION = "json"
+
+        /**
+         * What the entry of the file called [name] is called.
+         */
+        public fun entryNameOf(name: String): String = "$name.$EXTENSION"
 
         /**
          * The entries in [directoryPath] of the project at [rootDirectory], by each file's name, in order of their paths.

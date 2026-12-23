@@ -12,12 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -29,7 +29,7 @@ public object SetPalette : WriteCommand<SetPalette.Input> {
     override val name: String = "set_palette"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.File(SpritePalette.FILE)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.colors.size > MAXIMUM_COLORS -> Rejection(SpriteProblem.PALETTE_TOO_LARGE, MAXIMUM_COLORS.toString())

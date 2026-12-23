@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.resources.folderEntryTargets
+import com.pandulapeter.kubrikoCreator.commands.resources.resourceTarget
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -25,7 +27,9 @@ public object MoveSpriteToFolder : WriteCommand<MoveSpriteToFolder.Input> {
     override val name: String = "move_sprite_to_folder"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.sprite)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.folderEntryTargets(input.sprite, listOf(input.folder))
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePutInVirtualFolder(FolderGroup.SPRITES, input.sprite, input.folder)
 

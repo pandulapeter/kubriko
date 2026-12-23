@@ -28,7 +28,7 @@ public object SaveSprite : WriteCommand<SaveSprite.Input> {
     override val name: String = "save_sprite"
     override val inputSerializer: KSerializer<Input> = NotATool("SaveSprite")
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.sprite)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSprite(input.sprite)
 

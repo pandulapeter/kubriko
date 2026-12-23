@@ -35,7 +35,9 @@ public object ImportSpriteFrames : WriteCommand<ImportSpriteFrames.Input> {
     override val name: String = "import_sprite_frames"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.path)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = context.resourceTargets(input.path)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.files.isEmpty() -> Rejection(SpriteProblem.FRAMES_NONE)

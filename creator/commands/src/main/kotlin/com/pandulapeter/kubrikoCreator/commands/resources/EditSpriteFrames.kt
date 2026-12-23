@@ -27,7 +27,7 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
     override val name: String = "edit_sprite_frames"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.resourceTarget(input.sprite)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSprite(input.sprite)
         ?: input.operation.framesNamed(context.spriteFolders.state.value.sheets.sheetOfSprite(input.sprite)?.frameCount ?: 1)

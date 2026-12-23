@@ -21,7 +21,7 @@ internal fun withoutNewestAndItsTargets(steps: List<HistoryEntry>): List<History
  * [this] history without the steps that touch what the files at [paths] (from the project's root) hold, since those
  * files were rewritten without them, and, as [withoutNewestAndItsTargets] does, without the steps touching what a dropped
  * one touches. Steps name what they touch with Event and Block indexes or Actor IDs, so they are matched by the type,
- * Scene, page, or file alone; one touching the project's files at large ([CommandTarget.Project]) may have written any of
+ * Scene, page, or file alone; one touching what every other file follows ([CommandTarget.Project]) may have written any of
  * them, so it is dropped too.
  */
 internal fun CommandHistory.withoutStepsTouchingPaths(context: CommandContext, paths: Set<String>): CommandHistory {
@@ -51,5 +51,5 @@ private fun CommandTarget.withoutDetails(): CommandTarget = when (this) {
     is CommandTarget.BlockType -> CommandTarget.BlockType(name)
     is CommandTarget.Scene -> CommandTarget.Scene(name)
     is CommandTarget.Document -> CommandTarget.File(path)
-    else -> this
+    is CommandTarget.Page, is CommandTarget.File, is CommandTarget.CustomEvent, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> this
 }

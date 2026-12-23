@@ -29,7 +29,7 @@ public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input
     override val name: String = "set_screenplay_reminders"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.File(ScreenplaySettings.FILE)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 

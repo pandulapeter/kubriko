@@ -36,7 +36,9 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
 
     override fun subject(input: Input): RelationSubject.Folder = RelationSubject.Folder(input.group, input.path)
 
-    override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.folderTarget(input.group, input.path)
+
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = if (input.keepsContents) setOf(target(context, input)) else context.folderTargets(input.group, input.path)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.keepsContents -> when {

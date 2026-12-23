@@ -24,7 +24,11 @@ internal object RestoreCreatedFile : WriteCommand<RemoveCreatedFile.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<RemoveCreatedFile.Input> = NotATool("RestoreCreatedFile")
 
-    override fun target(context: CommandContext, input: RemoveCreatedFile.Input) = CommandTarget.Project
+    /**
+     * None: the file is the user's to go on with, so changing it is no reason to drop the step, which leaves a changed file
+     * as it is.
+     */
+    override fun target(context: CommandContext, input: RemoveCreatedFile.Input): CommandTarget? = null
 
     override fun validate(context: CommandContext, input: RemoveCreatedFile.Input): Rejection? = null
 

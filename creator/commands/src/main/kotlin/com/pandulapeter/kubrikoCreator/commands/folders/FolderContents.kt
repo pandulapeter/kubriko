@@ -132,4 +132,4 @@ private fun placeOf(subject: RelationSubject): UsagePlace = when (subject) {
         inNoFolder(subject)
 }
 
-private fun inNoFolder(subject: RelationSubject): Nothing = error("A folder holds no ${subject::class.simpleName}.")
+internal fun inNoFolder(subject: RelationSubject): Nothing = error("A folder holds no ${subject::class.simpleName}.")
