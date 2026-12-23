@@ -71,4 +71,14 @@ class SystemOpenerTest {
         assertEquals(listOf("xdg-open https://kubriko.com", "xdg-open ${file.absolutePath}"), handedOver)
         assertFailsWith<IOException> { opener(isLinux = true, xdgOpenExitCode = 3, desktop = null).browse("https://kubriko.com") }
     }
+
+    @Test
+    fun whatBrowsersTakeAndUrisDoNotIsEncoded() {
+        opener().browse("https://kubriko.com/a|b{c}^\"d\"?q=café 100%&r=%20#[1]")
+        opener().browse("https://kubriko.com/?a[]=1")
+        assertEquals(
+            listOf("desktop https://kubriko.com/a%7Cb%7Bc%7D%5E%22d%22?q=caf%C3%A9%20100%25&r=%20#%5B1%5D", "desktop https://kubriko.com/?a[]=1"),
+            handedOver,
+        )
+    }
 }

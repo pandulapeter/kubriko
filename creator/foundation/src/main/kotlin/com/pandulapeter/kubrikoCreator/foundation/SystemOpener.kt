@@ -50,12 +50,22 @@ internal class SystemOpener(
 ) {
     fun browse(address: String) {
         if (!isWebAddress(address)) throw IOException("Not a web address: $address")
-        val uri = try {
-            URI(address)
-        } catch (exception: URISyntaxException) {
-            throw IOException("Not a valid address: $address", exception)
-        }
+        val uri = URI((uriOf(address) ?: uriOf(encoded(address)) ?: throw IOException("Not a valid address: $address")).toASCIIString())
         handOver(uri, uri.toString(), browse)
+    }
+
+    private fun uriOf(address: String): URI? = try {
+        URI(address)
+    } catch (_: URISyntaxException) {
+        null
+    }
+
+    /**
+     * [address] with the characters browsers take and [URI] refuses percent-encoded after its host, whose own are left alone.
+     */
+    private fun encoded(address: String): String {
+        val pathStart = hostOfAddress.find(address)?.value?.length ?: 0
+        return address.take(pathStart) + refusedInUri.replace(address.drop(pathStart)) { "%%%02X".format(it.value.single().code) }
     }
 
     fun open(file: File) {
@@ -100,4 +110,6 @@ private fun runXdgOpen(argument: String): Process = ProcessBuilder("xdg-open", a
     .redirectError(ProcessBuilder.Redirect.DISCARD)
     .start()
 
+private val hostOfAddress = Regex("^https?://[^/?#]*", RegexOption.IGNORE_CASE)
+private val refusedInUri = Regex("[ \"<>\\\\^`{|}\\[\\]]|%(?![0-9A-Fa-f]{2})")
 private val webAddress = Regex("^(https?://|mailto:)", RegexOption.IGNORE_CASE)
