@@ -230,4 +230,22 @@ class SceneCommandsTest {
         assertEquals(List(3) { SceneChange.Written("main", isNew = false) }, context.scenes.takeChanges())
         assertNull(context.blockTypes!!["Ball"])
     }
+
+    @Test
+    @OptIn(EditorMutation::class)
+    fun sceneSettingsWrittenByHandComeBackAsTheyWere() = runTest {
+        val written = """{"body":{"position":{"x":"left","y":2.0},"size":{"width":-5.0,"height":100.0}},"music":"files/music/gone.mp3","fitsView":false}"""
+        val context = context(SceneActorEntry("SceneSettings", written), wall, audioFiles = AudioFiles(music = listOf("files/music/theme.mp3")))
+        val inputs = listOf(
+            SetSceneSettings.Input("main", x = 5f),
+            SetSceneSettings.Input("main", width = 800f),
+            SetSceneSettings.Input("main", backgroundColor = 0xFF000000L, cameraY = 3f),
+            SetSceneSettings.Input("main", music = "files/music/theme.mp3"),
+            SetSceneSettings.Input("main", fitsView = true),
+        )
+        inputs.forEach { input ->
+            context.assertRoundTrip(Invocation(SetSceneSettings, input)) { context.main()!!.map { it.state } }
+            context.scenes.write("main", listOf(SceneActorEntry("SceneSettings", written), wall))
+        }
+    }
 }

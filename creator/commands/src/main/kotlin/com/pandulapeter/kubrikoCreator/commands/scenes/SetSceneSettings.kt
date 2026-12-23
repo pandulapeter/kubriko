@@ -64,24 +64,8 @@ public object SetSceneSettings : WriteCommand<SetSceneSettings.Input> {
             return Applied(inverse = Invocation(RemoveActor, RemoveActor.Input(input.scene, settings.id)))
         }
         context.writeScene(input.scene, actors.mapIndexed { actorIndex, actor -> if (actorIndex == index) settings else actor })
-        val values = SceneSettingsState.read(previous)
-        return Applied(
-            inverse = Invocation(
-                command = SetSceneSettings,
-                input = Input(
-                    scene = input.scene,
-                    x = input.x?.let { values.x },
-                    y = input.y?.let { values.y },
-                    width = input.width?.let { values.width },
-                    height = input.height?.let { values.height },
-                    backgroundColor = input.backgroundColor?.let { values.backgroundColor },
-                    cameraX = input.cameraX?.let { values.cameraX },
-                    cameraY = input.cameraY?.let { values.cameraY },
-                    music = input.music?.let { values.music },
-                    fitsView = input.fitsView?.let { values.fitsView },
-                ),
-            ),
-        )
+        // The state as it was, which may hold what Kubriko Creator can't read or wouldn't write.
+        return Applied(inverse = Invocation(SetActorState, SetActorState.Input(input.scene, settings.id, previous)))
     }
 
     override fun mergeKey(input: Input): Any? = if (input.music != null || input.fitsView != null) null else listOf(
