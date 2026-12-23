@@ -77,7 +77,9 @@ class AndroidPlayerTest {
         startsOn("R58M12345", scene = " --es kubriko.creator.scene 'levels/it'\\''s 1'")
         tools.stream("-s R58M12345 logcat -v tag --pid=4321", listOf("I/System.out: [Ball] Hit a brick", "W/HWUI: noise"))
         var isUp = false
-        assertTrue(player().play(phone, firstScene = "levels/it's 1") { isUp = true })
+        val phases = mutableListOf<StartPhase?>()
+        assertTrue(player().play(phone, firstScene = "levels/it's 1", onPhase = { phases += it }) { isUp = true })
+        assertEquals(listOf<StartPhase?>(StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))), phases)
         assertTrue(isUp)
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
         assertTrue(tools.ran("-s R58M12345 shell am force-stop com.example.mygame"))
@@ -232,8 +234,9 @@ class AndroidPlayerTest {
         startsOn("emulator-5554")
         val buildStarted = CompletableDeferred<Unit>()
         val finishBuild = CompletableDeferred<Boolean>()
+        val phases = mutableListOf<StartPhase?>()
         val playing = async {
-            player(runTask = { buildStarted.complete(Unit); finishBuild.await() }).play(emulator, firstScene = null) {}
+            player(runTask = { buildStarted.complete(Unit); finishBuild.await() }).play(emulator, firstScene = null, onPhase = { phases += it }) {}
         }
         withTimeout(5_000) { buildStarted.await() }
         withTimeout(5_000) { while (!tools.ran("-avd Medium_Phone")) delay(1) }
@@ -241,6 +244,7 @@ class AndroidPlayerTest {
         assertTrue(playing.await())
         assertTrue(tools.ran("-s emulator-5554 install -r ${apk.path}"))
         assertEquals(WorkspaceStatus.ANDROID_EMULATOR_STARTING, statuses.first())
+        assertEquals(listOf(WorkspaceStatus.ANDROID_EMULATOR_STARTING, null, WorkspaceStatus.ANDROID_INSTALLING), phases.map { it?.status })
     }
 
     @Test

@@ -12,11 +12,11 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Plays the game on an iOS simulator: builds the Xcode project in `iosApp/` for it while it boots, installs the app,
@@ -42,16 +42,24 @@ internal class IosSimulatorPlayer(
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
      * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
+     * @param onPhase Told what the start waits for besides the build, as the console is.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
+    suspend fun play(
+        target: PlayTarget,
+        firstScene: String?,
+        mayStart: suspend () -> Boolean = { true },
+        onPhase: (StartPhase?) -> Unit = {},
+        onUp: () -> Unit,
+    ): Boolean {
+        val phases = StartPhases(console, onPhase)
         val name = target.name ?: target.id
         val udid = target.id.removePrefix(IosSimulators.PREFIX)
         val simulators = withContext(ioDispatcher) { simulators() } ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_XCODE_MISSING, isError = true))
             return false
         }
-        builtAlongside(build = { runOutside { build(udid) } }, ready = { booted(simulators, udid, name) }) ?: return false
+        builtAlongside(build = { runOutside { build(udid) } }, ready = { booted(simulators, udid, name, phases) }) ?: return false
         val app = withContext(ioDispatcher) { newestApp() }
         val bundleId = app?.let { bundleIdOf(it) } ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(File(BUILD_PATH, PRODUCTS_PATH).path)))
@@ -97,7 +105,7 @@ internal class IosSimulatorPlayer(
      * Xcode 27, returning true once it is ready, or null, as the console says. When neither can be opened, the game plays
      * unseen, as the console says too.
      */
-    private suspend fun booted(simulators: IosSimulators, udid: String, name: String): Boolean? {
+    private suspend fun booted(simulators: IosSimulators, udid: String, name: String, phases: StartPhases): Boolean? {
         val available = simulators.available() ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_SIMULATORS_UNREADABLE, isError = true))
             return null
@@ -107,7 +115,7 @@ internal class IosSimulatorPlayer(
             return null
         }
         if (!simulator.isBooted) {
-            console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_SIMULATOR_BOOTING, arguments = listOf(name)))
+            phases.begin(WorkspaceStatus.IOS_SIMULATOR_BOOTING, name)
             val booted = tools.run(listOf("xcrun", "simctl", "bootstatus", udid, "-b"), bootTimeoutInMilliseconds)
             if (!booted.isSuccessful) {
                 console.append(
@@ -119,6 +127,7 @@ internal class IosSimulatorPlayer(
                 )
                 return null
             }
+            phases.end()
         }
         val shown = tools.run(listOf("open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", udid), COMMAND_TIMEOUT_IN_MILLISECONDS)
             .takeIf { it.isSuccessful }

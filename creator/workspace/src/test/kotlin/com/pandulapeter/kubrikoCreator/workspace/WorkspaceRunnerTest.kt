@@ -322,8 +322,8 @@ class WorkspaceRunnerTest {
     @Test
     fun theGameToolsDontReachAGameElsewhere() = runTest {
         val runner = createRunner()
-        sessions.playElsewhere(PlayTarget.WEB) { up ->
-            up()
+        sessions.playElsewhere(PlayTarget.WEB) { progress ->
+            progress.onUp()
             awaitCancellation()
         }
         assertEquals(GameStep.Elsewhere(PlayTarget.WEB), runner.pressKeys(listOf("A"), 100))

@@ -18,15 +18,15 @@ import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import java.net.URI
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import java.net.URI
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkspacePlayingTest {
@@ -73,11 +73,11 @@ class WorkspacePlayingTest {
     fun theDesktopIsPlayedThroughTheSessionAndOtherPlacesWithoutIt() = runTest {
         val playing = playing()
         playing.play()
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.DESKTOP), playing.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.DESKTOP, isFirstBuild = true), playing.sessionState.value)
         assertEquals(":${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
         assertEquals(1, channel.expectedSessions)
         playing.play(target = PlayTarget.WEB)
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), playing.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true), playing.sessionState.value)
         assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
         assertEquals(1, channel.expectedSessions, "the browser reports to no session")
         playing.stop()
@@ -93,7 +93,7 @@ class WorkspacePlayingTest {
         playing.play(firstScene = "levels/1-1")
         assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf("levels/1-1")) })
         assertEquals(2, channel.expectedSessions)
-        assertEquals(SessionState.Starting(SessionMode.PLAY), playing.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, isFirstBuild = true), playing.sessionState.value)
     }
 
     @Test

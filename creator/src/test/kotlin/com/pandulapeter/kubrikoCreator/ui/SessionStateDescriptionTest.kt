@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.session_editing
+import kubriko.creator.generated.resources.session_first_build
 import kubriko.creator.generated.resources.session_playing
 import kubriko.creator.generated.resources.session_playing_in_browser
 import kubriko.creator.generated.resources.session_playing_on_android
@@ -26,9 +27,19 @@ import kotlin.test.assertNull
 class SessionStateDescriptionTest {
 
     @Test
+    fun aStartIsTimedFromItsFifthSecondInMinutesOnceThereAreAny() {
+        assertNull(elapsedTextParts(4))
+        assertEquals(0 to 5, elapsedTextParts(5))
+        assertEquals(0 to 59, elapsedTextParts(59))
+        assertEquals(1 to 0, elapsedTextParts(60))
+        assertEquals(2 to 5, elapsedTextParts(125))
+    }
+
+    @Test
     fun theToolbarDescribesEveryActiveSessionState() {
         assertNull(SessionState.Idle.description())
         assertEquals(Res.string.session_starting, SessionState.Starting(SessionMode.PLAY).description())
+        assertEquals(Res.string.session_first_build, SessionState.Starting(SessionMode.PLAY, isFirstBuild = true).description())
         assertEquals(Res.string.session_playing, SessionState.Running(SessionMode.PLAY).description())
         assertEquals(Res.string.session_editing, SessionState.Running(SessionMode.EDIT).description())
         assertEquals(Res.string.session_playing_in_browser, SessionState.Running(SessionMode.PLAY, PlayTarget.WEB).description())

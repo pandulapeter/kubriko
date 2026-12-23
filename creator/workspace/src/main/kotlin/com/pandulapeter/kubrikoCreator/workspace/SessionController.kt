@@ -20,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.session.SessionChannel
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -28,18 +30,18 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The session process that plays the game: starting and stopping it, and what it reports. The build says how to start the
  * game (the preparation [play] is given), and [runGame] starts it, without Gradle.
  *
  * @param runGame Plays the game with the given system properties until it ends, and stops it when cancelled.
+ * @param isFirstBuild Whether the game hasn't been built for a target before.
  * @param onEnding Called when a session is stopped or replaced, and as each one ends, before the next one starts.
  */
 internal class SessionController(
@@ -47,6 +49,7 @@ internal class SessionController(
     private val console: ConsoleLog,
     private val scope: CoroutineScope,
     private val runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
+    private val isFirstBuild: suspend (PlayTarget) -> Boolean = { false },
     private val onEnding: () -> Unit = {},
 ) : AutoCloseable {
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
@@ -120,16 +123,29 @@ internal class SessionController(
 
     /**
      * Plays the game on [target] through [run] rather than a session process, replacing the session that runs, if any:
-     * [run] calls its argument once the game is up, and plays until it returns whether it ended well, or is cancelled.
+     * [run] tells its argument how the start goes, and plays until it returns whether it ended well, or is cancelled.
      */
-    fun playElsewhere(target: PlayTarget, run: suspend (onUp: () -> Unit) -> Boolean) = launchSession(target) { session ->
-        run {
-            if (currentSession === session) {
-                console.startPlaySession()
-                _state.value = SessionState.Running(SessionMode.PLAY, target)
-                console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STARTED))
-            }
-        }
+    fun playElsewhere(target: PlayTarget, run: suspend (SessionProgress) -> Boolean) = launchSession(target) { session ->
+        run(
+            object : SessionProgress {
+                override fun onPhase(phase: StartPhase?) = updateStarting(session) { it.copy(phase = phase) }
+
+                override fun onUp() {
+                    if (currentSession === session) {
+                        console.startPlaySession()
+                        _state.value = SessionState.Running(SessionMode.PLAY, target)
+                        console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STARTED))
+                    }
+                }
+            },
+        )
+    }
+
+    /**
+     * Changes how [session]'s start is told, unless it is up already, or no longer the current one.
+     */
+    private fun updateStarting(session: Session, change: (SessionState.Starting) -> SessionState.Starting) {
+        if (currentSession === session) _state.update { (it as? SessionState.Starting)?.let(change) ?: it }
     }
 
     /**
@@ -147,6 +163,7 @@ internal class SessionController(
         job?.cancel()
         onEnding()
         job = scope.launch {
+            if (isFirstBuild(target)) updateStarting(session) { it.copy(isFirstBuild = true) }
             sessionLock.withLock {
                 try {
                     if (run(session)) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))

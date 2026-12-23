@@ -12,8 +12,8 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
-import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * Plays the game anywhere but the desktop, and finds where: the browser once the web target is on, Android's devices
@@ -44,11 +44,17 @@ internal class TargetPlayers(
     /**
      * Plays the game on [target], as [SessionController.playElsewhere] runs it, if [mayStart] allows it once it is built.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean = when (target.kind) {
+    suspend fun play(
+        target: PlayTarget,
+        firstScene: String?,
+        mayStart: suspend () -> Boolean,
+        onPhase: (StartPhase?) -> Unit,
+        onUp: () -> Unit,
+    ): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
         PlayTarget.Kind.WEB -> web.play(firstScene, mayStart, onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, mayStart, onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, firstScene, mayStart, onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, mayStart, onPhase, onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, firstScene, mayStart, onPhase, onUp)
     }
 
     /**

@@ -24,10 +24,15 @@ public sealed interface SessionState {
 
     /**
      * Gradle is compiling the project and starting the session process, or the game on [target].
+     *
+     * @param phase What the start waits for besides the build, or null while it is the build alone.
+     * @param isFirstBuild Whether the project hasn't been built for [target] yet, which takes far longer.
      */
     public data class Starting(
         public val mode: SessionMode,
         public val target: PlayTarget = PlayTarget.DESKTOP,
+        public val phase: StartPhase? = null,
+        public val isFirstBuild: Boolean = false,
     ) : SessionState
 
     /**

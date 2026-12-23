@@ -23,6 +23,7 @@ internal class AndroidDeviceStart(
     private val devices: AndroidDevices,
     private val tools: ToolProcesses,
     private val console: ConsoleLog,
+    private val phases: StartPhases,
     private val pollIntervalInMilliseconds: Long,
     private val bootTimeoutInMilliseconds: Long,
 ) {
@@ -51,14 +52,14 @@ internal class AndroidDeviceStart(
 
     private suspend fun bootedEmulator(avd: String, name: String): String? {
         val emulator = if (devices.connected().none { it.avd == avd }) {
-            console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_EMULATOR_STARTING, arguments = listOf(name)))
+            phases.begin(WorkspaceStatus.ANDROID_EMULATOR_STARTING, name)
             tools.startDetached(listOf(devices.emulator, "-avd", avd))
         } else {
             null
         }
         val serial = withTimeoutOrNull(bootTimeoutInMilliseconds) { awaitBooted(avd, emulator) }
         when {
-            serial != null -> Unit
+            serial != null -> phases.end()
             emulator?.exitCode != null -> {
                 console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_EMULATOR_FAILED, isError = true, arguments = listOf(name)))
                 emulator.output.forEach { console.append(ConsoleEntry.BuildOutput(it)) }

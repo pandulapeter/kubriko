@@ -156,7 +156,12 @@ internal class CreatorTaskRunner(
     /**
      * The Gradle path of the game's module, asked from Gradle, never alongside a build, only if it hasn't named it yet.
      */
-    suspend fun gameModulePath(): String = gameModule.modules.value?.chosen ?: buildLock.withLock { gameModule.await() }
+    suspend fun gameModulePath(): String = knownGameModulePath() ?: buildLock.withLock { gameModule.await() }
+
+    /**
+     * The Gradle path of the game's module, or null while Gradle hasn't named it.
+     */
+    fun knownGameModulePath(): String? = gameModule.modules.value?.chosen
 
     /**
      * Compiles one generated file next to the project's code, without a word in the console, so that Kotlin's compile

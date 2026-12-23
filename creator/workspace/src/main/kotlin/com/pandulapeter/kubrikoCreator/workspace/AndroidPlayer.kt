@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -20,8 +22,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Plays the game on an Android device or emulator: builds the `androidApp` module's debug app while the device gets ready,
@@ -45,9 +45,17 @@ internal class AndroidPlayer(
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
      * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
+     * @param onPhase Told what the start waits for besides the build, as the console is.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, mayStart: suspend () -> Boolean = { true }, onUp: () -> Unit): Boolean {
+    suspend fun play(
+        target: PlayTarget,
+        firstScene: String?,
+        mayStart: suspend () -> Boolean = { true },
+        onPhase: (StartPhase?) -> Unit = {},
+        onUp: () -> Unit,
+    ): Boolean {
+        val phases = StartPhases(console, onPhase)
         val name = target.name ?: target.id
         val devices = withContext(ioDispatcher) { devices() } ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_SDK_MISSING, isError = true))
@@ -55,7 +63,7 @@ internal class AndroidPlayer(
         }
         val serial = builtAlongside(
             build = { runTask(BUILD_TASK_PATH) },
-            ready = { AndroidDeviceStart(devices, tools, console, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
+            ready = { AndroidDeviceStart(devices, tools, console, phases, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
         ) ?: return false
         val app = withContext(ioDispatcher) { AndroidApp.builtIn(File(rootDirectory, AndroidApp.OUTPUT_PATH)) } ?: run {
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_APP_MISSING, isError = true, arguments = listOf(AndroidApp.OUTPUT_PATH)))
@@ -64,7 +72,7 @@ internal class AndroidPlayer(
         if (!mayStart()) return false
         val shell = listOf(devices.adb, "-s", serial)
         try {
-            if (!install(shell, app, name)) return false
+            if (!install(shell, app, name, phases)) return false
             val pid = launch(shell, app.applicationId, firstScene, name) ?: return false
             onUp()
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_GAME_STARTED, arguments = listOf(name)))
@@ -75,8 +83,8 @@ internal class AndroidPlayer(
         }
     }
 
-    private suspend fun install(shell: List<String>, app: AndroidApp, name: String): Boolean {
-        console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_INSTALLING, arguments = listOf(name)))
+    private suspend fun install(shell: List<String>, app: AndroidApp, name: String, phases: StartPhases): Boolean {
+        phases.begin(WorkspaceStatus.ANDROID_INSTALLING, name)
         val result = tools.run(shell + listOf("install", "-r", app.file.path), INSTALL_TIMEOUT_IN_MILLISECONDS)
         if (result.isSuccessful && "Failure" !in result.output) return true
         console.append(

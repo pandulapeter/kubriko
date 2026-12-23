@@ -19,6 +19,13 @@ import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import java.io.File
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -32,13 +39,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionControllerTest {
@@ -66,12 +66,14 @@ class SessionControllerTest {
                 throw exception
             }
         },
+        isFirstBuild: suspend (PlayTarget) -> Boolean = { false },
         onEnding: () -> Unit = {},
     ) = SessionController(
         channel = channel,
         console = console,
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         runGame = runGame,
+        isFirstBuild = isFirstBuild,
         onEnding = onEnding,
     )
 
@@ -283,8 +285,8 @@ class SessionControllerTest {
     fun aGameElsewhereThatSaysItIsUpAfterItWasReplacedDoesntCount() = runTest {
         val controller = createController()
         var onUp: (() -> Unit)? = null
-        controller.playElsewhere(PlayTarget.WEB) { up ->
-            onUp = up
+        controller.playElsewhere(PlayTarget.WEB) { progress ->
+            onUp = progress::onUp
             awaitCancellation()
         }
         controller.play()
@@ -430,8 +432,8 @@ class SessionControllerTest {
     fun aGamePlayedElsewhereIsUpOnceItSaysSoAndStopsWhenCancelled() = runTest {
         val controller = createController()
         var onUp: (() -> Unit)? = null
-        controller.playElsewhere(PlayTarget.WEB) { up ->
-            onUp = up
+        controller.playElsewhere(PlayTarget.WEB) { progress ->
+            onUp = progress::onUp
             awaitCancellation()
         }
         assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
@@ -458,8 +460,8 @@ class SessionControllerTest {
     fun playingOnTheDesktopReplacesAGameElsewhere() = runTest {
         val controller = createController()
         var isCancelled = false
-        controller.playElsewhere(PlayTarget.WEB) { up ->
-            up()
+        controller.playElsewhere(PlayTarget.WEB) { progress ->
+            progress.onUp()
             try {
                 awaitCancellation()
             } finally {
@@ -482,5 +484,27 @@ class SessionControllerTest {
         controller.restart()
         assertEquals(starts, games.size)
         assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+    }
+
+    @Test
+    fun whatAStartingGameWaitsForIsItsStateUntilItIsUpOrReplaced() = runTest {
+        val controller = createController(isFirstBuild = { it == PlayTarget.WEB })
+        val phase = StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))
+        lateinit var first: SessionProgress
+        controller.playElsewhere(PlayTarget.WEB) { progress ->
+            first = progress
+            awaitCancellation()
+        }
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true), controller.state.value)
+        first.onPhase(phase)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, phase, isFirstBuild = true), controller.state.value)
+        first.onPhase(null)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true), controller.state.value)
+        first.onUp()
+        first.onPhase(phase)
+        assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value, "a game that is up waits for nothing")
+        controller.play()
+        first.onPhase(phase)
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value, "a replaced game's start is no one's")
     }
 }

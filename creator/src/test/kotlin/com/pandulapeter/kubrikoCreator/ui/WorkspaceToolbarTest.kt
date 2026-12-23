@@ -43,6 +43,8 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
+import com.pandulapeter.kubrikoCreator.workspace.StartPhase
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
 import kotlin.test.Test
@@ -94,6 +96,42 @@ class WorkspaceToolbarTest {
         waitForIdle()
         onNode(hasText("Play") and hasClickAction()).assertIsEnabled().performClick()
         assertEquals(1, plays)
+    }
+
+    @Test
+    fun aStartingGameSaysWhatItWaitsForAndForHowLong() = uiTest(width = 1200, height = 80) {
+        mainClock.autoAdvance = false
+        val emulator = PlayTarget(id = "android-emulator:Medium_Phone", kind = PlayTarget.Kind.ANDROID, name = "Medium Phone")
+        var sessionState by mutableStateOf<SessionState>(SessionState.Starting(SessionMode.PLAY, emulator, isFirstBuild = true))
+        showing { Toolbar(sessionState) }
+        mainClock.advanceTimeByFrame()
+        onNodeWithText("Building for the first time, which takes a few minutes…").assertExists()
+        onNodeWithText("·", substring = true).assertDoesNotExist()
+        mainClock.advanceTimeBy(42_100)
+        onNodeWithText("· 42 s").assertIsDisplayed()
+        saveSnapshot("workspace-toolbar-first-build")
+        sessionState = SessionState.Starting(SessionMode.PLAY, emulator, StartPhase(WorkspaceStatus.ANDROID_EMULATOR_STARTING, listOf("Medium Phone")), isFirstBuild = true)
+        mainClock.advanceTimeBy(83_000)
+        onNodeWithText("Starting the emulator Medium Phone, which can take a minute…").assertIsDisplayed()
+        onNodeWithText("· 2 min 5 s").assertIsDisplayed()
+        saveSnapshot("workspace-toolbar-emulator")
+        sessionState = SessionState.Running(SessionMode.PLAY, emulator)
+        mainClock.advanceTimeBy(100)
+        onNodeWithText("·", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aNarrowToolbarCutsWhatAStartWaitsForButNeverItsTime() = uiTest(width = 760, height = 80) {
+        mainClock.autoAdvance = false
+        val name = "A very long name of an emulator someone made for a tablet"
+        val phase = StartPhase(WorkspaceStatus.ANDROID_EMULATOR_STARTING, listOf(name))
+        showing { Toolbar(SessionState.Starting(SessionMode.PLAY, PlayTarget(id = "android-emulator:Tablet", kind = PlayTarget.Kind.ANDROID, name = name), phase)) }
+        mainClock.advanceTimeBy(42_100)
+        saveSnapshot("workspace-toolbar-building-narrow")
+        val time = onNodeWithText("· 42 s").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val text = onNodeWithText("Starting the emulator $name", substring = true).fetchSemanticsNode().boundsInRoot
+        val undo = onNodeWithContentDescription("Undo").fetchSemanticsNode().boundsInRoot
+        assertTrue(text.right <= time.left && time.right <= undo.left && text.height < 30f, "One line, its time after it: $text, $time, $undo")
     }
 
     @Test

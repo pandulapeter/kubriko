@@ -75,7 +75,9 @@ class IosSimulatorPlayerTest {
         builds()
         tools.stream("$launch -kubriko.creator.scene \"(levels)/it's \\\"1\\\"\"", listOf("2026-11-03 20:01:54.789 Game[4321:5460775] early\r", "com.example.mygame: 4321\r", "[Ball] Hit a brick\r", "plain", "com.example.mygame: 99"), keepsRunning = false)
         var isUp = false
-        assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"") { isUp = true })
+        val phases = mutableListOf<StartPhase?>()
+        assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"", onPhase = { phases += it }) { isUp = true })
+        assertEquals(listOf(StartPhase(WorkspaceStatus.IOS_SIMULATOR_BOOTING, listOf("iPhone 16 (iOS 18.2)")), null), phases)
         assertEquals(1, outsideBuilds)
         assertTrue(isUp)
         assertTrue(tools.ran("-a Simulator --args -CurrentDeviceUDID U1"))

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -43,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
@@ -80,12 +78,6 @@ import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.ic_settings
 import kubriko.creator.generated.resources.ic_stop
 import kubriko.creator.generated.resources.ic_undo
-import kubriko.creator.generated.resources.session_editing
-import kubriko.creator.generated.resources.session_playing
-import kubriko.creator.generated.resources.session_playing_in_browser
-import kubriko.creator.generated.resources.session_playing_on_android
-import kubriko.creator.generated.resources.session_playing_on_ios
-import kubriko.creator.generated.resources.session_starting
 import kubriko.creator.generated.resources.version_control_on_branch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -193,33 +185,6 @@ internal fun WorkspaceToolbar(
         optionIcon = { null },
         onSelected = { it.second() },
     )
-}
-
-/**
- * What the game is doing, taking the toolbar's free space so the buttons after it stay at its end however long it is.
- */
-@Composable
-private fun RowScope.SessionStatus(
-    sessionState: SessionState,
-) {
-    val description = sessionState.description()
-    if (sessionState is SessionState.Starting) {
-        Spinner(
-            modifier = Modifier.size(16.dp),
-        )
-    }
-    if (description == null) {
-        Spacer(Modifier.weight(1f))
-    } else {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 /**
@@ -400,20 +365,6 @@ private val BRANCH_NAME_MAXIMUM_WIDTH = 160.dp
  */
 private val ToolbarButtonModifier = Modifier.height(32.dp)
 private val ToolbarButtonPadding = PaddingValues(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-
-internal fun SessionState.description() = when (this) {
-    SessionState.Idle -> null
-    is SessionState.Starting -> Res.string.session_starting
-    is SessionState.Running -> when (mode) {
-        SessionMode.EDIT -> Res.string.session_editing
-        SessionMode.PLAY -> when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> Res.string.session_playing
-            PlayTarget.Kind.WEB -> Res.string.session_playing_in_browser
-            PlayTarget.Kind.ANDROID -> Res.string.session_playing_on_android
-            PlayTarget.Kind.IOS -> Res.string.session_playing_on_ios
-        }
-    }
-}
 
 /**
  * The buttons opening and closing the side panels: the AI's (while AI features are on), Search, and Version control.

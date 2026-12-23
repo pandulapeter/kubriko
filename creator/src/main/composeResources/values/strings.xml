@@ -170,6 +170,9 @@
     <string name="workspace_hint_quick_open">Open anything by its name with %1$s, or by pressing Shift twice.</string>
     <string name="workspace_hint_assistant">Or say what you want to the assistant: AI, in the toolbar, opens it.</string>
     <string name="session_starting">Building…</string>
+    <string name="session_first_build">Building for the first time, which takes a few minutes…</string>
+    <string name="session_elapsed_seconds">· %1$d s</string>
+    <string name="session_elapsed_minutes">· %1$d min %2$d s</string>
     <string name="session_playing">Playing</string>
     <string name="session_playing_in_browser">Playing in the browser</string>
     <string name="session_playing_on_android">Playing on Android</string>

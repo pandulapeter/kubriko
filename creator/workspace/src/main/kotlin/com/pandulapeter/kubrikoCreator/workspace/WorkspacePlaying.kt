@@ -14,11 +14,11 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Playing the game of the open project: the session, where it plays, and the change a playing game waits to be allowed.
@@ -50,6 +50,7 @@ public class WorkspacePlaying internal constructor(
         console = console,
         scope = scope,
         runGame = processes.runGame,
+        isFirstBuild = FirstBuilds(rootDirectory, tasks::knownGameModulePath, ioDispatcher)::isFirstFor,
         onEnding = heldChange::clear,
     )
 
@@ -122,7 +123,9 @@ public class WorkspacePlaying internal constructor(
         }
         when (target.kind) {
             PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, mayStart, gameBuilds::prepareLaunch)
-            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { onUp -> players.play(target, firstScene, mayStart, onUp) }
+            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target) { progress ->
+                players.play(target, firstScene, mayStart, progress::onPhase, progress::onUp)
+            }
         }
     }
 
