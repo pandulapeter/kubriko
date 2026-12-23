@@ -11,8 +11,12 @@ package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -206,5 +210,61 @@ class RightClickMenuTest {
         onNodeWithText("Plain").performMouseInput { moveTo(center) }
         waitForIdle()
         onNodeWithText("In the second").assertDoesNotExist()
+    }
+
+    /**
+     * Shows a menu whose only entry holds [devices], with the keys at the first of them, and returns what is chosen.
+     */
+    private fun ComposeUiTest.showDevices(devices: () -> List<String>): List<String> {
+        val chosen = mutableListOf<String>()
+        lateinit var menu: RightClickMenuState
+        showing {
+            menu = rememberRightClickMenuState()
+            Text(modifier = Modifier.rightClickMenu(menu), text = "Row")
+            RightClickMenu(
+                state = menu,
+                actions = listOf(ContextAction(label = "Devices", children = devices().map { ContextAction(label = it) { chosen += it } })),
+            )
+        }
+        runOnIdle { menu.openByKey() }
+        waitForIdle()
+        pressKeys(Key.DirectionRight)
+        return chosen
+    }
+
+    private fun ComposeUiTest.pressKeys(key: Key, count: Int = 1) = repeat(count) {
+        onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }
+        waitForIdle()
+    }
+
+    @Test
+    fun theKeysStayAtTheirEntryWhileOthersComeAndGo() = uiTest(width = 480, height = 320) {
+        var devices by mutableStateOf(listOf("Phone", "Tablet", "Watch"))
+        val chosen = showDevices { devices }
+        pressKeys(Key.DirectionDown)
+        onNode(hasText("Tablet") and isFocused()).assertExists()
+        devices = listOf("Emulator", "Watch", "Phone", "Tablet")
+        waitForIdle()
+        onNode(hasText("Tablet") and isFocused()).assertExists()
+        pressKeys(Key.Enter)
+        assertEquals(listOf("Tablet"), chosen)
+    }
+
+    @Test
+    fun theKeysLeaveASubmenuWhoseEntryTheyWereAtGoes() = uiTest(width = 480, height = 320) {
+        var devices by mutableStateOf(listOf("Phone", "Tablet"))
+        val chosen = showDevices { devices }
+        pressKeys(Key.DirectionDown)
+        devices = listOf("Phone")
+        waitForIdle()
+        onNode(hasText("Phone") and isFocused()).assertDoesNotExist()
+        pressKeys(Key.DirectionRight)
+        onNode(hasText("Phone") and isFocused()).assertExists()
+        devices = emptyList()
+        waitForIdle()
+        onNodeWithText("Phone").assertDoesNotExist()
+        pressKeys(Key.DirectionDown)
+        onNodeWithText("Devices").assertExists()
+        assertEquals(emptyList(), chosen)
     }
 }

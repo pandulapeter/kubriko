@@ -34,9 +34,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -86,7 +89,8 @@ public fun RightClickMenu(
  * One menu of [actions] open while [state] is, with the submenu of the entry that has one open beside it; [onChosen]
  * closes every menu above it too. A submenu doesn't take the focus, since a popup that has it takes every pointer event,
  * and the menu under it has to see the pointer move to another of its entries: the first menu passes the keys on to it
- * through [submenuKeys], which are null for that menu itself.
+ * through [submenuKeys], which are null for that menu itself. The entries can change while the menu is open, so what is
+ * expanded, focused, or at the keys is told by [EntryId], and a submenu is left once its entry, or the one at the keys, goes.
  */
 @Composable
 private fun MenuLevel(
@@ -96,48 +100,55 @@ private fun MenuLevel(
     submenuKeys: SubmenuKeys?,
 ) {
     if (actions.isEmpty()) return
+    val entries = entriesOf(actions)
+    val ids = entries.map { it.id }
     val hasIcons = actions.any { it.icon != null || it.isChecked != null }
     val submenu = rememberRightClickMenuState()
-    var expandedIndex by remember { mutableStateOf<Int?>(null) }
-    var focusedIndex by remember { mutableStateOf<Int?>(null) }
+    var expandedId by remember { mutableStateOf<EntryId?>(null) }
+    var focusedId by remember { mutableStateOf<EntryId?>(null) }
     val keysOfSubmenu = remember { SubmenuKeys() }
-    val entryCoordinates = remember { HashMap<Int, LayoutCoordinates>() }
-    LaunchedEffect(state.isOpen) {
-        if (!state.isOpen) {
-            expandedIndex = null
-            submenu.close()
-            keysOfSubmenu.leave()
-        }
-    }
-    fun expand(index: Int?) {
-        if (index == expandedIndex) return
-        expandedIndex = index
+    val entryCoordinates = remember { HashMap<EntryId, LayoutCoordinates>() }
+    fun expand(entry: MenuItem?) {
+        // A press outside a submenu, such as on the entry it belongs to, closes it on its own.
+        if (entry?.id == expandedId && submenu.isOpen == (entry != null)) return
+        expandedId = entry?.id
         keysOfSubmenu.leave()
-        val coordinates = index?.let(entryCoordinates::get)
+        val coordinates = entry?.let { entryCoordinates[it.id] }
         if (coordinates == null) submenu.close() else submenu.openBeside(coordinates)
     }
-    fun choose(index: Int) {
-        val action = actions[index]
-        if (action.children.isNotEmpty()) {
-            expand(index)
-        } else {
-            onChosen()
-            action.onClick()
-        }
-    }
-    fun enterSubmenu(index: Int) {
-        expand(index)
-        keysOfSubmenu.enter(actions[index].children)
-    }
-    submenuKeys?.onKey = { key, current ->
+    LaunchedEffect(state.isOpen) { if (!state.isOpen) expand(null) }
+    val expanded = entries.firstOrNull { it.id == expandedId && it.action.children.isNotEmpty() }
+    LaunchedEffect(expanded == null) { if (expanded == null) expand(null) }
+    fun choose(entry: MenuItem) {
         when {
-            keysOfSubmenu.isInside -> keysOfSubmenu.onKey(key)
-            key == Key.DirectionDown -> submenuKeys.moveTo((current + 1..actions.lastIndex).firstOrNull { actions[it].isEnabled })
-            key == Key.DirectionUp -> submenuKeys.moveTo((current - 1 downTo 0).firstOrNull { actions[it].isEnabled })
-            key == Key.DirectionLeft || key == Key.Escape -> submenuKeys.leave()
-            actions[current].children.isNotEmpty() -> if (key == Key.DirectionRight || key.choosesAnEntry()) enterSubmenu(current)
-            key.choosesAnEntry() -> choose(current)
+            !entry.action.isEnabled -> Unit
+            entry.action.children.isNotEmpty() -> expand(entry)
+            else -> {
+                onChosen()
+                entry.action.onClick()
+            }
         }
+    }
+    fun enterSubmenu(entry: MenuItem) {
+        expand(entry)
+        keysOfSubmenu.enter(entriesOf(entry.action.children))
+    }
+    if (submenuKeys != null) {
+        submenuKeys.onKey = { key, current ->
+            val index = ids.indexOf(current)
+            val entry = entries.getOrNull(index)
+            when {
+                entry == null -> submenuKeys.leave()
+                keysOfSubmenu.isInside -> keysOfSubmenu.onKey(key)
+                key == Key.DirectionDown -> submenuKeys.moveTo(entries.drop(index + 1).firstOrNull { it.action.isEnabled })
+                key == Key.DirectionUp -> submenuKeys.moveTo(entries.take(index).lastOrNull { it.action.isEnabled })
+                key == Key.DirectionLeft || key == Key.Escape -> submenuKeys.leave()
+                entry.action.children.isNotEmpty() -> if (key == Key.DirectionRight || key.choosesAnEntry()) enterSubmenu(entry)
+                key.choosesAnEntry() -> choose(entry)
+            }
+        }
+        LaunchedEffect(submenuKeys.current, ids) { if (submenuKeys.isInside && submenuKeys.current !in ids) submenuKeys.leave() }
+        DisposableEffect(submenuKeys) { onDispose { submenuKeys.leave() } }
     }
     Popover(
         state = state,
@@ -148,42 +159,66 @@ private fun MenuLevel(
         Column(
             modifier = if (submenuKeys == null) {
                 Modifier
-                    .submenuEnteredByKeys(keysOfSubmenu, expandableIndex = { focusedIndex?.takeIf { actions.getOrNull(it)?.children.orEmpty().isNotEmpty() } }, onEnter = ::enterSubmenu)
-                    .walkedByArrows(isStartingInside = state.isOpenedByKey)
+                    .submenuEnteredByKeys(keysOfSubmenu, expandable = { entries.firstOrNull { it.id == focusedId && it.action.children.isNotEmpty() } }, onEnter = ::enterSubmenu)
+                    .walkedByArrows(isStartingInside = state.isOpenedByKey, focusedId = focusedId, ids = ids)
             } else {
                 Modifier
             }.scrollEdgeFades(scroll, MenuStyle.color).verticalScroll(scroll).padding(vertical = 4.dp),
         ) {
-            actions.forEachIndexed { index, action ->
-                if (action.isSeparated) HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                val hasChildren = action.children.isNotEmpty()
-                MenuEntry(
-                    modifier = Modifier
-                        .onGloballyPositioned { entryCoordinates[index] = it }
-                        .onFocusChanged { if (it.isFocused) focusedIndex = index else if (focusedIndex == index) focusedIndex = null }
-                        .onPointerEvent(PointerEventType.Enter) {
-                            expand(index.takeIf { hasChildren })
-                            if (submenuKeys?.isInside == true && action.isEnabled) submenuKeys.moveTo(index)
-                        },
-                    action = action,
-                    hasIcons = hasIcons,
-                    isExpanded = expandedIndex == index,
-                    isAtKeys = submenuKeys?.current == index,
-                    onClick = { choose(index) },
-                )
+            entries.forEach { entry ->
+                key(entry.id) {
+                    if (entry.action.isSeparated) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    MenuEntry(
+                        modifier = Modifier
+                            .onGloballyPositioned { entryCoordinates[entry.id] = it }
+                            .onFocusChanged { if (it.isFocused) focusedId = entry.id else if (focusedId == entry.id) focusedId = null }
+                            .onPointerEvent(PointerEventType.Enter) {
+                                expand(entry.takeIf { it.action.children.isNotEmpty() })
+                                if (submenuKeys?.isInside == true && entry.action.isEnabled) submenuKeys.moveTo(entry)
+                            },
+                        action = entry.action,
+                        hasIcons = hasIcons,
+                        isExpanded = expandedId == entry.id,
+                        isAtKeys = submenuKeys?.current == entry.id,
+                        onClick = { choose(entry) },
+                    )
+                }
             }
         }
     }
-    expandedIndex?.let { index ->
+    if (expanded != null) {
         MenuLevel(
             state = submenu,
-            actions = actions.getOrNull(index)?.children.orEmpty(),
+            actions = expanded.action.children,
             onChosen = {
                 submenu.close()
                 onChosen()
             },
             submenuKeys = keysOfSubmenu,
         )
+    }
+}
+
+/**
+ * What tells an entry of a menu from the others while they change: its [ContextAction.identity], and which it is of those
+ * having the same one.
+ */
+private data class EntryId(
+    val identity: Any,
+    val occurrence: Int,
+)
+
+private class MenuItem(
+    val id: EntryId,
+    val action: ContextAction,
+)
+
+private fun entriesOf(actions: List<ContextAction>): List<MenuItem> {
+    val occurrences = HashMap<Any, Int>()
+    return actions.map { action ->
+        val occurrence = occurrences.getOrDefault(action.identity, 0)
+        occurrences[action.identity] = occurrence + 1
+        MenuItem(EntryId(action.identity, occurrence), action)
     }
 }
 
@@ -195,23 +230,23 @@ private class SubmenuKeys {
     /**
      * The entry the keys are at, or null while they aren't in the submenu.
      */
-    var current by mutableStateOf<Int?>(null)
+    var current by mutableStateOf<EntryId?>(null)
         private set
     val isInside get() = current != null
 
     /**
      * What a key does in the submenu, at the entry [current] was at.
      */
-    var onKey: (key: Key, current: Int) -> Unit = { _, _ -> }
+    var onKey: (key: Key, current: EntryId) -> Unit = { _, _ -> }
 
     fun onKey(key: Key) {
         current?.let { onKey(key, it) }
     }
 
-    fun enter(actions: List<ContextAction>) = moveTo(actions.indexOfFirst { it.isEnabled }.takeIf { it >= 0 })
+    fun enter(entries: List<MenuItem>) = moveTo(entries.firstOrNull { it.action.isEnabled })
 
-    fun moveTo(index: Int?) {
-        if (index != null) current = index
+    fun moveTo(entry: MenuItem?) {
+        if (entry != null) current = entry.id
     }
 
     fun leave() {
@@ -222,23 +257,23 @@ private class SubmenuKeys {
 private fun Key.choosesAnEntry() = this == Key.Enter || this == Key.NumPadEnter || this == Key.Spacebar
 
 /**
- * Takes the keys into the submenu of the entry at [expandableIndex], when that has one, on Right or Enter ([onEnter]), and
+ * Takes the keys into the submenu of the entry [expandable] gives, when there is one, on Right or Enter ([onEnter]), and
  * passes every key on to [submenuKeys] while they are in there.
  */
 private fun Modifier.submenuEnteredByKeys(
     submenuKeys: SubmenuKeys,
-    expandableIndex: () -> Int?,
-    onEnter: (index: Int) -> Unit,
+    expandable: () -> MenuItem?,
+    onEnter: (MenuItem) -> Unit,
 ): Modifier = onPreviewKeyEvent { event ->
     val isDown = event.type == KeyEventType.KeyDown
-    val index = expandableIndex()
+    val entry = expandable()
     when {
         submenuKeys.isInside -> {
             if (isDown) submenuKeys.onKey(event.key)
             true
         }
-        index != null && (event.key == Key.DirectionRight || event.key.choosesAnEntry()) -> {
-            if (isDown) onEnter(index)
+        entry != null && (event.key == Key.DirectionRight || event.key.choosesAnEntry()) -> {
+            if (isDown) onEnter(entry)
             true
         }
         else -> false
@@ -247,15 +282,23 @@ private fun Modifier.submenuEnteredByKeys(
 
 /**
  * Gives a menu the focus as it opens, so that Up and Down go through its entries, as Tab does; at its first entry right
- * away when [isStartingInside].
+ * away when [isStartingInside]. It takes the focus back when the entry having it ([focusedId]) is no longer one of [ids].
  */
 @Composable
-private fun Modifier.walkedByArrows(isStartingInside: Boolean): Modifier {
+private fun Modifier.walkedByArrows(isStartingInside: Boolean, focusedId: EntryId?, ids: List<EntryId>): Modifier {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(focusRequester) {
         focusRequester.requestFocus()
         if (isStartingInside) focusManager.moveFocus(FocusDirection.Next)
+    }
+    val lastFocusedId = remember { arrayOfNulls<EntryId>(1) }
+    SideEffect { if (focusedId != null) lastFocusedId[0] = focusedId }
+    LaunchedEffect(ids) {
+        if (lastFocusedId[0]?.let { it !in ids } == true) {
+            lastFocusedId[0] = null
+            focusRequester.requestFocus()
+        }
     }
     return focusRequester(focusRequester)
         .onKeyEvent { event ->

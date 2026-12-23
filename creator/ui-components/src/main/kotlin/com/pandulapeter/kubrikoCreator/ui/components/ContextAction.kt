@@ -18,7 +18,8 @@ import org.jetbrains.compose.resources.DrawableResource
  * check mark in place of the icon; one that [isCurrent] is the choice made now, marked by a check at its end. A line
  * sets it apart from the entries above it when [isSeparated]. One with [children] opens a menu of them beside it, when it
  * is pointed at or clicked, rather than doing something itself. One that isn't [isEnabled] is shown faded and can't be
- * chosen, and the [shortcut] doing the same is written at its end.
+ * chosen, and the [shortcut] doing the same is written at its end. An open menu whose entries change tells which is which
+ * by their [identity], needed where two of them may have the same label.
  */
 @Immutable
 public class ContextAction(
@@ -32,5 +33,6 @@ public class ContextAction(
     public val children: List<ContextAction> = emptyList(),
     public val isEnabled: Boolean = true,
     public val shortcut: String? = null,
+    public val identity: Any = label,
     public val onClick: () -> Unit = {},
 )

@@ -82,13 +82,14 @@ internal fun PlayTargetMenu(
                     label = playTargetText(entry.target),
                     icon = iconOf(entry.target.kind),
                     isCurrent = entry.target == targets.chosen,
+                    identity = entry.target.id,
                 ) { onChosen(entry.target) }
                 is PlayTargetMenuEntry.Group -> ContextAction(
                     label = kindText(entry.kind),
                     icon = iconOf(entry.kind),
                     isCurrent = targets.chosen in entry.targets,
                     children = entry.targets.map { target ->
-                        ContextAction(label = playTargetText(target), isCurrent = target == targets.chosen) { onChosen(target) }
+                        ContextAction(label = playTargetText(target), isCurrent = target == targets.chosen, identity = target.id) { onChosen(target) }
                     } + ContextAction(label = setUpText(entry.kind), isSeparated = entry.targets.isNotEmpty()) { onSetUpMore(entry.kind) },
                 )
             }
