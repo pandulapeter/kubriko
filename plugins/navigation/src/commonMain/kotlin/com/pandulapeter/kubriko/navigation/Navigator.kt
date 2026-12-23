@@ -34,6 +34,8 @@ import com.pandulapeter.kubriko.types.SceneUnit
  * was in the way of a shorter one, or of any, is gone, or the actor doesn't get ahead on it. Until it is found, the actor goes on
  * along the one it has, or straight if it has none. Nothing here allocates once the path's buffers have grown.
  *
+ * Only to be used on the thread the game ticks on, except for being made, which `Actor.onAdded` is the place for.
+ *
  * @property radius How much room the actor needs around its center.
  */
 class Navigator internal constructor(

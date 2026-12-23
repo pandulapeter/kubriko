@@ -39,6 +39,9 @@ sealed class NavigationManager(
     /**
      * Whether an actor of [radius] fits at [position], such as before it is sent or put there.
      *
+     * Only to be called on the thread the game ticks on, such as from an actor's or a manager's update, since it shares what the
+     * searches work with. `Actor.onAdded` isn't: it is called on another thread while the game runs.
+     *
      * @param position The place of the actor's center, in scene units.
      * @param radius How much room it needs around its center. Has to be more than zero.
      * @param walker The actor, if it is a [NavigationObstacle] itself, so that it isn't in its own way.
@@ -47,7 +50,7 @@ sealed class NavigationManager(
 
     /**
      * To be called when the [NavigationGround] answers differently than before about places in an area, so that ways are looked for
-     * again.
+     * again. Only to be called on the thread the game ticks on, as [isFree].
      *
      * @param topLeft The corner of the area with the lowest coordinates, in scene units.
      * @param bottomRight The corner of the area with the highest coordinates.
