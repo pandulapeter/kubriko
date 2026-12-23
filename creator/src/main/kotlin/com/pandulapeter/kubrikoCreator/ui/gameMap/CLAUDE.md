@@ -13,4 +13,4 @@ The Game map, shown in the center as a selection of its own (`WorkspaceSelection
 health findings, as the workspace's `GameMapState` holds them. It is the user's overview before it is the AI's, so it
 stays with AI features off, and only its hint's last sentence speaks of the AI. The sidebar's Game group opens it, and
 the AI panel's menu leads to the same place. It is worked out only while it is composed, which is why the center takes
-it as a slot rather than its state.
+it as a slot rather than its state. Its findings are the project's, whole: what an editor or the sidebar leaves out is here.

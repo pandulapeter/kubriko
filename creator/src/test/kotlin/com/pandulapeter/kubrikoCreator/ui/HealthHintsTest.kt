@@ -167,8 +167,8 @@ class HealthHintsTest {
                 )
             }
         }
-        onNodeWithText("Ball: no Scene places it and no Block adds it.").assertExists()
-        onNodeWithText("nothing reads it", substring = true).assertExists()
+        onNodeWithText("No Scene places it, and no Block adds it.").assertExists()
+        onNodeWithText("Nothing reads the Property speed.").assertExists()
         onNodeWithText("Brick", substring = true).assertDoesNotExist()
         saveSnapshot("type-editor-health-hints")
     }
@@ -182,9 +182,9 @@ class HealthHintsTest {
                 PageEditor(name = "hero", text = "# Hero\n\n## Looks\n\nTall.\n", onSave = savingTo(), showsWritingHints = showsWritingHints)
             }
         }
-        onNodeWithText("hero has no one-sentence summary under its title.").assertExists()
+        onNodeWithText("It has no one-sentence summary under its title.").assertExists()
         saveSnapshot("page-editor-health-hints")
         showsWritingHints = false
-        onNodeWithText("hero has no one-sentence summary under its title.").assertDoesNotExist()
+        onNodeWithText("It has no one-sentence summary under its title.").assertDoesNotExist()
     }
 }

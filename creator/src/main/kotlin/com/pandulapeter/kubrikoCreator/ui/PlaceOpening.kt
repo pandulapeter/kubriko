@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
@@ -75,6 +76,11 @@ internal class PlaceOpening(
         is HealthFindingPlace.CustomEvent -> open(CommandTarget.CustomEvent(place.name))
         HealthFindingPlace.GameSettings -> (selection != null).also { if (it) onOpenGameSettings() }
     }
+
+    /**
+     * Goes to the Event, Block, or Scene [finding] is at, or else to where it is fixed.
+     */
+    fun open(finding: HealthFinding): Boolean = finding.place?.let { open(it) } == true || finding.owner?.let { open(it) } == true
 
     /**
      * Opens what the file at [path], a path from the project's root, holds: a type (by its definition or its generated

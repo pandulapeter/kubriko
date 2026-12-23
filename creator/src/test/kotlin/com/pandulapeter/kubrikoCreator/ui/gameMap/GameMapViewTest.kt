@@ -15,9 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.PageSummary
 import com.pandulapeter.kubrikoCreator.context.ProjectDigest
@@ -25,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,9 +38,13 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class GameMapViewTest {
 
+    private val endlessStates = HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Ball"), "resting, rolling")
+    private val idleTimer = HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn")
+    private val emptyDigest = ProjectDigest(projectName = "breakout", actorTypes = emptyList(), managerTypes = emptyList(), scenes = emptyList(), relations = emptyList())
+
     @Test
-    fun theMapListsWhatIsWorthALookFirst() = uiTest(width = 1000, height = 600) {
-        val opened = mutableListOf<String>()
+    fun theMapListsWhatIsWrongThenWhatIsWorthALookFirstEachLeadingToItsPlace() = uiTest(width = 1000, height = 700) {
+        val opened = mutableListOf<Any>()
         showing {
             GameMapView(
                 digest = ProjectDigest(
@@ -47,68 +54,97 @@ class GameMapViewTest {
                     scenes = listOf(ProjectDigest.Scene("level-1", null, mapOf("Ball" to 1))),
                     relations = emptyList(),
                 ),
-                onTypeSelected = { opened += it },
-                onSceneSelected = { opened += it },
-                findings = listOf(
-                    HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "speed")),
-                    HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn"),
-                    HealthFinding(HealthFinding.Kind.STATES_SWITCH_ENDLESSLY, RelationSubject.Type("Ball"), "resting, rolling"),
-                ),
+                onTypeSelected = {},
+                onSceneSelected = {},
+                findings = listOf(HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "speed")), idleTimer, endlessStates),
+                onFindingSelected = { opened += it },
+                onFindingOwnerSelected = { opened += it },
             )
         }
+        onNodeWithText("Problems").assertExists()
         onNodeWithText("Worth a look").assertExists()
-        onNodeWithText("Ball: its states switch to each other as they start, which never ends (resting, rolling).", substring = true).assertExists()
-        onNodeWithText("the Timer spawn never starts", substring = true).performClick()
-        assertEquals(listOf("Ball"), opened)
+        onNodeWithText("Its states switch to each other as they start, which never ends (resting, rolling).", substring = true).performClick()
+        onNodeWithText("The Timer spawn never starts", substring = true).performClick()
+        onAllNodesWithText("Ball")[0].performClick()
+        assertEquals(listOf<Any>(endlessStates, idleTimer, HealthFindingPlace.Type("Ball")), opened)
         saveSnapshot("map-worth-a-look")
     }
 
     @Test
     fun theSameFindingTwiceIsTwoRows() = uiTest(width = 1000, height = 600) {
-        val finding = HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn")
-        val digest = ProjectDigest(projectName = "breakout", actorTypes = emptyList(), managerTypes = emptyList(), scenes = emptyList(), relations = emptyList())
-        showing { GameMapView(digest = digest, onTypeSelected = {}, onSceneSelected = {}, findings = listOf(finding, finding)) }
-        onAllNodesWithText("the Timer spawn never starts", substring = true).assertCountEquals(2)
+        showing { GameMapView(digest = emptyDigest, onTypeSelected = {}, onSceneSelected = {}, findings = listOf(idleTimer, idleTimer)) }
+        onAllNodesWithText("The Timer spawn never starts", substring = true).assertCountEquals(2)
+    }
+
+    @Test
+    fun manyHintsShowTheFirstFewPartsAndEveryProblem() = uiTest(width = 1000, height = 900) {
+        val unused = (10..59).map { HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Extra$it")) }
+        showing { GameMapView(digest = emptyDigest, onTypeSelected = {}, onSceneSelected = {}, findings = unused + endlessStates) }
+        onNodeWithText("Its states switch", substring = true).assertExists()
+        onNodeWithText("Extra15").assertExists()
+        onNodeWithText("Extra16").assertDoesNotExist()
+        saveSnapshot("game-map-many-findings")
+        onNodeWithText("Show all 50").performClick()
+        onNodeWithText("Extra16").assertExists()
+        onNode(hasScrollToKeyAction()).performScrollToKey("hints/all")
+        onNodeWithText("Show fewer").performClick()
+        onNodeWithText("Show all 50").assertExists()
+    }
+
+    @Test
+    fun aPartWithManyFindingsShowsTheFirstFewUntilAsked() = uiTest(width = 1000, height = 700) {
+        val unread = listOf("speed", "lives", "combo", "bonus", "level").map { HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Game", it)) }
+        showing { GameMapView(digest = emptyDigest, onTypeSelected = {}, onSceneSelected = {}, findings = unread) }
+        onNodeWithText("Nothing reads the Property combo.").assertExists()
+        onNodeWithText("Nothing reads the Property bonus.").assertDoesNotExist()
+        onNodeWithText("Show 2 more").performClick()
+        onNodeWithText("Nothing reads the Property level.").assertExists()
+        onNodeWithText("Show fewer").performClick()
+        onNodeWithText("Nothing reads the Property level.").assertDoesNotExist()
     }
 
     @Test
     fun theMapListsThePagesFirstAndAPageFindingOpensItsPage() = uiTest(width = 1000, height = 600) {
-        val opened = mutableListOf<String>()
+        val opened = mutableListOf<Any>()
+        val missingImage = HealthFinding(HealthFinding.Kind.PAGE_IMAGE_MISSING, RelationSubject.Page("hero"), usage = "screenplay/hero-1.png")
         showing {
             GameMapView(
-                digest = ProjectDigest(projectName = "breakout", actorTypes = emptyList(), managerTypes = emptyList(), scenes = emptyList(), relations = emptyList()),
+                digest = emptyDigest,
                 onTypeSelected = {},
                 onSceneSelected = {},
-                findings = listOf(HealthFinding(HealthFinding.Kind.PAGE_IMAGE_MISSING, RelationSubject.Page("hero"), usage = "screenplay/hero-1.png")),
+                findings = listOf(missingImage),
                 pages = listOf(PageSummary("README", "Breakout", "Bounce the ball off the paddle."), PageSummary("hero", null, null)),
                 onPageSelected = { opened += it },
+                onFindingSelected = { opened += it },
             )
         }
         onNodeWithText("The screenplay").assertExists()
         onNodeWithText("README: Breakout").performClick()
-        onNodeWithText("hero shows screenplay/hero-1.png, which is gone.").performClick()
-        assertEquals(listOf("README", "hero"), opened)
+        onNodeWithText("Shows screenplay/hero-1.png, which is gone.").performClick()
+        assertEquals(listOf("README", missingImage), opened)
         saveSnapshot("map-pages")
     }
 
     @Test
-    fun aMissingFirstSceneOpensTheGameSettingsAndAnUnreachedSceneItsScene() = uiTest(width = 1000, height = 600) {
-        val opened = mutableListOf<String>()
+    fun aMissingFirstSceneIsAProblemOfTheGameAndAnUnreachedSceneAHintOfTheScene() = uiTest(width = 1000, height = 600) {
+        val opened = mutableListOf<HealthFindingPlace>()
         showing {
             GameMapView(
                 digest = ProjectDigest(projectName = "breakout", actorTypes = emptyList(), managerTypes = emptyList(), scenes = listOf(ProjectDigest.Scene("bonus", null, emptyMap())), relations = emptyList()),
                 onTypeSelected = {},
-                onSceneSelected = { opened += it },
+                onSceneSelected = {},
                 findings = listOf(
                     HealthFinding(HealthFinding.Kind.FIRST_SCENE_MISSING, RelationSubject.Scene("intro")),
                     HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("bonus"), "intro"),
                 ),
-                onGameSettingsSelected = { opened += "settings" },
+                onFindingOwnerSelected = { opened += it },
             )
         }
-        onNodeWithText("The game starts with intro, which doesn't exist. Choose another in Project settings.").performClick()
-        onNodeWithText("bonus: nothing goes to it, and the game starts with intro.").performClick()
-        assertEquals(listOf("settings", "bonus"), opened)
+        onNodeWithText("The game starts with intro, which doesn't exist. Choose another in Project settings.").assertExists()
+        onNodeWithText("Nothing goes to it, and the game starts with intro.").assertExists()
+        onNodeWithText("Game").performClick()
+        onAllNodesWithText("bonus")[0].performClick()
+        assertEquals(listOf(HealthFindingPlace.GameSettings, HealthFindingPlace.Scene("bonus")), opened)
         saveSnapshot("map-first-scene")
     }
 

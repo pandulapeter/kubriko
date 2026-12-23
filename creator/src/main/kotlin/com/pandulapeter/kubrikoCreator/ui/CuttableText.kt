@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 
 /**
- * [text] on one line, whole in a tooltip when it doesn't fit.
+ * [text] on at most [maxLines] lines, whole in a tooltip when it doesn't fit.
  */
 @Composable
 internal fun CuttableText(
@@ -30,6 +30,7 @@ internal fun CuttableText(
     style: TextStyle,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
+    maxLines: Int = 1,
 ) {
     var isCut by remember { mutableStateOf(false) }
     WithTooltip(
@@ -40,7 +41,7 @@ internal fun CuttableText(
             text = text,
             style = style,
             color = color,
-            maxLines = 1,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { isCut = it.hasVisualOverflow },
         )

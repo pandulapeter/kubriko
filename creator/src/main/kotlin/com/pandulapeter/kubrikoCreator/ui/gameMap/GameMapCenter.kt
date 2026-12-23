@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import com.pandulapeter.kubrikoCreator.ui.LocalPlaceOpening
 import com.pandulapeter.kubrikoCreator.workspace.GameMap
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.flow.StateFlow
@@ -22,17 +23,16 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * @param gameMap The map, which is worked out only while it is collected, so only while this is shown.
  * @param scroll Where it is scrolled to, kept by whoever outlasts it.
- * @param onGameSettingsSelected Opens the game's settings, which name the Scene it starts with.
  */
 @Composable
 internal fun GameMapCenter(
     gameMap: StateFlow<GameMap?>,
     selection: SelectionController,
     scroll: LazyGridState,
-    onGameSettingsSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val map = gameMap.collectAsState().value
+    val opening = LocalPlaceOpening.current
     GameMapView(
         modifier = modifier,
         scroll = scroll,
@@ -42,7 +42,7 @@ internal fun GameMapCenter(
         onTypeSelected = { selection.selectType(it) },
         onSceneSelected = { selection.openScene(it) },
         onPageSelected = selection::openPage,
-        onGameSettingsSelected = onGameSettingsSelected,
-        onCustomEventSelected = selection::openCustomEvents,
+        onFindingSelected = { opening.open(it) },
+        onFindingOwnerSelected = { opening.open(it) },
     )
 }

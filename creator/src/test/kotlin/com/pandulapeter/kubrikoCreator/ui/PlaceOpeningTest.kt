@@ -15,7 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -133,6 +135,19 @@ class PlaceOpeningTest {
         assertEquals(0, settingsOpened)
         assertOpens(HealthFindingPlace.GameSettings, WorkspaceSelection.Page("hero"))
         assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun aFindingIsShownWhereItIsOrElseWhereItIsFixed() = runTest {
+        val selection = createSelection()
+        fun missing(place: RelationPlace) = HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, place.owner, usage = "Ghost", place = place)
+        assertTrue(selection.opening().open(missing(RelationPlace.Type("Ball", 0, 3))))
+        selection.assertShows(WorkspaceSelection.BlockType("Ball"), RevealedPlace.InType("Ball", 0, 3))
+        assertTrue(selection.opening().open(HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Score", "lives"))))
+        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
+        assertFalse(selection.opening().open(missing(RelationPlace.Type("Paddle", 0))))
+        assertFalse(selection.opening().open(HealthFinding(HealthFinding.Kind.UNUSED_PAGE_IMAGE, RelationSubject.Image("screenplay/a.png"))))
+        selection.assertShows(WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
     }
 
     @Test

@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.PageSummary
 import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
@@ -75,11 +76,11 @@ import org.jetbrains.compose.resources.stringResource
  * and Scene opening on a click, in as many columns as there is room for.
  *
  * @param digest The digest of the open project, or null while it is worked out.
- * @param findings What about the game is worth a look, shown first.
+ * @param findings What about the game is wrong or worth a look, shown first.
  * @param pages The screenplay's pages, listed first, since they are the game's design.
  * @param onPageSelected Opens a page.
- * @param onGameSettingsSelected Opens the game's settings, which name the Scene it starts with.
- * @param onCustomEventSelected Opens a custom Event.
+ * @param onFindingSelected Goes to where a finding is.
+ * @param onFindingOwnerSelected Opens what findings are about.
  * @param scroll Where it is scrolled to.
  */
 @Composable
@@ -91,11 +92,15 @@ internal fun GameMapView(
     findings: List<HealthFinding> = emptyList(),
     pages: List<PageSummary> = emptyList(),
     onPageSelected: (String) -> Unit = {},
-    onGameSettingsSelected: () -> Unit = {},
-    onCustomEventSelected: (String) -> Unit = {},
+    onFindingSelected: (HealthFinding) -> Unit = {},
+    onFindingOwnerSelected: (HealthFindingPlace) -> Unit = {},
     scroll: LazyGridState = rememberLazyGridState(),
 ) {
     val references = remember(digest) { digest?.let(::referencesByOwner).orEmpty() }
+    val managerTypes = remember(digest) { digest?.managerTypes.orEmpty().mapTo(HashSet()) { it.name } }
+    val problems = remember(findings, managerTypes) { healthGroupsOf(findings.filter { it.isProblem }, managerTypes) }
+    val hints = remember(findings, managerTypes) { healthGroupsOf(findings.filterNot { it.isProblem }, managerTypes) }
+    val healthExpansion = remember { HealthSectionExpansion() }
     LazyVerticalGrid(
         modifier = modifier,
         state = scroll,
@@ -114,7 +119,8 @@ internal fun GameMapView(
             )
         }
         if (digest == null) return@LazyVerticalGrid
-        healthSection(findings, onTypeSelected, onSceneSelected, onPageSelected, onGameSettingsSelected, onCustomEventSelected)
+        healthSection(problems, isProblem = true, healthExpansion, onFindingSelected, onFindingOwnerSelected)
+        healthSection(hints, isProblem = false, healthExpansion, onFindingSelected, onFindingOwnerSelected)
         if (pages.isEmpty() && digest.actorTypes.isEmpty() && digest.managerTypes.isEmpty() && digest.scenes.isEmpty()) {
             fullWidthItem(key = "empty") { Text(modifier = Modifier.padding(horizontal = ROW_PADDING), text = stringResource(Res.string.game_map_empty), style = MaterialTheme.typography.bodySmall) }
         }
@@ -203,7 +209,7 @@ private fun Title() = Row(
  * The title of a section of the map.
  */
 @Composable
-internal fun SectionTitle(
+private fun SectionTitle(
     title: StringResource,
 ) = Text(
     modifier = Modifier.padding(horizontal = ROW_PADDING).padding(top = 10.dp, bottom = 2.dp),

@@ -20,6 +20,7 @@ import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_collision_choose
 import kubriko.creator.generated.resources.event_detail_while_state
 import kubriko.creator.generated.resources.place_block_numbered
+import kubriko.creator.generated.resources.place_event_block
 import kubriko.creator.generated.resources.place_event_detail
 import kubriko.creator.generated.resources.place_type_event
 import kubriko.creator.generated.resources.place_type_event_block
@@ -48,6 +49,17 @@ internal fun typePlaceText(typeName: String, eventIndex: Int? = null, blockIndex
         parts.block == null -> stringResource(Res.string.place_type_event, name, parts.trigger.placeTitle())
         else -> stringResource(Res.string.place_type_event_block, name, parts.trigger.placeTitle(), parts.block.placeTitle())
     }
+}
+
+/**
+ * Where the Event at [eventIndex] of [typeName] is, or that Event's Block at [blockIndex], under the type's name, which it
+ * leaves out; null when it isn't there any more.
+ */
+@Composable
+internal fun eventPlaceText(typeName: String, eventIndex: Int, blockIndex: Int?): String? {
+    val parts = rememberTypePlaceParts(typeName, eventIndex, blockIndex) ?: return null
+    val event = parts.trigger.placeTitle()
+    return parts.block?.let { stringResource(Res.string.place_event_block, event, it.placeTitle()) } ?: event
 }
 
 /**
