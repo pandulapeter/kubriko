@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 /**
- * What a starting game waits for besides its build, in the words the console says it with.
+ * What a starting game waits for besides its build, in the words the console has for it.
  */
 public data class StartPhase(
     public val status: WorkspaceStatus,

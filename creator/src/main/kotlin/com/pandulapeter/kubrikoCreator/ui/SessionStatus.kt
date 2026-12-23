@@ -82,17 +82,17 @@ internal fun RowScope.SessionStatus(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (sessionState is SessionState.Starting) ElapsedTime(sessionState.target)
+        if (sessionState is SessionState.Starting) ElapsedTime(sessionState.number)
     }
 }
 
 /**
- * How long the game on [target] has been starting, once that is worth saying, whatever it waits for meanwhile.
+ * How long the workspace's start number [start] has taken, once that is worth saying, whatever it waits for meanwhile.
  */
 @Composable
-private fun ElapsedTime(target: PlayTarget) {
-    var seconds by remember(target) { mutableIntStateOf(0) }
-    LaunchedEffect(target) {
+private fun ElapsedTime(start: Int) {
+    var seconds by remember(start) { mutableIntStateOf(0) }
+    LaunchedEffect(start) {
         while (true) {
             delay(1_000)
             seconds++

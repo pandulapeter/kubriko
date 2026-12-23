@@ -230,6 +230,7 @@
     <string name="status_game_changes_not_applied">The changes couldn't be applied to the running game, and the next change tries again: %1$s</string>
     <string name="status_game_reloaded">Changes applied to the running game in %1$s seconds.</string>
     <string name="status_game_restarting">The game starts again, since %1$s changed in a way the running game can't take in, such as a new Property.</string>
+    <string name="status_game_starting">Starting the game…</string>
     <string name="status_game_waiting_for_approval">The game's code changed since you last ran it, so the running game is updated once you allow the changed code to run.</string>
     <string name="status_game_reload_failed">The changes couldn't be applied to the running game, so it starts again.</string>
     <string name="status_build_failed">The build failed.</string>

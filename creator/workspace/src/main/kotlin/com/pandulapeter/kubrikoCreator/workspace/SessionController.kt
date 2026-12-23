@@ -77,6 +77,7 @@ internal class SessionController(
      * the next one waits for whichever still ends, not only for the one it replaced.
      */
     private val sessionLock = Mutex()
+    private var startCount = 0
     private var lastFirstScene: String? = null
 
     /**
@@ -111,11 +112,15 @@ internal class SessionController(
     fun play(firstScene: String?, mayStart: suspend () -> Boolean = { true }, prepareLaunch: suspend () -> GameLaunchPreparation) {
         lastFirstScene = firstScene
         lastPrepareLaunch = prepareLaunch
-        launchSession(PlayTarget.DESKTOP) {
+        launchSession(PlayTarget.DESKTOP) { session ->
             channel.expectSession()
             isAwaitingHello = true
             when (val preparation = prepareLaunch()) {
-                is GameLaunchPreparation.Ready -> mayStart() && runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
+                is GameLaunchPreparation.Ready -> {
+                    if (!mayStart()) return@launchSession false
+                    updateStarting(session) { it.copy(phase = StartPhase(WorkspaceStatus.GAME_STARTING)) }
+                    runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
+                }
                 GameLaunchPreparation.Failed -> false
             }
         }
@@ -159,7 +164,7 @@ internal class SessionController(
         isAwaitingHello = false
         currentSession = session
         // Before the game replaced is cancelled, so that nothing takes it for the new one, which starts once it is gone.
-        _state.value = SessionState.Starting(SessionMode.PLAY, target)
+        _state.value = SessionState.Starting(SessionMode.PLAY, target, number = ++startCount)
         job?.cancel()
         onEnding()
         job = scope.launch {

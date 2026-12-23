@@ -38,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,6 +79,8 @@ class SessionControllerTest {
     )
 
     private fun SessionController.play(firstScene: String? = null) = play(firstScene) { GameLaunchPreparation.Ready(launch) }
+
+    private fun SessionController.assertStarting(target: PlayTarget, message: String? = null) = assertEquals(target, assertIs<SessionState.Starting>(state.value, message).target, message)
 
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
@@ -196,7 +199,7 @@ class SessionControllerTest {
         controller.play(firstScene = null, prepareLaunch = prepareLaunch)
         controller.play(firstScene = null, prepareLaunch = prepareLaunch)
         hello()
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        controller.assertStarting(PlayTarget.DESKTOP)
         assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
         isGone.complete(Unit)
         hello()
@@ -209,7 +212,7 @@ class SessionControllerTest {
         controller.play()
         controller.playElsewhere(PlayTarget.WEB) { awaitCancellation() }
         hello()
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+        controller.assertStarting(PlayTarget.WEB)
         assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
     }
 
@@ -228,7 +231,7 @@ class SessionControllerTest {
         assertEquals(2, games.size)
         assertTrue(games[0].isCancelled, "the first session")
         assertFalse(games.last().isCancelled)
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        controller.assertStarting(PlayTarget.DESKTOP)
     }
 
     /**
@@ -269,13 +272,13 @@ class SessionControllerTest {
         controller.play()
         hello()
         controller.play()
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        controller.assertStarting(PlayTarget.DESKTOP)
         assertEquals(GameAnswer.NotPlaying, controller.request(1_000) { SessionCommand.BringToFront(it) }, "the game replaced takes no commands")
         controller.stop()
         assertEquals(SessionState.Idle, controller.state.value)
         controller.play()
         isGone.complete(Unit)
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value, "the end of the first game is not the end of the last one")
+        controller.assertStarting(PlayTarget.DESKTOP, "the end of the first game is not the end of the last one")
         assertEquals(2, games.size)
         hello()
         assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
@@ -291,7 +294,7 @@ class SessionControllerTest {
         }
         controller.play()
         checkNotNull(onUp).invoke()
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        controller.assertStarting(PlayTarget.DESKTOP)
         assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
     }
 
@@ -317,7 +320,7 @@ class SessionControllerTest {
         hello()
         statesAtEnd.clear()
         controller.play()
-        assertEquals(SessionState.Starting(SessionMode.PLAY), statesAtEnd.first(), "the game replaced doesn't count any more")
+        assertIs<SessionState.Starting>(statesAtEnd.first(), "the game replaced doesn't count any more")
         hello()
         statesAtEnd.clear()
         controller.stop()
@@ -436,7 +439,7 @@ class SessionControllerTest {
             onUp = progress::onUp
             awaitCancellation()
         }
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+        controller.assertStarting(PlayTarget.WEB)
         checkNotNull(onUp).invoke()
         assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
         controller.restart()
@@ -483,7 +486,7 @@ class SessionControllerTest {
         controller.playElsewhere(PlayTarget.WEB) { awaitCancellation() }
         controller.restart()
         assertEquals(starts, games.size)
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+        controller.assertStarting(PlayTarget.WEB)
     }
 
     @Test
@@ -505,6 +508,31 @@ class SessionControllerTest {
         assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value, "a game that is up waits for nothing")
         controller.play()
         first.onPhase(phase)
-        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value, "a replaced game's start is no one's")
+        controller.assertStarting(PlayTarget.DESKTOP, "a replaced game's start is no one's")
+    }
+
+    @Test
+    fun aBuiltGameIsToldToStartOnceItMayUntilItIsUp() = runTest {
+        val isBuilt = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Boolean>()
+        val controller = createController()
+        controller.play(firstScene = null, mayStart = { answer.await() }) {
+            isBuilt.await()
+            GameLaunchPreparation.Ready(launch)
+        }
+        isBuilt.complete(Unit)
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value, "it isn't started before it may be")
+        answer.complete(true)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, phase = StartPhase(WorkspaceStatus.GAME_STARTING)), controller.state.value)
+        assertEquals(emptyList(), statuses, "the console says only that it is up")
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aStartIsToldFromTheOneItReplaces() = runTest {
+        val controller = createController()
+        repeat(2) { controller.play(firstScene = null) { awaitCancellation() } }
+        assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2), controller.state.value)
     }
 }

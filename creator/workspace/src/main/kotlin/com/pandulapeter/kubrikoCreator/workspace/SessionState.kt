@@ -27,12 +27,15 @@ public sealed interface SessionState {
      *
      * @param phase What the start waits for besides the build, or null while it is the build alone.
      * @param isFirstBuild Whether the project hasn't been built for [target] yet, which takes far longer.
+     * @param number Which of the workspace's starts it is, the first being 1, since one replaced by another on the same target
+     *   would otherwise read the same.
      */
     public data class Starting(
         public val mode: SessionMode,
         public val target: PlayTarget = PlayTarget.DESKTOP,
         public val phase: StartPhase? = null,
         public val isFirstBuild: Boolean = false,
+        public val number: Int = 1,
     ) : SessionState
 
     /**

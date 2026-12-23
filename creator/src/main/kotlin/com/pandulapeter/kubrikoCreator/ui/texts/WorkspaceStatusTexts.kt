@@ -43,6 +43,7 @@ import kubriko.creator.generated.resources.status_game_not_started
 import kubriko.creator.generated.resources.status_game_reload_failed
 import kubriko.creator.generated.resources.status_game_reloaded
 import kubriko.creator.generated.resources.status_game_restarting
+import kubriko.creator.generated.resources.status_game_starting
 import kubriko.creator.generated.resources.status_game_waiting_for_approval
 import kubriko.creator.generated.resources.status_game_without_main_class
 import kubriko.creator.generated.resources.status_generated_code_not_written
@@ -146,6 +147,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.GAME_CHANGES_NOT_APPLIED -> Res.string.status_game_changes_not_applied
     WorkspaceStatus.GAME_FAILED -> Res.string.status_game_failed
     WorkspaceStatus.GAME_NOT_STARTED -> Res.string.status_game_not_started
+    WorkspaceStatus.GAME_STARTING -> Res.string.status_game_starting
     WorkspaceStatus.GAME_WAITING_FOR_APPROVAL -> Res.string.status_game_waiting_for_approval
     WorkspaceStatus.GAME_WITHOUT_MAIN_CLASS -> Res.string.status_game_without_main_class
     WorkspaceStatus.GAME_RELOAD_FAILED -> Res.string.status_game_reload_failed

@@ -42,7 +42,7 @@ internal class IosSimulatorPlayer(
      * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
      *
      * @param mayStart Asked once the game is built, before it is installed, which it isn't if this returns false.
-     * @param onPhase Told what the start waits for besides the build, as the console is.
+     * @param onPhase Told what the start waits for besides the build.
      * @return Whether it ran and ended well; false, as the console says, if it couldn't be played or ended with an error.
      */
     suspend fun play(
@@ -66,6 +66,7 @@ internal class IosSimulatorPlayer(
             return false
         }
         if (!mayStart()) return false
+        onPhase(StartPhase(WorkspaceStatus.GAME_STARTING))
         val installed = tools.run(listOf("xcrun", "simctl", "install", udid, app.path), INSTALL_TIMEOUT_IN_MILLISECONDS)
         if (!installed.isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_INSTALL_FAILED, isError = true, arguments = listOf(name, failureReasonOf(installed.output, installed.exitCode))))

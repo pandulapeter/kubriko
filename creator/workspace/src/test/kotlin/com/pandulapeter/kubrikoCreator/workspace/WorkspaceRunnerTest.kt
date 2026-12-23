@@ -144,7 +144,7 @@ class WorkspaceRunnerTest {
         channel.receive(log("Before"))
         val result = async { runner.play(durationInMilliseconds = 2_000) }
         runCurrent()
-        assertEquals(SessionState.Starting(SessionMode.PLAY), sessions.state.value)
+        assertIs<SessionState.Starting>(sessions.state.value)
         advanceTimeBy(10_000)
         assertFalse(result.isCompleted)
         hello()

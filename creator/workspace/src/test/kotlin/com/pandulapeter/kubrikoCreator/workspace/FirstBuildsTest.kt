@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
-import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -39,14 +38,23 @@ class FirstBuildsTest {
         assertFalse(isFirstFor(android))
         File(root, "build/kubriko-creator/ios-simulator/Build/Products/Debug-iphonesimulator").mkdirs()
         assertFalse(isFirstFor(ios))
-        val classpath = SessionInitScript.playClasspathFileOf(root).apply { writeText("") }
+        File(root, "app/desktop/build/classes/kotlin/main").mkdirs()
         assertFalse(isFirstFor(PlayTarget.DESKTOP))
-        classpath.delete()
+    }
+
+    @Test
+    fun aModuleCompiledOnlyForOtherPlatformsIsStillBuiltForTheDesktopForTheFirstTime() {
+        val classes = File(root, "app/desktop/build/classes/kotlin")
+        listOf("android", "iosArm64", "iosSimulatorArm64", "js", "metadata", "wasmJs").forEach { File(classes, it).mkdirs() }
+        assertTrue(isFirstFor(PlayTarget.DESKTOP))
+        File(classes, "desktop").mkdirs()
+        assertFalse(isFirstFor(PlayTarget.DESKTOP))
     }
 
     @Test
     fun aGameWhoseModuleIsNotKnownYetIsNotSaidToBuildForTheFirstTime() {
         gameModule = null
         assertFalse(isFirstFor(PlayTarget.WEB))
+        assertFalse(isFirstFor(PlayTarget.DESKTOP))
     }
 }

@@ -77,7 +77,7 @@ class WorkspacePlayingTest {
         assertEquals(":${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
         assertEquals(1, channel.expectedSessions)
         playing.play(target = PlayTarget.WEB)
-        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true), playing.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true, number = 2), playing.sessionState.value)
         assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
         assertEquals(1, channel.expectedSessions, "the browser reports to no session")
         playing.stop()
@@ -93,7 +93,7 @@ class WorkspacePlayingTest {
         playing.play(firstScene = "levels/1-1")
         assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf("levels/1-1")) })
         assertEquals(2, channel.expectedSessions)
-        assertEquals(SessionState.Starting(SessionMode.PLAY, isFirstBuild = true), playing.sessionState.value)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, isFirstBuild = true, number = 2), playing.sessionState.value)
     }
 
     @Test

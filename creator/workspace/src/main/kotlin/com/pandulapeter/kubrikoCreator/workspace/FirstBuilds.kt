@@ -10,14 +10,13 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
-import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * Tells the first time a project is built to be played, which compiles everything (and may download what it is built
- * with), by the output its builds leave.
+ * with), by the output its builds leave, whatever they were for: opening a Scene compiles what Play does on the desktop.
  *
  * @param gameModule The Gradle path of the game's module, or null while it isn't known.
  */
@@ -30,14 +29,26 @@ internal class FirstBuilds(
      * Whether nothing shows that the game was built for [target]'s platform before.
      */
     suspend fun isFirstFor(target: PlayTarget): Boolean {
-        val output = when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> SessionInitScript.playClasspathFileOf(rootDirectory)
-            PlayTarget.Kind.WEB -> File(moduleDirectoryOf(gameModule() ?: return false), WebPlayer.DISTRIBUTION_PATH)
-            PlayTarget.Kind.ANDROID -> File(rootDirectory, AndroidApp.OUTPUT_PATH)
-            PlayTarget.Kind.IOS -> File(File(rootDirectory, IosSimulatorPlayer.BUILD_PATH), IosSimulatorPlayer.PRODUCTS_PATH)
+        val module = gameModule()?.let { File(rootDirectory, it.removePrefix(":").replace(':', File.separatorChar)) }
+        return withContext(ioDispatcher) {
+            when (target.kind) {
+                PlayTarget.Kind.DESKTOP -> module != null && !hasDesktopClasses(module)
+                PlayTarget.Kind.WEB -> module != null && !File(module, WebPlayer.DISTRIBUTION_PATH).exists()
+                PlayTarget.Kind.ANDROID -> !File(rootDirectory, AndroidApp.OUTPUT_PATH).exists()
+                PlayTarget.Kind.IOS -> !File(File(rootDirectory, IosSimulatorPlayer.BUILD_PATH), IosSimulatorPlayer.PRODUCTS_PATH).exists()
+            }
         }
-        return withContext(ioDispatcher) { !output.exists() }
     }
 
-    private fun moduleDirectoryOf(path: String) = File(rootDirectory, path.removePrefix(":").replace(':', File.separatorChar))
+    /**
+     * Whether [module] was compiled for the desktop. Each Kotlin target compiles into a folder named after it, and only the
+     * desktop's may have any name.
+     */
+    private fun hasDesktopClasses(module: File) = File(module, CLASSES_PATH).list().orEmpty().any { target -> target !in OTHER_TARGETS && !target.startsWith(IOS_TARGET_PREFIX) }
+
+    private companion object {
+        const val CLASSES_PATH = "build/classes/kotlin"
+        const val IOS_TARGET_PREFIX = "ios"
+        val OTHER_TARGETS = setOf("android", "js", "metadata", "wasmJs")
+    }
 }

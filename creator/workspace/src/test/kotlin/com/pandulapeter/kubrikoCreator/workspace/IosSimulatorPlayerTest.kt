@@ -77,7 +77,7 @@ class IosSimulatorPlayerTest {
         var isUp = false
         val phases = mutableListOf<StartPhase?>()
         assertTrue(player().play(target, firstScene = "(levels)/it's \"1\"", onPhase = { phases += it }) { isUp = true })
-        assertEquals(listOf(StartPhase(WorkspaceStatus.IOS_SIMULATOR_BOOTING, listOf("iPhone 16 (iOS 18.2)")), null), phases)
+        assertEquals(listOf(StartPhase(WorkspaceStatus.IOS_SIMULATOR_BOOTING, listOf("iPhone 16 (iOS 18.2)")), null, StartPhase(WorkspaceStatus.GAME_STARTING)), phases)
         assertEquals(1, outsideBuilds)
         assertTrue(isUp)
         assertTrue(tools.ran("-a Simulator --args -CurrentDeviceUDID U1"))
