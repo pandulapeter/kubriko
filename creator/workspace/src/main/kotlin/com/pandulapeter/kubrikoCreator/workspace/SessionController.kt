@@ -102,7 +102,7 @@ internal class SessionController(
     private var startCount = 0
 
     /**
-     * How the desktop's game was started last, which [restart] does again.
+     * How the desktop's game that took its turn last was started, which [restart] does again.
      */
     private var lastStart: DesktopStart? = null
 
@@ -143,7 +143,6 @@ internal class SessionController(
      * @param compiledHold The hold that compiled the project already, if one did.
      */
     private fun playOnDesktop(start: DesktopStart, permission: RunPermission, builds: ProjectBuilds, compiledHold: BuildHold? = null) {
-        lastStart = start
         launchSession(PlayTarget.DESKTOP) { session ->
             coroutineScope {
                 val game = builds.buildAndRun(
@@ -151,6 +150,8 @@ internal class SessionController(
                     rehearse = { hold -> if (isReplacingDesktopGame() && hold !== compiledHold) start.compile(hold) else null },
                     build = { hold ->
                         if (isReplacingDesktopGame()) takeTurn(session)
+                        // Not before, since the game that played until then may still have to be started again.
+                        lastStart = start
                         (start.prepareLaunch(hold) as? GameLaunchPreparation.Ready)?.launch
                     },
                 ) { hold, launch ->

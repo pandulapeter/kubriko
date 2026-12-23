@@ -352,6 +352,16 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aGameThatPlaysOnAfterAPlayThatFailedIsStartedAgainAsItWas() = runTest {
+        val controller = createController()
+        controller.play(firstScene = "levels/1-1")
+        hello()
+        controller.play(firstScene = "levels/1-2", compile = { false }) { error("It doesn't compile.") }
+        restarting(controller)
+        assertEquals(List(2) { "levels/1-1" }, games.map { it.properties["kubriko.creator.scene"] })
+    }
+
+    @Test
     fun restartPreparesTheGameAsTheLastPlayDid() = runTest {
         var preparationCount = 0
         val controller = createController()
