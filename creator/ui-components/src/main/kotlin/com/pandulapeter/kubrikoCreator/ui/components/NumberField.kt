@@ -10,13 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -67,30 +61,12 @@ public fun NumberField(
     isValid: (Float) -> Boolean = { true },
     leading: (@Composable () -> Unit)? = null,
 ) {
-    var text by remember { mutableStateOf(formatNumber(value)) }
-    var isFocused by remember { mutableStateOf(false) }
-    val sentValues = remember { SentValues<Float>() }
-    LaunchedEffect(value) {
-        val isEcho = value != null && sentValues.isEcho(value)
-        if ((!isEcho || !isFocused) && !shows(text, value)) text = formatNumber(value)
-    }
-    LaunchedEffect(isFocused) {
-        if (!isFocused) {
-            sentValues.clear()
-            if (!shows(text, value)) text = formatNumber(value)
-        }
-    }
-    val isError = acceptedNumber(text, isValid) == null && !(value == null && text.isEmpty())
+    val draft = rememberFieldDraft(value, ::formatNumber, ::shows)
+    val isError = acceptedNumber(draft.text, isValid) == null && !(value == null && draft.text.isEmpty())
     CompactTextField(
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues, holdsDraft = isError),
-        value = text,
-        onValueChange = { newText ->
-            text = newText
-            acceptedNumber(newText, isValid)?.let {
-                sentValues.add(it)
-                onValueChange(it)
-            }
-        },
+        modifier = modifier.draftField(draft, holdsDraft = isError),
+        value = draft.text,
+        onValueChange = { newText -> draft.change(newText, acceptedNumber(newText, isValid), onValueChange) },
         label = label,
         placeholder = placeholder,
         isError = isError,

@@ -13,10 +13,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.LocalOpenEdits
@@ -60,5 +65,35 @@ class CommittedNameFieldTest {
         isShown = false
         waitForIdle()
         assertEquals(listOf("pace"), renames)
+    }
+
+    @Test
+    fun aRenameRefusedAfterItWaitedPutsTheNameBackAndCanBeAskedForAgain() = uiTest {
+        val outcomes = mutableListOf<(Boolean) -> Unit>()
+        showing {
+            CommittedNameField(
+                name = "speed",
+                label = Res.string.action_save,
+                isValid = { it.isNotEmpty() },
+                onRename = {
+                    outcomes += FieldEdits.holding()
+                    null
+                },
+                rejection = null,
+                onRejectionChange = {},
+            )
+        }
+        val field = onNode(hasSetTextAction())
+        repeat(2) { round ->
+            field.requestFocus()
+            field.performTextReplacement("pace")
+            field.performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            assertEquals(round + 1, outcomes.size)
+            onNodeWithText("pace").assertExists()
+            runOnIdle { outcomes.last()(false) }
+            waitForIdle()
+            onNodeWithText("speed").assertExists()
+        }
     }
 }

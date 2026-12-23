@@ -20,11 +20,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_close
 import org.jetbrains.compose.resources.DrawableResource
@@ -51,14 +53,23 @@ public fun <T> ItemListField(
 ) {
     var shownItems by remember { mutableStateOf(items) }
     val sentItems = remember { SentValues<List<T>>() }
+    val edits = remember { FieldEdits() }
+    val currentItems by rememberUpdatedState(items)
     LaunchedEffect(items) {
-        if (!sentItems.isEcho(items)) shownItems = items
+        if (!sentItems.isEcho(items) && !edits.isWaiting) shownItems = items
+    }
+    LaunchedEffect(edits) {
+        edits.collectOutcomes {
+            awaitNewValue()
+            sentItems.clear()
+            shownItems = currentItems
+        }
     }
 
     fun change(newItems: List<T>) {
         shownItems = newItems
         sentItems.add(newItems)
-        onItemsChange(newItems)
+        edits.asking { onItemsChange(newItems) }
     }
     Column(
         modifier = modifier,

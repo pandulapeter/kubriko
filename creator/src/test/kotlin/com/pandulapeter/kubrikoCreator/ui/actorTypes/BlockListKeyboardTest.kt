@@ -20,6 +20,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
@@ -210,17 +212,36 @@ class BlockListKeyboardTest {
             val gate = CompletableDeferred<Unit>()
             edited.changeByAi(gate, Invocation(RemoveBlock, RemoveBlock.Input("Ball", 0, 1)))
             press(Key.Backspace)
+            press(Key.Backspace)
             gate.complete(Unit)
             waitForIdle()
             assertEquals(listOf<BlockDefinition>(a), edited.blocks)
             onNodeWithText("wasn't done in Ball. An AI agent removed or replaced what it was about first.", substring = true).assertExists()
-            val typed = hasText("What you typed: bet")
+            val typed = hasText("What you typed: be")
             onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and hasAnyDescendant(typed)).assertExists()
             saveSnapshot("refused-edit-notes-$name")
             onNodeWithContentDescription("Close").performClick()
             waitForIdle()
             onNode(typed).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun everythingTypedBehindAChangeThatTakesLongIsKept() = editing(a, b) { edited ->
+        onNodeWithText("beta").performClick()
+        press(Key.MoveEnd)
+        val gate = CompletableDeferred<Unit>()
+        edited.changeByAi(gate, Invocation(RemoveBlock, RemoveBlock.Input("Ball", 0, 0)))
+        listOf("s", "t").forEach { letter ->
+            onNode(isFocused()).performTextInput(letter)
+            waitForIdle()
+        }
+        onNodeWithText("betast").assertExists()
+        assertEquals(listOf<BlockDefinition>(a, b), edited.blocks)
+        gate.complete(Unit)
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.Log("betast")), edited.blocks)
+        onNodeWithText("betast").assertExists()
     }
 
     @Test

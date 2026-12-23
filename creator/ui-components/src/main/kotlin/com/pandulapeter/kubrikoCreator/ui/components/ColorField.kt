@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -67,22 +65,12 @@ public fun ColorField(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     val shownColor = if (color == null || isAlphaEnabled) color else ColorHex.opaque(color)
-    val shownText = shownColor?.let(ColorHex::format).orEmpty()
     fun parse(text: String) = ColorHex.parse(text)?.takeIf { isAlphaEnabled || ColorHex.isOpaque(it) }
-    fun shows(text: String) = if (shownColor == null) text.isEmpty() else parse(text) == shownColor
-    var text by remember { mutableStateOf(shownText) }
-    var isFocused by remember { mutableStateOf(false) }
-    val sentColors = remember { SentValues<Long>() }
-    LaunchedEffect(shownColor) {
-        val isEcho = shownColor != null && sentColors.isEcho(shownColor)
-        if ((!isEcho || !isFocused) && !shows(text)) text = shownText
-    }
-    LaunchedEffect(isFocused) {
-        if (!isFocused) {
-            sentColors.clear()
-            if (!shows(text)) text = shownText
-        }
-    }
+    val draft = rememberFieldDraft(
+        value = shownColor,
+        format = { it?.let(ColorHex::format).orEmpty() },
+        shows = { text, shown -> if (shown == null) text.isEmpty() else parse(text) == shown },
+    )
     var isPickerOpen by remember { mutableStateOf(false) }
     val pickerTitle = stringResource(Res.string.color_picker_title)
     WithTooltip(
@@ -106,23 +94,16 @@ public fun ColorField(
             isAlphaEnabled = isAlphaEnabled,
             onColorSelected = {
                 isPickerOpen = false
-                text = ColorHex.format(it)
-                onColorChange(it)
+                draft.change(ColorHex.format(it), it, onColorChange)
             },
             onDismiss = { isPickerOpen = false },
         )
     }
-    val isError = parse(text) == null && !(shownColor == null && text.isEmpty())
+    val isError = parse(draft.text) == null && !(shownColor == null && draft.text.isEmpty())
     CompactTextField(
-        modifier = Modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentColors, holdsDraft = isError),
-        value = text,
-        onValueChange = { newText ->
-            text = newText
-            parse(newText)?.let {
-                sentColors.add(it)
-                onColorChange(it)
-            }
-        },
+        modifier = Modifier.draftField(draft, holdsDraft = isError),
+        value = draft.text,
+        onValueChange = { newText -> draft.change(newText, parse(newText), onColorChange) },
         label = label ?: stringResource(Res.string.actor_type_color),
         placeholder = placeholder,
         isError = isError,

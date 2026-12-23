@@ -16,16 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.ProjectSettingsSnapshot
 import com.pandulapeter.kubrikoCreator.template.GameTarget
@@ -33,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.template.TargetState
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.DialogPage
 import com.pandulapeter.kubrikoCreator.ui.components.MasterDetailDialog
+import com.pandulapeter.kubrikoCreator.ui.components.followingFocus
+import com.pandulapeter.kubrikoCreator.ui.components.rememberFieldDraft
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_review_upgrade
@@ -180,20 +177,17 @@ private fun IdentityTextField(
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     val value = field.valueOf(identity)
-    var text by remember(field) { mutableStateOf(value) }
-    var isFocused by remember(field) { mutableStateOf(false) }
-    LaunchedEffect(value, isFocused) {
-        if (!isFocused) text = value
-    }
+    val draft = rememberFieldDraft(value, format = { it.orEmpty() }, shows = { text, shown -> text == shown })
+    val text = draft.text
     val change = field.changeOf(text)
     val isChanged = text != value
     CompactTextField(
-        modifier = Modifier.fillMaxWidth().onFocusChanged { isFocused = it.isFocused },
+        modifier = Modifier.fillMaxWidth().followingFocus(draft),
         value = text,
         onValueChange = { typed ->
             val line = typed.replace('\n', ' ')
-            text = line
-            (field.changeOf(line) as? IdentityFieldChange.Valid)?.takeIf { line != value }?.let { onChange(it.input) }
+            val valid = field.changeOf(line) as? IdentityFieldChange.Valid
+            draft.change(line, line.takeIf { valid != null }) { if (line != value || FieldEdits.isAskingBehindOthers) valid?.let { onChange(it.input) } }
         },
         label = stringResource(field.label),
         isError = isChanged && change is IdentityFieldChange.Invalid,

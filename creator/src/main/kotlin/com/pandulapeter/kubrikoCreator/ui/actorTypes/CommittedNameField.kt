@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.ui.CommittingOpenEdit
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.confirmingOnEnter
@@ -31,7 +33,7 @@ import org.jetbrains.compose.resources.stringResource
  * holding a type's Actors, for a Property, or every call, for a custom Block's parameter), so it never happens per
  * keystroke, and each name typed renames it once, though leaving the screen also loses the focus. A rename refused on
  * Enter is handed to [onRejectionChange] to show; Escape, or leaving the field with a name [isValid] refuses, brings
- * its name back.
+ * its name back, as does a rename that had to wait for its turn and was refused then.
  */
 @Composable
 internal fun CommittedNameField(
@@ -45,6 +47,7 @@ internal fun CommittedNameField(
 ) {
     var text by remember(name) { mutableStateOf(name) }
     var renamedTo by remember(name) { mutableStateOf<String?>(null) }
+    val edits = remember(name) { FieldEdits() }
     val restore = {
         text = name
         onRejectionChange(null)
@@ -55,7 +58,7 @@ internal fun CommittedNameField(
             newName == null -> restore()
             newName == renamedTo -> Unit
             else -> {
-                val rejected = onRename(newName)
+                val rejected = edits.asking { onRename(newName) }
                 when {
                     rejected == null -> renamedTo = newName
                     isLeaving -> restore()
@@ -65,6 +68,14 @@ internal fun CommittedNameField(
         }
     }
     CommittingOpenEdit(remember { OpenEdit { finish(true) } })
+    LaunchedEffect(edits) {
+        edits.collectOutcomes { isLastRefused ->
+            if (isLastRefused) {
+                if (text == renamedTo) text = name
+                renamedTo = null
+            }
+        }
+    }
     CompactTextField(
         modifier = modifier
             .onFocusChanged { if (!it.isFocused) finish(true) }

@@ -34,17 +34,21 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Changes the user asks for while an AI's change holds the change lock, which are about what was shown then.
@@ -259,5 +263,24 @@ class AskedTest {
         assertNull(executor.history.value.redoable.single().reapply.asked)
         executor.redo()
         assertEquals(listOf(everyFrame(b)), context.blockTypes!!.get("Ball")!!.events)
+    }
+
+    @Test
+    fun aFieldWaitsForItsChangeUntilItIsMadeOrRefused() = listOf(false, true).forEach { isRefused ->
+        runTest {
+            val executor = CommandExecutor(commandContext(ball(everyFrame(a))), testScope())
+            val gate = CompletableDeferred<Unit>()
+            val field = FieldEdits()
+            val outcomes = mutableListOf<Boolean>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { field.collectOutcomes { outcomes += it } }
+            executor.dispatch(gatedChange(gate, ball(if (isRefused) everyFrame() else everyFrame(a))))
+            field.asking { executor.dispatch(Invocation(EditBlock, EditBlock.Input("Ball", 0, 0, new))) }
+            runCurrent()
+            assertTrue(field.isWaiting)
+            gate.complete(Unit)
+            runCurrent()
+            assertFalse(field.isWaiting)
+            assertEquals(listOf(isRefused), outcomes)
+        }
     }
 }

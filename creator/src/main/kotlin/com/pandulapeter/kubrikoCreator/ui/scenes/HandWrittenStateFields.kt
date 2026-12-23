@@ -13,17 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
+import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
+import com.pandulapeter.kubrikoCreator.ui.components.draftField
+import com.pandulapeter.kubrikoCreator.ui.components.rememberFieldDraft
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -83,28 +83,19 @@ internal fun HandWrittenStateFields(
  */
 @Composable
 private fun RawValueField(name: String, json: String, onValueChange: (JsonElement) -> Unit) {
-    var shown by remember { mutableStateOf(json) }
-    var isValid by remember { mutableStateOf(true) }
-    LaunchedEffect(json) {
-        if (StateValueKind.parse(shown) != StateValueKind.parse(json)) {
-            shown = json
-            isValid = true
-        }
-    }
-    BufferedTextField(
-        modifier = Modifier.fillMaxWidth(),
+    val draft = rememberFieldDraft(
+        value = StateValueKind.parse(json),
+        format = { json },
+        shows = { text, shown -> StateValueKind.parse(text) == shown },
+    )
+    val isError = StateValueKind.parse(draft.text) == null
+    CompactTextField(
+        modifier = Modifier.fillMaxWidth().draftField(draft, holdsDraft = isError),
         label = name,
-        value = shown,
-        isError = !isValid,
+        value = draft.text,
+        isError = isError,
         isSingleLine = false,
-        onValueChange = { text ->
-            val parsed = StateValueKind.parse(text)
-            isValid = parsed != null
-            if (parsed != null) {
-                shown = text
-                onValueChange(parsed)
-            }
-        },
+        onValueChange = { text -> draft.change(text, StateValueKind.parse(text), onValueChange) },
     )
 }
 

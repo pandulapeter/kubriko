@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.requestFocus
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -132,6 +133,22 @@ class NumberFieldTest {
         field.performTextReplacement("3")
         waitForIdle()
         assertEquals(listOf(3f), changes)
+    }
+
+    @Test
+    fun aNumberStaysAsTypedWhileItsEditWaitsAndIsTheValueAgainOnceItIsRefused() = uiTest {
+        val outcomes = mutableListOf<(Boolean) -> Unit>()
+        showing { NumberField(label = "Speed", value = 5f, onValueChange = { outcomes += FieldEdits.holding() }) }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextReplacement("1")
+        waitForIdle()
+        field.performTextReplacement("12")
+        waitForIdle()
+        onNodeWithText("12").assertExists()
+        runOnIdle { outcomes.forEach { it(false) } }
+        waitForIdle()
+        onNodeWithText("5").assertExists()
     }
 
     @Test

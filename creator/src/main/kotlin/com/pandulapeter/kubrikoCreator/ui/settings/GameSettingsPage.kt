@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.GameSettingsProblem
@@ -129,7 +130,7 @@ private fun ViewportSizeFields(
                 modifier = Modifier.width(SIZE_FIELD_WIDTH),
                 label = Res.string.project_settings_viewport_width,
                 value = settings.viewportWidth,
-                onValueChange = { if (it != settings.viewportWidth || GameSettings.VIEWPORT_WIDTH in invalidKeys) change(SetProjectSettings.Input(viewportWidth = it)) else problem = null },
+                onValueChange = { if (it != settings.viewportWidth || FieldEdits.isAskingBehindOthers || GameSettings.VIEWPORT_WIDTH in invalidKeys) change(SetProjectSettings.Input(viewportWidth = it)) else problem = null },
             )
         }
         if (settings.aspectRatio.usesHeight) {
@@ -137,7 +138,7 @@ private fun ViewportSizeFields(
                 modifier = Modifier.width(SIZE_FIELD_WIDTH),
                 label = Res.string.project_settings_viewport_height,
                 value = settings.viewportHeight,
-                onValueChange = { if (it != settings.viewportHeight || GameSettings.VIEWPORT_HEIGHT in invalidKeys) change(SetProjectSettings.Input(viewportHeight = it)) else problem = null },
+                onValueChange = { if (it != settings.viewportHeight || FieldEdits.isAskingBehindOthers || GameSettings.VIEWPORT_HEIGHT in invalidKeys) change(SetProjectSettings.Input(viewportHeight = it)) else problem = null },
             )
         }
     }

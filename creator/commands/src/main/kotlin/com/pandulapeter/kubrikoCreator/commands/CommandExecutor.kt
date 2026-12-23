@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.context.pagesMentioning
 import com.pandulapeter.kubrikoCreator.context.pagesMentioningDeleted
 import com.pandulapeter.kubrikoCreator.context.searchProject
 import com.pandulapeter.kubrikoCreator.context.writeSummary
+import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import kotlinx.coroutines.CancellationException
@@ -156,9 +157,13 @@ public class CommandExecutor(
     private fun launch(invocation: Invocation<*>, onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) {
         closedRejection()?.let { return CommandOutcome.Rejected(it).report(onSuccess, onFailure) }
         val revision = changeLog.revision
+        val settleField = FieldEdits.holding()
         inFlight.track {
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                val outcome = runCatching { execute(invocation) }.onFailure { onFailure() }.getOrThrow()
+                val outcome = runCatching { execute(invocation) }
+                    .also { settleField(it.getOrNull() is CommandOutcome.Success) }
+                    .onFailure { onFailure() }
+                    .getOrThrow()
                 if (outcome is CommandOutcome.Rejected) {
                     invocation.asked?.let { asked -> asked.onRefused(AskedAndRefused(invocation.commandName, outcome.rejection, changeLog.newestOfOthers(asked.shown.name, since = revision))) }
                 }

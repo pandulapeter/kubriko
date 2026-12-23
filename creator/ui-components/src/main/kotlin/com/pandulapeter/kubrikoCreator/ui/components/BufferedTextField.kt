@@ -11,18 +11,11 @@ package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.TextStyle
 
 /**
- * A [CompactTextField] for a value whose changes may reach the model later: what is typed shows at once, and a value
- * changed elsewhere shows at once too, while the field's own reports coming back late leave what is typed alone.
+ * A [CompactTextField] for a value whose changes may reach the model later ([FieldDraft]).
  */
 @Composable
 public fun BufferedTextField(
@@ -37,26 +30,11 @@ public fun BufferedTextField(
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    var text by remember { mutableStateOf(value) }
-    var isFocused by remember { mutableStateOf(false) }
-    val sentValues = remember { SentValues<String>() }
-    LaunchedEffect(value) {
-        if (!sentValues.isEcho(value) || !isFocused) text = value
-    }
-    LaunchedEffect(isFocused) {
-        if (!isFocused) {
-            sentValues.clear()
-            text = value
-        }
-    }
+    val draft = rememberFieldDraft(value, format = { it.orEmpty() }, shows = { text, shown -> text == shown })
     CompactTextField(
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues, holdsDraft = isError),
-        value = text,
-        onValueChange = { newText ->
-            text = newText
-            sentValues.add(newText)
-            onValueChange(newText)
-        },
+        modifier = modifier.draftField(draft, holdsDraft = isError),
+        value = draft.text,
+        onValueChange = { newText -> draft.change(newText, newText, onValueChange) },
         label = label,
         placeholder = placeholder,
         isError = isError,

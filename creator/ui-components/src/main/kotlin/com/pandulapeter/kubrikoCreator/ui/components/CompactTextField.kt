@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubriko.uiComponents.rememberSyncedTextFieldState
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.theme.fieldBorder
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
@@ -87,7 +86,7 @@ public fun CompactTextField(
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     leading: (@Composable () -> Unit)? = null,
 ): Unit = CompactTextField(
-    state = rememberSyncedTextFieldState(value) { text -> TypedEdits.typing { onValueChange(text) } },
+    state = rememberFieldTextState(value, onValueChange),
     modifier = modifier,
     label = label,
     placeholder = placeholder,
