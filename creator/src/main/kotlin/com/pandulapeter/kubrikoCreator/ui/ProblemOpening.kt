@@ -70,8 +70,15 @@ internal suspend fun SelectionController.goTo(
     openFile: (File) -> Unit = ::openInSystemEditor,
 ) {
     val path = problem.path ?: return
-    if (codeLocation != null && path.startsWith(codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) + "/")) {
-        if (selectType(path.substringAfterLast('/').removeSuffix(".kt"))) return
-    }
+    if (selectTypeGeneratedInto(path, codeLocation)) return
     withContext(Dispatchers.IO) { runCatching { openFile(rootDirectory.resolve(path)) } }.onFailure(onFailed)
 }
+
+/**
+ * Shows the type whose generated code is the file at [path], a path from the project's root, returning whether there is
+ * one.
+ */
+internal fun SelectionController.selectTypeGeneratedInto(path: String, codeLocation: GeneratedCodeLocation?): Boolean =
+    codeLocation != null &&
+        path.startsWith(codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) + "/") &&
+        selectType(path.substringAfterLast('/').removeSuffix(".kt"))

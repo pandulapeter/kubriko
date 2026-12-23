@@ -45,8 +45,10 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalRunApprovals
+import com.pandulapeter.kubrikoCreator.ui.assistant.LocalTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.StartingTheWritersRoom
+import com.pandulapeter.kubrikoCreator.ui.assistant.rememberTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.components.AnimatedSidePanel
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
@@ -105,6 +107,7 @@ internal fun WorkspaceScreen(
         LocalMentionedIn provides rememberMentionedIn(controller.commands.context, controller.selection),
         LocalHealthHints provides rememberHealthHints(controller.health.findings, controller.blockTypes?.types),
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
+        LocalTranscriptLinks provides rememberTranscriptLinks(controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory),
         LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
         LocalRunApprovals provides controller.commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, controller.commands),

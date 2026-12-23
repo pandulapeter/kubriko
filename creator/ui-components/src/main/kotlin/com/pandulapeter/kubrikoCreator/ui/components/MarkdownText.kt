@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
  * [text], written in Markdown, drawn as the blocks [MarkdownParser] reads from it ([StreamingMarkdown], so a streaming
  * message isn't read whole again for each chunk).
  *
- * @param links What its links point at, drawing some as chips and following clicks on the others; without it, a link
- *   opens in the browser.
+ * @param links What its links point at, drawing some as chips and following clicks on the others; without it, a web
+ *   address opens in the browser and any other link is only text.
  */
 @Composable
 public fun MarkdownText(

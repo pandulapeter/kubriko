@@ -42,10 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.foundation.isWebAddress
 
 /**
  * A line of Markdown drawn with its inline styles, its links that [links] knows as chips, and its other links opening in
- * the browser or followed by [links].
+ * the browser ([LocalSystemOpening]) or followed by [links].
  */
 @Composable
 internal fun InlineText(
@@ -60,7 +61,10 @@ internal fun InlineText(
     val chips = inline.spans.mapNotNull { span ->
         if (span.style != InlineMarkdown.Style.LINK || span.url == null || span.end <= span.start) null else links?.chipOf(span.url)?.let { span to it }
     }
-    val base = remember(inline, codeBackground, linkColor, links) { inline.toAnnotatedString(codeBackground, linkColor, links) }
+    val systemOpening = LocalSystemOpening.current
+    val base = remember(inline, codeBackground, linkColor, links, systemOpening) {
+        inline.toAnnotatedString(codeBackground, linkColor, links?.let { it::onLinkClick }, systemOpening::openAddress)
+    }
     val chipLooks = chips.map { (span, chip) -> Triple(span, chip.accent, chip.isMissing) }
     val annotated = remember(base, chipLooks) { if (chips.isEmpty()) base else base.withChips(inline.text, chips.map { it.first }) }
     val measurer = rememberTextMeasurer()
@@ -124,7 +128,15 @@ private fun AnnotatedString.withChips(plainText: String, chipSpans: List<InlineM
     append(this@withChips.subSequence(cursor, this@withChips.length))
 }
 
-private fun InlineMarkdown.toAnnotatedString(codeBackground: Color, linkColor: Color, links: MarkdownLinks?): AnnotatedString = buildAnnotatedString {
+/**
+ * @param onLinkClick Follows a click on any link, or null to have only web addresses be links, opened by [openAddress].
+ */
+private fun InlineMarkdown.toAnnotatedString(
+    codeBackground: Color,
+    linkColor: Color,
+    onLinkClick: ((String) -> Unit)?,
+    openAddress: (String) -> Unit,
+): AnnotatedString = buildAnnotatedString {
     append(text)
     spans.forEach { span ->
         when (span.style) {
@@ -133,11 +145,8 @@ private fun InlineMarkdown.toAnnotatedString(codeBackground: Color, linkColor: C
             InlineMarkdown.Style.CODE -> addStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = codeBackground), span.start, span.end)
             InlineMarkdown.Style.LINK -> span.url?.let { url ->
                 val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
-                if (links == null) {
-                    addLink(LinkAnnotation.Url(url, styles), span.start, span.end)
-                } else {
-                    addLink(LinkAnnotation.Clickable(url, styles) { links.onLinkClick(url) }, span.start, span.end)
-                }
+                val follow = onLinkClick ?: openAddress.takeIf { isWebAddress(url) } ?: return@let
+                addLink(LinkAnnotation.Clickable(url, styles) { follow(url) }, span.start, span.end)
             }
         }
     }

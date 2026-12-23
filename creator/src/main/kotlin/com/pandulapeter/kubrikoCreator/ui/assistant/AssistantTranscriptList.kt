@@ -159,7 +159,7 @@ internal fun AssistantTranscriptList(
         itemsIndexed(shownItems, key = { index, _ -> keys[index] }, contentType = { _, item -> item::class }) { _, item ->
             when (item) {
                 is TranscriptItem.UserMessage -> UserMessage(item.text)
-                is TranscriptItem.AgentMessage -> SelectionContainer { MarkdownText(item.text) }
+                is TranscriptItem.AgentMessage -> SelectionContainer { MarkdownText(item.text, links = LocalTranscriptLinks.current) }
                 is TranscriptItem.Thought -> Thought(item.text)
                 is TranscriptItem.ToolCall -> Column(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
