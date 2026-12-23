@@ -50,6 +50,14 @@ class ActorFamilyCodeGeneratorTest {
     )
 
     @Test
+    fun aParentsEventRunInAWithActorsSectionIsHandedTheOtherActorOfTheEvent() {
+        val running = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.RunParentEvent, BlockDefinition.End, BlockDefinition.RunParentEvent)
+        val code = generate(bat.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = running))))
+        assertContains(code, "    override fun onCollisionWithWall(other: Wall) {\n        val _eventOther = other\n")
+        assertContains(code, " { other ->\n            super.onCollisionWithWall(_eventOther)\n        }\n        super.onCollisionWithWall(other)\n    }\n")
+    }
+
+    @Test
     fun theTopmostTypeOfAFamilyGetsABaseClassWithItsEventsAsHooks() {
         val code = generate(enemy)
         assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector {")

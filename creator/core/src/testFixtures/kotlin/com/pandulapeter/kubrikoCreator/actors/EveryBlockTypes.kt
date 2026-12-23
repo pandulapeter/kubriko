@@ -934,6 +934,8 @@ public object EveryBlockTypes {
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)), BlockDefinition.SetText("title", TextValue.Offered))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
+                // The parent's Event is about the Actor hit, not the one the section runs for, which it couldn't even take.
+                EventDefinition(EventType.COLLISION, otherActorType = "EveryBlock", blocks = listOf(BlockDefinition.WithActors("EveryParent"), BlockDefinition.RunParentEvent, BlockDefinition.End)),
             ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild") + EveryStateUse.grandchildEvents,
         ),
     )

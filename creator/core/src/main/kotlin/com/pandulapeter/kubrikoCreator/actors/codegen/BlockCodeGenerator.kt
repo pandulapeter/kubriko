@@ -179,7 +179,7 @@ public object BlockCodeGenerator {
         is ActingBlock -> ActingBlockCode.of(block, scope)
         is BlockDefinition.MoveWithKeys -> moveWithKeysCode(block, scope)
         BlockDefinition.RunParentEvent -> BlockCode(
-            scope.parentEventCall?.let { call -> listOfNotNull(call, InteractionCode.RETURN_IF_OFFERED.takeIf { eventType == EventType.OFFER_INTERACTION }) }
+            OtherActorCode.parentEventCallOf(scope)?.let { call -> listOfNotNull(call, InteractionCode.RETURN_IF_OFFERED.takeIf { eventType == EventType.OFFER_INTERACTION }) }
                 ?: listOf("// Only an Actor type with a parent runs its parent's Event."),
         )
         BlockDefinition.BounceOffEdge -> BlockCode(

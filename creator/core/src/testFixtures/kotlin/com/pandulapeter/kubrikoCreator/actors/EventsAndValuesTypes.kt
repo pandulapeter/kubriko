@@ -277,6 +277,15 @@ object EventsAndValuesTypes {
     )
 
     /**
+     * A child that runs its parent's Event of touching a [spark] once for each spark there is.
+     */
+    val foreman = ActorTypeDefinition(
+        name = "Foreman",
+        parent = "Smith",
+        events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Spark", blocks = listOf(BlockDefinition.WithActors("Spark"), BlockDefinition.RunParentEvent, BlockDefinition.End))),
+    )
+
+    /**
      * Notes the `heat` it was added with, removes itself (order 1), or fades away over [TIMER_SECONDS] (2), and says farewell to
      * the [bureau] when it is removed.
      */
@@ -308,7 +317,7 @@ object EventsAndValuesTypes {
         events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = order(1, BlockDefinition.RestartScene) + order(2, BlockDefinition.GoToScene(ScenesTypes.FIELD)))),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(alarm, bureau, crier, listener, merchant, collector, elder, junior, smith, spark, dud, usher)
+    val all: List<BlockTypeDefinition> = listOf(alarm, bureau, crier, listener, merchant, collector, elder, junior, smith, foreman, spark, dud, usher)
 
     val customEvents: List<CustomEventDefinition> = listOf(
         CustomEventDefinition(CALL, parameters = listOf(PropertyDefinition.Number("loudness", initialValue = 2f)), hasSender = true),

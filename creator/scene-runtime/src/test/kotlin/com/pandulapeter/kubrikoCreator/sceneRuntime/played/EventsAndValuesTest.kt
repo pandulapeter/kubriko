@@ -15,6 +15,7 @@ import com.example.playable.generated.Collector
 import com.example.playable.generated.Crier
 import com.example.playable.generated.Dud
 import com.example.playable.generated.Elder
+import com.example.playable.generated.Foreman
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.Junior
 import com.example.playable.generated.Listener
@@ -299,6 +300,17 @@ class EventsAndValuesTest {
     /**
      * Has an Actor run the Blocks its [order] Property tells apart by [number], and plays the frame they run on.
      */
+    @Test
+    fun aParentsEventRunForOtherActorsStillActsOnTheOneItIsAbout() = playableGameTest {
+        val touched = place(Spark.metadata, x = 500f)
+        val far = listOf(place(Spark.metadata, x = 1_000f), place(Spark.metadata, x = 1_500f))
+        place(Foreman.metadata, x = 500f)
+        advanceFrames(5)
+        assertTrue(touched.isRemoved)
+        assertEquals(listOf(false, false), far.map { it.isRemoved })
+        assertNoFrameAllocates()
+    }
+
     private fun GameTest.play(number: Int, order: KMutableProperty0<Float>) {
         order.set(number.toFloat())
         advanceFrames()

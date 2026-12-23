@@ -220,6 +220,7 @@ internal object EventFunctions {
                 appendLine("$INDENT${INDENT}var $parameter = $parameter")
             }
         }
+        with(OtherActorCode) { appendEventOther(generated, scope) }
         var firstRule = 0
         generated.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)

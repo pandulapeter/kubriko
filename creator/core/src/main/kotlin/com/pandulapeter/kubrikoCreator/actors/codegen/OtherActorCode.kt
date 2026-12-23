@@ -13,11 +13,13 @@ import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.actors.amongActorsOf
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.BOUNCE_OFF_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 
@@ -32,6 +34,12 @@ internal object OtherActorCode {
     private const val RANDOM_FUNCTION = "withRandom"
     private const val NAMED_FUNCTION = "withNamed"
     private const val MARK_REMOVED_FUNCTION = "markRemoved"
+    private const val EVENT_OTHER = "_eventOther"
+
+    /**
+     * The other Actor among a call's arguments, never part of the name of the function called.
+     */
+    private val OTHER_ARGUMENT = Regex("(?<=[(, ])$OTHER(?=[,)])")
     private const val REGISTRY = ActorTypeCodeGenerator.REGISTRY_NAME
 
     /**
@@ -135,6 +143,22 @@ internal object OtherActorCode {
             ),
             needs = setOf(BlockNeed.ACTOR_LISTS),
         )
+    }
+
+    /**
+     * How the code in [scope] runs its parent's Event: a With Actors section, whose own Actor hides the Event's, hands it the
+     * Event's by the name [appendEventOther] gives it.
+     */
+    fun parentEventCallOf(scope: BlockScope): String? = if (scope.isAmongActors) scope.parentEventCall?.replace(OTHER_ARGUMENT, EVENT_OTHER) else scope.parentEventCall
+
+    /**
+     * The line naming the other Actor of [events], which run in one function in [scope], for the Blocks of their With Actors
+     * sections that run the parent's Event, if there are any.
+     */
+    fun StringBuilder.appendEventOther(events: List<EventDefinition>, scope: BlockScope) {
+        if (scope.parentEventCall?.contains(OTHER_ARGUMENT) != true) return
+        val isHidden = events.any { event -> event.blocks.zip(amongActorsOf(event.blocks)).any { (block, isAmongActors) -> isAmongActors && block == BlockDefinition.RunParentEvent } }
+        if (isHidden) appendLine("        val $EVENT_OTHER = $OTHER")
     }
 
     /**
