@@ -13,7 +13,9 @@ The editor of pages and documents.
 
 - The page editor edits one chunk (lines between blank ones, `PageChunks`) at a time in place, inside the text around it
   as it was when the chunk opened, so typing a blank line doesn't move the field. It saves the whole page through
-  `edit_page` a moment after typing pauses, and a change from elsewhere while typing ends the typing.
+  `edit_page` a moment after typing pauses, and every few seconds while it doesn't. What is typed is never dropped: a
+  change from elsewhere moves the text around it (`regionAfterChange`), and one to the same chunk while something typed
+  isn't saved yet is a conflict, nothing being saved until the user settles it (left unsettled, both are kept).
 - A page may come from anyone, so only a web or mail address opens, after it is shown, and a project file Creator has no
   view of opens in the system's app only for kinds it can't run (`canOpenOutside`).
 - While a turn offered for review (Keep and Undo after a turn) changed the open page, the page editor shows the page as

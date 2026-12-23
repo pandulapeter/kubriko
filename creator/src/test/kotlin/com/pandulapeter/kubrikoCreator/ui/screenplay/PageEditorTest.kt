@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -81,6 +82,44 @@ class PageEditorTest {
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
         waitForIdle()
         assertEquals(page.replace("## Moves", "Moves****"), saved.last())
+    }
+
+    @Test
+    fun aChangeElsewhereToTheChunkTypedIntoIsOfferedAndTheFieldKeepsItsFocus() = uiTest(width = 900, height = 640) {
+        var text by mutableStateOf(page)
+        val saved = mutableListOf<String>()
+        showing { PageEditor(name = "hero", text = text, onTextChange = { saved += it }) }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        mainClock.autoAdvance = false
+        onNode(hasSetTextAction()).performTextInput(" and tricks")
+        text = "# The hero\n\nAn added paragraph.\n\n" + page.removePrefix("# The hero\n\n").replace("## Moves", "## Abilities")
+        mainClock.advanceTimeBy(100)
+        mainClock.autoAdvance = true
+        waitForIdle()
+        onNodeWithText("An added paragraph.").assertExists()
+        onNodeWithText("This part was changed elsewhere while you typed").assertExists()
+        onNodeWithText("Abilities").assertExists()
+        saveSnapshot("page-editor-conflict")
+        assertEquals(emptyList(), saved)
+        onNodeWithText("Keep mine").performClick()
+        waitForIdle()
+        assertEquals(text.replace("## Abilities", "## Moves and tricks"), saved.single())
+        onNode(hasSetTextAction()).assertTextEquals("## Moves and tricks").assertIsFocused()
+    }
+
+    @Test
+    fun typingWithoutAPauseIsStillSaved() = uiTest(width = 900, height = 640) {
+        val saved = mutableListOf<String>()
+        showing { PageEditor(name = "hero", text = page, onTextChange = { saved += it }) }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        mainClock.autoAdvance = false
+        repeat(20) {
+            onNode(hasSetTextAction()).performTextInput("!")
+            mainClock.advanceTimeBy(300)
+        }
+        assertEquals(1, saved.size)
     }
 
     @Test

@@ -17,6 +17,11 @@ public class SentValues<T> {
     private val pending = ArrayDeque<T>()
 
     /**
+     * Whether everything reported came back.
+     */
+    public val isEmpty: Boolean get() = pending.isEmpty()
+
+    /**
      * Remembers [value] as reported, until it comes back.
      */
     public fun add(value: T): Unit = pending.addLast(value)

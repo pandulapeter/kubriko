@@ -63,9 +63,9 @@ import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_close
+import kubriko.creator.generated.resources.action_keep_mine
+import kubriko.creator.generated.resources.action_load_change
 import kubriko.creator.generated.resources.sprite_editor_changed_elsewhere
-import kubriko.creator.generated.resources.sprite_editor_keep_mine
-import kubriko.creator.generated.resources.sprite_editor_load_change
 import kubriko.creator.generated.resources.sprite_editor_size
 import kubriko.creator.generated.resources.sprite_editor_size_and_cursor
 import kubriko.creator.generated.resources.sprite_editor_unreadable
@@ -298,8 +298,8 @@ private fun rememberOnionSkin(frames: List<PixelImage>, frameIndex: Int, state: 
 private fun SpriteEditorNotices(path: String, state: SpriteEditorState, problem: Rejection?, onDismissProblem: () -> Unit) {
     if (state.outsideChange != null) {
         SpriteEditorNotice(text = stringResource(Res.string.sprite_editor_changed_elsewhere, spriteLabel(path)), isError = false) {
-            TextButton(onClick = state::keepOwnChanges) { Text(stringResource(Res.string.sprite_editor_keep_mine)) }
-            TextButton(onClick = state::loadOutsideChange) { Text(stringResource(Res.string.sprite_editor_load_change)) }
+            TextButton(onClick = state::keepOwnChanges) { Text(stringResource(Res.string.action_keep_mine)) }
+            TextButton(onClick = state::loadOutsideChange) { Text(stringResource(Res.string.action_load_change)) }
         }
         HorizontalDivider()
     }

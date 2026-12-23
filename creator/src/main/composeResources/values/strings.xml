@@ -1292,8 +1292,6 @@
     <string name="sprite_editor_unsaved_title">Save the changes to %1$s?</string>
     <string name="sprite_editor_unsaved_message">The sprite editor keeps what you draw until you save it. Changes you don't save are lost.</string>
     <string name="sprite_editor_changed_elsewhere">%1$s was changed outside the sprite editor while it holds changes you haven't saved. Saving writes over that change.</string>
-    <string name="sprite_editor_load_change">Load that change</string>
-    <string name="sprite_editor_keep_mine">Keep mine</string>
     <string name="sprite_editor_unreadable">%1$s can't be read: it isn't a PNG, JPEG, or WebP image, or it is gone.</string>
     <string name="sprite_operation_shift_x">Right</string>
     <string name="sprite_operation_shift_y">Down</string>
@@ -1413,6 +1411,11 @@
     <string name="page_review_title">The assistant changed this page</string>
     <string name="page_review_note">Keep or undo everything it changed in its answer, as its card in the conversation does.</string>
     <string name="markdown_not_utf8">This file isn't UTF-8 text, so Kubriko Creator can't show or edit it here. Save it as UTF-8 in another editor, or delete it from the sidebar.</string>
+    <string name="page_conflict_changed">This part was changed elsewhere while you typed</string>
+    <string name="page_conflict_removed">This part was deleted elsewhere while you typed</string>
+    <string name="page_conflict_note">Leaving it without choosing keeps both.</string>
+    <string name="action_keep_mine">Keep mine</string>
+    <string name="action_load_change">Load that change</string>
     <string name="page_empty">This page is empty. Add a paragraph to start it.</string>
     <string name="page_format_heading">Heading</string>
     <string name="page_format_bold">Bold</string>

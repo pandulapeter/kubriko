@@ -66,7 +66,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The page [name] of the screenplay, shown rendered: clicking a chunk of it edits that chunk's Markdown in place
- * ([PageChunkField]), saved through [onTextChange] a moment after typing pauses and when the chunk is left.
+ * ([PageChunkField]), saved through [onTextChange] a moment after typing pauses, every few seconds while it goes on, and
+ * when the chunk is left. A change made elsewhere meanwhile appears around it, and one to the chunk itself is the user's
+ * to settle ([PageConflictNotice]).
  *
  * @param text The page as it is on disk.
  * @param links What its links point at, drawing its mentions as chips.
@@ -110,6 +112,13 @@ internal fun PageEditor(
             state.save()
         }
     }
+    val isTyping = session != null
+    LaunchedEffect(isTyping) {
+        while (isTyping) {
+            delay(LONGEST_UNSAVED_IN_MILLISECONDS)
+            state.save()
+        }
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -134,6 +143,7 @@ internal fun PageEditor(
                     chunks.forEachIndexed { index, chunk -> RenderedChunk(chunk.text, links, buildActions[index].orEmpty()) { state.edit(index) } }
                 } else {
                     remember(session.frame) { PageChunks.of(session.frame.before) }.forEachIndexed { index, chunk -> RenderedChunk(chunk.text, links) { state.edit(state.indexOf(index, isAfter = false)) } }
+                    if (session.isConflicting) PageConflictNotice(session.saved, links, onKeepMine = state::keepMine, onLoadTheirs = state::loadTheirs)
                     PageChunkField(
                         state = session.draft,
                         onDone = state::finish,
@@ -255,4 +265,9 @@ private fun rememberPageImageChoices(
 }
 
 private const val SAVE_DELAY_IN_MILLISECONDS = 600L
+
+/**
+ * How long typing without a pause goes on before it is saved anyway.
+ */
+private const val LONGEST_UNSAVED_IN_MILLISECONDS = 5_000L
 private val PAGE_WIDTH = 760.dp
