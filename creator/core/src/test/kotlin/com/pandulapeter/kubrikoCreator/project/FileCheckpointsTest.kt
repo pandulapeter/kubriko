@@ -131,20 +131,40 @@ class FileCheckpointsTest {
     }
 
     @Test
-    fun filesAreComparedByTheirSizesAndTimesWithoutKeepingOrReadingThem() {
+    fun filesAreComparedByWhatTheyHoldWithoutKeepingIt() {
         write("a.txt", "a")
-        write("locked.txt", "locked")
-        withoutOpening(file("locked.txt")) {
-            val before = checkpoints.takeStamps()
-            assertFalse(file(".kubriko").exists())
-            assertEquals(emptySet(), before.unreadPaths)
-            assertEquals(emptyList(), before.changesUntil(checkpoints.takeStamps()))
-            write("a.txt", "longer")
-            write("b.txt", "new")
-            file("locked.txt").setReadable(true)
-            assertTrue(file("locked.txt").setLastModified(file("locked.txt").lastModified() + 2_000))
-            assertEquals(listOf("a.txt", "b.txt", "locked.txt"), before.changesUntil(checkpoints.takeStamps()))
-        }
+        write("same.txt", "same")
+        val before = checkpoints.takeForComparing()
+        assertFalse(file(".kubriko").exists())
+        assertEquals(emptyList(), before.changesUntil(checkpoints.takeForComparing()))
+        write("a.txt", "b")
+        write("b.txt", "new")
+        assertTrue(file("same.txt").setLastModified(file("same.txt").lastModified() + 2_000))
+        assertEquals(listOf("a.txt", "b.txt"), before.changesUntil(checkpoints.takeForComparing()))
+        assertFalse(file(".kubriko").exists())
+    }
+
+    @Test
+    fun aFileWrittenAgainAtTheSameTimeWithTheSameLengthIsSeenToChange() {
+        write("a.txt", "a")
+        val time = file("a.txt").lastModified()
+        val before = checkpoints.take()
+        val compared = checkpoints.takeForComparing()
+        write("a.txt", "b")
+        assertTrue(file("a.txt").setLastModified(time))
+        assertEquals(listOf("a.txt"), compared.changesUntil(checkpoints.takeForComparing()))
+        assertEquals(listOf("a.txt"), before.changesUntil(checkpoints.take()))
+    }
+
+    @Test
+    fun aFileOnlyComparedBeforeIsKeptByTheNextCheckpoint() {
+        write("a.txt", "a")
+        val compared = checkpoints.takeForComparing()
+        val before = checkpoints.take()
+        assertEquals(emptyList(), compared.changesUntil(before))
+        write("a.txt", "longer")
+        assertEquals(emptyList(), checkpoints.restore(before, checkpoints.take()))
+        assertEquals("a", file("a.txt").readText())
     }
 
     @Test

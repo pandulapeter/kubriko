@@ -731,7 +731,7 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun withoutRoomForACheckpointTheFilesAreComparedByTheirSizesAndTimes() = runTest {
+    fun withoutRoomForACheckpointTheFilesAreComparedAllTheSame() = runTest {
         val executor = executor()
         breakCheckpoints()
         executor.turn { code.writeText("fun main() = println()\n") }
@@ -752,7 +752,7 @@ class RunApprovalsTest {
     private suspend fun CommandExecutor.requestAfter(earlier: RunApprovals.RunRequest) = runApprovals.requests.first { requests -> requests.any { it.id != earlier.id } }.single()
 
     @Test
-    fun codeChangedDuringTheBuildOfARunAllowedUncomparedIsAskedAboutToo() = runTest {
+    fun codeChangedDuringTheBuildOfARunIsAskedAboutWithoutRoomForACheckpointToo() = runTest {
         val executor = executor()
         executor.turn {}
         breakCheckpoints()
@@ -761,7 +761,7 @@ class RunApprovalsTest {
             code.writeText("fun main() = println()\n")
             val started = async { executor.startGame() }
             val first = executor.runApprovals.requests.first { it.isNotEmpty() }.single()
-            assertNull(first.changedCount)
+            assertEquals(1, first.changedCount)
             executor.runApprovals.answer(first.id, isAllowed = true)
             val second = executor.requestAfter(first)
             assertEquals(1 to listOf("src/Later.kt"), second.changedCount to second.changedMeanwhile)
@@ -772,7 +772,7 @@ class RunApprovalsTest {
     }
 
     @Test
-    fun aRunAllowedUncomparedIsAskedAboutOnceWhileNothingChanges() = runTest {
+    fun aRunAllowedWithoutRoomForACheckpointIsAskedAboutOnceWhileNothingChanges() = runTest {
         val executor = executor()
         executor.turn {}
         breakCheckpoints()

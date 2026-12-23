@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -256,16 +257,14 @@ public class RunApprovals internal constructor(
         if (buildFrom == null || codeFrom == null) return if (isAllowedAsSuch) Changes(covered = emptyList(), uncovered = uncoveredSince(edit)) else null
         val files = now.files ?: return null
         return withContext(context.ioDispatcher) {
-            val buildNow = context.checkpoints.comparable(files, buildFrom) ?: return@withContext null
-            val codeNow = if (codeFrom === buildFrom) buildNow else context.checkpoints.comparable(files, codeFrom) ?: return@withContext null
             val buildFiles = BuildFiles(context.project.rootDirectory)
-            val (changedBuild, others) = context.agentChangesBetween(buildFrom, buildNow).partition { it in buildFiles }
+            val (changedBuild, others) = context.agentChangesBetween(buildFrom, files).partition { it in buildFiles }
             val changedCode = when {
                 scope == Scope.BUILD -> emptyList()
                 codeFrom === buildFrom -> others
-                else -> context.agentChangesBetween(codeFrom, codeNow).filter { it !in buildFiles }
+                else -> context.agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
-            val unread = buildFrom.unreadChangesUntil(buildNow) + codeFrom.unreadChangesUntil(codeNow) + if (isAllowedAsSuch) emptySet<String>() else codeNow.unknownPaths
+            val unread = buildFrom.unreadChangesUntil(files) + codeFrom.unreadChangesUntil(files) + if (isAllowedAsSuch) emptySet<String>() else files.unknownPaths
             Changes(changedBuild + changedCode, uncoveredSince(edit), unread.distinct().filter { PageNaming.nameOf(it) == null })
         }
     }
@@ -481,7 +480,13 @@ public class RunApprovals internal constructor(
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
-        withContext(context.ioDispatcher) { context.checkpoints.takeForComparing() }
+        withContext(context.ioDispatcher) {
+            try {
+                context.checkpoints.takeForComparing()
+            } catch (_: IOException) {
+                null
+            }
+        }
     }
 
     private fun publishRequests() {

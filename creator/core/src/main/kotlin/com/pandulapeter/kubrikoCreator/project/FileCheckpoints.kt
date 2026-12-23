@@ -29,8 +29,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param isForComparing Whether it holds no contents ([forComparing]).
  * @param unread The files and folders that were there but couldn't be read, by path, with the size and time of each file
  *   where those could: what they held isn't known, so nothing there counts as changed, and nothing there is put back.
- * @param isOfStamps Whether it knows files by their size and time instead of what they held ([FileCheckpoints.takeStamps]),
- *   so that it can only be compared with another such one.
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
@@ -38,7 +36,6 @@ public class FileCheckpoint internal constructor(
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
     internal val unread: Map<String, FileStamp?> = emptyMap(),
-    public val isOfStamps: Boolean = false,
 ) {
     internal val isReleased = AtomicBoolean(false)
 
@@ -46,7 +43,7 @@ public class FileCheckpoint internal constructor(
      * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
      * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
      */
-    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread, isOfStamps = isOfStamps)
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread)
 
     /**
      * The files and folders that were there but couldn't be read, by their paths from the project's root, which [paths]
@@ -94,7 +91,7 @@ public class FileCheckpoint internal constructor(
  * what belongs to this computer alone aren't kept.
  *
  * Every function blocks, and they run one at a time, except [release]. A content is deleted once no checkpoint holding it
- * is held any longer.
+ * is held any longer. Only comparing moments keeps nothing ([takeForComparing]).
  *
  * @param storeDirectory Emptied before the first checkpoint, since those of an earlier session can't be reached any more.
  * @param writeFile Writes a content to a file in one step, forced to the disk when durable, which only what is put back into
@@ -106,7 +103,15 @@ public class FileCheckpoints(
     private val ownWrites: OwnWrites = OwnWrites(),
     private val writeFile: (file: File, content: ByteArray, isDurable: Boolean) -> Unit = { file, content, isDurable -> file.writeBytesAtomically(content, isDurable = isDurable) },
 ) {
+    /**
+     * What each file held when its content was last kept, by path, with its size and time then.
+     */
     private val known = HashMap<String, Pair<FileStamp, String>>()
+
+    /**
+     * As [known], for the files last read only for comparing, whose contents aren't kept.
+     */
+    private val compared = HashMap<String, Pair<FileStamp, String>>()
     private var isPrepared = false
     private var takenCount = 0L
 
@@ -139,12 +144,12 @@ public class FileCheckpoints(
         }
         deleteReleased()
         val generation = ownWrites.generation
-        var walk = Walk()
+        var walk = Walk(isKeeping = true)
         try {
             walkInto(walk)
             if (walk.isMoving) {
                 unheld += walk.hashes.values.filter { it !in holderCounts }
-                walk = Walk()
+                walk = Walk(isKeeping = true)
                 walkInto(walk)
             }
             // A folder that went away during the walk ends it early rather than failing it.
@@ -163,33 +168,35 @@ public class FileCheckpoints(
     }
 
     /**
-     * The files as they are now, by their sizes and times: to be compared with another such checkpoint where [take] can't
-     * keep what they hold (a full disk). Writes nothing and reads no file.
+     * The files as they are now, only to be compared with another moment ([FileCheckpoint.forComparing]). Writes nothing, so
+     * it needs no room on the disk.
      *
      * @throws IOException If the project's folder can't be listed or is gone.
      */
     @Synchronized
-    public fun takeStamps(): FileCheckpoint {
+    public fun takeForComparing(): FileCheckpoint {
         ProjectRoot.requirePresent(rootDirectory)
         val generation = ownWrites.generation
-        var walk = Walk(isOfStamps = true)
+        var walk = Walk(isKeeping = false)
         walkInto(walk)
         if (walk.isMoving) {
-            walk = Walk(isOfStamps = true)
+            walk = Walk(isKeeping = false)
             walkInto(walk)
         }
         ProjectRoot.requirePresent(rootDirectory)
-        return FileCheckpoint(walk.hashes, order = ++takenCount, generation, isForComparing = true, unread = walk.unread, isOfStamps = true)
+        compared.keys.retainAll(walk.hashes.keys)
+        return FileCheckpoint(walk.hashes, order = ++takenCount, generation, isForComparing = true, unread = walk.unread)
     }
 
     /**
      * What a walk of the project found.
      *
-     * @param isOfStamps Whether [hashes] holds the files' sizes and times instead, for which none is read.
+     * @param isKeeping Whether what the files hold is kept too, rather than only its hash taken.
      */
-    private class Walk(val isOfStamps: Boolean = false) {
+    private class Walk(val isKeeping: Boolean) {
         val hashes = HashMap<String, String>()
         val unread = HashMap<String, FileStamp?>()
+        val startedAt = System.currentTimeMillis()
 
         /**
          * Whether a file was gone when the walk reached it, or was halfway through a rename that changes the case of a name
@@ -227,13 +234,9 @@ public class FileCheckpoints(
      * Notes what [file], the one at [path], holds in [walk].
      */
     private fun keepFile(path: String, file: File, stamp: FileStamp, walk: Walk) {
-        if (walk.isOfStamps) {
-            walk.hashes[path] = "${stamp.length}/${stamp.lastModified}"
-            return
-        }
-        val hash = known[path]?.takeIf { it.first == stamp }?.second
-        if (hash != null) {
-            walk.hashes[path] = hash
+        val knownHash = (known[path]?.takeIf { it.first == stamp } ?: compared[path]?.takeIf { !walk.isKeeping && it.first == stamp })?.second
+        if (knownHash != null) {
+            walk.hashes[path] = knownHash
             return
         }
         val content = try {
@@ -242,7 +245,10 @@ public class FileCheckpoints(
             if (file.exists()) walk.unread[path] = stamp else walk.isMoving = true
             return
         }
-        walk.hashes[path] = keep(content).also { known[path] = stamp to it }
+        val hash = if (walk.isKeeping) keep(content) else contentHashOf(content)
+        walk.hashes[path] = hash
+        val read = if (walk.isKeeping) known else compared
+        if (stamp.lastModified < walk.startedAt - TIME_PRECISION_IN_MILLISECONDS) read[path] = stamp to hash else read -= path
     }
 
     private fun isUnfinishedWrite(path: String) = path.endsWith(ATOMIC_WRITE_SUFFIX) && nameBeforeInterruptedRename(path.substringAfterLast('/')) == null
@@ -405,5 +411,11 @@ public class FileCheckpoints(
 
     private companion object {
         const val LOCAL_DIRECTORY = ".kubriko/local"
+
+        /**
+         * How far apart two writes may be and still leave a file with the same time, on the coarsest file system (exFAT). A
+         * file written this shortly before it was read is read again the next time.
+         */
+        const val TIME_PRECISION_IN_MILLISECONDS = 2_000L
     }
 }

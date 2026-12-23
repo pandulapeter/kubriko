@@ -67,6 +67,10 @@ edit the project's files instead, and exactly the commands with a `description` 
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
   changes and undo steps go to the console.
+- **A change that names something in a type (an Event, a Block, a text, a place among the states) by its index says what the
+  user saw there** (`Invocation.expected`), checked once
+  it holds the lock, since the change ahead of it may have put something else in that place. What was only edited where it
+  stood still counts, or the letters typed while a change is ahead would refuse each other.
 - `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; a part
   the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step, while one that
   changed nothing is left out of the rollback and the undo. Like
@@ -111,10 +115,12 @@ edit the project's files instead, and exactly the commands with a `description` 
   and it is as Creator left it, so code Creator regenerates is written as the writers whose types it follows. A file an
   agent said it edited where no checkpoint sees it (`node_modules`, outside the project; `UncoveredEdits`) can't be
   compared, so it is asked about until allowed, undone turn or not. So is a folder that can't be listed, at every run,
-  and a file that can't be read, once its size or time changed. What changed while the project was built is asked about
-  once more before the game starts (`reject` in `ActionCommand.run`), but what the user allowed although it couldn't be
-  compared isn't asked about twice. One that `runsBuildFiles` (`build`) asks only when an agent changed a build file
-  since the last approval, or any code while a build script hands one of the project's modules to a processor
+  and a file that can't be read, once its size or time changed. Comparing keeps nothing, so it works on a full disk too
+  (`FileCheckpoints.takeForComparing`); where the project can't be listed, every run is asked about, and nothing but the
+  run allowed goes on. What changed while the project was built is asked about once more before the game starts
+  (`reject` in `ActionCommand.run`), what still can't be compared too, unless no agent worked since the user allowed it
+  (`AgentWork`). One that `runsBuildFiles` (`build`) asks only when an agent changed a build file since the last
+  approval, or any code while a build script hands one of the project's modules to a processor
   (`BuildFiles.runModules`). A request nobody answered is declined when its turn or conversation ends, and one that
   would come later is never shown. What an agent may only ask the user for is refused through
   `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no file from outside the project.
