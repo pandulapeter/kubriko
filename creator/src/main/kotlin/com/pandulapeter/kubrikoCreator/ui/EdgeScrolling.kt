@@ -22,11 +22,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 
 /**
  * Scrolls the list of [listState] on every frame while something dragged over it ([isDragging]) is held at an edge, by the
- * step [stepOf] gives for how near an edge scrolls it and how far it scrolls at most.
+ * step [stepOf] gives for how near an edge scrolls it and how far it scrolls at most, but for the frames the wheel or a
+ * trackpad scrolls it on.
  */
 @Composable
 internal fun ScrollingAtEdges(
@@ -45,9 +49,20 @@ internal fun ScrollingAtEdges(
             val step = snapshotFlow { currentStepOf(edge, maximum) }.first { it != 0f }
             withFrameNanos { }
             // At the end of the list, nothing asks for more frames until what is dragged moves.
-            if (listState.scrollBy(step) == 0f) snapshotFlow { currentStepOf(edge, maximum) }.first { it != step }
+            if (listState.scrollByUnlessHeld(step) == 0f) snapshotFlow { currentStepOf(edge, maximum) }.first { it != step }
         }
     }
+}
+
+/**
+ * Scrolls by [step], returning how far that was, or null when the user's own scrolling had the list instead, which cancels
+ * this one alone.
+ */
+private suspend fun LazyListState.scrollByUnlessHeld(step: Float): Float? = try {
+    scrollBy(step)
+} catch (_: CancellationException) {
+    currentCoroutineContext().ensureActive()
+    null
 }
 
 /**
