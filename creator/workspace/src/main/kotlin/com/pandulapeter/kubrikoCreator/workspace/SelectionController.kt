@@ -89,6 +89,23 @@ public class SelectionController internal constructor(
     public fun hasScene(name: String): Boolean = sceneOf(name) != null
 
     /**
+     * Shows [selection], returning false, with nothing changed, for a type or a Scene that is gone.
+     */
+    public fun show(selection: WorkspaceSelection): Boolean {
+        when (selection) {
+            is WorkspaceSelection.BlockType -> return selectType(selection.name)
+            is WorkspaceSelection.Scene -> return openScene(selection.name)
+            is WorkspaceSelection.Page -> openPage(selection.name)
+            is WorkspaceSelection.Document -> openDocument(selection.path)
+            is WorkspaceSelection.Sprite -> openSprite(selection.path)
+            WorkspaceSelection.CustomEvents -> openCustomEvents()
+            WorkspaceSelection.GameMap -> openGameMap()
+            WorkspaceSelection.None -> clear()
+        }
+        return true
+    }
+
+    /**
      * Shows the type [name], closing the Scene shown, and lights up [place] in it, if given.
      *
      * @return False, changing nothing, when there is no such type.

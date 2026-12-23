@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
@@ -332,6 +333,9 @@ public class WorkspaceController(
     public val screenplayOffer: ScreenplayOffer = ScreenplayOffer(project.rootDirectory, commands.context.screenplay.current, commands.context.screenplay.revision, scope, ioDispatcher)
 
     private val isScanned = MutableStateFlow(false)
+    private val isProjectRead = combine(isScanned, blockTypes?.isLoaded ?: isScanned, commands.context.screenplay.revision) { isScanned, areTypesLoaded, pagesRevision ->
+        isScanned && areTypesLoaded && pagesRevision > 0
+    }.stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Which of the sidebar's folders are open, as the user left them on this computer. */
     public val sidebarExpansion: SidebarFolderExpansion = SidebarFolderExpansion(
@@ -339,10 +343,9 @@ public class WorkspaceController(
         scope = scope,
         ioDispatcher = ioDispatcher,
         folderMoves = commands.context.folderMoves,
-        isProjectRead = combine(isScanned, blockTypes?.isLoaded ?: isScanned, commands.context.screenplay.revision) { isScanned, areTypesLoaded, pagesRevision ->
-            isScanned && areTypesLoaded && pagesRevision > 0
-        }.stateIn(scope, SharingStarted.Eagerly, false),
+        isProjectRead = isProjectRead,
     )
+    private val lastPlace = LastPlace(project.rootDirectory, selection, isProjectRead, ::hasFileOf, scope, ioDispatcher)
     private val missingReferences = MissingReferencesReport.of(blockTypes, resources, commands, scope, ::appendToConsole, ::reportUnexpectedProblem)
 
     private val watching = files.startWatching(::onProjectChanged, folder::onRootPresence)
@@ -369,6 +372,13 @@ public class WorkspaceController(
      * built from [snapshot], the files as the watcher found them, if it is given.
      */
     internal fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null): Unit = this.changes.onProjectChanged(changes, snapshot)
+
+    private fun hasFileOf(selection: WorkspaceSelection): Boolean = when (selection) {
+        is WorkspaceSelection.Page -> selection.name in commands.context.screenplay.current.value
+        is WorkspaceSelection.Document -> _resources.value[ResourceGroup.DOCUMENTS].orEmpty().any { it.relativePath == selection.path }
+        is WorkspaceSelection.Sprite -> selection.path in SpriteFiles.of(_resources.value).paths
+        else -> true
+    }
 
     private fun refreshScreenplay() {
         scope.launch(ioDispatcher) { commands.context.screenplay.refresh() }
@@ -431,8 +441,9 @@ public class WorkspaceController(
      */
     public fun close(): Job {
         selection.openEdits.commitAll()
+        lastPlace.stopFollowing()
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush), scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, lastPlace::flush), scope, processes, ioDispatcher) }
     }
 }

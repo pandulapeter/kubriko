@@ -31,7 +31,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   walked, since the watcher never reports that write.
 - What the center shows is one `WorkspaceSelection`, changed only through `SelectionController`. Going to a place in it
   is the controller's `revealed`, set with the selection and forgotten once anything else is shown, so it never lights
-  up again later.
+  up again later. It opens where it was left (`LastPlace`), but never in place of what was shown before the project was
+  read, and `close()` stops following it before the Scene is disposed of, which would be kept as nothing.
 - The Game map is computed once per burst of changes, off the main thread, and only while shown (`GameMapState`); its
   findings are the editors' (`ProjectHealth`), worked out once for both.
 
