@@ -22,7 +22,6 @@ internal class ObstacleTracker(private val onChanged: Listener) {
     val grid = SpatialHashGrid()
     private var obstacles: List<NavigationObstacle> = emptyList()
     private val tracked = ArrayList<Tracked>()
-    private val trackedByObstacle = HashMap<NavigationObstacle, Tracked>()
     private var isGridOutdated = false
 
     /**
@@ -31,6 +30,11 @@ internal class ObstacleTracker(private val onChanged: Listener) {
     fun interface Listener {
         fun onChanged(minX: Float, minY: Float, maxX: Float, maxY: Float, mask: CollisionMask, isBlocked: Boolean)
     }
+
+    /**
+     * Whether [current] is what the grid was last updated with.
+     */
+    fun knows(current: List<NavigationObstacle>) = current === obstacles
 
     fun update(current: List<NavigationObstacle>, deltaTimeInMilliseconds: Int) {
         if (current !== obstacles) {
@@ -48,23 +52,20 @@ internal class ObstacleTracker(private val onChanged: Listener) {
         }
     }
 
+    /**
+     * Goes through both lists side by side, as the scene keeps its order and only adds at its end. An actor's own equality isn't to be
+     * relied on, since it may change while it is in the scene. One that was taken out and put back is a new one.
+     */
     private fun updateMembers(current: List<NavigationObstacle>) {
-        for (index in tracked.indices) tracked[index].isPresent = false
+        var keptCount = 0
+        var index = 0
         for (obstacle in current) {
-            val known = trackedByObstacle[obstacle]
-            if (known == null) {
-                trackedByObstacle[obstacle] = Tracked(obstacle).also(tracked::add)
-            } else {
-                known.isPresent = true
-            }
+            while (index < tracked.size && tracked[index].obstacle !== obstacle) leaveGrid(tracked[index++])
+            if (index < tracked.size) tracked[keptCount++] = tracked[index++] else break
         }
-        for (index in tracked.indices.reversed()) {
-            val gone = tracked[index]
-            if (gone.isPresent) continue
-            leaveGrid(gone)
-            tracked.removeAt(index)
-            trackedByObstacle.remove(gone.obstacle)
-        }
+        while (index < tracked.size) leaveGrid(tracked[index++])
+        while (tracked.size > keptCount) tracked.removeAt(tracked.size - 1)
+        for (added in keptCount until current.size) tracked.add(Tracked(current[added]))
     }
 
     private fun update(tracked: Tracked, deltaTimeInMilliseconds: Int) {
@@ -110,13 +111,11 @@ internal class ObstacleTracker(private val onChanged: Listener) {
     fun clear() {
         obstacles = emptyList()
         tracked.clear()
-        trackedByObstacle.clear()
         grid.clear()
         grid.rebuild()
     }
 
     private class Tracked(val obstacle: NavigationObstacle) {
-        var isPresent = true
         var mask = obstacle.collisionMask
         var isInGrid = false
         var stillFor = SETTLING_TIME_IN_MILLISECONDS

@@ -142,6 +142,23 @@ internal class Surroundings(
         return ground == null || isGroundClear(ax, ay, bx, by, length, room, groundStep)
     }
 
+    /**
+     * Whether the segment keeps [margin] of room to everything that ([ax], [ay]) isn't inside of already. The ground isn't asked about.
+     */
+    fun leadsIntoNothingElse(ax: Float, ay: Float, bx: Float, by: Float, margin: Float): Boolean {
+        val count = obstacles.findCandidates(min(ax, bx).sceneUnit, min(ay, by).sceneUnit, max(ax, bx).sceneUnit, max(ay, by).sceneUnit)
+        val candidates = obstacles.candidateIndices
+        for (index in 0 until count) {
+            val mask = obstacles.maskAt(candidates[index])
+            if (mask === excluded) continue
+            maskDistance.measure(mask, ax, ay)
+            val distance = maskDistance.distance
+            // One right at the edge of something isn't inside of it, and keeps half of what little room it has.
+            if (distance > 0f && !maskDistance.isSegmentClear(mask, ax, ay, bx, by, min(margin, distance / 2))) return false
+        }
+        return true
+    }
+
     private fun isPartClear(ax: Float, ay: Float, bx: Float, by: Float, room: Float): Boolean {
         val count = obstacles.findCandidates(
             minX = (min(ax, bx) - room).sceneUnit,
@@ -161,7 +178,7 @@ internal class Surroundings(
         val stepCount = max(1f, ceil(length / groundStep)).toInt()
         for (step in 0..stepCount) {
             val share = step.toFloat() / stepCount
-            if (groundRoomAt(ax + (bx - ax) * share, ay + (by - ay) * share) < room) return false
+            if (!(groundRoomAt(ax + (bx - ax) * share, ay + (by - ay) * share) >= room)) return false
         }
         return true
     }

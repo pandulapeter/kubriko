@@ -8,8 +8,8 @@ public abstract class com/pandulapeter/kubriko/navigation/NavigationManager : co
 	public synthetic fun <init> (ZLjava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public abstract fun isFree-qgrJ6tk (JFLcom/pandulapeter/kubriko/navigation/NavigationObstacle;)Z
 	public static synthetic fun isFree-qgrJ6tk$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager;JFLcom/pandulapeter/kubriko/navigation/NavigationObstacle;ILjava/lang/Object;)Z
-	public abstract fun newNavigator-RTUOlTU (FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;F)Lcom/pandulapeter/kubriko/navigation/Navigator;
-	public static synthetic fun newNavigator-RTUOlTU$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager;FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;FILjava/lang/Object;)Lcom/pandulapeter/kubriko/navigation/Navigator;
+	public abstract fun newNavigator-2Uf2LsE (FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;FLcom/pandulapeter/kubriko/types/SceneUnit;)Lcom/pandulapeter/kubriko/navigation/Navigator;
+	public static synthetic fun newNavigator-2Uf2LsE$default (Lcom/pandulapeter/kubriko/navigation/NavigationManager;FLcom/pandulapeter/kubriko/navigation/NavigationObstacle;FLcom/pandulapeter/kubriko/types/SceneUnit;ILjava/lang/Object;)Lcom/pandulapeter/kubriko/navigation/Navigator;
 	public abstract fun onGroundChanged-PFhUU_8 (JJ)V
 }
 
@@ -31,7 +31,6 @@ public final class com/pandulapeter/kubriko/navigation/NavigationObstacle$Defaul
 public final class com/pandulapeter/kubriko/navigation/NavigationPath {
 	public static final field $stable I
 	public fun <init> ()V
-	public final fun clear ()V
 	public final fun getCount ()I
 	public final fun getReachesDestination ()Z
 	public final fun getRevision ()I

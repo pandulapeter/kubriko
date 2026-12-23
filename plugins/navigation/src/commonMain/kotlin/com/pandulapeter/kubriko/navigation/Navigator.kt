@@ -10,15 +10,17 @@
 package com.pandulapeter.kubriko.navigation
 
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.navigation.implementation.Blockade
 import com.pandulapeter.kubriko.navigation.implementation.CellLayer
+import com.pandulapeter.kubriko.navigation.implementation.Progress
+import com.pandulapeter.kubriko.navigation.implementation.Retry
 import com.pandulapeter.kubriko.navigation.implementation.WalkingArea
 import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
-import com.pandulapeter.kubriko.navigation.implementation.distanceToBounds
 import com.pandulapeter.kubriko.navigation.implementation.distanceToSegment
-import com.pandulapeter.kubriko.navigation.implementation.isSegmentNearBounds
+import com.pandulapeter.kubriko.navigation.implementation.requireWalkerSize
+import com.pandulapeter.kubriko.navigation.implementation.slackOf
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
-import kotlin.math.sqrt
 
 /**
  * Finds the way for one actor, which keeps it and asks it on every frame where to go next. Made by
@@ -32,10 +34,12 @@ import kotlin.math.sqrt
  * }
  * ```
  *
+ * It goes straight wherever nothing is in between, and otherwise along a way that is looked for, which takes a few frames in a crowded
+ * scene. Until that is found the actor waits where it is, or goes on along the way it has as long as that leads nearer.
+ *
  * A way is looked for again once the destination moved by more than the radius (or at all, if the way doesn't lead all the way to
  * it), something came to stand on the way, something that was in the way of a shorter one, or of any, is gone, or the actor doesn't
- * get ahead on it. Until it is found, the actor goes on
- * along the one it has, or straight if it has none. Nothing here allocates once the path's buffers have grown.
+ * get ahead on it. Nothing here allocates once the path's buffers have grown.
  *
  * Only to be used on the thread the game ticks on, except for being made, which `Actor.onAdded` is the place for.
  */
@@ -43,6 +47,7 @@ class Navigator internal constructor(
     private val manager: NavigationManagerImpl,
     radius: SceneUnit,
     reach: SceneUnit,
+    arrivalDistance: SceneUnit?,
     internal val walker: NavigationObstacle?,
 ) {
     /**
@@ -64,8 +69,14 @@ class Navigator internal constructor(
      */
     private var slack = slackOf(radius.raw, reach.raw)
 
+    /**
+     * How near the destination counts as being there, or zero for as near as an actor that goes exactly where it is told gets.
+     */
+    private val arrivalDistance = arrivalDistance?.raw ?: 0f
+
     init {
-        requireSize(radius, reach)
+        requireWalkerSize(radius, reach)
+        require(this.arrivalDistance >= 0f && this.arrivalDistance.isFinite()) { "The distance to arrive within can't be ${this.arrivalDistance}." }
     }
 
     /**
@@ -88,32 +99,61 @@ class Navigator internal constructor(
         private set
 
     /**
-     * The destination the path was looked for with.
+     * The destination the path leads to, or as near to as it gets.
+     */
+    private var pathDestinationX = 0f
+    private var pathDestinationY = 0f
+    private val destinationMovedBy get() = distanceBetween(destinationX, destinationY, pathDestinationX, pathDestinationY)
+
+    /**
+     * The destination of the search the manager does now.
      */
     private var plannedX = 0f
     private var plannedY = 0f
-    private var plannedRadius = radius.raw
+
+    /**
+     * Where the destination was when the actor last set off for it anew, rather than only following it.
+     */
+    private var setOffForX = Float.POSITIVE_INFINITY
+    private var setOffForY = Float.POSITIVE_INFINITY
+
+    /**
+     * The destination that something was in between last. Once that is gone, looking for a shorter way finds the straight one.
+     */
+    private var blockedX = Float.NaN
+    private var blockedY = Float.NaN
 
     /**
      * What the actor keeps within, and whether that changed since the manager last started looking for the way.
      */
-    private var minX = Float.NEGATIVE_INFINITY
-    private var minY = Float.NEGATIVE_INFINITY
-    private var maxX = Float.POSITIVE_INFINITY
-    private var maxY = Float.POSITIVE_INFINITY
     private var hasAreaChanged = false
     private val area = WalkingArea()
 
     /**
-     * Whether the manager stopped looking for a path that is still needed, and whether it has this in its queue.
+     * Whether a path is still needed that the manager stopped looking for or looks for in vain, whether it has this in its queue or
+     * looks for its way now, and whether what it finds is no longer of any use.
      */
     private var isPlanNeeded = false
     private var isQueued = false
 
     /**
-     * The manager's tick of the last [update].
+     * Whether the actor can't go on without the way it is in the queue for, so that others who can let it go first.
+     */
+    internal var isWaiting = false
+        private set
+    private var isSearchOutdated = false
+
+    /**
+     * Whether the path was found since the last [update], which is the first to know where the actor went meanwhile.
+     */
+    private var isPathToJoin = false
+
+    /**
+     * The manager's tick and time at the last [update].
      */
     internal var lastTick = NEVER
+        private set
+    internal var lastTime = 0
         private set
     private var seenChangeCount = 0
 
@@ -122,23 +162,9 @@ class Navigator internal constructor(
      */
     private var plannedChangeCount = 0
 
-    private var nearestToNext = Float.POSITIVE_INFINITY
-    private var heldUpFor = 0
-
-    /**
-     * How far the actor could have moved since it last got nearer to the next place.
-     */
-    private var couldMoveBy = 0f
-
-    /**
-     * How many times in a row it was held up around the same place, which is (heldUpX, heldUpY).
-     */
-    private var heldUpCount = 0
-    private var heldUpX = 0f
-    private var heldUpY = 0f
-    private val hasGivenUp get() = heldUpCount >= HELD_UP_COUNT_TO_GIVE_UP
-    private var retryIn = 0
-    private var shouldRetry = false
+    private val progress = Progress()
+    private val blockade = Blockade()
+    private val retry = Retry()
 
     /**
      * Whether the actor is where its way ends: at the destination, or as near to it as it gets, since nobody fits there, no way leads
@@ -153,8 +179,8 @@ class Navigator internal constructor(
      */
     val end: SceneOffset
         get() = when {
-            hasGivenUp -> SceneOffset(x.sceneUnit, y.sceneUnit)
-            path.count == 0 || path.reachesDestination || !path.isComplete -> SceneOffset(destinationX.sceneUnit, destinationY.sceneUnit)
+            progress.hasGivenUp -> SceneOffset(x.sceneUnit, y.sceneUnit)
+            path.count == 0 || path.reachesDestination || !path.isComplete || destinationMovedBy > range -> SceneOffset(destinationX.sceneUnit, destinationY.sceneUnit)
             else -> path.pointAt(path.count - 1)
         }
 
@@ -162,52 +188,113 @@ class Navigator internal constructor(
      * Returns the place to go straight to now on the way from [position] to [destination], without passing it. To be called on
      * every frame the actor is to move on, before it moves.
      *
+     * That is [position] itself while the actor has to wait for its way to be found, once it is at the destination, and if either place
+     * isn't finite.
+     *
      * @param position Where the actor is, in scene units.
      * @param destination Where it is to get to, which may change at any time.
      * @param maximumStep How far the actor moves on this frame at most, so that it goes on around a corner within a step instead
-     * of stopping at it.
+     * of stopping at it. The place returned is on the way, that far ahead, so an actor that goes there in several smaller moves cuts
+     * the corner.
      * @param deltaTimeInMilliseconds The time since the last frame.
      */
     fun update(position: SceneOffset, destination: SceneOffset, maximumStep: SceneUnit, deltaTimeInMilliseconds: Int): SceneOffset {
         // Whoever wasn't asked to move meanwhile wasn't held up either.
-        if (manager.tick - lastTick > 1) resetProgress()
+        if (manager.hasLeft(this)) progress.reset()
         lastTick = manager.tick
+        lastTime = manager.time
         x = position.x.raw
         y = position.y.raw
         destinationX = destination.x.raw
         destinationY = destination.y.raw
         if (!x.isFinite() || !y.isFinite() || !destinationX.isFinite() || !destinationY.isFinite()) {
             reset()
-            return destination
+            return position
         }
-        val destinationMovedBy = distanceBetween(destinationX, destinationY, plannedX, plannedY)
-        if (path.count > 0 && destinationMovedBy > range * FORGOTTEN_AFTER_RADII) reset()
-        if (path.count == 0) {
-            requestPlan()
-            return destination
+        if (distanceBetween(destinationX, destinationY, setOffForX, setOffForY) > range) {
+            setOffForX = destinationX
+            setOffForY = destinationY
+            progress.tryAgain()
         }
-        if (destinationMovedBy > range) {
-            heldUpCount = 0
-            requestPlan()
+        if (isPathToJoin) joinPath()
+        if ((path.count == 0 || destinationMovedBy > range * FORGOTTEN_AFTER_RADII) && !goStraight()) {
+            requestPlan(isWaiting = true)
+            if (path.count > 0) goOn()
+            if (path.count == 0 || !leadsNearer()) return waitHere(deltaTimeInMilliseconds)
         }
-        val endsShort = path.isComplete && !path.reachesDestination
-        if (endsShort && destinationMovedBy > tolerance) shouldRetry = true
+        followDestination()
         lookAtChanges(deltaTimeInMilliseconds)
         goOn()
         val last = path.count - 1
-        val isFollowingDestination = next == last && path.reachesDestination
+        val isForDestination = destinationMovedBy <= tolerance
         // It may have moved out of the area by too little to be looked for again otherwise.
         val hasDestinationLeft = path.reachesDestination && !area.isInside(destinationX, destinationY)
         if (hasDestinationLeft) requestPlan()
-        val nextX = if (isFollowingDestination) area.nearestX(destinationX) else path.xs[next]
-        val nextY = if (isFollowingDestination) area.nearestY(destinationY) else path.ys[next]
+        val isGoingToDestination = next == last && path.reachesDestination && isForDestination
+        val nextX = if (isGoingToDestination) area.nearestX(destinationX) else path.xs[next]
+        val nextY = if (isGoingToDestination) area.nearestY(destinationY) else path.ys[next]
         val distance = distanceBetween(x, y, nextX, nextY)
-        val isAtEnd = next == last && distance <= tolerance
-        if (!path.isComplete && next == last && distance < 2 * range) requestPlan()
-        if (!isAtEnd && maximumStep.raw > 0f) noteProgress(distance, maximumStep.raw, deltaTimeInMilliseconds)
-        hasArrived = !hasDestinationLeft && destinationMovedBy <= (if (endsShort) tolerance else range) && (hasGivenUp || (isAtEnd && path.isComplete))
+        val isAtEnd = next == last && distance <= maxOf(tolerance, arrivalDistance)
+        if (blockade.isAhead(x, y, path, next, maximumStep.raw, range - tolerance)) return waitHere(deltaTimeInMilliseconds)
+        if (next == last && (if (path.isComplete) isAtEnd && !isForDestination else distance < 2 * range)) requestPlan(isWaiting = isAtEnd || !path.isComplete)
+        if (!isAtEnd && maximumStep.raw > 0f && progress.note(x, y, distance, maximumStep.raw, range, deltaTimeInMilliseconds)) requestPlan()
+        hasArrived = !hasDestinationLeft && (progress.hasGivenUp || (isAtEnd && isForDestination && path.isComplete))
         if (isPlanNeeded) requestPlan()
         return if (next < last && distance < maximumStep.raw) goAround(maximumStep.raw) else SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
+    }
+
+    /**
+     * Makes the path lead to where the destination is now if nothing is in between, or has it looked for again once that is worth it.
+     */
+    private fun followDestination() {
+        val movedBy = destinationMovedBy
+        if (movedBy <= tolerance) return
+        if (path.reachesDestination && next == path.count - 1) {
+            if (isDestinationInSight()) {
+                path.set(next, destinationX, destinationY)
+                pathDestinationX = destinationX
+                pathDestinationY = destinationY
+                progress.onNextMoved(movedBy)
+                return
+            }
+        } else if ((movedBy > range || !path.reachesDestination) && goStraight()) {
+            return
+        }
+        if (movedBy > range) requestPlan() else if (path.isComplete && !path.reachesDestination) retry.onChanged()
+    }
+
+    /**
+     * Makes the way the straight one if nothing is in between, and returns whether it did.
+     */
+    private fun goStraight(): Boolean {
+        if (!isDestinationInSight()) return false
+        path.setLine(x, y, destinationX, destinationY)
+        onPathReplaced(destinationX, destinationY, manager.changes.count)
+        if (isQueued) isSearchOutdated = true
+        isPlanNeeded = false
+        return true
+    }
+
+    private fun isDestinationInSight(): Boolean {
+        // The search it waits for starts with looking along the line, so a crowd that waits doesn't have to on every frame.
+        if (distanceBetween(destinationX, destinationY, blockedX, blockedY) <= if (isQueued) range else 0f) return false
+        if (!area.isInside(destinationX, destinationY) || !manager.canLookAlongLines) return false
+        if (manager.isLineFree(this, destinationX, destinationY)) return true
+        blockedX = destinationX
+        blockedY = destinationY
+        return false
+    }
+
+    /**
+     * Whether going on to the next place gets the actor nearer to the destination, though the path was looked for with another.
+     */
+    private fun leadsNearer() = (path.xs[next] - x) * (destinationX - x) + (path.ys[next] - y) * (destinationY - y) > 0f
+
+    private fun waitHere(deltaTimeInMilliseconds: Int): SceneOffset {
+        requestPlan(isWaiting = true)
+        if (progress.noteWaiting(deltaTimeInMilliseconds)) manager.onLongWait(this)
+        hasArrived = false
+        return SceneOffset(x.sceneUnit, y.sceneUnit)
     }
 
     /**
@@ -225,8 +312,7 @@ class Navigator internal constructor(
             next++
             distance = distanceBetween(fromX, fromY, path.xs[next], path.ys[next])
         }
-        // Setting off for the place after that isn't any progress yet.
-        nearestToNext = Float.POSITIVE_INFINITY
+        progress.onNextChanged()
         val share = if (distance > left) left / distance else 1f
         return SceneOffset((fromX + (path.xs[next] - fromX) * share).sceneUnit, (fromY + (path.ys[next] - fromY) * share).sceneUnit)
     }
@@ -235,13 +321,13 @@ class Navigator internal constructor(
      * Changes how much room the actor needs, as `NavigationManager.newNavigator` takes it, and has its way looked for again if it does.
      */
     fun resize(radius: SceneUnit, reach: SceneUnit = radius) {
-        requireSize(radius, reach)
+        requireWalkerSize(radius, reach)
         if (radius == this.radius && reach == this.reach) return
         this.radius = radius
         this.reach = reach
         tolerance = CellLayer.toleranceOf(radius.raw)
         slack = slackOf(radius.raw, reach.raw)
-        area.set(minX, minY, maxX, maxY, range)
+        area.resize(range)
         reset()
     }
 
@@ -256,41 +342,15 @@ class Navigator internal constructor(
      * @param bottomRight The corner of the area with the highest coordinates.
      */
     fun confineTo(topLeft: SceneOffset, bottomRight: SceneOffset) {
-        if (topLeft.x.raw == minX && topLeft.y.raw == minY && bottomRight.x.raw == maxX && bottomRight.y.raw == maxY) return
+        if (area.isWithin(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw)) return
         require(topLeft.x.raw <= bottomRight.x.raw && topLeft.y.raw <= bottomRight.y.raw) { "The area from $topLeft to $bottomRight has its corners the wrong way around." }
-        val wasInArea = isAboutInArea(x, y)
-        minX = topLeft.x.raw
-        minY = topLeft.y.raw
-        maxX = bottomRight.x.raw
-        maxY = bottomRight.y.raw
-        area.set(minX, minY, maxX, maxY, range)
+        val wasInArea = area.isAboutInside(x, y, tolerance)
+        area.set(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw, range)
         hasAreaChanged = true
+        blockedX = Float.NaN
         if (path.count == 0) return
-        val isLeftOutside = wasInArea && !isAboutInArea(x, y)
-        if (isLeftOutside || leadsOutside()) tryAgain() else retryLater()
-    }
-
-    /**
-     * Whether the way leads out of the area from inside it. Until an actor that is outside gets in, its way may lead anywhere.
-     */
-    private fun leadsOutside(): Boolean {
-        var hasEntered = isAboutInArea(x, y)
-        for (index in next until path.count) {
-            val isInside = isAboutInArea(path.xs[index], path.ys[index])
-            if (hasEntered && !isInside) return true
-            hasEntered = isInside
-        }
-        return false
-    }
-
-    /**
-     * Whether the place is in the area, or as little outside as one that was on the edge of an area that has hardly changed.
-     */
-    private fun isAboutInArea(x: Float, y: Float) = area.distanceOutside(x, y) <= tolerance
-
-    private fun retryLater() {
-        shouldRetry = true
-        if (retryIn <= 0) retryIn = RETRY_AFTER_IN_MILLISECONDS
+        val isLeftOutside = wasInArea && !area.isAboutInside(x, y, tolerance)
+        if (isLeftOutside || area.isLeftBy(path, next, x, y, tolerance)) tryAgain() else retry.onChanged(isLater = true)
     }
 
     /**
@@ -300,22 +360,18 @@ class Navigator internal constructor(
         path.clear()
         hasArrived = false
         isPlanNeeded = false
-        shouldRetry = false
-        retryIn = 0
-        resetProgress()
+        isSearchOutdated = isQueued
+        blockedX = Float.NaN
+        retry.reset()
+        progress.reset()
     }
 
-    private fun resetProgress() {
-        nearestToNext = Float.POSITIVE_INFINITY
-        heldUpFor = 0
-        heldUpCount = 0
-    }
-
-    private fun requestPlan() {
-        if (isQueued) return
-        isPlanNeeded = false
+    private fun requestPlan(isWaiting: Boolean = false) {
+        isPlanNeeded = isQueued && isSearchOutdated
+        if (isQueued && (this.isWaiting || !isWaiting)) return
+        manager.enqueue(this, isWaiting)
         isQueued = true
-        manager.enqueue(this)
+        this.isWaiting = isWaiting
     }
 
     /**
@@ -323,33 +379,11 @@ class Navigator internal constructor(
      */
     private fun goOn() {
         val last = path.count - 1
-        while (next < last && distanceBetween(x, y, path.xs[next], path.ys[next]) <= maxOf(tolerance, slack)) {
+        while (next < last && distanceBetween(x, y, path.xs[next], path.ys[next]) <= maxOf(tolerance, slack, minOf(arrivalDistance, range))) {
             next++
-            nearestToNext = Float.POSITIVE_INFINITY
-            heldUpFor = 0
+            progress.onNextReached()
         }
         if (next > 0 && distanceToSegment(x, y, path.xs[next - 1], path.ys[next - 1], path.xs[next], path.ys[next]) > range * OFF_THE_PATH_IN_RADII + slack) requestPlan()
-    }
-
-    private fun noteProgress(distance: Float, maximumStep: Float, deltaTimeInMilliseconds: Int) {
-        if (heldUpCount > 0 && distanceBetween(x, y, heldUpX, heldUpY) > range) heldUpCount = 0
-        // A slow actor gets ahead by less than the tolerance in the time it takes to count as held up.
-        if (distance < nearestToNext - minOf(tolerance, couldMoveBy * PROGRESS_SHARE)) {
-            // The first distance measured on a new way isn't any progress yet.
-            if (nearestToNext.isFinite()) heldUpFor = 0
-            nearestToNext = distance
-            couldMoveBy = 0f
-        }
-        couldMoveBy += maximumStep
-        heldUpFor += deltaTimeInMilliseconds
-        if (heldUpFor < HELD_UP_AFTER_IN_MILLISECONDS) return
-        heldUpFor = 0
-        if (heldUpCount == 0) {
-            heldUpX = x
-            heldUpY = y
-        }
-        heldUpCount++
-        requestPlan()
     }
 
     private fun lookAtChanges(deltaTimeInMilliseconds: Int) {
@@ -360,66 +394,38 @@ class Navigator internal constructor(
             for (number in seenChangeCount until changes.count) {
                 if (walker != null && changes.maskOf(number) === walker.collisionMask) continue
                 if (changes.isBlocked(number)) {
-                    if (isInTheWay(number)) tryAgain()
+                    if (changes.isInTheWay(number, path, next, x, y, range)) {
+                        blockade.add(changes.minX(number), changes.minY(number), changes.maxX(number), changes.maxY(number))
+                        tryAgain()
+                    }
                 } else if (!path.reachesDestination) {
-                    shouldRetry = true
-                } else if (isShortcut(number)) {
+                    retry.onChanged()
+                } else if (changes.isShortcut(number, path, next, x, y, range)) {
                     tryAgain()
                 }
             }
         }
         seenChangeCount = changes.count
-        if (retryIn > 0) retryIn -= deltaTimeInMilliseconds
-        if (shouldRetry && retryIn <= 0) requestPlan()
+        if (retry.isDue(deltaTimeInMilliseconds)) requestPlan()
     }
 
     /**
      * Looks for another way since the one there is isn't the best any more, which one that gave up on it may get ahead on.
      */
     private fun tryAgain() {
-        heldUpCount = 0
+        progress.tryAgain()
         requestPlan()
-    }
-
-    private fun isInTheWay(number: Int): Boolean {
-        val changes = manager.changes
-        var fromX = x
-        var fromY = y
-        for (index in next until path.count) {
-            val isNear = isSegmentNearBounds(
-                fromX, fromY, path.xs[index], path.ys[index],
-                changes.minX(number), changes.minY(number), changes.maxX(number), changes.maxY(number),
-                distance = range,
-            )
-            if (isNear) return true
-            fromX = path.xs[index]
-            fromY = path.ys[index]
-        }
-        return false
-    }
-
-    /**
-     * Whether a way through the place that isn't blocked any more could be shorter than what is left of the one there is.
-     */
-    private fun isShortcut(number: Int): Boolean {
-        val changes = manager.changes
-        val last = path.count - 1
-        var left = distanceBetween(x, y, path.xs[next], path.ys[next])
-        for (index in next until last) left += distanceBetween(path.xs[index], path.ys[index], path.xs[index + 1], path.ys[index + 1])
-        val through = distanceToBounds(x, y, changes.minX(number), changes.minY(number), changes.maxX(number), changes.maxY(number)) +
-            distanceToBounds(path.xs[last], path.ys[last], changes.minX(number), changes.minY(number), changes.maxX(number), changes.maxY(number))
-        return through + range < left
     }
 
     /**
      * Called as the manager starts looking for the way.
      */
     internal fun onPlanning(area: WalkingArea) {
-        area.set(minX, minY, maxX, maxY, range)
+        area.copyFrom(this.area, range)
         hasAreaChanged = false
+        isSearchOutdated = false
         plannedX = destinationX
         plannedY = destinationY
-        plannedRadius = range
         plannedChangeCount = manager.changes.count
     }
 
@@ -436,35 +442,46 @@ class Navigator internal constructor(
      */
     internal fun onPlanned(found: NavigationPath) {
         isQueued = false
-        // A way for the size it had leads through where it doesn't fit, or not through where it does.
-        if (plannedRadius != range) return
-        val previousDistance = distanceFromEnd()
+        if (isSearchOutdated) return
+        val previousDistance = path.distanceFromEnd(destinationX, destinationY)
         path.copyFrom(found)
         // What changed meanwhile was only looked at for the way before, and the search may have been past it already.
-        seenChangeCount = plannedChangeCount
-        shouldRetry = false
-        if (previousDistance - distanceFromEnd() > range) heldUpCount = 0
+        onPathReplaced(plannedX, plannedY, plannedChangeCount)
+        val isNearer = previousDistance - path.distanceFromEnd(destinationX, destinationY) > range
+        if (isNearer) progress.tryAgain()
+        retry.onPlanned(path.reachesDestination, isNearer)
+        if (hasAreaChanged) retry.onChanged(isLater = true)
+        isPathToJoin = true
+    }
+
+    private fun onPathReplaced(leadsToX: Float, leadsToY: Float, changeCount: Int) {
+        pathDestinationX = leadsToX
+        pathDestinationY = leadsToY
+        seenChangeCount = changeCount
+        retry.onPathReplaced()
+        blockade.clear()
         next = if (path.count > 1) 1 else 0
-        nearestToNext = Float.POSITIVE_INFINITY
-        if (!path.reachesDestination) retryIn = RETRY_AFTER_IN_MILLISECONDS
-        if (hasAreaChanged) retryLater()
-        if (path.count > 1 && (path.xs[0] != x || path.ys[0] != y)) joinPath()
+        progress.onWayFound()
     }
 
     /**
      * Makes the path start from where the actor is, if it can walk straight onto it, since it went on while the search did and may be
-     * past its first places already.
+     * past its first places already. If it can't, it goes back to where the path starts, or has the way looked for from here.
      */
     private fun joinPath() {
-        if (!manager.isLineFree(this, path.xs[1], path.ys[1])) return
+        isPathToJoin = false
+        if (path.count == 0 || (path.xs[0] == x && path.ys[0] == y)) return
+        if (path.count == 1 || !manager.isLineFree(this, path.xs[1], path.ys[1])) {
+            when {
+                manager.isLineFree(this, path.xs[0], path.ys[0]) -> next = 0
+                manager.isAboutWhereItFits(this) -> path.clear()
+            }
+            return
+        }
         var joinedAt = 1
         while (joinedAt < path.count - 1 && joinedAt <= MAXIMUM_SKIP_COUNT && manager.isLineFree(this, path.xs[joinedAt + 1], path.ys[joinedAt + 1])) joinedAt++
         path.removeFirst(joinedAt - 1)
         path.set(0, x, y)
-    }
-
-    private fun distanceFromEnd() = (path.count - 1).let { last ->
-        if (last < 0) Float.POSITIVE_INFINITY else distanceBetween(path.xs[last], path.ys[last], destinationX, destinationY)
     }
 
     private companion object {
@@ -475,23 +492,6 @@ class Navigator internal constructor(
          */
         const val FORGOTTEN_AFTER_RADII = 8f
         const val OFF_THE_PATH_IN_RADII = 1.5f
-
-        // Longer than something has to stand still to be in the way, so what holds it up is by then.
-        const val HELD_UP_AFTER_IN_MILLISECONDS = 600
-        const val HELD_UP_COUNT_TO_GIVE_UP = 3
-
-        /**
-         * The share of what the actor could have moved by that counts as getting ahead.
-         */
-        const val PROGRESS_SHARE = 0.1f
-        const val RETRY_AFTER_IN_MILLISECONDS = 500
         const val MAXIMUM_SKIP_COUNT = 4
-
-        fun slackOf(radius: Float, reach: Float) = sqrt(reach * reach - radius * radius)
-
-        fun requireSize(radius: SceneUnit, reach: SceneUnit) {
-            require(radius.raw > 0f && radius.raw.isFinite()) { "A walker's radius has to be more than zero, not ${radius.raw}." }
-            require(reach.raw >= radius.raw && reach.raw.isFinite()) { "A walker's reach can't be less than its radius of ${radius.raw}, as ${reach.raw} is." }
-        }
     }
 }

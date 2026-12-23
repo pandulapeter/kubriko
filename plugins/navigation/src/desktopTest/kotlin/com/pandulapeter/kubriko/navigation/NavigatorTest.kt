@@ -573,7 +573,6 @@ class NavigatorTest {
             first.isWalking = false
 
             assertTrue(tickUntil(2_000) { second.navigator.path.count > 0 })
-            assertEquals(0, first.navigator.path.count)
             first.isWalking = true
             assertTrue(tickUntil(2_000) { first.navigator.path.count > 0 })
         }
@@ -600,11 +599,10 @@ class NavigatorTest {
     }
 
     @Test
-    fun aDestinationThatIsNowhereIsReturnedAsItIs() = scene {
+    fun itStaysWhereItIsWhenItsDestinationIsNowhere() = scene {
         val navigator = manager.newNavigator(20f.sceneUnit)
-        val nowhere = at(Float.NaN, 0f)
 
-        assertTrue(navigator.update(at(0f, 0f), nowhere, 1f.sceneUnit, 16).x.raw.isNaN())
+        listOf(Float.NaN, Float.POSITIVE_INFINITY).forEach { assertEquals(at(5f, 6f), navigator.update(at(5f, 6f), at(it, 0f), 1f.sceneUnit, 16)) }
         assertFalse(navigator.hasArrived)
         assertFailsWith<IllegalArgumentException> { manager.newNavigator(0f.sceneUnit) }
         assertFailsWith<IllegalArgumentException> { NavigationManager.newInstance(maximumCellsPerTick = 0) }

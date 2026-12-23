@@ -71,13 +71,14 @@ class Villager(private val destination: SceneOffset) : Actor, Dynamic {
 ```
 
 - `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets.
+- An actor that doesn't go exactly where it is told, one that steers or drifts, passes an `arrivalDistance` to `newNavigator`: how near counts as being there.
 - `navigator.path` is the whole way, for drawing it.
 - An actor that has to stay in an area, such as the scene's bounds, says so with `Navigator.confineTo(topLeft, bottomRight)`, which may change on every frame.
 - An actor that is a `NavigationObstacle` itself passes `walker = this` to `newNavigator`, so that it isn't in its own way.
 - An actor that grows or shrinks calls `navigator.resize(radius)`.
 - `NavigationManager.isFree(position, radius)` tells whether an actor fits somewhere before it is sent there. Call it from an update, not from `onAdded`, which runs on another thread.
 
-The way is found a few frames after it is first asked for in a crowded scene. Until then the actor goes straight.
+Where nothing is in between, the actor sets off on the same frame. A way around something is found a few frames after it is first asked for in a crowded scene, and until then `update` returns the actor's own position, so it waits instead of walking into what is in the way. One whose destination changes goes on along the way it has meanwhile, as long as that leads nearer.
 
 ### 4. Block Places of Your Own (Optional)
 
@@ -108,6 +109,8 @@ A search that may have a lot to look at can be spread over ticks with `startSear
 ## Limits
 
 - An actor counts as a circle of its radius. For a box, pass half of its longer side as the `radius` and the distance to its corners as the `reach`, and let it slide along what it touches.
+- Up to eight different radii are kept ready at once, each taking up to about 12 MB where actors of it look for ways all over a large scene. More of them work too, but slower, so round the radii of actors that come in every size.
+- A `NavigationManager` belongs to one `Kubriko` instance; don't share it between several.
 - One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found.
 
 ## Public Artifact

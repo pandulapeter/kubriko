@@ -52,6 +52,12 @@ internal class RouteSearch(
     private var isStartInArea = true
 
     /**
+     * Whether one that starts inside of something has to get out without going deeper or through anything else. Where that leaves no
+     * way, as inside of walls that overlap, it takes the shortest one through whatever there is.
+     */
+    private var isLeavingClean = true
+
+    /**
      * The column and the row on the window's border that face the end, or [NONE] where it is between the two of them.
      */
     private var facingColumn = NONE
@@ -104,8 +110,11 @@ internal class RouteSearch(
         isStartInArea = isAboutInArea(fromX, fromY)
         startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
         isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
-        start(isConfined = area.distanceOutside(fromX, fromY) <= layer.radius)
+        isLeavingClean = true
+        start(isConfined = isStartNearArea)
     }
+
+    private val isStartNearArea get() = area.distanceOutside(startX, startY) <= layer.radius
 
     private fun start(isConfined: Boolean) {
         this.isConfined = isConfined
@@ -222,6 +231,11 @@ internal class RouteSearch(
             start(isConfined = false)
             return advance(left)
         }
+        if (isLeavingClean && startRoom < layer.fittingRoom && bestDetourLength.isInfinite()) {
+            isLeavingClean = false
+            start(isConfined = isStartNearArea)
+            return advance(left)
+        }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
         if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
         return left
@@ -235,7 +249,7 @@ internal class RouteSearch(
             bestDetourLength = detourLength
             bestCell = cell
         }
-        if (isEndFree && distance <= layer.cellSize * END_REACH_IN_CELLS && surroundings.isClear(x, y, endX, endY, min(room, layer.fittingRoom), groundStep)) {
+        if (isEndFree && distance <= layer.cellSize * END_REACH_IN_CELLS && isStepClear(x, y, room, endX, endY, bRoom = layer.fittingRoom, canBend = false)) {
             bestCell = cell
             isEndReached = true
             isEndAsNearAsPossible = true
@@ -289,8 +303,9 @@ internal class RouteSearch(
             load(neighbor)
             if (isInArea && !isCellInArea) continue
             // One that doesn't fit where it is may still walk to where there is more room, so it gets out from what it is in.
-            if (cellRoom < layer.fittingRoom && cellRoom <= room) continue
-            val cost = costs[cell] + distanceBetween(x, y, cellX, cellY)
+            if (cellRoom < layer.fittingRoom && if (isLeavingClean) cellRoom <= room else room >= layer.fittingRoom) continue
+            val isGettingOut = !isLeavingClean && cellRoom < layer.fittingRoom
+            val cost = costs[cell] + distanceBetween(x, y, cellX, cellY) * if (isGettingOut) COST_OF_GETTING_OUT else 1f
             if (state == openState && cost >= costs[neighbor]) continue
             if (!isStepClear(x, y, room, cellX, cellY, cellRoom)) continue
             costs[neighbor] = cost
@@ -300,17 +315,20 @@ internal class RouteSearch(
         }
     }
 
-    private fun isStepClear(ax: Float, ay: Float, aRoom: Float, bx: Float, by: Float, bRoom: Float): Boolean {
+    private fun isStepClear(ax: Float, ay: Float, aRoom: Float, bx: Float, by: Float, bRoom: Float, canBend: Boolean = true): Boolean {
         val fittingRoom = layer.fittingRoom
+        val tolerance = CellLayer.toleranceOf(layer.radius)
         if (aRoom >= fittingRoom && bRoom >= fittingRoom) {
             // Nothing on the way can be nearer than this leaves it.
             if (aRoom + bRoom >= 2 * fittingRoom + distanceBetween(ax, ay, bx, by)) return true
-            return isBentLineClear(ax, ay, bx, by, bendCount = MAXIMUM_BEND_DEPTH)
+            return isBentLineClear(ax, ay, bx, by, bendCount = if (canBend) MAXIMUM_BEND_DEPTH else 0)
         }
-        if (aRoom > 0f) return surroundings.isClear(ax, ay, bx, by, min(aRoom, fittingRoom) - CellLayer.toleranceOf(layer.radius), groundStep)
+        if (!isLeavingClean) return true
+        if (aRoom > 2 * tolerance) return surroundings.isClear(ax, ay, bx, by, min(aRoom, fittingRoom) - tolerance, groundStep)
+        if (!surroundings.leadsIntoNothingElse(ax, ay, bx, by, margin = tolerance / 10)) return false
         for (sample in 1 until ESCAPE_SAMPLE_COUNT) {
             val share = sample.toFloat() / ESCAPE_SAMPLE_COUNT
-            if (surroundings.roomAt(ax + (bx - ax) * share, ay + (by - ay) * share, farthestRoom = layer.radius) < aRoom - CellLayer.toleranceOf(layer.radius)) return false
+            if (surroundings.roomAt(ax + (bx - ax) * share, ay + (by - ay) * share, farthestRoom = layer.radius) < aRoom - tolerance) return false
         }
         return true
     }
@@ -425,6 +443,11 @@ internal class RouteSearch(
         private const val MAXIMUM_RING_COUNT = 24
         private const val END_REACH_IN_CELLS = 1.5f
         private const val ESCAPE_SAMPLE_COUNT = 4
+
+        /**
+         * How much more a step inside of something counts than one outside, so that the shortest way out is taken.
+         */
+        private const val COST_OF_GETTING_OUT = 20f
 
         /**
          * Each time a line is parted, what it cuts off a round corner is a quarter, which is little enough after these.

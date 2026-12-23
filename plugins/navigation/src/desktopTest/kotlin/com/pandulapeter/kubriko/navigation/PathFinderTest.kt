@@ -155,6 +155,23 @@ class PathFinderTest {
     }
 
     @Test
+    fun theWayOutOfSomethingLeadsAroundWhatStandsRightBeforeIt() {
+        val house = box(0f, 0f, 160f, 120f)
+        val fence = box(-50f, -12f, 210f, -4f)
+
+        assertTrue(find(house, fence, from = 30f to 40f, to = 30f to -200f, radius = 10f))
+
+        assertTrue(path.nearestTo(fence) > 0f, "It goes along ${path.points}")
+    }
+
+    @Test
+    fun oneThatIsWalledInWhereItStandsGetsOutThroughTheWalls() {
+        val walls = arrayOf(box(-20f, -20f, 120f, 10f), box(-20f, 90f, 120f, 120f), box(-20f, -20f, 10f, 120f), box(90f, -20f, 120f, 120f))
+
+        assertTrue(find(box(0f, 0f, 100f, 100f), *walls, from = 40f to 50f, to = 400f to 50f, radius = 10f))
+    }
+
+    @Test
     fun aPlaceInsideSomethingIsLookedForNoFartherThanItIsWorth() {
         var askedCount = 0
         val ground = NavigationGround {

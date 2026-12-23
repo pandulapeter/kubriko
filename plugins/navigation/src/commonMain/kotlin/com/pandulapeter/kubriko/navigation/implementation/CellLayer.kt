@@ -132,6 +132,8 @@ internal class CellLayer(private val surroundings: Surroundings) {
         for (chunk in 0 until chunkCount) {
             val firstX = chunkXs[chunk] shl CHUNK_BITS
             val firstY = chunkYs[chunk] shl CHUNK_BITS
+            // Compared before anything is subtracted, which overflows for something far enough away.
+            if (maxCellX < firstX || minCellX > firstX + CHUNK_MASK || maxCellY < firstY || minCellY > firstY + CHUNK_MASK) continue
             val fromX = max(minCellX, firstX) - firstX
             val toX = min(maxCellX, firstX + CHUNK_MASK) - firstX
             if (fromX > toX) continue

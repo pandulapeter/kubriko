@@ -30,23 +30,27 @@ class NavigationBenchmarkTest {
             val walkers = List(500) { Walker(manager, place(), place(), radius = 12f, speed = 100f) }
             add(*houses.toTypedArray(), *walkers.toTypedArray())
             var arrivedCount = 0
-            var waitingCount = 0L
+            var arrivedThereCount = 0
+            var standingCount = 0L
+            val places = Array(walkers.size) { walkers[it].position }
             val times = LongArray(TICK_COUNT)
             for (tick in 0 until TICK_COUNT) {
                 val before = System.nanoTime()
                 kubriko.tick()
                 times[tick] = System.nanoTime() - before
-                for (walker in walkers) {
-                    if (walker.navigator.path.count == 0) waitingCount++
+                for ((index, walker) in walkers.withIndex()) {
+                    if (walker.position == places[index]) standingCount++
+                    places[index] = walker.position
                     if (!walker.navigator.hasArrived) continue
                     arrivedCount++
+                    if (distance(walker.position, walker.destination) < 1f) arrivedThereCount++
                     walker.destination = place()
                 }
             }
             val settled = times.copyOfRange(TICK_COUNT / 4, TICK_COUNT).also(LongArray::sort)
             println(
                 "500 walkers among 150 houses: a tick takes ${settled.average() / 1_000} µs on average, ${settled[settled.size * 99 / 100] / 1_000} µs at the " +
-                    "99th percentile, and ${settled.last() / 1_000} µs at most. $arrivedCount arrived, and ${waitingCount / TICK_COUNT} waited for a way at a time.",
+                    "99th percentile, and ${settled.last() / 1_000} µs at most. $arrivedCount arrived, $arrivedThereCount of them at the very place, and ${standingCount / TICK_COUNT} stood still at a time.",
             )
             assertTrue(arrivedCount > 500)
         }

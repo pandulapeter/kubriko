@@ -12,15 +12,18 @@ package com.pandulapeter.kubriko.navigation
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.helpers.extensions.get
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.navigation.implementation.ObstacleChanges
 import com.pandulapeter.kubriko.navigation.implementation.ObstacleTracker
 import com.pandulapeter.kubriko.navigation.implementation.RouteSearch
+import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.math.min
 
 internal class NavigationManagerImpl(
     ground: NavigationGround?,
@@ -37,7 +40,28 @@ internal class NavigationManagerImpl(
     var tick = 0
         private set
 
+    /**
+     * The milliseconds of all ticks so far, which may overflow.
+     */
+    var time = 0
+        private set
+
+    /**
+     * What looking along lines outside a tick cost since the last one, which that has less left for its searches by.
+     */
+    private var costOfLines = 0
+
+    /**
+     * Whether an actor may still look along a line itself before the next tick, rather than leaving it to its turn in the queue. Not
+     * while something was added that isn't in the grid yet.
+     */
+    val canLookAlongLines get() = costOfLines <= maximumCellsPerTick / 2 && tracker.knows(obstacles.value)
+
+    /**
+     * Those that can't go on without a way, whose turn it is first, and those that have one but may get a better one.
+     */
     private val waiting = ArrayDeque<Navigator>()
+    private val improving = ArrayDeque<Navigator>()
 
     /**
      * Whose way is being looked for, if that didn't fit into a tick.
@@ -52,12 +76,25 @@ internal class NavigationManagerImpl(
         obstacles = kubriko.get<ActorManager>().actorsOfType<NavigationObstacle>()
     }
 
-    override fun newNavigator(radius: SceneUnit, walker: NavigationObstacle?, reach: SceneUnit) = Navigator(this, radius, reach, walker)
+    override fun newNavigator(radius: SceneUnit, walker: NavigationObstacle?, reach: SceneUnit, arrivalDistance: SceneUnit?) =
+        Navigator(this, radius, reach, arrivalDistance, walker)
 
     override fun isFree(position: SceneOffset, radius: SceneUnit, walker: NavigationObstacle?) = pathFinder.isFree(position, radius, walker?.collisionMask)
 
-    fun isLineFree(navigator: Navigator, toX: Float, toY: Float) =
-        pathFinder.isLineFree(navigator.x, navigator.y, toX, toY, navigator.radius.raw, navigator.walker?.collisionMask)
+    /**
+     * Whether [navigator]'s actor is where it all but fits, as one that walks along something may be a little too near to it, above all
+     * to the ground, which a line is only asked about in places.
+     */
+    fun isAboutWhereItFits(navigator: Navigator) =
+        pathFinder.isFree(SceneOffset(navigator.x.sceneUnit, navigator.y.sceneUnit), navigator.radius * FITTING_SHARE, navigator.walker?.collisionMask)
+
+    fun isLineFree(navigator: Navigator, toX: Float, toY: Float): Boolean {
+        costOfLines += costOfLine(navigator, toX, toY)
+        return pathFinder.isLineFree(navigator.x, navigator.y, toX, toY, navigator.radius.raw, navigator.walker?.collisionMask)
+    }
+
+    private fun costOfLine(navigator: Navigator, toX: Float, toY: Float) =
+        pathFinder.costOfLine(distanceBetween(navigator.x, navigator.y, toX, toY), navigator.radius.raw)
 
     override fun onGroundChanged(topLeft: SceneOffset, bottomRight: SceneOffset) {
         pathFinder.onChanged(topLeft, bottomRight)
@@ -71,16 +108,32 @@ internal class NavigationManagerImpl(
         changes.add(minX, minY, maxX, maxY, mask, isBlocked)
     }
 
-    fun enqueue(navigator: Navigator) = waiting.addLast(navigator)
+    /**
+     * Has the way of [navigator] looked for in its turn, which comes sooner if it [isWaiting]. That may be asked for of one that is
+     * improving its way already, too, or whose way is being looked for right now, which nothing is sooner than.
+     */
+    fun enqueue(navigator: Navigator, isWaiting: Boolean) {
+        if (navigator === searching) return
+        if (isWaiting) {
+            improving.remove(navigator)
+            waiting.addLast(navigator)
+        } else {
+            improving.addLast(navigator)
+        }
+    }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         tick++
+        time += deltaTimeInMilliseconds
         tracker.update(obstacles.value, deltaTimeInMilliseconds)
-        var cellsLeft = maximumCellsPerTick
+        var cellsLeft = maximumCellsPerTick - min(costOfLines, maximumCellsPerTick / 2)
+        costOfLines = 0
         while (cellsLeft > 0) {
             val navigator = searching ?: begin() ?: return
-            cellsLeft -= CELLS_WORTH_OF_A_LINE
-            if (searching == null) continue
+            if (searching == null) {
+                cellsLeft -= costOfLine(navigator, navigator.destinationX, navigator.destinationY)
+                continue
+            }
             if (hasLeft(navigator)) {
                 pathFinder.endSearch()
                 searching = null
@@ -100,7 +153,7 @@ internal class NavigationManagerImpl(
      */
     private fun begin(): Navigator? {
         while (true) {
-            val navigator = waiting.removeFirstOrNull() ?: return null
+            val navigator = waiting.removeFirstOrNull() ?: improving.removeFirstOrNull() ?: return null
             if (hasLeft(navigator)) {
                 navigator.onLeft()
                 continue
@@ -125,13 +178,19 @@ internal class NavigationManagerImpl(
     }
 
     /**
-     * Whether [navigator] wasn't asked where to go since the last tick, as its actor was removed or stopped walking. It asks again
-     * once it goes on.
+     * Whether [navigator] wasn't asked where to go for a while, as its actor was removed or stopped walking. It asks again once it
+     * goes on. One long tick isn't a while, nor are several short ones, as an actor may not ask on each.
      */
-    private fun hasLeft(navigator: Navigator) = tick - navigator.lastTick > 1
+    fun hasLeft(navigator: Navigator) = tick - navigator.lastTick > 1 && time - navigator.lastTime > LEFT_AFTER_IN_MILLISECONDS
+
+    fun onLongWait(navigator: Navigator) = log(
+        message = "An actor has been waiting for its way for a second.",
+        details = "It is at ${navigator.x}, ${navigator.y}, and ${waiting.size} others wait. Raise maximumCellsPerTick if that is too long.",
+    )
 
     override fun onDispose() {
         waiting.clear()
+        improving.clear()
         searching = null
         tracker.clear()
         changes.clear()
@@ -139,9 +198,7 @@ internal class NavigationManagerImpl(
     }
 
     private companion object {
-        /**
-         * What looking along a line costs, in cells.
-         */
-        const val CELLS_WORTH_OF_A_LINE = 16
+        const val LEFT_AFTER_IN_MILLISECONDS = 250
+        const val FITTING_SHARE = 0.9f
     }
 }

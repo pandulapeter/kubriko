@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.navigation
 
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.types.SceneOffset
 
 /**
@@ -62,7 +63,7 @@ class NavigationPath {
     /**
      * Removes every place.
      */
-    fun clear() {
+    internal fun clear() {
         count = 0
         reachesDestination = false
         isComplete = false
@@ -79,6 +80,17 @@ class NavigationPath {
         count++
     }
 
+    /**
+     * Makes this the straight way between two places, or to stay where they are the same.
+     */
+    internal fun setLine(fromX: Float, fromY: Float, toX: Float, toY: Float) {
+        clear()
+        add(fromX, fromY)
+        if (fromX != toX || fromY != toY) add(toX, toY)
+        reachesDestination = true
+        isComplete = true
+    }
+
     internal fun set(index: Int, x: Float, y: Float) {
         xs[index] = x
         ys[index] = y
@@ -89,6 +101,11 @@ class NavigationPath {
         ys.copyInto(ys, startIndex = removedCount, endIndex = count)
         count -= removedCount
     }
+
+    /**
+     * How far the path's last place is from ([x], [y]), infinitely if there is none.
+     */
+    internal fun distanceFromEnd(x: Float, y: Float) = if (count == 0) Float.POSITIVE_INFINITY else distanceBetween(xs[count - 1], ys[count - 1], x, y)
 
     /**
      * Keeps only the first [newCount] places.

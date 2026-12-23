@@ -36,8 +36,16 @@ sealed class NavigationManager(
      * @param reach How far the actor reaches from its center at most, if that is farther than [radius], as a box does to its corners.
      * It sets off for the next place on its way a little before each, since its own corners may keep it from getting there, so it has
      * to slide along what it touches, for example with the collision plugin's `slidingMovement`.
+     * @param arrivalDistance How near to its destination the actor counts as having arrived, for one that doesn't stop exactly where it
+     * is told, such as one moved by forces, which also passes each corner on its way within as much, but at most its [radius]. Null for
+     * one that does, which goes all the way.
      */
-    abstract fun newNavigator(radius: SceneUnit, walker: NavigationObstacle? = null, reach: SceneUnit = radius): Navigator
+    abstract fun newNavigator(
+        radius: SceneUnit,
+        walker: NavigationObstacle? = null,
+        reach: SceneUnit = radius,
+        arrivalDistance: SceneUnit? = null,
+    ): Navigator
 
     /**
      * Whether an actor of [radius] fits at [position], such as before it is sent or put there.

@@ -12,42 +12,15 @@ package com.pandulapeter.kubriko.navigation
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubriko.actor.traits.Dynamic
-import com.pandulapeter.kubriko.collision.SpatialHashGrid
 import com.pandulapeter.kubriko.collision.extensions.slidingMovement
-import com.pandulapeter.kubriko.collision.mask.BoxCollisionMask
 import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.navigation.implementation.MaskDistance
-import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import com.pandulapeter.kubriko.types.SceneOffset
-import com.pandulapeter.kubriko.types.SceneSize
-
-internal fun at(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
-
-/**
- * A box from its edges.
- */
-internal fun box(left: Float, top: Float, right: Float, bottom: Float) = BoxCollisionMask(
-    initialPosition = at((left + right) / 2, (top + bottom) / 2),
-    initialSize = SceneSize((right - left).sceneUnit, (bottom - top).sceneUnit),
-)
-
-internal fun circle(x: Float, y: Float, radius: Float) = CircleCollisionMask(at(x, y), radius.sceneUnit)
-
-internal fun gridOf(vararg masks: CollisionMask) = SpatialHashGrid().also { grid ->
-    masks.forEach(grid::add)
-    grid.rebuild()
-}
-
-internal val NavigationPath.points get() = List(count, ::pointAt)
-
-internal val NavigationPath.length get() = points.zipWithNext { a, b -> distance(a, b) }.sum()
-
-internal fun distance(a: SceneOffset, b: SceneOffset) = distanceBetween(a.x.raw, a.y.raw, b.x.raw, b.y.raw)
 
 /**
  * How near the path comes to [mask], measured at many places along it, independently of how the search checks lines.

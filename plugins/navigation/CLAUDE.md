@@ -22,14 +22,28 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
 - `implementation/RouteSearch.kt`: the A* over a window of cells, resumable, so the manager can spread it over ticks. A step is judged by
   the real line between two standing places, bending it where it cuts a corner (`isBentLineClear`). `addBends` has to bend exactly
   as that did, since the bends aren't kept.
-- `PathFinder.kt` (public): straight line first, then the search, then pulling it taut. It keeps the layers of the last four radii.
+- `PathFinder.kt` (public): straight line first, then the search, then pulling it taut. It keeps the layers of the last eight radii.
 - `implementation/ObstacleTracker.kt`, `implementation/ObstacleChanges.kt`: which obstacles stand still, and a ring of what changed.
+- `implementation/Progress.kt`, `implementation/Blockade.kt`, `implementation/Retry.kt`: whether an actor gets ahead, what came to stand on its way since it was found, and when to look for a better one.
 - `Navigator.kt`, `NavigationManagerImpl.kt`: one actor's way, and whose turn it is to have one looked for.
 
 ## Rules
 
 - **Nothing allocates** in a tick or a search once the buffers have grown (`NavigationAllocationTest`, interpreted, so boxes that a JIT would
   hide are caught). A safe call on something returning a `SceneUnit` boxes it.
+- **Nobody walks where it isn't known to be clear.** Without a way an actor waits (`waitHere`), and it stops before what comes to stand on the one it
+  has, however far around a corner a step leads. A line is looked along at once if the tick's budget has room for it (`canLookAlongLines`), so that nobody waits for a straight way. `NavigatorRandomTest` holds
+  crowds to it on every frame.
+- **Who waits goes first.** An actor that stands still until its way is found is looked for before all that only may get a better one
+  (`NavigationManagerImpl.waiting`, `improving`). Standing actors become obstacles, whose coming and going has others look again, so a crowd that waits
+  feeds itself: `NavigationBenchmarkTest` prints how many stand still, which has to stay near zero. For the same reason a line to a destination isn't looked along again while in the queue,
+  and looking for a better way in vain is done ever more rarely (`Retry`).
+- **One inside of something** gets out without going deeper or through anything else if it can, and otherwise the shortest way through whatever there is
+  (`isLeavingClean`), so that nobody is stuck for good in walls that overlap. Once it fits, it never goes in again.
+- **A path belongs to a place and a destination, and both may be old.** It starts where the actor was before the frame the search began on, which one long
+  frame may have taken around a corner since, so it is joined on the next `update` (`joinPath`), the first to know the position. It leads to
+  `pathDestination`, not to the current one, or an actor would count as arrived while the way to where its destination went is looked for.
+- **Obstacles are compared by identity**, since an actor's own `equals` may change while it is in the scene.
 - **Navigators aren't registered anywhere**, so they need no disposal: each reads `ObstacleChanges` since it last looked, and one that
   fell too far behind looks for its way again.
 - **An end that can't be reached** is swapped for the place with the least `detourLength`, not the nearest one, so that nobody walks around

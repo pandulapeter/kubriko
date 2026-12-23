@@ -19,6 +19,8 @@ import com.pandulapeter.kubriko.navigation.implementation.WalkingArea
 import com.pandulapeter.kubriko.navigation.implementation.distanceBetween
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -31,6 +33,8 @@ import kotlin.math.min
  * [startSearch] and [continueSearch] spread over ticks. What it learns of a cell is
  * kept for later searches, so tell it with [onChanged] whatever changes in the grid, or on the ground, once the grid is rebuilt.
  *
+ * That is kept apart for each radius, and only for the last eight, so walkers of more sizes than that are better rounded to a few.
+ *
  * Once its buffers have grown, nothing allocates. Not thread-safe, and nothing else may query the grid during a call.
  *
  * @param obstacles What is in the way. Its owner fills and rebuilds it.
@@ -41,6 +45,7 @@ class PathFinder(
     ground: NavigationGround? = null,
 ) {
     private val surroundings = Surroundings(obstacles, ground)
+    private val hasGround = ground != null
 
     /**
      * Where the way [begin] starts to look for may lead.
@@ -87,7 +92,9 @@ class PathFinder(
         walker: CollisionMask? = null,
     ): Boolean {
         startSearch(from, to, radius, path, walker)
-        while (!continueSearch(Int.MAX_VALUE)) Unit
+        do {
+            val isOver = continueSearch(Int.MAX_VALUE)
+        } while (!isOver)
         return path.count > 1
     }
 
@@ -176,7 +183,7 @@ class PathFinder(
     }
 
     /**
-     * Whether a walker of [radius] can walk straight from [from] to [to].
+     * Whether a walker of [radius] can walk straight from [from] to [to], which it is never said to over more than a thousand radii.
      *
      * @param from Where the walker is, in scene units.
      * @param to Where it goes.
@@ -193,6 +200,14 @@ class PathFinder(
         val isFree = surroundings.isClear(fromX, fromY, toX, toY, fittingRoomOf(radius), groundStep = radius / 2)
         surroundings.excluded = previous
         return isFree
+    }
+
+    /**
+     * What looking along a line of [length] costs, in cells looked at.
+     */
+    internal fun costOfLine(length: Float, radius: Float) = when {
+        length > radius * LONGEST_LINE_IN_RADII -> LOWEST_COST_OF_A_LINE
+        else -> max(LOWEST_COST_OF_A_LINE, (length / radius * (if (hasGround) COST_PER_RADIUS_OF_GROUND else COST_PER_RADIUS)).toInt())
     }
 
     /**
@@ -223,14 +238,14 @@ class PathFinder(
         require(radius > 0f && radius.isFinite()) { "A walker's radius has to be more than zero, not $radius." }
         path.clear()
         if (!isFinite(fromX, fromY) || !isFinite(toX, toY) || !isWithinReach(fromX, fromY, radius)) return true
-        val endX = area.nearestX(toX)
-        val endY = area.nearestY(toY)
+        // One too far to measure to is only a direction to go in.
+        val share = if (isWithinReach(toX, toY, radius)) 1f else radius * FARTHEST_PLACE_IN_RADII / max(abs(toX - fromX), abs(toY - fromY))
+        val endX = area.nearestX(if (share == 1f) toX else fromX + (toX - fromX) * share)
+        val endY = area.nearestY(if (share == 1f) toY else fromY + (toY - fromY) * share)
         isDestinationInArea = endX == toX && endY == toY
         if (isLineFree(fromX, fromY, endX, endY, radius, walker)) {
-            path.add(fromX, fromY)
-            if (fromX != endX || fromY != endY) path.add(endX, endY)
+            path.setLine(fromX, fromY, endX, endY)
             path.reachesDestination = isDestinationInArea
-            path.isComplete = true
             return true
         }
         val layer = layerOf(radius)
@@ -317,8 +332,13 @@ class PathFinder(
     }
 
     private companion object {
-        const val MAXIMUM_LAYER_COUNT = 4
+        const val MAXIMUM_LAYER_COUNT = 8
         const val LONGEST_LINE_IN_RADII = 1_000f
+        const val LOWEST_COST_OF_A_LINE = 16
+        const val COST_PER_RADIUS = 0.25f
+
+        // Along a line, the ground is asked about twice a radius.
+        const val COST_PER_RADIUS_OF_GROUND = 2f
 
         // Beyond it, a float can't tell the places in a cell apart.
         const val FARTHEST_PLACE_IN_RADII = 1_000_000f
