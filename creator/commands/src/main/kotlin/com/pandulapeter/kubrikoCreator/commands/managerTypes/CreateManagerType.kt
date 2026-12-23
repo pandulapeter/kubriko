@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateContents
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewTypeName
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateRestoredTypeName
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -31,10 +32,10 @@ public object CreateManagerType : WriteCommand<ManagerTypeDefinition> {
 
     override fun target(context: CommandContext, input: ManagerTypeDefinition): CommandTarget? = CommandTarget.BlockType(input.name)
 
-    override fun validate(context: CommandContext, input: ManagerTypeDefinition): Rejection? = validateRestoring(context, input)
+    override fun validate(context: CommandContext, input: ManagerTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.MANAGER)
         ?: context.validateContents(input)
 
-    override fun validateRestoring(context: CommandContext, input: ManagerTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.MANAGER)
+    override fun validateRestoring(context: CommandContext, input: ManagerTypeDefinition): Rejection? = context.validateRestoredTypeName(input.name)
 
     override fun retainedBytes(input: ManagerTypeDefinition): Long = retainedBytesOf(input)
 

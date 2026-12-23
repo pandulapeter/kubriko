@@ -200,4 +200,24 @@ class DocumentCommandsTest {
         context.documents.refresh(listOf("a.md"))
         assertNull(MoveDocument.validate(context, MoveDocument.Input("a.md", "A.md")))
     }
+
+    @Test
+    fun aDocumentLongerThanCreatorWouldWriteComesBackOnceShortened() = runTest {
+        val context = commandContext()
+        context.write("CHANGELOG.md", "x".repeat(DOCUMENT_MAXIMUM_LENGTH + 10))
+        val after = context.assertRoundTrip(Invocation(EditDocument, EditDocument.Input("CHANGELOG.md", "# Changes\n"))) { context.files() }
+        assertEquals(mapOf("CHANGELOG.md" to "# Changes\n"), after)
+    }
+
+    @Test
+    fun aPageCreatorWouldntMakeOfADocumentComesBackIntoTheScreenplay() = runTest {
+        listOf("x".repeat(PAGE_MAXIMUM_LENGTH + 1).toByteArray(), byteArrayOf(0x23, 0xC3.toByte(), 0x28)).forEach { bytes ->
+            val context = commandContext()
+            val page = File(context.project.rootDirectory, "screenplay/lore.md").apply { parentFile.mkdirs() }
+            page.writeBytes(bytes)
+            context.screenplay.refresh()
+            assertEquals(setOf("docs/lore.md"), context.assertRoundTrip(Invocation(MovePageToDocument, MovePageToDocument.Input("lore", "docs/lore.md"))) { context.files().keys })
+            assertContentEquals(bytes, File(context.project.rootDirectory, "docs/lore.md").readBytes())
+        }
+    }
 }

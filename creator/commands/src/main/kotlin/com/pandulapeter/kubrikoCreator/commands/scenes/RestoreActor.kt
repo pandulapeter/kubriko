@@ -30,6 +30,8 @@ public object RestoreActor : WriteCommand<RestoreActor.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateRestorations(input.scene, listOf(input.restored))
 
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateRestorations(input.scene, listOf(input.restored), isRestoring = true)
+
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.state)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

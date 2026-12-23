@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -27,11 +28,15 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -151,5 +156,42 @@ class RestoringChangesTest {
         assertEquals(enemy, context.blockTypes!!["Enemy"])
         repeat(4) { executor.assertStepped(isUndo = false) }
         assertEquals(ActorTypeDefinition(name = "Enemy", properties = cleared), context.blockTypes["Enemy"])
+    }
+
+    /**
+     * A file's own name is its type's, so one written by hand may end in what names generated base classes, or be called
+     * like a hand-written class.
+     */
+    @Test
+    fun aTypeNamedOutsideCreatorGetsItsNameBack() = runTest {
+        val handWritten = object : HandWrittenActorTypes {
+            override val typeIds = setOf("Spawner")
+
+            override fun newState(typeId: String, x: Float, y: Float): String? = null
+        }
+        val types = arrayOf<BlockTypeDefinition>(ActorTypeDefinition("EnemyBase"), ActorTypeDefinition("Spawner"), ManagerTypeDefinition("GameBase"))
+        val creating = listOf(Invocation(CreateActorType, ActorTypeDefinition("WallBase")), Invocation(CreateManagerType, ManagerTypeDefinition("WallBase")))
+        creating.forEach { assertEquals(Rejection(NameProblem.TYPE_BASE_SUFFIX), it.validate(commandContext(*types))) }
+        listOf(
+            Invocation(RenameActorType, RenameActorType.Input("EnemyBase", "Enemy")),
+            Invocation(DeleteActorType, DeleteActorType.Input("EnemyBase")),
+            Invocation(RenameActorType, RenameActorType.Input("Spawner", "Nest")),
+            Invocation(DeleteActorType, DeleteActorType.Input("Spawner")),
+            Invocation(RenameManagerType, RenameManagerType.Input("GameBase", "Game")),
+            Invocation(DeleteManagerType, DeleteManagerType.Input("GameBase")),
+        ).forEach { invocation ->
+            val context = commandContext(*types, handWrittenActorTypes = handWritten)
+            context.assertRoundTrip<Any?>(invocation) { context.names().sorted() }
+        }
+    }
+
+    @Test
+    fun aTypeDoesntGetItsNameBackOverAnother() = runTest {
+        val context = commandContext(bat)
+        val executor = executor(context)
+        executor.assertSuccess(Invocation(RenameActorType, RenameActorType.Input("Bat", "Ghost")))
+        val restoring = executor.history.value.undoable.last().revert
+        context.blockTypes!!.put(ActorTypeDefinition("BAT"))
+        assertEquals(Rejection(NameProblem.TYPE_TAKEN), restoring.validate(context))
     }
 }

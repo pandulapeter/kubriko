@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.moveType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.renameType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.takenTypeNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateRestoredTypeName
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -39,6 +40,12 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
         ?: validateRenamed(input.managerType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.managerType, BlockTypeKind.MANAGER)?.let(::Rejection)
+
+    /**
+     * Gives the type back its name, which the user may have given it outside Kubriko Creator.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+        ?: context.validateRestoredTypeName(input.newName, renamed = input.managerType)
 
     override fun retainedBytes(input: Input): Long = 0
 

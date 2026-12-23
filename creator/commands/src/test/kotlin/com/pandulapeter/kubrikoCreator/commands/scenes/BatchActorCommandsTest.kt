@@ -220,4 +220,24 @@ class BatchActorCommandsTest {
         assertNull(RestoreActor.validate(context, RestoreActor.Input("main", 0, "", "{}")))
         assertNull(RestoreActors.validate(context, RestoreActors.Input("main", listOf(RestoreActors.Restored(0, "", "{}")))))
     }
+
+    /**
+     * A Scene written by hand may give an Actor an ID Kubriko Creator wouldn't, or be of a type that is only a parent.
+     */
+    @OptIn(EditorMutation::class)
+    @Test
+    fun actorsPlacedOutsideCreatorComeBackAsTheyWere() = runTest {
+        val context = commandContext(ActorTypeDefinition(name = "Enemy", isOnlyParent = true))
+        context.scenes.write("main", SceneDocument.format(listOf(SceneActorEntry("Enemy", """{"speed":2.0}""", "the enemy"), SceneActorEntry("Enemy", "{}", "ős"), wall)))
+        val restoring = RestoreActors.Restored(0, "Wall", "{}", "the wall")
+        assertEquals(Rejection(CommandProblem.ACTOR_ID_INVALID, "the wall"), RestoreActors.validate(context, RestoreActors.Input("main", listOf(restoring))))
+        context.assertRoundTrip(Invocation(RemoveActors, RemoveActors.Input("main", listOf("the enemy", "ős")))) { context.scenes.read("main") }
+        val left = context.scenes.read("main")
+        assertEquals(listOf("wall"), context.main().map { it.id })
+        context.scenes.write("main", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "the enemy"), wall)))
+        context.assertRoundTrip(Invocation(RemoveActor, RemoveActor.Input("main", "the enemy"))) { context.scenes.read("main") }
+        assertEquals(left, context.scenes.read("main"))
+        val twice = Invocation(RestoreActor, RestoreActor.Input("main", 0, "Wall", "{}", "wall"), isRestoring = true)
+        assertEquals(Rejection(CommandProblem.ACTOR_ID_TAKEN, "wall"), twice.validate(context), "Another Actor has the ID by now.")
+    }
 }

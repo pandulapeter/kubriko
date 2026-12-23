@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -104,6 +105,17 @@ internal fun CommandContext.validateType(name: String, allowsProject: Boolean = 
 internal fun CommandContext.validateNewTypeName(name: String, kind: BlockTypeKind): Rejection? {
     if (blockTypes == null) return Rejection(CommandProblem.NO_ACTOR_TYPES)
     return BlockTypeNaming.validate(name, takenTypeNames(), kind)?.let(::Rejection)
+}
+
+/**
+ * Why no type can be called [name] again (nor [renamed] renamed to it): all that undoing a delete or a rename checks, since
+ * a file written by hand may give its type a name Kubriko Creator wouldn't. Only another type's file is in its way, which
+ * may differ in case alone, one that can't be read included.
+ */
+internal fun CommandContext.validateRestoredTypeName(name: String, renamed: String? = null): Rejection? {
+    val types = blockTypes ?: return Rejection(CommandProblem.NO_ACTOR_TYPES)
+    val others = types.types.value.map { it.name }.filter { it != renamed } + types.unreadableFiles.value.map { it.name }
+    return if (others.any { it.equals(name, ignoreCase = true) }) Rejection(NameProblem.TYPE_TAKEN) else null
 }
 
 /**

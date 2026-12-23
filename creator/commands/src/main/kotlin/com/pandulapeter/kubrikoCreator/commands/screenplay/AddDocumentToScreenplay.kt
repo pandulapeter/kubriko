@@ -46,20 +46,25 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.undoneByFollowing(followingMarkdown(input.document, PageNaming.pathOf(input.page))) {
-            context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = true) }
+            context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isRestoring = false) }
         }
 
+    /**
+     * Moves a page back that the user may have made longer than Kubriko Creator would, or not of UTF-8 text.
+     */
     override suspend fun restore(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isFollowed = false) }
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isRestoring = true) }
 
-    private suspend fun change(context: CommandContext, input: Input, isFollowed: Boolean): Applied = withContext(context.ioDispatcher) {
+    private suspend fun change(context: CommandContext, input: Input, isRestoring: Boolean): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.page) != null) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.page))
-        val text = context.documents.read(input.document) ?: return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.document))
-        validatePageText(text)?.let { return@withContext Applied.failed(it) }
+        if (!isRestoring) {
+            val text = context.documents.read(input.document) ?: return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.document))
+            validatePageText(text)?.let { return@withContext Applied.failed(it) }
+        }
         if (!context.documents.move(input.document, PageNaming.pathOf(input.page))) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_NOT_MOVED, input.document))
         context.screenplay.refresh()
         val applied = Applied(inverse = Invocation(MovePageToDocument, MovePageToDocument.Input(page = input.page, document = input.document)))
-        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(input.document, PageNaming.pathOf(input.page))), applied) else applied
+        if (isRestoring) applied else context.withMentionsFollowed(listOf(PathMove(input.document, PageNaming.pathOf(input.page))), applied)
     }
 
     @Serializable

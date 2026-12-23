@@ -184,8 +184,11 @@ internal suspend fun CommandContext.removeActors(scene: String, actorIds: List<S
 
 /**
  * Why [restorations] can't be put into the Scene [scene].
+ *
+ * @param isRestoring Whether they were in the Scene before, so that neither an ID nor a type that a file written by hand
+ *   gave one of them, and Kubriko Creator wouldn't, keeps them from coming back.
  */
-internal fun CommandContext.validateRestorations(scene: String, restorations: List<RestoreActors.Restored>): Rejection? = validateScene(scene)
+internal fun CommandContext.validateRestorations(scene: String, restorations: List<RestoreActors.Restored>, isRestoring: Boolean = false): Rejection? = validateScene(scene)
     ?: validateActorList(restorations.map { it.actorId })
     ?: run {
         val actors = readScene(scene)
@@ -194,6 +197,7 @@ internal fun CommandContext.validateRestorations(scene: String, restorations: Li
             when {
                 restored.actorIndex != null && restored.actorIndex !in 0..actors.size + position -> Rejection(LookupProblem.INDEX_INVALID, restored.actorIndex.toString(), (actors.size + position).toString())
                 SceneDocument.stateObject(restored.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
+                isRestoring -> restored.actorId?.takeIf { it in ids }?.let { Rejection(CommandProblem.ACTOR_ID_TAKEN, it) }
                 else -> validateHasActors(restored.typeId) ?: restored.actorId?.let { id -> validateNewActorId(id) { it in ids } }
             }
         }

@@ -35,6 +35,12 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
         ?: validateRenamed(input.actorType, input.newName)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.actorType)?.let(::Rejection)
 
+    /**
+     * Gives the type back its name, which the user may have given it outside Kubriko Creator.
+     */
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
+        ?: context.validateRestoredTypeName(input.newName, renamed = input.actorType)
+
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.renameType(input.actorType, input.newName, movingBack(input))

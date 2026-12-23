@@ -37,15 +37,22 @@ public object EditDocument : WriteCommand<EditDocument.Input> {
 
     /**
      * Refuses a text past [DOCUMENT_MAXIMUM_LENGTH] only when it is longer than the document was, so the user's own
-     * longer document can still be edited, and what undo brings back is never refused.
+     * longer document can still be edited.
      */
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = false)
+
+    /**
+     * Brings back what the document held, however long it was.
+     */
+    override suspend fun restore(context: CommandContext, input: Input): Applied = change(context, input, isRestoring = true)
+
+    private suspend fun change(context: CommandContext, input: Input, isRestoring: Boolean): Applied = withContext(context.ioDispatcher) {
         val previous = context.documents.read(input.document) ?: return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.document))
         val text = input.section?.let { section ->
             PageText.withSectionReplaced(previous, section, input.text)
                 ?: return@withContext Applied.failed(missingSection(input.document, section, previous))
         } ?: input.text
-        if (text.length > previous.length) validateDocumentText(text)?.let { return@withContext Applied.failed(it) }
+        if (!isRestoring && text.length > previous.length) validateDocumentText(text)?.let { return@withContext Applied.failed(it) }
         context.documents.write(input.document, text)
         Applied(inverse = Invocation(EditDocument, Input(input.document, previous)))
     }
