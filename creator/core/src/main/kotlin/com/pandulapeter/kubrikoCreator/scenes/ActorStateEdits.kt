@@ -84,7 +84,12 @@ public object ActorStateEdits {
     /**
      * The color saved in [state] as `0xAARRGGBB`, or null if it has none.
      */
-    public fun colorOf(state: String): Long? = (SceneDocument.stateObject(state)?.get(COLOR) as? JsonPrimitive)?.content?.toLongOrNull()?.let(SceneSettingsState::argbOf)
+    public fun colorOf(state: String): Long? = SceneDocument.stateObject(state)?.let(::colorOf)
+
+    /**
+     * The color saved in the parsed [state] as `0xAARRGGBB`, or null if it has none.
+     */
+    public fun colorOf(state: JsonObject): Long? = (state[COLOR] as? JsonPrimitive)?.content?.toLongOrNull()?.let(SceneSettingsState::argbOf)
 
     /**
      * The name of the Actor saved as [state] ([ActorNames]), or null if it has none.

@@ -83,6 +83,27 @@ class SceneCanvasGesturesTest {
     }
 
     @Test
+    fun aHeldArrowKeyReadsWhereTheActorsAreOnceUntilTheSceneIsLoadedAgain() {
+        val look = mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 30f, height = 30f))
+        fun balls(x: Float) = (1..3).map { SceneActorEntry("Ball", SceneDocument.blockBuiltState(x, 20f * it, 30f, 30f), "ball$it") }
+        runBlocking { view.load(balls(10f), look) }
+        var reads = 0
+        val moves = mutableListOf<List<ActorMove>>()
+        val callbacks = callbacks(onMove = { moves += it }, selectedIds = listOf("ball1", "ball2", "ball3"))
+        val gestures = SceneCanvasGestures(view, FocusRequester(), savedPositionOf = { state -> SceneDocument.positionOf(state).also { reads++ } }) { callbacks }
+        repeat(30) { gestures.nudge(1f, 0f) }
+        assertEquals(3, reads)
+        runBlocking { view.load(balls(100f), look) }
+        gestures.onLoaded()
+        assertEquals(6, reads)
+        assertEquals(130f, view.actorOf("ball1")!!.body.position.x.raw)
+        repeat(30) { gestures.nudge(1f, 0f) }
+        assertEquals(6, reads)
+        gestures.commitNudge()
+        assertEquals(listOf((1..3).map { ActorMove("ball$it", 160f, 20f * it) }), moves)
+    }
+
+    @Test
     fun theArrowKeysStepAlongTheGridWhileSnappingIsOn() {
         val ball = SceneActorEntry("Ball", SceneDocument.blockBuiltState(10f, 20f, 30f, 30f), "ball")
         runBlocking { view.load(listOf(ball), mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 30f, height = 30f))) }
@@ -185,8 +206,14 @@ class SceneCanvasGesturesTest {
         return menus
     }
 
-    private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false, onDragged: () -> Unit = {}, onContextMenu: (Offset, String?) -> Unit = { _, _ -> }) = SceneCanvasGestures.Callbacks(
-        selectedIds = listOf("ball"),
+    private fun callbacks(
+        onMove: (List<ActorMove>) -> Unit,
+        isSnapping: Boolean = false,
+        selectedIds: List<String> = listOf("ball"),
+        onDragged: () -> Unit = {},
+        onContextMenu: (Offset, String?) -> Unit = { _, _ -> },
+    ) = SceneCanvasGestures.Callbacks(
+        selectedIds = selectedIds,
         canDrag = { true },
         handleMetrics = HandleMetrics(size = 8f, reach = 8f, rotateDistance = 24f, strokeWidth = 1f),
         grid = SceneGrid(16f, isSnappingByDefault = false),

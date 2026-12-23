@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The values every one of several selected Actors has, which the inspector shows and changes for all of them at once; a
@@ -74,7 +75,7 @@ internal data class SharedActorValues(
                 if (family.definitionOf(typeId) == null || (appearance.sprite != null && !appearance.tintsSprite)) return null
                 appearance.color
             }
-            val colors = actors.map { ActorStateEdits.colorOf(it.entry.state) ?: typeColors.getValue(it.entry.typeId) }
+            val colors = actors.map { it.state?.let(ActorStateEdits::colorOf) ?: typeColors.getValue(it.entry.typeId) }
             return if (colors.isEmpty()) null else SharedValue(colors.distinct().singleOrNull())
         }
 
@@ -84,9 +85,8 @@ internal data class SharedActorValues(
                 propertiesByType.values.all { other -> other[property.name]?.let(PropertyKind::of) == PropertyKind.of(property) }
             }
             if (common.isEmpty()) return emptyList()
-            val states = actors.map { it.entry.typeId to SceneDocument.stateObject(it.entry.state) }
             return common.map { property ->
-                val values = states.map { (typeId, state) -> propertiesByType.getValue(typeId).getValue(property.name).startingWith(state?.get(property.name)) }
+                val values = actors.map { propertiesByType.getValue(it.entry.typeId).getValue(property.name).startingWith(it.state?.get(property.name)) }
                 Property(definition = values.first(), isMixed = values.any { it != values.first() })
             }
         }
@@ -104,4 +104,9 @@ internal data class SharedValue<out T : Any>(val value: T?)
 /**
  * One of several selected Actors: its [entry] in the Scene and its [body], unless it couldn't be created.
  */
-internal class SelectedActor(val entry: SceneActorEntry, val body: ActorBodyValues?)
+internal class SelectedActor(val entry: SceneActorEntry, val body: ActorBodyValues?) {
+    /**
+     * The state the Scene saved, parsed once, or null if it can't be read.
+     */
+    val state: JsonObject? by lazy(LazyThreadSafetyMode.NONE) { SceneDocument.stateObject(entry.state) }
+}

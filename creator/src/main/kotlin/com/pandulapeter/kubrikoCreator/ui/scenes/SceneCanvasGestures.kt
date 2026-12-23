@@ -47,10 +47,13 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
  * wherever it starts, selects those its box touches too ([marquee]), so a big Actor underneath never gets in its way;
  * and dragging elsewhere (or with another button, or on an Actor that can't be moved) moves the camera, while a click on
  * empty space selects nothing, and a right-click asks for the menu. What changes the Scene is reported only when the pointer is let go.
+ *
+ * @param savedPositionOf Reads where an Actor saved as the given state is, which parses it.
  */
 internal class SceneCanvasGestures(
     private val view: SceneView,
     private val focusRequester: FocusRequester,
+    private val savedPositionOf: (state: String) -> Pair<Float, Float>? = SceneDocument::positionOf,
     private val callbacks: () -> Callbacks,
 ) {
     /**
@@ -211,6 +214,10 @@ internal class SceneCanvasGestures(
      * is off.
      */
     private class Nudge(val actorIds: List<String>, val onMove: (List<ActorMove>) -> Unit, val grid: SceneGrid?) {
+        /**
+         * Where the Scene as last loaded has each Actor that is still in it.
+         */
+        var starts: List<Pair<String, Pair<Float, Float>>> = emptyList()
         var dx = 0f
         var dy = 0f
     }
@@ -223,7 +230,8 @@ internal class SceneCanvasGestures(
      */
     fun nudge(dx: Float, dy: Float): Boolean {
         val current = callbacks()
-        val nudge = nudged ?: current.selectedIds.filter { !view.isBackground(it) && view.isPickable(it) && current.canDrag(it) }.takeIf { it.isNotEmpty() }?.let { Nudge(it, current.onMove, current.grid.takeIf { current.isSnapping }) } ?: return false
+        val nudge = nudged ?: current.selectedIds.filter { !view.isBackground(it) && view.isPickable(it) && current.canDrag(it) }.takeIf { it.isNotEmpty() }
+            ?.let { ids -> Nudge(ids, current.onMove, current.grid.takeIf { current.isSnapping }).also { it.starts = startsOf(it) } } ?: return false
         nudge.dx += dx
         nudge.dy += dy
         nudged = nudge
@@ -237,8 +245,11 @@ internal class SceneCanvasGestures(
      * where the Scene file says.
      */
     fun onLoaded() {
-        nudged?.let(::place) ?: return
-        callbacks().onDragged()
+        nudged?.let {
+            it.starts = startsOf(it)
+            place(it)
+            callbacks().onDragged()
+        }
     }
 
     /**
@@ -247,20 +258,23 @@ internal class SceneCanvasGestures(
     fun commitNudge(): Boolean {
         val nudge = nudged ?: return false
         nudged = null
+        // The Scene may have been loaded again a moment ago, before onLoaded was told.
+        nudge.starts = startsOf(nudge)
         val moves = movesOf(nudge)
         if (moves.isNotEmpty()) nudge.onMove(moves)
         return true
     }
 
+    private fun startsOf(nudge: Nudge) = nudge.actorIds.mapNotNull { id -> view.entryOf(id)?.state?.let(savedPositionOf)?.let { id to it } }
+
     /**
      * Where [nudge] moves its Actors that are still in the Scene: from where the Scene file has them, as the reports go.
      */
     private fun movesOf(nudge: Nudge): List<ActorMove> {
-        val starts = nudge.actorIds.mapNotNull { id -> view.entryOf(id)?.state?.let(SceneDocument::positionOf)?.let { id to it } }
-        val (leadX, leadY) = starts.firstOrNull()?.second ?: return emptyList()
+        val (leadX, leadY) = nudge.starts.firstOrNull()?.second ?: return emptyList()
         val dx = nudge.grid?.let { it.stepped(leadX, nudge.dx) - leadX } ?: nudge.dx
         val dy = nudge.grid?.let { it.stepped(leadY, nudge.dy) - leadY } ?: nudge.dy
-        return starts.map { (id, position) -> ActorMove(id, position.first + dx, position.second + dy) }
+        return nudge.starts.map { (id, position) -> ActorMove(id, position.first + dx, position.second + dy) }
     }
 
     private fun place(nudge: Nudge) = movesOf(nudge).forEach { move -> view.actorOf(move.actorId)?.body?.position = SceneOffset(move.x.sceneUnit, move.y.sceneUnit) }
