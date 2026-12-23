@@ -69,14 +69,18 @@ internal fun CommandContext.validateCustomEventParameter(customEvent: String, pa
 internal fun CommandContext.receiversOf(name: String) = requireBlockTypes.types.value.filter { type -> type.events.any { it.receives(name) } }
 
 /**
+ * What the starting values of the parameters of the custom Event [event] can name, whoever receives it.
+ */
+internal fun CommandContext.scopeOfParameters(event: String?, actorTypeNames: List<String>) =
+    BlockScope(typeName = event.orEmpty(), actorTypeNames = actorTypeNames, sceneNames = scenes.names(), audioFiles = audioFiles())
+
+/**
  * Why [parameters] can't be those of [event]: the kinds and names a custom Block's take, starting values that exist, and,
  * for each type receiving it, no Property of its family and no local value of the Events receiving it of one of their
  * names.
  */
 internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>): Rejection? {
-    val types = requireBlockTypes.types.value
-    val neutral = BlockScope(typeName = event.orEmpty(), actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }, sceneNames = scenes.names(), audioFiles = audioFiles())
-    validateParameters(parameters, neutral)?.let { return it }
+    validateParameters(parameters, scopeOfParameters(event, requireBlockTypes.actorTypes.value.map { it.name }))?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
     val family = model.family
     receivers.forEach { receiver ->

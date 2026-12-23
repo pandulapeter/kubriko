@@ -150,9 +150,9 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.TEXT_SIZE_INVALID -> InFiles { manager { copy(texts = listOf(ScreenTextDefinition("Score", size = 0f))) } }
         CommandProblem.TEXT_CONDITION_NOT_ALLOWED -> InFiles { manager { copy(texts = listOf(ScreenTextDefinition("Score", shownWhen = ConditionDefinition.InState("idle")))) } }
         CommandProblem.INTERACTOR_TAKEN -> InFiles { actor("Enemy") { copy(interacts = Interactor()) } }
-        CommandProblem.STATE_SPELLED_TWICE -> Missing { actor("Bat") { copy(states = listOf("chaSing")) } }
+        CommandProblem.STATE_SPELLED_TWICE -> InFiles { actor("Bat") { copy(states = listOf("chaSing")) } }
         CommandProblem.ROUTINE_TAKEN -> InFiles { enemyWith(EventDefinition(EventType.STATE_ROUTINE, state = "idle"), EventDefinition(EventType.STATE_ROUTINE, state = "idle")) }
-        CommandProblem.STATE_CARRYING_FIRST -> Missing { actor("Enemy") { copy(carriedActors = listOf(CarriedActor(state = "idle", actorType = "Wall"))) } }
+        CommandProblem.STATE_CARRYING_FIRST -> InFiles { actor("Enemy") { copy(carriedActors = listOf(CarriedActor(state = "idle", actorType = "Wall"))) } }
         CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL -> InFiles { enemyWith(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", locals = listOf(PropertyDefinition.Number("damage")))) }
         CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER -> Missing { actor("Bat") { copy(properties = listOf(PropertyDefinition.Number("damage"))) } }
         CommandProblem.PARAMETER_TAKEN -> InFiles { enemyWith(roar(PropertyDefinition.Number("power"), PropertyDefinition.Number("Power"))) }

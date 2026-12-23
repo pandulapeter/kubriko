@@ -13,7 +13,7 @@ package com.pandulapeter.kubrikoCreator.context.rules
  * Every rule about a project's content, in the order a command says them.
  */
 internal object ProjectRules {
-    private val all: List<ProjectRule> = listOf(TypeRules, PropertyRules, EventRules, FamilyRules, InteractorRules, TextRules)
+    private val all: List<ProjectRule> = listOf(TypeRules, PropertyRules, EventRules, FamilyRules, InteractorRules, TextRules, StateRules, CustomEventRules)
 
     /**
      * What [project] breaks, worked out as it is asked for.

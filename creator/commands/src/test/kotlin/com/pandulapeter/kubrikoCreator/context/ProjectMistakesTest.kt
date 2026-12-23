@@ -9,11 +9,24 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,5 +49,58 @@ class ProjectMistakesTest {
         }
         assertTrue(expected.size > 3, "$expected")
         assertEquals(expected.sorted(), context.projectMistakes().filter { ".blocks[" in it.place }.map { "${it.path.substringAfterLast('/').removeSuffix(".json")}${it.place} ${it.reason}" }.sorted())
+    }
+
+    @Test
+    fun theVillageHasNoMistakes() = runTest {
+        assertEquals(emptyList(), commandContext(*VillageFixture.types.toTypedArray()).projectMistakes())
+    }
+
+    @Test
+    fun aParameterHidingAReceiversPropertyIsAMistake() = runTest {
+        val bat = ActorTypeDefinition(name = "Bat", properties = listOf(PropertyDefinition.Number("hp")), events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val mistake = mistakesWith(bat, customEvent = CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("hp")))).single()
+        assertEquals(CommandProblem.PARAMETER_IS_PROPERTY to ".kubriko/actors/Bat.json events[0]", mistake.problem to mistake.path + mistake.place)
+    }
+
+    @Test
+    fun aParameterNoCustomEventCanHaveIsAMistakeOfItsFile() = runTest {
+        val mistakes = mistakesWith(customEvent = CustomEventDefinition("Spawn", parameters = listOf(PropertyDefinition.ActorType("spawned", "Ghost"))))
+        assertEquals(listOf(LookupProblem.ACTOR_TYPE_MISSING to ".kubriko/events/Spawn.json parameters"), mistakes.map { it.problem to it.path + it.place })
+    }
+
+    @Test
+    fun twoStatesOfAFamilyDifferingInCapitalsAreAMistakeSaidOnce() = runTest {
+        val types = listOf(
+            ActorTypeDefinition(name = "Animal", states = listOf("idle", "fleeing")),
+            ActorTypeDefinition(name = "Cat", parent = "Animal", states = listOf("idle", "fLeeing")),
+            ActorTypeDefinition(name = "Dog", parent = "Animal"),
+        )
+        val mistake = commandContext(*types.toTypedArray()).projectMistakes().single()
+        assertEquals(CommandProblem.STATE_SPELLED_TWICE to ".kubriko/actors/Cat.json", mistake.problem to mistake.path)
+    }
+
+    @Test
+    fun aStateNoTypeCouldHaveAndWhatNoStateCouldCarryAreMistakes() = runTest {
+        val guard = ActorTypeDefinition(
+            name = "Guard",
+            states = listOf("idle", "Chasing", "idle"),
+            carriedActors = listOf(CarriedActor(state = "chasing", actorType = "Guard"), CarriedActor(state = "Chasing", actorType = "Ghost"), CarriedActor(state = "Chasing", name = "The other", actorType = "Guard")),
+        )
+        assertEquals(
+            listOf(
+                " states[1]" to NameProblem.STATE_FIRST_CHARACTER,
+                " states[2]" to NameProblem.STATE_TAKEN,
+                " carriedActors[0]" to LookupProblem.STATE_UNKNOWN_SIMILAR,
+                " carriedActors[1]" to LookupProblem.ACTOR_TYPE_MISSING,
+                " carriedActors[2]" to NameProblem.CARRIED_ACTOR_FIRST_CHARACTER,
+            ),
+            commandContext(guard).projectMistakes().map { it.place to it.problem },
+        )
+    }
+
+    private suspend fun TestScope.mistakesWith(vararg types: BlockTypeDefinition, customEvent: CustomEventDefinition): List<ProjectMistake> {
+        val repository = FakeBlockTypeRepository(types.toList()).apply { storedCustomEvents[customEvent.name] = customEvent }
+        return commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() }).projectMistakes()
     }
 }

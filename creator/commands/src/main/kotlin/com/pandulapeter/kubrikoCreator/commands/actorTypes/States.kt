@@ -39,25 +39,47 @@ internal fun CommandContext.validateStateDeclared(typeName: String, state: Strin
 }
 
 /**
- * Why [actorTypes], once the type [typeName] is in its new family, would have two states in one family spelled alike but
- * for capital letters. The same name declared twice is one state, and fine.
+ * What keeps the types of the family [root] is the topmost type of from having the states they do, each with the type it is
+ * said of: two spelled alike but for capital letters (the same name declared twice is one state, and fine), or one carrying
+ * an Actor that Actors start in, which they would start carrying nothing.
  */
-internal fun validateFamilyStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? {
-    val family = ActorTypeFamily(actorTypes)
-    val states = family.familyStatesOf(family.rootOf(typeName))
-    return states.firstNotNullOfOrNull { state -> states.firstOrNull { it != state && it.equals(state, ignoreCase = true) }?.let { Rejection(CommandProblem.STATE_SPELLED_TWICE, state, it) } }
+internal fun stateProblemsOf(family: ActorTypeFamily, root: String): Sequence<Pair<ActorTypeDefinition, Rejection>> = statesSpelledTwice(family, root) + statesCarryingFirst(family, root)
+
+private fun statesSpelledTwice(family: ActorTypeFamily, root: String) = sequence {
+    val spellings = HashMap<String, String>()
+    family.familyOf(root).mapNotNull(family::definitionOf).forEach { type ->
+        type.states.forEach { state ->
+            val spelling = spellings.getOrPut(state.lowercase()) { state }
+            if (spelling != state) yield(type to Rejection(CommandProblem.STATE_SPELLED_TWICE, spelling, state))
+        }
+    }
 }
 
 /**
- * Why [actorTypes], as a change to the family of [typeName] leaves them, would have Actors of one of its types start in a
- * state that carries an Actor, which they would start carrying nothing.
+ * Said once of each such state, at the topmost type whose Actors start in it.
  */
-internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? {
-    val family = ActorTypeFamily(actorTypes)
-    return family.familyOf(family.rootOf(typeName)).firstNotNullOfOrNull { name ->
-        family.statesOf(name).firstOrNull()?.takeIf { it in family.carriedActorsOf(name) }?.let { Rejection(CommandProblem.STATE_CARRYING_FIRST, it, name) }
-    }
+private fun statesCarryingFirst(family: ActorTypeFamily, root: String): Sequence<Pair<ActorTypeDefinition, Rejection>> {
+    val carrying = family.carriedActorsOf(root).keys
+    if (carrying.isEmpty()) return emptySequence()
+    return family.familyOf(root).asSequence().mapNotNull(family::definitionOf)
+        .mapNotNull { type -> family.statesOf(type.name).firstOrNull()?.takeIf { it in carrying }?.let { type to it } }
+        .distinctBy { it.second }
+        .map { (type, state) -> type to Rejection(CommandProblem.STATE_CARRYING_FIRST, state, type.name) }
 }
+
+/**
+ * Why [actorTypes], once the type [typeName] is in its new family, would have two states in one family spelled alike but
+ * for capital letters.
+ */
+internal fun validateFamilyStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? =
+    ActorTypeFamily(actorTypes).let { family -> statesSpelledTwice(family, family.rootOf(typeName)).firstOrNull()?.second }
+
+/**
+ * Why [actorTypes], as a change to the family of [typeName] leaves them, would have Actors of one of its types start in a
+ * state that carries an Actor.
+ */
+internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? =
+    ActorTypeFamily(actorTypes).let { family -> statesCarryingFirst(family, family.rootOf(typeName)).firstOrNull()?.second }
 
 /**
  * The Actor types of the project with [changed] in place of those of their names.
