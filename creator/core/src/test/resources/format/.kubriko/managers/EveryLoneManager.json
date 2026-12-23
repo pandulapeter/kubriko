@@ -1,0 +1,23 @@
+{
+  "name": "EveryLoneManager",
+  "properties": [],
+  "events": [
+    {
+      "type": "gameStarted",
+      "locals": [{"type": "color", "name": "shade", "initialValue": "#20C060"}, {"type": "key", "name": "shortcut", "initialValue": "Enter"}],
+      "blocks": [{"type": "log", "message": "Started"}]
+    }
+  ],
+  "texts": [
+    {
+      "text": "Never",
+      "position": "topLeft",
+      "size": 24.0,
+      "color": "#202020",
+      "font": "default",
+      "isBold": false,
+      "isItalic": false,
+      "shownWhen": {"type": "actorCount", "actorType": "EveryLoneWait", "comparison": "equal", "value": 0.0}
+    }
+  ]
+}

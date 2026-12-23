@@ -426,6 +426,22 @@ class ManagerTypeCodeGeneratorTest {
     }
 
     @Test
+    fun localValuesImportTheirTypesThoughNothingElseIsOfThem() {
+        val locals = listOf(PropertyDefinition.Color("shade", 0xFF20C060), PropertyDefinition.Key("shortcut", KeyChoice.ENTER))
+        val code = generate(ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.GAME_STARTED, locals = locals, blocks = listOf(BlockDefinition.Log("Started"))))))
+        assertContains(code, "import androidx.compose.ui.graphics.Color\n")
+        assertContains(code, "import androidx.compose.ui.input.key.Key\n")
+    }
+
+    @Test
+    fun aTextShownWhileWhatItCannotFollowHoldsNeverShows() {
+        val text = ScreenTextDefinition("Alone", shownWhen = ConditionDefinition.ActorCount("Enemy"))
+        val code = generate(ManagerTypeDefinition("Game", texts = listOf(text)), actorTypeNames = listOf("Enemy"))
+        assertContains(code, "if (false) {")
+        assertFalse("ACTORS_" in code)
+    }
+
+    @Test
     fun handWrittenManagersOfOneNameAreLookedUpInFieldsOfTheirOwn() {
         fun word(name: String) = KotlinWord("$name.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act", owner = name, isInManager = true)
         val calls = listOf("a.Weather.act", "b.Weather.act", "a.SquadManager.act").map { BlockDefinition.CallBlock(it) }

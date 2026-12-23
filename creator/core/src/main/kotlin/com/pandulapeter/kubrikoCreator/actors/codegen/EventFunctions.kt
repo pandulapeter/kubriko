@@ -160,10 +160,7 @@ internal object EventFunctions {
         signature = parameters.joinToString(prefix = "$name(", postfix = ")") { "${it.name}: ${PropertyKind.of(it).kotlinType}" } +
             (result?.let { ": ${it.kind.kotlinType}" } ?: ""),
         call = parameters.joinToString(prefix = "$name(", postfix = ")") { it.name },
-        imports = listOfNotNull(
-            COLOR_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },
-            BlockCodeGenerator.KEY_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Key } },
-        ).toSet(),
+        imports = CustomEventCode.importsOf(parameters),
         isCustomBlock = true,
         result = result,
     )
@@ -182,7 +179,7 @@ internal object EventFunctions {
     /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope] (only
      * the first of a state's routines, since a state has one, and a second would never run),
-     * until one of them removes the Actor, and adds what its parameters use to [imports]. A Run the parent's Event Block
+     * until one of them removes the Actor, and adds what its parameters and its Events' local values use to [imports]. A Run the parent's Event Block
      * among the rules of a family's group runs [parentRules] of its parent's ([RuleGroupCode]). Its rules check the minimum
      * time a rule keeps the state for where one of them does, or where one of the class's other rules does ([keepsStates]).
      */
@@ -198,7 +195,7 @@ internal object EventFunctions {
         val isSteps = function.customBlockTakingTime != null
         val firstRoutine = events.indexOfFirst { it.type.isRoutine }
         val generated = if (isSteps) events.take(1) else events.filterIndexed { index, event -> !event.type.isRoutine || index == firstRoutine }
-        imports += function.imports
+        imports += function.imports + CustomEventCode.importsOf(generated.flatMap { it.locals })
         val checks = CheckCadenceCode.numbersIn(generated, scope)
         val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
         val routinePrefix = "_" + function.signature.substringBefore('(').removePrefix("_")
@@ -288,7 +285,6 @@ internal object EventFunctions {
     private const val DELTA_TIME_PARAMETER = "$DELTA_TIME: Int"
     private const val KUBRIKO_PARAMETER = "kubriko: Kubriko"
     private const val KUBRIKO_IMPORT = "com.pandulapeter.kubriko.Kubriko"
-    private const val COLOR_IMPORT = "androidx.compose.ui.graphics.Color"
     private const val EDGE_ARGUMENTS = "isTouchingLeftEdge, isTouchingRightEdge, isTouchingTopEdge, isTouchingBottomEdge"
     private const val EDGE_PARAMETERS = "isTouchingLeftEdge: Boolean, isTouchingRightEdge: Boolean, isTouchingTopEdge: Boolean, isTouchingBottomEdge: Boolean"
 

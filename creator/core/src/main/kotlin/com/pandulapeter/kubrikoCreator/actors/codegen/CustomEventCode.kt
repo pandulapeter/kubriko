@@ -74,7 +74,7 @@ internal object CustomEventCode {
     )
 
     /**
-     * What a function taking [parameters] imports for their types.
+     * What a function taking [parameters], or declaring them as its local values, imports for their types.
      */
     fun importsOf(parameters: List<PropertyDefinition>) = listOfNotNull(
         ColorValueCode.IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },

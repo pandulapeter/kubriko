@@ -29,6 +29,22 @@ object EveryLoneUse {
         ),
     )
 
+    /**
+     * A Manager type with what only a file edited by hand has: local values of kinds the commands refuse, and a text shown
+     * while a condition holds that its `Composable` can't follow.
+     */
+    val manager = ManagerTypeDefinition(
+        name = "EveryLoneManager",
+        events = listOf(
+            EventDefinition(
+                EventType.GAME_STARTED,
+                locals = listOf(PropertyDefinition.Color("shade", 0xFF20C060), PropertyDefinition.Key("shortcut", KeyChoice.ENTER)),
+                blocks = listOf(BlockDefinition.Log("Started")),
+            ),
+        ),
+        texts = listOf(ScreenTextDefinition("Never", shownWhen = ConditionDefinition.ActorCount("EveryLoneWait"))),
+    )
+
     private fun going(name: String, vararg blocks: BlockDefinition) =
         ActorTypeDefinition(name = name, states = STATES, events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = STATES.first(), blocks = blocks.toList())))
 

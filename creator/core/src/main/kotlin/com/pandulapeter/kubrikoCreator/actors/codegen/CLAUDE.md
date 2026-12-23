@@ -148,7 +148,7 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
   Scene, so two Blocks going to Scenes from two threads never load both into one.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
-  else.
+  else; any other a file edited by hand has is never true.
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
   where it is, and never for a Scene change's `removeAll`.
 - Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A

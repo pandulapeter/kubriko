@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
@@ -21,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.colorLi
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.floatLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.templateLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
+import com.pandulapeter.kubrikoCreator.actors.leaves
 
 /**
  * What a generated Manager draws on top of the game: its texts, then its Kotlin UI, then its hand-written Composable
@@ -49,7 +52,7 @@ internal class ManagerUiCode private constructor(
             val composable = definition.composable?.takeIf(ManagerComposables::isValid)
             if (definition.texts.isEmpty() && kotlinUi == null && composable == null) return null
             val texts = definition.texts.map { templateLiteral(it.text, scope) }
-            val conditions = definition.texts.map { text -> text.shownWhen?.let { ConditionCode.of(it, scope) } }
+            val conditions = definition.texts.map { text -> text.shownWhen?.let { shownWhenCode(it, scope) } }
             val conditionCode = conditions.fold(BlockCode.NONE) { code, condition -> if (condition == null) code else code + condition }
             val fontAccessors = definition.texts.map { text -> text.fontFile?.let(FontFiles::accessorOf) }
             val needs = conditionCode.needs + buildSet {
@@ -160,6 +163,12 @@ internal class ManagerUiCode private constructor(
             appendLine("$textIndent)")
             if (condition != null) appendLine("$indent}")
         }
+
+        /**
+         * What a text shown only while [condition] holds asks, never true for a kind of condition Compose can't follow.
+         */
+        private fun shownWhenCode(condition: ConditionDefinition, scope: BlockScope) =
+            if (condition.leaves.all { ConditionKind.of(it).isAvailableForTexts }) ConditionCode.of(condition, scope) else BlockCode(listOf("false"))
 
         private fun textStyleOf(text: ScreenTextDefinition) = buildList {
             add("color = Color(${colorLiteral(text.color)})")
