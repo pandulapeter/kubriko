@@ -26,6 +26,11 @@ class BlockClipboardTest {
     }
 
     @Test
+    fun everyEventIsReadBackAsItWasCopied() = EveryBlockTypes.all.flatMap { it.events }.forEach { event ->
+        assertEquals(BlockClipboard.Content.Event(event), BlockClipboard.read(BlockClipboard.textOf(event)))
+    }
+
+    @Test
     fun theLineBreaksOfWindowsMakeNoDifference() =
         assertEquals(BlockClipboard.Content.Blocks(everyBlock), BlockClipboard.read(BlockClipboard.textOf(everyBlock).replace("\n", "\r\n")))
 
@@ -46,6 +51,7 @@ class BlockClipboardTest {
         assertNull(BlockClipboard.read("""{"kubrikoCreator": "blocks"}"""))
         assertNull(BlockClipboard.read("""{"kubrikoCreator": "blocks", "blocks": []}"""))
         assertNull(BlockClipboard.read("""{"kubrikoCreator": "blocks", "blocks": [{"type": "removeSelf"}, {"type": "fromTheFuture"}]}"""))
+        assertNull(BlockClipboard.read("""{"kubrikoCreator": "event", "event": {"blocks": []}}"""))
         assertNull(BlockClipboard.read(BlockClipboard.textOf(listOf(BlockDefinition.RemoveSelf)).dropLast(3)))
     }
 

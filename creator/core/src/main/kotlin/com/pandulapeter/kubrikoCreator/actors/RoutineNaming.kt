@@ -34,10 +34,10 @@ public object RoutineNaming {
     }
 
     /**
-     * [DEFAULT_NAME], or the first of it with a number after it that none of [taken] is.
+     * [base], or the first of it with a number after it that none of [taken] is.
      */
-    public fun freeName(taken: Collection<String>): String =
-        generateSequence(1) { it + 1 }.map { if (it == 1) DEFAULT_NAME else "$DEFAULT_NAME$it" }.first { it !in taken }
+    public fun freeName(taken: Collection<String>, base: String = DEFAULT_NAME): String =
+        generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { it !in taken }
 
     private fun capitalized(routine: String) = routine.replaceFirstChar { it.uppercase() }
 

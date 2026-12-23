@@ -36,6 +36,8 @@ internal sealed interface BlockListKey {
 
     data object EnterFields : BlockListKey
 
+    data object Leave : BlockListKey
+
     data object Clear : BlockListKey
 
     companion object {
@@ -50,6 +52,7 @@ internal sealed interface BlockListKey {
         private fun ofPlain(key: Key, isExtending: Boolean): BlockListKey? = when (key) {
             Key.DirectionUp -> Move(by = -1, isExtending)
             Key.DirectionDown -> Move(by = 1, isExtending)
+            Key.DirectionLeft -> Leave.takeIf { !isExtending }
             Key.MoveHome -> Jump(isToEnd = false, isExtending)
             Key.MoveEnd -> Jump(isToEnd = true, isExtending)
             Key.Enter, Key.NumPadEnter -> EnterFields.takeIf { !isExtending }

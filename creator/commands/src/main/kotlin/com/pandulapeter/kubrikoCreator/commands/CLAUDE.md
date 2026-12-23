@@ -16,8 +16,8 @@ edit the project's files instead, and exactly the commands with a `description` 
 - **What is a tool:** what runs or reads the game, what needs Creator's knowledge (the checks, the Kubriko API, usages),
   what talks to the user, what changes files that aren't text (sprites), and a change that follows names across files,
   one tool per verb for every kind (`names/CLAUDE.md`). Everything else is the files, described where they are defined
-  (`@Description`). A new tool is filed under one of these in `CommandRegistryTest`, and takes its share of
-  `TokenBudgetTest`'s budget.
+  (`@Description`), and copying a Block, an Event, a type, or a Scene is editing files too. A new tool is filed under one
+  of these in `CommandRegistryTest`, and takes its share of `TokenBudgetTest`'s budget.
 - **Enforced by `CommandRegistryTest`:** every `EditorCommand` is registered, tool names are snake_case, every part of
   every tool's schema is described, and nothing outside `commands/` opts in to `@EditorMutation`, the marker on every
   controller and store function that changes the project.

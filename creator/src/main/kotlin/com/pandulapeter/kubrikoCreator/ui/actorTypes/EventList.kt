@@ -9,51 +9,51 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventTrigger
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.keepInView
+import com.pandulapeter.kubrikoCreator.ui.listFocus
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_override_event
+import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.actor_type_inherited_events
+import kubriko.creator.generated.resources.events_none_copied
 import kubriko.creator.generated.resources.ic_add
-import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_event
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -62,6 +62,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param addableEvents The Events that can be added.
  * @param selectedIndex The Event selected, which the list scrolls to when it is another one.
  * @param scope The type's, which knows what its Events react to.
+ * @param onInserted Adds a copy of an Event at an index, returning why it can't be there.
+ * @param isCurrent Whether [events] are still the type's ([EventListState.Shown]).
+ * @param lists The editor's lists, which Right and Left lead between.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
@@ -89,9 +92,14 @@ internal fun EventList(
     onOverride: (EventDefinition) -> Unit = {},
     blockDrop: BlockEventDrop? = null,
     labels: EventListLabels = EventListLabels.TYPE,
+    onInserted: (EventDefinition, index: Int) -> Rejection? = { _, _ -> null },
+    isCurrent: () -> Boolean = { true },
+    lists: EditorLists = remember { EditorLists() },
 ) = Column(
     modifier = modifier,
 ) {
+    val state = key(listIdentity) { rememberEventListState(lists) }
+    SideEffect { state.follow(EventListState.Shown(events, keys, selectedIndex, isCurrent, onSelected, onMoved, onRemoved, onInserted)) }
     PanelHeader(
         icon = Res.drawable.ic_event,
         title = stringResource(labels.title),
@@ -99,17 +107,8 @@ internal fun EventList(
     ) {
         AddEventChoice(addableEvents, labels, onAdded) { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) }
     }
-    if (events.isEmpty()) {
-        Text(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            text = stringResource(labels.emptyText),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Box(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)) {
-            AddEventChoice(addableEvents, labels, onAdded) { onClick -> OutlinedButton(onClick = onClick) { Text(stringResource(labels.addLabel)) } }
-        }
-    }
+    ListNote(state.note, onDone = state::dismissNote)
+    if (events.isEmpty()) NoEvents(state, addableEvents, labels, onAdded)
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
         val currentKeys by rememberUpdatedState(keys)
@@ -121,6 +120,7 @@ internal fun EventList(
                 },
             )
         }
+        lists.Events(state.focus)
         val listState = rememberLazyListState()
         val currentSelectedIndex by rememberUpdatedState(selectedIndex)
         LaunchedEffect(selectedIndex?.let(keys::getOrNull)) {
@@ -130,11 +130,19 @@ internal fun EventList(
         val gap = dragState.gap
         Box {
             LazyColumn(
-                modifier = Modifier.lazyListDropTarget(dragState, listState, events.size, EVENT_CONTENT_TYPE),
+                modifier = Modifier
+                    .then(if (events.isEmpty()) Modifier else Modifier.listFocus(state.focus, state::onKeyEvent))
+                    .lazyListDropTarget(dragState, listState, events.size, EVENT_CONTENT_TYPE),
                 state = listState,
             ) {
                 items(count = events.size, key = { keys[it] }, contentType = { EVENT_CONTENT_TYPE }) { index ->
                     val eventKey = keys[index]
+                    val menu = remember(eventKey) { RightClickMenuState() }
+                    DisposableEffect(state, eventKey, menu) {
+                        state.register(eventKey, menu)
+                        onDispose { state.register(eventKey, null) }
+                    }
+                    LaunchedEffect(menu.isOpen) { if (menu.isOpen) state.onMenuOpened() }
                     EventListItem(
                         modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
                         event = events[index],
@@ -144,13 +152,16 @@ internal fun EventList(
                         dragState = dragState.takeIf { onMoved != null },
                         isDropAbove = gap == index,
                         isDropBelow = gap == events.size && index == events.lastIndex,
-                        onClick = { onSelected(index) },
-                        onRemove = { onRemoved(index) },
+                        onClick = { state.onClicked(index) },
+                        onRemove = { state.act(ListShortcut.REMOVE, eventKey) },
                         flashKey = highlight?.key?.takeIf { highlight.eventIndex == index && highlight.blockIndex == null }
                             ?: blockDrop?.flashKeyOf(eventKey)
                             ?: eventKey.takeIf(isRecentlyAdded),
                         blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
                         isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
+                        actions = eventRowActions(index, events.size, isOrdered = onMoved != null, canPaste = state.canPaste) { state.act(it, eventKey) },
+                        menu = menu,
+                        isAtKeys = state.focus.isHeld && index == selectedIndex,
                     )
                 }
                 if (inheritedEvents.isNotEmpty()) {
@@ -162,7 +173,15 @@ internal fun EventList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    items(inheritedEvents) { event -> InheritedEventItem(event = event, scope = scope, isFaded = blockDrop?.dragState?.dragged != null, onOverride = { onOverride(event) }) }
+                    items(inheritedEvents) { event ->
+                        InheritedEventItem(
+                            event = event,
+                            scope = scope,
+                            isFaded = blockDrop?.dragState?.dragged != null,
+                            onOverride = { onOverride(event) },
+                            onCopied = { state.copy(event) },
+                        )
+                    }
                 }
             }
             EventDragPreview(dragState, events, keys, scope)
@@ -176,6 +195,36 @@ internal fun EventList(
  */
 internal fun List<EventDefinition>.isInsteadOfParents(trigger: EventTrigger, replacedTriggers: Set<EventTrigger>): Boolean =
     trigger in replacedTriggers && none { it.trigger == trigger && BlockDefinition.RunParentEvent in it.blocks }
+
+/**
+ * What stands in for the rows while there are none, with what adds or pastes the first one.
+ */
+@Composable
+private fun NoEvents(
+    state: EventListState,
+    addableEvents: List<AddableEvent>,
+    labels: EventListLabels,
+    onAdded: (AddableEvent) -> Unit,
+) {
+    Text(
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        text = stringResource(labels.emptyText),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LaunchedEffect(state.emptyMenu.isOpen) { if (state.emptyMenu.isOpen) state.onMenuOpened() }
+        AddEventChoice(addableEvents, labels, onAdded) { onClick -> OutlinedButton(onClick = onClick) { Text(stringResource(labels.addLabel)) } }
+        RowActionsButton(
+            menu = state.emptyMenu,
+            actions = listOf(pasteAction(state.canPaste, noneCopied = Res.string.events_none_copied) { state.act(ListShortcut.PASTE, key = null) }),
+            label = Res.string.action_more_options,
+        )
+    }
+}
 
 /**
  * What adds one of [addableEvents], shown as [face]: a list to choose from, or the only one there is at once.
@@ -211,55 +260,3 @@ private fun BoxScope.EventDragPreview(dragState: ListDragState<Long>, events: Li
 }
 
 private const val EVENT_CONTENT_TYPE = "event"
-
-/**
- * An Event the Actor type gets from its parent, which it can replace with one of its own. It is [isFaded] while a Block is
- * dragged, since one can't be dropped into it.
- */
-@Composable
-private fun InheritedEventItem(
-    event: EventDefinition,
-    scope: BlockScope,
-    isFaded: Boolean,
-    onOverride: () -> Unit,
-) = Row(
-    modifier = Modifier
-        .fillMaxWidth()
-        .alpha(if (isFaded) 0.4f else 1f)
-        .heightIn(min = 36.dp)
-        .padding(start = 12.dp, end = 4.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Icon(
-        modifier = Modifier.size(16.dp),
-        painter = painterResource(event.type.icon),
-        contentDescription = null,
-        tint = color,
-    )
-    Column(
-        modifier = Modifier.weight(1f).padding(vertical = 4.dp),
-    ) {
-        Text(
-            text = event.titleIn(scope),
-            style = MaterialTheme.typography.bodyMedium,
-            color = color,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        event.detailIn(scope)?.let { detail ->
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = color,
-                maxLines = 1,
-            )
-        }
-    }
-    IconActionButton(
-        icon = Res.drawable.ic_edit,
-        label = Res.string.action_override_event,
-        onClick = onOverride,
-    )
-}

@@ -90,21 +90,20 @@ internal fun BlockTypeEditor(
 ) = Box(
     modifier = modifier,
 ) {
-    val name = definition.name
     val eventSelection = remember(identity) { EventSelectionState() }
     val eventKeys = remember(eventSelection, definition.events) { eventSelection.keysOf(definition.events) }
     val eventIndex = eventSelection.shownIndex(eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
-    ReportShownEvent(name, eventIndex, event?.type, onEventShown)
+    ReportShownEvent(definition.name, eventIndex, event?.type, onEventShown)
     val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
     var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
-    val propertyItemKeys = remember(identity) { ListItemKeys<PropertyDefinition>() }
-    val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
+    val propertyKeys = rememberPropertyKeys(identity, definition.properties)
     val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions) { addedBlock = it }
     val paletteState = remember { PaletteState() }
+    val lists = remember { EditorLists() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
-    val isProject = name == ProjectCustomBlocks.TYPE_NAME
+    val isProject = definition.name == ProjectCustomBlocks.TYPE_NAME
     val addableEventTypes = remember(isProject, definition.kind, scope.stateNames) { addableEventTypesOf(isProject, definition, scope) }
     val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
     Column {
@@ -144,6 +143,9 @@ internal fun BlockTypeEditor(
                         // The shared custom Blocks' order isn't saved: their files load sorted by name.
                         onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
+                        onInserted = { copied, index -> actions.insertEvent(copied, index).also { if (it == null) eventSelection.selectInserted(eventKeys) } },
+                        isCurrent = { currentDefinition()?.events == definition.events },
+                        lists = lists,
                         highlight = highlight,
                     )
                 },
@@ -159,6 +161,7 @@ internal fun BlockTypeEditor(
                         dragState = blockDrop.dragState,
                         highlight = highlight,
                         addedBlock = addedBlock,
+                        lists = lists,
                     )
                 },
                 palette = { columnModifier ->
@@ -187,6 +190,15 @@ internal fun BlockTypeEditor(
         }
     }
     DragPreview(blockDrop.dragState)
+}
+
+/**
+ * A key for each of [properties] that stays with it while the type of [identity] is edited.
+ */
+@Composable
+private fun rememberPropertyKeys(identity: Any, properties: List<PropertyDefinition>): List<Long> {
+    val itemKeys = remember(identity) { ListItemKeys<PropertyDefinition>() }
+    return remember(itemKeys, properties) { itemKeys.update(properties) }
 }
 
 /**
@@ -227,6 +239,7 @@ private fun ShownEventBlocks(
     dragState: BlockDragState,
     highlight: ActorTypeHighlight?,
     addedBlock: AddedBlock?,
+    lists: EditorLists,
     modifier: Modifier = Modifier,
 ) = EventBlocks(
     modifier = modifier,
@@ -246,6 +259,7 @@ private fun ShownEventBlocks(
     highlight = highlight?.takeIf { it.eventIndex == shown?.index },
     listIdentity = identity to shown?.key,
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
+    lists = lists,
     eventSection = { event ->
         if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
         if (event.type == EventType.DECIDE_STATE) shown?.index?.let { RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }

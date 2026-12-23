@@ -40,12 +40,14 @@ import kotlinx.coroutines.launch
  * Selecting the Blocks of the Event shown, and what the keys and the menus do to those selected.
  *
  * @param scope Where the list is scrolled to the Block the keys are at, and the [clipboard] is read.
+ * @param lists Where Left leads back to the Events.
  */
 @Stable
 internal class BlockListState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
     private val clipboard: TextClipboard,
+    private val lists: EditorLists,
 ) {
     /**
      * What the keys reach in the row of a Block: its menu, and its [fields] when it [hasFields].
@@ -187,6 +189,7 @@ internal class BlockListState(
             is BlockListKey.Act -> act(key.shortcut)
             BlockListKey.OpenMenu -> if (keys.isEmpty()) emptyMenu.openByKey() else withRowAtKeys { it.menu.openByKey() }
             BlockListKey.EnterFields -> withRowAtKeys { if (it.hasFields) it.fields.requestFocus() }
+            BlockListKey.Leave -> return lists.enterEvents()
             BlockListKey.Clear -> {
                 if (!hadNote && selection.range == null) return false
                 if (!hadNote) selection.clear()
@@ -268,11 +271,11 @@ private val KeyEvent.isEscape get() = type == KeyEventType.KeyDown && key == Key
 internal fun List<BlockDefinition>.canBeCopied(range: IntRange) = range.first != range.last || (this[range.first] != BlockDefinition.Else && this[range.first] != BlockDefinition.End)
 
 /**
- * Remembers the [BlockListState] of the list scrolled by [listState].
+ * Remembers the [BlockListState] of the list scrolled by [listState], one of an editor's [lists].
  */
 @Composable
-internal fun rememberBlockListState(listState: LazyListState): BlockListState {
+internal fun rememberBlockListState(listState: LazyListState, lists: EditorLists): BlockListState {
     val scope = rememberCoroutineScope()
     val clipboard = LocalTextClipboard.current
-    return remember(listState, scope, clipboard) { BlockListState(listState, scope, clipboard) }
+    return remember(listState, scope, clipboard, lists) { BlockListState(listState, scope, clipboard, lists) }
 }

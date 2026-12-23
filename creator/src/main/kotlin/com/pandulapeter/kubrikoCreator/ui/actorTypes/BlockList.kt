@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
+import kubriko.creator.generated.resources.blocks_none_copied
 import kubriko.creator.generated.resources.event_blocks_empty
 import org.jetbrains.compose.resources.stringResource
 
@@ -216,7 +217,7 @@ private fun NoBlocks(list: BlockListState) {
         RowActionsButton(
             modifier = Modifier.revealedWhen(hover.isActive || list.emptyMenu.isOpen),
             menu = list.emptyMenu,
-            actions = listOf(pasteAction(list.canPaste) { list.onChosen(ListShortcut.PASTE) }),
+            actions = listOf(pasteAction(list.canPaste, noneCopied = Res.string.blocks_none_copied) { list.onChosen(ListShortcut.PASTE) }),
             label = Res.string.action_more_options,
         )
     }

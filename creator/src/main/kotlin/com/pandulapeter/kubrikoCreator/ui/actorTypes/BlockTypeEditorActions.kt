@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByH
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -204,6 +205,11 @@ internal class BlockTypeEditorActions(
         ),
         onAdded,
     )
+
+    /**
+     * Adds a copy of [event] at [index], returning why it can't be added.
+     */
+    fun insertEvent(event: EventDefinition, index: Int): Rejection? = onCommandIfValid(Invocation(InsertEvent, InsertEvent.Input(name, index, event)))
 
     fun moveEvent(index: Int, targetIndex: Int) = dispatch(Invocation(MoveEvent, MoveEvent.Input(name, index, targetIndex)))
 

@@ -1,0 +1,167 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.withKeyDown
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockClipboard
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The Events of a type worked on with the keys and their menus, in the editor and through the real commands.
+ */
+@OptIn(ExperimentalTestApi::class)
+class EventListKeyboardTest {
+    private val alpha = timer("alpha")
+    private val beta = timer("beta")
+    private val gamma = timer("gamma")
+
+    private fun timer(name: String) = EventDefinition(EventType.TIMER_FINISHED, timer = name, blocks = listOf(BlockDefinition.Log("in $name")), locals = listOf(PropertyDefinition.Number("steps")))
+
+    private fun editing(vararg events: EventDefinition, checks: ComposeUiTest.(EditedType) -> Unit) = uiTest(width = 1280, height = 700) {
+        val edited = EditedType(ActorTypeDefinition("Ball", events = events.toList()))
+        showing { edited.Editor() }
+        checks(edited)
+    }
+
+    private val EditedType.events get() = current.events
+
+    private fun ComposeUiTest.press(key: Key, modifier: Key? = null) {
+        onAllNodes(isRoot()).onFirst().performKeyInput { if (modifier == null) pressKey(key) else withKeyDown(modifier) { pressKey(key) } }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.eventRow(timer: String) = onAllNodesWithText(timer).onFirst()
+
+    @Test
+    fun theKeysShowEachEventsBlocks() = editing(alpha, beta, gamma) { edited ->
+        eventRow("alpha").performClick()
+        press(Key.DirectionDown)
+        onNodeWithText("in beta").assertExists()
+        press(Key.MoveEnd)
+        onNodeWithText("in gamma").assertExists()
+        saveSnapshot("event-list-walked")
+        press(Key.DirectionUp)
+        onNodeWithText("in beta").assertExists()
+        press(Key.Delete)
+        assertEquals(listOf(alpha, gamma), edited.events)
+        assertEquals(1, edited.undoableSteps)
+    }
+
+    @Test
+    fun aCopyHasTheEventsBlocksAndIsShown() = editing(alpha, beta) { edited ->
+        eventRow("alpha").performClick()
+        press(Key.D, shortcutKey)
+        assertEquals(listOf(alpha, alpha, beta), edited.events)
+        assertEquals(1, edited.undoableSteps)
+        press(Key.DirectionDown, Key.AltLeft)
+        assertEquals(listOf(alpha, beta, alpha), edited.events, "the copy moves, since it is the one shown")
+        edited.commands.undo()
+        edited.commands.undo()
+        assertEquals(listOf(alpha, beta), edited.events)
+    }
+
+    @Test
+    fun aCopiedEventIsPastedAfterTheOneShown() = editing(alpha, beta) { edited ->
+        eventRow("alpha").performClick()
+        press(Key.C, shortcutKey)
+        press(Key.DirectionDown)
+        press(Key.V, shortcutKey)
+        assertEquals(listOf(alpha, beta, alpha), edited.events)
+        onNodeWithText("in alpha").assertExists()
+    }
+
+    @Test
+    fun rightLeadsToTheBlocksAndLeftBack() = editing(alpha, beta) { edited ->
+        eventRow("alpha").performClick()
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        press(Key.Delete)
+        assertEquals(listOf(alpha.copy(blocks = emptyList()), beta), edited.events)
+        press(Key.DirectionLeft)
+        press(Key.Delete)
+        assertEquals(listOf(beta), edited.events)
+    }
+
+    @Test
+    fun aKeyInAFieldIsTheFields() = editing(alpha, beta) { edited ->
+        eventRow("alpha").performClick()
+        onNodeWithText("in alpha").performClick()
+        press(Key.MoveEnd)
+        press(Key.Backspace)
+        press(Key.D, shortcutKey)
+        assertEquals(listOf(alpha.copy(blocks = listOf(BlockDefinition.Log("in alph"))), beta), edited.events)
+    }
+
+    @Test
+    fun anEventRemovedByAnotherIsNotFollowedByItsNeighborBeingRemoved() = editing(alpha, beta, gamma) { edited ->
+        eventRow("beta").performClick()
+        edited.commands.dispatch(Invocation(RemoveEvent, RemoveEvent.Input("Ball", 1)))
+        waitForIdle()
+        press(Key.Delete)
+        assertEquals(listOf(alpha, gamma), edited.events)
+        press(Key.Delete)
+        assertEquals(listOf(alpha), edited.events)
+    }
+
+    @Test
+    fun theMenuOfAnotherEventIsForThatEvent() = editing(alpha, beta) { edited ->
+        eventRow("beta").performMouseInput { rightClick() }
+        waitForIdle()
+        saveSnapshot("event-list-item-menu")
+        onNodeWithText("Move up").performClick()
+        waitForIdle()
+        assertEquals(listOf(beta, alpha), edited.events)
+    }
+
+    @Test
+    fun aRefusedPasteSaysWhy() = editing(alpha) { edited ->
+        eventRow("alpha").performClick()
+        edited.clipboard.text = BlockClipboard.textOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", kotlinBody = true))
+        press(Key.V, shortcutKey)
+        onNodeWithText("Can't paste here: half is written in Kotlin", substring = true).assertExists()
+        assertEquals(listOf(alpha), edited.events)
+    }
+
+    @Test
+    fun aTypeWithoutEventsTakesOneFromItsMenu() = editing { edited ->
+        edited.clipboard.text = BlockClipboard.textOf(alpha)
+        onAllNodesWithContentDescription("More options").onLast().performClick()
+        waitForIdle()
+        onNodeWithText("Paste").performClick()
+        waitForIdle()
+        assertEquals(listOf(alpha), edited.events)
+    }
+}

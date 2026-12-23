@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -34,7 +37,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
-import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
@@ -42,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_remove_event
 import kubriko.creator.generated.resources.event_instead_of_parents
 import kubriko.creator.generated.resources.ic_close
@@ -57,6 +62,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param isDropBelow Whether a dragged Event would land right after this one (the last), which a line below it shows.
  * @param blockDropLook How it shows a Block dragged in the editor: outlined while it would go into this Event, faded while
  *   this Event can't take it.
+ * @param actions What its [menu] offers ([eventRowActions]).
+ * @param isAtKeys Whether the list holds the focus with the keys at this Event. The row itself never takes the focus, and its
+ *   buttons only while it is the Event shown, so that Tab doesn't lead through every row.
  * @param isInsteadOfParents Whether what the parent does at that moment is left out, which it says.
  */
 @Composable
@@ -74,9 +82,12 @@ internal fun EventListItem(
     modifier: Modifier = Modifier,
     blockDropLook: BlockDropLook = BlockDropLook.NONE,
     isInsteadOfParents: Boolean = false,
+    actions: List<ContextAction> = emptyList(),
+    menu: RightClickMenuState = rememberRightClickMenuState(),
+    isAtKeys: Boolean = false,
 ) {
     val hover = rememberHoverRevealState()
-    val menu = rememberRightClickMenuState()
+    val isPointedAt = hover.isActive || menu.isOpen || isAtKeys
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -87,9 +98,15 @@ internal fun EventListItem(
             .flashBackground(flashKey, Accent.EVENT.color)
             .dropLines(isDropAbove, isDropBelow)
             .then(if (dragState == null) Modifier else Modifier.listDragSource(dragState) { key })
+            .semantics {
+                selected = isSelected
+                if (isAtKeys) focused = true
+            }
+            .then(if (isAtKeys) Modifier.border(1.dp, MaterialTheme.colorScheme.outline) else Modifier)
+            .focusProperties { canFocus = false }
             .clickable { if (dragState?.isClickAfterDrag != true) onClick() }
             .hoverReveal(hover)
-            .rightClickMenu(menu)
+            .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
             .padding(start = 12.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -118,14 +135,19 @@ internal fun EventListItem(
                 )
             }
         }
-        Box {
-            IconActionButton(
-                modifier = Modifier.revealedWhen(hover.isActive),
-                icon = Res.drawable.ic_close,
-                label = Res.string.action_remove_event,
-                onClick = onRemove,
+        if (actions.isNotEmpty()) {
+            RowActionsButton(
+                modifier = Modifier.revealedWhen(isPointedAt).focusProperties { canFocus = isSelected },
+                menu = menu,
+                actions = actions,
+                label = Res.string.action_more_options,
             )
-            RightClickMenu(menu, listOf(ContextAction(stringResource(Res.string.action_remove_event), Res.drawable.ic_close, isDestructive = true, onClick = onRemove)))
         }
+        IconActionButton(
+            modifier = Modifier.revealedWhen(isPointedAt).focusProperties { canFocus = isSelected },
+            icon = Res.drawable.ic_close,
+            label = Res.string.action_remove_event,
+            onClick = onRemove,
+        )
     }
 }

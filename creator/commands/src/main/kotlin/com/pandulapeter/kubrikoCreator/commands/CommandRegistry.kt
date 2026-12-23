@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -249,6 +250,7 @@ public class CommandRegistry(
                 SetComposable,
                 CreateComposable,
                 AddEvent,
+                InsertEvent,
                 RemoveEvent,
                 MoveEvent,
                 SetEventKey,

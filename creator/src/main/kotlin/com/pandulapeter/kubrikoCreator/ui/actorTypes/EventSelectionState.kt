@@ -29,6 +29,7 @@ internal class EventSelectionState {
     private val itemKeys = ListItemKeys<EventDefinition>()
     private var selectedKey by mutableStateOf<Long?>(null)
     private var pendingKey by mutableStateOf<Long?>(null)
+    private var keysBeforeInsertion by mutableStateOf<List<Long>?>(null)
     private var lastShownIndex: Int? = null
 
     /**
@@ -56,6 +57,13 @@ internal class EventSelectionState {
     fun selectAdded(events: List<EventDefinition>): Long? = itemKeys.update(events).lastOrNull().also { pendingKey = it }
 
     /**
+     * Shows the Event that the Events shown now, which have [keys], don't hold yet, once they do.
+     */
+    fun selectInserted(keys: List<Long>) {
+        keysBeforeInsertion = keys
+    }
+
+    /**
      * The index of the Event shown of the ones with [keys], selecting the one [highlight] points at when it changes.
      */
     @Composable
@@ -68,6 +76,12 @@ internal class EventSelectionState {
             pendingKey?.takeIf { it in keys }?.let {
                 selectedKey = it
                 pendingKey = null
+            }
+        }
+        LaunchedEffect(keys, keysBeforeInsertion) {
+            keysBeforeInsertion?.takeIf { it != keys }?.let { before ->
+                keys.firstOrNull { it !in before }?.let(::select)
+                keysBeforeInsertion = null
             }
         }
         val index = selectedEventIndex(keys, selectedKey, lastShownIndex)

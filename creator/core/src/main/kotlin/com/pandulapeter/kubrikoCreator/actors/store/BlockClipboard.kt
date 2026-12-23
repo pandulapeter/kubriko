@@ -10,17 +10,19 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Blocks as the text they are on the system clipboard, so that they can go to another Event, type, or project: written as
+ * Blocks and Events as the text they are on the system clipboard, so that they can go to another Event, type, or project: written as
  * the type files hold them ([DefinitionJson]), so that they can be pasted into one of those or into a chat with the AI too.
  */
 public object BlockClipboard {
     private const val KIND = "kubrikoCreator"
     private const val BLOCKS = "blocks"
+    private const val EVENT = "event"
 
     /**
      * The longest text that is read, since whatever is on the clipboard is parsed while the editor waits.
@@ -38,12 +40,22 @@ public object BlockClipboard {
          * One or more Blocks of an Event.
          */
         public data class Blocks(val blocks: List<BlockDefinition>) : Content
+
+        /**
+         * One Event with everything in it.
+         */
+        public data class Event(val event: EventDefinition) : Content
     }
 
     /**
      * The text of [blocks].
      */
     public fun textOf(blocks: List<BlockDefinition>): String = textOf(BLOCKS, JsonObject(mapOf(BLOCKS to DefinitionJson.json.encodeToJsonElement(blocksSerializer, blocks))))
+
+    /**
+     * The text of [event].
+     */
+    public fun textOf(event: EventDefinition): String = textOf(EVENT, JsonObject(mapOf(EVENT to DefinitionJson.json.encodeToJsonElement(EventDefinition.serializer(), event))))
 
     /**
      * What [text] holds, or null when that isn't something copied in Kubriko Creator, or holds a Block this version of it
@@ -58,6 +70,7 @@ public object BlockClipboard {
                     ?.let { DefinitionJson.json.decodeFromJsonElement(blocksSerializer, it) }
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(Content::Blocks)
+                EVENT -> content[EVENT]?.let { DefinitionJson.json.decodeFromJsonElement(EventDefinition.serializer(), it) }?.let(Content::Event)
                 else -> null
             }
         } catch (_: IllegalArgumentException) {

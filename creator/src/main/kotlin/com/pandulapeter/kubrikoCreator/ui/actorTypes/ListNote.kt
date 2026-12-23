@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
  * [onDone] is called. Screen readers say it as it appears.
  */
 @Composable
-internal fun BlockListNote(refused: RefusedChange?, onDone: () -> Unit) {
+internal fun ListNote(refused: RefusedChange?, onDone: () -> Unit) {
     LaunchedEffect(refused) {
         if (refused != null) {
             delay(NOTE_DURATION_IN_MILLISECONDS)

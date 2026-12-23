@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -311,6 +312,7 @@ internal val userOnlyCommandNames: Set<String> = setOf(SaveSprite.name, Assistan
 private val commandTitles = mapOf(
     AddBlock.name to Res.string.command_add_block,
     AddEvent.name to Res.string.command_add_event,
+    InsertEvent.name to Res.string.command_add_event,
     AssistantTurns.EDIT_FILES to Res.string.command_edit_files,
     AddProperty.name to Res.string.command_add_property,
     CreateActorType.name to Res.string.command_create_actor_type,

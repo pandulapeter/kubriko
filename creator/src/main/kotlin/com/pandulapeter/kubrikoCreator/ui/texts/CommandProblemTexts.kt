@@ -71,6 +71,7 @@ import kubriko.creator.generated.resources.error_command_interactor_used
 import kubriko.creator.generated.resources.error_command_kotlin_body_file_taken
 import kubriko.creator.generated.resources.error_command_kotlin_body_has_blocks
 import kubriko.creator.generated.resources.error_command_kotlin_body_in_family
+import kubriko.creator.generated.resources.error_command_kotlin_body_not_copied
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_made
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_written
 import kubriko.creator.generated.resources.error_command_kotlin_manager_parent_missing
@@ -211,7 +212,7 @@ import org.jetbrains.compose.resources.StringResource
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NAMED_WITHOUT_TYPE, CommandProblem.NAMED_WITHOUT_GROUP, CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
-    CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED, CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN, CommandProblem.KOTLIN_BODY_IN_FAMILY, CommandProblem.KOTLIN_BODY_HAS_BLOCKS, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.PROJECT_BLOCK_TIMER, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_KOTLIN_BODY, CommandProblem.KOTLIN_BODY_FILE_TAKEN, CommandProblem.KOTLIN_BODY_NOT_WRITTEN, CommandProblem.BLOCK_IN_KOTLIN_BODY,
+    CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED, CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN, CommandProblem.KOTLIN_BODY_IN_FAMILY, CommandProblem.KOTLIN_BODY_HAS_BLOCKS, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.KOTLIN_BODY_NOT_COPIED, CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.PROJECT_BLOCK_TIMER, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_KOTLIN_BODY, CommandProblem.KOTLIN_BODY_FILE_TAKEN, CommandProblem.KOTLIN_BODY_NOT_WRITTEN, CommandProblem.BLOCK_IN_KOTLIN_BODY,
     CommandProblem.PROPERTY_KIND_NOT_ALLOWED, CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.LOCAL_KIND_NOT_ALLOWED, CommandProblem.LOCAL_TAKEN, CommandProblem.LOCAL_IS_PROPERTY, CommandProblem.PROPERTY_IS_LOCAL, CommandProblem.LOCAL_STILL_CHECKED,
     CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
     -> customBlockResource()
@@ -455,6 +456,7 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.PROJECT_BLOCK_ROUTINE -> Res.string.error_command_project_block_routine
     CommandProblem.PROJECT_BLOCK_KOTLIN_BODY -> Res.string.error_command_project_block_kotlin_body
     CommandProblem.KOTLIN_BODY_NOT_MADE -> Res.string.error_command_kotlin_body_not_made
+    CommandProblem.KOTLIN_BODY_NOT_COPIED -> Res.string.error_command_kotlin_body_not_copied
     CommandProblem.KOTLIN_BODY_FILE_TAKEN -> Res.string.error_command_kotlin_body_file_taken
     CommandProblem.KOTLIN_BODY_NOT_WRITTEN -> Res.string.error_command_kotlin_body_not_written
     CommandProblem.BLOCK_IN_KOTLIN_BODY -> Res.string.error_command_block_in_kotlin_body

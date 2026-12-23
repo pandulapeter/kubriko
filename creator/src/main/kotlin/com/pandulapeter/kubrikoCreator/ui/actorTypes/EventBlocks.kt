@@ -77,6 +77,7 @@ internal fun EventBlocks(
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
     addedBlock: AddedBlock? = null,
+    lists: EditorLists = remember { EditorLists() },
     eventSection: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,
@@ -92,7 +93,8 @@ internal fun EventBlocks(
     }
     key(listIdentity) {
         val listState = rememberLazyListState()
-        val list = rememberBlockListState(listState)
+        val list = rememberBlockListState(listState, lists)
+        lists.Blocks(list.focus)
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 12.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -146,7 +148,7 @@ internal fun EventBlocks(
             animationSpec = CreatorMotion.short(),
         )
         HorizontalDivider(color = dividerColor)
-        BlockListNote(list.note, onDone = list::dismissNote)
+        ListNote(list.note, onDone = list::dismissNote)
         BlockList(
             blocks = event.blocks,
             listState = listState,

@@ -181,6 +181,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PROJECT_BLOCK_TIMER("A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead."),
     PROJECT_BLOCK_KOTLIN_BODY("A project custom Block can't be written in Kotlin yet: write it in Blocks, or use a Kotlin Block inside it."),
     KOTLIN_BODY_NOT_MADE("%1\$s can't start out written in Kotlin: make the type with it in Blocks, then write it in Kotlin with set_custom_block_kotlin_body, which makes its file."),
+    KOTLIN_BODY_NOT_COPIED("%1\$s is written in Kotlin, which can't be copied with it. Add a new custom Block, and copy its code into that one."),
     KOTLIN_BODY_FILE_TAKEN("There's already a file at %1\$s, so the custom Block's Kotlin can't move there. Give it another name, or move that file first."),
     KOTLIN_BODY_NOT_WRITTEN("Kubriko Creator couldn't write %1\$s, so nothing changed: %2\$s"),
     BLOCK_IN_KOTLIN_BODY("%1\$s is written in Kotlin, so it takes no Blocks. Write it in Blocks again first."),

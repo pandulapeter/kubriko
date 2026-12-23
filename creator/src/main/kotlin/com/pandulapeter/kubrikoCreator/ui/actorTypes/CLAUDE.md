@@ -29,6 +29,9 @@ The editor of Actor types and Manager types.
   as one undo step. The keys act only while the list itself holds the focus (`ListFocus.isHeld`), never while a field in a
   row does. What someone else removes is deselected rather than replaced by its neighbor, which the next Delete would
   take, and an action on Blocks that are no longer the current ones does nothing. Dragging still moves one Block.
+- The Events are one Tab stop too (`EventListState`), whose place is the Event shown; Right and Left lead between them and
+  the Blocks (`EditorLists`). Remove pressed right after someone else's change selected another Event does nothing once.
+  A copy is added by `InsertEvent`, which has every field of an Event, unlike `AddEvent`.
 - What is copied is text in the type files' own form (core's `BlockClipboard`), through `LocalTextClipboard`, which tests
   replace so that they never touch the machine's. A cut removes only what reached the clipboard.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
