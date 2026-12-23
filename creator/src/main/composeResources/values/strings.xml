@@ -1775,6 +1775,10 @@
     <string name="assistant_permission_search">The assistant asks to search for this:</string>
     <string name="assistant_permission_fetch">The assistant asks to download this:</string>
     <string name="assistant_permission_other">The assistant asks to use this tool:</string>
+    <plurals name="assistant_permission_input_more">
+        <item quantity="one">%1$d more character isn't shown here.</item>
+        <item quantity="other">%1$d more characters aren't shown here.</item>
+    </plurals>
     <string name="assistant_permission_outside">Undo may not be able to revert this. Commit your project first to be able to go back.</string>
     <string name="diff_too_large">Too large a change to show here.</string>
     <string name="assistant_failure_node_missing">%1$s needs Node.js, which your shell can't find. Install it, then try again.</string>

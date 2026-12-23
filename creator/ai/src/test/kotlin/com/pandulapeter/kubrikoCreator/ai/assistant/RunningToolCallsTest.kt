@@ -15,6 +15,7 @@ import com.agentclientprotocol.model.ToolCallId
 import com.agentclientprotocol.model.ToolCallLocation
 import com.agentclientprotocol.model.ToolCallStatus
 import com.agentclientprotocol.model.ToolKind
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,6 +31,14 @@ class RunningToolCallsTest {
         assertEquals("Write?", question.title)
         assertEquals(ToolKind.EDIT, question.kind)
         assertEquals(listOf("notes.txt"), question.locations?.map { it.path })
+    }
+
+    @Test
+    fun aQuestionGetsTheInputTheAgentSaidItsCallHas() {
+        val input = JsonPrimitive("notes.txt")
+        calls.follow(SessionUpdate.ToolCall(id, "mcp__files__delete", rawInput = input))
+        calls.follow(SessionUpdate.ToolCallUpdate(id, status = ToolCallStatus.IN_PROGRESS))
+        assertEquals(input, calls.complete(SessionUpdate.ToolCallUpdate(id)).rawInput)
     }
 
     @Test

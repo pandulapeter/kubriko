@@ -33,6 +33,7 @@ internal class RunningToolCalls {
                 status = update.status,
                 content = update.content,
                 locations = update.locations,
+                rawInput = update.rawInput,
             )
             is SessionUpdate.ToolCallUpdate -> complete(update)
             else -> return null
@@ -56,6 +57,7 @@ internal class RunningToolCalls {
             kind = toolCall.kind ?: known.kind,
             content = toolCall.content ?: known.content,
             locations = toolCall.locations ?: known.locations,
+            rawInput = toolCall.rawInput ?: known.rawInput,
         )
     }
 }

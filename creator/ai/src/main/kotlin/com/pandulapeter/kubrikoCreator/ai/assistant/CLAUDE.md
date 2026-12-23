@@ -32,7 +32,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`); agents report
   them as kind `other`, and Claude Agent allows them all (`ClaudeAgentOptions`), so running the game is gated by Creator
   itself (`commands/RunApprovals`), whatever the agent's permission mode. What it asks
-  at once is asked one request at a time, in order (`PermissionRequests`), and Stop cancels them all.
+  at once is asked one request at a time, in order (`PermissionRequests`), and Stop cancels them all. The user is shown
+  what the call hands to its tool too (`PermissionRequest.input`): another MCP server's tool says it nowhere else.
 - An agent without HTTP MCP reaches them through `mcp-remote`, pinned to one exact version (`McpToolServer.MCP_REMOTE`),
   since it runs with the conversation's token.
 - **Each conversation has a tool address and token of its own**, which closing it turns off; they end when the project

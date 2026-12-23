@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontFamily
@@ -37,11 +38,13 @@ import kubriko.creator.generated.resources.assistant_permission_delete
 import kubriko.creator.generated.resources.assistant_permission_edit
 import kubriko.creator.generated.resources.assistant_permission_execute
 import kubriko.creator.generated.resources.assistant_permission_fetch
+import kubriko.creator.generated.resources.assistant_permission_input_more
 import kubriko.creator.generated.resources.assistant_permission_move
 import kubriko.creator.generated.resources.assistant_permission_other
 import kubriko.creator.generated.resources.assistant_permission_outside
 import kubriko.creator.generated.resources.assistant_permission_read
 import kubriko.creator.generated.resources.assistant_permission_search
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -89,7 +92,8 @@ internal fun PermissionCard(
 }
 
 /**
- * The call as the agent names it, a command in full, and the changes to files it would make.
+ * The call as the agent names it, a command in full, the files and the input it goes with, and the changes to files it
+ * would make.
  */
 @Composable
 private fun RequestedCall(
@@ -97,6 +101,8 @@ private fun RequestedCall(
     modifier: Modifier,
 ) {
     val scroll = rememberScrollState()
+    val input = remember(request) { request.input }
+    val otherPaths = remember(request) { request.otherPaths }
     Column(
         modifier = modifier
             .heightIn(max = MAXIMUM_CALL_HEIGHT)
@@ -105,10 +111,18 @@ private fun RequestedCall(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SelectionContainer {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CallText(request.toolCall.title ?: request.toolCall.toolCallId.value)
+                if (otherPaths.isNotEmpty()) CallText(otherPaths.joinToString("\n"))
+                if (input.isNotEmpty()) CallText(input.take(MAXIMUM_INPUT_LENGTH))
+            }
+        }
+        val hiddenLength = input.length - MAXIMUM_INPUT_LENGTH
+        if (hiddenLength > 0) {
             Text(
-                text = request.toolCall.title ?: request.toolCall.toolCallId.value,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                text = pluralStringResource(Res.plurals.assistant_permission_input_more, hiddenLength, hiddenLength),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
             )
         }
         request.diffs.forEach { diff ->
@@ -116,6 +130,13 @@ private fun RequestedCall(
         }
     }
 }
+
+@Composable
+private fun CallText(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+    color = MaterialTheme.colorScheme.onSecondaryContainer,
+)
 
 private fun ToolKind?.question() = when (this) {
     ToolKind.EXECUTE -> Res.string.assistant_permission_execute
@@ -138,4 +159,9 @@ private fun Modifier.takingAtMost(share: Float) = layout { measurable, constrain
 }
 
 private const val PANEL_SHARE = 0.7f
+
+/**
+ * How much of a call's input is laid out: more than anyone reads, without holding up the panel.
+ */
+internal const val MAXIMUM_INPUT_LENGTH = 20_000
 private val MAXIMUM_CALL_HEIGHT = 240.dp

@@ -26,11 +26,14 @@ import com.agentclientprotocol.model.PermissionOptionKind
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.ToolCallContent
 import com.agentclientprotocol.model.ToolCallId
+import com.agentclientprotocol.model.ToolCallLocation
 import com.agentclientprotocol.model.ToolKind
 import com.pandulapeter.kubrikoCreator.ai.assistant.PermissionRequest
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -97,6 +100,25 @@ class PermissionCardTest {
         showing { PermissionCard(request = PermissionRequest(SessionUpdate.ToolCallUpdate(ToolCallId("call-7")), listOf(allow)), onAnswer = {}) }
         onNodeWithText("The assistant asks to use this tool:").assertExists()
         onNodeWithText("call-7").assertExists()
+    }
+
+    @Test
+    fun aToolOfAnotherServerShowsWhatItIsHanded() = uiTest {
+        val input = Json.parseToJsonElement("""{"path": "/game/Notes.md", "text": "First line\nSecond line", "overwrite": true}""")
+        val call = SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "mcp__files__write_file", kind = ToolKind.OTHER, locations = listOf(ToolCallLocation("/game/Extra.md")), rawInput = input)
+        showing { PermissionCard(request = PermissionRequest(call, listOf(allow, reject)), onAnswer = {}) }
+        onNodeWithText("mcp__files__write_file").assertExists()
+        onNodeWithText("/game/Extra.md").assertExists()
+        onNodeWithText("path: /game/Notes.md", substring = true).assertExists()
+        onNodeWithText("overwrite: true", substring = true).assertExists()
+        saveSnapshot("permission-card-input")
+    }
+
+    @Test
+    fun anInputTooLongToShowSaysHowMuchIsLeftOut() = uiTest {
+        val call = SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "mcp__files__write_file", rawInput = JsonPrimitive("x".repeat(MAXIMUM_INPUT_LENGTH + 5)))
+        showing { PermissionCard(request = PermissionRequest(call, listOf(allow)), onAnswer = {}) }
+        onNodeWithText("5 more characters aren't shown here.").assertExists()
     }
 
     @Test
