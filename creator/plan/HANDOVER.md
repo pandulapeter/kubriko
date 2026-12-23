@@ -40,15 +40,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-gameplay-in-words.md` → Moving, sensing, and reacting → Going around solid Actors, whose design is there. The user decided on
-2026-12-23 that 0.10.0 ships with it and waits for all four of its parts, each reviewed before the next:
-
-1. `plugin-navigation`, a published plugin on what the collision plugin already has, with the hook for places a game blocks itself.
-2. `examples/demo-navigation` in the Showcase.
-3. Creator's moving Blocks and the Village. The moving Blocks' descriptions (`MovingBlock`) say that they don't go around solid
-   Actors, which changes with it. **Tell the user as soon as the Village is ready:** nothing is released before that.
-4. Tesselar on the plugin instead of its own search. Where it would behave differently or run slower, the plugin is improved; Tesselar
-   never keeps its own search instead.
+`01-gameplay-in-words.md` → Moving, sensing, and reacting → Going around solid Actors: Tesselar on `plugin-navigation` instead of its
+own search, reviewed before anything after it. The user decided on 2026-12-23 that 0.10.0 waits for it. Where it would behave
+differently or run slower, the plugin is improved; Tesselar never keeps its own search instead.
 
 Then the release of 0.10.0, asking the user first: its notes (`release-notes` skill) take the breaking changes under Status, the new
 plugin, and the fix of unbounded `SpatialHashGrid` queries. After it, the rest of the file in its Order.
