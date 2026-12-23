@@ -15,7 +15,7 @@ import java.io.IOException
 /**
  * Whether a project's sources (in the `src` folder of any of its modules) declare an `expect` anywhere, reading again only the files that changed since the last
  * check. Text that only looks like a declaration (in a raw string, say) counts too, which errs on the safe side.
- * A file that can't be read (deleted since the folder was listed, say) counts as declaring none, and is read again by the next check.
+ * A file that can't be read counts as declaring one too, unless it is gone (deleted since the folder was listed), and is read again by the next check.
  */
 public class ExpectDeclarations(
     private val rootDirectory: File,
@@ -33,7 +33,7 @@ public class ExpectDeclarations(
             val stamp = FileStamp.of(file)
             declaresExpectBySource[file]?.takeIf { it.first == stamp }?.second
                 ?: readOrNull(file)?.let(::declaresExpect)?.also { declaresExpectBySource[file] = stamp to it }
-                ?: false
+                ?: file.exists()
         }
     }
 

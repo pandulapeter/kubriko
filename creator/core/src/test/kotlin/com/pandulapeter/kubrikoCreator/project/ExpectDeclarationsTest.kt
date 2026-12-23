@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -93,6 +94,19 @@ class ExpectDeclarationsTest {
         assertEquals(setOf(deleted, other), read)
         deleted.writeText("expect fun name(): String\n")
         assertTrue(ExpectDeclarations(root).any())
+    }
+
+    @Test
+    fun aSourceThatCantBeReadMayDeclareOneUntilItCan() {
+        val source = root.resolve("src/commonMain/kotlin/A.kt").apply { parentFile.mkdirs() }
+        source.writeText("fun name() = \"\"\n")
+        var isReadable = false
+        val declarations = ExpectDeclarations(root) { file -> if (isReadable) file.readText() else throw IOException("Locked.") }
+        assertTrue(declarations.any())
+        isReadable = true
+        assertFalse(declarations.any(), "what it might have held isn't remembered")
+        isReadable = false
+        assertFalse(declarations.any(), "it didn't change since it was read")
     }
 
     @Test
