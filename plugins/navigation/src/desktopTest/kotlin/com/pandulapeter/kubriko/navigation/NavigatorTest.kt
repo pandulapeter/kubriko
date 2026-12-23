@@ -590,7 +590,7 @@ class NavigatorTest {
             assertTrue(manager.isFree(at(230f, 0f), 20f.sceneUnit))
 
             isFlooded = true
-            manager.onGroundChanged(at(200f, -1_000f), at(260f, 100f))
+            manager.invalidateGround(at(200f, -1_000f), at(260f, 100f))
             tick(100)
 
             assertTrue(walker.navigator.path.count > 2)
@@ -603,6 +603,7 @@ class NavigatorTest {
         val navigator = manager.newNavigator(20f.sceneUnit)
 
         listOf(Float.NaN, Float.POSITIVE_INFINITY).forEach { assertEquals(at(5f, 6f), navigator.update(at(5f, 6f), at(it, 0f), 1f.sceneUnit, 16)) }
+        listOf(Float.NaN, -1f, 0f).forEach { assertEquals(at(5f, 6f), navigator.update(at(5f, 6f), at(50f, 6f), it.sceneUnit, 16), "A step of $it") }
         assertFalse(navigator.hasArrived)
         assertFailsWith<IllegalArgumentException> { manager.newNavigator(0f.sceneUnit) }
         assertFailsWith<IllegalArgumentException> { NavigationManager.newInstance(maximumCellsPerTick = 0) }

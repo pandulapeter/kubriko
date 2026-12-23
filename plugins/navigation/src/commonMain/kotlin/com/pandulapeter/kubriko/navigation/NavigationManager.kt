@@ -66,7 +66,7 @@ sealed class NavigationManager(
      * @param topLeft The corner of the area with the lowest coordinates, in scene units.
      * @param bottomRight The corner of the area with the highest coordinates.
      */
-    abstract fun onGroundChanged(topLeft: SceneOffset, bottomRight: SceneOffset)
+    abstract fun invalidateGround(topLeft: SceneOffset, bottomRight: SceneOffset)
 
     companion object {
         /**

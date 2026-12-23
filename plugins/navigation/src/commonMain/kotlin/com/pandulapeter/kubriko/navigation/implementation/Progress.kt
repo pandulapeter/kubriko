@@ -32,11 +32,17 @@ internal class Progress {
     private var heldUpX = 0f
     private var heldUpY = 0f
 
+    /**
+     * Whether another way was found since it was last held up. Until then that is the same as before, however long it takes.
+     */
+    private var hasNewWay = true
+
     val hasGivenUp get() = heldUpCount >= HELD_UP_COUNT_TO_GIVE_UP
 
     fun reset() {
         onNextReached()
         heldUpCount = 0
+        hasNewWay = true
     }
 
     /**
@@ -49,6 +55,7 @@ internal class Progress {
     fun onWayFound() {
         onNextChanged()
         waitingFor = 0
+        hasNewWay = true
     }
 
     /**
@@ -96,6 +103,8 @@ internal class Progress {
         heldUpFor += deltaTimeInMilliseconds
         if (heldUpFor < HELD_UP_AFTER_IN_MILLISECONDS) return false
         heldUpFor = 0
+        if (!hasNewWay) return true
+        hasNewWay = false
         if (heldUpCount == 0) {
             heldUpX = x
             heldUpY = y

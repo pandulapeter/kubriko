@@ -58,10 +58,12 @@ internal class NavigationManagerImpl(
     val canLookAlongLines get() = costOfLines <= maximumCellsPerTick / 2 && tracker.knows(obstacles.value)
 
     /**
-     * Those that can't go on without a way, whose turn it is first, and those that have one but may get a better one.
+     * Those that can't go on without a way, whose turn it is first, and those that have one but may get a better one, who get a turn
+     * now and then even while there are always some waiting.
      */
     private val waiting = ArrayDeque<Navigator>()
     private val improving = ArrayDeque<Navigator>()
+    private var turnsUntilImproving = WAITING_TURNS_PER_IMPROVING_ONE
 
     /**
      * Whose way is being looked for, if that didn't fit into a tick.
@@ -96,15 +98,15 @@ internal class NavigationManagerImpl(
     private fun costOfLine(navigator: Navigator, toX: Float, toY: Float) =
         pathFinder.costOfLine(distanceBetween(navigator.x, navigator.y, toX, toY), navigator.radius.raw)
 
-    override fun onGroundChanged(topLeft: SceneOffset, bottomRight: SceneOffset) {
-        pathFinder.onChanged(topLeft, bottomRight)
+    override fun invalidateGround(topLeft: SceneOffset, bottomRight: SceneOffset) {
+        pathFinder.invalidate(topLeft, bottomRight)
         // Which of the two it was isn't known, so it is both.
         changes.add(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw, mask = null, isBlocked = true)
         changes.add(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw, mask = null, isBlocked = false)
     }
 
     private fun onObstacleChanged(minX: Float, minY: Float, maxX: Float, maxY: Float, mask: CollisionMask, isBlocked: Boolean) {
-        pathFinder.onChanged(minX, minY, maxX, maxY)
+        pathFinder.invalidate(minX, minY, maxX, maxY)
         changes.add(minX, minY, maxX, maxY, mask, isBlocked)
     }
 
@@ -153,7 +155,7 @@ internal class NavigationManagerImpl(
      */
     private fun begin(): Navigator? {
         while (true) {
-            val navigator = waiting.removeFirstOrNull() ?: improving.removeFirstOrNull() ?: return null
+            val navigator = nextInQueue() ?: return null
             if (hasLeft(navigator)) {
                 navigator.onLeft()
                 continue
@@ -177,6 +179,15 @@ internal class NavigationManagerImpl(
         }
     }
 
+    private fun nextInQueue(): Navigator? {
+        if (improving.isEmpty() || (waiting.isNotEmpty() && turnsUntilImproving > 0)) {
+            if (turnsUntilImproving > 0) turnsUntilImproving--
+            return waiting.removeFirstOrNull()
+        }
+        turnsUntilImproving = WAITING_TURNS_PER_IMPROVING_ONE
+        return improving.removeFirst()
+    }
+
     /**
      * Whether [navigator] wasn't asked where to go for a while, as its actor was removed or stopped walking. It asks again once it
      * goes on. One long tick isn't a while, nor are several short ones, as an actor may not ask on each.
@@ -185,7 +196,12 @@ internal class NavigationManagerImpl(
 
     fun onLongWait(navigator: Navigator) = log(
         message = "An actor has been waiting for its way for a second.",
-        details = "It is at ${navigator.x}, ${navigator.y}, and ${waiting.size} others wait. Raise maximumCellsPerTick if that is too long.",
+        details = "It is at ${navigator.x}, ${navigator.y}, " +
+            if (pathFinder.isWithinReach(navigator.x, navigator.y, navigator.radius.raw)) {
+                "and ${waiting.size} others wait. Raise maximumCellsPerTick if that is too long."
+            } else {
+                "which is too many times its radius from the scene's origin for a way to be found."
+            },
     )
 
     override fun onDispose() {
@@ -194,11 +210,12 @@ internal class NavigationManagerImpl(
         searching = null
         tracker.clear()
         changes.clear()
-        pathFinder.onEverythingChanged()
+        pathFinder.invalidateAll()
     }
 
     private companion object {
         const val LEFT_AFTER_IN_MILLISECONDS = 250
         const val FITTING_SHARE = 0.9f
+        const val WAITING_TURNS_PER_IMPROVING_ONE = 8
     }
 }

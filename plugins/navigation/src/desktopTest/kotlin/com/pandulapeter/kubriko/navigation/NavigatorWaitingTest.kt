@@ -52,7 +52,7 @@ class NavigatorWaitingTest {
         repeat(20) { manager.newNavigator(20f.sceneUnit).next(at(150f, it * 10f - 100f), at(300f, 0f)) }
         tick()
 
-        assertEquals(at(100f, 0f), manager.newNavigator(20f.sceneUnit).next(at(0f, 0f), at(100f, 0f)))
+        assertEquals(at(5f, 0f), manager.newNavigator(20f.sceneUnit).next(at(0f, 0f), at(100f, 0f)))
     }
 
     @Test
@@ -132,6 +132,27 @@ class NavigatorWaitingTest {
             tick()
         }
         assertTrue(navigator.hasArrived)
+    }
+
+    @Test
+    fun oneThatIsHeldUpDoesNotGiveUpWhileItsNewWayIsStillLookedFor() = slowScene {
+        add(Wall(wall))
+        val navigator = manager.newNavigator(20f.sceneUnit)
+        fun goNowhere() = navigator.next(at(0f, 0f), at(100f, 0f))
+        assertTrue(tickUntil(milliseconds = 5_000) { goNowhere(); navigator.path.reachesDestination })
+        val revision = navigator.path.revision
+        var others = emptyList<Navigator>()
+
+        repeat(400) { frame ->
+            // More than there is time for, all of whom wait.
+            if (frame % 10 == 0) others = List(40) { manager.newNavigator(20f.sceneUnit) }
+            others.forEachIndexed { index, other -> other.next(at(150f, index * 5f), at(300f, 0f)) }
+            goNowhere()
+            if (navigator.path.revision == revision) assertFalse(navigator.hasArrived, "It gave up on frame $frame")
+            tick()
+        }
+
+        assertTrue(navigator.path.revision > revision, "Its way was never looked for")
     }
 
     @Test

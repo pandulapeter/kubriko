@@ -62,15 +62,38 @@ class Villager(private val destination: SceneOffset) : Actor, Dynamic {
 
     override fun update(deltaTimeInMilliseconds: Int) {
         val step = 0.1f.sceneUnit * deltaTimeInMilliseconds
-        val next = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
-        val offset = next - body.position
-        val distance = offset.length()
-        body.position = if (distance <= step) next else body.position + offset * (step / distance)
+        body.position = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
     }
 }
 ```
 
-- `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets.
+In a crowd, each villager is in the others' way as well. It implements `NavigationObstacle`, and slides along those that are on their way themselves, which nobody goes around:
+
+```kotlin
+class Villager(private val destination: SceneOffset) : Dynamic, NavigationObstacle {
+    override val body = PointBody()
+    override val collisionMask = CircleCollisionMask(initialRadius = 20f.sceneUnit)
+    // Goes on walking while it is far outside the viewport.
+    override val isAlwaysActive = true
+    private lateinit var navigator: Navigator
+    private lateinit var village: Village // A Manager of the game's own, which keeps a list of the masks of all that is solid.
+
+    override fun onAdded(kubriko: Kubriko) {
+        village = kubriko.get()
+        navigator = kubriko.get<NavigationManager>().newNavigator(radius = 20f.sceneUnit, walker = this)
+    }
+
+    override fun update(deltaTimeInMilliseconds: Int) {
+        val step = 0.1f.sceneUnit * deltaTimeInMilliseconds
+        val next = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
+        body.position += collisionMask.slidingMovement(next - body.position, village.solidMasks)
+        // A mask doesn't follow the body by itself.
+        collisionMask.position = body.position
+    }
+}
+```
+
+- `navigator.hasArrived` tells that it is at the destination, or as near to it as it gets. `navigator.end` is where that is, so `navigator.end == destination` tells the two apart.
 - An actor that doesn't go exactly where it is told, one that steers or drifts, passes an `arrivalDistance` to `newNavigator`: how near counts as being there.
 - `navigator.path` is the whole way, for drawing it.
 - An actor that has to stay in an area, such as the scene's bounds, says so with `Navigator.confineTo(topLeft, bottomRight)`, which may change on every frame.
@@ -86,11 +109,12 @@ A `NavigationGround` tells how far a place is from the nearest one that can't be
 
 ```kotlin
 val navigationManager = NavigationManager.newInstance(
+    // Zero or less in the lake itself.
     ground = { position -> lake.distanceToShore(position) },
 )
 ```
 
-Its answers are kept, so call `navigationManager.onGroundChanged(topLeft, bottomRight)` when they change.
+Its answers are kept, so call `navigationManager.invalidateGround(topLeft, bottomRight)` when they change.
 
 ### 5. Search by Hand (Optional)
 
@@ -104,13 +128,14 @@ if (pathFinder.findPath(from, to, radius = 20f.sceneUnit, path)) {
 }
 ```
 
-A search that may have a lot to look at can be spread over ticks with `startSearch` and `continueSearch(maximumCellCount)`, and kept to a part of the scene with `confineTo(topLeft, bottomRight)`. What is learned of the scene is kept, so call `onChanged(topLeft, bottomRight)` when the grid changes.
+A search that may have a lot to look at can be spread over ticks with `startSearch` and `continueSearch(maximumCellCount)`, and kept to a part of the scene with `confineTo(topLeft, bottomRight)`. What is learned of the scene is kept, so call `invalidate(topLeft, bottomRight)` when the grid changes.
 
 ## Limits
 
 - An actor counts as a circle of its radius. For a box, pass half of its longer side as the `radius` and the distance to its corners as the `reach`, and let it slide along what it touches.
 - Up to eight different radii are kept ready at once, each taking up to about 12 MB where actors of it look for ways all over a large scene. More of them work too, but slower, so round the radii of actors that come in every size.
 - A `NavigationManager` belongs to one `Kubriko` instance; don't share it between several.
+- Two actors that meet in a passage too narrow for both don't make way for each other: each goes as near to its destination as it gets, and counts as arrived there.
 - One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found.
 
 ## Public Artifact

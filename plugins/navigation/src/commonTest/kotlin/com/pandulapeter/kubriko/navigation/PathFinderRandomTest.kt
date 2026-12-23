@@ -33,6 +33,9 @@ class PathFinderRandomTest {
     fun aWayIsClearAllAlong() = checkClearance(seeds = 0 until 60)
 
     @Test
+    fun aWayIsClearThoughTheSceneChangedWhileItWasLookedFor() = checkChangesMeanwhile(seeds = 0 until 60)
+
+    @Test
     fun aWayOutOfSomethingLeadsIntoNothingAgain() = checkEscapes(seeds = 0 until 60)
 
     @Test
@@ -54,7 +57,7 @@ internal fun checkWhatIsKept(seeds: IntRange) = seeds.forEach { seed ->
     val path = NavigationPath()
     val expected = NavigationPath()
     repeat(40) { round ->
-        repeat(random.nextInt(3)) { world.change(finder::onChanged) }
+        repeat(random.nextInt(3)) { world.change(finder::invalidate) }
         val walker = world.masks.random(random).takeIf { random.nextInt(3) == 0 }
         val from = walker?.position ?: world.place()
         val to = world.place()
@@ -170,7 +173,7 @@ internal fun checkOddInput(seeds: IntRange) = seeds.forEach { seed ->
         assertTrue(path.points.all { it.x.raw.isFinite() && it.y.raw.isFinite() }, "Seed $seed leads to ${path.points}")
         finder.isFree(place(), radius.sceneUnit)
         finder.isLineFree(place(), place(), radius.sceneUnit)
-        finder.onChanged(place(), place())
+        finder.invalidate(place(), place())
     }
 }
 
@@ -189,5 +192,33 @@ private fun List<SceneOffset>.alongWay(step: Float, check: (x: Float, y: Float) 
     for (index in 0..count) {
         val place = a + (b - a) * (index.toFloat() / count)
         check(place.x.raw, place.y.raw)
+    }
+}
+
+/**
+ * Changes the scene while a way is looked for, and expects it to be clear in the scene there is once it is found, but for the steps out
+ * of what the walker overlaps.
+ */
+internal fun checkChangesMeanwhile(seeds: IntRange) = seeds.forEach { seed ->
+    val random = Random(seed)
+    val world = RandomWorld(random, maskCount = 30)
+    val finder = PathFinder(world.grid)
+    val path = NavigationPath()
+    repeat(20) { round ->
+        val radius = RADII.random(random)
+        val from = world.freePlace(radius) ?: return@repeat
+        var isOver = finder.startSearch(from, world.place(), radius.sceneUnit, path)
+        while (!isOver) {
+            if (random.nextInt(4) == 0) world.change(finder::invalidate)
+            isOver = finder.continueSearch(maximumCellCount = 1 + random.nextInt(100))
+        }
+        val clear = path.points.dropWhile { world.roomAt(it.x.raw, it.y.raw) < radius - 0.1 }
+        clear.zipWithNext().forEach { (start, end) ->
+            repeat(21) { sample ->
+                val place = start + (end - start) * (sample / 20f)
+                val room = world.roomAt(place.x.raw, place.y.raw)
+                assertTrue(room >= radius - 0.25, "Seed $seed, round $round: $room of room for $radius at $place between $start and $end")
+            }
+        }
     }
 }

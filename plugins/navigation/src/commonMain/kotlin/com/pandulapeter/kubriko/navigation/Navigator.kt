@@ -29,8 +29,7 @@ import com.pandulapeter.kubriko.types.SceneUnit
  * ```kotlin
  * override fun update(deltaTimeInMilliseconds: Int) {
  *     val step = speed * deltaTimeInMilliseconds
- *     val next = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
- *     // Move straight towards next by step, but no farther than it.
+ *     body.position = navigator.update(body.position, destination, step, deltaTimeInMilliseconds)
  * }
  * ```
  *
@@ -41,7 +40,7 @@ import com.pandulapeter.kubriko.types.SceneUnit
  * it), something came to stand on the way, something that was in the way of a shorter one, or of any, is gone, or the actor doesn't
  * get ahead on it. Nothing here allocates once the path's buffers have grown.
  *
- * Only to be used on the thread the game ticks on, except for being made, which `Actor.onAdded` is the place for.
+ * Only to be used on the thread the game ticks on, except for being made and confined, which `Actor.onAdded` is the place for.
  */
 class Navigator internal constructor(
     private val manager: NavigationManagerImpl,
@@ -185,20 +184,20 @@ class Navigator internal constructor(
         }
 
     /**
-     * Returns the place to go straight to now on the way from [position] to [destination], without passing it. To be called on
-     * every frame the actor is to move on, before it moves.
+     * Returns the place to go to on this frame on the way from [position] to [destination], which is never farther than
+     * [maximumStep]. To be called on every frame the actor is to move on, before it moves.
      *
      * That is [position] itself while the actor has to wait for its way to be found, once it is at the destination, and if either place
      * isn't finite.
      *
      * @param position Where the actor is, in scene units.
      * @param destination Where it is to get to, which may change at any time.
-     * @param maximumStep How far the actor moves on this frame at most, so that it goes on around a corner within a step instead
-     * of stopping at it. The place returned is on the way, that far ahead, so an actor that goes there in several smaller moves cuts
-     * the corner.
+     * @param maximumStep How far the actor moves on this frame at most, less than nothing being nothing. The place returned is that far ahead on the way, around a
+     * corner if there is one within the step, which an actor that goes there in several smaller moves cuts.
      * @param deltaTimeInMilliseconds The time since the last frame.
      */
     fun update(position: SceneOffset, destination: SceneOffset, maximumStep: SceneUnit, deltaTimeInMilliseconds: Int): SceneOffset {
+        val step = if (maximumStep.raw > 0f) maximumStep.raw else 0f
         // Whoever wasn't asked to move meanwhile wasn't held up either.
         if (manager.hasLeft(this)) progress.reset()
         lastTick = manager.tick
@@ -235,12 +234,14 @@ class Navigator internal constructor(
         val nextY = if (isGoingToDestination) area.nearestY(destinationY) else path.ys[next]
         val distance = distanceBetween(x, y, nextX, nextY)
         val isAtEnd = next == last && distance <= maxOf(tolerance, arrivalDistance)
-        if (blockade.isAhead(x, y, path, next, maximumStep.raw, range - tolerance)) return waitHere(deltaTimeInMilliseconds)
+        if (blockade.isAhead(x, y, path, next, step, range - tolerance)) return waitHere(deltaTimeInMilliseconds)
         if (next == last && (if (path.isComplete) isAtEnd && !isForDestination else distance < 2 * range)) requestPlan(isWaiting = isAtEnd || !path.isComplete)
-        if (!isAtEnd && maximumStep.raw > 0f && progress.note(x, y, distance, maximumStep.raw, range, deltaTimeInMilliseconds)) requestPlan()
+        if (!isAtEnd && step > 0f && progress.note(x, y, distance, step, range, deltaTimeInMilliseconds)) requestPlan(isWaiting = true)
         hasArrived = !hasDestinationLeft && (progress.hasGivenUp || (isAtEnd && isForDestination && path.isComplete))
         if (isPlanNeeded) requestPlan()
-        return if (next < last && distance < maximumStep.raw) goAround(maximumStep.raw) else SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
+        if (next < last && distance < step) return goAround(step)
+        val share = if (distance > step) step / distance else return SceneOffset(nextX.sceneUnit, nextY.sceneUnit)
+        return SceneOffset((x + (nextX - x) * share).sceneUnit, (y + (nextY - y) * share).sceneUnit)
     }
 
     /**
@@ -335,8 +336,8 @@ class Navigator internal constructor(
      * Keeps the actor's ways within an area, such as the scene's bounds, with all of its [radius]. A destination outside it is
      * one that can't be reached, and an actor that is outside goes in. Nothing limits them until this is called.
      *
-     * It may be called on every frame, with an area that keeps changing: the way is looked for again at once if it leads out of
-     * it, and otherwise after a while, in case there is a better one.
+     * It may be called right after the navigator is made, in `Actor.onAdded` as well, and on every frame, with an area that keeps
+     * changing: the way is looked for again at once if it leads out of it, and otherwise after a while, in case there is a better one.
      *
      * @param topLeft The corner of the area with the lowest coordinates, in scene units.
      * @param bottomRight The corner of the area with the highest coordinates.

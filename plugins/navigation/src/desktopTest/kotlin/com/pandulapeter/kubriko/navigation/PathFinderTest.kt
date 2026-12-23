@@ -386,7 +386,7 @@ class PathFinderTest {
 
         wall.position = at(210f, 100f)
         grid.rebuild()
-        finder.onChanged(at(200f, -300f), at(220f, 300f))
+        finder.invalidate(at(200f, -300f), at(220f, 300f))
         search()
 
         assertTrue(path.points.minOf { it.y.raw } <= -119f, "${path.points} after $around")

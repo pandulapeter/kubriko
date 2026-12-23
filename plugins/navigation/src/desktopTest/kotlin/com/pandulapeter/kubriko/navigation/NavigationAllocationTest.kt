@@ -48,7 +48,7 @@ class NavigationAllocationTest {
                 run++
                 wall.position = at(110f, if (run % 2 == 0) -50f else 50f)
                 grid.rebuild()
-                finder.onChanged(at(100f, -200f), at(120f, 200f))
+                finder.invalidate(at(100f, -200f), at(120f, 200f))
                 finder.findPath(at(0f, 0f), at(if (run % 3 == 0) 280f else 400f, 0f), 20f.sceneUnit, path)
             }
         }

@@ -31,7 +31,7 @@ import kotlin.math.min
  * A search looks at an area of 192 × 192 cells around both ends, each cell as wide as the radius of the one walking, and at
  * no more of it than it has to, but a place where one fits that can't be reached takes looking at all of it that can, which
  * [startSearch] and [continueSearch] spread over ticks. What it learns of a cell is
- * kept for later searches, so tell it with [onChanged] whatever changes in the grid, or on the ground, once the grid is rebuilt.
+ * kept for later searches, so tell it with [invalidate] whatever changes in the grid, or on the ground, once the grid is rebuilt.
  *
  * That is kept apart for each radius, and only for the last eight, so walkers of more sizes than that are better rounded to a few.
  *
@@ -53,6 +53,9 @@ class PathFinder(
     internal val area = WalkingArea()
     private val search = RouteSearch(surroundings, area)
     private var isDestinationInArea = true
+
+    /** Whether anything was forgotten since the search began, so that the cells it went over may have other places to stand at now. */
+    private var hasChangedMeanwhile = false
 
     /**
      * What the way [startSearch] started to look for is written into, or null while nothing is looked for.
@@ -102,7 +105,8 @@ class PathFinder(
      * Starts looking for the way [findPath] would find, for [continueSearch] to go on with, so that a search that has to look at a lot
      * can be spread over ticks. A search that isn't over yet is given up.
      *
-     * What changes in the grid until it is over may be missed. [isFree], [isLineFree], and [onChanged] may be called meanwhile,
+     * What changes in the grid until it is over may be missed, but if [invalidate] tells of it, the way ends before the first step that
+     * isn't clear any more, with [NavigationPath.isComplete] false. [isFree], [isLineFree], and [invalidate] may be called meanwhile,
      * while [findPath] gives the search up.
      *
      * @param from Where the walker is, in scene units.
@@ -217,16 +221,18 @@ class PathFinder(
      * @param topLeft The corner of the area with the lowest coordinates, in scene units.
      * @param bottomRight The corner of the area with the highest coordinates.
      */
-    fun onChanged(topLeft: SceneOffset, bottomRight: SceneOffset) = onChanged(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw)
+    fun invalidate(topLeft: SceneOffset, bottomRight: SceneOffset) = invalidate(topLeft.x.raw, topLeft.y.raw, bottomRight.x.raw, bottomRight.y.raw)
 
-    internal fun onChanged(minX: Float, minY: Float, maxX: Float, maxY: Float) {
+    internal fun invalidate(minX: Float, minY: Float, maxX: Float, maxY: Float) {
+        hasChangedMeanwhile = true
         for (index in layers.indices) layers[index].forget(minX, minY, maxX, maxY)
     }
 
     /**
      * Forgets everything known, since the grid was filled with something else.
      */
-    fun onEverythingChanged() {
+    fun invalidateAll() {
+        hasChangedMeanwhile = true
         for (index in layers.indices) layers[index].forgetAll()
     }
 
@@ -252,6 +258,7 @@ class PathFinder(
         forgetAround(walker)
         surroundings.excluded = walker
         search.begin(layer, fromX, fromY, endX, endY)
+        hasChangedMeanwhile = false
         return false
     }
 
@@ -269,6 +276,7 @@ class PathFinder(
         if (!isDestinationInArea) path.reachesDestination = false
         val cellCount = path.count
         pullTaut(path)
+        if (hasChangedMeanwhile) endBeforeBlocked(path)
         endSearch()
         return cellCount
     }
@@ -285,7 +293,7 @@ class PathFinder(
     private fun forgetAround(walker: CollisionMask?) {
         if (walker == null) return
         val bounds = walker.axisAlignedBoundingBox
-        onChanged(bounds.minXRaw, bounds.minYRaw, bounds.maxXRaw, bounds.maxYRaw)
+        invalidate(bounds.minXRaw, bounds.minYRaw, bounds.maxXRaw, bounds.maxYRaw)
     }
 
     /**
@@ -319,6 +327,22 @@ class PathFinder(
         path.shortenTo(kept + 1)
     }
 
+    /**
+     * Ends [path] before its first step that isn't clear, but for those that lead the walker out of what it overlaps.
+     */
+    private fun endBeforeBlocked(path: NavigationPath) {
+        val layer = layers[0]
+        val room = layer.fittingRoom
+        val last = path.count - 1
+        var index = 0
+        while (index < last && surroundings.roomAt(path.xs[index], path.ys[index], farthestRoom = layer.radius) < room) index++
+        while (index < last && surroundings.isClear(path.xs[index], path.ys[index], path.xs[index + 1], path.ys[index + 1], room, groundStep = layer.cellSize / 2)) index++
+        if (index >= last) return
+        path.shortenTo(index + 1)
+        path.reachesDestination = false
+        path.isComplete = false
+    }
+
     private fun layerOf(radius: Float): CellLayer {
         var index = 0
         while (index < layers.size && layers[index].radius != radius) index++
@@ -330,6 +354,9 @@ class PathFinder(
         layers.add(0, layer)
         return layer
     }
+
+    /** Whether something of the [radius] is near enough to the scene's origin for ways to be found there. */
+    internal fun isWithinReach(x: Float, y: Float, radius: Float) = distanceBetween(0f, 0f, x, y) <= radius * FARTHEST_PLACE_IN_RADII
 
     private companion object {
         const val MAXIMUM_LAYER_COUNT = 8
@@ -344,8 +371,6 @@ class PathFinder(
         const val FARTHEST_PLACE_IN_RADII = 1_000_000f
 
         fun isFinite(x: Float, y: Float) = x.isFinite() && y.isFinite()
-
-        fun isWithinReach(x: Float, y: Float, radius: Float) = distanceBetween(0f, 0f, x, y) <= radius * FARTHEST_PLACE_IN_RADII
 
         fun fittingRoomOf(radius: Float) = radius - CellLayer.toleranceOf(radius)
     }

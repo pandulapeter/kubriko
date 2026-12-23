@@ -15,7 +15,7 @@ import com.pandulapeter.kubriko.types.SceneUnit
 /**
  * Tells where nobody can walk for reasons no collision mask shows, such as water or a slope.
  *
- * Asked about single places, mostly once for each until [NavigationManager.onGroundChanged] says that it changed, so it has to
+ * Asked about single places, mostly once for each until [NavigationManager.invalidateGround] says that it changed, so it has to
  * give the same answer until then. It is called on the thread the game ticks on and shouldn't allocate.
  */
 fun interface NavigationGround {

@@ -35,6 +35,7 @@ class NavigatorRandomTest {
         checkWhatIsKept(seeds)
         checkSearchesInParts(seeds)
         checkClearance(seeds)
+        checkChangesMeanwhile(seeds)
         checkEscapes(seeds)
         checkAreas(seeds)
         checkOddInput(seeds)

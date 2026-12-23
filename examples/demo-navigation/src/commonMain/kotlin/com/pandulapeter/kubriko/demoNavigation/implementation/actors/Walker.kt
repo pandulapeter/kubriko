@@ -22,7 +22,6 @@ import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
 import com.pandulapeter.kubriko.demoNavigation.implementation.managers.NavigationDemoManager
 import com.pandulapeter.kubriko.helpers.extensions.angleTowards
 import com.pandulapeter.kubriko.helpers.extensions.get
-import com.pandulapeter.kubriko.helpers.extensions.length
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.navigation.NavigationManager
 import com.pandulapeter.kubriko.navigation.NavigationObstacle
@@ -84,10 +83,8 @@ internal class Walker(
             restTimeInMilliseconds = REST_TIME_IN_MILLISECONDS
             return
         }
-        val offset = next - body.position
-        val distance = offset.length()
-        if (distance.raw > 0f) body.rotation = body.position.angleTowards(next)
-        move(if (distance <= step) offset else offset * (step / distance).raw)
+        if (next != body.position) body.rotation = body.position.angleTowards(next)
+        move(next - body.position)
     }
 
     /**
