@@ -50,8 +50,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   on the frame it would finish doesn't.
 - **Solid Actors** (`isSolid`) move by the step `GeneratedSolids` allows, which runs the collision Events of what stopped
   it: solid Actors only ever touch, so `onCollisionDetected` leaves a pair that does to it, or an Event would run twice a
-  frame, and `finish` one that still overlaps to the plugin. Only a type something moves (`SolidCode.canMove`) is pushed out of an overlap, so a new Block that moves its Actor
-  belongs there. The file needs the collision plugin, so only a project with a solid type has it.
+  frame, and `finish` one that still overlaps to the plugin. Only a type something moves (`SolidCode.canMove`) is pushed out of an
+  overlap. The file needs the collision plugin, so only a project with a solid type has it.
 - **Going around solid Actors** (`NavigationCode`, `GeneratedNavigation`) is what a moving Block with a place to get to does in a
   solid type, and in a family with one, whose members that aren't solid go straight. Keeping away has no such place. The navigation
   plugin sees each Actor as a circle, so at the end of its way, where only the Actor's own shape may fit, it goes straight, until

@@ -17,8 +17,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 
 - **A new Block** is its `BlockDefinition` subclass, its `BlockKind` entry (every fact that is the same for each Block
   of the kind, such as `onlyIn` and the `PlacementProblem`s), and its emission in `BlockCodeGenerator`. The compiler
-  then names every remaining place, and `theIntegrationProjectUsesEveryBlockAndCondition` fails until `EveryBlockTypes`
-  uses it (`GeneratedCodeGoldenTest` pins its code).
+  then names every remaining place, `BlockFactsTest` fails until it says what an `else` answers for the others, and
+  `EveryBlockTypesTest` until `EveryBlockTypes` uses it (`GeneratedCodeGoldenTest` pins its code), or a new kind of value.
 - **What does something over frames is played too:** a Block, condition, value, or Event whose code does lands with a
   test that runs it (`scene-runtime`'s `sceneRuntime/played`), since its golden text can't show it a frame late.
 - A `when` names every Block only where each needs an answer of its own. What concerns a few asks an interface they

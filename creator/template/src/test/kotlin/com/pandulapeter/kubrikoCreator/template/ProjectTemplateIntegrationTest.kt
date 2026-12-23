@@ -11,13 +11,8 @@
 
 package com.pandulapeter.kubrikoCreator.template
 
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockKind
-import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
-import com.pandulapeter.kubrikoCreator.actors.PauseAction
-import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -135,15 +130,6 @@ class ProjectTemplateIntegrationTest {
         } finally {
             parentDirectory.deleteRecursively()
         }
-    }
-
-    @Test
-    fun theIntegrationProjectUsesEveryBlockAndCondition() {
-        val blocks = EveryBlockTypes.all.flatMap { it.events }.flatMap { it.blocks }
-        assertEquals(BlockKind.entries.toSet(), blocks.mapTo(HashSet(), BlockKind::of))
-        val conditions = blocks.filterIsInstance<BlockDefinition.If>().map { it.condition } + blocks.filterIsInstance<TimeBlock.WaitUntil>().map { it.condition }
-        assertEquals(ConditionKind.entries.toSet(), conditions.mapTo(HashSet(), ConditionKind::of))
-        assertEquals(PauseAction.entries.toSet(), blocks.filterIsInstance<BlockDefinition.PauseGame>().mapTo(HashSet()) { it.action })
     }
 
     /**
