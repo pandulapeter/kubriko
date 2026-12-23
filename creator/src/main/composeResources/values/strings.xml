@@ -961,7 +961,7 @@
     <string name="search_texts_failed">The project couldn't be searched: %1$s</string>
     <string name="search_texts_more">And %1$d more: search for something longer to see them.</string>
     <string name="search_place_line">%1$s, line %2$d</string>
-    <string name="git_no_repository">This project isn't under version control yet. Start it to save versions of your game you can always go back to.</string>
+    <string name="git_no_repository">This project isn't under version control yet. Start it to save versions of your game as you go.</string>
     <string name="action_start_version_control">Start version control</string>
     <string name="git_branch">On branch %1$s</string>
     <string name="git_changes">Changes (%1$d)</string>
@@ -1013,7 +1013,9 @@
         <item quantity="one">Commit the change</item>
         <item quantity="other">Commit the %1$d changes</item>
     </plurals>
-    <string name="action_discard_changes">Discard the changes</string>
+    <string name="action_discard_changes">Discard the changes…</string>
+    <string name="action_discard_changes_to">Discard the changes to %1$s…</string>
+    <string name="action_open_change">Open</string>
     <string name="git_signing">Waiting for your signing program, which may ask for a passphrase or a key. You can go on working.</string>
     <string name="git_discard_title">Discard the changes to %1$s?</string>
     <string name="git_discard_message">It goes back to how it was in the last commit. This can't be undone.</string>
@@ -1024,6 +1026,10 @@
     <string name="git_change_modified">M</string>
     <string name="git_change_deleted">D</string>
     <string name="git_change_conflicting">!</string>
+    <string name="git_change_added_description">New</string>
+    <string name="git_change_modified_description">Changed</string>
+    <string name="git_change_deleted_description">Deleted</string>
+    <string name="git_change_conflicting_description">Clashes with another change</string>
     <string name="action_toggle_version_control">Version control</string>
     <string name="version_control_on_branch">Version control, on the branch %1$s</string>
     <string name="error_command_unknown">There's no command called %1$s.</string>

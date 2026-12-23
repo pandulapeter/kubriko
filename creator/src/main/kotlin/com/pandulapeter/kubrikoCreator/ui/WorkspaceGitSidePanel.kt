@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
 import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.git.GitPanel
+import com.pandulapeter.kubrikoCreator.ui.git.rememberChangeOpening
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -64,6 +65,7 @@ internal fun WorkspaceGitSidePanel(
         onCommit = { message, onCommitted -> onCommand(Invocation(Commit, Commit.Input(message)), onCommitted) },
         onCancelSigning = onCancelSigning,
         onDiscard = { change -> onCommand(Invocation(DiscardChanges, DiscardChanges.Input(change.paths))) {} },
+        onOpen = rememberChangeOpening(rootDirectory),
         areScreenplayRemindersShown = areRemindersShown,
         draft = commitDraft,
     )

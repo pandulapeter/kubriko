@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.git.ChangeEntry
+import com.pandulapeter.kubrikoCreator.git.ChangeKind
 import com.pandulapeter.kubrikoCreator.git.CommitSummary
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
@@ -66,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param onCommit Commits the changes with the message, calling `onCommitted` once they are committed, which clears the
  * message (a commit that fails keeps it).
+ * @param onOpen Opens what changed, which every change but a deletion offers.
  * @param onCancelSigning Gives up the commit that waits for the user's signing program ([GitState.Ready.isSigning]).
  * @param areScreenplayRemindersShown Whether to say when the game changed but no page of the screenplay did.
  * @param draft The message being written, which whoever outlasts the panel keeps.
@@ -80,6 +82,7 @@ internal fun GitPanel(
     modifier: Modifier = Modifier,
     areScreenplayRemindersShown: Boolean = false,
     draft: CommitDraft = remember { CommitDraft() },
+    onOpen: (ChangeEntry) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
@@ -90,7 +93,7 @@ internal fun GitPanel(
     when (val state = state.collectAsState().value) {
         GitState.Loading -> Spinner(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally), strokeWidth = 4.dp)
         GitState.NoRepository -> NoRepository(onStartVersionControl)
-        is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, onCancelSigning, areScreenplayRemindersShown, Modifier.weight(1f))
+        is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, onCancelSigning, areScreenplayRemindersShown, onOpen, Modifier.weight(1f))
     }
 }
 
@@ -123,6 +126,7 @@ private fun Repository(
     onDiscard: (ChangeEntry) -> Unit,
     onCancelSigning: () -> Unit,
     areScreenplayRemindersShown: Boolean,
+    onOpen: (ChangeEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(
     modifier = modifier,
@@ -159,6 +163,7 @@ private fun Repository(
     ChangesAndHistory(
         modifier = Modifier.weight(1f),
         state = state,
+        onOpen = onOpen,
         onDiscard = { entryToDiscard = it },
     )
     entryToDiscard?.let { entry ->
@@ -180,6 +185,7 @@ private fun Repository(
 @Composable
 private fun ChangesAndHistory(
     state: GitState.Ready,
+    onOpen: (ChangeEntry) -> Unit,
     onDiscard: (ChangeEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) = LazyColumn(
@@ -205,6 +211,7 @@ private fun ChangesAndHistory(
     items(state.changes, key = ::changeKeyOf) { entry ->
         ChangeRow(
             entry = entry,
+            onOpen = if (entry.kind == ChangeKind.DELETED) null else ({ onOpen(entry) }),
             onDiscard = { onDiscard(entry) },
         )
     }

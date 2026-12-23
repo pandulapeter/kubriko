@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.ui.git
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,11 +21,17 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.git.ChangeEntry
 import com.pandulapeter.kubrikoCreator.git.ChangeKind
 import com.pandulapeter.kubrikoCreator.git.CommitSummary
@@ -33,12 +41,13 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.DescriptionWriter
 import com.pandulapeter.kubrikoCreator.ui.LocalDescriptionWriter
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalTestApi::class)
 class GitPanelTest {
@@ -188,5 +197,58 @@ class GitPanelTest {
         assertEquals(false, isScreenplayReminderDue(changed("gradle/build-logic/src/main/kotlin/Plugin.kt", "src/desktopTest/kotlin/GameTest.kt")))
         assertEquals(true, isScreenplayReminderDue(changed("app/src/desktopMain/kotlin/Main.kt")))
         assertEquals(true, isScreenplayReminderDue(changed("src/commonMain/composeResources/drawable/ball.png")))
+    }
+
+    private val changedFiles = listOf(
+        ChangeEntry("Ball", ChangeKind.MODIFIED, listOf(".kubriko/actors/Ball.json"), isBlockType = true),
+        ChangeEntry("src/commonMain/composeResources/files/scenes/levels/intro.json", ChangeKind.ADDED, listOf("src/commonMain/composeResources/files/scenes/levels/intro.json"), isBlockType = false),
+        ChangeEntry("notes/ideas.txt", ChangeKind.DELETED, listOf("notes/ideas.txt"), isBlockType = false),
+        ChangeEntry("README.md", ChangeKind.CONFLICTING, listOf("README.md"), isBlockType = false),
+    )
+
+    @Test
+    fun aChangeIsOpenedByItsRowUnlessItIsADeletion() = uiTest {
+        val opened = mutableListOf<ChangeEntry>()
+        showing {
+            GitPanel(state = MutableStateFlow(GitState.Ready("main", changedFiles, emptyList())), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}, onOpen = { opened += it })
+        }
+        listOf("New", "Changed", "Deleted", "Clashes with another change").forEach { onNodeWithContentDescription(it, substring = true).assertExists() }
+        onNodeWithText("Ball").performClick()
+        onNodeWithText("intro.json").requestFocus()
+        onNodeWithText("intro.json").performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("ideas.txt").assertHasNoClickAction()
+        assertEquals(changedFiles.take(2), opened)
+    }
+
+    @Test
+    fun discardingIsOfferedOnHoverOrFocusAndInTheMenuAndAsksFirst() = listOf(ThemeChoice.LIGHT, ThemeChoice.DARK).forEach { theme ->
+        uiTest {
+            val discarded = mutableListOf<ChangeEntry>()
+            showing(theme) {
+                GitPanel(state = MutableStateFlow(GitState.Ready("main", changedFiles, emptyList())), onStartVersionControl = {}, onCommit = { _, _ -> }, onDiscard = { discarded += it }, onCancelSigning = {})
+            }
+            onNodeWithText("intro.json").performMouseInput { moveTo(center) }
+            waitForIdle()
+            saveSnapshot("git-change-row-hovered-${theme.name.lowercase()}")
+            onNodeWithText("intro.json").performMouseInput { rightClick() }
+            onNodeWithText("Open").assertExists()
+            saveSnapshot("git-change-row-menu-${theme.name.lowercase()}")
+            onNodeWithText("Discard the changes…").performClick()
+            onNodeWithText("Cancel").performClick()
+            assertEquals(emptyList(), discarded)
+            onNodeWithContentDescription("Discard the changes to intro.json…").performClick()
+            onNodeWithText("Discard").performClick()
+            assertEquals(listOf(changedFiles[1]), discarded)
+        }
+    }
+
+    @Test
+    fun aProjectWithoutVersionControlIsOfferedToStartIt() = uiTest {
+        var started = 0
+        showing { GitPanel(state = MutableStateFlow(GitState.NoRepository), onStartVersionControl = { started++ }, onCommit = { _, _ -> }, onDiscard = {}, onCancelSigning = {}) }
+        onNodeWithText("This project isn't under version control yet. Start it to save versions of your game as you go.").assertIsDisplayed()
+        saveSnapshot("git-no-repository")
+        onNodeWithText("Start version control").performClick()
+        assertEquals(1, started)
     }
 }

@@ -9,4 +9,5 @@
 -->
 # ui/git
 
-The Version control panel. `RefreshingGitOnWindowFocus` stands in for a refresh button.
+The Version control panel. `RefreshingGitOnWindowFocus` stands in for a refresh button. A change's row
+opens what changed, and throwing it away never looks like undo, since it can't be taken back.
