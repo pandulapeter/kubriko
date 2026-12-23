@@ -75,7 +75,10 @@ internal fun CollisionMask.collisionCheck(
     shouldSkipAxisAlignedBoundingBoxCheck: Boolean,
     resultMode: Int,
     reusableResult: CollisionResult? = null,
-): CollisionResult? = if (shouldSkipAxisAlignedBoundingBoxCheck || axisAlignedBoundingBox.isOverlapping(other.axisAlignedBoundingBox)) {
+): CollisionResult? = if (this is CircleCollisionMask && other is CircleCollisionMask) {
+    // Their distance costs less than bringing their bounding boxes up to date.
+    checkCircleToCircleCollision(circleA = this, circleB = other, resultMode = resultMode, reusableResult = reusableResult)
+} else if (shouldSkipAxisAlignedBoundingBoxCheck || axisAlignedBoundingBox.isOverlapping(other.axisAlignedBoundingBox)) {
     val collisionMaskA = this
     val collisionMaskB = other
     val isPointA = collisionMaskA.isPoint()
@@ -111,13 +114,6 @@ internal fun CollisionMask.collisionCheck(
             point = collisionMaskB.position,
             polygon = collisionMaskA,
             shouldFlipContactNormal = true,
-            resultMode = resultMode,
-            reusableResult = reusableResult,
-        )
-
-        collisionMaskA is CircleCollisionMask && collisionMaskB is CircleCollisionMask -> checkCircleToCircleCollision(
-            circleA = collisionMaskA,
-            circleB = collisionMaskB,
             resultMode = resultMode,
             reusableResult = reusableResult,
         )
@@ -178,7 +174,8 @@ private fun checkCircleToCircleCollision(
     val normalY = circleB.position.y.raw - circleA.position.y.raw
     val radius = circleA.radius.raw + circleB.radius.raw
     val distanceSquared = normalX * normalX + normalY * normalY
-    if (distanceSquared >= radius * radius) {
+    // Negated, so that a circle that is nowhere overlaps none.
+    if (!(distanceSquared < radius * radius)) {
         return null
     }
     if (resultMode == RESULT_NONE) {
