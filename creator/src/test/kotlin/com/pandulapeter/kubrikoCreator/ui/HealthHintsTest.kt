@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,7 +18,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
@@ -32,11 +37,13 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
 import com.pandulapeter.kubrikoCreator.ui.screenplay.savingTo
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class HealthHintsTest {
+    private val busyBall = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SetVelocity()))))
     private val unmentionedBall = HealthFinding(HealthFinding.Kind.UNMENTIONED, RelationSubject.Type("Ball"))
 
     @Test
@@ -51,7 +58,7 @@ class HealthHintsTest {
                 HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ball")),
                 HealthFinding(HealthFinding.Kind.UNUSED_PAGE_IMAGE, RelationSubject.Image("screenplay/a.png")),
             ),
-            types = listOf(ActorTypeDefinition(name = "Ball"), ManagerTypeDefinition(name = "Game")),
+            types = hintedTypesOf(listOf(ActorTypeDefinition(name = "Ball"), ManagerTypeDefinition(name = "Game"))),
         )
         assertEquals(listOf(unmentionedBall), hints.ofRow(FolderGroup.ACTOR_TYPES, "Ball"))
         assertEquals(1, hints.ofRow(FolderGroup.MANAGER_TYPES, "Game").size)
@@ -64,7 +71,7 @@ class HealthHintsTest {
     fun aCustomEventsFindingIsShownInItsEditorAndNoTypes() {
         val unsent = HealthFinding(HealthFinding.Kind.UNSENT_CUSTOM_EVENT, RelationSubject.CustomEvent("Hit"))
         assertEquals(HealthFindingPlace.CustomEvent("Hit"), unsent.owner)
-        val hints = healthHintsOf(findings = listOf(unsent), types = emptyList())
+        val hints = healthHintsOf(findings = listOf(unsent), types = emptyMap())
         assertEquals(listOf(unsent), hints.ofPlace(HealthFindingPlace.CustomEvent("Hit")))
         assertEquals(emptyList(), hints.ofPlace(HealthFindingPlace.Type("Hit")))
     }
@@ -88,7 +95,7 @@ class HealthHintsTest {
         val untitledHero = HealthFinding(HealthFinding.Kind.PAGE_WITHOUT_TITLE, RelationSubject.Page("hero"))
         val hints = healthHintsOf(
             findings = listOf(unmentionedBall, unreadSpeed, unusedBall, unreachedBonus, untitledHero, HealthFinding(HealthFinding.Kind.UNUSED_PAGE_IMAGE, RelationSubject.Image("screenplay/a.png"))),
-            types = listOf(ActorTypeDefinition(name = "Ball")),
+            types = hintedTypesOf(listOf(busyBall)),
         )
         assertEquals(listOf(unmentionedBall, unreadSpeed, unusedBall), hints.ofPlace(HealthFindingPlace.Type("Ball")))
         assertEquals(listOf(unreachedBonus), hints.ofPlace(HealthFindingPlace.Scene("bonus")))
@@ -98,9 +105,38 @@ class HealthHintsTest {
     }
 
     @Test
+    fun whatIsStillBeingBuiltIsLeftToTheMapUntilItHasEventsAndBlocks() {
+        val unusedBall = HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ball"))
+        val unreadSpeed = HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "speed"))
+        val idleTimer = HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type("Ball"), "spawn")
+        fun shownFor(ball: ActorTypeDefinition) = healthHintsOf(listOf(unusedBall, unreadSpeed, idleTimer), hintedTypesOf(listOf(ball))).ofPlace(HealthFindingPlace.Type("Ball"))
+        assertEquals(listOf(idleTimer), shownFor(ActorTypeDefinition(name = "Ball")))
+        assertEquals(listOf(unusedBall, idleTimer), shownFor(ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE)))))
+        assertEquals(listOf(unusedBall, unreadSpeed, idleTimer), shownFor(busyBall))
+    }
+
+    @Test
+    fun anEditThatChangesNoHintGivesNobodyNewOnes() = uiTest {
+        val findings = MutableStateFlow<List<HealthFinding>?>(listOf(unmentionedBall))
+        val types = MutableStateFlow<List<BlockTypeDefinition>>(listOf(busyBall))
+        val given = mutableListOf<HealthHints>()
+        showing {
+            val hints = rememberHealthHints(findings, types)
+            SideEffect { if (given.lastOrNull() !== hints) given += hints }
+        }
+        waitForIdle()
+        types.value = listOf(busyBall.copy(description = "What the player hits."))
+        waitForIdle()
+        assertEquals(1, given.size)
+        findings.value = emptyList()
+        waitForIdle()
+        assertEquals(2, given.size)
+    }
+
+    @Test
     fun aMissingFirstSceneGoesToTheGameSettingsAndAnUnreachedSceneThatMayBeTheFirstNowhere() {
         val missing = HealthFinding(HealthFinding.Kind.FIRST_SCENE_MISSING, RelationSubject.Scene("intro"))
-        val hints = healthHintsOf(listOf(missing, HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("main"))), emptyList())
+        val hints = healthHintsOf(listOf(missing, HealthFinding(HealthFinding.Kind.UNREACHED_SCENE, RelationSubject.Scene("main"))), emptyMap())
         assertEquals(listOf(missing), hints.ofPlace(HealthFindingPlace.GameSettings))
         assertEquals(emptyList(), hints.ofPlace(HealthFindingPlace.Scene("intro")))
         assertEquals(emptyList(), hints.ofPlace(HealthFindingPlace.Scene("main")), "Without a known first Scene, main may well be it.")
@@ -118,14 +154,14 @@ class HealthHintsTest {
 
     @Test
     fun theTypeEditorShowsWhatAboutTheTypeAndItsPropertiesIsWorthALook() = uiTest(width = 1200, height = 500) {
-        val ball = ActorTypeDefinition(name = "Ball")
+        val ball = busyBall
         val findings = listOf(
             HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ball")),
             HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property("Ball", "speed")),
             HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Brick")),
         )
         showing {
-            CompositionLocalProvider(LocalHealthHints provides healthHintsOf(findings, listOf(ball))) {
+            CompositionLocalProvider(LocalHealthHints provides healthHintsOf(findings, hintedTypesOf(listOf(ball)))) {
                 BlockTypeEditor(
                     definition = ball,
                     scope = BlockScope.of(ball, listOf(ball)),
@@ -147,7 +183,7 @@ class HealthHintsTest {
 
     @Test
     fun aPageShowsWhatAboutItIsWorthALookButADocumentDoesnt() = uiTest(width = 900, height = 400) {
-        val hints = healthHintsOf(listOf(HealthFinding(HealthFinding.Kind.PAGE_WITHOUT_SUMMARY, RelationSubject.Page("hero"))), emptyList())
+        val hints = healthHintsOf(listOf(HealthFinding(HealthFinding.Kind.PAGE_WITHOUT_SUMMARY, RelationSubject.Page("hero"))), emptyMap())
         var showsWritingHints by mutableStateOf(true)
         showing {
             CompositionLocalProvider(LocalHealthHints provides hints) {

@@ -76,14 +76,14 @@ class HealthHintsListTest {
 
     @Test
     fun theLineComesAndGoesWithTheFindingsOfItsPlace() = uiTest(width = 360, height = 80) {
-        var hints by mutableStateOf(healthHintsOf(listOf(unused), emptyList()))
+        var hints by mutableStateOf(healthHintsOf(listOf(unused), emptyMap()))
         showing {
             CompositionLocalProvider(LocalHealthHints provides hints) {
                 HealthHintsList(place = HealthFindingPlace.Type("Ball"))
             }
         }
         onNodeWithText("1 hint").assertExists()
-        hints = healthHintsOf(listOf(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Brick"))), emptyList())
+        hints = healthHintsOf(listOf(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Brick"))), emptyMap())
         onNodeWithText("1 hint").assertDoesNotExist()
     }
 

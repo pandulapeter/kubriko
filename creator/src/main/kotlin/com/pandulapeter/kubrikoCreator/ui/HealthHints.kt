@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -43,37 +45,65 @@ internal class HealthHints(
 internal val LocalHealthHints = compositionLocalOf { HealthHints() }
 
 /**
- * The [HealthHints] of [findings], following them as they change; [types] tell Actor types from Manager types.
+ * What tells which hints a type gets, and where they show: little enough that an edit in its editor rarely changes it, which
+ * would have every row and editor showing hints read them again.
+ */
+internal data class HintedType(
+    val isManager: Boolean,
+    val hasEvents: Boolean,
+    val hasBlocks: Boolean,
+)
+
+/**
+ * The [HintedType] of each of [types], by name.
+ */
+internal fun hintedTypesOf(types: List<BlockTypeDefinition>): Map<String, HintedType> = types.associate { type ->
+    type.name to HintedType(isManager = type is ManagerTypeDefinition, hasEvents = type.events.isNotEmpty(), hasBlocks = type.events.any { it.blocks.isNotEmpty() })
+}
+
+/**
+ * The [HealthHints] of [findings], following them as they change; [types] are the project's.
  */
 @Composable
 internal fun rememberHealthHints(findings: StateFlow<List<HealthFinding>?>, types: StateFlow<List<BlockTypeDefinition>>?): HealthHints {
     val current = findings.collectAsState().value.orEmpty()
-    val definitions = types?.collectAsState()?.value.orEmpty()
-    return remember(current, definitions) { healthHintsOf(current, definitions) }
+    val definitions = types?.collectAsState()
+    val hintedTypes by remember(definitions) { derivedStateOf { hintedTypesOf(definitions?.value.orEmpty()) } }
+    return remember(current, hintedTypes) { healthHintsOf(current, hintedTypes) }
 }
 
 /**
  * The hints [findings] give: the sidebar's rows only the screenplay's, since the rest belong to the Game map and the
  * editors; and the places all but the Scenes nothing goes to while the first Scene isn't known, since one of those is
- * the first, which would always show one.
+ * the first, which would always show one. Neither has what is still being built ([isAboutUnfinished]).
  */
-internal fun healthHintsOf(findings: List<HealthFinding>, types: List<BlockTypeDefinition>): HealthHints {
-    val managerTypes = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
+internal fun healthHintsOf(findings: List<HealthFinding>, types: Map<String, HintedType>): HealthHints {
+    val shown = findings.filterNot { it.isAboutUnfinished(types) }
     return HealthHints(
-        rows = findings.filter { it.kind in screenplayKinds }.groupBy { finding ->
+        rows = shown.filter { it.kind in screenplayKinds }.groupBy { finding ->
             when (val subject = finding.subject) {
-                is RelationSubject.Type -> (if (subject.name in managerTypes) FolderGroup.MANAGER_TYPES else FolderGroup.ACTOR_TYPES) to subject.name
+                is RelationSubject.Type -> (if (types[subject.name]?.isManager == true) FolderGroup.MANAGER_TYPES else FolderGroup.ACTOR_TYPES) to subject.name
                 is RelationSubject.Scene -> FolderGroup.SCENES to subject.name
                 is RelationSubject.Page -> FolderGroup.PAGES to subject.name
                 is RelationSubject.Property, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.Folder -> null
             }
         }.filterKeys { it != null }.mapKeys { checkNotNull(it.key) },
-        places = findings
+        places = shown
             .filterNot { it.kind == HealthFinding.Kind.UNREACHED_SCENE && it.detail == null }
             .groupBy { it.owner }
             .filterKeys { it != null }
             .mapKeys { checkNotNull(it.key) },
     )
+}
+
+/**
+ * Whether [this] only says that its type isn't finished yet, which whoever is making it knows: that nothing uses a type
+ * without Events, or reads a Property of one without Blocks. The Game map says those too.
+ */
+internal fun HealthFinding.isAboutUnfinished(types: Map<String, HintedType>): Boolean = when (kind) {
+    HealthFinding.Kind.UNUSED_ACTOR_TYPE -> (subject as? RelationSubject.Type)?.let { types[it.name]?.hasEvents == false } == true
+    HealthFinding.Kind.UNREAD_PROPERTY -> (subject as? RelationSubject.Property)?.let { types[it.owner]?.hasBlocks == false } == true
+    else -> false
 }
 
 private val screenplayKinds = setOf(
