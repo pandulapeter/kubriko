@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
@@ -37,6 +38,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Base64
 import kotlin.test.Test
@@ -67,12 +69,23 @@ class WorkspaceRunnerTest {
      */
     private val gameExit = CompletableDeferred<GameProcess.Exit>()
 
+    /**
+     * What a game stopped waits for before it is gone.
+     */
+    private var isGone = CompletableDeferred(Unit)
+
     private fun TestScope.createRunner(): WorkspaceRunner {
         sessions = SessionController(
             channel = channel,
             console = console,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-            runGame = { _, _ -> gameExit.await() },
+            runGame = { _, _ ->
+                try {
+                    gameExit.await()
+                } finally {
+                    withContext(NonCancellable) { isGone.await() }
+                }
+            },
         )
         val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
         val startSession = { firstScene: String?, _: PlayTarget -> sessions.play(firstScene) { GameLaunchPreparation.Ready(launch) } }
@@ -131,6 +144,22 @@ class WorkspaceRunnerTest {
             result.await(),
         )
         assertEquals(SessionState.Idle, sessions.state.value)
+    }
+
+    @Test
+    fun aGameStartedWhileTheOneStoppedStillEndsIsUpOnlyOnceItSaysSo() = runTest {
+        val runner = createRunner()
+        assertTrue(startGame(runner).isSuccessful)
+        isGone = CompletableDeferred()
+        sessions.stop()
+        val started = async { runner.startGame(firstScene = null) }
+        runCurrent()
+        assertFalse(started.isCompleted, "the game stopped, which is still ending, isn't the new one")
+        isGone.complete(Unit)
+        runCurrent()
+        assertFalse(started.isCompleted, "the new game hasn't said it is up")
+        hello()
+        assertTrue(started.await().isSuccessful)
     }
 
     @Test

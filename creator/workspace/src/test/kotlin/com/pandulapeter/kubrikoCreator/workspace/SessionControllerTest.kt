@@ -261,6 +261,39 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aGameStoppedOrReplacedDoesntCountAsRunningWhileItEnds() = runTest {
+        val isGone = CompletableDeferred<Unit>()
+        val controller = createControllerOfSlowlyEndingGames(isGone)
+        controller.play()
+        hello()
+        controller.play()
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        assertEquals(GameAnswer.NotPlaying, controller.request(1_000) { SessionCommand.BringToFront(it) }, "the game replaced takes no commands")
+        controller.stop()
+        assertEquals(SessionState.Idle, controller.state.value)
+        controller.play()
+        isGone.complete(Unit)
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value, "the end of the first game is not the end of the last one")
+        assertEquals(2, games.size)
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aGameElsewhereThatSaysItIsUpAfterItWasReplacedDoesntCount() = runTest {
+        val controller = createController()
+        var onUp: (() -> Unit)? = null
+        controller.playElsewhere(PlayTarget.WEB) { up ->
+            onUp = up
+            awaitCancellation()
+        }
+        controller.play()
+        checkNotNull(onUp).invoke()
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
+    }
+
+    @Test
     fun closingWaitsForAGameThatWasReplacedAndIsStillEnding() = runTest {
         val isGone = CompletableDeferred<Unit>()
         val controller = createControllerOfSlowlyEndingGames(isGone)
@@ -282,7 +315,7 @@ class SessionControllerTest {
         hello()
         statesAtEnd.clear()
         controller.play()
-        assertEquals(SessionState.Running(SessionMode.PLAY), statesAtEnd.first(), "while the game replaced still plays")
+        assertEquals(SessionState.Starting(SessionMode.PLAY), statesAtEnd.first(), "the game replaced doesn't count any more")
         hello()
         statesAtEnd.clear()
         controller.stop()

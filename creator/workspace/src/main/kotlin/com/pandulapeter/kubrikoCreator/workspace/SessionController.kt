@@ -50,7 +50,18 @@ internal class SessionController(
     private val onEnding: () -> Unit = {},
 ) : AutoCloseable {
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
+
+    /**
+     * What the session started last does: a game that was stopped or replaced doesn't count from then on, though it may
+     * take a while to be gone.
+     */
     val state = _state.asStateFlow()
+
+    /**
+     * The session [state] is about, or null while none runs. One stopped or replaced goes on until its game is gone, and
+     * may change nothing about [state] meanwhile.
+     */
+    private var currentSession: Session? = null
 
     /**
      * The coroutine that runs the current session, which completes when it ends.
@@ -99,7 +110,6 @@ internal class SessionController(
         launchSession(PlayTarget.DESKTOP) {
             channel.expectSession()
             isAwaitingHello = true
-            _state.value = SessionState.Starting(SessionMode.PLAY)
             when (val preparation = prepareLaunch()) {
                 is GameLaunchPreparation.Ready -> runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
                 GameLaunchPreparation.Failed -> false
@@ -111,12 +121,13 @@ internal class SessionController(
      * Plays the game on [target] through [run] rather than a session process, replacing the session that runs, if any:
      * [run] calls its argument once the game is up, and plays until it returns whether it ended well, or is cancelled.
      */
-    fun playElsewhere(target: PlayTarget, run: suspend (onUp: () -> Unit) -> Boolean) = launchSession(target) {
-        _state.value = SessionState.Starting(SessionMode.PLAY, target)
+    fun playElsewhere(target: PlayTarget, run: suspend (onUp: () -> Unit) -> Boolean) = launchSession(target) { session ->
         run {
-            console.startPlaySession()
-            _state.value = SessionState.Running(SessionMode.PLAY, target)
-            console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STARTED))
+            if (currentSession === session) {
+                console.startPlaySession()
+                _state.value = SessionState.Running(SessionMode.PLAY, target)
+                console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STARTED))
+            }
         }
     }
 
@@ -125,23 +136,32 @@ internal class SessionController(
      * game started with Compose Hot Reload writes where it can be reached into a file an earlier one deletes as it
      * ends), and is idle again once it returns whether it ended well.
      */
-    private fun launchSession(target: PlayTarget, session: suspend () -> Boolean) {
+    private fun launchSession(target: PlayTarget, run: suspend (Session) -> Boolean) {
+        val session = Session()
         sessionTarget = target
         isAwaitingHello = false
+        currentSession = session
+        // Before the game replaced is cancelled, so that nothing takes it for the new one, which starts once it is gone.
+        _state.value = SessionState.Starting(SessionMode.PLAY, target)
         job?.cancel()
         onEnding()
         job = scope.launch {
             sessionLock.withLock {
                 try {
-                    if (session()) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))
+                    if (run(session)) console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_ENDED))
                 } catch (exception: IOException) {
                     console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_STARTED, isError = true, arguments = listOf(exception.message ?: exception.toString())))
                 } finally {
                     onEnding()
-                    _state.value = SessionState.Idle
+                    if (currentSession === session) leaveSession()
                 }
             }
         }
+    }
+
+    private fun leaveSession() {
+        currentSession = null
+        _state.value = SessionState.Idle
     }
 
     /**
@@ -166,6 +186,7 @@ internal class SessionController(
 
     fun stop() {
         if (job?.isActive == true) {
+            leaveSession()
             job?.cancel()
             onEnding()
             console.append(ConsoleEntry.Status(WorkspaceStatus.SESSION_STOPPED))
@@ -252,6 +273,7 @@ internal class SessionController(
     }
 
     override fun close() {
+        leaveSession()
         job?.cancel()
         channel.close()
     }
@@ -265,4 +287,9 @@ internal class SessionController(
         job?.join()
         sessionLock.withLock { }
     }
+
+    /**
+     * A session, told apart from those before and after it by its identity.
+     */
+    private class Session
 }
