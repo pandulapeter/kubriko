@@ -51,6 +51,30 @@ class DefinitionCollectionTest {
     }
 
     @Test
+    fun aRenamedDefinitionStaysInPlaceInAKindKeptInItsOwnOrder() = DefinitionKinds.all.forEach { assertRenamedInPlace(it) }
+
+    private fun <T : Any> assertRenamedInPlace(kind: DefinitionKind<T>) {
+        val name = DefinitionKindSamples.nameOf(kind)
+        val (first, second, third, added) = listOf("${name}1", "${name}2", "${name}3", "${name}4").map { DefinitionKindSamples.of(kind, it) }
+        val collection = collectionOf(kind, listOf(first, second), mutableListOf())
+        collection.replace(put = listOf(third, added), delete = listOf("${name}1"))
+        assertEquals(if (kind.keepsShownOrder) listOf(third, second, added) else listOf(second, third, added), collection.all.value, "$kind")
+    }
+
+    @Test
+    fun aDefinitionReplacedByAnEqualOneIsNotSaved() = DefinitionKinds.all.forEach { assertSavedOnlyWhenChanged(it) }
+
+    private fun <T : Any> assertSavedOnlyWhenChanged(kind: DefinitionKind<T>) {
+        val queued = mutableListOf<PendingWrite>()
+        val otherName = "${DefinitionKindSamples.nameOf(kind)}Other"
+        val collection = collectionOf(kind, listOf(DefinitionKindSamples.of(kind), DefinitionKindSamples.of(kind, otherName)), queued)
+        val changed = DefinitionKindSamples.of(kind, otherName, actorType = "Wall")
+        collection.replace(put = listOf(DefinitionKindSamples.of(kind), changed), delete = emptyList())
+        assertEquals(listOf(DefinitionKindSamples.of(kind), changed), collection.all.value, "$kind")
+        assertEquals(listOf<PendingWrite>(PendingWrite.SaveDefinition(kind, changed)), queued, "$kind")
+    }
+
+    @Test
     fun onlyTheDefinitionsARenameChangesAreSaved() = DefinitionKinds.all.forEach { assertFollowed(it) }
 
     private fun <T : Any> assertFollowed(kind: DefinitionKind<T>) {

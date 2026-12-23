@@ -63,16 +63,20 @@ internal class DefinitionCollection<T : Any>(
     }
 
     /**
-     * Deletes the definitions named in [delete], and saves every one of [put], each replacing the one of its name.
+     * Deletes the definitions named in [delete], and adds [put], each replacing the one of its name, saving those that changed.
+     * New ones take the places of the deleted ones first, since a renamed definition is one of each.
      */
     fun replace(put: List<T>, delete: List<String>) {
-        val saved = put.associateBy(::nameOf)
-        val deleted = delete.filter { it !in saved }
-        val kept = _all.value.filter { nameOf(it) !in deleted }
-        val keptNames = kept.mapTo(HashSet(), ::nameOf)
-        val replaced = kept.map { saved[nameOf(it)] ?: it } + saved.filterKeys { it !in keptNames }.values
+        val given = put.associateBy(::nameOf)
+        val deleted = delete.filter { it !in given }
+        val before = _all.value
+        val added = (given - before.map(::nameOf).toSet()).values.iterator()
+        val replaced = before.mapNotNull { definition ->
+            val name = nameOf(definition)
+            given[name] ?: if (name !in deleted) definition else if (added.hasNext()) added.next() else null
+        } + added.asSequence()
         _all.value = if (kind.keepsShownOrder) replaced else replaced.sortedBy(::nameOf)
-        queueReplacing(deleted, saved)
+        queueReplacing(deleted, given.filterValues { it !in before })
     }
 
     /**
