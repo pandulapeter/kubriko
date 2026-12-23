@@ -22,6 +22,7 @@ is a literal checked on its own. A pattern built anywhere else, in a `val` passe
 With paths it checks those files, without them every tracked Kotlin file; exits 1 on any finding.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -194,10 +195,14 @@ def findings(text):
     return [(text.count("\n", 0, offset) + 1, pattern) for offset, pattern in patterns(text) if bare_braces(pattern)]
 
 
+def tracked_sources():
+    """Every Kotlin source git tracks but those deleted from the disk, which a commit of something else leaves staged."""
+    listed = subprocess.run(["git", "ls-files", "*.kt", "*.kts"], check=True, capture_output=True, text=True).stdout
+    return [path for path in listed.splitlines() if os.path.exists(path)]
+
+
 def main(arguments):
-    paths = arguments or [path for path in subprocess.run(
-        ["git", "ls-files", "*.kt", "*.kts"], check=True, capture_output=True, text=True,
-    ).stdout.splitlines()]
+    paths = arguments or tracked_sources()
     report = []
     for path in paths:
         with open(path, encoding="utf-8") as file:
