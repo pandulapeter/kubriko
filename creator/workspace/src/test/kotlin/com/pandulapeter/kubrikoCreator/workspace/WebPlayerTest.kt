@@ -75,9 +75,11 @@ class WebPlayerTest {
     @Test
     fun theGameIsBuiltServedAndOpenedInTheBrowserUntilItIsStopped() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        val left = File(moduleDirectory, "${WebPlayer.COPIES_PATH}/b/left.js").apply { parentFile.mkdirs() }.apply { writeText("left by an earlier play") }
         val isUp = CompletableDeferred<Unit>()
         val playing = launch { player().play(firstScene = "levels/1-1") { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
+        assertFalse(left.exists())
         val address = opened.single()
         assertContains(address.toString(), "kubriko.creator.scene=levels%2F1-1")
         assertEquals(200, page(address).statusCode())

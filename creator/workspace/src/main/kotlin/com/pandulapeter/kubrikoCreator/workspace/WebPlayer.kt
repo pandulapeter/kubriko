@@ -95,13 +95,15 @@ internal class WebPlayer(
     private suspend fun copyInto(copies: WebGameCopies): File = withContext(ioDispatcher) { copies.copy() }
 
     /**
-     * Where the game [hold] just built is copied to while it plays, or null once the console says that it has no page.
+     * Where the game [hold] just built is copied to while it plays, with nothing in it yet, or null once the console says that
+     * it has no page.
      */
     private suspend fun newCopies(hold: BuildHold): WebGameCopies? {
         val module = moduleDirectory(hold)
         val directory = File(module, DISTRIBUTION_PATH)
         if (withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) {
-            return WebGameCopies(directory, File(module, COPIES_PATH))
+            // A Kubriko Creator that quit or crashed while the game played left them behind.
+            return WebGameCopies(directory, File(module, COPIES_PATH)).also { withContext(ioDispatcher) { it.delete() } }
         }
         console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
         return null
