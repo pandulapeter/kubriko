@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
@@ -25,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.ui.search.rememberTextSearch
 import com.pandulapeter.kubrikoCreator.ui.search.rememberUsages
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -47,7 +50,8 @@ internal fun WorkspaceSearchSidePanel(
 ) {
     PanelSplitter(width, row)
     val subject = uiState.usagesSubject
-    val revision = Triple(commands.history.collectAsState().value, commands.context.blockTypes?.types?.collectAsState()?.value, outsideChanges.collectAsState().value)
+    val projectChanges by produceState(0, commands) { commands.context.blockTypes?.model?.drop(1)?.collect { value++ } }
+    val revision = Triple(commands.history.collectAsState().value, projectChanges, outsideChanges.collectAsState().value)
     val scope = rememberCoroutineScope()
     val systemOpening = LocalSystemOpening.current
     SearchPanel(

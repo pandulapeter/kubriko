@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EndlessStates
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -49,7 +48,6 @@ internal object HealthChecks {
         sceneMusic: Map<String, String> = emptyMap(),
         firstScene: String? = null,
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
-        customEvents: List<CustomEventDefinition> = emptyList(),
         actorNames: Map<String, Set<String>> = emptyMap(),
         handWrittenKotlin: Collection<String> = emptyList(),
         spriteAndFontPaths: Collection<String>? = null,
@@ -122,7 +120,7 @@ internal object HealthChecks {
                 addAll(unusedActorNames(types, actorTypeNames, family, actorNames))
                 addAll(unusedMarkerNames(types, actorNames[SceneMarkerCode.NAME].orEmpty()))
             }
-            addAll(CustomEventChecks.of(types, customEvents, handWrittenKotlin))
+            addAll(CustomEventChecks.of(types, relations.customEvents, handWrittenKotlin))
             addAll(InteractionChecks.of(types, family))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio, spriteAndFontPaths))
         }

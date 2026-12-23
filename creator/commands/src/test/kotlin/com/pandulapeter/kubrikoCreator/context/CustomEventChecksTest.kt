@@ -47,7 +47,7 @@ class CustomEventChecksTest {
 
     @Test
     fun oneOnlyAHandWrittenFileSendsIsSentUnlessTheFileOnlyMentionsIt() {
-        fun unsentWith(code: String) = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList(), customEvents = names, handWrittenKotlin = listOf(code))
+        fun unsentWith(code: String) = HealthChecks.of(types, ProjectRelations(types, emptyMap(), customEvents = names), emptyList(), handWrittenKotlin = listOf(code))
             .filter { it.kind == HealthFinding.Kind.UNSENT_CUSTOM_EVENT }.map { it.subject }
         assertEquals(emptyList(), unsentWith("fun GeneratedScenes.hush() = queueQuiet()"))
         assertEquals(listOf<RelationSubject>(RelationSubject.CustomEvent("Quiet")), unsentWith("// sendQuiet() comes later\nfun sendQuietly() = Unit"))
