@@ -34,8 +34,8 @@ import kubriko.creator.generated.resources.action_run_waiting_game
  * logs only for its first line since it was started or the console cleared. Whether it is open is its caller's to keep
  * ([expansion]), so that it outlives the composition.
  *
- * @param isGameWaiting Whether the game playing waits for the user to allow its changed code to run, which the
- *   lines saying so offer ([onRunWaitingGame]).
+ * @param isGameWaiting Whether the game playing waits for the user to allow its changed code to run, which the console's
+ *   header offers for as long as it does, as do the lines saying so ([onRunWaitingGame]).
  * @param problemActions What the lines naming a build problem offer, if anything.
  */
 @Composable
@@ -69,6 +69,7 @@ internal fun WorkspaceConsole(
         listHeight = height.heightIn(availableHeight),
         actionOf = remember(isGameWaiting, onRunWaitingGame) { waitingGameActionOf(isGameWaiting, onRunWaitingGame) },
         problemActions = problemActions,
+        onRunChangedCode = onRunWaitingGame.takeIf { isGameWaiting },
     )
 }
 

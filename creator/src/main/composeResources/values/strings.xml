@@ -207,6 +207,7 @@
     <string name="status_web_game_reloaded">Built again, so the game's page loads again.</string>
     <string name="status_web_game_waiting_for_approval">The game's code changed since you last ran it, so its page is built again once you allow it to run.</string>
     <string name="action_run_waiting_game">Run it</string>
+    <string name="action_run_changed_code">Run the changed code</string>
     <string name="status_web_game_served">The game plays in the browser, with its logs in the browser's console (in its developer tools), at %1$s</string>
     <string name="status_session_stopped">Session stopped.</string>
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>

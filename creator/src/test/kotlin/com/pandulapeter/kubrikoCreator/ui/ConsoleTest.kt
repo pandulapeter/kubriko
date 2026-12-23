@@ -107,6 +107,60 @@ class ConsoleTest {
     }
 
     @Test
+    fun theHeaderOffersToRunTheChangedCodeForAsLongAsItWaitsWhereverItsLineScrolled() = uiTest(width = 800) {
+        var runs = 0
+        var isWaiting by mutableStateOf(true)
+        var isExpanded by mutableStateOf(true)
+        val runChangedCode: () -> Unit = { runs++ }
+        val entries = listOf(ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL)) + (1..40).map { ConsoleEntry.Log("Score: $it", source = "Paddle", isImportant = true) }
+        showing {
+            Console(
+                lines = ConsoleLines(1, entries),
+                isExpanded = isExpanded,
+                onExpandedChange = { isExpanded = it },
+                onClear = {},
+                listHeight = 200.dp,
+                actionOf = waitingGameActionOf(isWaiting) {},
+                onRunChangedCode = runChangedCode.takeIf { isWaiting },
+            )
+        }
+        waitForIdle()
+        onNodeWithText("Run it").assertDoesNotExist()
+        saveSnapshot("console-header-game-waiting")
+        onNodeWithText("Run the changed code").performClick()
+        assertEquals(1, runs)
+        isExpanded = false
+        waitForIdle()
+        saveSnapshot("console-header-game-waiting-collapsed")
+        onNodeWithText("Run the changed code").performClick()
+        assertEquals(2, runs)
+        isWaiting = false
+        waitForIdle()
+        onNodeWithText("Run the changed code").assertDoesNotExist()
+    }
+
+    @Test
+    fun aNarrowHeaderOffersToRunTheChangedCodeWithAnIcon() = uiTest(width = 320) {
+        var runs = 0
+        showing {
+            Console(
+                lines = ConsoleLines(1, listOf(ConsoleEntry.Status(WorkspaceStatus.GAME_WAITING_FOR_APPROVAL))),
+                isExpanded = false,
+                onExpandedChange = {},
+                onClear = {},
+                listHeight = 200.dp,
+                onRunChangedCode = { runs++ },
+            )
+        }
+        saveSnapshot("console-header-game-waiting-narrow")
+        onNodeWithText("Run the changed code").assertDoesNotExist()
+        onNodeWithContentDescription("Run the changed code").performClick()
+        assertEquals(1, runs)
+        onNodeWithContentDescription("Copy all").assertIsDisplayed()
+        onNodeWithContentDescription("Show the console").assertIsDisplayed()
+    }
+
+    @Test
     fun copyAllCopiesLinesScrolledOutOfView() = uiTest {
         val copied = mutableListOf<String>()
         val entries = listOf(ConsoleEntry.Status(WorkspaceStatus.BUILT, arguments = listOf("2.5")), ConsoleEntry.Problem("Unresolved reference: speed", location = "Ball.kt:12")) +

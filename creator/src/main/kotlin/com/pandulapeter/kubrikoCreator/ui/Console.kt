@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,6 +92,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param actionOf What a line offers to do about what it says, shown after it, if anything.
  * @param problemActions What the lines naming a build problem offer, if anything.
+ * @param onRunChangedCode Updates the game playing with the changed code it waits for the user to allow, or null while it
+ *   waits for none.
  * @param onCopy Puts a text on the clipboard.
  */
 @Composable
@@ -102,6 +105,7 @@ internal fun Console(
     listHeight: Dp,
     actionOf: (ConsoleEntry) -> ConsoleLineAction? = { null },
     problemActions: ConsoleProblemActions? = null,
+    onRunChangedCode: (() -> Unit)? = null,
     onCopy: (String) -> Unit = ::copyToClipboard,
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
@@ -111,48 +115,14 @@ internal fun Console(
         copying.launch { onCopy(consoleText(entries)) }
         Unit
     }
-    PanelHeader(
-        icon = Res.drawable.ic_console,
-        title = stringResource(Res.string.console_title),
-    ) {
-        AnimatedVisibility(
-            modifier = Modifier.weight(1f),
-            visible = !isExpanded,
-            enter = fadeIn(CreatorMotion.medium()),
-            exit = fadeOut(CreatorMotion.short()),
-        ) {
-            lines.entries.lastOrNull()?.let { entry ->
-                Text(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    text = entry.text(),
-                    color = entry.color(),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        IconActionButton(
-            icon = Res.drawable.ic_copy,
-            label = Res.string.action_copy_console,
-            onClick = { copy(lines.entries) },
-            isEnabled = lines.entries.isNotEmpty(),
-        )
-        IconActionButton(
-            icon = Res.drawable.ic_clear,
-            label = Res.string.action_clear_console,
-            onClick = onClear,
-            isEnabled = lines.entries.isNotEmpty(),
-        )
-        val arrowRotation by animateFloatAsState(if (isExpanded) 180f else 0f, CreatorMotion.medium())
-        IconActionButton(
-            modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
-            icon = Res.drawable.ic_move_up,
-            label = if (isExpanded) Res.string.action_collapse_console else Res.string.action_expand_console,
-            onClick = { onExpandedChange(!isExpanded) },
-        )
-    }
+    ConsoleHeader(
+        lastEntry = lines.entries.lastOrNull(),
+        isExpanded = isExpanded,
+        onExpandedChange = onExpandedChange,
+        onCopy = { copy(lines.entries) },
+        onClear = onClear,
+        onRunChangedCode = onRunChangedCode,
+    )
     AnimatedVisibility(
         visible = isExpanded,
         enter = expandVertically(CreatorMotion.medium()) + fadeIn(CreatorMotion.medium()),
@@ -164,6 +134,77 @@ internal fun Console(
             actionOf = actionOf,
             problemActions = problemActions,
             onCopy = copy,
+        )
+    }
+}
+
+/**
+ * The console's title row, which stays when the console is collapsed: [lastEntry], its newest line, then, and what can be
+ * done about it as a whole. Offering the changed code to run ([onRunChangedCode]) is here rather than only on the line
+ * saying so, since that line scrolls away.
+ */
+@Composable
+private fun ConsoleHeader(
+    lastEntry: ConsoleEntry?,
+    isExpanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onCopy: () -> Unit,
+    onClear: () -> Unit,
+    onRunChangedCode: (() -> Unit)?,
+) = BoxWithConstraints(
+    modifier = Modifier.fillMaxWidth(),
+) {
+    val isCompact = maxWidth < COMPACT_HEADER_WIDTH
+    PanelHeader(
+        icon = Res.drawable.ic_console,
+        title = stringResource(Res.string.console_title),
+    ) {
+        AnimatedVisibility(
+            modifier = Modifier.weight(1f),
+            visible = !isExpanded,
+            enter = fadeIn(CreatorMotion.medium()),
+            exit = fadeOut(CreatorMotion.short()),
+        ) {
+            lastEntry?.let { entry ->
+                Text(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    text = entry.text(),
+                    color = entry.color(),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = onRunChangedCode != null,
+            enter = fadeIn(CreatorMotion.medium()),
+            exit = fadeOut(CreatorMotion.short()),
+        ) {
+            RunChangedCodeButton(
+                isCompact = isCompact,
+                onClick = onRunChangedCode ?: {},
+            )
+        }
+        IconActionButton(
+            icon = Res.drawable.ic_copy,
+            label = Res.string.action_copy_console,
+            onClick = onCopy,
+            isEnabled = lastEntry != null,
+        )
+        IconActionButton(
+            icon = Res.drawable.ic_clear,
+            label = Res.string.action_clear_console,
+            onClick = onClear,
+            isEnabled = lastEntry != null,
+        )
+        val arrowRotation by animateFloatAsState(if (isExpanded) 180f else 0f, CreatorMotion.medium())
+        IconActionButton(
+            modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
+            icon = Res.drawable.ic_move_up,
+            label = if (isExpanded) Res.string.action_collapse_console else Res.string.action_expand_console,
+            onClick = { onExpandedChange(!isExpanded) },
         )
     }
 }
@@ -315,3 +356,8 @@ internal val ConsoleEntry.opensConsole
         is ConsoleEntry.Status -> isError
         is ConsoleEntry.BuildOutput -> false
     }
+
+/**
+ * Under how wide a console its header names what it offers with icons only.
+ */
+private val COMPACT_HEADER_WIDTH = 560.dp
