@@ -163,8 +163,9 @@ class ProjectSidebarTest {
         onNode(hasSetTextAction()).performTextInput("levels")
         onNodeWithText("cave").assertExists()
         onNodeWithText("Intro").assertDoesNotExist()
-        val folderName = onNode(hasText("levels") and !hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.Text].single()
-        assertEquals(listOf(0 to 6), folderName.spanStyles.map { it.start to it.end })
+        val texts = onNode(hasText("levels") and !hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals(listOf("Hide", "levels"), texts.map { it.text })
+        assertEquals(listOf(0 to 6), texts.last().spanStyles.map { it.start to it.end })
         saveSnapshot("sidebar-filter-folder-highlighted")
     }
 
@@ -471,7 +472,7 @@ class ProjectSidebarTest {
         listOf("Sprites", "Sounds", "Music", "Kotlin files").forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Sprites").performClick()
         onNodeWithText("Game").performClick()
-        onAllNodesWithContentDescription("Hide").assertCountEquals(0)
+        onAllNodesWithText("Hide").assertCountEquals(0)
         saveSnapshot("sidebar-empty-groups")
     }
 

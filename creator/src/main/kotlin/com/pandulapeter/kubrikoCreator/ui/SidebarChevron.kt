@@ -35,9 +35,9 @@ internal fun SidebarChevron(
 ) {
     val rotation by animateFloatAsState(if (isExpanded) 0f else -90f, CreatorMotion.medium())
     Icon(
-        modifier = modifier.rotate(rotation),
+        modifier = modifier.readAs(stringResource(if (isExpanded) Res.string.action_collapse_group else Res.string.action_expand_group)).rotate(rotation),
         painter = painterResource(Res.drawable.ic_chevron),
-        contentDescription = stringResource(if (isExpanded) Res.string.action_collapse_group else Res.string.action_expand_group),
+        contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

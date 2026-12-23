@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
@@ -50,7 +52,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One line counting the problems and hints of an editor's subject, which opens them ([HealthHintsPopover]). Where there is
- * no room for the words, it keeps the numbers and says the words in its tooltip.
+ * no room for the words, it keeps the numbers and says the words in its tooltip, and to a screen reader.
  *
  * @param onOpen Goes to where a finding is.
  */
@@ -84,14 +86,18 @@ internal fun HealthHintsLine(
                 if (problems > 0) {
                     CountOf(
                         isProblem = true,
-                        text = if (isShort) "$problems" else pluralStringResource(Res.plurals.health_problems_count, problems, problems),
+                        count = problems,
+                        words = pluralStringResource(Res.plurals.health_problems_count, problems, problems),
+                        isShort = isShort,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (hints > 0) {
                     CountOf(
                         isProblem = false,
-                        text = if (isShort) "$hints" else pluralStringResource(Res.plurals.health_hints_count, hints, hints),
+                        count = hints,
+                        words = pluralStringResource(Res.plurals.health_hints_count, hints, hints),
+                        isShort = isShort,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -110,7 +116,9 @@ internal fun HealthHintsLine(
 @Composable
 private fun CountOf(
     isProblem: Boolean,
-    text: String,
+    count: Int,
+    words: String,
+    isShort: Boolean,
     color: Color,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -118,7 +126,8 @@ private fun CountOf(
 ) {
     HealthSeverityIcon(isProblem)
     Text(
-        text = text,
+        modifier = if (isShort) Modifier.clearAndSetSemantics { contentDescription = words } else Modifier,
+        text = if (isShort) "$count" else words,
         style = MaterialTheme.typography.labelMedium,
         color = color,
         maxLines = 1,

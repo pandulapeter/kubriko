@@ -16,19 +16,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.health_severity_hint
+import kubriko.creator.generated.resources.health_severity_problem
 import kubriko.creator.generated.resources.ic_hint
 import kubriko.creator.generated.resources.ic_warning
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * What tells a problem from a hint, and the only thing of a finding that carries the color of either.
+ *
+ * @param isRead Whether a screen reader says which of them it is, where no text beside it does.
  */
 @Composable
 internal fun HealthSeverityIcon(
     isProblem: Boolean,
     modifier: Modifier = Modifier,
+    isRead: Boolean = false,
 ) = Icon(
-    modifier = modifier.size(14.dp),
+    modifier = modifier
+        .then(if (isRead) Modifier.readAs(stringResource(if (isProblem) Res.string.health_severity_problem else Res.string.health_severity_hint)) else Modifier)
+        .size(14.dp),
     painter = painterResource(if (isProblem) Res.drawable.ic_warning else Res.drawable.ic_hint),
     contentDescription = null,
     tint = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,

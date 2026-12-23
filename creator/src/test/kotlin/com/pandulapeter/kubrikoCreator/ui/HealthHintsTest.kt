@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -38,9 +39,9 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.Inheritance
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.SpriteChoices
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
 import com.pandulapeter.kubrikoCreator.ui.screenplay.savingTo
+import kotlinx.coroutines.flow.MutableStateFlow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -109,7 +110,9 @@ class HealthHintsTest {
                 SidebarFolderRow(name = "enemies", depth = 0, isExpanded = false, onToggle = {}, hints = listOf(unmentionedBall, endlessBrick, unmentionedBall))
             }
         }
-        onNodeWithText("Ball").assertExists()
+        onNode(hasText("Ball") and hasText("1 hint")).assertExists()
+        onNode(hasText("Brick") and hasText("1 problem, 1 hint")).assertExists()
+        onNode(hasText("enemies") and hasText("Show") and hasText("1 problem, 2 hints")).assertExists()
         saveSnapshot("sidebar-hint")
     }
 

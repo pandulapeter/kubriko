@@ -42,8 +42,9 @@ import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
 
 /**
  * The findings of [summary] in a list open while [state] is, the problems first. One that is at an Event or a Block goes
- * there when clicked or when Enter is pressed on it ([onOpen]); the others are about the whole of what is open already. The
- * arrow keys, Home, and End go through them, and Escape closes the list.
+ * there when clicked or when Enter is pressed on it ([onOpen]); the others are about the whole of what is open already, so
+ * Enter opens their menu, as the menu key does for any. The arrow keys, Home, and End go through them, and Escape closes
+ * the list.
  */
 @Composable
 internal fun HealthHintsPopover(
@@ -72,6 +73,7 @@ private fun FindingsList(
 ) {
     var reached by remember { mutableIntStateOf(0) }
     val shownReached = reached.coerceAtMost(findings.lastIndex)
+    val menus = remember(findings) { findings.map { RightClickMenuState() } }
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -81,14 +83,23 @@ private fun FindingsList(
             .fillMaxWidth()
             .onKeyEvent { event ->
                 val isPressed = event.type == KeyEventType.KeyDown
+                val reachedMenu = menus.getOrNull(shownReached)
+                if (event.isMenuKey) reachedMenu?.openByKey()
                 when (event.key) {
                     Key.DirectionDown -> true.also { if (isPressed) reached = (shownReached + 1).coerceAtMost(findings.lastIndex) }
                     Key.DirectionUp -> true.also { if (isPressed) reached = (shownReached - 1).coerceAtLeast(0) }
                     Key.MoveHome -> true.also { if (isPressed) reached = 0 }
                     Key.MoveEnd -> true.also { if (isPressed) reached = findings.lastIndex }
-                    Key.Enter, Key.NumPadEnter -> true.also { if (isPressed) findings.getOrNull(shownReached)?.takeIf { it.isAtAnEvent }?.let(onOpen) }
+                    Key.Enter, Key.NumPadEnter -> true.also {
+                        val finding = findings.getOrNull(shownReached)?.takeIf { it.isAtAnEvent }
+                        when {
+                            !isPressed -> Unit
+                            finding != null -> onOpen(finding)
+                            else -> reachedMenu?.openByKey()
+                        }
+                    }
                     Key.Escape -> true.also { if (isPressed) onClose() }
-                    else -> false
+                    else -> event.isMenuKey
                 }
             }
             .focusRequester(focusRequester)
@@ -102,6 +113,7 @@ private fun FindingsList(
                 finding = finding,
                 onOpen = if (finding.isAtAnEvent) ({ onOpen(finding) }) else null,
                 isAtKeys = index == shownReached,
+                menu = menus[index],
                 onAsked = onClose,
             )
         }

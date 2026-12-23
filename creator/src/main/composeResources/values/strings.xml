@@ -1593,6 +1593,8 @@
         <item quantity="one">%1$d hint</item>
         <item quantity="other">%1$d hints</item>
     </plurals>
+    <string name="health_severity_problem">Problem</string>
+    <string name="health_severity_hint">Hint</string>
     <string name="health_problems_and_hints">%1$s, %2$s</string>
     <string name="health_hints_open">Show what Kubriko Creator noticed here</string>
     <string name="health_ask_assistant">Ask the assistant about this</string>

@@ -20,16 +20,22 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -105,12 +111,12 @@ class HealthHintsListTest {
     @Test
     fun theKeysGoThroughTheListOpenARowAndCloseIt() = uiTest(width = 520, height = 320) {
         val opened = mutableListOf<HealthFinding>()
-        fun press(key: Key) = onNode(isFocused() and hasAnyDescendant(hasText("Names Ghost, which no longer exists."))).performKeyInput { pressKey(key) }
+        fun press(key: Key) = onList().performKeyInput { pressKey(key) }
         showingLine(listOf(missing, unused, absent)) { opened += it }
         onNodeWithText("1 problem").performClick()
+        onNode(hasText("Problem") and hasText("Names Ghost, which no longer exists.")).assertIsSelected()
         press(Key.DirectionDown)
-        press(Key.Enter)
-        assertEquals(emptyList(), opened, "The whole type is open already.")
+        onNode(hasText("Hint") and hasText("No Scene places it, and no Block adds it.")).assertIsSelected()
         press(Key.MoveEnd)
         press(Key.Enter)
         assertEquals(listOf(absent), opened)
@@ -120,6 +126,42 @@ class HealthHintsListTest {
         onNodeWithText("Names Ghost, which no longer exists.").assertDoesNotExist()
         assertEquals(1, opened.size)
     }
+
+    @Test
+    fun enterOnARowWithNowhereToGoOpensItsMenu() = uiTest(width = 520, height = 320) {
+        val opened = mutableListOf<HealthFinding>()
+        showingLine(listOf(missing, unused)) { opened += it }
+        onNodeWithText("1 problem").performClick()
+        onList().performKeyInput { pressKey(Key.DirectionDown) }
+        onList().performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("Copy").assertIsFocused()
+        assertEquals(emptyList(), opened, "The whole type is open already.")
+    }
+
+    @Test
+    fun theMenuKeyOpensTheMenuOfTheRowTheKeysAreAt() = uiTest(width = 520, height = 320) {
+        val opened = mutableListOf<HealthFinding>()
+        showingLine(listOf(missing, unused)) { opened += it }
+        onNodeWithText("1 problem").performClick()
+        onList().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.F10) } }
+        onNodeWithText("Copy").assertIsFocused()
+        assertEquals(emptyList(), opened)
+    }
+
+    @Test
+    fun tabStopsAtNoRowNorItsButton() = uiTest(width = 520, height = 320) {
+        showingLine(listOf(missing, absent))
+        onNodeWithText("1 problem").performClick()
+        repeat(4) {
+            onAllNodes(isRoot()).onLast().performKeyInput { pressKey(Key.Tab) }
+            onNode(isFocused() and hasContentDescription("More options")).assertDoesNotExist()
+        }
+    }
+
+    /**
+     * The open list, as long as it has the focus itself.
+     */
+    private fun ComposeUiTest.onList() = onNode(isFocused() and hasAnyDescendant(hasText("Names Ghost, which no longer exists.")))
 
     @Test
     fun aRowsMenuAsksTheAssistantInWordsUnlessItIsBusy() = uiTest(width = 520, height = 320) {
@@ -154,8 +196,7 @@ class HealthHintsListTest {
     @Test
     fun aNarrowLineKeepsItsNumbers() = uiTest(width = 360, height = 60) {
         showing { HealthHintsLine(listOf(missing, unused, absent).summary(), onOpen = {}, modifier = Modifier.width(120.dp)) }
-        onNodeWithText("1").assertExists()
-        onNodeWithText("2").assertExists()
+        onNode(hasContentDescription("1 problem") and hasContentDescription("2 hints")).assertHasClickAction()
         onNodeWithText("2 hints").assertDoesNotExist()
         saveSnapshot("health-hints-line-narrow")
     }

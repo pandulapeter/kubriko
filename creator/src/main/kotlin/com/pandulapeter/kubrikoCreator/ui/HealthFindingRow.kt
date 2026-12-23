@@ -21,12 +21,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuStyle
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.copyToClipboard
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
@@ -52,7 +57,9 @@ import org.jetbrains.compose.resources.stringResource
  * One finding under the name of what it is about: its sentence, and the Event or Block it is at. Clicked, it goes there,
  * unless there is nowhere to go ([onOpen] is null); its menu asks the assistant about it, or copies it.
  *
- * @param isAtKeys Whether the arrow keys reached it, in a list that has the focus instead of its rows.
+ * @param isAtKeys Whether the arrow keys reached it, in a list that has the focus instead of its rows, or null where each
+ *   row takes the focus itself.
+ * @param menu Where its menu is open, for a list whose keys open it.
  * @param onAsked Called once the assistant is asked, for what covers the conversation to go.
  */
 @Composable
@@ -60,17 +67,24 @@ internal fun HealthFindingRow(
     finding: HealthFinding,
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    isAtKeys: Boolean = false,
+    isAtKeys: Boolean? = null,
+    menu: RightClickMenuState = rememberRightClickMenuState(),
     onAsked: () -> Unit = {},
 ) {
     val sentence = finding.text()
     val place = finding.placeText()
-    val menu = rememberRightClickMenuState()
     val hover = rememberHoverRevealState()
+    val isReached = isAtKeys == true
+    val focusing = if (isAtKeys == null) Modifier else Modifier.focusProperties { canFocus = false }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (isAtKeys) MenuStyle.highlight else Color.Transparent)
+            .semantics(mergeDescendants = true) {
+                if (isAtKeys != null) selected = isAtKeys
+                if (isReached) focused = true
+            }
+            .background(if (isReached) MenuStyle.highlight else Color.Transparent)
+            .then(focusing)
             .then(if (onOpen == null) Modifier else Modifier.clickable(onClick = onOpen))
             .rightClickMenu(menu)
             .hoverReveal(hover)
@@ -79,7 +93,7 @@ internal fun HealthFindingRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HealthSeverityIcon(finding.isProblem)
+        HealthSeverityIcon(finding.isProblem, isRead = true)
         Column(
             modifier = Modifier.weight(1f).padding(vertical = 4.dp),
         ) {
@@ -98,7 +112,7 @@ internal fun HealthFindingRow(
             }
         }
         RowActionsButton(
-            modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen || isAtKeys),
+            modifier = focusing.revealedWhen(hover.isActive || menu.isOpen || isReached),
             menu = menu,
             actions = findingActions(finding.ownerText(), sentence, place, onAsked),
             label = Res.string.action_more_options,

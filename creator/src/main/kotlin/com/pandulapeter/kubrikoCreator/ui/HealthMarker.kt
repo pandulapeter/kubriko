@@ -24,13 +24,14 @@ import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 
 /**
  * A quiet dot saying that something about a sidebar row, or in the closed folder it is of, is worth a look, in the color
- * of a problem when there is one, with how many there are in its tooltip; nothing without [findings].
+ * of a problem when there is one, with how many there are in its tooltip and read with the row; nothing without [findings].
  */
 @Composable
 internal fun HealthMarker(findings: List<HealthFinding>) {
     if (findings.isEmpty()) return
     val summary = remember(findings) { findings.summary() }
-    WithTooltip(label = summary.countsText()) {
-        Box(Modifier.padding(4.dp).size(6.dp).background(if (summary.problems.isEmpty()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error, CircleShape))
+    val counts = summary.countsText()
+    WithTooltip(label = counts) {
+        Box(Modifier.readAs(counts).padding(4.dp).size(6.dp).background(if (summary.problems.isEmpty()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error, CircleShape))
     }
 }
