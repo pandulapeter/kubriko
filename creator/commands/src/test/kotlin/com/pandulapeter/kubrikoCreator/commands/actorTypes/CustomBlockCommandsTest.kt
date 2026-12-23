@@ -321,4 +321,17 @@ class CustomBlockCommandsTest {
         assertEquals(LookupProblem.ACTOR_TYPE_MISSING, EditParameter.validate(context, another)?.reason)
         assertEquals(LookupProblem.ACTOR_TYPE_MISSING, AddParameter.validate(context, AddParameter.Input("Enemy", "explode", gone.withName("another")))?.reason)
     }
+
+    /**
+     * As for a Property, what a parameter starts as is only looked at when it changes.
+     */
+    @Test
+    fun aParameterStartingAsNoNumberCanBeRenamedButNotMade() = runTest {
+        val broken = PropertyDefinition.Number("strength", Float.NaN)
+        val context = commandContext(enemy.copy(events = listOf(explode.copy(parameters = listOf(broken), blocks = emptyList()))))
+        assertNull(EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "strength", broken.withName("power"))))
+        val invalid = Rejection(CommandProblem.NUMBER_INVALID)
+        assertEquals(invalid, EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("strength", Float.POSITIVE_INFINITY))))
+        assertEquals(invalid, AddParameter.validate(context, AddParameter.Input("Enemy", "explode", PropertyDefinition.Number("speed", Float.NaN))))
+    }
 }

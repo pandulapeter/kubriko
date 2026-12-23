@@ -47,12 +47,11 @@ internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, othe
 /**
  * Why [parameters] can't be a custom Block's of the type [scope] is about: a parameter of a kind a call can't give, named
  * as no Property may be, twice, or as one of the type's Properties (its family's too), which it would hide. One that starts
- * as the one in its place in [previous], the parameters before the change, may name what is gone.
+ * as the one in its place in [previous], the parameters before the change, may name what is gone, or start as no number.
  */
 internal fun validateParameters(parameters: List<PropertyDefinition>, scope: BlockScope, previous: List<PropertyDefinition> = emptyList()): Rejection? = parameters.indices.firstNotNullOfOrNull { index ->
     val parameter = parameters[index]
     when {
-        parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
         scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)
         else -> PropertyNaming.validateLocal(parameter.name, emptyList(), scope.kind)?.let(::Rejection)
@@ -72,7 +71,8 @@ private fun validateStartingValue(parameter: PropertyDefinition, scope: BlockSco
     is PropertyDefinition.Scene -> parameter.initialValue.ifEmpty { null }?.takeIf { scope.sceneNames?.contains(it) == false }
         ?.let { SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it) }
     is PropertyDefinition.Key -> parameter.initialValue.takeUnless { it.isKnown }?.let(::unknownKey)
-    is PropertyDefinition.Number, is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.Color -> null
+    is PropertyDefinition.Number -> if (parameter.initialValue.isFinite()) null else Rejection(CommandProblem.NUMBER_INVALID)
+    is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.Color -> null
     is PropertyDefinition.NumberList, is PropertyDefinition.TextList, is PropertyDefinition.Actor, is PropertyDefinition.Place -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
 }
 
