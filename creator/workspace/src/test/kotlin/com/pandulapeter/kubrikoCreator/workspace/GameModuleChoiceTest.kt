@@ -17,13 +17,17 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,7 +45,7 @@ class GameModuleChoiceTest {
 
     private fun TestScope.choice(findDesktopModulePaths: suspend () -> List<String> = { paths }): GameModuleChoice {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        return GameModuleChoice(directory, CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher), dispatcher, findDesktopModulePaths) { chosenCount++ }
+        return GameModuleChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, findDesktopModulePaths) { chosenCount++ }
     }
 
     @Test
@@ -138,14 +142,30 @@ class GameModuleChoiceTest {
     }
 
     @Test
-    fun aLookupReplacedWhileItRanIsNotShown() = runTest {
+    fun aLookupReplacedWhileItRanIsNotShownAndTheNextOneWaitsForIt() = runTest {
+        val first = CompletableDeferred<List<String>>()
+        var lookups = 0
+        val choice = choice { if (++lookups == 1) first.await() else paths }
+        val shown = mutableListOf<GameModules?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { choice.modules.collect(shown::add) }
+        repeat(2) { choice.onBuildFilesChanged() }
+        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.await() }
+        assertEquals(1, lookups, "Gradle is asked one thing at a time")
+        first.complete(listOf(":old"))
+        assertEquals(":app:desktop", path.await())
+        assertEquals(2, lookups)
+        assertEquals(listOf(null, GameModules(paths, ":app:desktop")), shown)
+    }
+
+    @Test
+    fun aLookupThatFailsAfterItWasReplacedLeavesTheNextOneToAnswer() = runTest {
         val first = CompletableDeferred<List<String>>()
         var lookups = 0
         val choice = choice { if (++lookups == 1) first.await() else paths }
         choice.onBuildFilesChanged()
-        assertEquals(":app:desktop", choice.await())
-        first.complete(listOf(":old"))
-        assertEquals(GameModules(paths, ":app:desktop"), choice.modules.value)
+        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.await() }
+        first.completeExceptionally(IOException("The build file is half written."))
+        assertEquals(":app:desktop", path.await())
     }
 
     @Test

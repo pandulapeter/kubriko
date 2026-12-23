@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -57,6 +59,12 @@ public class GameModuleChoice internal constructor(
      * The modules the game could be and the one it is, or null until Gradle has named them.
      */
     public val modules: StateFlow<GameModules?> = _modules.asStateFlow()
+
+    /**
+     * Held while Gradle is asked, since a second question asked meanwhile would need a daemon of its own: a lookup that
+     * replaces one still running waits for it.
+     */
+    private val asking = Mutex()
     private val lookup = AtomicReference(lookUp())
 
     init {
@@ -64,7 +72,7 @@ public class GameModuleChoice internal constructor(
     }
 
     private fun lookUp(): Deferred<GameModules> = scope.async(ioDispatcher, start = CoroutineStart.LAZY) {
-        val paths = findDesktopModulePaths()
+        val paths = asking.withLock { findDesktopModulePaths() }
         val saved = store.read()?.module
         val found = GameModules(available = paths, chosen = saved?.takeIf { it in paths } ?: paths.firstOrNull() ?: throw ProjectInspectionException(ProjectProblem.NO_DESKTOP_MODULE))
         // A lookup replaced while it ran read the build files as they were before, so only the latest one is shown.

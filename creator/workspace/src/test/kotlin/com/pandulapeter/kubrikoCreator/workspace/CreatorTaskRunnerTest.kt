@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeTrue
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -152,6 +153,20 @@ class CreatorTaskRunnerTest {
         gameModule.onBuildFilesChanged()
         assertEquals(":app:desktop", runner.gameModulePath(), "the module that was built")
         assertEquals(1, lookups.size)
+    }
+
+    @Test
+    fun whereTheGameIsIsntAskedFromGradleBesideABuild() = runTest {
+        var lookupCount = 0
+        val runner = createRunner(findDesktopModulePath = { if (++lookupCount == 1) throw IOException("Offline.") else ":app:desktop" })
+        assertFalse(start(runner).await())
+        val isBuilt = CompletableDeferred<Unit>()
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.runOutside { isBuilt.await() } }
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.gameModulePath() }
+        assertEquals(1, lookupCount)
+        isBuilt.complete(Unit)
+        assertEquals(":app:desktop", path.await())
+        assertEquals(2, lookupCount)
     }
 
     @Test
