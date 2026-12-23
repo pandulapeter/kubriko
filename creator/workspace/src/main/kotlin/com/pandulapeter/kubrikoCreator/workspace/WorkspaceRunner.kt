@@ -93,18 +93,23 @@ internal class WorkspaceRunner(
             }
         }
         if (all != GameStep.Unsupported) return all
-        // A session older than the command plays the steps one at a time, and waits through a step holding nothing.
-        val console = steps.flatMap { held ->
-            when (val pressed = if (held.keys.isEmpty()) wait(held.durationInMilliseconds) else pressKeys(held.keys, held.durationInMilliseconds)) {
-                is GameStep.Done -> pressed.console
-                else -> return pressed
-            }
+        // One recording around those of the steps, so that what they print is bounded together.
+        val (last, console) = this.console.record { pressOneByOne(steps, isCapturing) }
+        return if (last is GameStep.Done) GameStep.Done(console, last.png) else last
+    }
+
+    /**
+     * Plays [steps] in a session older than the command for all of them, waiting through a step holding nothing.
+     *
+     * @return What the last one did, or the first one that failed.
+     */
+    private suspend fun pressOneByOne(steps: List<HeldKeys>, isCapturing: Boolean): GameStep {
+        var last: GameStep = GameStep.Done(console = emptyList())
+        steps.forEach { held ->
+            last = if (held.keys.isEmpty()) wait(held.durationInMilliseconds) else pressKeys(held.keys, held.durationInMilliseconds)
+            if (last !is GameStep.Done) return last
         }
-        if (!isCapturing) return GameStep.Done(console)
-        return when (val screen = captureScreen()) {
-            is GameStep.Done -> GameStep.Done(console + screen.console, screen.png)
-            else -> screen
-        }
+        return if (isCapturing) captureScreen() else last
     }
 
     override suspend fun captureActors(actorTypes: List<String>) = step {

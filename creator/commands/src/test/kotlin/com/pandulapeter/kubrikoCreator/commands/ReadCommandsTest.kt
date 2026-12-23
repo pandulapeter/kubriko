@@ -29,6 +29,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ReadCommandsTest {
     private val ball = ActorTypeDefinition(name = "Ball", color = 0xFF112233, events = listOf(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge))))
@@ -63,5 +64,15 @@ class ReadCommandsTest {
             executor.read("read_console", buildJsonObject { put("limit", 3) }),
         )
         assertEquals("The changes are committed.", executor.read("read_console").jsonArray[0].jsonObject.getValue("text").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aConsoleTooLongToReadAtOnceIsToldWithItsMiddleLeftOut() = runTest {
+        val console = List(200) { ConsoleEntry.Log("$it " + "x".repeat(2_000), source = null, isImportant = false) }
+        val read = executor(commandContext(ball, console = console)).read("read_console", buildJsonObject { put("limit", 150) }).jsonArray.map { it.jsonObject }
+        val texts = read.map { it.getValue("text").jsonPrimitive.content }
+        assertEquals(listOf("50", "199"), listOf(texts.first(), texts.last()).map { it.substringBefore(' ') })
+        assertEquals(1, read.count { it.getValue("kind").jsonPrimitive.content == "status" })
+        assertTrue(texts.sumOf { it.length } <= 100_000)
     }
 }

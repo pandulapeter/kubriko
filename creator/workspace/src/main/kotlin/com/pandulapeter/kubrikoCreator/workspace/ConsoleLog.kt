@@ -10,11 +10,11 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.console.ConsoleExcerpt
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -38,7 +38,7 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     private var firstProblemNumber = -1L
     private val _lines = MutableStateFlow(ConsoleLines())
     val lines: StateFlow<ConsoleLines> = _lines.asStateFlow()
-    private val recordings = CopyOnWriteArrayList<MutableList<ConsoleEntry>>()
+    private val recordings = CopyOnWriteArrayList<ConsoleExcerpt>()
 
     init {
         require(capacity > 0) { "The console has to keep at least one line." }
@@ -76,7 +76,7 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
         }
         if (recordings.isNotEmpty()) {
             val recorded = whole.shortenedTo(MAXIMUM_RECORDED_TEXT_LENGTH)
-            recordings.forEach { it += recorded }
+            recordings.forEach { synchronized(it) { it.add(recorded) } }
         }
     }
 
@@ -146,14 +146,14 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     }
 
     /**
-     * Runs [action], and returns its result with the lines appended meanwhile.
+     * Runs [action], and returns its result with the lines appended meanwhile, or as many of them as a [ConsoleExcerpt] keeps.
      */
     suspend fun <T> record(action: suspend () -> T): Pair<T, List<ConsoleEntry>> {
-        val recording = Collections.synchronizedList(mutableListOf<ConsoleEntry>())
+        val recording = ConsoleExcerpt()
         recordings += recording
         return try {
             val result = action()
-            result to synchronized(recording) { recording.toList() }
+            result to synchronized(recording) { recording.entries() }
         } finally {
             recordings.removeIf { it === recording }
         }

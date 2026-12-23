@@ -10,3 +10,4 @@
 # console
 
 The entries and lines of a project's console, and what a program wrote for a terminal as plain text (`TerminalText`).
+What the AI reads of the console goes through `ConsoleExcerpt`, never as it is: a game may print any amount.

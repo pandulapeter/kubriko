@@ -283,4 +283,17 @@ class ConsoleLogTest {
         entries("Expected: a\rActual: b\r\nDone\r").forEach(log::append)
         assertEquals(entries("Expected: a\nActual: b\nDone"), log.lines.value.entries)
     }
+
+    @Test
+    fun anActionsRecordingIsBoundedHoweverMuchTheGamePrints() = runBlocking {
+        val log = ConsoleLog(capacity = 3)
+        val problem = ConsoleEntry.Problem("Type mismatch", "Ball.kt:12")
+        fun dump(number: Int) = ConsoleEntry.Log("$number ".repeat(5_000), source = null, isImportant = false)
+        val (_, recorded) = log.record {
+            repeat(200) { log.append(if (it == 100) problem else dump(it)) }
+        }
+        assertEquals(listOf<ConsoleEntry>(dump(0), dump(199)), listOf(recorded.first(), recorded.last()))
+        assertTrue(problem in recorded)
+        assertTrue(recorded.filterIsInstance<ConsoleEntry.Log>().sumOf { it.message.length } <= 100_000)
+    }
 }

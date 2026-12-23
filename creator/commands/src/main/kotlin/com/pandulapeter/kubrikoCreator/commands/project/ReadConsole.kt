@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.project
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.ReadCommand
+import com.pandulapeter.kubrikoCreator.console.ConsoleExcerpt
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -20,11 +21,13 @@ import kotlinx.serialization.Serializable
 public object ReadConsole : ReadCommand<ReadConsole.Input> {
     override val name: String = "read_console"
     override val description: String = "Reads the newest lines of Kubriko Creator's console, oldest first: what Kubriko Creator reports, compiler problems with their locations, " +
-        "and the logs of the running game."
+        "and the logs of the running game. Of what is too long to read at once, the middle is left out, errors last, and how much is said there."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val readsProject: Boolean = false
 
-    override suspend fun read(context: CommandContext, input: Input): CommandOutcome = CommandOutcome.Success(context.console.value.entries.takeLast(input.limit.coerceAtLeast(0)).toJsonArray())
+    override suspend fun read(context: CommandContext, input: Input): CommandOutcome = CommandOutcome.Success(
+        ConsoleExcerpt().apply { context.console.value.entries.takeLast(input.limit.coerceAtLeast(0)).forEach { add(it) } }.entries().toJsonArray(),
+    )
 
     @Serializable
     public data class Input(

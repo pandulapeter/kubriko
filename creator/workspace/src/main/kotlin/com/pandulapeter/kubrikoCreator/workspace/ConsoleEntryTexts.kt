@@ -21,7 +21,7 @@ internal const val MAXIMUM_CONSOLE_TEXT_LENGTH = 10_000
 /**
  * As much of a text as an action's own copy of what it printed keeps, which the AI reads and nothing lays out.
  */
-internal const val MAXIMUM_RECORDED_TEXT_LENGTH = 100_000
+internal const val MAXIMUM_RECORDED_TEXT_LENGTH = 25_000
 
 /**
  * This entry as plain text, itself unless its texts have to change: without the colors and the other escape sequences meant
