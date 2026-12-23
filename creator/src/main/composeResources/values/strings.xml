@@ -158,14 +158,15 @@
     <string name="action_commit_first">Commit first</string>
     <string name="action_not_now">Not now</string>
     <string name="workspace_hint_title">Lights, camera, action!</string>
-    <string name="workspace_hint_subtitle">Think of your game as a film. Pick something on the left to work on, or make something new with the + at the top of the list.</string>
+    <string name="workspace_hint_subtitle">Think of your game as a film. Open something below or on the left to work on it, or make something new.</string>
     <string name="workspace_hint_cast_title">The cast</string>
     <string name="workspace_hint_cast">Actor types are the characters of your game. Each one plays its role: Events say when it acts, and Blocks say what it does.</string>
     <string name="workspace_hint_crew_title">The crew</string>
     <string name="workspace_hint_crew">Managers work behind the scenes for the whole game: they keep the score, show texts on the screen, and react to keys.</string>
     <string name="workspace_hint_scenes_title">The scenes</string>
     <string name="workspace_hint_scenes">Scenes are where the story happens. Open one and drag your Actor types in to set the stage.</string>
-    <string name="workspace_hint_play">Press Play whenever you want to see your game in action.</string>
+    <string name="workspace_hint_play">to see your game in action, whenever you want (%1$s).</string>
+    <string name="workspace_hint_open">Open %1$s</string>
     <string name="workspace_hint_quick_open">Open anything by its name with %1$s, or by pressing Shift twice.</string>
     <string name="workspace_hint_assistant">Or say what you want to the assistant: AI, in the toolbar, opens it.</string>
     <string name="session_starting">Building…</string>

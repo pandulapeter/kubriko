@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,14 +35,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
@@ -51,7 +48,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.git.GitState
-import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
@@ -386,20 +382,6 @@ private fun ButtonContent(
     Text(
         modifier = Modifier.padding(start = 6.dp),
         text = stringResource(label),
-    )
-}
-
-/**
- * Play's green, kept (faded) while it waits for a build, so it reads as busy rather than unavailable.
- */
-@Composable
-private fun playColors(): ButtonColors {
-    val content = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Black else Color.White
-    return ButtonDefaults.buttonColors(
-        containerColor = Accent.ACTION.color,
-        contentColor = content,
-        disabledContainerColor = Accent.ACTION.color.copy(alpha = 0.4f),
-        disabledContentColor = MaterialTheme.colorScheme.onSurface,
     )
 }
 
