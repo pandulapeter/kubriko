@@ -48,8 +48,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
 - **Waiting:** Claude Code gives up on a tool call after a minute, so Claude Agent starts with `MCP_TOOL_TIMEOUT` set to
   a day, under the variables of the user's own configuration.
 - **Work after a turn** is in no turn's Undo, so Claude Agent starts with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`. Any
-  other agent's tool calls between turns still show, and close the gate on running until each ended
-  (`OpenProjectAccess.noteLateWork`), which it has once the agent's process did.
+  other agent's tool calls between turns still show, and close the gate on running until each ended, whatever kind it
+  says it is (`OpenProjectAccess.noteLateWork`), which it has once the agent's process did.
 - **Signing in never passes through Creator:** the agent signs in by itself, a terminal method runs in its environment
   so it signs in to the same configuration, and the API key lives in the system's secret store, passed to the secret
   tool on standard input (never its arguments) and to the agent only as `ANTHROPIC_API_KEY`. Claude Agent reports a new

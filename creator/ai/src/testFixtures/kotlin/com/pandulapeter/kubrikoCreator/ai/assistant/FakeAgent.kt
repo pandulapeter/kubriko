@@ -79,6 +79,7 @@ import kotlin.time.Duration
  * - `crash`: the process ends with exit code 1;
  * - `later`: ends the turn, then sends a message outside any prompt;
  * - `write later`: ends the turn, then reports editing [WRITTEN_FILE], as a task left in the background would;
+ * - `read later`: the same for reading it;
  * - `start writing`: ends the turn, then reports beginning to edit [WRITTEN_FILE], and never that it ended;
  * - `finish writing`: reports that the edit `start writing` began ended;
  * - `tool`: a plan, a tool call of Kubriko Creator's that completes, and a message;
@@ -318,11 +319,12 @@ public class FakeAgent(
                     }
                 }
                 "finish writing" -> emit(Event.SessionUpdateEvent(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), status = ToolCallStatus.COMPLETED)))
-                "write later" -> {
+                "write later", "read later" -> {
+                    val kind = if (text == "write later") ToolKind.EDIT else ToolKind.READ
                     val client = currentCoroutineContext().client
                     channel.agentScope.launch {
                         delay(50)
-                        client.notify(SessionUpdate.ToolCall(ToolCallId(LATE_CALL), "Edit a file", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
+                        client.notify(SessionUpdate.ToolCall(ToolCallId(LATE_CALL), "Edit a file", kind = kind, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE))))
                         client.notify(SessionUpdate.ToolCallUpdate(ToolCallId(LATE_CALL), status = ToolCallStatus.COMPLETED))
                     }
                 }

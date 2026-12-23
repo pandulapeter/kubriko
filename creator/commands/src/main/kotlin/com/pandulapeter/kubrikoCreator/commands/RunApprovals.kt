@@ -130,6 +130,12 @@ public class RunApprovals internal constructor(
      */
     private var hasAgentChanges = false
     private var lastCompared = 0L
+
+    /**
+     * What [AgentWork.count] was when work last ended with nobody comparing what it changed: only files taken later can
+     * tell that nothing is left to approve.
+     */
+    private var lastUncompared = 0L
     private val work = AgentWork()
     private val lock = Any()
     private val ids = AtomicLong()
@@ -384,7 +390,7 @@ public class RunApprovals internal constructor(
      */
     internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
         // What a call that never ended changed was compared by nobody.
-        if (work.forget(conversationId)) hasAgentChanges = true
+        if (work.forget(conversationId)) noteUncompared()
         declineAll(conversationId)
         publishNeedsApproval()
     }
@@ -407,26 +413,42 @@ public class RunApprovals internal constructor(
      */
     private fun noteCompared(now: Moment, hasChanges: Boolean): Boolean {
         val order = now.files?.order ?: lastCompared
-        if (!hasChanges && order < lastCompared) return false
+        if (!hasChanges && (order < lastCompared || now.work < lastUncompared)) return false
         lastCompared = maxOf(order, lastCompared)
         hasAgentChanges = hasChanges
         publishNeedsApproval()
         return true
     }
 
+    private fun noteUncompared() {
+        lastUncompared = work.count
+        hasAgentChanges = true
+    }
+
     /**
      * Notes that the tool call [callId] of the conversation [conversationId] works on the files, those at [paths] among them,
      * with no turn running: what it changes waits for the user's approval from now on, and once the call [isOver] only if it
-     * changed anything. Whatever else is compared or approved meanwhile tells nothing of what it still changes.
+     * changed anything, or what it changed couldn't be compared. Whatever else is compared or approved meanwhile tells
+     * nothing of what it still changes.
      */
     internal suspend fun onLateWork(conversationId: String, callId: String, paths: Collection<String>, isOver: Boolean) {
         if (!hasBaselines()) return
-        uncoveredEdits.note(paths)
-        // Kept until what it changed is compared.
-        if (isOver) recheck()
         synchronized(lock) {
-            if (isOver) work.onLateCallEnded(conversationId, callId) else work.onLateCallBegun(conversationId, callId)
+            work.onLateCallBegun(conversationId, callId)
             publishNeedsApproval()
+        }
+        if (!isOver) return uncoveredEdits.note(paths)
+        var isCompared = false
+        try {
+            uncoveredEdits.note(paths)
+            recheck()
+            isCompared = true
+        } finally {
+            synchronized(lock) {
+                work.onLateCallEnded(conversationId, callId)
+                if (!isCompared) noteUncompared()
+                publishNeedsApproval()
+            }
         }
     }
 
@@ -446,14 +468,15 @@ public class RunApprovals internal constructor(
     private suspend fun moment(): Moment = momentOf(null)
 
     /**
-     * The files at [files], a checkpoint taken just now, or as they are if it is null.
+     * The files at [files], a checkpoint taken before, or as they are if it is null.
      */
     private suspend fun momentOf(files: FileCheckpoint?): Moment {
         // Read first, so that what is done while the files are kept counts as done later.
         val edit = uncoveredEdits.latest
         val count = work.count
         val generation = context.scenes.ownWrites.generation
-        return Moment(files?.forComparing() ?: checkpoint(), edit, count, generation)
+        // Nothing tells how much of the work a checkpoint taken before missed, so all of it counts as done later.
+        return if (files == null) Moment(checkpoint(), edit, count, generation) else Moment(files.forComparing(), edit, work = 0, files.ownWritesGeneration)
     }
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {

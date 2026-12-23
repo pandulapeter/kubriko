@@ -25,13 +25,6 @@ internal val SessionUpdate.ToolCallUpdate.paths: List<String>
 internal val SessionUpdate.ToolCallUpdate.editedPaths: List<String>
     get() = if (kind in editingKinds || diffs.isNotEmpty()) paths else emptyList()
 
-/**
- * Whether [this] call may change the project's files, going by its kind.
- */
-internal val SessionUpdate.ToolCallUpdate.mayChangeFiles: Boolean
-    get() = kind !in readingKinds
-
 private val SessionUpdate.ToolCallUpdate.diffs get() = content.orEmpty().filterIsInstance<ToolCallContent.Diff>()
 
 private val editingKinds = setOf(ToolKind.EDIT, ToolKind.DELETE, ToolKind.MOVE)
-private val readingKinds = setOf(ToolKind.READ, ToolKind.SEARCH, ToolKind.THINK, ToolKind.FETCH, ToolKind.SWITCH_MODE)

@@ -748,9 +748,16 @@ class AssistantChatTest {
         assertEquals(ToolCallStatus.COMPLETED, chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single().status)
     }
 
-    private suspend fun awaitLateWork(vararg isOver: Boolean) {
+    private suspend fun awaitLateWork(vararg isOver: Boolean, paths: List<String> = listOf(FakeAgent.WRITTEN_FILE)) {
         withTimeout(10.seconds) { while (lateWork.size < isOver.size) delay(10) }
-        assertEquals(isOver.map { Triple(FakeAgent.LATE_CALL, listOf(FakeAgent.WRITTEN_FILE), it) }, lateWork)
+        assertEquals(isOver.map { Triple(FakeAgent.LATE_CALL, paths, it) }, lateWork)
+    }
+
+    @Test
+    fun aCallLeftInTheBackgroundThatSaysItOnlyReadsIsNotedToo() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("read later")
+        awaitLateWork(false, true, paths = emptyList())
     }
 
     @Test

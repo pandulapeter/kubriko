@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -605,6 +606,27 @@ class RunApprovalsTest {
         assertTrue(executor.runApprovals.needsApproval.value)
         executor.runApprovals.approveCurrent()
         assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aTaskInTheBackgroundWhoseChangesCouldNotBeComparedLeavesThemToApprove() = runTest {
+        val executor = executor()
+        executor.turn {}
+        launch(Job().apply { cancel() }, start = CoroutineStart.UNDISPATCHED) { executor.noteLateWork("call", isOver = true) }.join()
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun filesKeptBeforeWorkNobodyComparedDoNotHideWhatItChanged() = runTest {
+        val executor = executor()
+        executor.turn {}
+        val earlier = executor.context.checkpoints.take()
+        code.writeText("fun main() = println()\n")
+        launch(Job().apply { cancel() }, start = CoroutineStart.UNDISPATCHED) { executor.noteLateWork("call", isOver = true) }.join()
+        executor.runApprovals.recheck(earlier)
+        assertTrue(executor.runApprovals.needsApproval.value)
     }
 
     @Test
