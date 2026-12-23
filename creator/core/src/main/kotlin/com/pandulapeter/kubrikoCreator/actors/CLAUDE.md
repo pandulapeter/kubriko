@@ -59,8 +59,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - Every value field is reached through one exhaustive `when` (`withValues`, with a `ValueTransform`), on which every
   reader, replacer, rename, and delete is built, so a new field is added in one place. A kind that is fixed or a
   Property's goes through `FixedOrPropertySerializer`.
-- An x takes only horizontal edges and a y only vertical ones, and whole numbers, directions, speeds, opacities, scales,
-  and times take none. An edge is the Scene's even in an Add an Actor placing from this Actor: only the other coordinate
+- Which numbers a field takes (its limits, whole ones, and edges) is its `NumberRole`, which `withValues` hands on with the
+  number: the editor's fields, the commands, and a delete all ask it, so none of them keeps a list of fields. An edge is the Scene's even in an Add an Actor placing from this Actor: only the other coordinate
   is relative.
 - A Property kind's saved type can differ from its Kotlin type (`PropertyKind.savedType`). A color has no words, so a
   text's placeholder of one stays as written.

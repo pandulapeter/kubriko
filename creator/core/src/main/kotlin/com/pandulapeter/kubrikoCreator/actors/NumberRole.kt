@@ -106,3 +106,29 @@ public enum class NumberRole(
         VERTICAL(Axis.VERTICAL),
     }
 }
+
+/**
+ * A [value] a number field holds, and what the field is for ([role]).
+ */
+public data class NumberUse(val value: NumberValue, val role: NumberRole) {
+
+    /**
+     * Whether [value] is finite, within what the field takes, and whole where the field is, as far as can be told before the
+     * game runs ([NumberLimits.contains]).
+     */
+    public val isAccepted: Boolean
+        get() = value.isFinite && value in role.limits && !(role.isWhole && value is NumberValue.Fixed && value.value != value.value.toLong().toFloat())
+
+    /**
+     * Whether [value] reads an edge where the field takes some, but not that one: one across its axis, or, being any
+     * number, between two that don't face each other.
+     */
+    public val readsEdgeAcross: Boolean
+        get() = role.edges.axis?.let(value::readsEdgeAcross)
+            ?: (role.edges == NumberRole.Edges.ANY && value is NumberValue.BetweenEdges && value.from.axis != value.to.axis)
+
+    /**
+     * Whether [value] reads an edge where the field takes none.
+     */
+    public val readsEdgeNotTaken: Boolean get() = role.edges == NumberRole.Edges.NONE && value.readsEdges
+}

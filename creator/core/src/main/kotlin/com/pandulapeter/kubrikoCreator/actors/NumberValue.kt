@@ -213,8 +213,3 @@ public fun NumberValue.readsEdgeAcross(axis: Axis): Boolean = when (this) {
     is NumberValue.BetweenEdges -> from.axis != axis || to.axis != axis
     is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> false
 }
-
-/**
- * Whether the x and y of a position or a velocity read only edges of their own axes.
- */
-public fun areEdgesAlong(x: NumberValue, y: NumberValue): Boolean = !x.readsEdgeAcross(Axis.HORIZONTAL) && !y.readsEdgeAcross(Axis.VERTICAL)

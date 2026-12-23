@@ -13,17 +13,14 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
-import com.pandulapeter.kubrikoCreator.actors.readsEdges
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 
 /**
- * Why [value] can't sense here: a Manager type has no position to measure from, the other Actor has to be there for the
- * distance or direction to it, and a distance is no edge.
+ * Why [value] can't sense here: a Manager type has no position to measure from, and the other Actor has to be there for the
+ * distance or direction to it.
  */
 internal fun validateSensing(value: NumberValue.Sensing, scope: BlockScope): Rejection? = when {
     scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.SENSING_IN_MANAGER_TYPE)
     value.sensedType == null && scope.otherActor == null -> Rejection(PlacementProblem.SENSING_OTHER_WITHOUT_OTHER)
-    value is NumberValue.ActorsWithin && value.distance.readsEdges -> Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN)
     else -> null
 }

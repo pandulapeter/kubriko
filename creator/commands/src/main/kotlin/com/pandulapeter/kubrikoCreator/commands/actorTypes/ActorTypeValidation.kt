@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
-import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
@@ -31,7 +30,6 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
-import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -59,7 +57,6 @@ import com.pandulapeter.kubrikoCreator.actors.nameUses
 import com.pandulapeter.kubrikoCreator.actors.numberValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
-import com.pandulapeter.kubrikoCreator.actors.readsEdges
 import com.pandulapeter.kubrikoCreator.actors.readsOffered
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
@@ -244,29 +241,15 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     block is ConditionBlock && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
     block is BlockDefinition.WithActors && block.which == WhichActors.NEAREST && scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE)
     !scope.interacts && block.readsOffered -> Rejection(PlacementProblem.OFFERED_OUTSIDE_INTERACTOR)
-    !block.areNumbersValid -> Rejection(CommandProblem.NUMBER_INVALID)
-    !block.areEdgesAlongTheirAxes -> Rejection(CommandProblem.NUMBER_EDGE_ACROSS)
-    block.edgelessNumberValues.any { it.readsEdges } -> Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN)
-    block is BlockDefinition.SetOpacity && block.percent !in NumberLimits.PERCENT -> Rejection(CommandProblem.OPACITY_OUT_OF_RANGE)
-    block is BlockDefinition.SetSize && !(block.width in NumberLimits.NON_NEGATIVE && block.height in NumberLimits.NON_NEGATIVE) -> Rejection(CommandProblem.SIZE_NEGATIVE)
-    block is BlockDefinition.SetScale && block.scale !in NumberLimits.NON_NEGATIVE -> Rejection(CommandProblem.SCALE_NEGATIVE)
-    block is BlockDefinition.PlaySound && block.volume !in NumberLimits.VOLUME -> Rejection(CommandProblem.VOLUME_OUT_OF_RANGE)
-    block is BlockDefinition.PlayMusic && block.volume !in NumberLimits.VOLUME -> Rejection(CommandProblem.VOLUME_OUT_OF_RANGE)
-    block is CameraBlock.ZoomCamera && block.zoom !in NumberLimits.ZOOM -> Rejection(CommandProblem.ZOOM_OUT_OF_RANGE)
-    block is CameraBlock.ShakeCamera && !(block.strength in NumberLimits.NON_NEGATIVE && block.durationInMilliseconds in NumberLimits.NON_NEGATIVE) -> Rejection(CommandProblem.SHAKE_NEGATIVE)
     block is BlockDefinition.SetColor && block.colors.size !in 1..BlockDefinition.SetColor.MAXIMUM_COLORS ->
         Rejection(CommandProblem.COLORS_COUNT, BlockDefinition.SetColor.MAXIMUM_COLORS.toString())
     block is BlockDefinition.SetColor && block.colors.any { it.fixedArgb?.let(ColorHex::isOpaque) == false } -> Rejection(CommandProblem.COLORS_NOT_OPAQUE)
-    block is BlockDefinition.Animate && block.value is AnimatedValue.Opacity && !block.value.numberValues.all(NumberLimits.PERCENT::contains) ->
-        Rejection(CommandProblem.OPACITY_OUT_OF_RANGE)
     block is BlockDefinition.MoveWithKeys && block.speed.isRandom -> Rejection(CommandProblem.SPEED_RANDOM_EVERY_FRAME)
-    block is BlockDefinition.Animate && block.value is AnimatedValue.Scale && !block.value.numberValues.all(NumberLimits.NON_NEGATIVE::contains) ->
-        Rejection(CommandProblem.SCALE_NEGATIVE)
     ((block as? BlockDefinition.Animate)?.value as? AnimatedValue.Color)?.let { listOf(it.from, it.to).all { color -> color.fixedArgb?.let(ColorHex::isOpaque) != false } } == false ->
         Rejection(CommandProblem.ANIMATED_COLOR_NOT_OPAQUE)
     block is ConditionBlock && block.condition.unknownKey != null -> unknownKey(checkNotNull(block.condition.unknownKey))
     block.resultGiven?.let { it != scope.customBlockResult } == true -> Rejection(PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK)
-    else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
+    else -> validateNumbers(block) ?: block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
 
 private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.nameUses.let { uses ->

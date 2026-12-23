@@ -277,16 +277,22 @@ public val BlockDefinition.numberValues: List<NumberValue>
     get() = values.numbers
 
 /**
+ * Every number [this] Block takes, as [numberValues] has them, with what each is for.
+ */
+public val BlockDefinition.numberUses: List<NumberUse>
+    get() = buildList {
+        withValues(
+            object : ValueTransform {
+                override fun number(value: NumberValue, role: NumberRole) = value.also { add(NumberUse(it, role)) }
+            },
+        )
+    }
+
+/**
  * Every number [this] condition takes, those of the conditions it combines too.
  */
 public val ConditionDefinition.numberValues: List<NumberValue>
     get() = values.numbers
-
-/**
- * The numbers of [this] animated value, in the order its fields are declared.
- */
-public val AnimatedValue.numberValues: List<NumberValue>
-    get() = CollectedValues().also { withValues(it) }.numbers
 
 /**
  * The Properties [this] Block reads as values of any kind, with or without a name chosen yet.
