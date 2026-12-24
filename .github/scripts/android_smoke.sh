@@ -26,6 +26,24 @@ fail() {
     failures=$((failures + 1))
 }
 
+# Runs a command again if the connection to the emulator was lost, which happens for a moment on GitHub's runners. What the app does never
+# leads to that, so an entry that crashed or closed isn't given another try.
+adb() {
+    local attempt code=1 answer errors
+    answer=$(mktemp)
+    errors=$(mktemp)
+    for attempt in 1 2 3 4 5; do
+        command adb "$@" > "$answer" 2> "$errors"
+        code=$?
+        [ "$code" -ne 0 ] && grep -qE "device offline|device '.*' not found|no devices/emulators found" "$errors" || break
+        sleep 3
+    done
+    cat "$answer"
+    cat "$errors" >&2
+    rm -f "$answer" "$errors"
+    return "$code"
+}
+
 # Where the button is that starts each game, on the screen the script sets. Nothing here notices a tap that missed, after which the
 # game's menu is played with instead: the -played screenshots tell.
 start_game() {
