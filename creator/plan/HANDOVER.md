@@ -32,11 +32,15 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-story.md` in its Order.
+`01-story.md` in its Order, starting with the cast.
 
+- A cast member is a definition of its own file, as a custom Event is: a new kind in `DefinitionKinds`, which has to say each of
+  `DefinitionKind`'s facts, with the commands of `commands/customEvents` as the pattern. The name an Actor has in a Scene
+  (`ActorNames`) is a different thing: several Actors may share one.
+- A game that places its own Actors tells the registry which one is which member where it creates them
+  (`GeneratedActorTypes.create`, `ActorCreationCode`).
 - `BlockDefinition`, `ActorTypeValidation`, `SessionController`, `BlockTypesController`, and `CommandExecutor` are just under the size limit:
   a feature that has to add to one starts with a commit that only splits it by cohesion.
-
 - Each part that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
   `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
 - The next live run of the assistant (`EvalSetLiveTest`) also tries the requests not run yet: `rename-brick`, `named-brick`,
