@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 class ActorReaderTest {
     private var time = 1_000L
     private val entryPoint = TestEntryPoint()
-    private val reader = ActorReader(RunningGame(entryPoint)) { time }
+    private val reader = ActorReader(RunningGame { entryPoint }) { time }
 
     private class Score : Actor
 
@@ -86,7 +86,7 @@ class ActorReaderTest {
 
             override fun describeActor(actor: Actor) = error("boom")
         }
-        assertEquals("Guard", assertNotNull(ActorReader(RunningGame(failing)).read()).single().type)
+        assertEquals("Guard", assertNotNull(ActorReader(RunningGame { failing }).read()).single().type)
     }
 
     @Test
@@ -96,6 +96,6 @@ class ActorReaderTest {
         time += 100
         entryPoint.instances = null
         assertNull(reader.read())
-        assertNull(ActorReader(RunningGame(null)).read())
+        assertNull(ActorReader(RunningGame { null }).read())
     }
 }

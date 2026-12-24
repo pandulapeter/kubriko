@@ -32,7 +32,7 @@ import kotlin.test.assertTrue
 
 class StateDisplayTest {
     private val entryPoint = TestEntryPoint()
-    private val display = StateDisplay(RunningGame(entryPoint))
+    private val display = StateDisplay(RunningGame { entryPoint })
 
     @AfterTest
     fun tearDown() {

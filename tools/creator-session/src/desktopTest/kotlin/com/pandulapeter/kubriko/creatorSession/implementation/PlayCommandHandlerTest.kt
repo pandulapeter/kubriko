@@ -44,6 +44,21 @@ class PlayCommandHandlerTest {
     fun tearDown() = Toolkit.getDefaultToolkit().removeAWTEventListener(listener)
 
     @Test
+    fun theGamesEntryPointIsCreatedByTheFirstCommandThatNeedsItOnly() {
+        var creationCount = 0
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { TestEntryPoint().also { creationCount++ } })
+        assertEquals(0, creationCount)
+        repeat(2) { handler.carryOut(SessionCommand.ReadActors(it)) }
+        assertEquals(1, creationCount)
+    }
+
+    @Test
+    fun anEntryPointThatCannotBeLoadedFailsItsCommandOnly() {
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { throw NoClassDefFoundError("com/example/Missing") })
+        assertTrue(handler.carryOut(SessionCommand.ReadActors(1)) is SessionMessage.CommandFailed)
+    }
+
+    @Test
     fun keysAreNamedAsInKeyEvent() {
         assertEquals(KeyEvent.VK_LEFT, PlayCommandHandler.keyCodeOf("LEFT"))
         assertEquals(KeyEvent.VK_SPACE, PlayCommandHandler.keyCodeOf("space"))
@@ -148,7 +163,7 @@ class PlayCommandHandlerTest {
 
     @Test
     fun gamesThatDontReportTheirInstancesCantCaptureTheirActors() {
-        val handler = PlayCommandHandler(send = {}, findWindow = { error("not looked for") }, locateActors = { _, _ -> error("not asked") }, game = RunningGame(null))
+        val handler = PlayCommandHandler(send = {}, findWindow = { error("not looked for") }, locateActors = { _, _ -> error("not asked") }, game = RunningGame { null })
         assertEquals(
             SessionMessage.CommandFailed(1, "The game's CreatorEntryPoint doesn't report its Kubriko instances."),
             handler.carryOut(SessionCommand.CaptureActors(1, 1280, listOf("Ship"))),
@@ -157,13 +172,13 @@ class PlayCommandHandlerTest {
 
     @Test
     fun actorsAreCapturedOnlyOnceTheGameHasAWindow() {
-        val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, locateActors = { _, _ -> error("not asked") }, game = RunningGame(TestEntryPoint()))
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, locateActors = { _, _ -> error("not asked") }, game = RunningGame { TestEntryPoint() })
         assertEquals(SessionMessage.CommandFailed(1, "The game has no window yet."), handler.carryOut(SessionCommand.CaptureActors(1, 1280, listOf("Ship"))))
     }
 
     @Test
     fun whatTheActorsAreDoingIsReadAndShownWithoutAWindow() = newManualKubriko(ActorManager.newInstance(initialActors = listOf(Guard(state = "alert", rule = 2)))).use { game ->
-        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame(TestEntryPoint(listOf(game.kubriko))))
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { TestEntryPoint(listOf(game.kubriko)) })
         assertEquals(
             SessionMessage.ActorsRead(1, listOf(ActorReading(id = 1, instance = 0, type = "Guard", x = 0f, y = 0f, state = "alert", rule = 2))),
             handler.carryOut(SessionCommand.ReadActors(1)),
@@ -176,7 +191,7 @@ class PlayCommandHandlerTest {
 
     @Test
     fun gamesThatDontReportTheirInstancesCantTellWhatTheirActorsAreDoing() {
-        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame(null))
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { null })
         val message = "The game's CreatorEntryPoint doesn't report its Kubriko instances."
         assertEquals(SessionMessage.CommandFailed(1, message), handler.carryOut(SessionCommand.ReadActors(1)))
         assertEquals(SessionMessage.CommandFailed(2, message), handler.carryOut(SessionCommand.ShowStates(2, isShown = true)))

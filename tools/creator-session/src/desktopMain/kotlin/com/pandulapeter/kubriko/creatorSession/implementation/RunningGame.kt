@@ -18,9 +18,11 @@ import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
 
 /**
- * What the game's [CreatorEntryPoint] tells about the game as it runs, which is nothing for a game without one ([entryPoint]).
+ * What the game's [CreatorEntryPoint] tells about the game as it runs, which is nothing for a game without one to [findEntryPoint].
+ * It is looked for once a command needs it, so that none of the game's code runs before its own `main`.
  */
-internal class RunningGame(private val entryPoint: CreatorEntryPoint?) {
+internal class RunningGame(findEntryPoint: () -> CreatorEntryPoint?) {
+    private val entryPoint by lazy(findEntryPoint)
 
     /**
      * The Kubriko instances the game is running, or null if it doesn't report them.
@@ -47,13 +49,13 @@ internal class RunningGame(private val entryPoint: CreatorEntryPoint?) {
          * The game this process runs, whose entry point is registered as a service.
          */
         val ofThisProcess by lazy {
-            RunningGame(
+            RunningGame {
                 try {
                     ServiceLoader.load(CreatorEntryPoint::class.java).toList().singleOrNull()
                 } catch (_: ServiceConfigurationError) {
                     null
-                },
-            )
+                }
+            }
         }
 
         /**
