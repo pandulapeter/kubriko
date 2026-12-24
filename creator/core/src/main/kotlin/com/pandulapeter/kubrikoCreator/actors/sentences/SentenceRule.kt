@@ -38,7 +38,15 @@ internal fun interface SentenceRule<out T> {
  */
 internal class SentenceLine(val text: String, val isTyped: Boolean) {
     val tokens = SentenceToken.of(text)
-    private val readings = HashMap<Pair<SentenceRule<*>, Int>, List<Reading<*>>>()
+    private val readings = LinkedHashMap<Pair<SentenceRule<*>, Int>, List<Reading<*>>>()
+
+    /**
+     * What is being read, each with what it was read as so far, for a rule that starts with itself (a custom Block's sentence
+     * starting with a number, which that custom Block may work out).
+     */
+    private val unfinished = HashMap<Pair<SentenceRule<*>, Int>, UnfinishedReadings>()
+
+    private class UnfinishedReadings(var found: List<Reading<*>> = emptyList(), var isAsked: Boolean = false)
 
     fun isAtEnd(at: Int) = at == tokens.size
 
@@ -48,9 +56,36 @@ internal class SentenceLine(val text: String, val isTyped: Boolean) {
     fun isUnfinished(at: Int) = isTyped && at == tokens.lastIndex && tokens[at].end == text.length
 
     @Suppress("UNCHECKED_CAST")
-    fun <T> read(rule: SentenceRule<T>, at: Int): List<Reading<T>> = readings.getOrPut(rule to at) {
-        rule.readingsOf(this, at).sortedBy { it.cost }.distinctBy { it.value to it.end }.let { if (isTyped) nearestOf(it) else it }
-    } as List<Reading<T>>
+    fun <T> read(rule: SentenceRule<T>, at: Int): List<Reading<T>> {
+        val key = rule to at
+        readings[key]?.let { return it as List<Reading<T>> }
+        unfinished[key]?.let { return it.apply { isAsked = true }.found as List<Reading<T>> }
+        return readStartingWithItself(rule, key).also { readings[key] = it }
+    }
+
+    /**
+     * Reads [key]'s rule, again as long as what it starts with, if that is itself, was read as more than the last time.
+     */
+    private fun <T> readStartingWithItself(rule: SentenceRule<T>, key: Pair<SentenceRule<T>, Int>): List<Reading<T>> {
+        val started = UnfinishedReadings()
+        unfinished[key] = started
+        try {
+            repeat(if (isTyped) MAXIMUM_ROUNDS_TYPED else MAXIMUM_ROUNDS) {
+                val before = readings.size
+                val found = rule.readingsOf(this, key.second).sortedBy { it.cost }.distinctBy { it.value to it.end }.let { if (isTyped) nearestOf(it) else it }
+                if (!started.isAsked) return found
+                // What was read on the way there was read from less than there is by now.
+                readings.keys.drop(before).filter { it.second == key.second }.forEach(readings::remove)
+                val isAll = found.size == started.found.size
+                started.found = found
+                if (isAll) return found
+            }
+            @Suppress("UNCHECKED_CAST")
+            return started.found as List<Reading<T>>
+        } finally {
+            unfinished.remove(key)
+        }
+    }
 
     /**
      * The nearest [readings], counting those that reach the end of the line on their own, since only they are of use there.
@@ -114,6 +149,13 @@ internal class SentenceLine(val text: String, val isTyped: Boolean) {
          * The most ways one thing in a typed line is read, the nearest first, which keeps reading it fast.
          */
         const val MAXIMUM_READINGS = 60
+
+        /**
+         * How many times what starts with itself can be in itself at the start of a line, and in one being typed, where leaving words
+         * out would never end it.
+         */
+        const val MAXIMUM_ROUNDS = 8
+        const val MAXIMUM_ROUNDS_TYPED = 3
 
         /**
          * What can be left out or put in while typing without saying anything else.

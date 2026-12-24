@@ -13,8 +13,11 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -46,6 +49,26 @@ class SentenceReaderTest {
             assertEquals(1, reader.read(line).size, line)
             assertEquals(emptyList(), alone.read(line), line)
         }
+    }
+
+    @Test
+    fun aSentenceMayStartWithWhatItWorksOut() {
+        val plus = CustomBlockSignature(owner = "Ball", name = "plus", parameters = listOf(PropertyDefinition.Number("a"), PropertyDefinition.Number("b")), description = null, sentence = "{a} plus {b}", result = CustomBlockResult.NUMBER)
+        val brave = CustomBlockSignature(owner = "Ball", name = "brave", parameters = listOf(PropertyDefinition.Text("who")), description = null, sentence = "{who} the brave", result = CustomBlockResult.TEXT)
+        val scope = WordedBlocks.scope.copy(customBlocks = WordedBlocks.scope.customBlocks + plus + brave)
+        val reader = SentenceReader(scope)
+        fun sum(a: NumberValue, b: NumberValue) = NumberValue.Result("plus", arguments = listOf(BlockArgument.Number("a", a), BlockArgument.Number("b", b)))
+        val (two, three, four) = listOf(2f, 3f, 4f).map { NumberValue.Fixed(it) }
+        assertEquals(listOf<BlockDefinition>(TimeBlock.Wait(two)), reader.read("Wait 2 seconds"))
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.SetNumber("hp", sum(two, three))), reader.read("Set hp to 2 plus 3"))
+        assertEquals(
+            setOf<BlockDefinition>(BlockDefinition.SetNumber("hp", sum(sum(two, three), four)), BlockDefinition.SetNumber("hp", sum(two, sum(three, four)))),
+            reader.read("Set hp to 2 plus 3 plus 4").toSet(),
+        )
+        assertEquals(BlockDefinition.SetNumber("hp", sum(two, three)), reader.matching("set hp to 2 plus 3").first())
+        assertEquals(TimeBlock.Wait(two), reader.matching("wait 2").first())
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.SetText("line", TextValue.Result("brave", arguments = listOf(BlockArgument.Text("who", TextValue.Fixed("Ali")))))), reader.read("Set line to “Ali” the brave"))
+        assertEquals(emptyList(), reader.read("Greet the player"))
     }
 
     @Test
