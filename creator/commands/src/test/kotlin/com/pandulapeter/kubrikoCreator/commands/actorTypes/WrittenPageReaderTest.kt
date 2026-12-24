@@ -119,6 +119,47 @@ class WrittenPageReaderTest {
     }
 
     @Test
+    fun whatHasNoEndOfItsOwnLeavesTheOthersTheirs() {
+        fun notes(vararg texts: String) = texts.map(::NoteBlock)
+        val prose = read("If hp is less than 3\nWith luck this is enough\nStop\nEnd\nSet hp to 5")
+        assertEquals(listOf(low) + notes("With luck this is enough") + listOf(stop, BlockDefinition.End, five), prose.blocks)
+        val tooFew = read("If hp is less than 3\nIf the boss is angry\nStop\nEnd\nSet hp to 5")
+        assertEquals(listOf(low) + notes("If the boss is angry", "Stop") + listOf(BlockDefinition.End, five), tooFew.blocks)
+        val holding = read("If hp is less than 3\nGreet the player\n    Stop\nEnd\nSet hp to 5")
+        assertEquals(listOf(low) + notes("Greet the player", "Stop") + listOf(BlockDefinition.End, five), holding.blocks)
+        val own = read("Unless the boss sleeps\n    Stop\nEnd\nSet hp to 5")
+        assertEquals(notes("Unless the boss sleeps", "Stop") + five, own.blocks)
+    }
+
+    @Test
+    fun anElseWithAConditionIsNoElse() {
+        val elseIf = NoteBlock("Else if hp is less than 5")
+        val noted = listOf(low, stop, elseIf, NoteBlock("Set hp to 5"), BlockDefinition.End, five)
+        assertEquals(noted, read("If hp is less than 3\nStop\nElse if hp is less than 5\nSet hp to 5\nEnd\nSet hp to 5").blocks)
+        assertEquals(noted, read("If hp is less than 3\n    Stop\nElse if hp is less than 5\n    Set hp to 5\nEnd\nSet hp to 5").blocks)
+        val withElse = listOf(low, stop, elseIf) + listOf("Set hp to 5", "Else", "Stop").map(::NoteBlock)
+        assertEquals(withElse + BlockDefinition.End + five, read("If hp is less than 3\nStop\nElse if hp is less than 5\nSet hp to 5\nElse\nStop\nEnd\nSet hp to 5").blocks)
+        assertEquals(listOf(low, stop, BlockDefinition.End) + withElse.drop(2) + five, read("If hp is less than 3\n    Stop\nElse if hp is less than 5\n    Set hp to 5\nElse\n    Stop\nSet hp to 5").blocks)
+    }
+
+    @Test
+    fun aLineIsNoHeadingWhereItOpensASectionOrOnlySaysSomething() {
+        assertEquals(listOf(NoteBlock("When mana is less than 3"), NoteBlock("Stop"), five), read("When mana is less than 3\nStop\nEnd\nSet hp to 5").blocks)
+        assertEquals(listOf(NoteBlock("While testing, keep this low"), five), read("While testing, keep this low\nSet hp to 5").blocks)
+        assertEquals(emptyList(), read("While the game rests is held\nSet hp to 5").blocks)
+        val brick = ActorTypeDefinition("Brick")
+        fun readBeside(text: String, into: EventDefinition, gap: Int) = WrittenPageReader(ball, BlockScope.of(ball, listOf(ball, brick)), KeyChoice::composeKeyName).read(text, into, gap)
+        val near = "When the distance to the other Actor is less than 50\nRemove the other Actor\nEnd"
+        val section = readBeside("With every Actor of Brick\n$near\nEnd\nStop", frame, gap = 1)
+        // Nothing is watched for each of several Actors, so that is a note, and the rest stays.
+        val notes = near.lines().take(2).map(::NoteBlock)
+        assertEquals(listOf(BlockDefinition.WithActors("Brick")) + notes + listOf(BlockDefinition.End, stop), section.blocks)
+        assertEquals(listOf(BlockDefinition.If(low.condition, whenBecomesTrue = true), stop, BlockDefinition.End), read("When hp is less than 3\nStop\nEnd").blocks)
+        val inSection = frame.copy(blocks = listOf(BlockDefinition.WithActors("Brick"), BlockDefinition.End))
+        assertEquals(notes, readBeside(near, inSection, gap = 1).blocks)
+    }
+
+    @Test
     fun anElseAndAColonAreReadHoweverTheyAreWritten() {
         val expected = listOf(low, five, BlockDefinition.Else, stop, BlockDefinition.End)
         listOf("Otherwise", "Otherwise:", "Else", "else:").forEach { word ->
