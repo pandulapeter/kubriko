@@ -70,6 +70,7 @@ internal fun EditorPalette(
         takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
         hasOther = hasOther,
         canWait = canWait,
+        sentences = event?.let { rememberTypedSentences(scope, it) },
         hintFlashKey = eventKey.takeIf { event?.blocks?.isEmpty() == true },
         elsewhere = {
             remember(scope, event, addableEventTypes) {

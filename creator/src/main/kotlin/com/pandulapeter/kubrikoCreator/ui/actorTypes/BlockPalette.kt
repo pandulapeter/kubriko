@@ -47,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordOpener
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
@@ -62,6 +63,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_open_in_system_editor
@@ -92,6 +94,7 @@ import org.jetbrains.compose.resources.stringResource
  * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
  * [canWait] for them. A tab shows one category at a time, the one last chosen in [state], and the search finds Blocks in all
  * of them, and, after those, what the type has only [elsewhere], each saying where it works, which [onElsewhereSelected] adds there.
+ * What no title matches is read as a sentence, whose Blocks [sentences] finds, with the values typed.
  * How a Block gets into the Event lights up once for each new [hintFlashKey].
  */
 @Composable
@@ -110,6 +113,7 @@ internal fun BlockPalette(
     elsewhere: @Composable () -> BlocksElsewhere = { BlocksElsewhere() },
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
     hintFlashKey: Any? = null,
+    sentences: TypedSentences? = null,
 ) = Column(
     modifier = modifier,
 ) {
@@ -153,15 +157,25 @@ internal fun BlockPalette(
         )
     } else {
         val blocksElsewhere = elsewhere()
+        val offered = remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }
+        val offeredElsewhere = blocksElsewhere.blocks.map { it.found }
+        val titled = matchingBlocks(state.query, offered, customBlocks)
+        val titledElsewhere = matchingBlocks(state.query, offeredElsewhere, blocksElsewhere.customBlocks)
+        val typed = remember(state.query, sentences, titled.isEmpty() && titledElsewhere.isEmpty()) { if (titled.isEmpty() && titledElsewhere.isEmpty()) sentences?.matching(state.query).orEmpty() else emptyList() }
         PaletteEntries(
-            blocks = matchingBlocks(state.query, remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }, customBlocks),
+            blocks = titled.ifEmpty { typedAmong(typed, offered) },
             shownKey = state.query,
             isCategoryShown = true,
             noneText = Res.string.block_palette_search_none,
             customBlocks = customBlocks,
             dragState = dragState,
             onBlockSelected = onBlockSelected,
-            elsewhere = blocksElsewhere.copy(blocks = matchingBlocks(state.query, blocksElsewhere.blocks.map { it.found }, blocksElsewhere.customBlocks).map { match -> blocksElsewhere.blocks.first { it.found == match } }),
+            elsewhere = BlocksElsewhere(
+                blocks = titledElsewhere.ifEmpty { typedAmong(typed, offeredElsewhere) }
+                    .map { match -> blocksElsewhere.blocks.first { it.found.isLike(match.block) }.copy(found = match) },
+                customBlocks = blocksElsewhere.customBlocks,
+            ),
+            writer = sentences?.writer,
             onElsewhereSelected = onElsewhereSelected,
         )
     }
@@ -188,7 +202,12 @@ private fun ColumnScope.PaletteEntries(
     onBlockSelected: (BlockDefinition) -> Unit,
     elsewhere: BlocksElsewhere = BlocksElsewhere(),
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
+    writer: SentenceWriter? = null,
 ) = key(shownKey) {
+    @Composable
+    fun titleOf(found: PaletteBlock, callable: List<CallableCustomBlock>) =
+        if (found.isTyped && writer != null) AnnotatedString(writer.sentenceOf(found.block).text()) else paletteTitleOf(found.block, callable)
+
     if (blocks.isEmpty() && elsewhere.blocks.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -200,10 +219,12 @@ private fun ColumnScope.PaletteEntries(
     LazyColumn(
         modifier = Modifier.weight(1f, fill = false),
     ) {
-        items(blocks) { (block, tab) ->
+        items(blocks) { found ->
+            val block = found.block
             PaletteEntry(
                 block = block,
-                note = if (isCategoryShown) tab.title() else null,
+                title = titleOf(found, customBlocks),
+                note = if (isCategoryShown) found.tab.title() else null,
                 customBlocks = customBlocks,
                 dragState = dragState,
                 onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
@@ -217,6 +238,7 @@ private fun ColumnScope.PaletteEntries(
         items(elsewhere.blocks) { match ->
             PaletteEntry(
                 block = match.found.block,
+                title = titleOf(match.found, elsewhere.customBlocks),
                 note = match.place.text(),
                 customBlocks = elsewhere.customBlocks,
                 dragState = null,
@@ -320,12 +342,13 @@ private fun PaletteTab.title() = when (this) {
 
 /**
  * A Block of the palette, a chip in its category's color like the card it becomes: a click adds it at the end of the
- * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls, as it reads; one found by a
+ * selected Event, a drag puts it where it is dropped. It reads as its [title]; one found by a
  * search says in a [note] which category it is in, or where it works, faded and without a [dragState], if the Event can't have it.
  */
 @Composable
 private fun PaletteEntry(
     block: BlockDefinition,
+    title: AnnotatedString,
     note: String?,
     customBlocks: List<CallableCustomBlock>,
     dragState: BlockDragState?,
@@ -362,7 +385,7 @@ private fun PaletteEntry(
             modifier = Modifier.weight(1f),
         ) {
             Text(
-                text = paletteTitleOf(block, customBlocks),
+                text = title,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (dragState == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )

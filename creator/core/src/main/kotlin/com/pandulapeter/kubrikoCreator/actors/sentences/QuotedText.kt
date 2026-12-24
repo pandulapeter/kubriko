@@ -25,4 +25,17 @@ internal object QuotedText {
             }
         }
     }
+
+    fun unescape(text: String): String = buildString {
+        var index = 0
+        while (index < text.length) {
+            val next = text.getOrNull(index + 1)
+            if (text[index] == '\\' && next != null) {
+                append(if (next == 'n') '\n' else if (next == 'r') '\r' else next)
+                index += 2
+            } else {
+                append(text[index++])
+            }
+        }
+    }
 }
