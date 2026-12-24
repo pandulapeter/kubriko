@@ -120,6 +120,19 @@ def is_worth_repeating(method, error):
     return isinstance(error, (OSError, http.client.HTTPException))
 
 
+def refusal_reasons(answer):
+    """
+    What the API says is wrong, with the errors it only refers to as "associated": what keeps a version from being reviewed
+    is told there alone, by the resource it is about.
+    """
+    reasons = []
+    for error in answer["errors"]:
+        reasons.append(error.get("detail") or error.get("title", ""))
+        for resource, associated in ((error.get("meta") or {}).get("associatedErrors") or {}).items():
+            reasons += [f"{resource}: {item.get('detail') or item.get('title', '')}" for item in associated]
+    return "; ".join(reasons)
+
+
 def request(method, path, body=None, missing_ok=False, refused_ok=False):
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(1, REQUEST_ATTEMPTS + 1):
@@ -139,7 +152,7 @@ def request(method, path, body=None, missing_ok=False, refused_ok=False):
                 fail(f"{method} {path} failed: {error}")
             details = error.read().decode()
             try:
-                details = "; ".join(item.get("detail") or item.get("title", "") for item in json.loads(details)["errors"])
+                details = refusal_reasons(json.loads(details))
             except (ValueError, KeyError):
                 pass
             if missing_ok and error.code == 404:
