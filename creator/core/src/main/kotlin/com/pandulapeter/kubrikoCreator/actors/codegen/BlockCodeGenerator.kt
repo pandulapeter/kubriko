@@ -125,6 +125,7 @@ public object BlockCodeGenerator {
                             keepStates = keepStates,
                             isCarrying = switch.state in scopes[index].carriedActors,
                             isGrouped = numbering.isGrouped,
+                            isNoted = scope.notesDecidingRule,
                         ).withValuesOf(switch, scopes[index])
                     }.indented(depth)
                 } ?: positions.parentRules[index]?.let { position ->

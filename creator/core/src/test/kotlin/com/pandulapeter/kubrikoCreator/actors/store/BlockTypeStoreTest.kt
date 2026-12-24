@@ -278,6 +278,27 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun theRulesOfAChildNoteThemselvesOnlyWhereTheClassOfItsFamilyHasTheFieldForIt() {
+        optIn()
+        val rules = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("grazing"))))
+        BlockTypeStore.open(root)!!.saveAndRegenerate(ActorTypeDefinition(name = "Animal", states = listOf("grazing"), events = rules))
+        BlockTypeStore.open(root)!!.saveAndRegenerate(ActorTypeDefinition(name = "Deer", parent = "Animal", events = rules))
+        val animal = File(generated, "Animal.kt")
+        val deer = File(generated, "Deer.kt")
+        assertContains(deer.readText(), "_decidedBy = ")
+        animal.appendText("// tuned\n")
+        BlockTypeStore.open(root)!!.regenerateAll()
+        assertContains(deer.readText(), "_decidedBy = ")
+        animal.writeText(animal.readText().replace("_decidedBy", "_older"))
+        val store = BlockTypeStore.open(root)!!
+        store.regenerateAll()
+        assertFalse("_decidedBy" in deer.readText())
+        assertContains(deer.readText(), "_heldAt")
+        store.regenerateAll(overwriting = setOf("Animal"))
+        assertContains(deer.readText(), "_decidedBy = ")
+    }
+
+    @Test
     fun generatedCodeWhoseChangesByHandWereUndoneIsNoLongerReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!

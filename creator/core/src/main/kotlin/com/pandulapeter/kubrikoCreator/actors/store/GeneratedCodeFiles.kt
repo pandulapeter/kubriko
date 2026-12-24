@@ -62,6 +62,15 @@ internal class GeneratedCodeFiles(
     }
 
     /**
+     * Whether the generated file [name] was changed by hand, so that it stays as it is, and has no [text] in it.
+     */
+    fun isKeptWithout(name: String, text: String): Boolean {
+        val file = fileOf(name)
+        generatedTexts[name]?.let { known -> if (known.length == file.length() && known.lastModified == file.lastModified()) return false }
+        return file.isFile && file.readText().let { text !in it && !GeneratedFile.isUnchanged(it) }
+    }
+
+    /**
      * Deletes the generated files that belong to none of [typeNames] and aren't one of the files every project has,
      * unless they were changed by hand, and returns their paths from the project root. Names are compared ignoring case,
      * since on most file systems a file differing only in case is the type's own.

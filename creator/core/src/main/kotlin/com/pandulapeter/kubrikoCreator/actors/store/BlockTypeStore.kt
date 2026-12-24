@@ -37,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
+import com.pandulapeter.kubrikoCreator.actors.codegen.RuleCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
@@ -306,6 +307,7 @@ public class BlockTypeStore private constructor(
             words = generation.kotlin.words,
             kotlinParents = generation.kotlin.parents,
             navigatingActorTypeNames = pluginManagers.navigatingActorTypeNames,
+            rootsNotingNoRule = family.namesWithChildren.filterTo(HashSet()) { it !in overwriting && generatedCode.isKeptWithout(it, RuleCode.DECIDED_BY_FIELD) },
         )
         generatedDirectory.mkdirs()
         typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, project.definitions, families))

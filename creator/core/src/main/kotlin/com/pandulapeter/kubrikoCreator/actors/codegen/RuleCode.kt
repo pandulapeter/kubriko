@@ -184,8 +184,10 @@ internal object RuleCode {
     /**
      * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
      * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it
-     * (by one above it where [state] [isCarrying], since the minimum time keeps the state and not the Actor it carries), hands a held [state] back to the rules without switching, so it keeps the Actor it carries, notes itself as what
-     * decided the state where the Actor is in it then, and ends the Events either way, telling the groups of rules after it that it decided where it [isGrouped].
+     * (by one above it where [state] [isCarrying], since the minimum time keeps the state and not the Actor it carries), hands a held [state]
+     * back to the rules without switching, so it keeps the Actor it carries, notes itself as what decided the state where the
+     * Actor is in it then, if it [isNoted], and ends the Events either way, telling the groups of rules after it that it
+     * decided where it [isGrouped].
      */
     fun ruleOf(
         switch: BlockCode,
@@ -195,15 +197,18 @@ internal object RuleCode {
         keepStates: Boolean,
         isCarrying: Boolean,
         isGrouped: Boolean,
+        isNoted: Boolean,
     ): BlockCode = switch.copy(
         lines = listOf(if (keepStates) "if ($position < $HELD_FIELD && $position ${if (isCarrying) "<=" else "<"} $KEPT_FIELD) {" else "if ($position < $HELD_FIELD) {") +
             (switch.lines + minimumTimeLines).map { "$INDENT$it" } +
-            listOf(
+            listOfNotNull(
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
                 "$INDENT$RELEASE_LINE",
                 "}",
-                "if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) $DECIDED_BY_FIELD = $position",
-            ) + listOfNotNull(RuleGroupCode.DECIDED_LINE.takeIf { isGrouped }, "return"),
+                "if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) $DECIDED_BY_FIELD = $position".takeIf { isNoted },
+                RuleGroupCode.DECIDED_LINE.takeIf { isGrouped },
+                "return",
+            ),
     )
 
     /**
@@ -264,7 +269,11 @@ internal object RuleCode {
 
     private const val INDENT = "    "
     private const val HELD_FIELD = "_heldAt"
-    private const val DECIDED_BY_FIELD = "_decidedBy"
+
+    /**
+     * The field a rule notes itself in, which a family's base class has for its children.
+     */
+    const val DECIDED_BY_FIELD: String = "_decidedBy"
     private const val NO_RULE = "-1"
     private const val RANK_FUNCTION = "_rankOf"
     private const val NOT_HELD = "Int.MAX_VALUE"
