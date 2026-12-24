@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -33,7 +34,8 @@ class ShownStatesTest {
     private val channel = FakeSessionChannel()
     private val console = ConsoleLog()
     private val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
-    private val told get() = channel.sent.map { (it as SessionCommand.ShowStates).isShown }
+    private val told get() = channel.sent.filterIsInstance<SessionCommand.ShowStates>().map { it.isShown }
+    private val frontCount get() = channel.sent.count { it is SessionCommand.BringToFront }
     private val warnings get() = console.lines.value.entries.count { it == ConsoleEntry.Status(WorkspaceStatus.STATES_NEED_UPGRADE) }
     private var projectUpgrade: TemplateUpgrade = TemplateUpgrade.UpToDate
     private lateinit var sessions: SessionController
@@ -62,6 +64,36 @@ class ShownStatesTest {
         play()
         assertEquals(listOf(true, false, true, true), told)
         assertEquals(0, warnings)
+    }
+
+    @Test
+    fun onlyAGameThatPlaysAsTheChoiceChangesComesToTheFrontToShowIt() = runTest {
+        val states = createStates()
+        states.show(true)
+        play()
+        assertEquals(0, frontCount)
+        states.show(false)
+        assertEquals(1, frontCount)
+        channel.answer = { SessionMessage.CommandFailed(it.id, "No instances.") }
+        states.show(true)
+        assertEquals(1, frontCount)
+    }
+
+    @Test
+    fun aGameThatPlaysAgainSinceItsReplacementFailedIsToldWhatChangedMeanwhile() = runTest {
+        val states = createStates()
+        states.show(true)
+        play()
+        repeat(2) { attempt ->
+            val build = CompletableDeferred<Boolean>()
+            sessions.play(firstScene = null, compile = { build.await() }) { GameLaunchPreparation.Ready(launch) }
+            if (attempt == 0) states.show(false)
+            assertEquals(attempt + 1, told.size)
+            build.complete(false)
+            assertEquals(SessionState.Running(SessionMode.PLAY), sessions.state.value)
+            assertEquals(listOf(true, false), told)
+        }
+        assertEquals(0, frontCount)
     }
 
     @Test

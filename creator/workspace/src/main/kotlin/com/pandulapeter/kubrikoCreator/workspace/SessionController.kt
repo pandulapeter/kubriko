@@ -74,7 +74,8 @@ internal class SessionController(
      * The session [state] is about, or null while none runs. One stopped or replaced goes on until its game is gone, and
      * may change nothing about [state] meanwhile.
      */
-    private var currentSession: GameSession? = null
+    var currentSession: GameSession? = null
+        private set
 
     /**
      * The session whose game plays on while the current one gets its own ready, or null if none does.

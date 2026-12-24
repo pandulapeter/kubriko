@@ -36,19 +36,28 @@ internal class ShownStates(
     private val isShown = MutableStateFlow(false)
 
     /**
-     * Whether the game that plays shows them, as far as it was told.
+     * The session whose game came up last, and whether that game shows them, as far as it was told. A game that is being
+     * replaced plays on, and is the one that plays again if its replacement doesn't start.
      */
+    private var session: GameSession? = null
     private var isGameShowing = false
 
     init {
         scope.launch {
             val isPlaying = sessions.state.map { it == SessionState.Running(SessionMode.PLAY) }.distinctUntilChanged()
+            var wasPlaying = false
             combine(isPlaying, isShown, ::Pair).collectLatest { (isPlaying, isShown) ->
-                if (!isPlaying) {
+                val isChosenWhilePlaying = wasPlaying && isPlaying
+                wasPlaying = isPlaying
+                if (!isPlaying) return@collectLatest
+                if (session !== sessions.currentSession) {
+                    session = sessions.currentSession
                     isGameShowing = false
-                } else if (isShown != isGameShowing) {
+                }
+                if (isShown != isGameShowing) {
                     isGameShowing = isShown
-                    tell(isShown)
+                    // A game without the focus stands still, so it would show the change only once the user goes to it.
+                    if (tell(isShown) && isChosenWhilePlaying) sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
                 }
             }
         }
@@ -61,12 +70,16 @@ internal class ShownStates(
         this.isShown.value = isShown
     }
 
-    private suspend fun tell(isShown: Boolean) {
+    /**
+     * @return Whether the game does as it was told.
+     */
+    private suspend fun tell(isShown: Boolean): Boolean {
         val answer = sessions.request(ANSWER_TIMEOUT, GameRequests.SHOW_STATES_PROTOCOL_VERSION) { id -> SessionCommand.ShowStates(id, isShown) }
         val isRefused = answer == GameAnswer.Unsupported || (answer as? GameAnswer.Answered)?.message is SessionMessage.CommandFailed
         if (isShown && (isRefused || projectUpgrade() is TemplateUpgrade.Needed)) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.STATES_NEED_UPGRADE))
         }
+        return (answer as? GameAnswer.Answered)?.message is SessionMessage.CommandDone
     }
 
     private companion object {
