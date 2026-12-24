@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameList
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorDescriptionCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
@@ -66,7 +67,7 @@ internal class GeneratedSupportFiles(
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))
-        write(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, packageName, pluginManagers, kotlinManagers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }))
+        write(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, packageName, pluginManagers, kotlinManagers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }, ActorDescriptionCode.classesOf(families, generatedCode.changedByHand)))
         write(
             AudioCodeGenerator.AUDIO_NAME,
             if (pluginManagers.usesAudio) {

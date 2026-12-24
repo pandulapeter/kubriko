@@ -26,6 +26,11 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     internal val namesWithChildren: Set<String> = children.keys
 
     /**
+     * Every Actor type.
+     */
+    internal val names: Set<String> get() = byName.keys
+
+    /**
      * The Actor type that interacts ([Interactor]), whose Actors are the other Actor of the interaction Events, or null if
      * none does. A project has one; if a file edited by hand gives several one, the first by name is it.
      */

@@ -184,8 +184,8 @@ internal object RuleCode {
     /**
      * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
      * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it
-     * (by one above it where [state] [isCarrying], since the minimum time keeps the state and not the Actor it carries), hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the Events either
-     * way, telling the groups of rules after it that it decided where it [isGrouped].
+     * (by one above it where [state] [isCarrying], since the minimum time keeps the state and not the Actor it carries), hands a held [state] back to the rules without switching, so it keeps the Actor it carries, notes itself as what
+     * decided the state where the Actor is in it then, and ends the Events either way, telling the groups of rules after it that it decided where it [isGrouped].
      */
     fun ruleOf(
         switch: BlockCode,
@@ -202,6 +202,7 @@ internal object RuleCode {
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
                 "$INDENT$RELEASE_LINE",
                 "}",
+                "if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) $DECIDED_BY_FIELD = $position",
             ) + listOfNotNull(RuleGroupCode.DECIDED_LINE.takeIf { isGrouped }, "return"),
     )
 
@@ -213,17 +214,25 @@ internal object RuleCode {
         rules.indexOfFirst { it.state == state }.takeIf { it >= 0 } ?: rules.indexOfFirst { it.isUnconditional }.takeIf { it >= 0 } ?: rules.size
 
     /**
-     * The field holding where the state the Actor is in holds among the rules, and the function telling it for a state
+     * The fields holding where the state the Actor is in holds among the rules and which of them chose it, and the function telling it for a state
      * switched to, for [states] and the rules of each final class: [rules] for the class itself and every other, and
-     * [otherRules] by class name for those differing. The field has [visibility], since a family's children write it from
+     * [otherRules] by class name for those differing. The fields have [visibility], since a family's children write them from
      * rules of their own.
      */
     fun StringBuilder.appendHolding(states: List<String>, rules: List<Rule>, otherRules: List<Pair<String, List<Rule>>>, visibility: String) {
         appendLine()
         appendLine("    /**")
-        appendLine("     * Where the state the Actor is in holds among the rules deciding it: only a rule above it switches.")
+        appendLine("     * Where the state the Actor is in holds among the rules deciding it: only a rule above it switches, and the last rule")
+        appendLine("     * that chose it.")
         appendLine("     */")
         appendLine("    $visibility var $HELD_FIELD = $NOT_HELD")
+        appendLine("    $visibility var $DECIDED_BY_FIELD = $NO_RULE")
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Where the rule that decided the state the Actor is in is among its rules, from 0, or $NO_RULE if none did, for Kubriko Creator")
+        appendLine("     * to show.")
+        appendLine("     */")
+        appendLine("    val $DECIDING_RULE_PROPERTY get() = if ($HELD_FIELD == $NOT_HELD) $DECIDED_BY_FIELD else $NO_RULE")
         appendLine()
         if (otherRules.isEmpty()) {
             appendLine("    private fun $RANK_FUNCTION(state: Int): Int = when (state) {")
@@ -255,11 +264,24 @@ internal object RuleCode {
 
     private const val INDENT = "    "
     private const val HELD_FIELD = "_heldAt"
+    private const val DECIDED_BY_FIELD = "_decidedBy"
+    private const val NO_RULE = "-1"
     private const val RANK_FUNCTION = "_rankOf"
     private const val NOT_HELD = "Int.MAX_VALUE"
     private const val MINIMUM_TIME_FIELD = "_minimumTimeInState"
     private const val KEPT_FIELD = "_keptAt"
     private const val ENTERED_FIELD = "_hasEnteredState"
+
+    /**
+     * The property telling which rule decided the state the Actor is in, which only a class whose Actors have rules has.
+     */
+    const val DECIDING_RULE_PROPERTY: String = "_decidingRule"
+
+    /**
+     * The line of the switch forgetting the rule that chose the state being left, which the rule choosing the new one, if
+     * any, writes over.
+     */
+    const val STATE_LEFT_LINE: String = "$DECIDED_BY_FIELD = $NO_RULE"
 
     /**
      * The line handing the state back to the rules.

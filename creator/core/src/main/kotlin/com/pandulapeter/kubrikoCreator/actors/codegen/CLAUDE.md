@@ -96,6 +96,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   frame may not advance), so a rule keeping the Actor where it is never extends it; any state change ends it, and while it
   runs only the rules above it may switch (`_keptAt`). It keeps the state, never what it carries: a carrying state's own
   rule, reached again, replaces the Actor as it would without a minimum time.
+- What an Actor is doing is told by `KubrikoWiring.describe` (`ActorDescriptionCode`), so the classes gain no interface: its
+  state, and the rule that decided it, one `Int` write as a rule is reached (`_decidingRule`), told only while the rule still
+  holds and only of the state it left the Actor in. A class changed by hand is left out, since it may lack either.
 - **A routine** is a step counter (`RoutineCode`): only the sections holding a Block that takes time become steps, the
   rest is generated as an Event's. It runs after the every-frame Events, so a state switched to there starts its routine
   on that frame, and one switched to inside a routine on the next. Every jump checks the run (`_routineRun`), so the

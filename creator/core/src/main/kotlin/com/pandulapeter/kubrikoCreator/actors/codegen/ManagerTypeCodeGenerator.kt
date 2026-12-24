@@ -212,6 +212,7 @@ public object ManagerTypeCodeGenerator {
      *   doesn't name a plugin the game doesn't use.
      * @param gameOnlyManagers Those of [managerTypeNames] extending a hand-written class, which the Scene editor doesn't have.
      * @param kotlinManagers The full names of the hand-written Managers the game doesn't create itself.
+     * @param describedClasses The classes whose Actors have states ([ActorDescriptionCode]).
      */
     internal fun generateWiring(
         managerTypeNames: List<String>,
@@ -219,6 +220,7 @@ public object ManagerTypeCodeGenerator {
         pluginManagers: PluginManagers = PluginManagers(),
         kotlinManagers: List<String> = emptyList(),
         gameOnlyManagers: Set<String> = emptySet(),
+        describedClasses: List<ActorDescriptionCode.DescribedClass> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
         val pluginManagerNames = pluginManagers.managerNames
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -305,6 +307,7 @@ public object ManagerTypeCodeGenerator {
             appendLine("        return pluginManagers + $kotlinManagersFirst$scenes + managers")
         }
         appendLine("    }")
+        with(ActorDescriptionCode) { appendFunctions(describedClasses) }
         appendLine("}")
     })
 

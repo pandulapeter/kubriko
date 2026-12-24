@@ -323,6 +323,7 @@ internal class StateCode(
     }
 
     private fun StringBuilder.appendStateChanged() {
+        if (isDecided) appendLine("        ${RuleCode.STATE_LEFT_LINE}")
         if (countsTime) appendLine("        ${TimeInStateCode.RESET_LINE}")
         if (keepsStates) RuleCode.STATE_CHANGED_LINES.forEach { appendLine("        $it") }
         if (routineCalls.isNotEmpty()) RoutineCode.RESTART_LINES.forEach { appendLine("        $it") }

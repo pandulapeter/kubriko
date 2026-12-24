@@ -17,6 +17,7 @@ import com.example.playable.generated.Deer
 import com.example.playable.generated.Fidget
 import com.example.playable.generated.Fox
 import com.example.playable.generated.Guard
+import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Pouncer
 import com.example.playable.generated.Prey
 import com.example.playable.generated.Relay
@@ -31,6 +32,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -137,6 +139,47 @@ class StatesAndRulesTest {
         guard.danger = 0f
         advanceFrames()
         assertEquals(Guard.STATE_ALERT, guard.currentState, "The rule naming the state was reached, so the ones below decide again.")
+    }
+
+    @Test
+    fun whatAnActorIsDoingNamesItsStateAndTheRuleThatDecidedIt() = playableGameTest {
+        val guard = place(Guard.metadata)
+        assertEquals(mapOf("state" to "idle"), KubrikoWiring.describe(guard), "No rule has decided yet.")
+        advanceFrames()
+        assertEquals(mapOf("state" to "idle", "rule" to "2"), KubrikoWiring.describe(guard))
+        guard.noise = 1f
+        advanceFrames()
+        assertEquals(mapOf("state" to "alert", "rule" to "1"), KubrikoWiring.describe(guard))
+        guard.noise = 0f
+        guard.order = ORDER_ALERT
+        advanceFrames(2)
+        assertEquals(mapOf("state" to "alert"), KubrikoWiring.describe(guard), "A Block's switch holds the state.")
+        guard.danger = 10f
+        advanceFrames()
+        assertEquals(mapOf("state" to "fleeing", "rule" to "0"), KubrikoWiring.describe(guard))
+    }
+
+    @Test
+    fun aRuleIsTheOneItIsAmongItsOwnTypesRules() = playableGameTest {
+        val animal = place(Animal.metadata)
+        val deer = place(Deer.metadata)
+        advanceFrames()
+        assertEquals(mapOf("state" to "grazing", "rule" to "2"), KubrikoWiring.describe(animal))
+        assertEquals(mapOf("state" to "grazing", "rule" to "3"), KubrikoWiring.describe(deer), "Two rules of its own take the place of its parent's first.")
+        deer.fear = 3f
+        advanceFrames()
+        assertEquals(mapOf("state" to "resting", "rule" to "1"), KubrikoWiring.describe(deer))
+        assertNull(KubrikoWiring.describe(place(Prey.metadata)), "It has no states.")
+    }
+
+    @Test
+    fun aStateASwitchedToStateSwitchesToAsItStartsWasDecidedByNoRule() = playableGameTest {
+        val scout = place(Scout.metadata)
+        scout.alarms = 2f
+        scout.noise = 1f
+        advanceFrames()
+        assertEquals(Scout.STATE_HIDING, scout.currentState)
+        assertEquals(mapOf("state" to "hiding"), KubrikoWiring.describe(scout))
     }
 
     @Test

@@ -261,6 +261,23 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun theWiringDescribesTheStatesOnlyOfClassesThatAreAsGenerated() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val wiring = File(generated, "KubrikoWiring.kt")
+        store.saveAndRegenerate(ball)
+        assertContains(wiring.readText(), "    fun describe(actor: Actor): Map<String, String>? = null\n")
+        val file = File(generated, "Ball.kt")
+        val generatedText = file.readText()
+        file.writeText("$generatedText// tuned\n")
+        store.saveAndRegenerate(ball.copy(states = listOf("rolling")))
+        assertContains(wiring.readText(), "    fun describe(actor: Actor): Map<String, String>? = null\n")
+        file.writeText(generatedText)
+        store.regenerateAll()
+        assertContains(wiring.readText(), "        is Ball -> _describe(\n            state = when (actor.currentState) {\n                Ball.STATE_ROLLING -> \"rolling\"\n                else -> null\n            },\n            rule = -1,\n        )\n")
+    }
+
+    @Test
     fun generatedCodeWhoseChangesByHandWereUndoneIsNoLongerReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!

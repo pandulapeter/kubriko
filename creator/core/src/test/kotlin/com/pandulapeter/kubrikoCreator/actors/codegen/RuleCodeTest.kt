@@ -61,10 +61,10 @@ class RuleCodeTest {
         assertContains(
             code,
             "            GeneratedActorTypes.withNearest<Goblin>(_actorLists.of<Goblin>(\"Goblin\"), this, { it.isRemoved }) { other ->\n" +
-                "                if (0 < _heldAt) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                } else if (currentState == STATE_FLEEING) {\n                    _heldAt = Int.MAX_VALUE\n                }\n                return\n            }\n",
+                "                if (0 < _heldAt) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                } else if (currentState == STATE_FLEEING) {\n                    _heldAt = Int.MAX_VALUE\n                }\n                if (currentState == STATE_FLEEING) _decidedBy = 0\n                return\n            }\n",
         )
-        assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_SLEEPING, byRule = true)\n            } else if (currentState == STATE_SLEEPING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
-        assertContains(code, "        if (2 < _heldAt) {\n            switchState(STATE_WANDERING, byRule = true)\n        } else if (currentState == STATE_WANDERING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        return\n    }\n")
+        assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_SLEEPING, byRule = true)\n            } else if (currentState == STATE_SLEEPING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            if (currentState == STATE_SLEEPING) _decidedBy = 1\n            return\n")
+        assertContains(code, "        if (2 < _heldAt) {\n            switchState(STATE_WANDERING, byRule = true)\n        } else if (currentState == STATE_WANDERING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        if (currentState == STATE_WANDERING) _decidedBy = 2\n        return\n    }\n")
         assertContains(code, "    private var _heldAt = Int.MAX_VALUE\n")
     }
 
@@ -90,7 +90,7 @@ class RuleCodeTest {
                 EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.SwitchState("missing"))),
             ),
         )
-        assertContains(code, "        if (1 < _heldAt) {\n            switchState(STATE_IDLE, byRule = true)\n        } else if (currentState == STATE_IDLE) {\n            _heldAt = Int.MAX_VALUE\n        }\n")
+        assertContains(code, "        if (1 < _heldAt) {\n            switchState(STATE_IDLE, byRule = true)\n        } else if (currentState == STATE_IDLE) {\n            _heldAt = Int.MAX_VALUE\n        }\n        if (currentState == STATE_IDLE) _decidedBy = 1\n")
         assertContains(code, "        // Choose one of this Actor type's states for this Block.\n")
         assertContains(code, "        STATE_IDLE -> 1\n        STATE_RUNNING -> 0\n        STATE_SLEEPING -> 1\n        else -> 2\n")
     }
@@ -103,8 +103,8 @@ class RuleCodeTest {
                 EventDefinition(EventType.STATE_STARTED, state = "sleeping", blocks = listOf(BlockDefinition.SwitchState("running"))),
             ),
         )
-        assertContains(code, "    private fun switchState(state: Int, byRule: Boolean = false) {\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        if (state == currentState) return\n        currentState = state\n        if (!isRemoved) _startState()\n    }\n")
-        assertContains(code, "        if (0 < _heldAt) {\n            switchState(STATE_SLEEPING, byRule = true)\n        } else if (currentState == STATE_SLEEPING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        return\n    }\n")
+        assertContains(code, "    private fun switchState(state: Int, byRule: Boolean = false) {\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        if (state == currentState) return\n        currentState = state\n        _decidedBy = -1\n        if (!isRemoved) _startState()\n    }\n")
+        assertContains(code, "        if (0 < _heldAt) {\n            switchState(STATE_SLEEPING, byRule = true)\n        } else if (currentState == STATE_SLEEPING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        if (currentState == STATE_SLEEPING) _decidedBy = 0\n        return\n    }\n")
         assertContains(code, "    private fun onSleepingStarted() {\n        switchState(STATE_RUNNING)\n")
     }
 
@@ -175,7 +175,7 @@ class RuleCodeTest {
                 "                if (currentState == STATE_RUNNING && _hasEnteredState) {\n                    _minimumTimeInState = 1500\n                    _keptAt = 0\n                }\n            } else if",
         )
         assertContains(code, "        if (1 < _heldAt && 1 < _keptAt) {\n            switchState(STATE_IDLE, byRule = true)\n            if (currentState == STATE_IDLE && _hasEnteredState) {\n                _minimumTimeInState = (")
-        assertContains(code, "        currentState = _nextState\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n        _keptAt = Int.MAX_VALUE\n        _hasEnteredState = true\n")
+        assertContains(code, "        currentState = _nextState\n        _decidedBy = -1\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n        _keptAt = Int.MAX_VALUE\n        _hasEnteredState = true\n")
         assertContains(code, "    var _timeInState = 0L\n        private set\n")
         assertContains(code, "    private var _minimumTimeInState = 0L\n    private var _keptAt = Int.MAX_VALUE\n    private var _hasEnteredState = false\n")
     }
