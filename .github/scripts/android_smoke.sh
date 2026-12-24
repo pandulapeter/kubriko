@@ -83,9 +83,22 @@ check_drawing() {
     [ "${after:-0}" -gt "${before:-0}" ] || fail "$1 stopped drawing after it was left and opened again (${before:-no} and then ${after:-no} frames)."
 }
 
+# Saves what was logged since the entry was opened. adb now and then hands out only the beginning and calls that a success, which would
+# hide a crash, so a line of its own tells where the log ends.
+save_log() {
+    local log="$1" end="End of the log $RANDOM$RANDOM" attempt
+    adb shell log -t KubrikoSmoke "'$end'"
+    for attempt in 1 2 3 4 5; do
+        adb logcat -d > "$log"
+        grep -q "KubrikoSmoke: $end" "$log" && return
+        sleep 2
+    done
+    return 1
+}
+
 check() {
     local entry="$1" process="$2" log="$OUTPUT/$1.log"
-    adb logcat -d > "$log"
+    save_log "$log" || fail "The log of $entry could not be read to its end."
     adb exec-out screencap -p > "$OUTPUT/$entry.png"
     local shown
     shown=$(sed -n 's/.*KubrikoShowcase: Showing //p' "$log" | tr -d '\r' | tail -1)
