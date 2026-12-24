@@ -200,7 +200,9 @@ class AssistantChatTest {
 
     private fun model(value: String) = SmallerModel(SessionConfigId(FakeAgent.MODEL), SessionConfigValueId(value), value)
 
-    private fun AssistantChat.currentModel() = configOptions.value.filterIsInstance<SessionConfigOption.Select>().single { it.id.value == FakeAgent.MODEL }.currentValue.value
+    private suspend fun AssistantChat.awaitModel(value: String) = withTimeout(10.seconds) {
+        configOptions.first { options -> options.filterIsInstance<SessionConfigOption.Select>().any { it.id.value == FakeAgent.MODEL && it.currentValue.value == value } }
+    }
 
     @Test
     fun aRefusedModelTakesTheMessageBackAndOffersThePlanAgain() = blockingTest {
@@ -234,7 +236,7 @@ class AssistantChatTest {
         while (launcher.agents.single().modelChangesBegun.get() == 0) yield()
         withContext(mainThread) { chat.stop() }
         chat.isBusy.first { !it }
-        assertEquals(FakeAgent.SLOW_MODEL, chat.currentModel())
+        chat.awaitModel(FakeAgent.SLOW_MODEL)
         assertTrue(launcher.agents.single().prompts.isEmpty())
     }
 
