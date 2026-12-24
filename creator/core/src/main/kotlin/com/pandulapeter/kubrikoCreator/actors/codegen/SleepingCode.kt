@@ -18,7 +18,8 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 internal object SleepingCode {
     private const val ACTIVE_FIELD = "isAlwaysActive"
     private const val AWAKE_FUNCTION = "_isAwake"
-    const val GUARD = "        if (!$AWAKE_FUNCTION()) return"
+    const val IS_ASLEEP = "!$AWAKE_FUNCTION()"
+    const val GUARD = "        if ($IS_ASLEEP) return"
     const val DYNAMIC_IMPORT = "com.pandulapeter.kubriko.actor.traits.Dynamic"
 
     /**

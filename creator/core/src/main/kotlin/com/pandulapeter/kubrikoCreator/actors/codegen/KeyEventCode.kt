@@ -78,6 +78,8 @@ internal object KeyEventCode {
      * press was heard in a field of its own, so pairing allocates nothing.
      *
      * @param interactLine What pressing the interaction key does after its pressed Events, if the Actor interacts.
+     * @param isAsleep What tells that the Actor sleeps, if it ever does: a release it sleeps through runs nothing, but still ends
+     *   the press it heard.
      * @return The functions it overrode.
      */
     fun StringBuilder.appendPairedKeyDispatches(
@@ -86,6 +88,7 @@ internal object KeyEventCode {
         pressGuards: List<String>,
         releaseGuards: List<String>,
         interactLine: String? = null,
+        isAsleep: String? = null,
     ): Set<String> {
         val interaction = keys.interactionKey?.composeKeyName?.let { key -> interactLine?.let { key to it } }
         val pressedCalls = callsByKey(keys.pressed, callOf).toMap().let { calls ->
@@ -120,6 +123,14 @@ internal object KeyEventCode {
         if (releasedCalls.isEmpty()) return setOf("onKeyPressed")
         appendLine()
         appendLine("    override fun onKeyReleased(key: Key) {")
+        if (isAsleep != null) {
+            appendLine("        if ($isAsleep) {")
+            appendLine("            when (key) {")
+            keys.order(releasedCalls.keys).forEach { appendLine("                Key.$it -> ${pressedField(it)} = false") }
+            appendLine("            }")
+            appendLine("            return")
+            appendLine("        }")
+        }
         releaseGuards.forEach(::appendLine)
         appendLine("        when (key) {")
         keys.order(releasedCalls.keys).forEach { key ->

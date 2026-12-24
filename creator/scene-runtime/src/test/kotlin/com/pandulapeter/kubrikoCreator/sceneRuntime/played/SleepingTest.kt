@@ -79,6 +79,27 @@ class SleepingTest {
     }
 
     @Test
+    fun aKeyLetGoWhileAsleepIsNotReleasedLater() = playableGameTest {
+        val dreamer = place(Dreamer.metadata)
+        advanceFrames()
+        press(Key.Spacebar)
+        advanceFrames()
+        lookAway()
+        release(Key.Spacebar)
+        press(Key.Spacebar)
+        advanceFrames()
+        lookBack()
+        release(Key.Spacebar)
+        advanceFrames()
+        assertEquals(1f to 0f, dreamer.presses to dreamer.releases)
+        press(Key.Spacebar)
+        advanceFrames()
+        release(Key.Spacebar)
+        advanceFrames()
+        assertEquals(2f to 1f, dreamer.presses to dreamer.releases)
+    }
+
+    @Test
     fun oneFallingAsleepLeavesReachAndIsOfferedAgainOnceAwake() = playableGameTest {
         val dreamer = place(Dreamer.metadata)
         val visitor = place(Visitor.metadata, x = 100f)

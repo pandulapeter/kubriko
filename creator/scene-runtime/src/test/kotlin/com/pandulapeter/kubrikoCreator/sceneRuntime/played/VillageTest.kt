@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.input.key.Key
 import com.example.village.generated.Door
+import com.example.village.generated.GeneratedActorTypes
 import com.example.village.generated.Guard
 import com.example.village.generated.House
 import com.example.village.generated.Player
@@ -21,11 +22,14 @@ import com.example.village.generated.Villager
 import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -116,6 +120,25 @@ class VillageTest {
         assertTrue(sheep.distanceTo(player) >= SAFE_DISTANCE - 1f, "It fled from $distance to ${sheep.distanceTo(player)}.")
         advanceBy(200)
         assertEquals(Sheep.STATE_GRAZING, sheep.currentState)
+    }
+
+    @Test
+    fun theSheepSleepsWhileTheCameraIsFarAwayAndIsPutBackFromWhatTheGameKeptOfIt() = villageGameTest {
+        val sheep = actor<Sheep>()
+        val home = sheep.body.position
+        actor<Player>().moveTo(home.x.raw + 100f, home.y.raw)
+        advanceUntil { sheep.currentState == Sheep.STATE_FLEEING }
+        manager<ViewportManager>().setCameraPosition(SceneOffset(20_000f.sceneUnit, 0f.sceneUnit))
+        advanceBy(500)
+        val stopped = sheep.body.position
+        advanceBy(2_000)
+        assertEquals(Sheep.STATE_FLEEING to stopped, sheep.currentState to sheep.body.position)
+        val kept = assertNotNull(GeneratedActorTypes.valuesOf(sheep))
+        remove(sheep)
+        manager<ViewportManager>().setCameraPosition(SceneOffset.Zero)
+        val again = assertIs<Sheep>(GeneratedActorTypes.create("Sheep", kept)).also { add(it) }
+        assertEquals(Sheep.STATE_FLEEING to stopped, again.currentState to again.body.position)
+        advanceUntil { again.currentState == Sheep.STATE_GRAZING }
     }
 
     @Test

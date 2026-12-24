@@ -424,8 +424,9 @@ internal class ActorClassEmitter(
             keys = features.keys,
             callOf = ::callOf,
             pressGuards = outsideGuards + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
-            releaseGuards = outsideGuards + inputOfParent("onKeyReleased"),
+            releaseGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyReleased"),
             interactLine = features.interactor?.let { InteractionCode.interactLineOf(interactorGuard) },
+            isAsleep = SleepingCode.IS_ASLEEP.takeIf { features.asksWhetherAwake },
         )
     }
 

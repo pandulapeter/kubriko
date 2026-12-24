@@ -25,7 +25,7 @@ object SleepingTypes {
         height = SIZE,
         sleepsFarAway = true,
         states = listOf("dreaming"),
-        properties = numbers("order", "frames", "naps", "rings", "bumps", "calls", "presses", "arrivals", "departures"),
+        properties = numbers("order", "frames", "naps", "rings", "bumps", "calls", "presses", "releases", "arrivals", "departures"),
         events = listOf(
             EventDefinition(EventType.EVERY_FRAME, blocks = counting("frames") + order(1, BlockDefinition.StartTimer("ring", NumberValue.Fixed(NAP_SECONDS)))),
             EventDefinition(EventType.STATE_ROUTINE, state = "dreaming", blocks = listOf(TimeBlock.RepeatForever, TimeBlock.Wait(NumberValue.Fixed(NAP_SECONDS))) + counting("naps") + BlockDefinition.End),
@@ -33,6 +33,7 @@ object SleepingTypes {
             EventDefinition(EventType.COLLISION, otherActorType = "Rouser", blocks = counting("bumps")),
             EventDefinition(EventType.CUSTOM_EVENT, customEvent = CALL, blocks = counting("calls")),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = counting("presses")),
+            EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE, blocks = counting("releases")),
             EventDefinition(EventType.OFFER_INTERACTION, blocks = listOf(OfferInteraction(TextValue.Fixed("Wake"), NumberValue.Fixed(REACH)))),
             EventDefinition(EventType.IN_REACH, blocks = counting("arrivals")),
             EventDefinition(EventType.OUT_OF_REACH, blocks = counting("departures")),
