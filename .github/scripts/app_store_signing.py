@@ -50,6 +50,7 @@ and ASC_KEY_PATH (the .p8 file), and APPLE_SIGNING_KEY_PATH, the signing key as 
 """
 
 import base64
+import http.client
 import json
 import os
 import subprocess
@@ -61,6 +62,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 API = "https://api.appstoreconnect.apple.com/v1"
+REQUEST_ATTEMPTS = 4
+# Without one, a connection that hangs would hold the job until GitHub's limit.
+REQUEST_TIMEOUT_SECONDS = 60
 # LibreSSL, which every macOS has: it signs the token the same way everywhere, and it is not whatever a runner image
 # happens to put first on the PATH.
 OPENSSL = "/usr/bin/openssl"
@@ -104,25 +108,46 @@ def token():
     return (message + b"." + encode(signature)).decode()
 
 
+def is_worth_repeating(method, error):
+    """
+    Whether a request the service or the network failed is made again: only a GET, since another that reached the service and
+    failed on its way back would be applied twice.
+    """
+    if method != "GET":
+        return False
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, (OSError, http.client.HTTPException))
+
+
 def request(method, path, body=None, missing_ok=False, refused_ok=False):
     data = json.dumps(body).encode() if body is not None else None
-    headers = {"Authorization": f"Bearer {token()}", "Content-Type": "application/json"}
-    try:
-        with urllib.request.urlopen(urllib.request.Request(API + path, data=data, headers=headers, method=method)) as response:
-            content = response.read()
-            return json.loads(content) if content else None
-    except urllib.error.HTTPError as error:
-        details = error.read().decode()
+    for attempt in range(1, REQUEST_ATTEMPTS + 1):
+        headers = {"Authorization": f"Bearer {token()}", "Content-Type": "application/json"}
+        call = urllib.request.Request(API + path, data=data, headers=headers, method=method)
         try:
-            details = "; ".join(item.get("detail") or item.get("title", "") for item in json.loads(details)["errors"])
-        except (ValueError, KeyError):
-            pass
-        if missing_ok and error.code == 404:
-            return None
-        if refused_ok and error.code in (403, 409):
-            print(f"{method} {path} answered {error.code}: {details}", file=sys.stderr)
-            return None
-        fail(f"{method} {path} answered {error.code}: {details}")
+            with urllib.request.urlopen(call, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+                content = response.read()
+                return json.loads(content) if content else None
+        # Not only URLError: a connection dropped while the answer is read arrives as it was raised.
+        except (OSError, http.client.HTTPException) as error:
+            if attempt < REQUEST_ATTEMPTS and is_worth_repeating(method, error):
+                print(f"{method} {path} failed ({error}), asking again in {10 * attempt} s.", file=sys.stderr)
+                time.sleep(10 * attempt)
+                continue
+            if not isinstance(error, urllib.error.HTTPError):
+                fail(f"{method} {path} failed: {error}")
+            details = error.read().decode()
+            try:
+                details = "; ".join(item.get("detail") or item.get("title", "") for item in json.loads(details)["errors"])
+            except (ValueError, KeyError):
+                pass
+            if missing_ok and error.code == 404:
+                return None
+            if refused_ok and error.code in (403, 409):
+                print(f"{method} {path} answered {error.code}: {details}", file=sys.stderr)
+                return None
+            fail(f"{method} {path} answered {error.code}: {details}")
 
 
 def run(*command, input=None):
@@ -291,7 +316,10 @@ def awaiting_versions(app_id, platform):
 
 if __name__ == "__main__":
     command, arguments = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else (None, [])
-    if command == "certificate" and len(arguments) == 2:
+    if command == "access" and not arguments:
+        request("GET", "/certificates?limit=1")
+        print("App Store Connect answers the API key.")
+    elif command == "certificate" and len(arguments) == 2:
         import_certificate(*arguments)
     elif command == "profile" and len(arguments) == 4:
         save_profile(*arguments)
