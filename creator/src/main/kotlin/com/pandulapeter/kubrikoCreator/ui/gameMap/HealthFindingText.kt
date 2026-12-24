@@ -26,6 +26,7 @@ import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
 import kubriko.creator.generated.resources.health_custom_event_loop
 import kubriko.creator.generated.resources.health_distance_to_absent_type
+import kubriko.creator.generated.resources.health_empty_note_left
 import kubriko.creator.generated.resources.health_first_scene_missing
 import kubriko.creator.generated.resources.health_interaction_never_offered
 import kubriko.creator.generated.resources.health_interaction_without_interactor
@@ -35,6 +36,7 @@ import kubriko.creator.generated.resources.health_kotlin_sentence_taken
 import kubriko.creator.generated.resources.health_manager_not_in_scene_editor
 import kubriko.creator.generated.resources.health_marker_name_unused
 import kubriko.creator.generated.resources.health_mention_missing
+import kubriko.creator.generated.resources.health_note_left
 import kubriko.creator.generated.resources.health_owner_game
 import kubriko.creator.generated.resources.health_page_image_missing
 import kubriko.creator.generated.resources.health_page_no_summary
@@ -94,6 +96,7 @@ internal fun HealthFinding.text(): String = when (kind) {
     HealthFinding.Kind.TEXT_NEVER_SHOWN -> stringResource(Res.string.health_text_never_shown, detail.orEmpty())
     HealthFinding.Kind.INTERACTION_WITHOUT_INTERACTOR -> stringResource(Res.string.health_interaction_without_interactor)
     HealthFinding.Kind.INTERACTION_NEVER_OFFERED -> stringResource(Res.string.health_interaction_never_offered)
+    HealthFinding.Kind.NOTE_LEFT -> usage?.let { stringResource(Res.string.health_note_left, it) } ?: stringResource(Res.string.health_empty_note_left)
     HealthFinding.Kind.UNUSED_PAGE_IMAGE -> stringResource(Res.string.health_unused_page_image)
     HealthFinding.Kind.PAGE_IMAGE_MISSING -> stringResource(Res.string.health_page_image_missing, usage.orEmpty())
     HealthFinding.Kind.UNMENTIONED -> stringResource(Res.string.health_unmentioned)

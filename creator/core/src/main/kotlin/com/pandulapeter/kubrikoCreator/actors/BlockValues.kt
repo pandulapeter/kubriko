@@ -149,7 +149,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is RoutineBlock, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
-    BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin, TimeBlock.RepeatForever,
+    BlockDefinition.End, is NoteBlock, is BlockDefinition.Log, is BlockDefinition.Kotlin, TimeBlock.RepeatForever,
     -> this
 }
 
@@ -271,11 +271,12 @@ public val BlockDefinition.fixedKeys: List<KeyChoice>
     get() = values.keys.mapNotNull { it.fixedKey }
 
 /**
- * The texts written in [this] Block: the fixed ones among its values, those it gives a custom Block too, a Log message, and
+ * The texts written in [this] Block: the fixed ones among its values, those it gives a custom Block too, a note, a Log message, and
  * Kotlin code. The name a with-actors Block keeps while it doesn't look for one isn't among them, since it isn't shown.
  */
 public val BlockDefinition.fixedTexts: List<String>
     get() = when {
+        this is NoteBlock -> listOf(text)
         this is BlockDefinition.Log -> listOf(message)
         this is BlockDefinition.Kotlin -> listOf(code)
         this is BlockDefinition.WithActors && which != WhichActors.NAMED -> emptyList()

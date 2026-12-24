@@ -58,7 +58,7 @@ private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinit
     }
     is BlockDefinition.CallBlock -> transform.callOf(call, NameRole.CALLS).let { copy(block = it.block, manager = it.manager, arguments = it.arguments) }
     is BlockDefinition.Log -> copy(message = transform.placeholdersOf(message))
-    is ConditionBlock, is ActingBlock, is MovingBlock, is TimeBlock, is CameraBlock, is OfferInteraction, is BlockDefinition.MoveWithKeys, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge,
+    is ConditionBlock, is ActingBlock, is MovingBlock, is TimeBlock, is CameraBlock, is OfferInteraction, is NoteBlock, is BlockDefinition.MoveWithKeys, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge,
     BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.MoveTowardsOther, is BlockDefinition.GoToScene,
     BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation,
     is BlockDefinition.Animate, BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Kotlin,

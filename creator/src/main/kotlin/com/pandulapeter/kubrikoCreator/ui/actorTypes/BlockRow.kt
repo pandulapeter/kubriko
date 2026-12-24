@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberRole
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
@@ -75,6 +76,7 @@ import kubriko.creator.generated.resources.block_other_missing
 import kubriko.creator.generated.resources.block_parameter_by
 import kubriko.creator.generated.resources.block_parameter_code
 import kubriko.creator.generated.resources.block_parameter_message
+import kubriko.creator.generated.resources.block_parameter_note
 import kubriko.creator.generated.resources.block_parameter_opacity
 import kubriko.creator.generated.resources.block_parameter_relative
 import kubriko.creator.generated.resources.block_parameter_repeating
@@ -85,6 +87,7 @@ import kubriko.creator.generated.resources.block_parameter_zoom
 import kubriko.creator.generated.resources.block_velocity_unit
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_drag_handle
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -320,16 +323,24 @@ private fun InlineParameters(
     is BlockDefinition.CallBlock -> CallBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.SendEvent -> SendEventParameters(block, scope, onBlockChange)
     is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> ResultBlockParameters(block, scope, onBlockChange)
-    is BlockDefinition.Log -> BufferedTextField(
-        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-        value = block.message,
-        onValueChange = { onBlockChange(block.copy(message = it)) },
-        placeholder = stringResource(Res.string.block_parameter_message),
-    )
+    is NoteBlock -> WordsField(block.text, Res.string.block_parameter_note, isSingleLine = false) { onBlockChange(block.copy(text = it)) }
+    is BlockDefinition.Log -> WordsField(block.message, Res.string.block_parameter_message, isSingleLine = true) { onBlockChange(block.copy(message = it)) }
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
     BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, TimeBlock.RepeatForever,
     -> Unit
 }
+
+/**
+ * What the Block is made of, in the user's own words, as wide as the row.
+ */
+@Composable
+private fun WordsField(words: String, placeholder: StringResource, isSingleLine: Boolean, onWordsChange: (String) -> Unit) = BufferedTextField(
+    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+    value = words,
+    onValueChange = onWordsChange,
+    placeholder = stringResource(placeholder),
+    isSingleLine = isSingleLine,
+)
 
 /**
  * A speed of the Actor and its unit.
@@ -362,7 +373,7 @@ private val BlockKind.hasInlineParameters
         BlockKind.SET_VELOCITY, BlockKind.ADD_TO_VELOCITY, BlockKind.MOVE_IN_DIRECTION, BlockKind.MOVE_WITH_KEYS, BlockKind.JUMP_TO, BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER,
         BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.CHANGE_NUMBER_LIST, BlockKind.CHANGE_TEXT_LIST, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.START_TIMER,
         BlockKind.STOP_TIMER, BlockKind.START_ROUTINE, BlockKind.OFFER_INTERACTION, BlockKind.STOP_ROUTINE, BlockKind.SWITCH_STATE, BlockKind.GO_TO_SCENE, BlockKind.PAUSE_GAME, BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC,
-        BlockKind.IF, BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.PATROL, BlockKind.TURN_TOWARDS, BlockKind.SLOW_TO_STOP, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
+        BlockKind.NOTE, BlockKind.IF, BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.PATROL, BlockKind.TURN_TOWARDS, BlockKind.SLOW_TO_STOP, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA,
         -> true
     }

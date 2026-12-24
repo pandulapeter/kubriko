@@ -102,6 +102,7 @@ public enum class BlockPhrase(override val english: String) : DomainText {
     SEND_TO_OTHER("Send %1\$s to the other Actor"),
     SEND_TO_THIS("Send %1\$s to this Actor"),
     WORK_OUT("Work out %1\$s"),
+    NOTE("Note: %1\$s"),
     LOG("Write %1\$s to the console"),
     KOTLIN("Run the Kotlin code %1\$s"),
     WITH_ARGUMENTS("%1\$s, with %2\$s"),

@@ -137,6 +137,7 @@ class BlockCodeTest {
             BlockKind.RESULT_NUMBER to Expected(),
             BlockKind.RESULT_TEXT to Expected(),
             BlockKind.RESULT_TOGGLE to Expected(),
+            BlockKind.NOTE to Expected(),
             BlockKind.LOG to Expected(imports = setOf(logger)),
             BlockKind.KOTLIN to Expected(),
         )

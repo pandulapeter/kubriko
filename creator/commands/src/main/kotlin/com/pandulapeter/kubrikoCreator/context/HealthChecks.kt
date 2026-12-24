@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EndlessStates
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -92,6 +93,9 @@ internal object HealthChecks {
                 val inheritedRoutines = if (type is ActorTypeDefinition) family.ancestorsOf(type.name).flatMapTo(HashSet()) { name -> types.firstOrNull { it.name == name }?.routineNames.orEmpty() } else emptySet()
                 type.events.forEachIndexed { eventIndex, event ->
                     val place = RelationPlace.Type(type.name, eventIndex)
+                    event.blocks.forEachIndexed { blockIndex, block ->
+                        if (block is NoteBlock) add(noteLeft(block, place.copy(blockIndex = blockIndex)))
+                    }
                     val timer = event.timer
                     if (event.type == EventType.TIMER_FINISHED && timer != null && timer !in started) {
                         add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer, place = place))
@@ -125,6 +129,9 @@ internal object HealthChecks {
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio, spriteAndFontPaths))
         }
     }
+
+    private fun noteLeft(note: NoteBlock, place: RelationPlace.Type) =
+        HealthFinding(HealthFinding.Kind.NOTE_LEFT, RelationSubject.Type(place.name), place.toString(), usage = note.text.lines().joinToString(" ").trim().ifEmpty { null }, place = place)
 
     /**
      * Whether [condition] is always false because a Property it checks, or reads a value it compares with from, isn't

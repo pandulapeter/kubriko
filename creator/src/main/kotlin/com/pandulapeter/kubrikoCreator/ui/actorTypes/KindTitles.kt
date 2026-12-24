@@ -39,6 +39,7 @@ import kubriko.creator.generated.resources.block_move_in_direction
 import kubriko.creator.generated.resources.block_move_towards_nearest
 import kubriko.creator.generated.resources.block_move_towards_other
 import kubriko.creator.generated.resources.block_move_with_keys
+import kubriko.creator.generated.resources.block_note
 import kubriko.creator.generated.resources.block_offer_interaction
 import kubriko.creator.generated.resources.block_patrol
 import kubriko.creator.generated.resources.block_pause_game
@@ -182,6 +183,7 @@ internal val BlockKind.title: StringResource
         BlockKind.RESULT_NUMBER -> Res.string.block_result_number
         BlockKind.RESULT_TEXT -> Res.string.block_result_text
         BlockKind.RESULT_TOGGLE -> Res.string.block_result_toggle
+        BlockKind.NOTE -> Res.string.block_note
         BlockKind.LOG -> Res.string.block_log
         BlockKind.KOTLIN -> Res.string.block_kotlin
     }

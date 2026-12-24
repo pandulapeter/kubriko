@@ -37,7 +37,7 @@ class HealthFindingTextTest {
     /**
      * The kinds whose detail is the address the AI's tools take, which nobody reads in the editor.
      */
-    private val kindsAtABlock = setOf(HealthFinding.Kind.REFERENCE_MISSING, HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, HealthFinding.Kind.ACTOR_NAME_UNUSED, HealthFinding.Kind.MARKER_NAME_UNUSED)
+    private val kindsAtABlock = setOf(HealthFinding.Kind.REFERENCE_MISSING, HealthFinding.Kind.KOTLIN_BLOCK_SCOPE_CHANGED, HealthFinding.Kind.ACTOR_NAME_UNUSED, HealthFinding.Kind.MARKER_NAME_UNUSED, HealthFinding.Kind.NOTE_LEFT)
 
     @Test
     fun everySentenceStandsUnderItsOwnersNameAndSaysNoAddress() = uiTest {

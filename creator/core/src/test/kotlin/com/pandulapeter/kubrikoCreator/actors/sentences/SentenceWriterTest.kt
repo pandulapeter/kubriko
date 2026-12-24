@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
@@ -167,6 +168,7 @@ class SentenceWriterTest {
         BlockDefinition.ResultNumber(two) to "Work out 2",
         BlockDefinition.ResultText(TextValue.Fixed("a")) to "Work out “a”",
         BlockDefinition.ResultToggle(ToggleValue.Fixed(false)) to "Work out off",
+        NoteBlock("Greet the player") to "Note: “Greet the player”",
         BlockDefinition.Log("hp: {hp}") to "Write “hp: {hp}” to the console",
         BlockDefinition.Kotlin("a()\nb()") to "Run the Kotlin code “a()\\nb()”",
     )

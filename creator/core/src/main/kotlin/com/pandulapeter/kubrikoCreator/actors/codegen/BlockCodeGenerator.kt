@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
@@ -243,6 +244,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
         is BlockDefinition.SendEvent -> CustomEventCode.send(block, eventType, scope)
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> CustomBlockCallCode.resultOf(block, scope)
+        is NoteBlock -> BlockCode(if (block.text.isBlank()) emptyList() else block.text.lines().map { "// $it".trimEnd() })
         is BlockDefinition.Log -> logCode(block, scope)
         is BlockDefinition.Kotlin -> kotlinCode(block, scope)
     }

@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
@@ -102,6 +103,7 @@ internal class BlockWording(
         is BlockDefinition.ResultNumber -> Phrase.Of(BlockPhrase.WORK_OUT, values.of(block.value))
         is BlockDefinition.ResultText -> Phrase.Of(BlockPhrase.WORK_OUT, values.of(block.value))
         is BlockDefinition.ResultToggle -> Phrase.Of(BlockPhrase.WORK_OUT, values.of(block.value))
+        is NoteBlock -> Phrase.Of(BlockPhrase.NOTE, values.quoted(block.text))
         is BlockDefinition.Log -> Phrase.Of(BlockPhrase.LOG, values.quoted(block.message))
         is BlockDefinition.Kotlin -> Phrase.Of(BlockPhrase.KOTLIN, values.quoted(block.code))
     }

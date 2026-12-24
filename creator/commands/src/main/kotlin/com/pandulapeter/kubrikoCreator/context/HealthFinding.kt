@@ -160,6 +160,11 @@ public data class HealthFinding(
         REFERENCE_MISSING,
 
         /**
+         * A note among the Blocks of [subject], [usage], at the place in [detail]: something still to be made.
+         */
+        NOTE_LEFT,
+
+        /**
          * An image among the pages that no page or document shows or links to ([PageImageChecks]).
          */
         UNUSED_PAGE_IMAGE,
@@ -261,6 +266,7 @@ public data class HealthFinding(
             Kind.TEXT_NEVER_SHOWN,
             Kind.INTERACTION_WITHOUT_INTERACTOR,
             Kind.INTERACTION_NEVER_OFFERED,
+            Kind.NOTE_LEFT,
             Kind.UNUSED_PAGE_IMAGE,
             Kind.UNMENTIONED,
             Kind.PAGE_WITHOUT_TITLE,
@@ -302,6 +308,7 @@ public data class HealthFinding(
         Kind.INTERACTION_WITHOUT_INTERACTOR -> "$subject: its interaction Events never run, since no Actor type interacts; make one interact (interacts)."
         Kind.INTERACTION_NEVER_OFFERED -> "$subject: its inReach, outOfReach, and interactedWith Events never run, since it never offers an interaction; add an offerInteraction Event with an Offer (offerInteraction) Block."
         Kind.REFERENCE_MISSING -> "$detail: names $usage, which no longer exists."
+        Kind.NOTE_LEFT -> "$detail: unfinished, as its note Block says${usage?.let { ": \"$it\"" }.orEmpty()}; put the Blocks doing it in its place."
         Kind.UNUSED_PAGE_IMAGE -> "$subject: no page or document shows it."
         Kind.PAGE_IMAGE_MISSING -> "$subject: shows $usage, which is gone."
         Kind.UNMENTIONED -> "$subject: no page of the screenplay mentions it."

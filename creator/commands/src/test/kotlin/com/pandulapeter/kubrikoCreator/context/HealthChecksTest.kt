@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
@@ -172,6 +173,20 @@ class HealthChecksTest {
         val chest = ActorTypeDefinition(name = "Chest", events = listOf(opened))
         val goldenChest = ActorTypeDefinition(name = "GoldenChest", parent = "Chest", events = listOf(offering))
         assertEquals(emptyList(), findingsOf(listOf(player, chest, goldenChest)), "A child's offer reaches its parent's Events.")
+    }
+
+    @Test
+    fun everyNoteIsUnfinishedWhereItIs() {
+        val hud = ManagerTypeDefinition(name = "Hud", events = listOf(EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.RestartScene, NoteBlock("Greet the player\nby name"), NoteBlock(" ")))))
+        val findings = HealthChecks.of(listOf(hud), ProjectRelations(listOf(hud), emptyMap()), sceneNames = emptyList())
+        assertEquals(
+            listOf(
+                HealthFinding(HealthFinding.Kind.NOTE_LEFT, RelationSubject.Type("Hud"), "Hud#0.1", "Greet the player by name", RelationPlace.Type("Hud", 0, 1)),
+                HealthFinding(HealthFinding.Kind.NOTE_LEFT, RelationSubject.Type("Hud"), "Hud#0.2", null, RelationPlace.Type("Hud", 0, 2)),
+            ),
+            findings,
+        )
+        assertEquals("Hud#0.1: unfinished, as its note Block says: \"Greet the player by name\"; put the Blocks doing it in its place.", findings.first().toString())
     }
 
     @Test

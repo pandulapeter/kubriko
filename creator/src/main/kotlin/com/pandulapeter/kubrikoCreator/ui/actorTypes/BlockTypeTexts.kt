@@ -61,6 +61,7 @@ import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_direction
 import kubriko.creator.generated.resources.ic_edge
+import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_end
 import kubriko.creator.generated.resources.ic_enter
 import kubriko.creator.generated.resources.ic_keyboard
@@ -223,6 +224,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.CALL_BLOCK -> Res.drawable.ic_custom_block
         BlockKind.SEND_EVENT -> Res.drawable.ic_send
         BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE -> Res.drawable.ic_send
+        BlockKind.NOTE -> Res.drawable.ic_edit
         BlockKind.LOG -> Res.drawable.ic_console
         BlockKind.KOTLIN -> Res.drawable.ic_code
     }

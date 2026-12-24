@@ -82,7 +82,7 @@ class BlockFactsTest {
         BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.IF, BlockKind.ELSE,
         BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.END, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT,
-        BlockKind.RESULT_TOGGLE, BlockKind.LOG,
+        BlockKind.RESULT_TOGGLE, BlockKind.NOTE, BlockKind.LOG,
     )
 
     @Test

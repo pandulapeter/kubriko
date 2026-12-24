@@ -358,6 +358,8 @@
     <string name="block_bounce_off_other">Bounce off it</string>
     <string name="block_remove_other">Remove the other Actor</string>
     <string name="block_remove_carried">Remove the %1$s</string>
+    <string name="block_note">Note what is still to be made</string>
+    <string name="block_parameter_note">What should happen here</string>
     <string name="block_log">Write to the console</string>
     <string name="block_kotlin">Run Kotlin code</string>
     <string name="block_property_choose">Choose a Property</string>
@@ -515,7 +517,7 @@
     <string name="block_category_scenes">Scenes and game</string>
     <string name="block_category_audio">Sound and music</string>
     <string name="block_category_camera">Camera</string>
-    <string name="block_category_code">Console and code</string>
+    <string name="block_category_code">Notes, console, and code</string>
     <string name="block_palette_drag_hint">Click a Block to add it at the end, or drag it to where it should go.</string>
     <string name="action_drag_block">Drag to move</string>
     <string name="recent_project_missing">Not found: %1$s</string>
@@ -1628,6 +1630,8 @@
     <string name="health_page_no_title">It has no title.</string>
     <string name="health_page_no_summary">It has no one-sentence summary under its title.</string>
     <string name="health_planned_may_be_built">“%1$s” is Planned, but what it mentions already exists, so it may be built.</string>
+    <string name="health_note_left">Still to be made: %1$s</string>
+    <string name="health_empty_note_left">Something is still to be made here, but its note is empty.</string>
     <string name="health_unused_page_image">No page or document shows it.</string>
     <string name="health_page_image_missing">Shows %1$s, which is gone.</string>
     <string name="health_unused_actor_type">No Scene places it, and no Block adds it.</string>
@@ -2497,6 +2501,7 @@
     <string name="block_phrase_send_to_other">Send %1$s to the other Actor</string>
     <string name="block_phrase_send_to_this">Send %1$s to this Actor</string>
     <string name="block_phrase_work_out">Work out %1$s</string>
+    <string name="block_phrase_note">Note: %1$s</string>
     <string name="block_phrase_log">Write %1$s to the console</string>
     <string name="block_phrase_kotlin">Run the Kotlin code %1$s</string>
     <string name="block_phrase_with_arguments">%1$s, with %2$s</string>

@@ -62,6 +62,8 @@ public object EveryBlockTypes {
         BlockDefinition.BounceOffOther,
         BlockDefinition.RemoveOther,
         BlockDefinition.Log(message = "Say \"\$hi\" \\ to\neveryone"),
+        NoteBlock("Greet the player\n\nby /* name */ \\u000A"),
+        NoteBlock(),
         TimeBlock.Wait(),
         TimeBlock.Wait(NumberValue.Property("score")),
         TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")),

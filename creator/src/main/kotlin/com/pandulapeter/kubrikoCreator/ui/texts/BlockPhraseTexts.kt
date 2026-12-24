@@ -45,6 +45,7 @@ import kubriko.creator.generated.resources.block_phrase_move_towards_nearest
 import kubriko.creator.generated.resources.block_phrase_move_towards_other
 import kubriko.creator.generated.resources.block_phrase_move_with_keys
 import kubriko.creator.generated.resources.block_phrase_move_with_keys_diagonally
+import kubriko.creator.generated.resources.block_phrase_note
 import kubriko.creator.generated.resources.block_phrase_offer_interaction
 import kubriko.creator.generated.resources.block_phrase_on_other
 import kubriko.creator.generated.resources.block_phrase_patrol
@@ -193,6 +194,7 @@ internal fun BlockPhrase.toResource(): StringResource = when (this) {
     BlockPhrase.SEND_TO_OTHER -> Res.string.block_phrase_send_to_other
     BlockPhrase.SEND_TO_THIS -> Res.string.block_phrase_send_to_this
     BlockPhrase.WORK_OUT -> Res.string.block_phrase_work_out
+    BlockPhrase.NOTE -> Res.string.block_phrase_note
     BlockPhrase.LOG -> Res.string.block_phrase_log
     BlockPhrase.KOTLIN -> Res.string.block_phrase_kotlin
     BlockPhrase.WITH_ARGUMENTS -> Res.string.block_phrase_with_arguments
