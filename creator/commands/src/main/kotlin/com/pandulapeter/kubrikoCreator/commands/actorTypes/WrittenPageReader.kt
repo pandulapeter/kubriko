@@ -102,14 +102,16 @@ public class WrittenPageReader(
          */
         fun read(source: WrittenSourcePart, event: EventDefinition, before: List<BlockDefinition>, problem: Rejection?): WrittenPage.Part {
             val sections = WrittenSections(hasEnds = source.lines.any { it.isEnd })
-            val opening = source.lines.map { line -> line.firstWord in WrittenSourceLine.SECTION_STARTS && line.readBy(readerIn(scope.forEvent(event))).any { it.opensSection } }
+            val eventReader = readerIn(scope.forEvent(event).scopeAfter(before))
+            val outline = WrittenOutline.of(source.lines) { line -> line.opensSectionReadBy(eventReader) }
             val blocks = mutableListOf<BlockDefinition>()
             val lines = mutableListOf<WrittenPage.Line>()
             source.lines.forEachIndexed { index, line ->
                 repeat(sections.endedBefore(line)) { blocks += BlockDefinition.End }
                 if (line.isEnd) {
-                    if (sections.end()) {
-                        blocks += BlockDefinition.End
+                    val ended = sections.end()
+                    repeat(ended.count { it }) { blocks += BlockDefinition.End }
+                    if (ended.lastOrNull() == true) {
                         lines += WrittenPage.Line(line.number, line.text, sections.depth, BlockDefinition.End, isNote = false)
                     }
                     return@forEachIndexed
@@ -122,8 +124,8 @@ public class WrittenPageReader(
                 lines += WrittenPage.Line(line.number, line.text, depth, blocks.last(), isNote = block == null, choices = readings.takeIf { it.size > 1 }.orEmpty())
                 when {
                     isElse -> sections.goOnAsElse()
-                    block != null -> if (block.opensSection) sections.open(line.indent, isIf = block is BlockDefinition.If)
-                    else -> sections.openUnread(line, endsAfter = source.lines.drop(index + 1).count { it.isEnd }, openedAfter = opening.drop(index + 1).count { it })
+                    block != null -> if (block.opensSection) sections.open(line, outline.hasEnd(index), isIf = block is BlockDefinition.If)
+                    else -> sections.openUnread(line, outline.hasEnd(index))
                 }
             }
             repeat(sections.endAll()) { blocks += BlockDefinition.End }

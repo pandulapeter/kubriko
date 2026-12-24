@@ -106,6 +106,15 @@ class WrittenPageReaderTest {
     }
 
     @Test
+    fun anUnknownHeadingIsToldWhateverIsAboveAndUnderIt() {
+        val afterIndented = read("Every frame\nIf hp is less than 3\n    Stop\nWhen it collides with Brick\nRemove this Actor")
+        assertEquals(listOf(listOf(low, stop, BlockDefinition.End)), afterIndented.events.map { it.blocks })
+        val holdingEnds = read("Every frame\n    Stop\nWhen the boss arrives\n    Unless hp is low\n        Stop\n    End\n    Set hp to 5")
+        assertEquals(listOf(frame), holdingEnds.events)
+        assertEquals(listOf(frame), read("Every frame\nStop\nWhile the player is running\nSet hp to 5").events)
+    }
+
+    @Test
     fun whatIsInASectionThatCantBeReadBecomesNotes() {
         val angry = NoteBlock("If the boss is angry")
         val written = read("If hp is less than 3\nIf the boss is angry\nStop\nRepeat 2 times\nStop\nEnd\nOtherwise\nStop\nEnd\nSet hp to 5\nEnd\nStop")
@@ -132,6 +141,14 @@ class WrittenPageReaderTest {
     }
 
     @Test
+    fun endsArePairedInTheirOrder() {
+        val elseIf = read("If hp is less than 3\nStop\nElse if hp is less than 5\nStop\nEnd\nSet hp to 5\nIf the boss is angry\nStop\nEnd")
+        assertEquals(listOf(low, stop, NoteBlock("Else if hp is less than 5"), NoteBlock("Stop"), BlockDefinition.End, five, NoteBlock("If the boss is angry"), NoteBlock("Stop")), elseIf.blocks)
+        val cut = read("If hp is less than 3\nIf the boss is angry\nStop\nEnd\nSet hp to 5\nEnd\nIf hp is less than 3\nStop")
+        assertEquals(listOf(low, NoteBlock("If the boss is angry"), NoteBlock("Stop"), five, BlockDefinition.End, low, stop, BlockDefinition.End), cut.blocks)
+    }
+
+    @Test
     fun anElseWithAConditionIsNoElse() {
         val elseIf = NoteBlock("Else if hp is less than 5")
         val noted = listOf(low, stop, elseIf, NoteBlock("Set hp to 5"), BlockDefinition.End, five)
@@ -147,10 +164,14 @@ class WrittenPageReaderTest {
         assertEquals(listOf(NoteBlock("When mana is less than 3"), NoteBlock("Stop"), five), read("When mana is less than 3\nStop\nEnd\nSet hp to 5").blocks)
         assertEquals(listOf(NoteBlock("While testing, keep this low"), five), read("While testing, keep this low\nSet hp to 5").blocks)
         assertEquals(emptyList(), read("While the game rests is held\nSet hp to 5").blocks)
+        assertEquals(listOf(five, NoteBlock("Routine checks go here"), stop), read("Set hp to 5\nRoutine checks go here\nStop").blocks)
+        assertEquals(listOf(NoteBlock("Repeat as needed"), five, low, stop, BlockDefinition.End, stop), read("Repeat as needed\nSet hp to 5\nIf hp is less than 3\nStop\nEnd\nStop").blocks)
         val brick = ActorTypeDefinition("Brick")
         fun readBeside(text: String, into: EventDefinition, gap: Int) = WrittenPageReader(ball, BlockScope.of(ball, listOf(ball, brick)), KeyChoice::composeKeyName).read(text, into, gap)
         val near = "When the distance to the other Actor is less than 50\nRemove the other Actor\nEnd"
         val section = readBeside("With every Actor of Brick\n$near\nEnd\nStop", frame, gap = 1)
+        val nearIf = near.replace("When", "If")
+        assertEquals(1, readBeside("With every Actor of Brick\nWith luck this is enough\n$nearIf\nEnd", frame, gap = 1).parts.single().lines.count { it.isNote })
         // Nothing is watched for each of several Actors, so that is a note, and the rest stays.
         val notes = near.lines().take(2).map(::NoteBlock)
         assertEquals(listOf(BlockDefinition.WithActors("Brick")) + notes + listOf(BlockDefinition.End, stop), section.blocks)

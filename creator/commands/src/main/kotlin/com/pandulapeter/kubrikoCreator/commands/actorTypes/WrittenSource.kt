@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.opensSection
 import com.pandulapeter.kubrikoCreator.actors.sentences.BlockPhrase
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceReader
 
@@ -30,13 +31,18 @@ internal class WrittenSourceLine(val number: Int, val indent: Int, val text: Str
      */
     fun readBy(reader: SentenceReader): List<BlockDefinition> = reader.read(text).ifEmpty { if (text.endsWith(':')) reader.read(text.trimEnd(':')) else emptyList() }
 
+    /**
+     * Whether it can be a Block opening a section.
+     */
+    fun opensSectionReadBy(reader: SentenceReader): Boolean = firstWord in SECTION_STARTS && readBy(reader).any { it.opensSection }
+
     companion object {
         private val END = BlockPhrase.END.english
         val ELSES = setOf(BlockPhrase.ELSE.english.lowercase(), "else")
         val IF = wordStarting(BlockPhrase.IF.english)
 
         /**
-         * What the sentences of the Blocks opening a section start with, and those of them no other line is likely to.
+         * What the sentences of the Blocks opening a section start with, and those of them a remark hardly does.
          */
         val SECTION_STARTS = listOf(BlockPhrase.IF, BlockPhrase.WHEN, BlockPhrase.REPEAT, BlockPhrase.WITH_EVERY).mapTo(HashSet()) { wordStarting(it.english) }
         val PLAIN_SECTION_STARTS = SECTION_STARTS - wordStarting(BlockPhrase.WITH_EVERY.english)

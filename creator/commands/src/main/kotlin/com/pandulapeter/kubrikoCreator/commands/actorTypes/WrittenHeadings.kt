@@ -35,48 +35,51 @@ internal class WrittenHeadings(
         // Only what isn't indented can be a heading, as nothing on a page holds an Event.
         val headings = lines.map { line -> if (line.indent == leastIndent) reader.readHeading(line.text.trimEnd(':')) else null }
         val areHeadingsIndented = lines.indices.any { headings[it] != null && lines[it].holdsLines }
+        fun mayBeHeading(line: WrittenSourceLine) = line.indent == leastIndent && line.looksLikeHeading(areHeadingsIndented)
         val parts = mutableListOf<WrittenSourcePart>()
-        lines.forEachIndexed { index, line ->
-            val event = headings[index]
-            val under = lines.subList(index + 1, lines.size).let { after -> after.take(after.indices.firstOrNull { headings[index + 1 + it] != null } ?: after.size) }
-            val isUnread = event == null && line.indent == leastIndent && line.looksLikeHeading(under, areHeadingsIndented) &&
-                (areHeadingsIndented || parts.lastOrNull()?.lines.orEmpty().openedSections <= 0) &&
-                line.readBy(SentenceReader(parts.lastOrNull()?.event?.let(scope::forEvent) ?: firstScope, keyName)).isEmpty()
-            when {
-                event != null || isUnread -> parts += WrittenSourcePart(event, line.text)
-                parts.isEmpty() -> parts += WrittenSourcePart(event = null, heading = null, lines = mutableListOf(line))
-                else -> parts.last().lines += line
+        val starts = lines.indices.filter { headings[it] != null }
+        (listOf(0) + starts).distinct().zip(starts.dropWhile { it == 0 } + lines.size).forEach { (from, to) ->
+            val first = headings.getOrNull(from)
+            if (first != null) parts += WrittenSourcePart(first, lines[from].text) else parts += WrittenSourcePart(event = null, heading = null)
+            // Up to the next heading that can be read, those that can't are told by what the lines there pair as.
+            val under = lines.subList(if (first == null) from else from + 1, to)
+            val blockReader = SentenceReader(first?.let(scope::forEvent) ?: firstScope, keyName)
+            val outline = WrittenOutline.of(under, ::mayBeHeading) { it.opensSectionReadBy(blockReader) }
+            under.forEachIndexed { index, line ->
+                val isUnread = mayBeHeading(line) && !outline.hasEnd(index) && !outline.isInSection(index) && line.readBy(blockReader).isEmpty()
+                if (isUnread) parts += WrittenSourcePart(event = null, line.text) else parts.last().lines += line
             }
         }
-        return parts
+        return parts.filterNot { it.heading == null && it.lines.isEmpty() }
     }
 
     /**
      * Whether what can't be read as a heading was meant as one: it says what one of them does but for what it names, or it starts
-     * as those about something that happens do and no end [under] it is its own, or it holds lines, as the page's own headings do
+     * as those about something that happens do without going on to say what then, or it holds lines, as the page's own headings do
      * ([areHeadingsIndented]) or starting as one.
      */
-    private fun WrittenSourceLine.looksLikeHeading(under: List<WrittenSourceLine>, areHeadingsIndented: Boolean): Boolean = when {
+    private fun WrittenSourceLine.looksLikeHeading(areHeadingsIndented: Boolean): Boolean = when {
         HEADINGS.any { it.matches(text.trimEnd(':', '.')) } -> true
-        firstWord == HAPPENING_START && under.openedSections >= 0 -> true
-        else -> holdsLines && (firstWord in HEADING_STARTS - HAPPENING_START || (areHeadingsIndented && firstWord !in SECTION_STARTS))
+        firstWord in HAPPENING_STARTS && ',' !in text -> true
+        else -> holdsLines && (firstWord in HEADING_STARTS || (areHeadingsIndented && firstWord !in SECTION_STARTS))
     }
-
-    /**
-     * How many more sections these seem to open than they end.
-     */
-    private val List<WrittenSourceLine>.openedSections get() = count { it.firstWord in SECTION_STARTS } - count { it.isEnd }
 
     private companion object {
         val WORDED = EventPhrase.entries - EventPhrase.WHILE_IN_STATE
         val HEADING_STARTS = WORDED.mapTo(HashSet()) { wordStarting(it.english) }
-        val HAPPENING_START = wordStarting(EventPhrase.GAME_STARTED.english)
+        val HAPPENING_STARTS = listOf(EventPhrase.GAME_STARTED, EventPhrase.KEY_HELD).mapTo(HashSet()) { wordStarting(it.english) }
+
+        /**
+         * The headings of what the user names, which is one word.
+         */
+        val NAMED = setOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK)
 
         /**
          * The headings with anything where they name something, and limited to any state.
          */
         val HEADINGS = WORDED.map { phrase ->
-            Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(".+") { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
+            val named = if (phrase in NAMED) "\\S+" else ".+"
+            Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(named) { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
         }
     }
 }
