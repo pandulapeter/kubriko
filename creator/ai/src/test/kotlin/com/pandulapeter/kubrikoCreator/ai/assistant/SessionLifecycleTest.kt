@@ -23,6 +23,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -184,7 +185,9 @@ class SessionLifecycleTest {
         val chat = agent().chat().awaitReady()
         chat.sendAndWait("hello")
         assertTrue(chat.transcript.value.needsSignIn)
+        val id = chat.conversationId.value
         launcher.channels.single().crash(1)
+        combine(chat.conversationId, chat.state) { newId, state -> newId != id || state is ChatState.Failed }.first { it }
         isSignedIn.set(true)
         withContext(mainThread) { chat.resendAfterSignIn() }
         chat.isBusy.first { !it }

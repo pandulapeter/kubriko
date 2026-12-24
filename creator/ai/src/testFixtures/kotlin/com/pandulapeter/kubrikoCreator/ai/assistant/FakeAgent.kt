@@ -87,8 +87,8 @@ import kotlin.time.Duration
  * - `model`: says which model the conversation uses (`sonnet` or `opus`);
  * - `write`: reports editing [WRITTEN_FILE] with its own tool without asking.
  *
- * While [isSignedIn] is false, every prompt is refused with the `authRequired` error. The agent offers an agent sign-in
- * method and a terminal one, whose `_meta["terminal-auth"]` runs [TERMINAL_LOGIN].
+ * While [isSignedIn] is false, every prompt is refused with the `authRequired` error, after announcing its commands
+ * again, as an agent may at any time. The agent offers an agent sign-in method and a terminal one, whose `_meta["terminal-auth"]` runs [TERMINAL_LOGIN].
  *
  * Every conversation offers a `model` option, `sonnet` or `opus`, and announces a `compact` slash command as soon as it starts.
  * A change of model is refused while [isSignedIn] is false too, and for the value [REFUSED_MODEL]; one to [SLOW_MODEL]
@@ -240,8 +240,10 @@ public class FakeAgent(
             return CloseSessionResponse()
         }
 
+        private val commands = SessionUpdate.AvailableCommandsUpdate(listOf(AvailableCommand(COMPACT, "Compact the conversation")))
+
         override suspend fun postInitialize() {
-            currentCoroutineContext().client.notify(SessionUpdate.AvailableCommandsUpdate(listOf(AvailableCommand(COMPACT, "Compact the conversation"))))
+            currentCoroutineContext().client.notify(commands)
         }
 
         override suspend fun replayHistory() {
@@ -257,7 +259,10 @@ public class FakeAgent(
                     else -> leadingBlocks += block
                 }
             }
-            if (!isSignedIn.get()) throw JsonRpcException(JsonRpcErrorCode.AUTH_REQUIRED.code, "Authentication required")
+            if (!isSignedIn.get()) {
+                emit(Event.SessionUpdateEvent(commands))
+                throw JsonRpcException(JsonRpcErrorCode.AUTH_REQUIRED.code, "Authentication required")
+            }
             when (text) {
                 "hello" -> {
                     emit(Event.SessionUpdateEvent(message("Hi")))

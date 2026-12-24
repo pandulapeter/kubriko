@@ -40,9 +40,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -178,6 +180,18 @@ class AssistantTest {
         assertEquals(antigravityMeta("$SYSTEM_PROMPT\n\nAsk first."), agent.newSessions.single()._meta)
         assertEquals(antigravityMeta(SYSTEM_PROMPT + RESUMED), agent.loadedSessionParameters.single()._meta)
         assertEquals(emptyList(), agent.leadingTexts)
+        launcher.close()
+    }
+
+    @Test
+    fun theSystemPromptARefusedPromptToldIsToldAgainOnceSignedIn() = blockingTest {
+        val isSignedIn = AtomicBoolean(false)
+        val launcher = FakeAgentLauncher(fakeAgent = { FakeAgent(isSignedIn = isSignedIn) })
+        val conversation = assistant(AgentProfile.fallback, launcher).newConversation(projectDirectory)
+        assertTrue(assertFails { conversation.prompt(listOf(ContentBlock.Text("hello"))) }.isAuthRequired())
+        isSignedIn.set(true)
+        conversation.prompt(listOf(ContentBlock.Text("hello")))
+        assertEquals(listOf(SYSTEM_PROMPT, SYSTEM_PROMPT), launcher.agents.single().leadingTexts)
         launcher.close()
     }
 

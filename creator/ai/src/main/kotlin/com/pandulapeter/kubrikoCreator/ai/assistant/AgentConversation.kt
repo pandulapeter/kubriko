@@ -173,8 +173,10 @@ public class AgentConversation internal constructor(
         onSending()
         try {
             session.prompt(listOfNotNull(lead?.let(ContentBlock::Text)) + content).collect { event ->
-                firstPromptLead = null
-                hasAnswered = true
+                if (event !is Event.SessionUpdateEvent || event.update.isOfTurn) {
+                    firstPromptLead = null
+                    hasAnswered = true
+                }
                 when (event) {
                     is Event.SessionUpdateEvent -> {
                         note(event.update)
@@ -309,3 +311,18 @@ public class AgentConversation internal constructor(
         const val UPDATE_BUFFER_SIZE = 256
     }
 }
+
+/**
+ * Whether this is the agent working on a prompt, unlike what it may say of the conversation at any time (the commands and
+ * options it offers, for one), also while it is about to refuse the prompt.
+ */
+private val SessionUpdate.isOfTurn
+    get() = when (this) {
+        is SessionUpdate.AgentMessageChunk,
+        is SessionUpdate.AgentThoughtChunk,
+        is SessionUpdate.ToolCall,
+        is SessionUpdate.ToolCallUpdate,
+        is SessionUpdate.PlanUpdate,
+        -> true
+        else -> false
+    }
