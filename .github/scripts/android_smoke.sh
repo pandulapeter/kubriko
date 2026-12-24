@@ -33,7 +33,7 @@ start_game() {
         wallbreaker) adb shell input tap 414 1358 ;;
         space-squadron) adb shell input tap 385 1434 ;;
         annoyed-penguins) adb shell input tap 320 1985 ;;
-        blockys-journey) adb shell input tap 540 1990 ;;
+        blockys-journey) adb shell input tap 540 2015 ;;
     esac
     sleep 3
 }
