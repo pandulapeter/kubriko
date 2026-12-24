@@ -272,6 +272,7 @@ internal class StateCode(
             if (boundsStarts) appendLine("        if (_isFirst) $START_COUNT_FIELD = 0")
             appendLine("    }")
         }
+        with(ActorCreationCode) { appendStartFunction() }
         dispatches.values.forEach { appendDispatch(it) }
     }
 

@@ -174,6 +174,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   unfits the view only while its settings are the current ones.
 - **Music** starts on the next frame, since the player exists only once the viewport is composed, and is resumed on
   focus, since `MusicManager` doesn't. Its volume is set only when it changes.
+- **Creating Actors from the game's own code** (`ActorCreationCode`) is typed code in the registry, leaving out a type whose
+  class, or one it extends, was changed by hand, as `describe` does, since it names what such a class may lack. What the
+  position is called there can't be a Property's name; the other names are reserved.
 - **Finding Actors of a type** goes through `GeneratedActorLists` (`ActorListsCode`), one per Kubriko instance, which
   looks through a class's Actors again only once the engine's `allActors` is a new list, and makes a new list only when
   that class's own Actors changed, so frames where only other classes' Actors come or go allocate nothing for it. Its

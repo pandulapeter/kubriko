@@ -253,13 +253,15 @@ public object ActorTypeCodeGenerator {
 
     /**
      * The registry of the Scene metadata of every block-built Actor type, of the Scene settings ([SceneSettingsCodeGenerator]),
-     * and of the values Scenes give the Properties of [managerTypes] ([ManagerSceneValuesCode]).
+     * and of the values Scenes give the Properties of [managerTypes] ([ManagerSceneValuesCode]), with what creates Actors of
+     * [createdTypes] ([ActorCreationCode]).
      */
     internal fun generateRegistry(
         actorTypeNames: List<String>,
         packageName: String,
         managerTypes: List<ManagerTypeDefinition> = emptyList(),
         baseClassNames: Set<String> = emptySet(),
+        createdTypes: List<ActorCreationCode.CreatedType> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
         val sceneValues = ManagerSceneValuesCode.typesWithValues(managerTypes)
         appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -282,6 +284,7 @@ public object ActorTypeCodeGenerator {
         with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }
         with(OtherActorCode) { appendSections(actorTypeNames, baseClassNames) }
         with(ListCode) { appendFunctions() }
+        with(ActorCreationCode) { appendFunctions(createdTypes) }
         sceneValues.forEach { with(ManagerSceneValuesCode) { appendSceneValues(it, packageName) } }
         appendLine("}")
     })
