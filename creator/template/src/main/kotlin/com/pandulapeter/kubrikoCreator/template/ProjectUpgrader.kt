@@ -45,9 +45,7 @@ public class ProjectUpgrader(
     public fun check(): TemplateUpgrade {
         val settings = readSettings() ?: return TemplateUpgrade.UpToDate
         if ((recordedVersion() ?: CURRENT_VERSION) >= CURRENT_VERSION) return TemplateUpgrade.UpToDate
-        val packageName = settings["packageName"]?.jsonPrimitive?.content ?: return TemplateUpgrade.UpToDate
-        val sourceDirectory = settings["sourceDirectory"]?.jsonPrimitive?.content ?: "src/commonMain/kotlin"
-        val context = TemplateContext(packageName, sourceDirectory, ::read) { ProjectInspector.nameOf(rootDirectory) }
+        val context = contextOf(settings) ?: return TemplateUpgrade.UpToDate
         val changes = mutableListOf<ProposedFileChange>()
         val byHand = mutableListOf<String>()
         val doneOrProposedPaths = HashSet<String>()
@@ -69,7 +67,7 @@ public class ProjectUpgrader(
             var isChanged = false
             for (step in file.steps) {
                 val current = upgraded ?: break
-                if (!step.isDone(current, context)) {
+                if (step.isPossible(context) && !step.isDone(current, context)) {
                     upgraded = step.change(current, context)
                     isChanged = true
                 }
@@ -110,10 +108,14 @@ public class ProjectUpgrader(
     public fun pathsOf(confirmed: TemplateUpgrade.Needed): List<String> = confirmed.changes.map { it.path } + settingsFile.relativeTo(rootDirectory).invariantSeparatorsPath
 
     /**
-     * Records the current template version when the files need nothing more, as in a project upgraded by hand.
+     * Records the template version when the files need nothing more, as in a project upgraded by hand: the current one, or
+     * the last one before a step the project can't have yet ([TemplateStep.isPossible]).
      */
     public fun recordVersionIfUpToDate() {
-        if (recordedVersion()?.let { it < CURRENT_VERSION } == true && check() == TemplateUpgrade.UpToDate) recordVersion()
+        val recorded = recordedVersion()?.takeIf { it < CURRENT_VERSION } ?: return
+        val context = readSettings()?.let(::contextOf)
+        val reachable = TemplateSteps.FILES.flatMap { it.steps }.filter { context != null && !it.isPossible(context) }.minOfOrNull { it.version - 1 } ?: CURRENT_VERSION
+        if (recorded < reachable && check() == TemplateUpgrade.UpToDate) recordVersion(reachable)
     }
 
     /**
@@ -121,15 +123,19 @@ public class ProjectUpgrader(
      */
     internal val packageName: String? get() = readSettings()?.get("packageName")?.jsonPrimitive?.content
 
+    private fun contextOf(settings: JsonObject) = settings["packageName"]?.jsonPrimitive?.content?.let { packageName ->
+        TemplateContext(packageName, sourceDirectory = settings["sourceDirectory"]?.jsonPrimitive?.content ?: "src/commonMain/kotlin", ::read) { ProjectInspector.nameOf(rootDirectory) }
+    }
+
     private fun read(path: String) = File(rootDirectory, path).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()
 
     private fun recordedVersion() = readSettings()?.let { it["templateVersion"]?.jsonPrimitive?.intOrNull ?: 1 }
 
     private fun readSettings() = settingsFile.takeIf { it.isFile }?.let { runCatching { json.parseToJsonElement(it.readText()).jsonObject }.getOrNull() }
 
-    private fun recordVersion() {
+    private fun recordVersion(version: Int) {
         val settings = readSettings() ?: return
-        settingsFile.writeTextAtomically(json.encodeToString(JsonObject.serializer(), JsonObject(settings + ("templateVersion" to JsonPrimitive(CURRENT_VERSION)))) + "\n")
+        settingsFile.writeTextAtomically(json.encodeToString(JsonObject.serializer(), JsonObject(settings + ("templateVersion" to JsonPrimitive(version)))) + "\n")
     }
 
     public companion object {

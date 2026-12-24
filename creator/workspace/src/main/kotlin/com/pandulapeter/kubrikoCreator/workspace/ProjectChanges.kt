@@ -197,8 +197,9 @@ internal class ProjectChanges(
         if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes || ProjectChange.SOURCES in changes) following(outside.reloadTypes)
         if (ProjectChange.SOURCES in changes) {
             following(sceneView.markOutdated)
-            following(outside.refreshProjectUpgrade)
         }
+        // Kubriko's version, which a build file holds, decides which upgrades the project can have.
+        if (ProjectChange.SOURCES in changes || ProjectChange.MODULES in changes) following(outside.refreshProjectUpgrade)
         if (ProjectChange.SCENES in changes) {
             following(regenerate)
             following(sceneView.onScenesChangedOnDisk)

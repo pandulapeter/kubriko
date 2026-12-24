@@ -16,6 +16,12 @@ internal interface TemplateStep {
     val version: Int
 
     /**
+     * Whether the project can have this step's change yet. One that can't, since its Kubriko lacks what the change uses, is
+     * asked again whenever the project is checked, so it gets the change once it can.
+     */
+    fun isPossible(context: TemplateContext): Boolean = true
+
+    /**
      * Whether [text] already has this step's change, whoever made it.
      */
     fun isDone(text: String, context: TemplateContext): Boolean

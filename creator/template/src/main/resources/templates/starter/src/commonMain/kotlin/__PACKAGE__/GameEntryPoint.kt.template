@@ -1,6 +1,7 @@
 package {{PACKAGE}}
 
 import {{PACKAGE}}.generated.KubrikoWiring
+import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 
 /**
@@ -14,4 +15,6 @@ class GameEntryPoint : CreatorEntryPoint {
     override fun createCustomManagers() = KubrikoWiring.createManagers(isInSceneEditor = true)
 
     override fun getRunningInstances() = KubrikoWiring.runningInstances
+
+    override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor)
 }

@@ -21,9 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Says in the [console] what the project's type store did, and hands each saved batch to [onBatchSaved].
+ *
+ * @param onKubrikoVersionChanged Called when the project was moved to another version of Kubriko.
  */
 internal class BlockTypesReport(
     private val console: ConsoleLog,
+    private val onKubrikoVersionChanged: () -> Unit = {},
     private val onBatchSaved: (haveTypesChanged: Boolean) -> Unit,
 ) : BlockTypesListener {
     private val hasReportedNewerKubrikoVersion = AtomicBoolean(false)
@@ -70,7 +73,10 @@ internal class BlockTypesReport(
     }
 
     override fun onBuildFilesSynced(changes: KubrikoBuildFileChanges) {
-        changes.previousVersion?.let { console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_CHANGED, arguments = listOf(changes.version, it))) }
+        changes.previousVersion?.let {
+            console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_CHANGED, arguments = listOf(changes.version, it)))
+            onKubrikoVersionChanged()
+        }
         if (changes.isNewerThanCreator && !hasReportedNewerKubrikoVersion.getAndSet(true)) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_NEWER, arguments = listOf(changes.version)))
         }

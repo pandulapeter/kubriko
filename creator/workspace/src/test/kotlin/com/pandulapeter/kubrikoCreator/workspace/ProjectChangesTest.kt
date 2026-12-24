@@ -203,7 +203,7 @@ class ProjectChangesTest {
         calls.clear()
         onModulesChanged = { error("No modules.") }
         router.onProjectChanged(setOf(ProjectChange.MODULES, ProjectChange.SCREENPLAY, ProjectChange.SETTINGS))
-        assertEquals(listOf("screenplay", "format") + afterWatchedChange, calls)
+        assertEquals(listOf("screenplay", "format", "upgrade") + afterWatchedChange, calls)
         assertEquals(2, scanCount, "the Scenes' change and the modules' each scan the resources")
         assertEquals(listOf("Broken.", "No modules."), problems.map { it.message })
     }
@@ -295,7 +295,7 @@ class ProjectChangesTest {
     fun theWatchersBuildFileChangesAskForTheModulesAgainAndRegroupTheResourcesByThem() = runTest {
         val snapshot = ProjectSnapshot(mapOf("shared/build.gradle.kts" to FileStamp(1, 1)))
         router().onProjectChanged(setOf(ProjectChange.MODULES), snapshot)
-        assertEquals(listOf("modules") + afterWatchedChange, calls)
+        assertEquals(listOf("modules", "upgrade") + afterWatchedChange, calls)
         assertEquals(listOf<ProjectSnapshot?>(snapshot), scannedSnapshots)
     }
 

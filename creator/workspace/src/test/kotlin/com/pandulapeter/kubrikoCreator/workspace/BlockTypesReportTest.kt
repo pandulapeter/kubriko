@@ -24,7 +24,8 @@ import kotlin.test.assertEquals
 class BlockTypesReportTest {
     private val console = ConsoleLog()
     private val saved = mutableListOf<Boolean>()
-    private val report = BlockTypesReport(console) { saved += it }
+    private var versionChanges = 0
+    private val report = BlockTypesReport(console, onKubrikoVersionChanged = { versionChanges++ }) { saved += it }
 
     @Test
     fun syncedBuildFilesReportTheVersionAndLibrariesEachTimeButANewerVersionOnce() {
@@ -35,8 +36,11 @@ class BlockTypesReportTest {
             version = "2.0.0",
             isNewerThanCreator = true,
         )
+        report.onBuildFilesSynced(changes.copy(previousVersion = null, addedArtifacts = emptyList(), removedArtifacts = emptyList(), isNewerThanCreator = false))
+        assertEquals(0, versionChanges)
         report.onBuildFilesSynced(changes)
         report.onBuildFilesSynced(changes)
+        assertEquals(2, versionChanges)
         val versionChanged = ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_CHANGED, arguments = listOf("2.0.0", "1.0.0"))
         val librariesAdded = ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_ADDED, arguments = listOf("plugin-collision"))
         val librariesRemoved = ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_REMOVED, arguments = listOf("plugin-physics"))

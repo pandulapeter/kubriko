@@ -180,7 +180,7 @@ public class WorkspaceController(
             repository = setup.repository,
             scope = scope,
             ioDispatcher = ioDispatcher,
-            listener = BlockTypesReport(consoleLog) { haveTypesChanged -> savedTypeBatches.trySend(haveTypesChanged) },
+            listener = BlockTypesReport(consoleLog, onKubrikoVersionChanged = { scope.launch { refreshProjectUpgrade() } }) { haveTypesChanged -> savedTypeBatches.trySend(haveTypesChanged) },
             syncBuildFiles = setup.syncBuildFiles,
             writeDelayInMilliseconds = setup.writeDelayInMilliseconds,
             isReadOnly = { format.isReadOnly || folder.isGone.value },

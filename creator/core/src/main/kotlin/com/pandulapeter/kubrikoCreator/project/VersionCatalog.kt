@@ -33,7 +33,7 @@ public object VersionCatalog {
     /**
      * The catalog's `kubriko` version, or null if it has none.
      */
-    internal fun kubrikoVersion(text: String): String? {
+    public fun kubrikoVersion(text: String): String? {
         val lines = text.lines()
         return section(lines, VERSIONS).firstNotNullOfOrNull { versionPattern.find(lines[it])?.groupValues?.get(1) }
     }

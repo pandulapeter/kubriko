@@ -19,7 +19,7 @@ import com.pandulapeter.kubrikoCreator.template.UpgradedFile.WhenMissing
 internal object TemplateSteps {
     val FILES = listOf(
         UpgradedFile({ it.gamePath }, listOf(SceneWiringUpgrade, PluginManagersUpgrade, RunningInstancesUpgrade.GameStep, GameSettingsUpgrade.GameStep), WhenMissing.BY_HAND),
-        UpgradedFile({ it.entryPointPath }, listOf(SceneEditorManagersUpgrade, RunningInstancesUpgrade.EntryPointStep), WhenMissing.BY_HAND),
+        UpgradedFile({ it.entryPointPath }, listOf(SceneEditorManagersUpgrade, RunningInstancesUpgrade.EntryPointStep, ActorDescriptionUpgrade), WhenMissing.BY_HAND),
         UpgradedFile({ it.mainPath }, listOf(LoggingSwitchUpgrade, FirstSceneOverrideUpgrade, GameIdentityUpgrade.MainStep), WhenMissing.BY_HAND),
         UpgradedFile({ GameIdentity.BUILD_FILE }, listOf(GameIdentityUpgrade.BuildFileStep, GameSettingsUpgrade.BuildFileStep, AndroidCompileSdkUpgrade.BuildFileStep, InstallerNameUpgrade.BuildFileStep), WhenMissing.BY_HAND),
         UpgradedFile({ AndroidCompileSdkUpgrade.ANDROID_APP_BUILD_FILE }, listOf(AndroidCompileSdkUpgrade.BuildFileStep), WhenMissing.SKIP),

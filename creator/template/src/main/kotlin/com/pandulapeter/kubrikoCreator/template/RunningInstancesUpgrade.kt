@@ -20,6 +20,11 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 internal object RunningInstancesUpgrade {
     private const val VERSION = 8
     private const val FIELD = "${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RUNNING_INSTANCES}"
+
+    /**
+     * The line of `GameEntryPoint.kt` that reports the running instances.
+     */
+    const val ENTRY_POINT_OVERRIDE = "override fun getRunningInstances() = $FIELD"
     private const val DISPOSAL = "onDispose { kubriko.dispose() }"
 
     fun isGameDone(text: String) = FIELD in text || disposalOf(text.lines()) == null
@@ -48,7 +53,7 @@ internal object RunningInstancesUpgrade {
         if ("getRunningInstances" in text) return text
         val line = managersLineOf(lines) ?: return text
         val indent = lines[line].takeWhile { it == ' ' }
-        return (lines.take(line + 1) + listOf("", "${indent}override fun getRunningInstances() = $FIELD") + lines.drop(line + 1)).joinToString("\n")
+        return (lines.take(line + 1) + listOf("", "$indent$ENTRY_POINT_OVERRIDE") + lines.drop(line + 1)).joinToString("\n")
     }
 
     /**

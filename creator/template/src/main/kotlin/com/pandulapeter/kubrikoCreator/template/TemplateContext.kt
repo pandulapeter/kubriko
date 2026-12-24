@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.template
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.project.GameSettings
+import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 
 /**
  * What the [TemplateStep]s of one upgrade check share: where the template's files are in the project, and how to read them.
@@ -45,6 +46,11 @@ internal class TemplateContext(
      * The Scene the game starts with, as `Game.kt` names it before any change, or the default one when it names none.
      */
     val firstScene by lazy { read(gamePath)?.let(GameSettingsUpgrade::firstSceneOf) ?: GameSettings.DEFAULT_FIRST_SCENE }
+
+    /**
+     * The version of Kubriko the project uses, or null if its version catalog doesn't tell.
+     */
+    val kubrikoVersion by lazy { read(VersionCatalog.FILE)?.let(VersionCatalog::kubrikoVersion) }
 
     fun read(path: String) = reader(path)
 
