@@ -32,5 +32,10 @@ object CreatedTypes {
     val porter = ActorTypeDefinition(name = "Porter", isOnlyParent = true, states = listOf("idle", "carrying"), carriedActors = listOf(CarriedActor("carrying", "load", "Nomad")), properties = numbers("trips"))
     val bearer = ActorTypeDefinition(name = "Bearer", parent = "Porter", states = listOf("tired"), properties = numbers("strength"))
 
-    val all = listOf(nomad, porter, bearer)
+    /**
+     * Called as the Kotlin class a number given for a Property may be of, which the registry has to tell from it.
+     */
+    val number = ActorTypeDefinition(name = "Number")
+
+    val all = listOf(nomad, porter, bearer, number)
 }

@@ -140,7 +140,7 @@ internal object ActorCreationCode {
             |
             |    private fun _leaveOut(name: String, value: String) = _logOnce("${'$'}name has no \"${'$'}value\", which is left out.")
             |
-            |    private fun _numberOf(value: Any?): Float? = (value as? Number)?.toFloat()
+            |    private fun _numberOf(value: Any?): Float? = (value as? kotlin.Number)?.toFloat()
             |
             |    private fun _numbersOf(value: Any): List<Float>? = (value as? List<*>)?.map { _numberOf(it) ?: return null }
             |
