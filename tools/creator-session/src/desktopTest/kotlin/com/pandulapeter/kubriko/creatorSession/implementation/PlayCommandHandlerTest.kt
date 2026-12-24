@@ -9,9 +9,13 @@
  */
 package com.pandulapeter.kubriko.creatorSession.implementation
 
+import com.pandulapeter.kubriko.creatorSession.protocol.ActorReading
 import com.pandulapeter.kubriko.creatorSession.protocol.KeyHold
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
+import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
+import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import java.awt.AWTEvent
 import java.awt.Component
 import java.awt.Toolkit
@@ -144,7 +148,7 @@ class PlayCommandHandlerTest {
 
     @Test
     fun gamesThatDontReportTheirInstancesCantCaptureTheirActors() {
-        val handler = PlayCommandHandler(send = {}, findWindow = { error("not looked for") }, locateActors = { _, _ -> error("not asked") }, entryPointReportsInstances = { false })
+        val handler = PlayCommandHandler(send = {}, findWindow = { error("not looked for") }, locateActors = { _, _ -> error("not asked") }, game = RunningGame(null))
         assertEquals(
             SessionMessage.CommandFailed(1, "The game's CreatorEntryPoint doesn't report its Kubriko instances."),
             handler.carryOut(SessionCommand.CaptureActors(1, 1280, listOf("Ship"))),
@@ -153,7 +157,28 @@ class PlayCommandHandlerTest {
 
     @Test
     fun actorsAreCapturedOnlyOnceTheGameHasAWindow() {
-        val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, locateActors = { _, _ -> error("not asked") }, entryPointReportsInstances = { true })
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, locateActors = { _, _ -> error("not asked") }, game = RunningGame(TestEntryPoint()))
         assertEquals(SessionMessage.CommandFailed(1, "The game has no window yet."), handler.carryOut(SessionCommand.CaptureActors(1, 1280, listOf("Ship"))))
+    }
+
+    @Test
+    fun whatTheActorsAreDoingIsReadAndShownWithoutAWindow() = newManualKubriko(ActorManager.newInstance(initialActors = listOf(Guard(state = "alert", rule = 2)))).use { game ->
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame(TestEntryPoint(listOf(game.kubriko))))
+        assertEquals(
+            SessionMessage.ActorsRead(1, listOf(ActorReading(id = 1, instance = 0, type = "Guard", x = 0f, y = 0f, state = "alert", rule = 2))),
+            handler.carryOut(SessionCommand.ReadActors(1)),
+        )
+        assertEquals(SessionMessage.CommandDone(2), handler.carryOut(SessionCommand.ShowStates(2, isShown = true)))
+        awaitCondition { game.actorManager.allActors.value.any { it is StateOverlay } }
+        assertEquals(SessionMessage.CommandDone(3), handler.carryOut(SessionCommand.ShowStates(3, isShown = false)))
+        awaitCondition { game.actorManager.allActors.value.none { it is StateOverlay } }
+    }
+
+    @Test
+    fun gamesThatDontReportTheirInstancesCantTellWhatTheirActorsAreDoing() {
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame(null))
+        val message = "The game's CreatorEntryPoint doesn't report its Kubriko instances."
+        assertEquals(SessionMessage.CommandFailed(1, message), handler.carryOut(SessionCommand.ReadActors(1)))
+        assertEquals(SessionMessage.CommandFailed(2, message), handler.carryOut(SessionCommand.ShowStates(2, isShown = true)))
     }
 }

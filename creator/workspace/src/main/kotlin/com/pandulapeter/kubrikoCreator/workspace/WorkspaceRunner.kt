@@ -65,7 +65,7 @@ internal class WorkspaceRunner(
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
                 // So that a screenshot taken right away shows the first Scene; a game that can't tell starts all the same.
-                sessions.request(ACTORS_TIMEOUT + ANSWER_TIMEOUT, SessionController.AWAIT_ACTORS_DRAWN_PROTOCOL_VERSION) { id ->
+                sessions.request(ACTORS_TIMEOUT + ANSWER_TIMEOUT, GameRequests.AWAIT_ACTORS_DRAWN_PROTOCOL_VERSION) { id ->
                     SessionCommand.AwaitActorsDrawn(id, ACTORS_TIMEOUT)
                 }
             }
@@ -89,7 +89,7 @@ internal class WorkspaceRunner(
 
     override suspend fun pressKeySteps(steps: List<HeldKeys>, isCapturing: Boolean): GameStep {
         val all = step {
-            sessions.request(steps.sumOf { it.durationInMilliseconds } + ANSWER_TIMEOUT, SessionController.KEY_STEPS_PROTOCOL_VERSION) { id ->
+            sessions.request(steps.sumOf { it.durationInMilliseconds } + ANSWER_TIMEOUT, GameRequests.KEY_STEPS_PROTOCOL_VERSION) { id ->
                 SessionCommand.PressKeySteps(id, steps.map { KeyHold(it.keys, it.durationInMilliseconds) }, SCREENSHOT_WIDTH.takeIf { isCapturing })
             }
         }
@@ -114,7 +114,7 @@ internal class WorkspaceRunner(
     }
 
     override suspend fun captureActors(actorTypes: List<String>) = step {
-        sessions.request(ANSWER_TIMEOUT, SessionController.CAPTURE_ACTORS_PROTOCOL_VERSION) { id -> SessionCommand.CaptureActors(id, SCREENSHOT_WIDTH, actorTypes) }
+        sessions.request(ANSWER_TIMEOUT, GameRequests.CAPTURE_ACTORS_PROTOCOL_VERSION) { id -> SessionCommand.CaptureActors(id, SCREENSHOT_WIDTH, actorTypes) }
     }
 
     /**

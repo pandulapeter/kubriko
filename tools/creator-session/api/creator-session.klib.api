@@ -212,6 +212,61 @@ sealed interface com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand
         }
     }
 
+    final class ReadActors : com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors|null[0]
+        constructor <init>(kotlin/Int) // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.<init>|<init>(kotlin.Int){}[0]
+
+        final val id // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.id|{}id[0]
+            final fun <get-id>(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.component1|component1(){}[0]
+        final fun copy(kotlin/Int = ...): com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.copy|copy(kotlin.Int){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors> { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer|null[0]
+            final val descriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors) // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand.ReadActors){}[0]
+        }
+
+        final object Companion { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ReadActors.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class ShowStates : com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates|null[0]
+        constructor <init>(kotlin/Int, kotlin/Boolean) // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.<init>|<init>(kotlin.Int;kotlin.Boolean){}[0]
+
+        final val id // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.id|{}id[0]
+            final fun <get-id>(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.id.<get-id>|<get-id>(){}[0]
+        final val isShown // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.isShown|{}isShown[0]
+            final fun <get-isShown>(): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.isShown.<get-isShown>|<get-isShown>(){}[0]
+
+        final fun component1(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.component1|component1(){}[0]
+        final fun component2(): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Boolean = ...): com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.copy|copy(kotlin.Int;kotlin.Boolean){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates> { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer|null[0]
+            final val descriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates) // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand.ShowStates){}[0]
+        }
+
+        final object Companion { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.ShowStates.Companion.serializer|serializer(){}[0]
+        }
+    }
+
     final object Companion : kotlinx.serialization.internal/SerializerFactory { // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.Companion.serializer|serializer(){}[0]
         final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.pandulapeter.kubriko.creatorSession.protocol/SessionCommand.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
@@ -248,6 +303,37 @@ sealed interface com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage
 
         final object Companion { // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsCaptured.Companion|null[0]
             final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsCaptured> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsCaptured.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class ActorsRead : com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage { // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead|null[0]
+        constructor <init>(kotlin/Int, kotlin.collections/List<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading>) // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.<init>|<init>(kotlin.Int;kotlin.collections.List<com.pandulapeter.kubriko.creatorSession.protocol.ActorReading>){}[0]
+
+        final val actors // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.actors|{}actors[0]
+            final fun <get-actors>(): kotlin.collections/List<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.actors.<get-actors>|<get-actors>(){}[0]
+        final val id // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.id|{}id[0]
+            final fun <get-id>(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.id.<get-id>|<get-id>(){}[0]
+
+        final fun component1(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin.collections/List<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading> = ...): com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.copy|copy(kotlin.Int;kotlin.collections.List<com.pandulapeter.kubriko.creatorSession.protocol.ActorReading>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead> { // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer|null[0]
+            final val descriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead) // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage.ActorsRead){}[0]
+        }
+
+        final object Companion { // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.Companion|null[0]
+            final val $childSerializers // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.ActorsRead.Companion.serializer|serializer(){}[0]
         }
     }
 
@@ -436,6 +522,50 @@ sealed interface com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage
     final object Companion : kotlinx.serialization.internal/SerializerFactory { // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.Companion.serializer|serializer(){}[0]
         final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.pandulapeter.kubriko.creatorSession.protocol/SessionMessage.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final class com.pandulapeter.kubriko.creatorSession.protocol/ActorReading { // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/String, kotlin/Float? = ..., kotlin/Float? = ..., kotlin/String? = ..., kotlin/Int? = ...) // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Float?;kotlin.Float?;kotlin.String?;kotlin.Int?){}[0]
+
+    final val id // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.id|{}id[0]
+        final fun <get-id>(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.id.<get-id>|<get-id>(){}[0]
+    final val instance // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.instance|{}instance[0]
+        final fun <get-instance>(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.instance.<get-instance>|<get-instance>(){}[0]
+    final val rule // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.rule|{}rule[0]
+        final fun <get-rule>(): kotlin/Int? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.rule.<get-rule>|<get-rule>(){}[0]
+    final val state // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.state|{}state[0]
+        final fun <get-state>(): kotlin/String? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.state.<get-state>|<get-state>(){}[0]
+    final val type // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.type|{}type[0]
+        final fun <get-type>(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.type.<get-type>|<get-type>(){}[0]
+    final val x // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.x|{}x[0]
+        final fun <get-x>(): kotlin/Float? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.x.<get-x>|<get-x>(){}[0]
+    final val y // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.y|{}y[0]
+        final fun <get-y>(): kotlin/Float? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.y.<get-y>|<get-y>(){}[0]
+
+    final fun component1(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component3|component3(){}[0]
+    final fun component4(): kotlin/Float? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component4|component4(){}[0]
+    final fun component5(): kotlin/Float? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component5|component5(){}[0]
+    final fun component6(): kotlin/String? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component6|component6(){}[0]
+    final fun component7(): kotlin/Int? // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.component7|component7(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/String = ..., kotlin/Float? = ..., kotlin/Float? = ..., kotlin/String? = ..., kotlin/Int? = ...): com.pandulapeter.kubriko.creatorSession.protocol/ActorReading // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.copy|copy(kotlin.Int;kotlin.Int;kotlin.String;kotlin.Float?;kotlin.Float?;kotlin.String?;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading> { // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer|null[0]
+        final val descriptor // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.pandulapeter.kubriko.creatorSession.protocol/ActorReading // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.pandulapeter.kubriko.creatorSession.protocol/ActorReading) // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.pandulapeter.kubriko.creatorSession.protocol.ActorReading){}[0]
+    }
+
+    final object Companion { // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.pandulapeter.kubriko.creatorSession.protocol/ActorReading> // com.pandulapeter.kubriko.creatorSession.protocol/ActorReading.Companion.serializer|serializer(){}[0]
     }
 }
 

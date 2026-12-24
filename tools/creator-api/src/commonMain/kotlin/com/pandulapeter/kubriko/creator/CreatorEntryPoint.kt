@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.creator
 
 import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
@@ -55,4 +56,28 @@ interface CreatorEntryPoint {
      * that the game doesn't report its instances.
      */
     fun getRunningInstances(): List<Kubriko>? = null
+
+    /**
+     * What [actor], which is in one of the [getRunningInstances], is doing, for Kubriko Creator to show while it plays the
+     * game: the name of its state as [ACTOR_STATE], and what decided it as [ACTOR_RULE]. Both are optional, and Kubriko
+     * Creator ignores the keys it doesn't know. Returns null by default, meaning that there is nothing to tell.
+     *
+     * It is called on the thread the game's window runs on, between two ticks, for every Actor up to ten times a second while
+     * Kubriko Creator shows what they are doing, and never otherwise, so an implementation may allocate the map it returns.
+     */
+    fun describeActor(actor: Actor): Map<String, String>? = null
+
+    companion object {
+
+        /**
+         * The key [describeActor] gives the name of the Actor's state under.
+         */
+        const val ACTOR_STATE: String = "state"
+
+        /**
+         * The key [describeActor] gives the rule that decided the Actor's state under: where it is among the rules of the
+         * Actor's type, from 0, in decimal digits. It is left out when no rule did.
+         */
+        const val ACTOR_RULE: String = "rule"
+    }
 }

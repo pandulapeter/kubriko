@@ -30,5 +30,11 @@ kotlin {
                 implementation(projects.tools.creatorApi)
             }
         }
+        // The states drawn over the game are tested offscreen, which needs Skia's native library.
+        getByName("desktopTest") {
+            dependencies {
+                runtimeOnly(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
+            }
+        }
     }
 }

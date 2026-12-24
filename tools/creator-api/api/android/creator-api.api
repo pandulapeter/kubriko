@@ -8,13 +8,23 @@ public abstract interface annotation class com/pandulapeter/kubriko/creator/Bloc
 }
 
 public abstract interface class com/pandulapeter/kubriko/creator/CreatorEntryPoint {
+	public static final field ACTOR_RULE Ljava/lang/String;
+	public static final field ACTOR_STATE Ljava/lang/String;
+	public static final field Companion Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint$Companion;
 	public fun createCustomManagers ()Ljava/util/List;
 	public abstract fun createSerializationManager ()Lcom/pandulapeter/kubriko/serialization/SerializationManager;
+	public fun describeActor (Lcom/pandulapeter/kubriko/actor/Actor;)Ljava/util/Map;
 	public fun getRunningInstances ()Ljava/util/List;
+}
+
+public final class com/pandulapeter/kubriko/creator/CreatorEntryPoint$Companion {
+	public static final field ACTOR_RULE Ljava/lang/String;
+	public static final field ACTOR_STATE Ljava/lang/String;
 }
 
 public final class com/pandulapeter/kubriko/creator/CreatorEntryPoint$DefaultImpls {
 	public static fun createCustomManagers (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;)Ljava/util/List;
+	public static fun describeActor (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;Lcom/pandulapeter/kubriko/actor/Actor;)Ljava/util/Map;
 	public static fun getRunningInstances (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;)Ljava/util/List;
 }
 

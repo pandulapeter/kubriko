@@ -9,7 +9,7 @@
 -->
 # Kubriko Creator tool - API
 This module defines `CreatorEntryPoint`, the opt-in contract through which a game hands Kubriko Creator what it cannot discover on its own: the
-`SerializationManager` that knows the game's placeable Actor types, the Managers those Actors need, and the Kubriko instances the game is running.
+`SerializationManager` that knows the game's placeable Actor types, the Managers those Actors need, the Kubriko instances the game is running, and what each Actor in them is doing.
 New members always come with default implementations, so an implementation written for an older version keeps working.
 The module's binary API is checked against `api/` on every pull request; a change to it updates that file in the same commit.
 

@@ -41,7 +41,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The session process that plays the game: starting and stopping it, and what it reports. The build says how to start the
@@ -116,8 +115,7 @@ internal class SessionController(
      * while the next session waits for it to be gone, or plays elsewhere.
      */
     private var sessionAwaitingHello: GameSession? = null
-    private var protocolVersion = SessionProtocol.VERSION
-    private val commandIds = AtomicInteger()
+    private val requests = GameRequests(channel, isPlaying = { _state.value == SessionState.Running(SessionMode.PLAY) })
 
     init {
         scope.launch {
@@ -396,7 +394,7 @@ internal class SessionController(
             return stop()
         }
         sessionAwaitingHello = null
-        protocolVersion = minOf(hello.protocolVersion, SessionProtocol.VERSION)
+        requests.onGameUp(hello.protocolVersion)
         onGameUp(session, hello.mode)
     }
 
@@ -410,7 +408,7 @@ internal class SessionController(
             ),
         )
         is SessionMessage.Failure -> console.append(ConsoleEntry.SessionFailure(message.message))
-        is SessionMessage.CommandDone, is SessionMessage.Screenshot, is SessionMessage.ActorsCaptured, is SessionMessage.CommandFailed -> Unit
+        is SessionMessage.CommandDone, is SessionMessage.Screenshot, is SessionMessage.ActorsCaptured, is SessionMessage.ActorsRead, is SessionMessage.CommandFailed -> Unit
     }
 
     companion object {
@@ -420,57 +418,16 @@ internal class SessionController(
          * How long the project's builds wait for a game that starts.
          */
         private const val START_TIMEOUT_IN_MILLISECONDS = 15_000L
-
-        /**
-         * The first protocol version whose sessions take [SessionCommand]s.
-         */
-        private const val COMMANDS_PROTOCOL_VERSION = 2
-
-        /**
-         * The first protocol version whose sessions take [SessionCommand.AwaitActorsDrawn].
-         */
-        const val AWAIT_ACTORS_DRAWN_PROTOCOL_VERSION = 3
-
-        /**
-         * The first protocol version whose sessions take [SessionCommand.PressKeySteps].
-         */
-        const val KEY_STEPS_PROTOCOL_VERSION = 4
-
-        /**
-         * The first protocol version whose sessions take [SessionCommand.CaptureActors].
-         */
-        const val CAPTURE_ACTORS_PROTOCOL_VERSION = 4
     }
 
     /**
-     * Sends the command [create] makes with a new ID to the running game, and waits for its answer. Sessions older than
-     * [minimumProtocolVersion] don't take the command, and get [GameAnswer.Unsupported] instead.
+     * Asks the running game as [GameRequests.request] does.
      */
     suspend fun request(
         timeoutInMilliseconds: Long,
-        minimumProtocolVersion: Int = COMMANDS_PROTOCOL_VERSION,
+        minimumProtocolVersion: Int = GameRequests.COMMANDS_PROTOCOL_VERSION,
         create: (id: Int) -> SessionCommand,
-    ): GameAnswer {
-        if (_state.value != SessionState.Running(SessionMode.PLAY)) return GameAnswer.NotPlaying
-        if (protocolVersion < maxOf(minimumProtocolVersion, COMMANDS_PROTOCOL_VERSION)) return GameAnswer.Unsupported
-        val command = create(commandIds.incrementAndGet())
-        return coroutineScope {
-            val answer = async(start = CoroutineStart.UNDISPATCHED) { channel.messages.first { it.answers(command.id) } }
-            if (!channel.send(command)) {
-                answer.cancel()
-                return@coroutineScope GameAnswer.NotPlaying
-            }
-            withTimeoutOrNull(timeoutInMilliseconds) { GameAnswer.Answered(answer.await()) } ?: GameAnswer.NoAnswer.also { answer.cancel() }
-        }
-    }
-
-    private fun SessionMessage.answers(id: Int) = when (this) {
-        is SessionMessage.CommandDone -> this.id == id
-        is SessionMessage.Screenshot -> this.id == id
-        is SessionMessage.ActorsCaptured -> this.id == id
-        is SessionMessage.CommandFailed -> this.id == id
-        is SessionMessage.Hello, is SessionMessage.Log, is SessionMessage.Failure -> false
-    }
+    ): GameAnswer = requests.request(timeoutInMilliseconds, minimumProtocolVersion, create)
 
     override fun close() {
         cancelSessions()

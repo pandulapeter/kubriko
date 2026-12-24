@@ -101,6 +101,18 @@ sealed interface SessionMessage {
     ) : SessionMessage
 
     /**
+     * The answer to a [SessionCommand.ReadActors]. Added in protocol version 5.
+     *
+     * @param actors Every Actor, instance by instance, in the order each instance has them.
+     */
+    @Serializable
+    @SerialName("actorsRead")
+    data class ActorsRead(
+        val id: Int,
+        val actors: List<ActorReading>,
+    ) : SessionMessage
+
+    /**
      * The [SessionCommand] with [id] couldn't be carried out. Added in protocol version 2.
      *
      * @param message A human-readable description of the problem, in English.

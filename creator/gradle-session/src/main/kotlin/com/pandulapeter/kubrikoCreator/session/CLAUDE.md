@@ -41,6 +41,6 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   shared.
 - **The session** (`tool-creator-session`) runs at the project's Kubriko version and reports to `SessionServer` (which
   takes only the first connection that says Hello after each launch): a session of any version runs, and a command it is
-  too old for is refused (`SessionController.request` takes the version a command needs and answers
+  too old for is refused (`GameRequests.request` takes the version a command needs and answers
   `GameAnswer.Unsupported`, which the game commands reject with `error_game_unsupported`).
 - A game or agent Creator starts joins `LiveGameProcesses`, whose shutdown hook ends it however the JVM exits.

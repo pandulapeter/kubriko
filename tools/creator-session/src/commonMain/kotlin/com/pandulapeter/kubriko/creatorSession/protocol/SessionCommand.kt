@@ -97,4 +97,26 @@ sealed interface SessionCommand {
         val maximumWidth: Int,
         val actorTypes: List<String>,
     ) : SessionCommand
+
+    /**
+     * Tells what every Actor of the Kubriko instances the game's `CreatorEntryPoint` reports is doing, answered with a
+     * [SessionMessage.ActorsRead]. The Actors are read at most ten times a second: a command sent sooner gets what was read
+     * last. Fails for a game whose entry point doesn't report its instances. Added in protocol version 5.
+     */
+    @Serializable
+    @SerialName("readActors")
+    data class ReadActors(
+        override val id: Int,
+    ) : SessionCommand
+
+    /**
+     * Draws the name of each Actor's state above it in the game from now on, or no longer if not [isShown]. Fails for a game
+     * whose entry point doesn't report its instances. Added in protocol version 5.
+     */
+    @Serializable
+    @SerialName("showStates")
+    data class ShowStates(
+        override val id: Int,
+        val isShown: Boolean,
+    ) : SessionCommand
 }

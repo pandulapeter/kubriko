@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.IntSize
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.traits.Positionable
-import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.creatorSession.protocol.ImageRegion
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
@@ -34,13 +33,11 @@ import java.awt.Toolkit
 import java.awt.Window
 import java.awt.event.KeyEvent
 import java.util.Base64
-import java.util.ServiceConfigurationError
-import java.util.ServiceLoader
 import java.util.concurrent.Executors
 
 /**
- * Carries out the [SessionCommand]s Kubriko Creator sends while the game runs, one at a time and in order, answering
- * each through [send].
+ * Carries out the [SessionCommand]s Kubriko Creator sends while the game runs, answering each through [send]: one at a
+ * time and in order, but for those that only look at the game, which are a sequence of their own.
  *
  * Key presses go straight to the AWT event listeners, which is where Kubriko's keyboard input reads them, so they
  * reach the game whichever window has the keyboard focus. Screenshots come from the game's own rendering, so they
@@ -50,14 +47,24 @@ internal class PlayCommandHandler(
     private val send: (SessionMessage) -> Unit,
     private val findWindow: () -> Window? = ::findGameWindow,
     private val sleep: (Long) -> Unit = Thread::sleep,
-    private val hasActorsInView: () -> Boolean? = ::hasEntryPointsActorsInView,
-    private val locateActors: (actorTypes: Set<String>, imageSize: IntSize) -> ImageRegion? = ::locateEntryPointsActors,
-    private val entryPointReportsInstances: () -> Boolean = { entryPoint?.getRunningInstances() != null },
+    private val hasActorsInView: () -> Boolean? = ::hasGameActorsInView,
+    private val locateActors: (actorTypes: Set<String>, imageSize: IntSize) -> ImageRegion? = ::locateGameActors,
+    private val game: RunningGame = RunningGame.ofThisProcess,
 ) {
-    private val worker = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "kubriko-creator-commands").apply { isDaemon = true } }
+    private val worker = newWorker("kubriko-creator-commands")
+
+    /**
+     * Carries out what only looks at the game, so that it doesn't wait until the keys of a long press are released.
+     */
+    private val observer = newWorker("kubriko-creator-observer")
+    private val actorReader = ActorReader(game)
+    private val stateDisplay = StateDisplay(game)
+
+    private fun newWorker(name: String) = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, name).apply { isDaemon = true } }
 
     fun handle(command: SessionCommand) {
-        worker.execute { send(carryOut(command)) }
+        val executor = if (command is SessionCommand.ReadActors || command is SessionCommand.ShowStates) observer else worker
+        executor.execute { send(carryOut(command)) }
     }
 
     internal fun carryOut(command: SessionCommand): SessionMessage = try {
@@ -85,7 +92,7 @@ internal class PlayCommandHandler(
                 )
             }
             is SessionCommand.AwaitActorsDrawn -> {
-                val isDrawing = hasActorsInView() ?: throw CommandException("The game's CreatorEntryPoint doesn't report its Kubriko instances.")
+                val isDrawing = hasActorsInView() ?: throw noInstances()
                 if (!isDrawing && poll(command.timeoutInMilliseconds) { true.takeIf { hasActorsInView() == true } } == null) throw CommandException(
                     "The game drew no Actors within ${command.timeoutInMilliseconds} ms.",
                 )
@@ -105,7 +112,7 @@ internal class PlayCommandHandler(
                 } ?: SessionMessage.CommandDone(command.id)
             }
             is SessionCommand.CaptureActors -> {
-                if (!entryPointReportsInstances()) throw CommandException("The game's CreatorEntryPoint doesn't report its Kubriko instances.")
+                if (game.instances == null) throw noInstances()
                 val window = requireWindow()
                 // On the thread the game ticks on, so the Actors are where the image shows them, and reading their bounds races nothing.
                 val (png, region) = onEventThread {
@@ -114,6 +121,11 @@ internal class PlayCommandHandler(
                     }
                 }
                 SessionMessage.ActorsCaptured(command.id, Base64.getEncoder().encodeToString(png), region)
+            }
+            is SessionCommand.ReadActors -> SessionMessage.ActorsRead(command.id, onEventThread(actorReader::read) ?: throw noInstances())
+            is SessionCommand.ShowStates -> {
+                if (!onEventThread { stateDisplay.show(command.isShown) }) throw noInstances()
+                SessionMessage.CommandDone(command.id)
             }
         }
     } catch (exception: CommandException) {
@@ -206,6 +218,8 @@ internal class PlayCommandHandler(
         return checkNotNull(result).getOrThrow()
     }
 
+    private fun noInstances() = CommandException("The game's CreatorEntryPoint doesn't report its Kubriko instances.")
+
     private class CommandException(message: String) : Exception(message)
 
     companion object {
@@ -224,27 +238,19 @@ internal class PlayCommandHandler(
             null
         }
 
-        private val entryPoint by lazy {
-            try {
-                ServiceLoader.load(CreatorEntryPoint::class.java).toList().singleOrNull()
-            } catch (_: ServiceConfigurationError) {
-                null
-            }
-        }
-
         /**
-         * Whether a Kubriko instance the game's [CreatorEntryPoint] reports has Actors within its viewport, or null if it
+         * Whether a Kubriko instance the game reports has Actors within its viewport, or null if it
          * reports none.
          */
-        private fun hasEntryPointsActorsInView() = entryPoint?.getRunningInstances()?.any { it.hasActorsInView() }
+        private fun hasGameActorsInView() = RunningGame.ofThisProcess.instances?.any { it.hasActorsInView() }
 
         /**
          * Where the Actors in view whose classes have one of the simple names [actorTypes] are in an image of the game's
          * window [imageSize] pixels large, in the first of the entry point's instances that has any, or null. Reads the
          * Actors' bounds, which their bodies compute when read, so it runs on the thread the game ticks on.
          */
-        private fun locateEntryPointsActors(actorTypes: Set<String>, imageSize: IntSize) =
-            entryPoint?.getRunningInstances()?.firstNotNullOfOrNull { it.regionOf(actorTypes, imageSize) }
+        private fun locateGameActors(actorTypes: Set<String>, imageSize: IntSize) =
+            RunningGame.ofThisProcess.instances?.firstNotNullOfOrNull { it.regionOf(actorTypes, imageSize) }
 
         private fun Kubriko.regionOf(actorTypes: Set<String>, imageSize: IntSize) = try {
             val viewport = get<ViewportManager>()
