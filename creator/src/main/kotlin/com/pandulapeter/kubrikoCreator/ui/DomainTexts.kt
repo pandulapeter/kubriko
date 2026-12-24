@@ -10,9 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
-import com.pandulapeter.kubrikoCreator.actors.ConditionPhrase
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.sentences.BlockPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.ConditionPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.EventPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.ValuePhrase
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -43,7 +46,10 @@ import org.jetbrains.compose.resources.stringResource
 internal val DomainText.resource: StringResource
     get() = when (this) {
         is NameProblem -> toResource()
+        is BlockPhrase -> toResource()
+        is EventPhrase -> toResource()
         is ConditionPhrase -> toResource()
+        is ValuePhrase -> toResource()
         is IdentityProblem -> toResource()
         is GameSettingsProblem -> toResource()
         is ProjectProblem -> toResource()
@@ -76,6 +82,7 @@ internal fun DomainText.text(arguments: List<String> = emptyList()) = stringReso
 internal fun Phrase.text(): String = when (this) {
     is Phrase.Name -> text
     is Phrase.Of -> text.text(arguments.map { it.text() })
+    is Phrase.Joined -> parts.map { it.text() }.joinToString("")
 }
 
 /**

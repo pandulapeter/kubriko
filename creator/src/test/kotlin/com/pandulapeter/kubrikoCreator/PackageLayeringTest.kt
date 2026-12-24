@@ -32,7 +32,7 @@ class PackageLayeringTest {
     private val layers = listOf(
         Layer("foundation", "foundation", "console"),
         Layer("ui-components", "ui.components", "ui.theme"),
-        Layer("core", "schema", "actors", "actors.codegen", "actors.store", "project", "scenes", "screenplay", "sprites"),
+        Layer("core", "schema", "actors", "actors.sentences", "actors.codegen", "actors.store", "project", "scenes", "screenplay", "sprites"),
         Layer("gradle-session", "gradle", "session"),
         Layer("git", "git"),
         Layer("template", "template"),
@@ -56,10 +56,10 @@ class PackageLayeringTest {
     private val controllers = setOf("AppController", "workspace.WorkspaceController", "ai.assistant.AssistantController")
 
     /**
-     * The order of the packages inside the core layer's `actors`: the Block model, the code generated from it, and the files
+     * The order of the packages inside the core layer's `actors`: the Block model, what it reads as, the code generated from it, and the files
      * it is stored in. Only main sources are held to it, since the model's tests check it against the generated code.
      */
-    private val actorsSublayers = listOf("actors", "actors.codegen", "actors.store")
+    private val actorsSublayers = listOf("actors", "actors.sentences", "actors.codegen", "actors.store")
     private val mainSources by lazy { creatorSourceRoots().flatMap(::sourceFilesIn) }
     private val sources by lazy { mainSources + creatorTestRoots().flatMap(::sourceFilesIn) }
 

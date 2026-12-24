@@ -10,9 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import com.pandulapeter.kubrikoCreator.actors.ConditionPhrase
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.sentences.BlockPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.ConditionPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.EventPhrase
+import com.pandulapeter.kubrikoCreator.actors.sentences.ValuePhrase
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -47,7 +50,10 @@ import kotlin.test.assertTrue
 class DomainTextsTest {
     private val enums = listOf<Pair<KClass<*>, List<DomainText>>>(
         NameProblem::class to NameProblem.entries,
+        BlockPhrase::class to BlockPhrase.entries,
         ConditionPhrase::class to ConditionPhrase.entries,
+        EventPhrase::class to EventPhrase.entries,
+        ValuePhrase::class to ValuePhrase.entries,
         IdentityProblem::class to IdentityProblem.entries,
         GameSettingsProblem::class to GameSettingsProblem.entries,
         ProjectProblem::class to ProjectProblem.entries,

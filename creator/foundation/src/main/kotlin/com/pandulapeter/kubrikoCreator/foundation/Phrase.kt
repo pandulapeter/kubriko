@@ -26,6 +26,11 @@ public sealed interface Phrase {
     public data class Of(val text: DomainText, val arguments: List<Phrase>) : Phrase {
         public constructor(text: DomainText, vararg arguments: Phrase) : this(text, arguments.toList())
     }
+
+    /**
+     * [parts] one after another as they are, the words between them bringing their own spaces, as in a sentence the user wrote.
+     */
+    public data class Joined(val parts: List<Phrase>) : Phrase
 }
 
 /**
@@ -35,4 +40,5 @@ public val Phrase.english: String
     get() = when (this) {
         is Phrase.Name -> text
         is Phrase.Of -> text.englishWith(arguments.map { it.english })
+        is Phrase.Joined -> parts.joinToString("") { it.english }
     }

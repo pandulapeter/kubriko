@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ListedRule
 import com.pandulapeter.kubrikoCreator.actors.RuleGroup
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -77,6 +78,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param parent The parent whose rules a Run the parent's Event Block, or a group without rules of its own, stands for.
  * @param scrollState The lazy list the section is an item of, which scrolls while a rule is held near its edges.
+ * @param scope What says how the custom Blocks the rules check read.
  * @param onMoved Moves a rule where [RuleDrops] said it can go.
  */
 @Composable
@@ -88,7 +90,9 @@ internal fun RulesSection(
     onRuleSelected: (eventIndex: Int) -> Unit,
     onMoved: (ListedRule, RuleDrop) -> Unit,
     scrollState: LazyListState,
+    scope: BlockScope = BlockScope(definition.name),
 ) = Column {
+    val sentences = rememberSentenceWriter(scope)
     PanelHeader(icon = Res.drawable.ic_list, accent = Accent.EVENT, title = stringResource(Res.string.rules))
     val rules = remember(groups) { groups.flatMap(RuleGroup::rules) }
     val drops = remember(rules, definition) { RuleDrops(rules, definition) }
@@ -129,8 +133,8 @@ internal fun RulesSection(
                     key(keys[index]) {
                         RuleRow(
                             modifier = Modifier.fadesInOnArrival(arrivals).onGloballyPositioned { spans[index] = it.boundsInRoot().let { bounds -> bounds.top..bounds.bottom } },
-                            title = rule.titleIn(blocks, parent),
-                            conditions = rule.conditionsIn(blocks),
+                            title = rule.titleIn(blocks, parent, sentences),
+                            conditions = rule.conditionsIn(blocks, sentences),
                             key = keys[index],
                             isSelected = rule.eventIndex == selectedEventIndex,
                             dragState = dragState,
@@ -150,7 +154,7 @@ internal fun RulesSection(
                 pointer = { dragState.pointer },
                 icon = Res.drawable.ic_list,
                 tint = Accent.EVENT.color,
-                text = dragged.titleIn(definition.events[dragged.eventIndex].blocks, parent),
+                text = dragged.titleIn(definition.events[dragged.eventIndex].blocks, parent, sentences),
             )
         }
     }

@@ -81,7 +81,7 @@ class RulesUiTest {
                 scrollState = rememberLazyListState(),
             )
         }
-        onNodeWithText("Switch to fleeing, kept for a minimum time").assertExists()
+        onNodeWithText("Switch to fleeing for at least 2 seconds").assertExists()
         onNodeWithText("If the distance to the nearest Actor of Goblin is less than 100").assertExists()
         onNodeWithText("Unless the game is paused").assertExists()
         onNodeWithText("Group calm").assertExists()
@@ -144,8 +144,8 @@ class RulesUiTest {
             "With every Actor of Wolf",
             "With the nearest Actor of Wolf",
             "With a random Actor of …",
-            "With the named Actors of Wolf called “Fang”",
-            "With the named Actors of Wolf called …",
+            "With the Actors of Wolf called “Fang”",
+            "With the Actors of Wolf called …",
         ).forEach { onNodeWithText(it).assertExists() }
         saveSnapshot("rules-section-among-actors")
     }

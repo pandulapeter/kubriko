@@ -182,6 +182,7 @@ private fun PropertiesColumn(
                         onRuleSelected = shownEvent.onSelected,
                         onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },
                         scrollState = listState,
+                        scope = scope,
                     )
                 }
             }

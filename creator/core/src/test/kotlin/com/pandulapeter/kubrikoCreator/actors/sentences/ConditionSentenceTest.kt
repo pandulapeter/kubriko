@@ -7,13 +7,25 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.actors
+package com.pandulapeter.kubrikoCreator.actors.sentences
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.Axis
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.Comparison
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionKind
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.foundation.english
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ConditionSentenceTest {
+    private val writer = SentenceWriter(BlockScope("Ball"))
     private val fifty = NumberValue.Fixed(50f)
 
     private val lines = mapOf(
@@ -47,24 +59,26 @@ class ConditionSentenceTest {
     fun everyKindOfConditionReadsAsASentence() = ConditionKind.entries.forEach { kind ->
         val (condition, line) = lines[kind] ?: error("$kind has no line here.")
         assertEquals(kind, ConditionKind.of(condition))
-        assertEquals(line, condition.sentence().english)
+        assertEquals(line, condition.sentence())
     }
 
     @Test
     fun everyKindReadsBeforeAnythingIsChosen() {
-        assertEquals("… is more than 0", ConditionDefinition.Number().sentence().english)
-        assertEquals("it can see an Actor of … within 300", ConditionDefinition.CanSee().sentence().english)
-        assertEquals("nothing is checked", ConditionDefinition.Combined(emptyList()).sentence().english)
-        ConditionKind.entries.forEach { it.createDefault().sentence().english }
+        assertEquals("… is more than 0", ConditionDefinition.Number().sentence())
+        assertEquals("it can see an Actor of … within 300", ConditionDefinition.CanSee().sentence())
+        assertEquals("nothing is checked", ConditionDefinition.Combined(emptyList()).sentence())
+        ConditionKind.entries.forEach { it.createDefault().sentence() }
     }
 
     @Test
     fun aMovingBlockThatDidNotLoseItsActorMayHaveHadNone() =
-        assertEquals("the last moving Block didn't lose its Actor", ConditionDefinition.LostActor(isLost = false).sentence().english)
+        assertEquals("the last moving Block didn't lose its Actor", ConditionDefinition.LostActor(isLost = false).sentence())
 
     @Test
     fun aKeyIsCalledWhatItIsGiven() {
         val condition = ConditionDefinition.Combined(listOf(ConditionDefinition.KeyHeld(KeyChoice.SPACE), ConditionDefinition.KeyHeld(KeyChoice.UP)))
-        assertEquals("Spacebar! is held and DirectionUp! is held", condition.sentence { "${it.composeKeyName}!" }.english)
+        assertEquals("Spacebar! is held and DirectionUp! is held", SentenceWriter(BlockScope("Ball")) { "${it.composeKeyName}!" }.sentenceOf(condition).english)
     }
+
+    private fun ConditionDefinition.sentence() = writer.sentenceOf(this).english
 }
