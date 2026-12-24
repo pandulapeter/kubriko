@@ -23,26 +23,6 @@ Every addition lands with its command, its files described for the AI (`@Descrip
 the commands package's `CLAUDE.md` → What is a tool, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
 pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
-## States
-
-Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this
-as a sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch.
-What exists (states, rules, routines, and the rest) is in the actors and codegen packages' `CLAUDE.md`. What is left:
-
-- **The state while playing:** shown over each Actor while the game plays, toggled from Play's menu.
-  - Session protocol 5 adds a `ReadActors` command answered on the game's tick thread, between ticks, at most ten times a
-    second. For each Actor of every running instance (`CreatorEntryPoint.getRunningInstances`) it gives the ID, type,
-    position, state name, and the index of the rule that decided it (the generated Decide the state code keeps that index,
-    one `Int` write a frame).
-  - It reads them through a new `CreatorEntryPoint` member with a default implementation (`describeActor(actor):
-    Map<String, String>?`), which the template's `GameEntryPoint` hands to generated `KubrikoWiring.describe`. The generated
-    classes gain no interface.
-  - While the toggle is on, the session adds one `Overlay` Actor to each instance that draws each state name above its Actor,
-    from text layouts cached per state name, so nothing is allocated per frame.
-  - A game played outside Creator has no session and draws nothing.
-  - `09-debugger.md`'s Actors panel, its Inspector (which shows the rule that won), and its game tool read the same command.
-  - Tested with the session's unit tests over a manual-tick instance, and once end to end on the Village.
-
 ## Reading and writing in words
 
 - **The page:** an Actor type or Manager type shown as a page: a heading per state and Event, a sentence per Block, rules as
@@ -89,5 +69,5 @@ it lands, with a behavior test of what it added, and `02-story.md` adds its conv
 
 ## Order
 
-The release of 0.10.0 first, with Tesselar moved onto it from its local build, then the state while playing, then the page, typing a line, and the sentence pass,
-and the far-off sleep and Actors made by the game itself before `07-tesselar-gameplay.md` starts.
+The page, typing a line, and the sentence pass, then the far-off sleep and Actors made by the game itself, all before
+`07-tesselar-gameplay.md` starts.

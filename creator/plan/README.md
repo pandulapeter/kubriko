@@ -40,8 +40,8 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Gameplay in words](01-gameplay-in-words.md) - the state shown while playing, reading and typing a type as a
-   page of sentences, sleeping far off screen, and Actors made by the game itself.
+1. [Gameplay in words](01-gameplay-in-words.md) - reading and typing a type as a page of sentences, sleeping
+   far off screen, and Actors made by the game itself.
 2. [Story](02-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
    starting a game from any beat.
 3. [Reuse and bigger games](03-reuse-and-traits.md) - turning Blocks into a custom Block, custom Blocks shared between projects,

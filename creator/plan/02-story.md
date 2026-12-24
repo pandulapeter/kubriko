@@ -113,8 +113,8 @@ A character the story names is more than an Actor type: "the smith" is one parti
   the tenth beat is tested without playing nine. The game reads the beat from `kubriko.creator.beat`, as every target's entry
   file reads `kubriko.creator.scene` into `KubrikoWiring.firstSceneOverride`.
 - **Seeing it while playing:** the facts, the current beats, and the conversation line in a panel beside the console, with
-  the story's Events in the console as they happen, read through the session's `ReadActors` command
-  (`01-gameplay-in-words.md` → The state while playing), extended with the Story Manager's facts and beats and the line being
+  the story's Events in the console as they happen, read through the session's `ReadActors` command,
+  extended with the Story Manager's facts and beats and the line being
   said.
 
 ## The AI

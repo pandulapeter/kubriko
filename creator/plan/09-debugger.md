@@ -36,9 +36,9 @@ older Kubriko keep working (`SessionProtocol`'s rules).
 - In `tools/creator-session`, answering the session protocol: the Actor tree, live Property values (through `@Exposed`), and
   `MetadataManager`'s metrics, and editing a Property while paused. It reads the running `Kubriko` instances from `CreatorEntryPoint`.
 - **Panels in Creator:** Actors, Inspector, and a frame-time graph, next to Play; the console already shows the logs. The
-  Inspector shows an Actor's state and the rule that decided it this frame.
-- **For the AI:** a game tool reading Actors' positions and states from the running game, through the session's `ReadActors`
-  (`01-gameplay-in-words.md` → The state while playing), used in place of screenshots and logs where
+  Inspector shows an Actor's state and the rule that decided it, both read through the session's `ReadActors`.
+- **For the AI:** a game tool reading Actors' positions and states from the running game, through the session's `ReadActors`,
+  used in place of screenshots and logs where
   those say enough, which the system prompt and `take_screenshot`'s description say.
 
 ## Other targets
