@@ -61,6 +61,8 @@ public class WorkspacePlaying internal constructor(
         onEnding = heldChange::clear,
     )
 
+    private val shownStates = ShownStates(sessions, console, projectUpgrade, scope)
+
     /** Whether the session process is idle, starting, or running. */
     public val sessionState: StateFlow<SessionState> = sessions.state
 
@@ -117,6 +119,12 @@ public class WorkspacePlaying internal constructor(
 
     /** Lets the game that waits start once the assistant is done, approving the project's code as it is by then. */
     public fun playOnceAssistantIsDone(): Unit = heldStart.allowOnceAssistantIsDone()
+
+    /**
+     * Has the game played on the desktop show its Actors' states above them from now on, or no longer if not [isShown], the
+     * one that plays already too.
+     */
+    public fun showStates(isShown: Boolean): Unit = shownStates.show(isShown)
 
     /** Stops the session process, if one runs. */
     public fun stop(): Unit = sessions.stop()

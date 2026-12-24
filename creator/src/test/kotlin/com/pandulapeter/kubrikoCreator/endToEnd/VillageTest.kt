@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.context.VillageFixture
 import com.pandulapeter.kubrikoCreator.context.VillageProject
 import com.pandulapeter.kubrikoCreator.endToEnd.ImageChecks.countOf
 import com.pandulapeter.kubrikoCreator.git.JGitRepository
+import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonPrimitive
 import java.awt.Rectangle
@@ -30,7 +31,7 @@ import kotlin.time.Duration.Companion.seconds
 class VillageTest {
 
     @Test
-    fun theVillageLivesItsDaysAndItsDoorOpensOnTheKey() = EndToEnd.scenario("village", createProject = { directory, configuration ->
+    fun theVillageLivesItsDaysAndItsDoorOpensOnTheKey() = EndToEnd.scenario("village", creatorSettings = CreatorSettings(isShowingStates = true), createProject = { directory, configuration ->
         VillageProject.create(directory, configuration).also { JGitRepository.create(it, "The Village.") }
     }) {
         step("The villagers walk to work, and the door is closed") {
@@ -39,6 +40,9 @@ class VillageTest {
             val day = awaitGame("day", isReady = ::areAtWork)
             assertTrue(areAtWork(day), "The villagers weren't at work by day.")
             assertTrue(day.isAt(DOOR, VillageFixture.CLOSED_COLOR), "The door wasn't closed.")
+        }
+        step("The states of the villagers and of the guard are shown above them") {
+            assertTrue(areStatesShown(awaitGame("states", isReady = ::areStatesShown)), "The states weren't shown.")
         }
         step("They sleep at home by night, while the guard walks between its gates") {
             val night = awaitGame("night", timeout = 1.minutes, isReady = ::areAsleep)
@@ -60,6 +64,8 @@ class VillageTest {
     }
 
     private fun areAtWork(image: BufferedImage) = WORKPLACES.all { image.isAt(it, VILLAGER_COLOR) }
+
+    private fun areStatesShown(image: BufferedImage) = (WORKPLACES + PATROL).all { image.isAt(it, STATE_BACKGROUND_COLOR) }
 
     private fun areAsleep(image: BufferedImage) = HOMES.all { image.isAt(it, SLEEPING_COLOR) }
 
@@ -94,5 +100,10 @@ class VillageTest {
          * A villager's color at half its opacity over the Scene's background.
          */
         const val SLEEPING_COLOR = 0xFF887030
+
+        /**
+         * What a state's name is written on, over the Scene's background.
+         */
+        const val STATE_BACKGROUND_COLOR = 0xFF0A140F
     }
 }

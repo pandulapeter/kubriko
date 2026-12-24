@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -271,6 +272,8 @@ private fun WorkspaceToolbarOf(
 ) {
     val isBuilding = controller.runningBuilds.collectAsState().value > 0
     val onHistoryStep = { isUndo: Boolean -> uiState.spriteEditor.step(isUndo, controller.commands) }
+    val statesSetting = LocalStatesSetting.current
+    LaunchedEffect(controller, statesSetting.isShown) { controller.playing.showStates(statesSetting.isShown) }
     val onPanelToggled = { panel: SidePanel -> if (uiState.togglePanel(panel)) controller.git.refresh() }
     RegisterWorkspaceActions(uiState, sessionState, isBuilding, controller.commands.history, onHistoryStep, onPanelToggled, onPlay = controller.playing::play, onStop = controller.playing::stop)
     WorkspaceToolbar(
@@ -294,6 +297,7 @@ private fun WorkspaceToolbarOf(
         onStop = controller.playing::stop,
         onOpenProjectSettings = { uiState.showProjectSettings() },
         onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
+        statesSetting = statesSetting,
         onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller.playing::openAndroidEmulatorGuide) },
         onOpenSettings = onOpenSettings,
     )

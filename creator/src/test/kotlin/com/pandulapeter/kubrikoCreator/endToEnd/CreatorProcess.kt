@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.SETTINGS_DIRECTORY_PROPERTY
 import com.pandulapeter.kubrikoCreator.mcp.McpSettings
 import com.pandulapeter.kubrikoCreator.session.JavaArgumentFile
+import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.TestPorts
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -71,14 +72,15 @@ internal class CreatorProcess private constructor(
 
         /**
          * Starts Kubriko Creator on [projectDirectory], keeping its settings, arguments, and log in [runDirectory], with
-         * projects built against [configuration]'s Kubriko.
+         * projects built against [configuration]'s Kubriko, and with [creatorSettings].
          */
-        fun start(projectDirectory: File, runDirectory: File, configuration: CreatorConfiguration): CreatorProcess {
+        fun start(projectDirectory: File, runDirectory: File, configuration: CreatorConfiguration, creatorSettings: CreatorSettings = CreatorSettings()): CreatorProcess {
             val classpathFile = File(requiredProperty(CLASSPATH_FILE_PROPERTY))
             val jvmArguments = System.getProperty(JVM_ARGUMENTS_PROPERTY).orEmpty().lines().filter { it.isNotBlank() }
             val settings = McpSettings(isEnabled = true, port = TestPorts.shared.next(), token = UUID.randomUUID().toString())
             val settingsDirectory = File(runDirectory, "settings")
             writeMcpSettings(settingsDirectory, settings)
+            File(settingsDirectory, "settings.json").writeText(Json.encodeToString(CreatorSettings.serializer(), creatorSettings))
             // The classpath goes through an @argfile, since it is longer than Windows lets a command line be.
             val argumentFile = File(runDirectory, "creator.args").apply {
                 writeText(JavaArgumentFile.format(jvmArguments(jvmArguments, classpathFile.readText().trim(), settingsDirectory, configuration)))

@@ -89,6 +89,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   that never happens. A desktop game with Hot Reload loads what it runs from copies the play build makes again, so the
   next one is compiled and compared first (`GameBuilds.compile`), and only then ends it and is built to play. A game
   that restarts for a change starts within the hold that built it (`GivenHold`).
+- The Actors' states are drawn by the game (`ShownStates` tells it as it comes up), so only on the desktop, whose session
+  takes commands. A project too old to tell them says so in the console rather than showing nothing.
 - **Android:** an emulator is named by its virtual device, since its serial changes with every start, and started
   detached, writing to a file rather than a pipe, so it outlives the game and Creator. The console shows what the app's
   process prints and its errors (`logcat --pid`), never the rest of the device's log. A change while it plays reaches it

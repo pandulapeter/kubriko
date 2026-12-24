@@ -34,6 +34,7 @@ class PlayTargetMenuTest {
                 onChosen = { events += "chose ${it.id}" },
                 onConfigurePlatforms = { events += "more" },
                 onSetUpMore = { events += "set up $it" },
+                statesSetting = StatesSetting(),
             )
         }
         onNodeWithText("Desktop").performClick()
@@ -57,6 +58,7 @@ class PlayTargetMenuTest {
                 onChosen = { events += "chose ${it.id}" },
                 onConfigurePlatforms = {},
                 onSetUpMore = { events += "set up $it" },
+                statesSetting = StatesSetting(),
             )
         }
         onNodeWithText("Desktop").performClick()
@@ -89,6 +91,7 @@ class PlayTargetMenuTest {
                 onChosen = {},
                 onConfigurePlatforms = {},
                 onSetUpMore = { events += "set up $it" },
+                statesSetting = StatesSetting(),
             )
         }
         onNodeWithText("Desktop").performClick()
@@ -112,6 +115,7 @@ class PlayTargetMenuTest {
                 onChosen = { events += "chose ${it.id}" },
                 onConfigurePlatforms = { events += "more" },
                 onSetUpMore = {},
+                statesSetting = StatesSetting(),
             )
         }
         onNodeWithText("Desktop").performClick()
@@ -119,5 +123,26 @@ class PlayTargetMenuTest {
         onNodeWithText("Configure platforms…").performClick()
         waitForIdle()
         assertEquals(listOf("more"), events)
+    }
+
+    @Test
+    fun showingTheStatesIsTurnedOnInTheMenu() = uiTest(width = 640, height = 480) {
+        val events = mutableListOf<Boolean>()
+        showing {
+            PlayTargetMenu(
+                targets = PlayTargets(listOf(PlayTarget.DESKTOP), chosen = PlayTarget.DESKTOP),
+                onOpened = {},
+                onChosen = {},
+                onConfigurePlatforms = {},
+                onSetUpMore = {},
+                statesSetting = StatesSetting(isShown = false, onShownChange = { events += it }),
+            )
+        }
+        onNodeWithText("Desktop").performClick()
+        waitForIdle()
+        saveSnapshot("play-target-menu-states")
+        onNodeWithText("Show the Actors' states").performClick()
+        waitForIdle()
+        assertEquals(listOf(true), events)
     }
 }

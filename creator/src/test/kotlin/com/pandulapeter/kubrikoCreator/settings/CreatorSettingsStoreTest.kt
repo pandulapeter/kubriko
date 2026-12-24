@@ -154,4 +154,12 @@ class CreatorSettingsStoreTest {
         file.writeText("""{"isShowingSceneEdges":false}""")
         assertEquals(false, store.load().isShowingSceneEdges)
     }
+
+    @Test
+    fun theStatesAreHiddenUntilTheyAreShown() {
+        assertEquals(false, store.load().isShowingStates)
+        file.parentFile.mkdirs()
+        file.writeText("""{"isShowingStates":true}""")
+        assertEquals(true, store.load().isShowingStates)
+    }
 }

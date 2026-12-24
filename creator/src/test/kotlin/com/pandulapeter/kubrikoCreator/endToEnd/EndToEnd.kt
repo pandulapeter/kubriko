@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.endToEnd
 
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
+import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import org.junit.Assume.assumeTrue
 import java.awt.GraphicsEnvironment
@@ -27,9 +28,12 @@ internal object EndToEnd {
     /**
      * Runs the scenario [name] on the project [createProject] makes in the folder given (a fresh Breakout copy), opened in a Kubriko Creator of its own, which quits afterwards.
      * Its images go to `creator/build/end-to-end/<name>`.
+     *
+     * @param creatorSettings The settings it starts with.
      */
     fun scenario(
         name: String,
+        creatorSettings: CreatorSettings = CreatorSettings(),
         createProject: (File, CreatorConfiguration) -> File = { directory, configuration -> BreakoutProject.create(directory, configuration) },
         block: EndToEndScenario.() -> Unit,
     ) {
@@ -41,7 +45,7 @@ internal object EndToEnd {
         }
         val configuration = configuration()
         val project = createProject(testDirectory(), configuration)
-        CreatorProcess.start(project, outputDirectory, configuration).use { creator ->
+        CreatorProcess.start(project, outputDirectory, configuration, creatorSettings).use { creator ->
             val scenario = EndToEndScenario(name, project, outputDirectory, creator.tools, creator::logTail)
             scenario.step("Kubriko Creator opens the project") { creator.awaitOpenProject() }
             scenario.block()

@@ -32,6 +32,8 @@ import kubriko.creator.generated.resources.action_choose_play_target
 import kubriko.creator.generated.resources.action_configure_platforms
 import kubriko.creator.generated.resources.action_new_ios_simulator
 import kubriko.creator.generated.resources.action_set_up_android_emulators
+import kubriko.creator.generated.resources.action_show_states
+import kubriko.creator.generated.resources.action_show_states_description
 import kubriko.creator.generated.resources.ic_android
 import kubriko.creator.generated.resources.ic_apple
 import kubriko.creator.generated.resources.ic_chevron
@@ -49,6 +51,7 @@ import org.jetbrains.compose.resources.stringResource
  * Where Play plays the game: the chosen place, and a menu of every place it can be played now, looked for again each time
  * it opens ([onOpened]), with the way to choose the platforms the game is built for ([onConfigurePlatforms]). Android's and iOS's devices are in menus
  * of their own, ending in the way to set up more emulators or simulators ([onSetUpMore]); only the top level has icons.
+ * What the game shows of itself as it plays is chosen there too ([statesSetting]).
  */
 @Composable
 internal fun PlayTargetMenu(
@@ -57,6 +60,7 @@ internal fun PlayTargetMenu(
     onChosen: (PlayTarget) -> Unit,
     onConfigurePlatforms: () -> Unit,
     onSetUpMore: (PlayTarget.Kind) -> Unit,
+    statesSetting: StatesSetting,
 ) = Box {
     val menu = rememberRightClickMenuState()
     val anchor = rememberMenuAnchor(menu)
@@ -93,7 +97,13 @@ internal fun PlayTargetMenu(
                     } + ContextAction(label = setUpText(entry.kind), isSeparated = entry.targets.isNotEmpty()) { onSetUpMore(entry.kind) },
                 )
             }
-        } + ContextAction(label = stringResource(Res.string.action_configure_platforms), icon = Res.drawable.ic_settings, isSeparated = true, onClick = onConfigurePlatforms),
+        } + ContextAction(label = stringResource(Res.string.action_configure_platforms), icon = Res.drawable.ic_settings, isSeparated = true, onClick = onConfigurePlatforms) +
+            ContextAction(
+                label = stringResource(Res.string.action_show_states),
+                description = stringResource(Res.string.action_show_states_description),
+                isChecked = statesSetting.isShown,
+                isSeparated = true,
+            ) { statesSetting.onShownChange(!statesSetting.isShown) },
     )
 }
 

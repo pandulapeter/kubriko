@@ -31,6 +31,7 @@ import kotlinx.serialization.Serializable
  * @param sceneGridSize The side of a square of the Scene editor's grid, in scene units.
  * @param isSnappingToGrid Whether the Scene editor starts with snapping to its grid on.
  * @param isShowingSceneEdges Whether the Scene editor draws the Scene's edges and what the game shows first.
+ * @param isShowingStates Whether a game played on the desktop shows its Actors' states above them.
  * @param panelWidths The sizes in dp the user dragged the panels to (the side panels' widths, the console's height), by
  *   their `PanelWidths.Panel.id`; the others have their default size. Its key predates the console's height.
  * @param window Where the window was when it was last moved, or null before it ever was.
@@ -49,6 +50,7 @@ internal data class CreatorSettings(
     @SerialName("sceneGridSize") val sceneGridSize: Int = DEFAULT_SCENE_GRID_SIZE,
     @SerialName("isSnappingToGrid") val isSnappingToGrid: Boolean = true,
     @SerialName("isShowingSceneEdges") val isShowingSceneEdges: Boolean = true,
+    @SerialName("isShowingStates") val isShowingStates: Boolean = false,
     @SerialName("window") val window: SavedWindow? = null,
 ) {
     companion object {

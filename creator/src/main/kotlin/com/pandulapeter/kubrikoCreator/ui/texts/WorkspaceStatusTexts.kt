@@ -82,6 +82,7 @@ import kubriko.creator.generated.resources.status_session_ended
 import kubriko.creator.generated.resources.status_session_started
 import kubriko.creator.generated.resources.status_session_stopped
 import kubriko.creator.generated.resources.status_sprite_changes_dropped
+import kubriko.creator.generated.resources.status_states_need_upgrade
 import kubriko.creator.generated.resources.status_support_file_changed_by_hand
 import kubriko.creator.generated.resources.status_type_changed_outside_overwritten
 import kubriko.creator.generated.resources.status_type_changes_dropped
@@ -174,6 +175,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.KUBRIKO_VERSION_NEWER -> Res.string.status_kubriko_version_newer
     WorkspaceStatus.KUBRIKO_VERSION_UNAVAILABLE -> Res.string.status_kubriko_version_unavailable
     WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE -> Res.string.status_play_from_scene_needs_upgrade
+    WorkspaceStatus.STATES_NEED_UPGRADE -> Res.string.status_states_need_upgrade
     WorkspaceStatus.SESSION_ENDED -> Res.string.status_session_ended
     WorkspaceStatus.SESSION_STARTED -> Res.string.status_session_started
     WorkspaceStatus.SESSION_STOPPED -> Res.string.status_session_stopped

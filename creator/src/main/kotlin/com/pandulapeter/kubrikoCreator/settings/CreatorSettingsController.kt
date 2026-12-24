@@ -61,6 +61,8 @@ internal class CreatorSettingsController(
 
     fun setShowingSceneEdges(isShowing: Boolean) = update { it.copy(isShowingSceneEdges = isShowing) }
 
+    fun setShowingStates(isShowing: Boolean) = update { it.copy(isShowingStates = isShowing) }
+
     fun setTheme(theme: ThemeChoice) = update { it.copy(theme = theme) }
 
     fun setInterfaceScale(scale: Float) = update { it.copy(interfaceScale = CreatorSettingsStore.closestInterfaceScale(scale)) }

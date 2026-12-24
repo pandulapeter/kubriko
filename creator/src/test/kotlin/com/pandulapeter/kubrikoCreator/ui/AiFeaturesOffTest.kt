@@ -90,6 +90,7 @@ class AiFeaturesOffTest {
             onOpenProjectSettings = {},
             onOpenTargets = {},
             onSetUpMoreDevices = {},
+            statesSetting = StatesSetting(),
             onOpenSettings = {},
         )
         AiActivityBar(

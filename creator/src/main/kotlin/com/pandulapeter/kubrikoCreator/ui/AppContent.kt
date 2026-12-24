@@ -120,6 +120,7 @@ internal fun AppContent(
                 LocalAiActivitySettings provides aiActivitySettings,
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
                 LocalSceneEdgesSetting provides SceneEdgesSetting(settings.isShowingSceneEdges, creatorSettings::setShowingSceneEdges),
+                LocalStatesSetting provides StatesSetting(settings.isShowingStates, creatorSettings::setShowingStates),
                 LocalOpenCreatorSettings provides settingsOpening,
             ) {
                 Box(

@@ -54,14 +54,17 @@ import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
+import com.pandulapeter.kubrikoCreator.workspace.playTarget
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_hide_states
 import kubriko.creator.generated.resources.action_open_creator_settings
 import kubriko.creator.generated.resources.action_open_project_settings
 import kubriko.creator.generated.resources.action_open_settings
 import kubriko.creator.generated.resources.action_play
 import kubriko.creator.generated.resources.action_redo
 import kubriko.creator.generated.resources.action_redo_named
+import kubriko.creator.generated.resources.action_show_states
 import kubriko.creator.generated.resources.action_stop
 import kubriko.creator.generated.resources.action_toggle_ai
 import kubriko.creator.generated.resources.action_toggle_search
@@ -77,6 +80,7 @@ import kubriko.creator.generated.resources.ic_redo
 import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.ic_settings
 import kubriko.creator.generated.resources.ic_stop
+import kubriko.creator.generated.resources.ic_toggle
 import kubriko.creator.generated.resources.ic_undo
 import kubriko.creator.generated.resources.version_control_on_branch
 import org.jetbrains.compose.resources.DrawableResource
@@ -107,6 +111,7 @@ internal fun WorkspaceToolbar(
     onOpenProjectSettings: () -> Unit,
     onOpenTargets: () -> Unit,
     onSetUpMoreDevices: (PlayTarget.Kind) -> Unit,
+    statesSetting: StatesSetting,
     onOpenSettings: () -> Unit,
 ) = Row(
     modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
@@ -141,6 +146,7 @@ internal fun WorkspaceToolbar(
             onChosen = onPlayTargetChosen,
             onConfigurePlatforms = onOpenTargets,
             onSetUpMore = onSetUpMoreDevices,
+            statesSetting = statesSetting,
         )
     } else {
         WithTooltip(
@@ -159,6 +165,7 @@ internal fun WorkspaceToolbar(
                 ButtonContent(Res.drawable.ic_stop, Res.string.action_stop)
             }
         }
+        if (sessionState.playTarget == PlayTarget.DESKTOP) StatesButton(statesSetting)
     }
     SessionStatus(sessionState)
     HistoryButtons(
@@ -186,6 +193,17 @@ internal fun WorkspaceToolbar(
         onSelected = { it.second() },
     )
 }
+
+/**
+ * Shows and hides the Actors' states in the game that plays, which Play's menu does before it starts.
+ */
+@Composable
+private fun StatesButton(setting: StatesSetting) = IconActionButton(
+    icon = Res.drawable.ic_toggle,
+    label = if (setting.isShown) Res.string.action_hide_states else Res.string.action_show_states,
+    tint = if (setting.isShown) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+    onClick = { setting.onShownChange(!setting.isShown) },
+)
 
 /**
  * Undo and redo, which take the steps of [editorHistory] (the sprite editor's draft) first while it has some, named after

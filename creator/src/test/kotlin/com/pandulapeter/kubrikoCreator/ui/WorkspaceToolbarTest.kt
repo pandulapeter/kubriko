@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -238,6 +239,23 @@ class WorkspaceToolbarTest {
     }
 
     @Test
+    fun theStatesAreShownAndHiddenWhileTheGamePlaysOnTheDesktop() = uiTest(width = 1200, height = 80) {
+        var sessionState by mutableStateOf<SessionState>(SessionState.Running(SessionMode.PLAY))
+        var areStatesShown by mutableStateOf(false)
+        showing { Toolbar(sessionState, statesSetting = StatesSetting(areStatesShown) { areStatesShown = it }) }
+        onNodeWithContentDescription("Show the Actors' states").performClick()
+        waitForIdle()
+        assertTrue(areStatesShown)
+        saveSnapshot("workspace-toolbar-states")
+        onNodeWithContentDescription("Hide the Actors' states").performClick()
+        waitForIdle()
+        assertFalse(areStatesShown)
+        sessionState = SessionState.Running(SessionMode.PLAY, PlayTarget.WEB)
+        waitForIdle()
+        onNodeWithContentDescription("Show the Actors' states").assertDoesNotExist()
+    }
+
+    @Test
     fun closingTheProjectIsInTheMenuAloneWhichTheToolbarHoldsWithoutASystemMenuBar() = uiTest(width = 1200, height = 80) {
         var hasSystemMenuBar by mutableStateOf(true)
         showing { CompositionLocalProvider(LocalAppActions provides AppActions(hasSystemMenuBar = hasSystemMenuBar)) { Toolbar(SessionState.Idle) } }
@@ -277,6 +295,7 @@ class WorkspaceToolbarTest {
         openPanel: SidePanel? = null,
         onPanelToggled: (SidePanel) -> Unit = {},
         assistantAttention: AssistantAttention = AssistantAttention.NONE,
+        statesSetting: StatesSetting = StatesSetting(),
     ) = WorkspaceToolbar(
         sessionState = sessionState,
         isBuilding = isBuilding,
@@ -299,6 +318,7 @@ class WorkspaceToolbarTest {
         onOpenProjectSettings = {},
         onOpenTargets = {},
         onSetUpMoreDevices = {},
+        statesSetting = statesSetting,
         onOpenSettings = {},
     )
 
