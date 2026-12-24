@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -51,6 +52,15 @@ class InsertWrittenTest {
         val events = commandContext(ball.copy(events = ball.events + greet)).written(InsertWritten.Input("Ball", 0, 0, listOf(BlockDefinition.CallBlock("greet")), listOf(greet, calling)))
         assertEquals(BlockDefinition.CallBlock("greet2"), events.first().blocks.first())
         assertEquals(listOf(greet, greet.copy(name = "greet2"), calling.copy(blocks = listOf(BlockDefinition.CallBlock("greet2")))), events.drop(1))
+    }
+
+    @Test
+    fun aTakenRoutineIsReplacedInWhatStartsItToo() = runTest {
+        val patrol = EventDefinition(EventType.ROUTINE, routine = "patrol")
+        val start = RoutineBlock.StartRoutine("patrol")
+        val events = commandContext(ball.copy(events = ball.events + patrol)).written(InsertWritten.Input("Ball", 0, 0, listOf(start), listOf(patrol)))
+        assertEquals(RoutineBlock.StartRoutine("patrol2"), events.first().blocks.first())
+        assertEquals(listOf("patrol", "patrol2"), events.drop(1).map { it.routine })
     }
 
     @Test

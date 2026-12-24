@@ -963,6 +963,21 @@
     <string name="action_copy_as_text">Copy as text</string>
     <string name="action_copy_event_as_text">Copy this Event as text</string>
     <string name="action_copy_page_as_text">Copy the whole page as text</string>
+    <string name="action_paste_text">Paste text here…</string>
+    <string name="paste_page_title">Paste a page</string>
+    <string name="paste_page_add">Add to the page</string>
+    <plurals name="paste_page_read">
+        <item quantity="one">%1$d line was read.</item>
+        <item quantity="other">%1$d lines were read.</item>
+    </plurals>
+    <plurals name="paste_page_notes">
+        <item quantity="one">%1$d is the sentence of no Block that works there, and becomes a note.</item>
+        <item quantity="other">%1$d are the sentence of no Block that works there, and become notes.</item>
+    </plurals>
+    <string name="paste_page_cut">Only the first %1$d lines are read.</string>
+    <string name="paste_page_note">becomes a note</string>
+    <string name="paste_page_ambiguous">could be</string>
+    <string name="paste_page_no_event">The lines before the first Event are left out, since there is no Event for them to go into.</string>
     <string name="action_write_after">Write a line after this</string>
     <string name="page_write_line">Write a line…</string>
     <string name="page_write_hint">What happens next, as in “wait 2” or “if score is 10”</string>

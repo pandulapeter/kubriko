@@ -82,6 +82,12 @@ internal class BlockListState(
     var writeAfter: (key: Long?) -> Boolean = { false }
 
     /**
+     * Takes a text that is no copied Blocks, to be pasted after the Block of a key, or at the end without one; null where that
+     * can't be read.
+     */
+    var pasteText: ((text: String, after: Long?) -> Unit)? = null
+
+    /**
      * Why the last thing asked for couldn't be done, until the next one or [dismissNote].
      */
     var note by mutableStateOf<RefusedChange?>(null)
@@ -157,7 +163,7 @@ internal class BlockListState(
     suspend fun whileMenuIsOpen(): Nothing {
         if (!focus.isHeld) focus.take()
         try {
-            pasteProblem = (lists.clipboard.blocks() as? Copied.Missing)?.reason
+            pasteProblem = (lists.clipboard.blocks() as? Copied.Missing)?.reason?.takeIf { pasteText == null || lists.clipboard.plainText() == null }
             awaitCancellation()
         } finally {
             pasteProblem = null
@@ -298,7 +304,11 @@ internal class BlockListState(
     private fun paste() {
         scope.launch {
             when (val copied = lists.clipboard.blocks()) {
-                is Copied.Missing -> note = RefusedChange.ClipboardProblem(copied.reason)
+                is Copied.Missing -> {
+                    val pasteText = pasteText
+                    val text = if (pasteText == null) null else lists.clipboard.plainText()
+                    if (pasteText == null || text == null) note = RefusedChange.ClipboardProblem(copied.reason) else pasteText(text, selection.range?.let { keys.getOrNull(it.last) } ?: keys.lastOrNull())
+                }
                 is Copied.Found -> {
                     val blocks = selection.blocks
                     take(actions?.paste(blocks, index = selection.range?.let { it.last + 1 } ?: blocks.size, copied.value), isPaste = true)

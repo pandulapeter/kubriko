@@ -56,6 +56,9 @@ The editor of Actor types and Manager types.
   list's items stay the rows drops and scrolling count. What it can become is read in the scope of its own place
   (`writtenLineOffers`), where, unlike in the palette, nothing goes elsewhere. A line that is no sentence is never lost: it
   becomes a note, a custom Block, or a note the assistant is asked about, each one undo step (`InsertWritten`).
+- **A text pasted on a page is read before it changes anything** (`PastedPageDialog`, commands' `WrittenPageReader`): line by
+  line and exactly, each line checked by the commands' own validation, so what the dialog shows is what is added, as one
+  undo step. Blocks copied here are pasted as Blocks, never read.
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.

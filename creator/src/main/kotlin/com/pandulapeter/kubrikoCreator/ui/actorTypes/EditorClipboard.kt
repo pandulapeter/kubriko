@@ -45,6 +45,11 @@ internal class EditorClipboard(private val clipboard: TextClipboard) {
      */
     fun copyPlain(text: String): StringResource? = if (clipboard.copy(text)) null else Res.string.copy_clipboard_busy
 
+    /**
+     * The text on it when that is no Blocks or Event copied here, or null when there is none.
+     */
+    suspend fun plainText(): String? = clipboard.read { text -> text.takeIf { it.isNotBlank() && contentOf(it) == null } }
+
     private fun copy(text: String) = when {
         !BlockClipboard.canBeRead(text) -> Res.string.copy_too_large
         !clipboard.copy(text) -> Res.string.copy_clipboard_busy

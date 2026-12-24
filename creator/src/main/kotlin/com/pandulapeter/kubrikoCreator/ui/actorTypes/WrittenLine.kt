@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
+import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.text
@@ -67,6 +68,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param place Where it is, for telling it from the one it goes on as.
  * @param onLeft Called as Escape closes it.
+ * @param onPasted Called to paste into it, since a text of several lines goes elsewhere.
  */
 @Composable
 internal fun WrittenLine(
@@ -76,6 +78,7 @@ internal fun WrittenLine(
     sentences: SentenceWriter,
     onChosen: (WrittenLineOffer) -> Unit,
     onLeft: () -> Unit,
+    onPasted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var reached by remember(offers) { mutableStateOf(0) }
@@ -99,6 +102,7 @@ internal fun WrittenLine(
                 .focusRequester(focusRequester)
                 .focusLeaving { writing.onFocusLost(place) }
                 .onPreviewKeyEvent { event ->
+                    if (ListShortcut.of(event) == ListShortcut.PASTE) return@onPreviewKeyEvent true.also { onPasted() }
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (event.key) {
                         Key.DirectionDown -> offers.isNotEmpty().also { if (it) reached = (reached + 1).coerceAtMost(offers.lastIndex) }

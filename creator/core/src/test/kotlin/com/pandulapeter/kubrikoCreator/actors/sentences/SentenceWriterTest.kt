@@ -65,6 +65,13 @@ class SentenceWriterTest {
             EventDefinition(EventType.INTERACTED_WITH) to "When it is interacted with",
         )
         headings.forEach { (event, heading) -> assertEquals(heading, writer.headingOf(event).english) }
+        val reader = SentenceReader(WordedBlocks.scope)
+        headings.forEach { (event, heading) ->
+            // A custom Block takes what the one of its name does.
+            val known = WordedBlocks.scope.customBlocks.firstOrNull { it.name == event.name }
+            assertEquals(event.copy(parameters = known?.parameters.orEmpty()), reader.readHeading(heading), heading)
+        }
+        listOf("Every", "Every frame, while flying", "While in the state flying, as a routine", "When it receives Miss", "Stop").forEach { assertEquals(null, reader.readHeading(it), it) }
         assertEquals(EventType.entries.toSet(), headings.keys.map { it.type }.toSet())
     }
 }

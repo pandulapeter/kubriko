@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -25,8 +26,10 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.forEventAt
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.LocalDescriptionWriter
+import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.text
+import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.page_write_line
 import kubriko.creator.generated.resources.prompt_make_note
@@ -47,6 +50,8 @@ internal fun PageWritingLine(
     onWritten: (List<BlockDefinition>, List<EventDefinition>) -> Rejection?,
 ) {
     val writing = page.writing
+    val clipboard = LocalTextClipboard.current
+    val coroutineScope = rememberCoroutineScope()
     val event = paged.event
     val keyName = rememberKeyName()
     val scope = remember(typeScope, event, gap) { typeScope.forEventAt(event, gap) }
@@ -76,6 +81,12 @@ internal fun PageWritingLine(
                     writing.goOnAfter(paged.keys, gap)
                     if (offer is WrittenLineOffer.Note && offer.asksAssistant) assistant?.write?.invoke(prompt)
                 }
+            }
+        },
+        onPasted = {
+            coroutineScope.launch {
+                val text = clipboard.read { it } ?: return@launch
+                if (text.trim().lineSequence().take(2).count() > 1) page.paste(text, place) else writing.text.edit { replace(selection.min, selection.max, text.trim()) }
             }
         },
         onLeft = {

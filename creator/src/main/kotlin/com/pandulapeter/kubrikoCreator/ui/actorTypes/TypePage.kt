@@ -83,12 +83,24 @@ internal fun TypePage(
             ListNote(list.note, onDone = list::dismissNote)
             RefusedEditNotes(actions.refusedIn(EditorArea.BLOCKS), actions.name, actions.refusedEdits::dismiss)
         }
+        val page = remember(list) { TypePageState(list) }
+        page.pasted?.let { pasted ->
+            val place = pasted.place?.let(page::find)
+            PastedPageDialog(
+                pasted = pasted,
+                definition = definition,
+                scope = scope,
+                place = place,
+                onAdded = { read -> actions.insertWritten(place?.first, place?.second ?: 0, if (place == null) emptyList() else read.blocks, read.events) },
+                onDismiss = page::closePasted,
+            )
+        }
         if (definition.events.isEmpty()) {
             PageHint(Res.string.page_no_events, Modifier.padding(16.dp))
+            PasteTextButton { page.paste(it, place = null) }
         } else {
             val layout = remember(definition.events) { TypePageLayout(definition.events) }
             val events = rememberPagedEvents(definition, scope, eventKeys)
-            val page = remember(list) { TypePageState(list) }
             SideEffect {
                 page.follow(layout, events, eventKeys, shownIndex, onEventSelected)
                 val shown = shownIndex?.let(events::getOrNull)
@@ -131,10 +143,11 @@ internal fun TypePage(
                                 scope = scope,
                                 changes = remember(actions, row.eventIndex) { actions.subjectChangesOf(row.eventIndex) },
                                 onClick = { page.onHeadingClicked(eventKey) },
-actions = listOf(
-ContextAction(stringResource(Res.string.action_copy_event_as_text), Res.drawable.ic_copy) { list.copyPlain(listOf(paged).asText()) },
-ContextAction(stringResource(Res.string.action_copy_page_as_text), Res.drawable.ic_page) { list.copyPlain(events.asText()) },
-),
+                                actions = listOf(
+                                    ContextAction(stringResource(Res.string.action_copy_event_as_text), Res.drawable.ic_copy) { list.copyPlain(listOf(paged).asText()) },
+                                    pasteTextAction { page.paste(it, PageWriting.Place(eventKey, paged.keys.lastOrNull())) },
+                                    ContextAction(stringResource(Res.string.action_copy_page_as_text), Res.drawable.ic_page) { list.copyPlain(events.asText()) },
+                                ),
                                 flashKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == null } ?: blockDrop.flashKeyOf(eventKey),
                                 section = { section(paged.event, row.eventIndex) },
                             )

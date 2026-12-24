@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.sentences
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 
 /**
@@ -24,23 +25,30 @@ public class SentenceReader(
     scope: BlockScope,
     keyName: (KeyChoice) -> String = KeyChoice::composeKeyName,
 ) {
-    private val block = ValueForms(scope, keyName).let { values -> BlockForms(scope, values, ConditionForms(scope, values)).block }
+    private val values = ValueForms(scope, keyName)
+    private val block by lazy { BlockForms(scope, values, ConditionForms(scope, values)).block }
+    private val heading by lazy { EventForms(scope, values).heading }
 
     /**
      * The Blocks [line] is the whole sentence of: none if it names something that isn't there, and several if it may be of
      * more than one.
      */
-    public fun read(line: String): List<BlockDefinition> = readingsOf(line, isTyped = false).let { readings -> readings.filter { it.cost == readings.first().cost }.map { it.value } }
+    public fun read(line: String): List<BlockDefinition> = readingsOf(line, isTyped = false, block).let { readings -> readings.filter { it.cost == readings.first().cost }.map { it.value } }
+
+    /**
+     * The Event, without its Blocks, [line] is the whole heading of, or null if it is none's.
+     */
+    public fun readHeading(line: String): EventDefinition? = readingsOf(line, isTyped = false, heading).firstOrNull()?.value
 
     /**
      * The Blocks [line], typed so far, may become, the nearest first: with what it says in place, and what it doesn't as a
      * new Block has it.
      */
-    public fun matching(line: String): List<BlockDefinition> = readingsOf(line, isTyped = true).map { it.value }
+    public fun matching(line: String): List<BlockDefinition> = readingsOf(line, isTyped = true, block).map { it.value }
 
-    private fun readingsOf(line: String, isTyped: Boolean): List<Reading<BlockDefinition>> {
+    private fun <T> readingsOf(line: String, isTyped: Boolean, rule: SentenceRule<T>): List<Reading<T>> {
         val read = SentenceLine(if (isTyped) line.trimStart() else line.trim().removeSuffix("."), isTyped)
         if (read.tokens.isEmpty()) return emptyList()
-        return read.read(block, 0).filter { read.isAtEnd(it.end) }.sortedBy { it.cost }.distinctBy { it.value }
+        return read.read(rule, 0).filter { read.isAtEnd(it.end) }.sortedBy { it.cost }.distinctBy { it.value }
     }
 }

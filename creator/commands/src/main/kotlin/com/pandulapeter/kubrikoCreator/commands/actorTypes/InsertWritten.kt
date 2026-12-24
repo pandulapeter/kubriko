@@ -17,6 +17,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.asNewWith
 import com.pandulapeter.kubrikoCreator.actors.withBlocksReplaced
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
@@ -35,8 +37,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What was written on a type's page, added in one undo step: Blocks at a place of an Event, and whole Events after the others,
- * such as the custom Block those Blocks call. A custom Block whose name is taken gets a free one, which what is added with it
- * calls it by. It has no description, since an agent writes in the type's file.
+ * such as the custom Block those Blocks call. A custom Block or a routine whose name is taken gets a free one, which what is
+ * added with it names it by. It has no description, since an agent writes in the type's file.
  */
 @OptIn(EditorMutation::class)
 public object InsertWritten : WriteCommand<InsertWritten.Input> {
@@ -101,7 +103,11 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
     private fun CommandContext.withFreeNames(input: Input): Input {
         val taken = familyCustomBlockNames(input.actorType).toMutableList()
         val names = HashMap<String, String>()
+        val takenRoutines = scopeOf(requireType(input.actorType)).routineNames.toMutableList()
+        val routines = HashMap<String, String>()
         val events = input.events.map { event ->
+            val routine = event.routine
+            if (event.type == EventType.ROUTINE && routine != null) return@map event.copy(routine = freeRoutineName(routine, takenRoutines, routines))
             if (event.type != EventType.CUSTOM_BLOCK) return@map event
             val wanted = event.name ?: CustomBlockNaming.DEFAULT_NAME
             // One that can't be a name at all is left as it is, for the validation to say why.
@@ -111,9 +117,25 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
             if (free != wanted) names.putIfAbsent(wanted, free)
             event.copy(name = free)
         }
-        if (names.isEmpty()) return input.copy(events = events)
-        fun BlockDefinition.renamed() = if (this is BlockDefinition.CallBlock && manager == null) copy(block = names[block] ?: block) else this
+        if (names.isEmpty() && routines.isEmpty()) return input.copy(events = events)
+        fun BlockDefinition.renamed() = when {
+            this is BlockDefinition.CallBlock && manager == null -> copy(block = names[block] ?: block)
+            this is RoutineBlock.StartRoutine -> copy(routine = routines[routine] ?: routine)
+            this is RoutineBlock.StopRoutine -> copy(routine = routines[routine] ?: routine)
+            else -> this
+        }
         return Input(input.actorType, input.eventIndex, input.index, input.blocks.map { it.renamed() }, events.map { event -> event.asNewWith(event.blocks.map { it.renamed() }) })
+    }
+
+    /**
+     * [wanted], or a name none of the routines [taken] has, noted among [names].
+     */
+    private fun freeRoutineName(wanted: String, taken: MutableList<String>, names: HashMap<String, String>): String {
+        if (RoutineNaming.validate(wanted) != null) return wanted
+        val free = RoutineNaming.freeName(taken, base = wanted)
+        taken += free
+        if (free != wanted) names.putIfAbsent(wanted, free)
+        return free
     }
 
     private const val NO_EVENT = -1

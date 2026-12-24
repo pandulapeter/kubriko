@@ -1,0 +1,145 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Comparison
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NoteBlock
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.context.VillageFixture
+import com.pandulapeter.kubrikoCreator.foundation.english
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class WrittenPageReaderTest {
+    private val low = BlockDefinition.If(ConditionDefinition.Number("hp", Comparison.LESS, NumberValue.Fixed(3f)))
+    private val five = BlockDefinition.SetNumber("hp", NumberValue.Fixed(5f))
+    private val stop = BlockDefinition.Stop()
+    private val frame = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(stop))
+    private val ball = ActorTypeDefinition("Ball", properties = listOf(PropertyDefinition.Number("hp")), states = listOf("idle"), events = listOf(frame))
+
+    private fun read(text: String, type: BlockTypeDefinition = ball, into: EventDefinition? = frame, choices: Map<Int, Int> = emptyMap()) =
+        WrittenPageReader(type, BlockScope.of(type, listOf(type)), KeyChoice::composeKeyName).read(text.trimIndent(), into, gap = 1, choices)
+
+    @Test
+    fun indentationEndsSections() {
+        val page = read(
+            """
+            Every frame
+                If hp is less than 3
+                    Set hp to 5
+                Otherwise
+                    Stop
+                Set hp to 5
+
+            When Spacebar is pressed
+                If hp is less than 3
+                    Stop
+            """,
+        )
+        assertEquals(
+            listOf(
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(low, five, BlockDefinition.Else, stop, BlockDefinition.End, five)),
+                EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(low, stop, BlockDefinition.End)),
+            ),
+            page.events,
+        )
+        assertEquals(listOf(0, 1, 0, 1, 0), page.parts.first().lines.map { it.depth })
+        assertEquals(emptyList(), page.blocks)
+    }
+
+    @Test
+    fun writtenEndsCountWhereNothingIsIndented() {
+        val page = read("- If hp is less than 3\n- Set hp to 5\n- End\n1. Stop")
+        assertEquals(listOf(low, five, BlockDefinition.End, stop), page.blocks)
+        assertEquals(emptyList(), page.events)
+        assertEquals(listOf(stop), read("End\nStop").blocks, "There is nothing to end.")
+    }
+
+    @Test
+    fun aLineThatIsNoBlockThereBecomesANote() {
+        val page = read("Greet the player\nWait 2 seconds\nRemove the other Actor\nOtherwise\nSet mana to 3\nStop.")
+        val notes = listOf("Greet the player", "Wait 2 seconds", "Remove the other Actor", "Otherwise", "Set mana to 3")
+        assertEquals(notes.map(::NoteBlock) + stop, page.blocks)
+        assertEquals(notes, page.parts.single().lines.filter { it.isNote }.map { it.text })
+        assertEquals(listOf(TimeBlock.Wait(NumberValue.Fixed(2f))), read("## Routine patrol\nWait 2 seconds").events.single().blocks)
+    }
+
+    @Test
+    fun whatThePageAddsCanBeNamedOnIt() {
+        val (first, custom, routine) = read("Every frame:\n  Run greet\n  Start the routine patrol\nCustom Block greet\n  Stop\nRoutine patrol").events
+        assertEquals(listOf(BlockDefinition.CallBlock("greet"), RoutineBlock.StartRoutine("patrol")), first.blocks)
+        assertEquals(EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", blocks = listOf(stop)), custom)
+        assertEquals(EventDefinition(EventType.ROUTINE, routine = "patrol"), routine)
+    }
+
+    @Test
+    fun anEventTheTypeCantHaveIsLeftOutWithItsLines() {
+        val page = read("When the game starts\n  Stop\nWhile in the state idle, as a routine\nWhile in the state idle, as a routine")
+        assertEquals(listOf(Rejection(PlacementProblem.EVENT_GAME_STARTED_IN_ACTOR_TYPE), null, Rejection(CommandProblem.ROUTINE_TAKEN, "idle", "Ball")), page.parts.map { it.problem })
+        assertEquals(listOf(EventDefinition(EventType.STATE_ROUTINE, state = "idle")), page.events)
+    }
+
+    @Test
+    fun oneOfSeveralReadingsIsChosen() {
+        val type = ball.copy(events = listOf(frame) + listOf("first", "second").map { EventDefinition(EventType.CUSTOM_BLOCK, name = it, sentence = "Greet the player") })
+        val line = read("Greet the player", type).parts.single().lines.single()
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.CallBlock("first"), BlockDefinition.CallBlock("second")), line.choices)
+        assertEquals(line.choices.first(), line.block)
+        assertEquals(listOf(line.choices.last()), read("Greet the player", type, choices = mapOf(0 to 1)).blocks)
+    }
+
+    @Test
+    fun aTextIsReadUpToALength() {
+        val page = read("Stop\n".repeat(WrittenPageReader.MAXIMUM_LINES + 1))
+        assertEquals(WrittenPageReader.MAXIMUM_LINES to true, page.blocks.size to page.isCut)
+        assertEquals(false, read("Stop\n".repeat(WrittenPageReader.MAXIMUM_LINES)).isCut)
+    }
+
+    @Test
+    fun aRealGamesPagesAreReadBackAndCanBeAdded() = runTest {
+        val types = VillageFixture.types
+        val context = commandContext(*types.toTypedArray())
+        types.filter { it.events.isNotEmpty() }.forEach { type ->
+            val scope = context.scopeOf(type)
+            val text = type.events.joinToString("\n") { event -> event.asText(scope) }
+            // Without its own Events, so that no name in the text is taken.
+            val empty = if (type is ActorTypeDefinition) type.copy(events = emptyList()) else (type as ManagerTypeDefinition).copy(events = emptyList())
+            val page = WrittenPageReader(empty, scope, KeyChoice::composeKeyName).read(text, into = null, gap = 0)
+            assertEquals(type.events.map { it.type to it.blocks }, page.events.map { it.type to it.blocks }, type.name)
+            assertEquals(null, InsertWritten.validate(commandContext(*types.map { if (it == type) empty else it }.toTypedArray()), InsertWritten.Input(type.name, events = page.events)), type.name)
+        }
+    }
+
+    private fun EventDefinition.asText(typeScope: BlockScope): String {
+        val scopes = typeScope.forEvent(this).scopesOf(blocks)
+        val nesting = BlockNesting.of(blocks).first
+        return (listOf(SentenceWriter(typeScope.forEvent(this)).headingOf(this).english) + blocks.indices.map { "    ".repeat(nesting[it].depth + 1) + SentenceWriter(scopes[it]).sentenceOf(blocks[it]).english }).joinToString("\n")
+    }
+}

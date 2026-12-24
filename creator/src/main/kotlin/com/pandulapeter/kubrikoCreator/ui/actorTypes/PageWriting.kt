@@ -25,7 +25,15 @@ internal class PageWriting {
     /**
      * After the Block of [afterKey] of the Event of [eventKey], or before its first one without it.
      */
-    data class Place(val eventKey: Long, val afterKey: Long?)
+    data class Place(val eventKey: Long, val afterKey: Long?) {
+        /**
+         * Where among [paged]'s Blocks it is: at the end once the Block it was after is gone.
+         */
+        fun gapIn(paged: PagedEvent): Int {
+            val after = afterKey ?: return 0
+            return paged.keys.indexOf(after).let { if (it < 0) paged.keys.size else it + 1 }
+        }
+    }
 
     var place by mutableStateOf<Place?>(null)
         private set
@@ -87,14 +95,9 @@ internal class PageWriting {
     }
 
     /**
-     * Where among [paged]'s Blocks, the Event of [eventKey]'s, the line is, or null if it isn't there: at its end once the Block it
-     * was after is gone.
+     * Where among [paged]'s Blocks, the Event of [eventKey]'s, the line is, or null if it isn't there.
      */
-    fun gapIn(paged: PagedEvent, eventKey: Long): Int? {
-        val place = place?.takeIf { it.eventKey == eventKey } ?: return null
-        val after = place.afterKey ?: return 0
-        return paged.keys.indexOf(after).let { if (it < 0) paged.keys.size else it + 1 }
-    }
+    fun gapIn(paged: PagedEvent, eventKey: Long): Int? = place?.takeIf { it.eventKey == eventKey }?.gapIn(paged)
 
     private fun clear() {
         text = TextFieldState()

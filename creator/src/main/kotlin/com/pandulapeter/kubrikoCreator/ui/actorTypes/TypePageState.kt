@@ -41,6 +41,12 @@ internal class TypePageState(val list: BlockListState) {
     val writing = PageWriting()
 
     /**
+     * The text being pasted, which is shown as it was read before anything changes.
+     */
+    var pasted by mutableStateOf<PastedPage?>(null)
+        private set
+
+    /**
      * The Event last selected on the page itself, which is in view already.
      */
     private var selectedHere: Long? = null
@@ -57,6 +63,7 @@ internal class TypePageState(val list: BlockListState) {
         list.itemOf = { index -> shownIndex?.let { layout.rowOf(it, index) } ?: 0 }
         list.goPastEnd = ::goPastEnd
         list.writeAfter = ::writeAfter
+        list.pasteText = { text, after -> paste(text, shownIndex?.let { PageWriting.Place(eventKeys[it], after) }) }
         writing.follow(events, eventKeys)
     }
 
@@ -93,6 +100,28 @@ internal class TypePageState(val list: BlockListState) {
     fun stepOut(eventKey: Long, endKey: Long) {
         writing.close()
         write(eventKey, endKey)
+    }
+
+    /**
+     * Shows what [text] is read as at [place], or nowhere while the type has no Events.
+     */
+    fun paste(text: String, place: PageWriting.Place?) {
+        writing.close()
+        list.closeOpened()
+        pasted = PastedPage(text, place)
+    }
+
+    fun closePasted() {
+        pasted = null
+        list.focus.take()
+    }
+
+    /**
+     * The index of the Event [place] is in, and the gap among its Blocks, or null once the Event is gone.
+     */
+    fun find(place: PageWriting.Place): Pair<Int, Int>? {
+        val eventIndex = eventKeys.indexOf(place.eventKey).takeIf { it >= 0 } ?: return null
+        return eventIndex to place.gapIn(events[eventIndex])
     }
 
     private fun writeAfter(key: Long?): Boolean {
