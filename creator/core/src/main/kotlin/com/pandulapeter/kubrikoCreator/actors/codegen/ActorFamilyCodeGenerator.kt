@@ -146,6 +146,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.hasMask) appendLine("    collisionMask = ${CollisionMaskCode.expressionOf(maskKinds, body = "state.body", center = "state.body.axisAlignedBoundingBox.let { (it.min + it.max) / 2 }")},")
         appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE} {")
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
+        if (features.isDynamic && family.sleepsFarAway(name)) appendLine(SleepingCode.SLEEPS_LINE)
         if (features.isSolid) with(SolidCode) { appendOverrides(isSolid = family.isSolid(name), canMove = canMove) }
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")

@@ -11,6 +11,7 @@
   "height": 80.0,
   "staysInsideScene": true,
   "isSolid": true,
+  "sleepsFarAway": true,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},
     {"type": "text", "name": "title", "initialValue": "Say \"$hi\" \\ to\neveryone"},

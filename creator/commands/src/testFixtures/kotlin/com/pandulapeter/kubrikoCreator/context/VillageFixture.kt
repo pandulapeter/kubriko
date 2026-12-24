@@ -83,6 +83,7 @@ public object VillageFixture {
         color = 0xFFF0A030,
         width = SIZE,
         height = SIZE,
+        sleepsFarAway = true,
         isSolid = true,
         properties = listOf(PropertyDefinition.Text("workplace")),
         states = listOf("working", "goingHome", "sleeping"),
@@ -124,6 +125,7 @@ public object VillageFixture {
         color = 0xFFD03030,
         width = SIZE,
         height = SIZE,
+        sleepsFarAway = true,
         isSolid = true,
         states = listOf("patrolling", "chasing"),
         carriedActors = listOf(CarriedActor(state = "chasing", name = "intruder", actorType = "Player")),
@@ -159,6 +161,7 @@ public object VillageFixture {
         color = 0xFFF8F0F8,
         width = SIZE,
         height = SIZE,
+        sleepsFarAway = true,
         staysInsideScene = true,
         states = listOf("grazing", "fleeing"),
         events = listOf(
@@ -275,7 +278,7 @@ public object VillageFixture {
             type.carriedActors.map { Invocation(SetCarriedActor, SetCarriedActor.Input(type.name, it.state, it.name, it.actorType)) } +
             listOfNotNull(
                 type.interacts?.let { Invocation(SetInteracts, SetInteracts.Input(type.name, interacts = true)) },
-                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = type.staysInsideScene, isSolid = type.isSolid)).takeIf { type.staysInsideScene || type.isSolid != null },
+                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = type.staysInsideScene, isSolid = type.isSolid, sleepsFarAway = type.sleepsFarAway)).takeIf { type.staysInsideScene || type.isSolid != null || type.sleepsFarAway != null },
             )
     } else {
         emptyList()

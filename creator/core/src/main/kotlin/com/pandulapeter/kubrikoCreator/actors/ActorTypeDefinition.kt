@@ -20,7 +20,8 @@ import kotlinx.serialization.Transient
  * A block-built Actor type, as stored in `.kubriko/actors/<name>.json`. Kubriko Creator generates a Kotlin class from it.
  *
  * What its Actors look like is null where it takes its parent's, or the [ActorAppearance] every type starts with:
- * [ActorTypeFamily.appearanceOf] works out the whole of it. So is whether they are solid ([ActorTypeFamily.isSolid]).
+ * [ActorTypeFamily.appearanceOf] works out the whole of it. So is whether they are solid ([ActorTypeFamily.isSolid])
+ * and whether they sleep ([ActorTypeFamily.sleepsFarAway]).
  *
  * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
@@ -54,6 +55,9 @@ public data class ActorTypeDefinition(
     @Description(IS_SOLID_DESCRIPTION)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("isSolid") val isSolid: Boolean? = null,
+    @Description(SLEEPS_FAR_AWAY_DESCRIPTION)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("sleepsFarAway") val sleepsFarAway: Boolean? = null,
     @Description("The values each of its Actors keeps, like a score, which Blocks can change.")
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
     @Description("The states its Actors can be in, one at a time, each a name like fleeing (a letter, then letters and digits, starting lowercase), in order: an Actor starts in the first of its family line's, its parent's coming before its own. Events can be limited to one, a switchState Block changes it, and an inState condition checks it.")
@@ -104,5 +108,10 @@ public data class ActorTypeDefinition(
          * What [isSolid] means, for every tool schema that sets it.
          */
         public const val IS_SOLID_DESCRIPTION: String = "Whether its Actors and those of other solid types never move into each other: a moving one stops at the others and slides along them, running both collision Events, and those that overlap anyway are pushed apart. Types that aren't solid pass through. The parent's when left out, and off without one."
+
+        /**
+         * What [sleepsFarAway] means, for every tool schema that sets it.
+         */
+        public const val SLEEPS_FAR_AWAY_DESCRIPTION: String = "Whether its Actors sleep while they are more than half a screen away from what the camera shows, for games with many Actors in large Scenes. Asleep, one does nothing (no movement, Events, rules, routines, or Timers) except for the custom Events it is sent, and is offered to no one. It goes on from where it stopped once it is near again, the time it slept not counting. Other Actors still find, count, and collide with it. The parent's when left out, and off without one."
     }
 }

@@ -186,15 +186,6 @@ internal object ActorClassCode {
     }
 
     /**
-     * Keeps a Dynamic Actor updating while it is far outside the screen, as GameMaker's instances do: a Scene can be
-     * larger than the screen, and its Timers, spawners, and chasers have to keep working there.
-     */
-    fun StringBuilder.appendAlwaysActive() {
-        appendLine()
-        appendLine("    override val isAlwaysActive = true")
-    }
-
-    /**
      * Turns the velocity away from the other Actor, on the axis they overlap less on, for the Bounce off it Block. One that
      * already points away isn't set, which would take it over from the moving Block it belongs to ([MovingCode]).
      *

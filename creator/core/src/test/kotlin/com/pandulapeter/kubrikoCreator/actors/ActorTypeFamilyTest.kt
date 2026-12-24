@@ -85,6 +85,13 @@ class ActorTypeFamilyTest {
     }
 
     @Test
+    fun aTypeSleepsAsTheNearestOfItsLineThatSaysSo() {
+        val sleeping = ActorTypeFamily(listOf(enemy.copy(sleepsFarAway = true), flying.copy(sleepsFarAway = false), bat, ActorTypeDefinition(name = "Tank", parent = "Enemy"), wall))
+        assertEquals(listOf("Enemy", "Tank"), listOf("Enemy", "Flying", "Bat", "Tank", "Wall").filter(sleeping::sleepsFarAway))
+        assertFalse(family.sleepsFarAway("Bat"))
+    }
+
+    @Test
     fun anEventOfTheSameKindReplacesTheParentsOne() {
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall), family.eventsOf("Flying"))
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall.copy(blocks = listOf(BlockDefinition.RemoveSelf))), family.eventsOf("Bat"))

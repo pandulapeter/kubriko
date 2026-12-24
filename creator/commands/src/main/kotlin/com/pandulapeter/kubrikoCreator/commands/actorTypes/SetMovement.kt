@@ -40,12 +40,14 @@ public object SetMovement : WriteCommand<SetMovement.Input> {
             definition.copy(
                 staysInsideScene = input.staysInsideScene ?: definition.staysInsideScene,
                 isSolid = input.isSolid ?: definition.isSolid.takeUnless { input.inheritsSolid },
+                sleepsFarAway = input.sleepsFarAway ?: definition.sleepsFarAway.takeUnless { input.inheritsSleeping },
             ),
         )
     }
 
     /**
      * @param inheritsSolid Whether the Actor type is solid only as its parent is again, unless [isSolid] is given too.
+     * @param inheritsSleeping Whether its Actors sleep far off screen only as its parent's do again, unless [sleepsFarAway] is given too.
      */
     @Serializable
     public data class Input(
@@ -53,5 +55,7 @@ public object SetMovement : WriteCommand<SetMovement.Input> {
         @SerialName("staysInsideScene") val staysInsideScene: Boolean? = null,
         @SerialName("isSolid") val isSolid: Boolean? = null,
         @SerialName("inheritsSolid") val inheritsSolid: Boolean = false,
+        @SerialName("sleepsFarAway") val sleepsFarAway: Boolean? = null,
+        @SerialName("inheritsSleeping") val inheritsSleeping: Boolean = false,
     )
 }

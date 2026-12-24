@@ -83,9 +83,10 @@ internal object InteractionCode {
 
     /**
      * The members making the class an `Interactable` ([interfaceName]), for [events] (its family's, in a family's base class),
-     * whose functions [callOf] calls, with [overrides] for the interface's members and [visibility] for its own.
+     * whose functions [callOf] calls, with [overrides] for the interface's members and [visibility] for its own. One
+     * that [asksWhetherAwake] offers nothing while it is asleep ([SleepingCode]).
      */
-    fun StringBuilder.appendInteractableMembers(events: List<EventDefinition>, scope: BlockScope, callOf: (List<EventDefinition>) -> String?, overrides: String, visibility: String, imports: MutableSet<String>) {
+    fun StringBuilder.appendInteractableMembers(events: List<EventDefinition>, scope: BlockScope, callOf: (List<EventDefinition>) -> String?, overrides: String, visibility: String, imports: MutableSet<String>, asksWhetherAwake: Boolean) {
         imports += ACTOR_IMPORT
         val interactor = scope.interactorType?.let(scope::classOf)
         fun callLinesOf(type: EventType, guard: String?): List<String> {
@@ -103,6 +104,7 @@ internal object InteractionCode {
         appendLine()
         appendLine("    ${overrides}fun _offer($INTERACTOR_PARAMETER: Actor): Boolean {")
         appendLine("        if ($REMOVED_FIELD) return false")
+        if (asksWhetherAwake) appendLine("${SleepingCode.GUARD} false")
         appendLine("        $OFFERED_FIELD = false")
         callLinesOf(EventType.OFFER_INTERACTION, guard = null).forEach { appendLine("        $it") }
         appendLine("        return $OFFERED_FIELD")

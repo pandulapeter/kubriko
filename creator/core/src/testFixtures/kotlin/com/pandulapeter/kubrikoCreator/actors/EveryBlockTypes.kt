@@ -891,6 +891,7 @@ public object EveryBlockTypes {
         height = 80f,
         staysInsideScene = true,
         isSolid = true,
+        sleepsFarAway = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
@@ -931,6 +932,7 @@ public object EveryBlockTypes {
             parent = "EveryChild",
             sprite = "drawable/every-block.png",
             isSolid = false,
+            sleepsFarAway = true,
             properties = listOf(PropertyDefinition.Toggle("isLast")),
             states = EveryStateUse.grandchildStates,
             events = listOf(

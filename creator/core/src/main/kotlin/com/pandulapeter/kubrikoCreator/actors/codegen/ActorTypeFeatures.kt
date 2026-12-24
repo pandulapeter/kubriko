@@ -105,6 +105,15 @@ internal class ActorTypeFeatures(
      */
     val isSolid = solidMembers.isNotEmpty()
     val movesSolids = solidMembers.any { SolidCode.canMove(it, project) }
+
+    private val sleepers = members.filter(project.family::sleepsFarAway)
+
+    /**
+     * Whether all of the Actors sleep far off screen ([SleepingCode]), and whether any that does may be reached there by something
+     * other than its update.
+     */
+    val allSleep = sleepers.size == members.size
+    val asksWhetherAwake = sleepers.isNotEmpty() && (collisionEvents.isNotEmpty() || keys.isKeyboardInputAware || interactionButton != null || offersInteraction)
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway || isSolid
 
     /**
@@ -211,6 +220,8 @@ internal class ActorTypeFeatures(
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
+        // Only an Actor Kubriko updates can be asleep.
+        if (asksWhetherAwake) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER))
         // Its update pushes it out of those it overlaps.
         if (movesSolids) add(BlockNeed.MOVEMENT)
         if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || InputTrait.isHeardBy(kotlinParent) || KotlinManagerCode.among(blockCode.managers + watches.map { it.manager }, scope).isNotEmpty()) add(BlockNeed.SCENES)

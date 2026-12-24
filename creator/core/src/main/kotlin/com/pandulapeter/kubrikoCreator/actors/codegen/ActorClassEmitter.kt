@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.MOVEMENT_LINE
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.REMOVED_GUARD
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendAlwaysActive
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendBodyCenter
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendBounceOffFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendDirectionFunction
@@ -163,7 +162,14 @@ internal class ActorClassEmitter(
         if (features.isDynamic) {
             imports += SCENE_OFFSET_IMPORT
             appendVelocityField(overrides, isWalked = features.walks || features.keepsDistance)
-            appendAlwaysActive()
+            when {
+                role.isFamily || !features.allSleep -> appendSetting(SleepingCode.ALWAYS_ACTIVE_LINE)
+                features.kotlinParent != null -> appendSetting(SleepingCode.SLEEPS_LINE)
+            }
+            if (features.asksWhetherAwake) with(SleepingCode) {
+                imports += DYNAMIC_IMPORT
+                appendAwakeMembers()
+            }
         }
         appendRemovedField()
         with(lifecycle) { appendRemovedFieldSetter() }
@@ -189,7 +195,7 @@ internal class ActorClassEmitter(
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
         if (features.checksRarely) appendClockMembers(visibility, scope.kind)
-        if (features.offersInteraction) appendInteractableMembers(features.interactionEvents, scope, ::callOf, if (role.isFamily) "final override " else "override ", visibility, imports)
+        if (features.offersInteraction) appendInteractableMembers(features.interactionEvents, scope, ::callOf, if (role.isFamily) "final override " else "override ", visibility, imports, asksWhetherAwake = features.asksWhetherAwake)
         if (features.interactor != null) appendInteractorField(visibility)
         with(lifecycle) {
             appendOnAdded(definition.name)
@@ -387,6 +393,16 @@ internal class ActorClassEmitter(
     }
 
     /**
+     * What ends anything that reaches the Actor from outside its update: having been removed, or being asleep.
+     */
+    private val outsideGuards = listOf(REMOVED_GUARD) + listOfNotNull(SleepingCode.GUARD.takeIf { features.asksWhetherAwake })
+
+    private fun StringBuilder.appendSetting(line: String) {
+        appendLine()
+        appendLine(line)
+    }
+
+    /**
      * Brings the collision mask, the class's own or its hand-written parent's, to where the Actor is.
      */
     private fun StringBuilder.appendMaskUpdate() {
@@ -407,8 +423,8 @@ internal class ActorClassEmitter(
         return appendPairedKeyDispatches(
             keys = features.keys,
             callOf = ::callOf,
-            pressGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
-            releaseGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyReleased"),
+            pressGuards = outsideGuards + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
+            releaseGuards = outsideGuards + inputOfParent("onKeyReleased"),
             interactLine = features.interactor?.let { InteractionCode.interactLineOf(interactorGuard) },
         )
     }
@@ -418,7 +434,7 @@ internal class ActorClassEmitter(
      */
     private fun StringBuilder.appendGamepadDispatch(): Set<String> {
         val button = features.interactionButton ?: return emptySet()
-        val guards = listOf(REMOVED_GUARD) + inputOfParent(InteractionCode.GAMEPAD_PRESSED, "gamepad, button") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return"
+        val guards = outsideGuards + inputOfParent(InteractionCode.GAMEPAD_PRESSED, "gamepad, button") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return"
         appendButtonDispatch(button, interactorGuard, guards)
         return setOf(InteractionCode.GAMEPAD_PRESSED)
     }
@@ -433,6 +449,7 @@ internal class ActorClassEmitter(
         imports += COLLIDABLE_IMPORT
         appendLine()
         appendLine("    override fun onCollisionDetected(collidables: List<Collidable>) {")
+        if (features.asksWhetherAwake && !features.isSolid) appendLine(SleepingCode.GUARD)
         appendLine("        for (index in collidables.indices) {")
         if (features.isSolid) {
             appendLine("            val other = collidables[index]")
@@ -441,7 +458,7 @@ internal class ActorClassEmitter(
             appendLine("    }")
             appendLine()
             appendLine("    override fun ${SolidCode.COLLIDE_FUNCTION}(other: Collidable) {")
-            appendLine(REMOVED_GUARD)
+            outsideGuards.forEach(::appendLine)
             appendLine("        when (other) {")
             appendCollisionCalls(indent = "            ")
         } else {

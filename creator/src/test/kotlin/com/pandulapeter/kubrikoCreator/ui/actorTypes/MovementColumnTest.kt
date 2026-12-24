@@ -76,4 +76,27 @@ class MovementColumnTest {
         assertEquals(listOf(SetMovement.Input("Enemy", isSolid = false), SetMovement.Input("Enemy", inheritsSolid = true)), changes)
         saveSnapshot("movement-solid")
     }
+
+    @Test
+    fun sleepingFarOffScreenIsSwitchedAndTakenBackFromTheParent() = uiTest {
+        var enemy by mutableStateOf(ActorTypeDefinition(name = "Enemy", parent = "Character"))
+        val changes = mutableListOf<SetMovement.Input>()
+        showing {
+            MovementColumn(
+                definition = enemy,
+                family = ActorTypeFamily(listOf(ActorTypeDefinition(name = "Character", sleepsFarAway = true), enemy)),
+                onChange = { changes += it },
+            )
+        }
+        val switch = onNode(isToggleable() and hasText("Sleeps far off screen"))
+        switch.assertIsOn()
+        saveSnapshot("movement-sleeps")
+        switch.performClick()
+        enemy = enemy.copy(sleepsFarAway = false)
+        waitForIdle()
+        switch.assertIsOff()
+        onNodeWithText("Goes on wherever it is. Let it sleep in large Scenes with many Actors.").assertExists()
+        onNodeWithContentDescription("Sleep only if Character does").performClick()
+        assertEquals(listOf(SetMovement.Input("Enemy", sleepsFarAway = false), SetMovement.Input("Enemy", inheritsSleeping = true)), changes)
+    }
 }

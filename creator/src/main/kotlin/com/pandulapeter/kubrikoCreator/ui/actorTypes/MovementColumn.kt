@@ -24,8 +24,12 @@ import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_use_inherited_sleeping
 import kubriko.creator.generated.resources.action_use_inherited_solid
 import kubriko.creator.generated.resources.actor_type_movement
+import kubriko.creator.generated.resources.actor_type_sleeps
+import kubriko.creator.generated.resources.actor_type_sleeps_off
+import kubriko.creator.generated.resources.actor_type_sleeps_on
 import kubriko.creator.generated.resources.actor_type_solid
 import kubriko.creator.generated.resources.actor_type_solid_off
 import kubriko.creator.generated.resources.actor_type_solid_on
@@ -37,8 +41,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, and whether they are solid,
- * each with what that means.
+ * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, are solid, and sleep far off
+ * screen, each with what that means.
  */
 @Composable
 internal fun MovementColumn(
@@ -77,6 +81,19 @@ internal fun MovementColumn(
             )
         }
         Explanation(if (isSolid) Res.string.actor_type_solid_on else Res.string.actor_type_solid_off)
+        val sleeps = family?.sleepsFarAway(definition.name) ?: (definition.sleepsFarAway == true)
+        InheritedPartRow(
+            parent = family?.parentOf(definition.name),
+            useInherited = Res.string.action_use_inherited_sleeping,
+            onInherited = { onChange(SetMovement.Input(definition.name, inheritsSleeping = true)) }.takeIf { definition.sleepsFarAway != null },
+        ) {
+            LabeledSwitch(
+                label = stringResource(Res.string.actor_type_sleeps),
+                checked = sleeps,
+                onCheckedChange = { onChange(SetMovement.Input(definition.name, sleepsFarAway = it)) },
+            )
+        }
+        Explanation(if (sleeps) Res.string.actor_type_sleeps_on else Res.string.actor_type_sleeps_off)
     }
 }
 

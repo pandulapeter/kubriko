@@ -46,6 +46,12 @@ class VillageBenchmarkTest {
         placeAll(200) { x, y -> place(Player.metadata, x, y) }
     }
 
+    @Test
+    fun aCrowdMostlyAsleepTakesFarLess() = assertFrameTime("500 characters, most of them asleep", ASLEEP_BUDGET_IN_MILLISECONDS) {
+        placeCrowd()
+        manager<ViewportManager>().setScaleFactor(5f)
+    }
+
     /**
      * Times the frames of the Village with what [prepare] adds, once the JIT compiled them, and fails if the median of a few
      * rounds, which a busy computer doesn't move much, is over [budgetInMilliseconds].
@@ -100,6 +106,7 @@ class VillageBenchmarkTest {
         const val TIMEOUT_IN_MILLISECONDS = 120_000L
 
         const val CROWD_BUDGET_IN_MILLISECONDS = 2.5
+        const val ASLEEP_BUDGET_IN_MILLISECONDS = 0.6
         const val CRUSH_BUDGET_IN_MILLISECONDS = 4.0
         const val CROWDS_BUDGET_IN_MILLISECONDS = 3.0
     }

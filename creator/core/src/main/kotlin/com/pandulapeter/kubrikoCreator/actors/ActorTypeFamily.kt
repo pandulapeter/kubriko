@@ -145,6 +145,12 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     public fun isSolid(name: String): Boolean = (listOf(name) + ancestorsOf(name)).firstNotNullOfOrNull { byName[it]?.isSolid } == true
 
     /**
+     * Whether the Actors of [name] sleep far off screen ([ActorTypeDefinition.sleepsFarAway]), as the nearest type of its
+     * family line that says so has it.
+     */
+    public fun sleepsFarAway(name: String): Boolean = (listOf(name) + ancestorsOf(name)).firstNotNullOfOrNull { byName[it]?.sleepsFarAway } == true
+
+    /**
      * The type of [name]'s family line that declares its Property [property]: the topmost one naming it with its kind.
      */
     public fun declarerOf(name: String, property: String): String? {

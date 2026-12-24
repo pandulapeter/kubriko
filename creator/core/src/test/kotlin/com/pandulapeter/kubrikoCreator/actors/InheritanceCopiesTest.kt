@@ -30,7 +30,7 @@ class InheritanceCopiesTest {
     fun whatAChildInheritsIsWhatItHasWithoutItsParent() {
         val living = ActorTypeDefinition("Living", properties = listOf(PropertyDefinition.Text("cry")), color = 0xFF112233)
         val added = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("Enemy"), run))
-        val enemy = ActorTypeDefinition("Enemy", parent = "Living", width = 5f, isSolid = true, properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("armor")), events = listOf(added))
+        val enemy = ActorTypeDefinition("Enemy", parent = "Living", width = 5f, isSolid = true, sleepsFarAway = true, properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("armor")), events = listOf(added))
         val bat = ActorTypeDefinition("Bat", parent = "Enemy", properties = listOf(PropertyDefinition.Number("wings"), PropertyDefinition.Number("hp", 3f)), events = listOf(everyFrame(run)))
         val before = ActorTypeFamily(listOf(living, enemy, bat))
         val alone = assertNotNull(before.withoutParent("Bat", emptyList()))
@@ -40,6 +40,7 @@ class InheritanceCopiesTest {
         assertEquals(before.eventsOf("Bat"), after.eventsOf("Bat"))
         assertEquals(before.appearanceOf("Bat"), after.appearanceOf("Bat"))
         assertEquals(true, alone.isSolid)
+        assertEquals(true, alone.sleepsFarAway)
         assertNull(alone.color, "what comes from further up is still inherited")
     }
 

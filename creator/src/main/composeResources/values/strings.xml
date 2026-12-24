@@ -755,6 +755,9 @@
     <string name="actor_type_solid">Solid</string>
     <string name="actor_type_solid_on">Stops at other solid Actors, or slides along them, and they do at it.</string>
     <string name="actor_type_solid_off">Passes through other Actors.</string>
+    <string name="actor_type_sleeps">Sleeps far off screen</string>
+    <string name="actor_type_sleeps_on">Does nothing while it is more than half a screen off screen, except hear custom Events. It then goes on from where it stopped.</string>
+    <string name="actor_type_sleeps_off">Goes on wherever it is. Let it sleep in large Scenes with many Actors.</string>
     <string name="actor_type_events">Events</string>
     <string name="type_editor_details">Details</string>
     <string name="actor_type_events_empty">This doesn't do anything yet. Add an Event, then give it Blocks to run.</string>
@@ -778,6 +781,7 @@
     <string name="action_use_inherited_shape">Use the shape of %1$s</string>
     <string name="action_use_inherited_size">Use the size of %1$s</string>
     <string name="action_use_inherited_solid">Solid only if %1$s is</string>
+    <string name="action_use_inherited_sleeping">Sleep only if %1$s does</string>
     <string name="action_use_inherited_value">Start as in %1$s</string>
     <string name="action_override_event">Replace with an Event of its own</string>
     <string name="actor_type_sprite_none">None (a shape)</string>
