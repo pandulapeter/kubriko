@@ -89,6 +89,12 @@ internal class RouteSearch(
     private var isEndAsNearAsPossible = false
 
     /**
+     * Whether a search from the end of the way may find one that gets nearer. That can't go on for good, as each ends nearer than the one
+     * before, until one ends where it began.
+     */
+    private var isEndOfSight = false
+
+    /**
      * What [load] read of a cell.
      */
     private var cellX = 0f
@@ -138,6 +144,7 @@ internal class RouteSearch(
         hasTouchedBorder = false
         isEndReached = false
         isEndAsNearAsPossible = false
+        isEndOfSight = false
         costs[startCell] = 0f
         arrivals[startCell] = NO_ARRIVAL
         states[startCell] = openState
@@ -237,6 +244,7 @@ internal class RouteSearch(
             return advance(left)
         }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
+        isEndOfSight = isEndAsNearAsPossible && hasTouchedBorder && bestCell != startCell
         if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
         return left
     }
@@ -377,6 +385,7 @@ internal class RouteSearch(
         path.clear()
         path.reachesDestination = isEndReached
         path.isComplete = isEndAsNearAsPossible
+        path.mayLeadOn = isEndOfSight
         load(bestCell)
         if (isEndReached) path.add(endX, endY) else addNearestToEnd(path)
         var cell = bestCell

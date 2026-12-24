@@ -31,6 +31,29 @@ class NavigatorTest {
     }
 
     @Test
+    fun itFindsAWayAroundThatOnlyASearchFromNearerSees() = scene {
+        // A long pocket around the destination, whose open end is farther behind it than a search from the start looks.
+        val walls = listOf(box(900f, -80f, 920f, 80f), box(900f, -80f, 1700f, -60f), box(900f, 60f, 1700f, 80f))
+        val walker = Walker(manager, at(0f, 0f), at(1000f, 0f), radius = 10f, walls = walls)
+        add(walker, *walls.map { Wall(it) }.toTypedArray())
+
+        assertTrue(tickUntil(30_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertTrue(distance(walker.position, at(1000f, 0f)) < 0.2f, "It is at ${walker.position}")
+    }
+
+    @Test
+    fun itArrivesOutsideOfWhatHasNoWayInThoughTheSearchIsNotOverEverywhere() = scene {
+        val walls = listOf(box(900f, -80f, 920f, 80f), box(900f, -80f, 1200f, -60f), box(900f, 60f, 1200f, 80f), box(1180f, -80f, 1200f, 80f))
+        val walker = Walker(manager, at(0f, 0f), at(1000f, 0f), radius = 10f, walls = walls)
+        add(walker, *walls.map { Wall(it) }.toTypedArray())
+
+        assertTrue(tickUntil(30_000) { walker.navigator.hasArrived }, "It is at ${walker.position}")
+
+        assertEquals(walker.position, walker.navigator.end)
+    }
+
+    @Test
     fun aBoxGetsItsCornersAroundThoseOfAWall() = scene {
         // Two walls to go around on opposite sides, then a door barely wider than it.
         val walls = listOf(box(200f, -300f, 220f, 100f), box(320f, -100f, 340f, 300f), box(450f, -300f, 470f, -22f), box(450f, 22f, 470f, 300f))

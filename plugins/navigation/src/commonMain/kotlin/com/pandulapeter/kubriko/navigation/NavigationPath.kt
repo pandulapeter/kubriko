@@ -51,6 +51,11 @@ class NavigationPath {
         internal set
 
     /**
+     * Whether there may be a way on from the end that the search couldn't see, since it leads outside of what one search looks at.
+     */
+    internal var mayLeadOn = false
+
+    /**
      * Returns the place at [index] of the path, without allocating.
      *
      * @param index From 0, the place the path starts from, until [count].
@@ -67,6 +72,7 @@ class NavigationPath {
         count = 0
         reachesDestination = false
         isComplete = false
+        mayLeadOn = false
         revision++
     }
 
@@ -133,6 +139,7 @@ class NavigationPath {
         count = other.count
         reachesDestination = other.reachesDestination
         isComplete = other.isComplete
+        mayLeadOn = other.mayLeadOn
     }
 
     private companion object {

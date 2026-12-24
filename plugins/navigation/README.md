@@ -136,7 +136,7 @@ A search that may have a lot to look at can be spread over ticks with `startSear
 - Up to eight different radii are kept ready at once, each taking up to about 12 MB where actors of it look for ways all over a large scene. More of them work too, but slower, so round the radii of actors that come in every size.
 - A `NavigationManager` belongs to one `Kubriko` instance; don't share it between several.
 - Two actors that meet in a passage too narrow for both don't make way for each other: each goes as near to its destination as it gets, and counts as arrived there.
-- One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found.
+- One search sees 192 × 192 cells, each as wide as the radius. A destination farther away is walked to in stages, and a way around something larger than that may not be found. A `Navigator` looks once more from where such a search ends, which one of your own with a `PathFinder` has to do itself.
 
 ## Public Artifact
 
