@@ -9,10 +9,10 @@
 -->
 # Story
 
-Who is in the game, what they say to each other, and how the story moves on, written the way a writer would write them and
-generated into ordinary Kotlin like everything else. It builds on `01-gameplay-in-words.md` (states, routines, interacting,
-the page) and on custom Events (`core/.../actors/CLAUDE.md`), and is proven on the Village fixture before Tesselar gets its
-first storyline (`07-tesselar-gameplay.md`). A game without a story never sees any of it.
+Who is in the game, what they say to each other, and how the story moves on, written the way a writer would write them
+and generated into ordinary Kotlin like everything else. It builds on the states, routines, interacting, and page of the
+Actor types and on custom Events (`core/.../actors/CLAUDE.md`), and is proven on the Village fixture before Tesselar gets
+its first storyline (`06-tesselar-gameplay.md`). A game without a story never sees any of it.
 
 Each part lands with its commands, its files described for the AI (`@Description`), generator tests, golden code, and a line in
 the digest.
@@ -87,7 +87,7 @@ A character the story names is more than an Actor type: "the smith" is one parti
   player has talked to the smith. Finishes when: ore collected is 3 or more. Then: The sword is forged."), with a map of
   the beats and their branches beside it, each beat opening the conversations and types that name it (find usages).
 - **Generated code:** an `Int` per storyline in the Story Manager, its conditions checked with the watches of
-  `01-gameplay-in-words.md` (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
+  the actors package (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
   Events are sent.
 - **The screenplay:** a beat can name the screenplay page that describes it, the page shows the beats written from it,
   and the writers' room offers to turn a page's story into beats, cast members, and conversation drafts as one change the

@@ -32,7 +32,7 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-The rest of `01-gameplay-in-words.md` in its Order.
+`01-story.md` in its Order.
 
 - `BlockDefinition`, `ActorTypeValidation`, `SessionController`, `BlockTypesController`, and `CommandExecutor` are just under the size limit:
   a feature that has to add to one starts with a commit that only splits it by cohesion.

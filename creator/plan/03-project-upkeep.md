@@ -12,7 +12,7 @@
 ## Kubriko versions
 
 Opted-in projects follow Creator's own Kubriko version. Left: a link to the release notes of the versions a raise skipped, and the
-status line for a project on a newer Kubriko than Creator's offering `11-installing-creator.md`'s update once Creator updates itself.
+status line for a project on a newer Kubriko than Creator's offering `10-installing-creator.md`'s update once Creator updates itself.
 
 ## Incremental builds
 
@@ -35,7 +35,7 @@ in: Actor types), an opt-in flow that generates the entry point, its service fil
 while AI features are on, offers the assistant's Write the screenplay for a game without pages), and explanations instead of failures
 for layouts Creator can't interpret.
 
-- **Every entry point** and **several editions:** see Entry points below and `12-export.md` → Editions, which every layout but the template's waits for.
+- **Every entry point** and **several editions:** see Entry points below and `11-export.md` → Editions, which every layout but the template's waits for.
 - **The code's module.** Generated code, the build file sync, and the sources Creator scans need the module that holds the game's code,
   which in a multi-module project isn't the desktop one (see Kubriko dependencies above).
 - **Types and Scenes in every Kubriko module.** The sidebar already lists every group in each module that uses Kubriko
@@ -79,7 +79,7 @@ only on the desktop, and the toolbar's choice of the game's module (`GameModuleC
 editor loads. Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
 now; someone who wants a demo adds an edition from Project settings without touching Gradle; and a project laid out by hand in
 IntelliJ is read as it is, its run configurations included, without Creator changing its build. Whatever below names an edition
-lands with `12-export.md` → Editions; until then a project has one.
+lands with `11-export.md` → Editions; until then a project has one.
 
 - **Found in the build.** Creator reads every entry point from the Gradle model `DesktopModules` already fetches, never changing the
   build: a `run` task is a desktop one, `wasmJsBrowserDevelopmentExecutableDistribution` a web one (it exists only with
@@ -99,7 +99,7 @@ lands with `12-export.md` → Editions; until then a project has one.
   point of another kind beside it under the same parent (`:app:desktop` beside `:app:web`), or when it is the project's only desktop
   one; any other desktop-only one is a tool. Tesselar comes out right with no setting; a wrong guess is put right in Project settings
   → Entry points, and that is committed.
-- **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `12-export.md` adds editions), never a tool's, so running a tool or
+- **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `11-export.md` adds editions), never a tool's, so running a tool or
   playing on another target never builds its classes again. Today's toolbar choice of the game's module becomes this, and is offered
   only when the game has several desktop entry points, which is rare once tools are told apart.
 - **Choosing which to play.** For each kind, the entry point Play starts is this computer's choice (`.kubriko/local/module.json`
@@ -118,7 +118,7 @@ lands with `12-export.md` → Editions; until then a project has one.
     working directory; Creator starts them as it starts the game now, with the module's launch classpath and the session. A second
     `main` in a module is a second desktop entry point of it.
   - Android app ones by module and launch activity; the build variant isn't part of the configuration but IntelliJ's choice on each
-    computer, so the flavor comes from Creator's own choice (`12-export.md` → Editions).
+    computer, so the flavor comes from Creator's own choice (`11-export.md` → Editions).
   - Kotlin Multiplatform's iOS ones by Xcode project, scheme, and configuration.
   - `$PROJECT_DIR$`, `$MODULE_DIR$`, `$USER_HOME$`, and environment variables written as IntelliJ writes them are expanded. Anything
     else (another macro, a before-launch step that isn't a Gradle task, a compound, a test, a remote debugger) is listed with why it
@@ -148,7 +148,7 @@ lands with `12-export.md` → Editions; until then a project has one.
   - **A variation:** an existing entry point under a name of its own with other arguments ("Desktop, starting in Scene `boss`",
     "Desktop with cheats", a Gradle property the build reads), so trying a setup is one Play instead of a code change. Only a run
     configuration is written; the build is untouched.
-  - **An edition** (`12-export.md` → Editions), once editions exist: the whole game again, on every target it has.
+  - **An edition** (`11-export.md` → Editions), once editions exist: the whole game again, on every target it has.
   - **A tool:** a new desktop module (`tools/<name>`, a template of its own: a `main` opening a window with a Kubriko viewport and
     the game's code module as a dependency) for a level editor or a generator, as a confirmed diff of `settings.gradle.kts` and the
     new files. Its module shows in the sidebar like Tesselar's editors do, and it is a tool from the start. For a project not on the
@@ -168,5 +168,5 @@ lands with `12-export.md` → Editions; until then a project has one.
 
 Kubriko dependencies and the code's module first, since every multi-module layout needs them, then a game with Kubriko
 instances of its own and the rest of opting existing projects in, Entry points, types and Scenes in every module, every
-resource, and Kubriko versions, which together are what `07-tesselar-gameplay.md` opens Tesselar with, then incremental
+resource, and Kubriko versions, which together are what `06-tesselar-gameplay.md` opens Tesselar with, then incremental
 builds.
