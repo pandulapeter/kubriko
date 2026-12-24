@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.navigation
 
 import com.pandulapeter.kubriko.collision.mask.CollisionMask
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.navigation.implementation.CellLayer
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -40,6 +41,9 @@ class PathFinderRandomTest {
 
     @Test
     fun aWayStaysInItsArea() = checkAreas(seeds = 0 until 40)
+
+    @Test
+    fun aWalkerHardlyOutsideOfItsAreaMayWalkAround() = checkAreas(seeds = 318_956..318_956)
 
     @Test
     fun noInputBreaksASearch() = checkOddInput(seeds = 0 until 40)
@@ -152,10 +156,11 @@ internal fun checkAreas(seeds: IntRange) = seeds.forEach { seed ->
         val bottom = top + 2 * radius + random.nextFloat() * 500
         finder.confineTo(at(left, top), at(right, bottom))
         finder.findPath(world.place(), world.place(), radius.sceneUnit, path)
-        val tolerance = 0.12f
-        fun isInside(x: Float, y: Float) = x >= left + radius - tolerance && x <= right - radius + tolerance && y >= top + radius - tolerance && y <= bottom - radius + tolerance
-        path.points.dropWhile { !isInside(it.x.raw, it.y.raw) }.alongWay(step = 5f) { x, y ->
-            assertTrue(isInside(x, y), "Seed $seed, round $round: one of $radius leaves the area at $x, $y")
+        fun isInside(x: Float, y: Float, tolerance: Float) = x >= left + radius - tolerance && x <= right - radius + tolerance && y >= top + radius - tolerance && y <= bottom - radius + tolerance
+        // One farther outside than this may walk anywhere until it gets in.
+        val entered = path.points.dropWhile { !isInside(it.x.raw, it.y.raw, tolerance = CellLayer.toleranceOf(radius) * 0.99f) }
+        entered.alongWay(step = 5f) { x, y ->
+            assertTrue(isInside(x, y, tolerance = 0.12f), "Seed $seed, round $round: one of $radius leaves the area at $x, $y")
         }
     }
 }
