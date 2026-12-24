@@ -52,6 +52,17 @@ public object CustomBlockNaming {
         .first { validate(it, takenNames) == null }
 
     /**
+     * The name of a custom Block reading as [sentence]: its first words in camel case, or the [DEFAULT_NAME] if they make none.
+     */
+    public fun nameFor(sentence: String): String {
+        val words = Regex("[A-Za-z0-9]+").findAll(sentence.replace("'", "")).map { it.value.lowercase() }.take(MAXIMUM_WORDS).toList()
+        val name = words.joinToString("") { it.replaceFirstChar(Char::uppercaseChar) }.replaceFirstChar(Char::lowercaseChar)
+        return name.takeIf(::isValid) ?: DEFAULT_NAME
+    }
+
+    private const val MAXIMUM_WORDS = 5
+
+    /**
      * Why [name] can't be the name of a custom Block of a type whose custom Blocks (and its family's) are [takenNames].
      */
     public fun validate(name: String, takenNames: Collection<String>): NameProblem? = when (NameFlaw.of(name, isFirstAllowed = { it in 'a'..'z' }, isAllowed = NameFlaw::isLetterOrDigitAToZ)) {

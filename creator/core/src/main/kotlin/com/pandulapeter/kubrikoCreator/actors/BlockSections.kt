@@ -105,6 +105,11 @@ public fun BlockScope.indexWhere(blocks: List<BlockDefinition>, fits: (BlockScop
 public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop()).last()
 
 /**
+ * The scope of a Block put before the one at [gap] of [event], or after its last, in the type this is the scope of.
+ */
+public fun BlockScope.forEventAt(event: EventDefinition, gap: Int): BlockScope = forEvent(event).scopeAfter(event.blocks.take(gap))
+
+/**
  * Whether the section this Block opens may run its Blocks more than once.
  */
 internal val BlockDefinition.isRepeating: Boolean get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever

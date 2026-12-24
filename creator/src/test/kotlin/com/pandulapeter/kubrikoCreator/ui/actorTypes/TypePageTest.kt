@@ -84,7 +84,7 @@ class TypePageTest {
 
     @Test
     fun everyEventAndBlockReadsAsASentenceAndRulesAreNumbered() = paging {
-        listOf("Set hp to 5", "Nothing happens here yet.", "1.", "2.").forEach { onNodeWithText(it).assertExists(it) }
+        listOf("Set hp to 5", "When Space is pressed", "1.", "2.").forEach { onNodeWithText(it).assertExists(it) }
         saveSnapshot("type-page")
     }
 

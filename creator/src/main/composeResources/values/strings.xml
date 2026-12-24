@@ -963,7 +963,14 @@
     <string name="action_copy_as_text">Copy as text</string>
     <string name="action_copy_event_as_text">Copy this Event as text</string>
     <string name="action_copy_page_as_text">Copy the whole page as text</string>
-    <string name="page_event_empty">Nothing happens here yet.</string>
+    <string name="action_write_after">Write a line after this</string>
+    <string name="page_write_line">Write a line…</string>
+    <string name="page_write_hint">What happens next, as in “wait 2” or “if score is 10”</string>
+    <string name="page_write_as_custom_block">Make a custom Block that reads “%1$s”, to fill in later</string>
+    <string name="page_write_as_note">Keep it as a note of what is still to be made</string>
+    <string name="page_write_with_assistant">Keep it as a note, and ask the assistant to turn it into Blocks</string>
+    <string name="prompt_make_note">In %1$s, under “%2$s”, there is a note saying “%3$s”. Put the Blocks that do what it says in its place.</string>
+    <string name="command_insert_written">Add what was written</string>
     <string name="page_no_events">Add an Event, and what happens in it is written here.</string>
     <string name="page_rule_number">%1$d.</string>
     <string name="block_palette">Blocks</string>

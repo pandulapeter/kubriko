@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
@@ -71,7 +72,7 @@ internal fun PageLine(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = (nesting.depth * INDENT).dp)
+            .padding(start = pageIndent(nesting.depth))
             .alpha(if (isDragged) 0.4f else 1f)
             .clip(MaterialTheme.shapes.small)
             .selectedAs(selection)
@@ -117,9 +118,9 @@ internal fun PageLine(
 }
 
 /**
- * How far each section moves the lines in it to the right, in dp.
+ * How far to the right a line in [depth] sections starts.
  */
-private const val INDENT = 24
+internal fun pageIndent(depth: Int): Dp = (depth * 24).dp
 
 /**
  * How many lines a sentence takes before it is cut: only one holding a long text or code, which its fields show in full.

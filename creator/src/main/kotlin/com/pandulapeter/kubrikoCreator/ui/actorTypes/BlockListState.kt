@@ -77,6 +77,11 @@ internal class BlockListState(
     var goPastEnd: (isDown: Boolean) -> Boolean = { false }
 
     /**
+     * Starts writing a line after the Block of a key, or at the end without one, returning whether lines can be written here.
+     */
+    var writeAfter: (key: Long?) -> Boolean = { false }
+
+    /**
      * Why the last thing asked for couldn't be done, until the next one or [dismissNote].
      */
     var note by mutableStateOf<RefusedChange?>(null)
@@ -191,6 +196,10 @@ internal class BlockListState(
         return false
     }
 
+    fun closeOpened() {
+        openedKey = null
+    }
+
     fun copyPlain(text: String) {
         note = lists.clipboard.copyPlain(text)?.let(RefusedChange::ClipboardProblem)
     }
@@ -223,6 +232,7 @@ internal class BlockListState(
                 openedKey = selection.placeIn(keys)?.let(keys::get)
                 withRowAtKeys(isOpening = true) { if (it.hasFields) it.fields.requestFocus() }
             }
+            BlockListKey.Write -> return writeAfter(selection.range?.let { keys.getOrNull(it.last) })
             BlockListKey.Leave -> return lists.enterEvents()
             BlockListKey.Clear -> {
                 if (!hadNote && selection.range == null) return false

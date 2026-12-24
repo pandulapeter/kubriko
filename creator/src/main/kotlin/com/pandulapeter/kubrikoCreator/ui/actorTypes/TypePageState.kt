@@ -38,6 +38,8 @@ internal class TypePageState(val list: BlockListState) {
     private var shownIndex: Int? = null
     private var onEventSelected: (Long) -> Unit = {}
 
+    val writing = PageWriting()
+
     /**
      * The Event last selected on the page itself, which is in view already.
      */
@@ -54,6 +56,8 @@ internal class TypePageState(val list: BlockListState) {
         this.onEventSelected = onEventSelected
         list.itemOf = { index -> shownIndex?.let { layout.rowOf(it, index) } ?: 0 }
         list.goPastEnd = ::goPastEnd
+        list.writeAfter = ::writeAfter
+        writing.follow(events, eventKeys)
     }
 
     fun placeOf(gap: Int) = layout.placeOf(gap)
@@ -72,6 +76,30 @@ internal class TypePageState(val list: BlockListState) {
         openHeading = eventKey.takeIf { !isOpen }
         show(eventKey)
         list.onEmptySpaceClicked()
+    }
+
+    /**
+     * Starts a line after the Block of [key] of the Event of [eventKey], or before its first Block without one.
+     */
+    fun write(eventKey: Long, key: Long?) {
+        show(eventKey)
+        list.closeOpened()
+        writing.start(PageWriting.Place(eventKey, key))
+    }
+
+    /**
+     * Goes on writing after the end Block of [endKey], out of the section it ends.
+     */
+    fun stepOut(eventKey: Long, endKey: Long) {
+        writing.close()
+        write(eventKey, endKey)
+    }
+
+    private fun writeAfter(key: Long?): Boolean {
+        val shown = shownIndex ?: return false
+        if (events[shown].event.kotlinBody) return false
+        write(eventKeys[shown], key ?: events[shown].keys.lastOrNull())
+        return true
     }
 
     /**

@@ -52,6 +52,10 @@ The editor of Actor types and Manager types.
   their sentences, and the one worked on opens into its card, so editing, menus, keys, and drops have one path in both. The
   Event shown is the one the page's `BlockListState` follows, so what is done to a row of another Event shows that Event
   first (`TypePageState.show`), and Blocks' keys differ across a type's Events (`PagedEvent`).
+- **A line is written between a page's rows** (`PageWriting`, `WrittenLine`), inside the item of the row it comes after, so the
+  list's items stay the rows drops and scrolling count. What it can become is read in the scope of its own place
+  (`writtenLineOffers`), where, unlike in the palette, nothing goes elsewhere. A line that is no sentence is never lost: it
+  becomes a note, a custom Block, or a note the assistant is asked about, each one undo step (`InsertWritten`).
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.

@@ -1,0 +1,72 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+class InsertWrittenTest {
+    private val greet = EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", sentence = "Greet the player")
+    private val stop = BlockDefinition.Stop()
+    private val ball = ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(stop, stop))))
+
+    private fun CommandContext.eventsOf(type: String) = blockTypes!!.get(type)!!.events
+
+    private suspend fun CommandContext.written(input: InsertWritten.Input) = assertRoundTrip(Invocation(InsertWritten, input)) { eventsOf(input.actorType) }
+
+    private fun CommandContext.rejectionOf(blocks: List<BlockDefinition> = emptyList(), events: List<EventDefinition> = emptyList(), eventIndex: Int? = 0, type: String = "Ball") =
+        InsertWritten.validate(this, InsertWritten.Input(type, eventIndex, 0, blocks, events))
+
+    @Test
+    fun aNewCustomBlockAndItsCallAreOneStep() = runTest {
+        val (frame, custom) = commandContext(ball).written(InsertWritten.Input("Ball", 0, 1, listOf(BlockDefinition.CallBlock("greet")), listOf(greet)))
+        assertEquals(listOf(stop, BlockDefinition.CallBlock("greet"), stop), frame.blocks)
+        assertEquals(greet, custom)
+    }
+
+    @Test
+    fun aTakenNameIsReplacedInTheCallsToo() = runTest {
+        val calling = EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.CallBlock("greet")))
+        val events = commandContext(ball.copy(events = ball.events + greet)).written(InsertWritten.Input("Ball", 0, 0, listOf(BlockDefinition.CallBlock("greet")), listOf(greet, calling)))
+        assertEquals(BlockDefinition.CallBlock("greet2"), events.first().blocks.first())
+        assertEquals(listOf(greet, greet.copy(name = "greet2"), calling.copy(blocks = listOf(BlockDefinition.CallBlock("greet2")))), events.drop(1))
+    }
+
+    @Test
+    fun eventsAloneNeedNoPlace() = runTest {
+        assertEquals(ball.events + greet, commandContext(ball).written(InsertWritten.Input("Ball", events = listOf(greet))))
+    }
+
+    @Test
+    fun whatCantBeThereIsRefused() = runTest {
+        val context = commandContext(ball)
+        assertEquals(Rejection(CommandProblem.BLOCKS_NOTHING_TO_REPLACE), context.rejectionOf())
+        assertNotNull(context.rejectionOf(listOf(BlockDefinition.CallBlock("greet"))), "Nothing is called that.")
+        assertNotNull(context.rejectionOf(listOf(stop), eventIndex = null), "Blocks need an Event.")
+        assertNotNull(context.rejectionOf(listOf(stop), eventIndex = 1))
+        assertEquals(Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, "greet"), context.rejectionOf(events = listOf(greet.copy(kotlinBody = true))))
+        assertEquals(Rejection(PlacementProblem.EVENT_GAME_STARTED_IN_ACTOR_TYPE), context.rejectionOf(events = listOf(EventDefinition(EventType.GAME_STARTED))))
+        assertEquals(Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS), context.rejectionOf(events = listOf(EventDefinition(EventType.EVERY_FRAME)), eventIndex = null, type = ProjectCustomBlocks.TYPE_NAME))
+    }
+}

@@ -21,12 +21,18 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -42,6 +48,9 @@ import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.EditedType
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalPageViewSetting
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.PageViewSetting
 import com.pandulapeter.kubrikoCreator.ui.assistant.RunApprovalCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.StarterPrompts
@@ -242,6 +251,25 @@ class AiFeaturesOffTest {
             onNodeWithText("No Scene places it, and no Block adds it.").performMouseInput { rightClick() }
             onNodeWithText("Copy").assertExists()
             assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })
+        }
+    }
+
+    @Test
+    fun aLineWrittenOnAPageGoesToTheAssistantOnlyWithAiFeaturesOn() = listOf(true, false).forEach { isAiEnabled ->
+        uiTest(width = 1400, height = 900) {
+            val edited = EditedType(ActorTypeDefinition("Ball", description = "Bounces.", events = listOf(EventDefinition(EventType.EVERY_FRAME))))
+            showing {
+                CompositionLocalProvider(
+                    LocalIsAiEnabled provides isAiEnabled,
+                    LocalDescriptionWriter provides DescriptionWriter(isBusy = false) {},
+                    LocalPageViewSetting provides PageViewSetting(isPage = true, onChange = {}),
+                ) { edited.Editor() }
+            }
+            onNodeWithText("Write a line…").performClick()
+            waitForIdle()
+            onNode(hasSetTextAction() and isFocused()).performTextInput("Greet the player")
+            onNodeWithText("Keep it as a note of what is still to be made").assertExists()
+            assertEquals(isAiEnabled, shownTexts().any { "ask the assistant" in it })
         }
     }
 

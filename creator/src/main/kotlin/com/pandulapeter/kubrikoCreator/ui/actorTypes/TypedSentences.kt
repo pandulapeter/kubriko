@@ -25,15 +25,16 @@ import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
  * The Blocks a line typed at the end of an Event may be of, and the sentences they read as.
  *
  * @param scope What a Block added there can refer to. One that needs another Actor is offered without one there too, since it
- *   goes where there is one ([gapFor]).
+ *   goes where there is one ([gapFor]), while [isOtherAssumed].
  */
 internal class TypedSentences(
     scope: BlockScope,
     keyName: (KeyChoice) -> String,
+    isOtherAssumed: Boolean = true,
 ) {
     val writer = SentenceWriter(scope, keyName)
     private val reader by lazy { SentenceReader(scope, keyName) }
-    private val readerWithOther by lazy { if (scope.otherActor == null) SentenceReader(scope.copy(otherActor = OtherActor()), keyName) else null }
+    private val readerWithOther by lazy { if (isOtherAssumed && scope.otherActor == null) SentenceReader(scope.copy(otherActor = OtherActor()), keyName) else null }
 
     /**
      * The Blocks [line] may be of, the nearest first.

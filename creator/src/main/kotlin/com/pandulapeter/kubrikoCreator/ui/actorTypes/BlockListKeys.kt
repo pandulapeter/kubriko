@@ -36,6 +36,11 @@ internal sealed interface BlockListKey {
 
     data object EnterFields : BlockListKey
 
+    /**
+     * Writes a line after what is selected, where Blocks read as sentences.
+     */
+    data object Write : BlockListKey
+
     data object Leave : BlockListKey
 
     data object Clear : BlockListKey
@@ -55,7 +60,7 @@ internal sealed interface BlockListKey {
             Key.DirectionLeft -> Leave.takeIf { !isExtending }
             Key.MoveHome -> Jump(isToEnd = false, isExtending)
             Key.MoveEnd -> Jump(isToEnd = true, isExtending)
-            Key.Enter, Key.NumPadEnter -> EnterFields.takeIf { !isExtending }
+            Key.Enter, Key.NumPadEnter -> if (isExtending) Write else EnterFields
             Key.Escape -> Clear.takeIf { !isExtending }
             else -> null
         }

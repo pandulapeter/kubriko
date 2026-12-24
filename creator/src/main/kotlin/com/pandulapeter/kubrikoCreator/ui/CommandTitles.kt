@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertWritten
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -206,6 +207,7 @@ import kubriko.creator.generated.resources.command_find_usages
 import kubriko.creator.generated.resources.command_follow_kotlin_words
 import kubriko.creator.generated.resources.command_get_kubriko_api
 import kubriko.creator.generated.resources.command_import_sprite_frames
+import kubriko.creator.generated.resources.command_insert_written
 import kubriko.creator.generated.resources.command_list_play_targets
 import kubriko.creator.generated.resources.command_move_actor
 import kubriko.creator.generated.resources.command_move_actor_order
@@ -315,6 +317,7 @@ private val commandTitles = mapOf(
     AddBlock.name to Res.string.command_add_block,
     AddEvent.name to Res.string.command_add_event,
     InsertEvent.name to Res.string.command_add_event,
+    InsertWritten.name to Res.string.command_insert_written,
     AssistantTurns.EDIT_FILES to Res.string.command_edit_files,
     AddProperty.name to Res.string.command_add_property,
     CreateActorType.name to Res.string.command_create_actor_type,

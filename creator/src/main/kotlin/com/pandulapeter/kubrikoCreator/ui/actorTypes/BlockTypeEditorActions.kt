@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertWritten
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -380,6 +381,12 @@ internal class BlockTypeEditorActions(
         val index = gap ?: event.blocks.size
         dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, index, blocks = blocks)).askedIn(EditorArea.BLOCKS), onSuccess)
     }
+
+    /**
+     * Adds [blocks] at [gap] of the Event at [eventIndex], and [events] after the others, as one step, or returns why they can't be.
+     */
+    fun insertWritten(eventIndex: Int?, gap: Int, blocks: List<BlockDefinition>, events: List<EventDefinition> = emptyList()): Rejection? =
+        onCommandIfValid(Invocation(InsertWritten, InsertWritten.Input(name, eventIndex, gap, blocks, events)).askedIn(EditorArea.BLOCKS))
 
     fun moveBlock(eventIndex: Int, index: Int, gap: Int) {
         moveTarget(index, gap)?.let { dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, it)).askedIn(EditorArea.BLOCKS, blockAt(eventIndex, index))) }

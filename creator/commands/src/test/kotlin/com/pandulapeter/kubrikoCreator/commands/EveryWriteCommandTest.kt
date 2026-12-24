@@ -54,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertWritten
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
@@ -317,6 +318,10 @@ class EveryWriteCommandTest {
         Invocation(CreateComposable, CreateComposable.Input("Game", "HudScreen")),
         Invocation(AddEvent, AddEvent.Input("Enemy", EventType.ADDED_TO_SCENE, index = 1)),
         Invocation(InsertEvent, InsertEvent.Input("Enemy", 1, EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(BlockDefinition.Stop())))),
+        Invocation(
+            InsertWritten,
+            InsertWritten.Input("Enemy", 0, 0, listOf(BlockDefinition.CallBlock("greet")), listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", sentence = "Greet the player"))),
+        ),
         Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 3)),
         Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 0)),
         Invocation(MoveEvent, MoveEvent.Input("Enemy", 0, 2)),

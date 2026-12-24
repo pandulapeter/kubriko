@@ -110,6 +110,11 @@ public class EventPlaces private constructor(
 public fun EventDefinition.asNew(): EventDefinition = if (places.isKnown) copy(places = EventPlaces.NONE) else this
 
 /**
+ * An Event no type has yet, like this one but with [blocks], none of which is one it had.
+ */
+public fun EventDefinition.asNewWith(blocks: List<BlockDefinition>): EventDefinition = asNew().withBlocks(blocks) { it }
+
+/**
  * [this] type as another one than it is a copy of.
  */
 public fun BlockTypeDefinition.asNew(): BlockTypeDefinition = withEvents(events.map { it.asNew() }).let { type ->

@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.listFocus
 import com.pandulapeter.kubrikoCreator.ui.text
@@ -45,7 +46,6 @@ import kubriko.creator.generated.resources.action_copy_event_as_text
 import kubriko.creator.generated.resources.action_copy_page_as_text
 import kubriko.creator.generated.resources.ic_copy
 import kubriko.creator.generated.resources.ic_page
-import kubriko.creator.generated.resources.page_event_empty
 import kubriko.creator.generated.resources.page_no_events
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -138,7 +138,7 @@ ContextAction(stringResource(Res.string.action_copy_page_as_text), Res.drawable.
                                 flashKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == null } ?: blockDrop.flashKeyOf(eventKey),
                                 section = { section(paged.event, row.eventIndex) },
                             )
-                            is TypePageLayout.Row.Empty -> PageHint(Res.string.page_event_empty, Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+                            is TypePageLayout.Row.Empty -> Unit
                             is TypePageLayout.Row.Block -> PagedBlock(
                                 paged = paged,
                                 blockIndex = row.blockIndex,
@@ -152,11 +152,40 @@ ContextAction(stringResource(Res.string.action_copy_page_as_text), Res.drawable.
                                 highlightKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == row.blockIndex },
                             )
                         }
+                        if (!paged.event.kotlinBody) {
+                            WritingAfterRow(row, page, paged, eventKey, isShown, scope, onWritten = { gap, blocks, written -> actions.insertWritten(row.eventIndex, gap, blocks, written) })
+                        }
                         if (index == layout.rows.lastIndex) DropIndicator(isVisible = dropGap == layout.rows.size)
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * The line being written after [row], or at the end of an Event that is shown or empty, where one can be started.
+ */
+@Composable
+private fun WritingAfterRow(
+    row: TypePageLayout.Row,
+    page: TypePageState,
+    paged: PagedEvent,
+    eventKey: Long,
+    isShown: Boolean,
+    scope: BlockScope,
+    onWritten: (gap: Int, List<BlockDefinition>, List<EventDefinition>) -> Rejection?,
+) {
+    val gap = when (row) {
+        is TypePageLayout.Row.Heading -> if (paged.keys.isEmpty()) return else 0
+        is TypePageLayout.Row.Empty -> 0
+        is TypePageLayout.Row.Block -> row.blockIndex + 1
+    }
+    val place = page.writing.place
+    if (place != null && page.writing.gapIn(paged, eventKey) == gap) {
+        PageWritingLine(page, place, paged, gap, scope, onWritten = { blocks, events -> onWritten(gap, blocks, events) })
+    } else if (gap == paged.keys.size && (isShown || gap == 0)) {
+        PageWritingPrompt(onClick = { page.write(eventKey, paged.keys.lastOrNull()) })
     }
 }
 
@@ -190,6 +219,7 @@ private fun PagedBlock(
         blocks = paged.event.blocks,
         pasteProblem = list.pasteProblem,
         run = run,
+        onWritingAfter = { page.write(eventKey, paged.keys[run.last]) }.takeIf { !paged.event.kotlinBody },
         onCopiedAsText = { list.copyPlain(paged.asText(run)) },
         onChosen = { shortcut -> list.onChosen(key, shortcut) },
     )
