@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kubriko.examples.game_space_squadron.generated.resources.Res
@@ -85,6 +86,8 @@ internal fun MenuOverlay(
         exit = scaleOut() + fadeOut(),
     ) {
         SpaceSquadronButton(
+            // Focused, it would take the keys the game is played with.
+            modifier = Modifier.focusProperties { canFocus = false },
             onButtonPressed = onPauseButtonPressed,
             icon = Res.drawable.ic_pause,
             title = Res.string.pause,

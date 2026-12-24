@@ -40,6 +40,7 @@ internal fun LazyListScope.menu(
     allShowcaseEntries: List<ShowcaseEntry>,
     selectedShowcaseEntry: ShowcaseEntry?,
     onShowcaseEntrySelected: (ShowcaseEntry?) -> Unit,
+    itemModifier: Modifier = Modifier,
 ) = allShowcaseEntries
     .groupedForMenu()
     .let { groups ->
@@ -55,6 +56,7 @@ internal fun LazyListScope.menu(
                 key = { it.name },
             ) { showcaseEntry ->
                 MenuItem(
+                    modifier = itemModifier,
                     isSelected = selectedShowcaseEntry == showcaseEntry,
                     title = showcaseEntry.titleStringResource,
                     subtitle = showcaseEntry.subtitleStringResource,

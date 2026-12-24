@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,8 @@ internal fun GameOverlay(
             modifier = gameAreaModifier.fillMaxSize().padding(16.dp),
         ) {
             WallbreakerButton(
+                // Focused, it would take the keys the game is played with.
+                modifier = Modifier.focusProperties { canFocus = false },
                 onButtonPressed = onPauseButtonPressed,
                 icon = Res.drawable.ic_pause,
                 contentDescription = Res.string.pause,

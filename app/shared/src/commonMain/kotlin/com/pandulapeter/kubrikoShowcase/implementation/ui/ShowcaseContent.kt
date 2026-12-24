@@ -347,7 +347,6 @@ private fun SideMenu(
     onShowcaseEntrySelected: (ShowcaseEntry?) -> Unit,
 ) = Surface(
     modifier = Modifier
-        .leavingKeysToExample(selectedShowcaseEntry.isExample)
         .padding(end = 8.dp)
         .width(width)
         .fillMaxHeight(),
@@ -360,6 +359,8 @@ private fun SideMenu(
         false -> 2.dp
     },
 ) {
+    // Set on each item, since a list is a focus group of its own, which passes nothing on from around it.
+    val itemModifier = Modifier.leavingKeysToExample(selectedShowcaseEntry.isExample)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
@@ -367,6 +368,7 @@ private fun SideMenu(
     ) {
         item {
             MenuItem(
+                modifier = itemModifier,
                 isSelected = selectedShowcaseEntry == null,
                 title = Res.string.welcome,
                 subtitle = Res.string.welcome_subtitle,
@@ -377,6 +379,7 @@ private fun SideMenu(
             allShowcaseEntries = allShowcaseEntries,
             selectedShowcaseEntry = selectedShowcaseEntry,
             onShowcaseEntrySelected = onShowcaseEntrySelected,
+            itemModifier = itemModifier,
         )
     }
 }

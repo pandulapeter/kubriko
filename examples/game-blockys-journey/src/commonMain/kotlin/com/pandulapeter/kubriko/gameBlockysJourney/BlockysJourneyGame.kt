@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,8 @@ fun BlockysJourneyGame(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     BlockysJourneyButton(
+                        // Focused, it would take the keys the game is played with.
+                        modifier = Modifier.focusProperties { canFocus = false },
                         onButtonPressed = {
                             stateHolder.audioManager.playButtonToggleSoundEffect()
                             stateHolder.stateManager.updateIsRunning(false)
