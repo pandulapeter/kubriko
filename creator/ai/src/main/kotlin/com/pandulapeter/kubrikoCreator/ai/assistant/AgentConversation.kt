@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.sync.Mutex
@@ -46,6 +47,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * One conversation (an ACP session) with an [AcpAgent]. It outlives the agent's process: after a crash the agent
@@ -121,6 +123,11 @@ public class AgentConversation internal constructor(
     private var isStoppedWhileWaiting = false
 
     /**
+     * What tells the prompt that runs from the next one, or null while none does.
+     */
+    private val runningPrompt = MutableStateFlow<Any?>(null)
+
+    /**
      * Takes what the agent sends once it is asked to open the conversation: the history it replays goes to [onHistory],
      * until [isReplayOver], and everything after it to [updates]. Once it [isGivenUp], nothing does.
      */
@@ -162,6 +169,20 @@ public class AgentConversation internal constructor(
         content: List<ContentBlock>,
         onSending: () -> Unit = {},
         onUpdate: (suspend (SessionUpdate, SessionUpdate.ToolCallUpdate?) -> Unit)? = null,
+    ): PromptResponse {
+        val running = Any()
+        runningPrompt.value = running
+        try {
+            return promptAgent(content, onSending, onUpdate)
+        } finally {
+            runningPrompt.compareAndSet(running, null)
+        }
+    }
+
+    private suspend fun promptAgent(
+        content: List<ContentBlock>,
+        onSending: () -> Unit,
+        onUpdate: (suspend (SessionUpdate, SessionUpdate.ToolCallUpdate?) -> Unit)?,
     ): PromptResponse {
         val session = sessionUnlessStopped() ?: return PromptResponse(StopReason.CANCELLED)
         var response: PromptResponse? = null
@@ -217,11 +238,19 @@ public class AgentConversation internal constructor(
 
     /**
      * Asks the agent to stop its current turn, which then ends with [StopReason.CANCELLED], as a prompt still waiting for
-     * the conversation to be opened does at once.
+     * the conversation to be opened does at once. An agent drops a request that reaches it before the prompt it was sent
+     * right after, so it is asked again until the turn ends, for which this waits, up to [MOST_STOP_REQUESTS] times.
      */
     internal suspend fun cancel() {
+        val running = runningPrompt.value
         val waiting = synchronized(this) { waitingForSession?.also { isStoppedWhileWaiting = true } }
-        if (waiting != null) waiting.cancel() else session.value?.cancel()
+        if (waiting != null) return waiting.cancel()
+        repeat(MOST_STOP_REQUESTS) {
+            session.value?.cancel()
+            if (running == null) return
+            withTimeoutOrNull(STOP_REQUEST_INTERVAL) { runningPrompt.first { it !== running } }
+            if (runningPrompt.value !== running) return
+        }
     }
 
     /**
@@ -309,6 +338,8 @@ public class AgentConversation internal constructor(
 
     private companion object {
         const val UPDATE_BUFFER_SIZE = 256
+        const val MOST_STOP_REQUESTS = 30
+        val STOP_REQUEST_INTERVAL = 1.seconds
     }
 }
 

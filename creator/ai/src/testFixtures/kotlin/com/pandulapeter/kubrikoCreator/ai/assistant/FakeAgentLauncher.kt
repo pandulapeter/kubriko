@@ -84,7 +84,12 @@ public class FakeAgentChannel(
         val transport = StdioTransport(
             parentScope = agentScope,
             ioDispatcher = Dispatchers.IO,
-            input = flow { while (true) emit(reader.readLine() ?: break) },
+            input = flow {
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (agent.hears(line)) emit(line)
+                }
+            },
             output = { line ->
                 synchronized(agentWriter) {
                     agentWriter.write(line)

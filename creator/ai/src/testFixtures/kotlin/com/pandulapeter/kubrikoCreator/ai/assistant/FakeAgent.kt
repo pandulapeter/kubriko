@@ -99,6 +99,7 @@ import kotlin.time.Duration
  * @param exitsAtStart The exit code the process ends with right after starting, or null if it doesn't.
  * @param sessionClose Run when a conversation is closed (`session/close`), which the agent then advertises; without
  *   it, the agent can't close conversations.
+ * @param missedStops How many requests to stop a turn the agent never hears of, as one that overtook its prompt.
  * @param ignoresStop Whether the agent goes on with its turn when it is asked to stop.
  * @param onNewSession Run before the agent answers `session/new`, on its process's channel, which it may end or never return.
  * @param onLoadSession The same for `session/load`, given the conversation asked for.
@@ -114,6 +115,7 @@ public class FakeAgent(
     private val isSignedIn: AtomicBoolean = AtomicBoolean(true),
     private val sessionClose: (suspend () -> Unit)? = null,
     private val crashExitDelay: Duration = Duration.ZERO,
+    missedStops: Int = 0,
     private val ignoresStop: Boolean = false,
     private val onNewSession: suspend FakeAgentChannel.() -> Unit = {},
     private val onLoadSession: suspend FakeAgentChannel.(SessionId) -> Unit = {},
@@ -128,6 +130,13 @@ public class FakeAgent(
      * How many times a turn was asked to stop (`session/cancel`), as a real agent hears it.
      */
     val turnStops = AtomicInteger()
+
+    private val stopsLeftToMiss = AtomicInteger(missedStops)
+
+    /**
+     * Whether the agent hears of [line], which Kubriko Creator sent it.
+     */
+    fun hears(line: String) = STOP_METHOD !in line || stopsLeftToMiss.getAndDecrement() <= 0
 
     /**
      * How many changes of model have begun, finished or not.
@@ -297,10 +306,12 @@ public class FakeAgent(
                 "wait" -> awaitCancellation()
                 "fail" -> {
                     emit(Event.SessionUpdateEvent(message("Working")))
+                    delay(ERROR_DELAY)
                     throw JsonRpcException(JsonRpcErrorCode.INTERNAL_ERROR.code, "Usage limit reached")
                 }
                 "expire" -> {
                     emit(Event.SessionUpdateEvent(message("Working")))
+                    delay(ERROR_DELAY)
                     isSignedIn.set(false)
                     throw JsonRpcException(JsonRpcErrorCode.AUTH_REQUIRED.code, "Authentication required")
                 }
@@ -348,9 +359,16 @@ public class FakeAgent(
         const val REFUSED_MODEL = "refused"
         const val SLOW_MODEL = "slow"
         const val SLOW_MODEL_DELAY = 500L
+
+        /**
+         * How long after its message a turn fails, as a real agent's does once the model answered: the SDK drops what it
+         * hasn't delivered yet when the error comes.
+         */
+        const val ERROR_DELAY = 100L
         const val COMPACT = "compact"
         const val AGENT_LOGIN = "fake-login"
         const val TERMINAL_LOGIN = "fake-terminal-login"
+        private const val STOP_METHOD = "session/cancel"
         private val sessionCount = AtomicInteger()
 
         fun message(text: String) = SessionUpdate.AgentMessageChunk(ContentBlock.Text(text))

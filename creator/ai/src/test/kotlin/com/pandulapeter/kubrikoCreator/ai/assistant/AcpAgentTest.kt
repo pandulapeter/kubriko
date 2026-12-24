@@ -184,6 +184,17 @@ class AcpAgentTest {
     }
 
     @Test
+    fun aStopTheAgentNeverHeardOfIsAskedAgain() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
+        val launcher = launcher { FakeAgent(missedStops = 1) }
+        val conversation = agent(launcher).newConversation(workingDirectory)
+        val response = async { conversation.prompt(text("wait")) }
+        awaitTrue { launcher.agents.single().prompts.isNotEmpty() }
+        conversation.cancel()
+        assertEquals(StopReason.CANCELLED, response.await().stopReason)
+        assertEquals(1, launcher.agents.single().turnStops.get())
+    }
+
+    @Test
     fun updatesBetweenPromptsReachTheConversation() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
         val conversation = agent(launcher()).newConversation(workingDirectory)
         val messages = messagesOf(conversation)

@@ -72,6 +72,7 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   several times in a row is `Failed` until used again. One that doesn't answer `initialize` for minutes is stopped
   and `Failed`: the wait is that long since `npx` and `uvx` download agents before they can answer. Ending them all
   restarts an agent that can't close conversations, so their IDs can be loaded later.
+- **A Stop is repeated until the turn ends** (`AgentConversation.cancel`), since an agent drops one that overtakes its prompt.
 - **A turn is kept however it ends** (`onTurnEnded`), so its conversation can be continued: stopped, failed once the agent
   had worked, or cut short by leaving the project or quitting, both of which wait a moment for the turn to stop. One of
   which the agent holds nothing isn't kept.
