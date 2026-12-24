@@ -28,6 +28,7 @@ import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -36,10 +37,14 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenPage
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -120,6 +125,35 @@ class PastedPageTest {
             waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("first").fetchSemanticsNodes().size < shown }
             click("Add to the page")
             assertEquals(listOf(five, BlockDefinition.CallBlock("second"), stop, stop), edited.current.events.first().blocks)
+        }
+    }
+
+    @Test
+    fun whatWasReadBeforeAnotherBlockWasChosenIsNotAdded() {
+        val greetings = listOf("first", "second").map { EventDefinition(EventType.CUSTOM_BLOCK, name = it, sentence = "Greet the player") }
+        val type = ball.copy(events = ball.events + greetings)
+        val waiting = ArrayDeque<Runnable>()
+        val held = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                waiting += block
+            }
+        }
+        var added: WrittenPage? = null
+        uiTest(width = 1400, height = 900) {
+            fun readOn() {
+                waitForIdle()
+                while (waiting.isNotEmpty()) waiting.removeFirst().run()
+                waitForIdle()
+            }
+            showing { PastedPageDialog(PastedPage("Greet the player", place = null), type, BlockScope.of(type, listOf(type)), place = 0 to 0, onAdded = { page -> null.also { added = page } }, onDismiss = {}, readingDispatcher = held) }
+            readOn()
+            click("first")
+            click("second")
+            click("Add to the page")
+            assertEquals(null, added)
+            readOn()
+            click("Add to the page")
+            assertEquals(listOf<BlockDefinition>(BlockDefinition.CallBlock("second")), added?.blocks)
         }
     }
 

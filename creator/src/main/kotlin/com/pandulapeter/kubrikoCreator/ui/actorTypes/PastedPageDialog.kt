@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kubriko.creator.generated.resources.Res
@@ -69,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param place The index of the Event the lines before the first heading go into, and the gap among its Blocks, or null without one.
  * @param onAdded Adds what was read, or returns why it can't be.
+ * @param readingDispatcher Where the text is read, which may take a while for a long one.
  */
 @Composable
 internal fun PastedPageDialog(
@@ -78,23 +80,25 @@ internal fun PastedPageDialog(
     place: Pair<Int, Int>?,
     onAdded: (WrittenPage) -> Rejection?,
     onDismiss: () -> Unit,
+    readingDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     val keyName = rememberKeyName()
     var choices by remember(pasted) { mutableStateOf(emptyMap<Int, Int>()) }
     var rejection by remember(pasted) { mutableStateOf<Rejection?>(null) }
-    val page by produceState<WrittenPage?>(null, pasted, definition, scope, place, choices) {
-        value = withContext(Dispatchers.Default) {
+    val asked = AskedPage(pasted, definition, scope, place, choices)
+    val read by produceState<Pair<AskedPage, WrittenPage>?>(null, asked) {
+        value = asked to withContext(readingDispatcher) {
             WrittenPageReader(definition, scope, keyName).read(pasted.text, place?.let { definition.events.getOrNull(it.first) }, place?.second ?: 0, choices)
         }
     }
-    val shown = page
+    val shown = read?.second
     CreatorDialog(
         title = stringResource(Res.string.paste_page_title),
         maxWidth = 640.dp,
         onDismiss = onDismiss,
         confirmButton = {
             TextButton(
-                enabled = shown != null && (shown.events.isNotEmpty() || (place != null && shown.blocks.isNotEmpty())),
+                enabled = shown != null && read?.first == asked && (shown.events.isNotEmpty() || (place != null && shown.blocks.isNotEmpty())),
                 onClick = { if (shown != null) rejection = onAdded(shown).also { if (it == null) onDismiss() } },
             ) { Text(stringResource(Res.string.paste_page_add)) }
         },
@@ -115,6 +119,11 @@ internal fun PastedPageDialog(
         }
     }
 }
+
+/**
+ * What a page is read from: one read from anything else is still shown until it is read again, but not added.
+ */
+private data class AskedPage(val pasted: PastedPage, val definition: BlockTypeDefinition, val scope: BlockScope, val place: Pair<Int, Int>?, val choices: Map<Int, Int>)
 
 @Composable
 private fun summaryOf(page: WrittenPage): String {
