@@ -18,8 +18,10 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Com
  * The sections open where a line of a pasted text is. Without any end written ([hasEnds]), a line no further in than the one that
  * opened a section ends it. One opened by a line that is no Block ([isUnread]) holds only notes, since what is in it would run
  * whatever that line said.
+ *
+ * @param isIndented Whether how far in the lines are tells which hold others.
  */
-internal class WrittenSections(private val hasEnds: Boolean) {
+internal class WrittenSections(private val hasEnds: Boolean, private val isIndented: Boolean) {
 
     /**
      * What ends a section: an end of its own, a line no longer further in, or the end of the section it is in.
@@ -77,7 +79,8 @@ internal class WrittenSections(private val hasEnds: Boolean) {
 
     /**
      * Opens a section for a [line] that is no Block, if it holds lines, has an end, or starts as one that would. Where nothing around
-     * it ends one without an end, only a condition opens one, up to the last line, since nothing tells what is under it.
+     * it ends one without an end, only a condition opens one, and only if
+     * nothing tells what is under it: up to an end for nothing else, or the last line.
      */
     fun openUnread(line: WrittenSourceLine, hasEnd: Boolean) {
         val isElse = line.firstWord in ELSES
@@ -86,7 +89,9 @@ internal class WrittenSections(private val hasEnds: Boolean) {
             hasEnd -> EndedBy.ITS_END
             isElse && takesElse && open.last().let { it.endedBy != EndedBy.INDENT && line.indent <= it.indent } -> EndedBy.OUTER_END
             line.holdsLines -> EndedBy.INDENT
-            isElse || line.firstWord in CONDITION_STARTS || (isInSection && line.firstWord in PLAIN_SECTION_STARTS) -> if (hasEnds) EndedBy.OUTER_END else return
+            !hasEnds -> return
+            isInSection && (isElse || line.firstWord in PLAIN_SECTION_STARTS) -> EndedBy.OUTER_END
+            !isInSection && !isIndented && (isElse || line.firstWord in CONDITION_STARTS) -> EndedBy.OUTER_END
             else -> return
         }
         open.addLast(Section(line.indent, takesElse = isElse || line.firstWord == IF, isBlocks = false, isUnread = true, endedBy))
@@ -98,10 +103,13 @@ internal class WrittenSections(private val hasEnds: Boolean) {
 
     /**
      * Ends the section whose end is written, with those in it that have none, returning whether a Block opened each, the one in all
-     * the others last. There are none if the end is for nothing.
+     * the others last. An end for none of them ends what can't be read.
      */
     fun end(): List<Boolean> {
-        if (open.none { it.endedBy == EndedBy.ITS_END }) return emptyList()
+        if (open.none { it.endedBy == EndedBy.ITS_END }) {
+            while (isUnread) open.removeLast()
+            return emptyList()
+        }
         return buildList {
             do {
                 val last = open.removeLast()

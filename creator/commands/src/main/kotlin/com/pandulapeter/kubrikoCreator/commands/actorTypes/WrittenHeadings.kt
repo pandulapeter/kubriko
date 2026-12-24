@@ -59,18 +59,20 @@ internal class WrittenHeadings(
      * ([areHeadingsIndented]) or starting as one.
      */
     private fun WrittenSourceLine.looksLikeHeading(areHeadingsIndented: Boolean): Boolean = when {
-        HEADINGS.any { it.matches(text.trimEnd(':', '.')) } || isRoutineHeading -> true
+        HEADINGS.any { it.matches(text.trimEnd(':', '.')) } || namesSomething -> true
         firstWord in HAPPENING_STARTS && ',' !in text.replace(LIMITED, "") -> true
         else -> holdsLines && (firstWord in HEADING_STARTS || (areHeadingsIndented && firstWord !in SECTION_STARTS))
     }
 
     /**
-     * Whether it names a routine, rather than saying something of routines: by one word, or as a name or a heading is written.
+     * Whether it is the heading of a routine or a custom Block, whose name is the user's, rather than a remark about them: the name
+     * is one word, a few starting with a capital, or ends in a heading's colon.
      */
-    private val WrittenSourceLine.isRoutineHeading: Boolean
+    private val WrittenSourceLine.namesSomething: Boolean
         get() {
-            val name = text.replace(LIMITED, "").substringAfter(' ', "")
-            return firstWord == ROUTINE_START && name.isNotEmpty() && (' ' !in name || name.first().isUpperCase() || text.endsWith(':'))
+            val name = NAMED.firstOrNull { text.startsWith(it, ignoreCase = true) }?.let { text.replace(LIMITED, "").drop(it.length) }.orEmpty()
+            val words = name.split(' ').size
+            return name.isNotEmpty() && (words == 1 || (words <= MOST_WORDS_IN_NAME && name.first().isUpperCase()) || text.endsWith(':'))
         }
 
     private companion object {
@@ -78,7 +80,8 @@ internal class WrittenHeadings(
         val HEADING_STARTS = WORDED.mapTo(HashSet()) { wordStarting(it.english) }
         val HAPPENING_STARTS = listOf(EventPhrase.GAME_STARTED, EventPhrase.KEY_HELD).mapTo(HashSet()) { wordStarting(it.english) }
 
-        val ROUTINE_START = wordStarting(EventPhrase.ROUTINE.english)
+        const val MOST_WORDS_IN_NAME = 3
+        val NAMED = listOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK).map { it.english.substringBefore('%') }
 
         /**
          * What a heading limited to a state ends in.
@@ -88,7 +91,7 @@ internal class WrittenHeadings(
         /**
          * The headings with anything where they name something, and limited to any state.
          */
-        val HEADINGS = (WORDED - EventPhrase.ROUTINE).map { phrase ->
+        val HEADINGS = (WORDED - setOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK)).map { phrase ->
             Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(".+") { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
         }
     }

@@ -101,7 +101,7 @@ public class WrittenPageReader(
          * Reads the lines of [source], which come after the Blocks [before] them in [event].
          */
         fun read(source: WrittenSourcePart, event: EventDefinition, before: List<BlockDefinition>, problem: Rejection?): WrittenPage.Part {
-            val sections = WrittenSections(hasEnds = source.lines.any { it.isEnd })
+            val sections = WrittenSections(hasEnds = source.lines.any { it.isEnd }, isIndented = source.lines.any { it.holdsLines })
             val eventReader = readerIn(scope.forEvent(event).scopeAfter(before))
             val outline = WrittenOutline.of(source.lines) { line -> line.opensSectionReadBy(eventReader) }
             val blocks = mutableListOf<BlockDefinition>()

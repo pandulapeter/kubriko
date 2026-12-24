@@ -155,8 +155,19 @@ class WrittenPageReaderTest {
     fun aConditionWithoutAnEndIsNeverLeftOut() {
         val angry = read("If the boss is angry\nStop\nIf hp is less than 3\nStop\nEnd")
         assertEquals(listOf("If the boss is angry", "Stop", "If hp is less than 3", "Stop").map(::NoteBlock), angry.blocks)
+        val stray = read("If hp is less than 3\nStop\nEnd\nOtherwise\nSet hp to 5\nEnd\nStop")
+        assertEquals(listOf(low, stop, BlockDefinition.End, NoteBlock("Otherwise"), NoteBlock("Set hp to 5"), stop), stray.blocks)
+        val indented = read("If unsure, ask the designer\nSet hp to 5\nIf hp is less than 3\n    Stop\nEnd")
+        assertEquals(listOf(NoteBlock("If unsure, ask the designer"), five, low, stop, BlockDefinition.End), indented.blocks)
         val outdented = read("If hp is less than 3\n    Stop\n    If hp is less than 3\nSet hp to 5\nIf hp is less than 3\nStop\nEnd")
         assertEquals(listOf(low, stop, low, BlockDefinition.End, BlockDefinition.End, five, low, stop, BlockDefinition.End), outdented.blocks)
+    }
+
+    @Test
+    fun anElseTellsWhoseTheEndIs() {
+        val page = read("If hp is less than 3\nRepeat 2 times\nStop\nOtherwise\nSet hp to 5\nEnd\nSet hp to 5")
+        assertEquals(low to five, page.blocks.first() to page.blocks.last())
+        assertEquals(2, page.blocks.count { it == BlockDefinition.End })
     }
 
     @Test
@@ -181,7 +192,11 @@ class WrittenPageReaderTest {
         assertEquals(listOf(NoteBlock("When mana is less than 3"), NoteBlock("Stop"), five), read("When mana is less than 3\nStop\nEnd\nSet hp to 5").blocks)
         assertEquals(listOf(NoteBlock("While testing, keep this low"), five), read("While testing, keep this low\nSet hp to 5").blocks)
         assertEquals(emptyList(), read("While the game rests is held\nSet hp to 5").blocks)
-        assertEquals(listOf(five, NoteBlock("Routine checks go here"), stop), read("Set hp to 5\nRoutine checks go here\nStop").blocks)
+        listOf("Routine checks go here", "Routine HP checks go here", "Custom Block calls go here").forEach { remark ->
+            assertEquals(listOf(five, NoteBlock(remark), stop), read("Set hp to 5\n$remark\nStop").blocks)
+        }
+        val whileInside = read("When mana is less than 3\nWhile the player runs\nStop\nEnd\nSet hp to 5")
+        assertEquals(listOf("When mana is less than 3", "While the player runs", "Stop").map(::NoteBlock) + five, whileInside.blocks)
         assertEquals(listOf(NoteBlock("Repeat as needed"), five, low, stop, BlockDefinition.End, stop), read("Repeat as needed\nSet hp to 5\nIf hp is less than 3\nStop\nEnd\nStop").blocks)
         val brick = ActorTypeDefinition("Brick")
         fun readBeside(text: String, into: EventDefinition, gap: Int) = WrittenPageReader(ball, BlockScope.of(ball, listOf(ball, brick)), KeyChoice::composeKeyName).read(text, into, gap)
