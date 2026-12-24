@@ -36,6 +36,13 @@ class VersionCatalogTest {
     }
 
     @Test
+    fun aVersionWithACommentIsReadAndKeepsItWhenItChanges() {
+        val catalog = "[versions]\nkubriko = \"0.10.0\" # pinned\n"
+        assertEquals("0.10.0", VersionCatalog.kubrikoVersion(catalog))
+        assertEquals("[versions]\nkubriko = \"0.10.1\" # pinned\n", VersionCatalog.withKubrikoVersion(catalog, "0.10.1"))
+    }
+
+    @Test
     fun anEntryGoesWhereItKeepsItsSectionSorted() {
         val catalog = "[versions]\nkotlin = \"2.4.21\"\n\n[plugins]\ncompose = { id = \"a\" }\nkotlin-multiplatform = { id = \"b\" }\n"
         assertEquals(

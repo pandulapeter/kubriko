@@ -29,6 +29,12 @@ public object ActorDescriptionCode {
     public const val ENTRY_POINT_FUNCTION: String = "describeActor"
 
     /**
+     * Whether [wiring], the text of `KubrikoWiring`, has the function, or gets it the next time it is generated, which it
+     * isn't once it was changed by hand.
+     */
+    public fun isProvidedBy(wiring: String): Boolean = "fun $FUNCTION(" in wiring || GeneratedFile.isUnchanged(wiring)
+
+    /**
      * The generated class declaring the states of a family.
      *
      * @param name The class, which every Actor of the family is of.

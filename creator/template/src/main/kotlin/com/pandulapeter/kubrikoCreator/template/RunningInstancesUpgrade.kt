@@ -20,11 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 internal object RunningInstancesUpgrade {
     private const val VERSION = 8
     private const val FIELD = "${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RUNNING_INSTANCES}"
-
-    /**
-     * The line of `GameEntryPoint.kt` that reports the running instances.
-     */
-    const val ENTRY_POINT_OVERRIDE = "override fun getRunningInstances() = $FIELD"
+    private const val ENTRY_POINT_FUNCTION = "getRunningInstances"
     private const val DISPOSAL = "onDispose { kubriko.dispose() }"
 
     fun isGameDone(text: String) = FIELD in text || disposalOf(text.lines()) == null
@@ -42,7 +38,18 @@ internal object RunningInstancesUpgrade {
         return (lines.take(disposal) + replacement + lines.drop(disposal + 1)).joinToString("\n")
     }
 
-    fun isEntryPointDone(text: String) = "getRunningInstances" in text || managersLineOf(text.lines()) == null
+    /**
+     * Whether [text] (a `GameEntryPoint.kt`) reports the running instances, however it does.
+     */
+    fun reportsInstances(text: String) = ENTRY_POINT_FUNCTION in text
+
+    /**
+     * Whether [line] of a `GameEntryPoint.kt` is all of the function reporting them, as the template has it, with or without
+     * its type.
+     */
+    fun isEntryPointFunction(line: String) = line.trim().let { it.startsWith("override fun $ENTRY_POINT_FUNCTION()") && it.endsWith(" = $FIELD") }
+
+    fun isEntryPointDone(text: String) = reportsInstances(text) || managersLineOf(text.lines()) == null
 
     /**
      * [text] (a `GameEntryPoint.kt`) reporting the running instances, or [text] itself if it does already or doesn't hand
@@ -50,10 +57,10 @@ internal object RunningInstancesUpgrade {
      */
     fun entryPoint(text: String): String {
         val lines = text.lines()
-        if ("getRunningInstances" in text) return text
+        if (reportsInstances(text)) return text
         val line = managersLineOf(lines) ?: return text
         val indent = lines[line].takeWhile { it == ' ' }
-        return (lines.take(line + 1) + listOf("", "$indent$ENTRY_POINT_OVERRIDE") + lines.drop(line + 1)).joinToString("\n")
+        return (lines.take(line + 1) + listOf("", "${indent}override fun $ENTRY_POINT_FUNCTION() = $FIELD") + lines.drop(line + 1)).joinToString("\n")
     }
 
     /**

@@ -24,7 +24,7 @@ public object VersionCatalog {
     private val headerPattern = Regex("""^\s*\[\s*([A-Za-z0-9_-]+)\s*]\s*(#.*)?$""")
     private val entryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=""")
     private const val VERSION_NAME = "kubriko"
-    private val versionPattern = Regex("""^\s*$VERSION_NAME\s*=\s*"([^"]*)"\s*$""")
+    private val versionPattern = Regex("""^\s*$VERSION_NAME\s*=\s*"([^"]*)"\s*(?:#.*)?$""")
     private val libraryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*$""")
     private val groupPattern = Regex("""\bgroup\s*=\s*"([^"]+)"""")
     private val namePattern = Regex("""\bname\s*=\s*"([^"]+)"""")
