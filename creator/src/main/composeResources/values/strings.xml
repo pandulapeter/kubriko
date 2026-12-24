@@ -2667,6 +2667,7 @@
     <string name="rule_group_help">Empty for the rules without a group. A child type's Decide the state Events of the same group take these rules' place, and Run the parent's Event among them runs these where it stands.</string>
     <string name="command_set_carried_actor">Set the Actor a state carries</string>
     <string name="error_command_carried_actor_used">An Event of %2$s about or limited to %1$s reaches %3$s, the Actor of %4$s it carries, which it wouldn't after this. Change that Event first.</string>
+    <string name="error_command_written_heading_unknown">This isn't the heading of an Event, or it names something that %1$s doesn't have, so it is left out with the lines under it.</string>
     <string name="error_command_routine_taken">%2$s already has the routine of %1$s, and a state has only one: put these Blocks into that one.</string>
     <string name="error_command_routine_name_taken">%2$s already has a routine called %1$s: put these Blocks into that one, or give this routine another name.</string>
     <string name="error_command_state_carrying_first">%1$s would be the state the Actors of %2$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first.</string>

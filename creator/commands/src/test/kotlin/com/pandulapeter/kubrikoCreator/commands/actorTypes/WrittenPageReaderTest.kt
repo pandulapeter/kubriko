@@ -92,6 +92,42 @@ class WrittenPageReaderTest {
     }
 
     @Test
+    fun whatIsUnderAnUnknownHeadingIsLeftOut() {
+        val indented = read("Every frame\n    Stop\n\nWhen it collides with Brick\n    Remove this Actor\nThe boss arrives\n    Stop\nWhen the state … starts:\n    Stop")
+        val unknown = Rejection(CommandProblem.WRITTEN_HEADING_UNKNOWN, "Ball")
+        assertEquals(listOf(frame), indented.events)
+        assertEquals(listOf(null, unknown, unknown, Rejection(PlacementProblem.STATE_MISSING)), indented.parts.map { it.problem })
+        assertEquals(listOf("Remove this Actor"), indented.parts[1].lines.map { it.text })
+        val flush = read("Set hp to 5\nWhen it collides with Brick\nRemove this Actor\nEvery frame\nStop")
+        assertEquals(listOf(five) to listOf(frame), flush.blocks to flush.events)
+        val alone = read("When it collides with Brick\n    Remove this Actor")
+        assertEquals(emptyList<Any>(), alone.blocks + alone.events)
+        assertEquals(listOf(low, stop, BlockDefinition.End), read("When hp is less than 3\n    Stop").blocks.map { if (it is BlockDefinition.If) low else it }, "A Block may start as a heading does.")
+    }
+
+    @Test
+    fun whatIsInASectionThatCantBeReadBecomesNotes() {
+        val angry = NoteBlock("If the boss is angry")
+        val written = read("If hp is less than 3\nIf the boss is angry\nStop\nRepeat 2 times\nStop\nEnd\nOtherwise\nStop\nEnd\nSet hp to 5\nEnd\nStop")
+        val notes = listOf(angry) + listOf("Stop", "Repeat 2 times", "Stop", "Otherwise", "Stop").map(::NoteBlock)
+        assertEquals(listOf(low) + notes + listOf(five, BlockDefinition.End, stop), written.blocks)
+        assertEquals(listOf(0, 1, 2, 2, 3, 1, 2, 1, 0, 0), written.parts.single().lines.map { it.depth })
+        val indented = read("If the boss is angry\n    Stop\n    If hp is less than 3\n        Stop\nElse\n    Stop\nSet hp to 5")
+        assertEquals(listOf(angry) + listOf("Stop", "If hp is less than 3", "Stop", "Else", "Stop").map(::NoteBlock) + five, indented.blocks)
+        val both = read("If hp is less than 3\n    Greet the player\n        Stop\n    Set hp to 5\nEnd\nStop")
+        assertEquals(listOf(low, NoteBlock("Greet the player"), NoteBlock("Stop"), five, BlockDefinition.End, stop), both.blocks)
+    }
+
+    @Test
+    fun anElseAndAColonAreReadHoweverTheyAreWritten() {
+        val expected = listOf(low, five, BlockDefinition.Else, stop, BlockDefinition.End)
+        listOf("Otherwise", "Otherwise:", "Else", "else:").forEach { word ->
+            listOf("", ":").forEach { colon -> assertEquals(expected, read("If hp is less than 3$colon\n    Set hp to 5\n$word\n    Stop").blocks, word + colon) }
+            assertEquals(expected, read("If hp is less than 3\nSet hp to 5\n$word\nStop\nEnd").blocks, word)
+        }
+    }
+
+    @Test
     fun whatThePageAddsCanBeNamedOnIt() {
         val (first, custom, routine) = read("Every frame:\n  Run greet\n  Start the routine patrol\nCustom Block greet\n  Stop\nRoutine patrol").events
         assertEquals(listOf(BlockDefinition.CallBlock("greet"), RoutineBlock.StartRoutine("patrol")), first.blocks)

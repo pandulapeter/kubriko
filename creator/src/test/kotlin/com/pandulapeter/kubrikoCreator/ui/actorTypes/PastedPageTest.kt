@@ -102,6 +102,16 @@ class PastedPageTest {
         }
 
     @Test
+    fun anEventThatCantBeReadIsShownAsLeftOut() = pasting("Set hp to 5\nWhen it collides with Brick\n    Stop\nEvery frame\n    Stop") { edited ->
+        click("Set hp to 5")
+        pressPaste()
+        awaitText("so it is left out with the lines under it")
+        saveSnapshot("type-page-pasted-unknown-event")
+        click("Add to the page")
+        assertEquals(listOf(listOf(five, five, stop), listOf(stop)), edited.current.events.map { it.blocks })
+    }
+
+    @Test
     fun cancelingChangesNothing() = pasting("Stop\nStop") { edited ->
         click("Set hp to 5")
         pressPaste()

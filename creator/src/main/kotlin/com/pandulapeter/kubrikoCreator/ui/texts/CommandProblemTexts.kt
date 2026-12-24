@@ -139,6 +139,7 @@ import kubriko.creator.generated.resources.error_command_upgrade_changed_since_s
 import kubriko.creator.generated.resources.error_command_upgrade_not_needed
 import kubriko.creator.generated.resources.error_command_upgrade_not_written
 import kubriko.creator.generated.resources.error_command_volume_out_of_range
+import kubriko.creator.generated.resources.error_command_written_heading_unknown
 import kubriko.creator.generated.resources.error_command_zoom_out_of_range
 import kubriko.creator.generated.resources.error_file_not_put_in_folder
 import kubriko.creator.generated.resources.error_folder_already_there
@@ -275,6 +276,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
     CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
     CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first
+    CommandProblem.WRITTEN_HEADING_UNKNOWN -> Res.string.error_command_written_heading_unknown
     CommandProblem.ROUTINE_TAKEN -> Res.string.error_command_routine_taken
     CommandProblem.ROUTINE_NAME_TAKEN -> Res.string.error_command_routine_name_taken
     CommandProblem.RULE_UNKNOWN, CommandProblem.RULE_TARGET_NOT_DECIDING, CommandProblem.RULE_OTHER_SECTIONS, CommandProblem.RULE_ALREADY_THERE, CommandProblem.RULE_OTHER_GROUP, CommandProblem.RULE_SECTION_UNENDED_NOT_LAST,

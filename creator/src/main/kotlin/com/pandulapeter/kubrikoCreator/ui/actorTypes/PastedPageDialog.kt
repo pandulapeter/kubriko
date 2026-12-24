@@ -144,13 +144,13 @@ private fun summaryOf(page: WrittenPage): String {
  */
 @Composable
 private fun ReadLines(page: WrittenPage, hasPlace: Boolean, onChosen: (WrittenPage.Line, choice: Int) -> Unit) {
-    val rows = remember(page) { page.parts.flatMap { part -> listOfNotNull(if (part.event == null) null else part to null) + part.lines.map { part to it } } }
+    val rows = remember(page) { page.parts.flatMap { part -> listOfNotNull(if (part.heading == null) null else part to null) + part.lines.map { part to it } } }
     LazyColumn(
         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
     ) {
         if (!hasPlace && page.blocks.isNotEmpty()) item { FieldErrorNote(stringResource(Res.string.paste_page_no_event)) }
         items(rows) { (part, line) ->
-            val isLeftOut = part.problem != null || (part.event == null && !hasPlace)
+            val isLeftOut = part.problem != null || (part.heading == null && !hasPlace)
             if (line == null) {
                 ReadHeading(part, isLeftOut)
             } else {

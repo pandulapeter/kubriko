@@ -58,7 +58,8 @@ The editor of Actor types and Manager types.
   becomes a note, a custom Block, or a note the assistant is asked about, each one undo step (`InsertWritten`).
 - **A text pasted on a page is read before it changes anything** (`PastedPageDialog`, commands' `WrittenPageReader`): line by
   line and exactly, each line checked by the commands' own validation, so what the dialog shows is what is added, as one
-  undo step. Blocks copied here are pasted as Blocks, never read.
+  undo step. Nothing it can't read makes what is under it run elsewhere: an unknown heading is left out with its lines,
+  and what is in a section it can't read becomes notes. Blocks copied here are pasted as Blocks, never read.
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.

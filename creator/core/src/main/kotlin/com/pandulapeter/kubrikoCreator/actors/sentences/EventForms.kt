@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
@@ -23,8 +24,8 @@ import com.pandulapeter.kubrikoCreator.actors.TimerNaming
  * one [scope] knows is as it is there, and any other takes nothing.
  */
 internal class EventForms(private val scope: BlockScope, private val values: ValueForms) {
-    private val state = NameRule(scope.stateNames.map { it to it }) or ""
-    private val key = values.keyChoice or null
+    private val state = NameRule(scope.stateNames.map { it to it } + (UNCHOSEN to "")) or ""
+    private val key = anyOf<KeyChoice?>(values.keyChoice, NameRule(listOf(UNCHOSEN to null))) or null
     private val typeName = values.typeName or ""
 
     private val trigger: SentenceRule<EventDefinition> = anyOf(
@@ -49,10 +50,10 @@ internal class EventForms(private val scope: BlockScope, private val values: Val
         form(EventPhrase.ROUTINE, name { RoutineNaming.validate(it) == null }) { EventDefinition(EventType.ROUTINE, routine = it) },
         form(EventPhrase.DECIDE_STATE_IN_GROUP, name(RuleGroupNaming::isValid)) { EventDefinition(EventType.DECIDE_STATE, group = it) },
         form(EventPhrase.CUSTOM_BLOCK, name(CustomBlockNaming::isValid), ::customBlock),
-        form(EventPhrase.STATE_STARTED, state) { EventDefinition(EventType.STATE_STARTED, state = it) },
-        form(EventPhrase.STATE_ENDED, state) { EventDefinition(EventType.STATE_ENDED, state = it) },
-        form(EventPhrase.STATE_ROUTINE, state) { EventDefinition(EventType.STATE_ROUTINE, state = it) },
-        form(EventPhrase.CUSTOM_EVENT, NameRule(scope.customEvents.keys.map { it to it }) or "") { EventDefinition(EventType.CUSTOM_EVENT, customEvent = it) },
+        form(EventPhrase.STATE_STARTED, state) { EventDefinition(EventType.STATE_STARTED, state = it.ifEmpty { null }) },
+        form(EventPhrase.STATE_ENDED, state) { EventDefinition(EventType.STATE_ENDED, state = it.ifEmpty { null }) },
+        form(EventPhrase.STATE_ROUTINE, state) { EventDefinition(EventType.STATE_ROUTINE, state = it.ifEmpty { null }) },
+        form(EventPhrase.CUSTOM_EVENT, NameRule(scope.customEvents.keys.map { it to it } + (UNCHOSEN to "")) or "") { EventDefinition(EventType.CUSTOM_EVENT, customEvent = it.ifEmpty { null }) },
         NameRule(scope.kotlinEvents.map { it.title to EventDefinition(EventType.CUSTOM_EVENT, customEvent = it.qualifiedName) }),
     )
 

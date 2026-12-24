@@ -22,13 +22,13 @@ public data class WrittenPage(val parts: List<Part>, val isCut: Boolean) {
     /**
      * What goes where the text is put, rather than into an Event of its own.
      */
-    val blocks: List<BlockDefinition> get() = parts.firstOrNull { it.event == null }?.blocks.orEmpty()
+    val blocks: List<BlockDefinition> get() = parts.firstOrNull { it.heading == null }?.blocks.orEmpty()
 
     val events: List<EventDefinition> get() = parts.filter { it.problem == null }.mapNotNull { it.event }
 
     /**
-     * @param event The Event, with its [blocks], or null for what is before the first heading.
-     * @param heading The line [event] was read from.
+     * @param event The Event, with its [blocks], or null for what is before the first heading or under one that says no Event.
+     * @param heading The line above its [lines], or null for what is before the first.
      * @param problem Why the type can't have it, in which case nothing of it is added.
      * @param blocks What the [lines] are, with the ends of the sections they leave open.
      */

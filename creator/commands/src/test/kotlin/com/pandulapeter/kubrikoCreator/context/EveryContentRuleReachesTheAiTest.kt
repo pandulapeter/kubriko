@@ -199,6 +199,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.BLOCK_IN_KOTLIN_BODY, CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED,
         CommandProblem.RESULT_NOT_GIVEN -> InABlock
         CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID -> ReadingTheFile
+        CommandProblem.WRITTEN_HEADING_UNKNOWN,
         CommandProblem.TURN_CANCELLED, CommandProblem.RUN_DECLINED, CommandProblem.RUN_WAITS_FOR_USER, CommandProblem.ACTOR_ID_EMPTY,
         CommandProblem.ACTOR_ID_REPEATED, CommandProblem.ACTOR_ID_TAKEN, CommandProblem.ACTOR_TYPE_HAS_CHILDREN,
         CommandProblem.PARENT_EVENT_NOT_COPIED, CommandProblem.ONLY_PARENT_HAS_ACTORS, CommandProblem.ACTORS_EMPTY,

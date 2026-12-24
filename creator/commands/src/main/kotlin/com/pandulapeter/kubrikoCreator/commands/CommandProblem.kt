@@ -148,6 +148,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     INTERACTOR_TAKEN("%1\$s is the Actor type that interacts already, and a game has one: make %1\$s stop interacting before %2\$s does."),
     STATE_SPELLED_TWICE("%1\$s and %2\$s are states of one family, and differ only in capital letters. Rename one of them first."),
     CARRIED_ACTOR_USED("An Event of %2\$s about or limited to %1\$s reaches %3\$s, the Actor of %4\$s it carries, which it wouldn't after this. Change that Event first."),
+    WRITTEN_HEADING_UNKNOWN("This isn't the heading of an Event, or it names something that %1\$s doesn't have, so it is left out with the lines under it."),
     ROUTINE_TAKEN("%2\$s already has the routine of %1\$s, and a state has only one: put these Blocks into that one."),
     STATE_CARRYING_FIRST("%1\$s would be the state the Actors of %2\$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first."),
     RULE_UNKNOWN("That Block isn't a rule: a Switch to Block of a Decide the state Event, or a Run the parent's Event Block among a child's rules."),
