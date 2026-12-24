@@ -225,14 +225,23 @@ jobs:
       - name: Start an emulator
         env:
           IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+          # The runner sets XDG_CONFIG_HOME, which avdmanager goes by and the emulator doesn't.
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
         run: |
           TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$TOOLS/sdkmanager" --licenses > /dev/null || true
           "$TOOLS/sdkmanager" --install platform-tools emulator "$IMAGE" > /dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$TOOLS/avdmanager" create avd --name smoke --package "$IMAGE" --device pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          for attempt in {1..300}; do
+            kill -0 $! || { cat emulator.log; exit 1; }
+            [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" != 1 ] || exit 0
+            sleep 2
+          done
+          cat emulator.log
+          exit 1
       - name: Install the Showcase
         # The package manager may need a moment more than the boot.
         run: |
