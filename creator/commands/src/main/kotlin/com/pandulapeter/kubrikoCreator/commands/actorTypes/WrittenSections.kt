@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Companion.CONDITION_STARTS
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Companion.ELSES
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Companion.IF
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Companion.PLAIN_SECTION_STARTS
@@ -25,24 +26,32 @@ internal class WrittenSections(private val hasEnds: Boolean) {
      */
     private enum class EndedBy { ITS_END, INDENT, OUTER_END }
 
-    private class Section(val indent: Int, var takesElse: Boolean, val isUnread: Boolean, val endedBy: EndedBy)
+    /**
+     * @param isBlocks Whether a Block opened it, which needs an end Block.
+     * @param isUnread Whether what is in it can only be notes.
+     */
+    private class Section(val indent: Int, var takesElse: Boolean, val isBlocks: Boolean, val isUnread: Boolean, val endedBy: EndedBy)
 
     private val open = ArrayDeque<Section>()
-    val depth get() = open.size
+    val depth get() = open.count { it.isBlocks || it.isUnread }
     val takesElse get() = open.lastOrNull()?.takesElse == true
     val isUnread get() = open.lastOrNull()?.isUnread == true
 
     /**
-     * Ends the sections [line] is no longer in by how far in it is, returning how many of them Blocks opened. An else goes on with
-     * the one it is as far in as.
+     * Ends the sections [line] is no longer in by how far in it is, with those in them that would end with them, returning how many
+     * of them Blocks opened. An else goes on with the one it is as far in as.
      */
     fun endedBefore(line: WrittenSourceLine): Int {
         var ended = 0
         while (true) {
-            val last = open.lastOrNull() ?: break
-            if (last.endedBy != EndedBy.INDENT || line.indent > last.indent || (line.indent == last.indent && line.isElse && last.takesElse)) break
-            open.removeLast()
-            if (!last.isUnread) ended++
+            val index = open.indexOfLast { it.endedBy != EndedBy.OUTER_END }
+            val section = open.getOrNull(index) ?: break
+            if (section.endedBy != EndedBy.INDENT || line.indent > section.indent) break
+            val goesOn = line.indent == section.indent && line.isElse && (section.takesElse || open.last().let { it.indent == line.indent && it.takesElse })
+            while (open.size > index + (if (goesOn) 1 else 0) && !(goesOn && open.last().indent == line.indent)) {
+                if (open.removeLast().isBlocks) ended++
+            }
+            if (goesOn) break
         }
         return ended
     }
@@ -56,24 +65,31 @@ internal class WrittenSections(private val hasEnds: Boolean) {
             line.holdsLines || !hasEnds -> EndedBy.INDENT
             else -> EndedBy.OUTER_END
         }
-        open.addLast(Section(line.indent, takesElse = isIf, isUnread = false, endedBy))
+        open.addLast(Section(line.indent, takesElse = isIf, isBlocks = true, isUnread = false, endedBy))
     }
 
     /**
-     * Opens a section for a [line] that is no Block, if it holds lines, has an end, or starts as one that would while there is a
-     * section around it to end it.
+     * Has the end written for a [line] that is a Block without a section end nothing else.
+     */
+    fun openForItsEnd(line: WrittenSourceLine) {
+        open.addLast(Section(line.indent, takesElse = false, isBlocks = false, isUnread = isUnread, EndedBy.ITS_END))
+    }
+
+    /**
+     * Opens a section for a [line] that is no Block, if it holds lines, has an end, or starts as one that would. Where nothing around
+     * it ends one without an end, only a condition opens one, up to the last line, since nothing tells what is under it.
      */
     fun openUnread(line: WrittenSourceLine, hasEnd: Boolean) {
         val isElse = line.firstWord in ELSES
-        val isInSection = open.any { it.endedBy == EndedBy.ITS_END }
+        val isInSection = open.any { it.endedBy != EndedBy.OUTER_END }
         val endedBy = when {
             hasEnd -> EndedBy.ITS_END
-            isElse && isInSection -> EndedBy.OUTER_END
+            isElse && takesElse && open.last().let { it.endedBy != EndedBy.INDENT && line.indent <= it.indent } -> EndedBy.OUTER_END
             line.holdsLines -> EndedBy.INDENT
-            isInSection && line.firstWord in PLAIN_SECTION_STARTS -> EndedBy.OUTER_END
+            isElse || line.firstWord in CONDITION_STARTS || (isInSection && line.firstWord in PLAIN_SECTION_STARTS) -> if (hasEnds) EndedBy.OUTER_END else return
             else -> return
         }
-        open.addLast(Section(line.indent, takesElse = isElse || line.firstWord == IF, isUnread = true, endedBy))
+        open.addLast(Section(line.indent, takesElse = isElse || line.firstWord == IF, isBlocks = false, isUnread = true, endedBy))
     }
 
     fun goOnAsElse() {
@@ -89,7 +105,7 @@ internal class WrittenSections(private val hasEnds: Boolean) {
         return buildList {
             do {
                 val last = open.removeLast()
-                add(!last.isUnread)
+                add(last.isBlocks)
             } while (last.endedBy != EndedBy.ITS_END)
         }
     }
@@ -97,5 +113,5 @@ internal class WrittenSections(private val hasEnds: Boolean) {
     /**
      * Ends every section, returning how many of them Blocks opened.
      */
-    fun endAll(): Int = open.count { !it.isUnread }.also { open.clear() }
+    fun endAll(): Int = open.count { it.isBlocks }.also { open.clear() }
 }

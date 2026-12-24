@@ -47,6 +47,8 @@ internal class WrittenSourceLine(val number: Int, val indent: Int, val text: Str
         val SECTION_STARTS = listOf(BlockPhrase.IF, BlockPhrase.WHEN, BlockPhrase.REPEAT, BlockPhrase.WITH_EVERY).mapTo(HashSet()) { wordStarting(it.english) }
         val PLAIN_SECTION_STARTS = SECTION_STARTS - wordStarting(BlockPhrase.WITH_EVERY.english)
 
+        val CONDITION_STARTS = setOf(BlockPhrase.IF, BlockPhrase.WHEN).mapTo(HashSet()) { wordStarting(it.english) }
+
         fun wordStarting(text: String) = text.substringBefore(' ').trimEnd(':', ',').lowercase()
     }
 }

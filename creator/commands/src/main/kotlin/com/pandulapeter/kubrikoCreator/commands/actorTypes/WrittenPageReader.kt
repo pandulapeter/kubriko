@@ -124,7 +124,8 @@ public class WrittenPageReader(
                 lines += WrittenPage.Line(line.number, line.text, depth, blocks.last(), isNote = block == null, choices = readings.takeIf { it.size > 1 }.orEmpty())
                 when {
                     isElse -> sections.goOnAsElse()
-                    block != null -> if (block.opensSection) sections.open(line, outline.hasEnd(index), isIf = block is BlockDefinition.If)
+                    block != null && block.opensSection -> sections.open(line, outline.hasEnd(index), isIf = block is BlockDefinition.If)
+                    block != null -> if (outline.hasEnd(index)) sections.openForItsEnd(line)
                     else -> sections.openUnread(line, outline.hasEnd(index))
                 }
             }

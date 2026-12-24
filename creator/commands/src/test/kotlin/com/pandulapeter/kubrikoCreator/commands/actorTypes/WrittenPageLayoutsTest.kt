@@ -24,7 +24,7 @@ import kotlin.test.assertEquals
 
 /**
  * Reads pages made at random, with sections, conditions, headings, and remarks that can't be read anywhere in them, written with
- * ends, by indentation, and with both: every Block has to end up under just what it was written under, or as a note or left out
+ * ends, by indentation, with both, and with ends for only some of what is indented: every Block has to end up under just what it was written under, or as a note or left out
  * if that can't be read.
  */
 class WrittenPageLayoutsTest {
@@ -34,9 +34,9 @@ class WrittenPageLayoutsTest {
     /**
      * A sentence [isRead] or not, with what is in its section, and in the part after its else, if it has them.
      */
-    private class Written(val text: String, val isRead: Boolean, val inside: List<Written>? = null, val elseText: String? = null, val afterElse: List<Written> = emptyList())
+    private class Written(val text: String, val isRead: Boolean, val inside: List<Written>? = null, val elseText: String? = null, val afterElse: List<Written> = emptyList(), val isEnded: Boolean = false)
 
-    private enum class Layout(val hasEnds: Boolean, val isIndented: Boolean) { ENDS(true, false), INDENTED(false, true), BOTH(true, true) }
+    private enum class Layout(val hasEnds: Boolean, val isIndented: Boolean) { ENDS(true, false), INDENTED(false, true), BOTH(true, true), SOME_ENDS(false, true) }
 
     @Test
     fun everyBlockStaysUnderWhatItWasWrittenUnder() = repeat(PAGES) { seed ->
@@ -64,10 +64,10 @@ class WrittenPageLayoutsTest {
         private fun line(depth: Int): Written = when (if (depth == MAXIMUM_DEPTH) random.nextInt(4) else random.nextInt(8)) {
             0, 1, 2 -> Written("Set hp to ${++count}", isRead = true)
             3 -> Written(listOf("Greet the player", "With luck this is enough", "Routine checks go here").random(random), isRead = false)
-            4 -> Written("If hp is less than ${++count}", isRead = true, lines(depth + 1), listOf(null, "Otherwise", "Else", "Else if the boss sleeps").random(random), lines(depth + 1))
-            5 -> Written("Repeat ${++count} times", isRead = true, lines(depth + 1))
-            6 -> Written("If the boss is angry", isRead = false, lines(depth + 1), listOf(null, "Otherwise").random(random), lines(depth + 1))
-            else -> Written("Repeat until it rains", isRead = false, lines(depth + 1))
+            4 -> Written("If hp is less than ${++count}", isRead = true, lines(depth + 1), listOf(null, "Otherwise", "Else", "Else if the boss sleeps").random(random), lines(depth + 1), random.nextBoolean())
+            5 -> Written("Repeat ${++count} times", isRead = true, lines(depth + 1), isEnded = random.nextBoolean())
+            6 -> Written("If the boss is angry", isRead = false, lines(depth + 1), listOf(null, "Otherwise").random(random), lines(depth + 1), random.nextBoolean())
+            else -> Written("Repeat until it rains", isRead = false, lines(depth + 1), isEnded = random.nextBoolean())
         }
     }
 
@@ -76,7 +76,7 @@ class WrittenPageLayoutsTest {
         if (inside == null) return listOf(spaces + text)
         return listOf(spaces + text) + inside.flatMap { it.linesIn(layout, indent + 1) } +
             (if (elseText == null) emptyList() else listOf(spaces + elseText) + afterElse.flatMap { it.linesIn(layout, indent + 1) }) +
-            if (layout.hasEnds) listOf(spaces + "End") else emptyList()
+            if (layout.hasEnds || (layout == Layout.SOME_ENDS && isEnded)) listOf(spaces + "End") else emptyList()
     }
 
     /**

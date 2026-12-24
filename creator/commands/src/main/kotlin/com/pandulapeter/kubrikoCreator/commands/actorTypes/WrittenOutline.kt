@@ -32,7 +32,7 @@ internal class WrittenOutline private constructor(private val hasEnd: BooleanArr
     companion object {
         private const val WITHOUT_ANYTHING_TO_END = 10
         private const val SECTION_WITHOUT_END = 10
-        private const val END_FURTHER_IN = 5
+        private const val END_FURTHER_IN = 13
         private const val IMPOSSIBLE = 1_000_000
 
         /**
@@ -45,7 +45,8 @@ internal class WrittenOutline private constructor(private val hasEnd: BooleanArr
             val mostOpen = withoutEnd.count { it > 0 }
             // The least cost of the lines from each on, by how many sections are open there.
             val costs = Array(lines.size + 1) { IntArray(mostOpen + 2) { open -> if (it == lines.size && open == 0) 0 else IMPOSSIBLE } }
-            fun opens(index: Int, open: Int) = withoutEnd[index] > 0 && withEnd[index] + costs[index + 1][open + 1] <= withoutEnd[index] + costs[index + 1][open]
+            // Of several lines as likely to have an end, it is the last one's.
+            fun opens(index: Int, open: Int) = withoutEnd[index] > 0 && withEnd[index] + costs[index + 1][open + 1] < withoutEnd[index] + costs[index + 1][open]
             for (index in lines.indices.reversed()) {
                 for (open in 0..mostOpen) {
                     val after = costs[index + 1]

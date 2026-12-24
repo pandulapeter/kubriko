@@ -59,27 +59,37 @@ internal class WrittenHeadings(
      * ([areHeadingsIndented]) or starting as one.
      */
     private fun WrittenSourceLine.looksLikeHeading(areHeadingsIndented: Boolean): Boolean = when {
-        HEADINGS.any { it.matches(text.trimEnd(':', '.')) } -> true
-        firstWord in HAPPENING_STARTS && ',' !in text -> true
+        HEADINGS.any { it.matches(text.trimEnd(':', '.')) } || isRoutineHeading -> true
+        firstWord in HAPPENING_STARTS && ',' !in text.replace(LIMITED, "") -> true
         else -> holdsLines && (firstWord in HEADING_STARTS || (areHeadingsIndented && firstWord !in SECTION_STARTS))
     }
+
+    /**
+     * Whether it names a routine, rather than saying something of routines: by one word, or as a name or a heading is written.
+     */
+    private val WrittenSourceLine.isRoutineHeading: Boolean
+        get() {
+            val name = text.replace(LIMITED, "").substringAfter(' ', "")
+            return firstWord == ROUTINE_START && name.isNotEmpty() && (' ' !in name || name.first().isUpperCase() || text.endsWith(':'))
+        }
 
     private companion object {
         val WORDED = EventPhrase.entries - EventPhrase.WHILE_IN_STATE
         val HEADING_STARTS = WORDED.mapTo(HashSet()) { wordStarting(it.english) }
         val HAPPENING_STARTS = listOf(EventPhrase.GAME_STARTED, EventPhrase.KEY_HELD).mapTo(HashSet()) { wordStarting(it.english) }
 
+        val ROUTINE_START = wordStarting(EventPhrase.ROUTINE.english)
+
         /**
-         * The headings of what the user names, which is one word.
+         * What a heading limited to a state ends in.
          */
-        val NAMED = setOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK)
+        val LIMITED = Regex(", while [^,]+$", RegexOption.IGNORE_CASE)
 
         /**
          * The headings with anything where they name something, and limited to any state.
          */
-        val HEADINGS = WORDED.map { phrase ->
-            val named = if (phrase in NAMED) "\\S+" else ".+"
-            Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(named) { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
+        val HEADINGS = (WORDED - EventPhrase.ROUTINE).map { phrase ->
+            Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(".+") { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
         }
     }
 }

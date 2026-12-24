@@ -111,7 +111,10 @@ class WrittenPageReaderTest {
         assertEquals(listOf(listOf(low, stop, BlockDefinition.End)), afterIndented.events.map { it.blocks })
         val holdingEnds = read("Every frame\n    Stop\nWhen the boss arrives\n    Unless hp is low\n        Stop\n    End\n    Set hp to 5")
         assertEquals(listOf(frame), holdingEnds.events)
-        assertEquals(listOf(frame), read("Every frame\nStop\nWhile the player is running\nSet hp to 5").events)
+        listOf("While the player is running", "When the boss arrives, while Chasing", "Custom Block Take damage", "Routine Take apples", "Routine take apples:").forEach { heading ->
+            assertEquals(listOf(frame), read("Every frame\nStop\n$heading\nSet hp to 5").events, heading)
+        }
+        assertEquals(listOf(frame), read("Every frame\nStop\nWhen the boss arrives\nWhen mana is less than 3\nStop\nEnd\nSet hp to 5").events)
     }
 
     @Test
@@ -146,6 +149,20 @@ class WrittenPageReaderTest {
         assertEquals(listOf(low, stop, NoteBlock("Else if hp is less than 5"), NoteBlock("Stop"), BlockDefinition.End, five, NoteBlock("If the boss is angry"), NoteBlock("Stop")), elseIf.blocks)
         val cut = read("If hp is less than 3\nIf the boss is angry\nStop\nEnd\nSet hp to 5\nEnd\nIf hp is less than 3\nStop")
         assertEquals(listOf(low, NoteBlock("If the boss is angry"), NoteBlock("Stop"), five, BlockDefinition.End, low, stop, BlockDefinition.End), cut.blocks)
+    }
+
+    @Test
+    fun aConditionWithoutAnEndIsNeverLeftOut() {
+        val angry = read("If the boss is angry\nStop\nIf hp is less than 3\nStop\nEnd")
+        assertEquals(listOf("If the boss is angry", "Stop", "If hp is less than 3", "Stop").map(::NoteBlock), angry.blocks)
+        val outdented = read("If hp is less than 3\n    Stop\n    If hp is less than 3\nSet hp to 5\nIf hp is less than 3\nStop\nEnd")
+        assertEquals(listOf(low, stop, low, BlockDefinition.End, BlockDefinition.End, five, low, stop, BlockDefinition.End), outdented.blocks)
+    }
+
+    @Test
+    fun anEndOfABlockWithoutASectionEndsNothingElse() {
+        val page = read("If hp is less than 3\n    Stop\n        Set hp to 5\n    End\n    Set hp to 5\nEnd\nStop")
+        assertEquals(listOf(low, stop, five, five, BlockDefinition.End, stop), page.blocks)
     }
 
     @Test
