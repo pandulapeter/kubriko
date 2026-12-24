@@ -89,8 +89,7 @@ internal class RouteSearch(
     private var isEndAsNearAsPossible = false
 
     /**
-     * Whether a search from the end of the way may find one that gets nearer. That can't go on for good, as each ends nearer than the one
-     * before, until one ends where it began.
+     * Whether the cells ran out at the window's border, so that a search from the end of the way may find one that gets nearer.
      */
     private var isEndOfSight = false
 
@@ -244,7 +243,7 @@ internal class RouteSearch(
             return advance(left)
         }
         isEndAsNearAsPossible = isEndInWindow || !hasTouchedBorder
-        isEndOfSight = isEndAsNearAsPossible && hasTouchedBorder && bestCell != startCell
+        isEndOfSight = isEndAsNearAsPossible && hasTouchedBorder
         if (!isEndInWindow && borderCell != NONE) bestCell = borderCell
         return left
     }

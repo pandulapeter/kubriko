@@ -52,8 +52,9 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   something that didn't change, so such a way is looked along again and ends before what isn't clear (`endBeforeBlocked`). Its `Navigator`
   goes through the changes since it began again once it has the way. Nothing else asked for meanwhile is kept, since it was about the way before.
 - **A search only sees its window**, so where its cells ran out at the border, the end may be a pocket with a way on (`mayLeadOn`). A `Navigator`
-  counts as arrived there only once a search from there found nothing nearer. A `PathFinder` doesn't tell, since in the open every
-  destination without a way in would look like that.
+  counts as arrived there only once a search from about there got it no nearer. Each such search has to gain more than two radii and
+  the arrival distance, or one that rests a little short of the end would look forever. A `PathFinder` doesn't tell, since in the open
+  every destination without a way in would look like that.
 - **The walker's own mask** is left out of its search by forgetting the cells around it before and after, and its own
   changes are skipped by its `Navigator`. Without either, one that comes to stand at its end would search forever.
 - An actor held up asks again after 600 ms, which has to stay longer than the tracker's 500 ms, so that what holds it up is in the way

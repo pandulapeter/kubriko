@@ -46,6 +46,10 @@ class NavigationPath {
     /**
      * Whether the path ends as near to the destination as it is possible to get. False for one that ends where the search
      * stopped looking, from which another search carries on.
+     *
+     * One search sees 192 × 192 cells, each as wide as the walker's radius. If [reachesDestination] is false, there may still be a way on that
+     * leads farther around than that, which another search from the end finds. A [Navigator] does that search by itself, and this is
+     * false on its path until then.
      */
     var isComplete = false
         internal set
@@ -112,6 +116,11 @@ class NavigationPath {
      * How far the path's last place is from ([x], [y]), infinitely if there is none.
      */
     internal fun distanceFromEnd(x: Float, y: Float) = if (count == 0) Float.POSITIVE_INFINITY else distanceBetween(xs[count - 1], ys[count - 1], x, y)
+
+    /**
+     * How much nearer to ([x], [y]) the path ends than it starts.
+     */
+    internal fun gainTowards(x: Float, y: Float) = if (count == 0) 0f else distanceBetween(xs[0], ys[0], x, y) - distanceFromEnd(x, y)
 
     /**
      * Keeps only the first [newCount] places.

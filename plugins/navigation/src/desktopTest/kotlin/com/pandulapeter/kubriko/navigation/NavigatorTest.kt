@@ -54,6 +54,37 @@ class NavigatorTest {
     }
 
     @Test
+    fun oneThatRestsWithinItsArrivalDistanceOfADeadEndHasArrived() = scene {
+        val walls = listOf(box(900f, -80f, 920f, 80f), box(900f, -80f, 1200f, -60f), box(900f, 60f, 1200f, 80f), box(1180f, -80f, 1200f, 80f))
+        add(*walls.map { Wall(it) }.toTypedArray())
+        val navigator = manager.newNavigator(10f.sceneUnit, arrivalDistance = 10f.sceneUnit)
+
+        val hasArrived = tickUntil(5_000) {
+            navigator.update(at(883f, 0f), at(940f, 0f), 3f.sceneUnit, 16)
+            navigator.hasArrived
+        }
+
+        assertTrue(hasArrived, "It is still looking for a way to ${navigator.end}")
+    }
+
+    @Test
+    fun oneHeldStillBeforeADeadEndStopsLookingForAWayOn() = scene {
+        val walls = listOf(box(900f, -80f, 920f, 80f), box(900f, -80f, 1200f, -60f), box(900f, 60f, 1200f, 80f), box(1180f, -80f, 1200f, 80f))
+        add(*walls.map { Wall(it) }.toTypedArray())
+        val navigator = manager.newNavigator(10f.sceneUnit)
+        fun stand(milliseconds: Int) = tickUntil(milliseconds) {
+            navigator.update(at(875f, 0f), at(940f, 0f), 0f.sceneUnit, 16)
+            false
+        }
+        stand(5_000)
+        val revision = navigator.path.revision
+
+        stand(5_000)
+
+        assertEquals(revision, navigator.path.revision)
+    }
+
+    @Test
     fun aBoxGetsItsCornersAroundThoseOfAWall() = scene {
         // Two walls to go around on opposite sides, then a door barely wider than it.
         val walls = listOf(box(200f, -300f, 220f, 100f), box(320f, -100f, 340f, 300f), box(450f, -300f, 470f, -22f), box(450f, 22f, 470f, 300f))

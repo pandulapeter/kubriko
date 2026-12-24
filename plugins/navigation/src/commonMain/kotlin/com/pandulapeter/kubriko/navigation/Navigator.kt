@@ -446,8 +446,8 @@ class Navigator internal constructor(
         if (isSearchOutdated) return
         val previousDistance = path.distanceFromEnd(destinationX, destinationY)
         path.copyFrom(found)
-        // It looks again from there before it counts as arrived.
-        if (path.mayLeadOn) path.isComplete = false
+        // It looks again from there before it counts as arrived, unless it looked from about there already.
+        if (path.mayLeadOn && path.gainTowards(plannedX, plannedY) > 2 * range + arrivalDistance) path.isComplete = false
         // What changed meanwhile was only looked at for the way before, and the search may have been past it already.
         onPathReplaced(plannedX, plannedY, plannedChangeCount)
         val isNearer = previousDistance - path.distanceFromEnd(destinationX, destinationY) > range
