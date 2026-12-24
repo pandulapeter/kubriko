@@ -20,17 +20,22 @@ on:
         description: 'Run everything the nightly run does, rather than what a push does'
         type: boolean
         default: true
-  # For the publishing workflows. The library's release asks for everything the nightly run does, on the very commit it is
-  # made from, and the Showcase's for what a push does.
+      only:
+        description: 'The names of the jobs to run, as a JSON list (leave empty to run all)'
+        type: string
+        default: ''
+  # For the publishing workflows, which hand over the jobs that didn't pass on the commit yet (release_tests.py) and read
+  # how they ended from the API: a caller may not be handed a called workflow's outputs after a job that got no runner.
+  # The library's release asks for everything the nightly run does, and the Showcase's for what a push does.
   workflow_call:
     inputs:
       full:
         type: boolean
         default: false
-    outputs:
-      passed:
-        description: "'true' when everything that ran passed, counting a job that got a runner only on a later try"
-        value: ${{ jobs.verdict.outputs.passed }}
+      only:
+        description: 'The names of the jobs to run, as a JSON list; empty runs all'
+        type: string
+        default: ''
   schedule:
     - cron: '17 3 * * *'
 
@@ -46,6 +51,7 @@ concurrency:
 jobs:
   unit-tests:
     name: Unit tests
+    if: ${{ (!inputs.only || contains(fromJSON(inputs.only), 'Unit tests')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -90,6 +96,7 @@ jobs:
     name: Kubriko Creator on Windows
     # Kubriko Creator is a desktop app for Windows too, whose paths, shells, and processes differ from the Linux runner's
     # (finding npx through where, starting batch files through cmd); the unit tests job covers Linux.
+    if: ${{ (!inputs.only || contains(fromJSON(inputs.only), 'Kubriko Creator on Windows')) }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -109,7 +116,7 @@ jobs:
 
   stress-tests:
     name: Stress tests
-    if: github.event_name == 'schedule' || inputs.full
+    if: ${{ (github.event_name == 'schedule' || inputs.full) && (!inputs.only || contains(fromJSON(inputs.only), 'Stress tests')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -130,13 +137,12 @@ jobs:
 
   publish-check:
     name: Build every published artifact
-    # On Linux, like the release: Kotlin/Native builds the iOS klibs there too, and macOS runners can queue for long
-    # enough to cancel the job. Only the nightly run needs macOS, whose generated projects' iOS builds need Xcode.
-    # desktopTest compiles the desktop target alone, so this is what catches a module that doesn't build or package for
-    # another platform before a release does.
-    runs-on: ${{ (github.event_name == 'schedule' || inputs.full) && 'macos-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 150
-    steps: &publish-check
+    # On Linux, like the release: Kotlin/Native builds the iOS klibs there too. desktopTest compiles the desktop target
+    # alone, so this is what catches a module that doesn't build or package for another platform before a release does.
+    if: ${{ (!inputs.only || contains(fromJSON(inputs.only), 'Build every published artifact')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
@@ -144,21 +150,36 @@ jobs:
       # Everything publishToMavenCentral does except signing and uploading, under a version no release uses.
       - name: Publish every artifact to Maven Local
         run: bash .github/scripts/gradlew_retrying.sh publishToMavenLocal -Plibrary.version=0.0.0-check --no-configuration-cache
+
+  macos-check:
+    name: Templates and shared tests on macOS
+    # What needs Xcode: the iOS builds of Kubriko Creator's generated projects, and the iOS simulator. macOS runners can
+    # queue for long enough to cancel the job, so nothing that Linux can do as well belongs here.
+    if: ${{ (github.event_name == 'schedule' || inputs.full) && (!inputs.only || contains(fromJSON(inputs.only), 'Templates and shared tests on macOS')) }}
+    runs-on: macos-latest
+    timeout-minutes: 150
+    steps: &macos-check
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up JDK 21 and Gradle
+        uses: ./.github/actions/setup-jdk
+      # What the generated projects are built against.
+      - name: Publish every artifact to Maven Local
+        run: bash .github/scripts/gradlew_retrying.sh publishToMavenLocal -Plibrary.version=0.0.0-check --no-configuration-cache
       # Generates every project template with an Actor type and Manager types using every Event and Block, and
       # compiles it for desktop and web against the libraries just published, which the generator tests' exact text
       # can't prove, and plays the starter's web build in the runner's headless Chrome as Kubriko Creator serves it. It
       # downloads every dependency of a generated project, so it runs nightly, not on every change.
       - name: Compile Kubriko Creator's generated projects
-        if: github.event_name == 'schedule' || inputs.full
         run: bash .github/scripts/gradlew_retrying.sh :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' :creator:commands:test --tests '*VillageBuildIntegrationTest*' --rerun --no-configuration-cache
         env:
           KUBRIKO_CREATOR_INTEGRATION: 'true'
           KUBRIKO_CREATOR_VERSION: '0.0.0-check'
       - name: Run the shared unit tests on an iOS simulator
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+        if: ${{ !cancelled() }}
         run: bash .github/scripts/gradlew_retrying.sh iosSimulatorArm64Test -Pkubriko.runCommonTestsEverywhere=true --continue --no-configuration-cache
       - name: Check that the iOS tests ran
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full) }}
+        if: ${{ !cancelled() }}
         run: bash .github/scripts/check_tests_ran.sh iosSimulatorArm64Test 10 300
       - name: Upload the iOS test reports
         if: failure()
@@ -180,7 +201,7 @@ jobs:
   web-tests:
     name: Shared unit tests in a browser
     # Only what is in commonTest. desktopTest runs that on the JVM alone, whose numbers, threads, and collections differ from Kotlin/Wasm's.
-    if: github.event_name == 'schedule' || inputs.full
+    if: ${{ (github.event_name == 'schedule' || inputs.full) && (!inputs.only || contains(fromJSON(inputs.only), 'Shared unit tests in a browser')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -200,10 +221,10 @@ jobs:
           path: '**/build/reports/tests/'
 
   android-smoke:
-    name: Showcase on Android ${{ matrix.api }}
+    name: Showcase on Android
     # Nothing else runs the Android code: the unit tests are the desktop's. The release build shows what shrinking breaks, and
     # the oldest supported version what is missing there. It has the tools and tests the committed gradle.properties turn on.
-    if: github.event_name == 'schedule' || inputs.full
+    if: ${{ (github.event_name == 'schedule' || inputs.full) && (!inputs.only || contains(fromJSON(inputs.only), 'Showcase on Android')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -262,53 +283,52 @@ jobs:
             emulator.log
           if-no-files-found: ignore
 
-  # On macOS, a run that got no runner gets a second and a third try (find-unacquired.yml, which also waits before each).
-  # The tries after the first run only on macOS, as only the nightly run asks for it.
-  publish-check-unacquired:
-    name: Ask whether the published artifacts check got a runner
-    needs: publish-check
-    if: ${{ !cancelled() && needs.publish-check.result != 'success' && needs.publish-check.result != 'skipped' && (github.event_name == 'schedule' || inputs.full) }}
+  # A run that got no runner gets a second and a third try (find-unacquired.yml, which also waits before each).
+  macos-check-unacquired:
+    name: Ask whether the macOS tests got a runner
+    needs: macos-check
+    if: ${{ !cancelled() && needs.macos-check.result != 'success' && needs.macos-check.result != 'skipped' }}
     permissions:
       actions: read
       contents: read
     uses: ./.github/workflows/find-unacquired.yml
     with:
-      title: Build every published artifact
+      title: Templates and shared tests on macOS
       wait_minutes: 20
 
-  publish-check-again:
-    name: Build every published artifact, again
-    needs: publish-check-unacquired
-    if: ${{ !cancelled() && needs.publish-check-unacquired.outputs.retry == 'true' }}
+  macos-check-again:
+    name: Templates and shared tests on macOS, again
+    needs: macos-check-unacquired
+    if: ${{ !cancelled() && needs.macos-check-unacquired.outputs.retry == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 150
-    steps: *publish-check
+    steps: *macos-check
 
-  publish-check-again-unacquired:
+  macos-check-again-unacquired:
     name: Ask whether the second try got a runner
-    needs: publish-check-again
-    if: ${{ !cancelled() && needs.publish-check-again.result != 'success' && needs.publish-check-again.result != 'skipped' }}
+    needs: macos-check-again
+    if: ${{ !cancelled() && needs.macos-check-again.result != 'success' && needs.macos-check-again.result != 'skipped' }}
     permissions:
       actions: read
       contents: read
     uses: ./.github/workflows/find-unacquired.yml
     with:
-      title: Build every published artifact, again
+      title: Templates and shared tests on macOS, again
       wait_minutes: 60
 
-  publish-check-third:
-    name: Build every published artifact, a third time
-    needs: publish-check-again-unacquired
-    if: ${{ !cancelled() && needs.publish-check-again-unacquired.outputs.retry == 'true' }}
+  macos-check-third:
+    name: Templates and shared tests on macOS, a third time
+    needs: macos-check-again-unacquired
+    if: ${{ !cancelled() && needs.macos-check-again-unacquired.outputs.retry == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 150
-    steps: *publish-check
+    steps: *macos-check
 
   creator-end-to-end:
     name: Kubriko Creator end to end
     # Starts the real Kubriko Creator on a Breakout fixture and builds and plays it against this repository's libraries,
     # which no unit test can. Each scenario builds a game with Gradle, so it runs nightly, not on every change.
-    if: github.event_name == 'schedule' || inputs.full
+    if: ${{ (github.event_name == 'schedule' || inputs.full) && (!inputs.only || contains(fromJSON(inputs.only), 'Kubriko Creator end to end')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -337,26 +357,3 @@ jobs:
             creator/build/end-to-end/
             creator/build/reports/tests/
           if-no-files-found: ignore
-
-  # A macOS job GitHub found no runner for still fails the run that called this, whatever its later tries did, so a caller that
-  # may go on in spite of that asks this instead.
-  verdict:
-    name: Sum up
-    needs: [unit-tests, creator-windows, stress-tests, publish-check, publish-check-again, publish-check-third, creator-end-to-end, web-tests, android-smoke]
-    if: ${{ always() }}
-    runs-on: ubuntu-latest
-    outputs:
-      passed: ${{ steps.sum.outputs.passed }}
-    steps:
-      - name: Check out the scripts
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-      - name: Sum up
-        id: sum
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-          IS_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && 'true' || 'false' }}
-        run: |
-          python3 .github/scripts/tests_verdict.py --needs "$NEEDS" --full "$IS_FULL" --either publish-check,publish-check-again,publish-check-third \
-            --full-only stress-tests,creator-end-to-end,web-tests,android-smoke | tee -a "$GITHUB_OUTPUT"

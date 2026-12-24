@@ -6,9 +6,10 @@
 # If a copy of the MPL was not distributed with this file, You can obtain one at
 # https://mozilla.org/MPL/2.0/.
 
-# Releases the Showcase app everywhere at once: runs the unit tests, then calls the Android, iOS, web and desktop
-# publishing workflows side by side. Each of them can still be dispatched by hand, and a platform that failed here can be
-# run again from the run's page without repeating the ones that went through.
+# Releases the Showcase app everywhere at once: runs what tests didn't pass on the commit yet, then calls the Android, iOS,
+# web and desktop publishing workflows side by side. Each of them can still be dispatched by hand, and a platform that
+# failed here can be run again from the run's page (Re-run failed jobs) without repeating the ones that went through, which
+# finish-release.yml does by itself, for a day, where only a runner was missing.
 #
 # The release notes are the output of the showcase-release-notes skill: one line, with \n for every line break, sent to
 # Google Play and to App Store Connect alike.
@@ -48,6 +49,9 @@ jobs:
   prepare:
     name: Check the version and the release notes
     runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      only: ${{ steps.left.outputs.only }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -64,8 +68,8 @@ jobs:
             echo "::error::Could not read showcase.buildNumber from gradle.properties as a number ($CURRENT)." >&2
             exit 1
           fi
-          WORKFLOW_FILE=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
-          LAST_SHA=$(gh run list --workflow "$WORKFLOW_FILE" --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          # The latest release that reached any store, all of them or not.
+          LAST_SHA=$(python3 .github/scripts/release_outcome.py previous --workflow showcase-publish-all.yml --run "$GITHUB_RUN_ID")
           if [ -z "$LAST_SHA" ]; then
             echo "There is no earlier release run to compare showcase.buildNumber ($CURRENT) with."
             exit 0
@@ -93,14 +97,77 @@ jobs:
           fi
           echo "Release notes ($LENGTH characters):"
           cat "$RUNNER_TEMP/release-notes.txt"
+      # What no run has passed on this very commit yet (release_tests.py).
+      - name: Ask what is left to test
+        id: left
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_tests.py left --sha "$GITHUB_SHA" --scope push --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
+
+  # The accounts the stores are reached through, before the first of them gets the release rather than after.
+  accounts:
+    name: Check the store accounts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Ask App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc-key.p8"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          (umask 077 && printf '%s\n' "$ASC_PRIVATE_KEY" > "$ASC_KEY_PATH")
+          python3 .github/scripts/app_store_signing.py access
+      - name: Sign in to Steam
+        uses: ./.github/actions/set-up-steamcmd
+        with:
+          username: ${{ secrets.STEAM_USERNAME }}
+          config-vdf-base64: ${{ secrets.STEAM_CONFIG_VDF_BASE64 }}
+      - name: Clean up credentials
+        if: always()
+        run: rm -rf "$HOME/Steam/config"
 
   tests:
     name: Tests
+    needs: [ prepare, accounts ]
+    if: ${{ needs.prepare.outputs.only != '[]' }}
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/tests.yml
+    with:
+      only: ${{ needs.prepare.outputs.only }}
+
+  # Read from the API rather than from the call above, whose result a job that got no runner spoils.
+  gate:
+    name: Every test passed
+    needs: [ prepare, accounts, tests ]
+    if: ${{ always() && needs.prepare.result == 'success' && needs.accounts.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      verdict: ${{ steps.verdict.outputs.verdict }}
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Judge every test
+        id: verdict
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_tests.py verdict --sha "$GITHUB_SHA" --scope push --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
 
   android:
     name: Android
-    needs: [prepare, tests]
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.verdict == 'passed' }}
     uses: ./.github/workflows/showcase-publish-android.yml
     permissions:
       contents: read
@@ -112,7 +179,8 @@ jobs:
 
   ios:
     name: iOS
-    needs: [prepare, tests]
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.verdict == 'passed' }}
     uses: ./.github/workflows/showcase-publish-ios.yml
     permissions:
       contents: read
@@ -124,7 +192,8 @@ jobs:
 
   web:
     name: Web
-    needs: [prepare, tests]
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.verdict == 'passed' }}
     uses: ./.github/workflows/showcase-publish-web.yml
     permissions:
       contents: read
@@ -132,7 +201,8 @@ jobs:
 
   desktop:
     name: Desktop
-    needs: [prepare, tests]
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.verdict == 'passed' }}
     uses: ./.github/workflows/showcase-publish-desktop.yml
     permissions:
       contents: read
@@ -140,3 +210,14 @@ jobs:
     with:
       steam_branch: ${{ inputs.steam_branch }}
     secrets: inherit
+
+  finished:
+    name: Release finished
+    needs: [ prepare, accounts, tests, gate, android, ios, web, desktop ]
+    if: ${{ always() }}
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/release-finished.yml
+    with:
+      workflow: showcase-publish-all.yml

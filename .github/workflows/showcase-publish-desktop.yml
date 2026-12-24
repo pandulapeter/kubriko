@@ -140,6 +140,7 @@ jobs:
     name: Build for ${{ matrix.name }}
     needs: verify
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
     strategy:
       # A leg that got no runner is tried again below, which the others being cancelled with it would rule out.
       fail-fast: false
@@ -352,6 +353,7 @@ jobs:
     needs: build-unacquired
     if: ${{ !cancelled() && needs.build-unacquired.outputs.retry == 'true' }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -375,6 +377,7 @@ jobs:
     needs: [ build-unacquired, build-again-unacquired ]
     if: ${{ !cancelled() && needs.build-again-unacquired.outputs.retry == 'true' }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

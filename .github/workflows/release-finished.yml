@@ -1,0 +1,43 @@
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2025-2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# The last job of a release: says what it reached, and has finish-release.yml finish it where something is missing.
+
+name: 'Say what a release reached'
+
+on:
+  workflow_call:
+    inputs:
+      workflow:
+        description: 'The file of the workflow that releases'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  finished:
+    name: Say what the release reached
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Say what the release reached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ inputs.workflow }}
+        run: |
+          python3 .github/scripts/release_outcome.py summary --workflow "$WORKFLOW" --run "$GITHUB_RUN_ID" && exit 0
+          gh workflow run finish-release.yml --repo "$GITHUB_REPOSITORY" -f workflow="$WORKFLOW" -f run="$GITHUB_RUN_ID"
+          echo "::error::The release is not finished. finish-release.yml runs its failed jobs again if only a runner was missing."
+          exit 1

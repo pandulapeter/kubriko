@@ -14,14 +14,15 @@
 # Gradle builds a test starts (Kubriko Creator's projects) use it too. A daemon the JVM
 # crashed under (seen in Campfire's iOS release link, which ran on the same commit on a laptop) is run again at once, after
 # the crash report's summary is printed, so a crash that repeats can be read in the log. A failure whose output names
-# neither (a compilation, a test) is not retried. Stdout and stderr come out merged.
+# neither (a compilation, a test) is not retried; an artifact "not found" counts as a download, since Central has answered
+# 404 for one it had held for weeks. Stdout and stderr come out merged.
 #
 #     bash .github/scripts/gradlew_retrying.sh ARGUMENTS ...
 #
 # Written for the bash 3.2 macOS ships and for Git Bash alike.
 
 ATTEMPTS=3
-NETWORK_ERROR="Could not (GET|HEAD) '|Received status code (408|429|5[0-9][0-9])|Read timed out|Connect timed out|Connection reset"
+NETWORK_ERROR="Could not (GET|HEAD) '|Received status code (408|429|5[0-9][0-9])|Read timed out|Connect timed out|Connection reset|Could not find [^ :]+:[^ :]+:[^ :]+"
 DAEMON_CRASH="Gradle build daemon disappeared unexpectedly"
 LOG="$(mktemp)"
 MIRROR="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/kubriko_maven_central_mirror.init.gradle"

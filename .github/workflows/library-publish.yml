@@ -42,8 +42,34 @@ jobs:
             exit 1
           fi
 
+  # What no run has passed on this very commit yet (release_tests.py): a commit whose full run of Tests is green is
+  # published without needing a macOS runner again.
+  prepare:
+    name: Find what is left to test
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      only: ${{ steps.left.outputs.only }}
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Ask what passed on this commit
+        id: left
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_tests.py left --sha "$GITHUB_SHA" --scope full --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
+
   tests:
     name: Tests
+    needs: prepare
+    if: ${{ needs.prepare.outputs.only != '[]' }}
     # To ask whether a job got a runner (find-unacquired.yml).
     permissions:
       contents: read
@@ -51,24 +77,78 @@ jobs:
     uses: ./.github/workflows/tests.yml
     with:
       full: true
+      only: ${{ needs.prepare.outputs.only }}
+
+  # Read from the API rather than from the call above, whose result a job that got no runner spoils, even one a later try
+  # passed.
+  gate:
+    name: Every test passed
+    needs: [ prepare, tests ]
+    if: ${{ always() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      verdict: ${{ steps.verdict.outputs.verdict }}
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Judge every test
+        id: verdict
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_tests.py verdict --sha "$GITHUB_SHA" --scope full --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
 
   publish:
     name: Release build and publish
-    needs: [ version, tests ]
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.tests.outputs.passed == 'true' }}
-    # Kotlin/Native builds the iOS klibs on Linux as well, byte for byte the same as on a Mac but for the source paths,
-    # and macOS runners can queue for long enough to cancel the job.
+    needs: gate
+    if: ${{ !cancelled() && needs.gate.outputs.verdict == 'passed' }}
+    # Kotlin/Native builds the iOS klibs on Linux as well, byte for byte the same as on a Mac but for the source paths.
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+    env:
+      ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
+      ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_KEY_CONTENTS }}
+      ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
+      # Maven Central takes a version once, and "Re-run failed jobs" repeats this job even after it went through, with any
+      # test whose first try got no runner.
+      - name: Ask whether an earlier attempt published it
+        id: earlier
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/release_outcome.py done --workflow library-publish.yml --run "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
+      # Everything but the upload, which is not run again when it fails: a download that fails here is.
+      - name: Build and sign every artifact
+        if: ${{ steps.earlier.outputs.done == 'false' }}
+        run: bash .github/scripts/gradlew_retrying.sh publishToMavenLocal --no-configuration-cache
       - name: Publish to MavenCentral
+        if: ${{ steps.earlier.outputs.done == 'false' }}
         run: ./gradlew publishToMavenCentral --no-configuration-cache
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.SIGNING_KEY_ID }}
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.GPG_KEY_CONTENTS }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_PASSWORD }}
+
+  finished:
+    name: Release finished
+    needs: [ version, prepare, tests, gate, publish ]
+    if: ${{ always() }}
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/release-finished.yml
+    with:
+      workflow: library-publish.yml

@@ -22,7 +22,7 @@ on:
   workflow_call:
     inputs:
       title:
-        description: 'The name of the job, or of the matrix whose legs GitHub names by it and their values'
+        description: 'The name of the job, its own in the whole run, or of the matrix whose legs GitHub names by it and their values'
         type: string
         default: ''
       plan:
@@ -66,10 +66,20 @@ jobs:
           PLAN: ${{ inputs.plan }}
         run: |
           JOBS="$RUNNER_TEMP/jobs.jsonl"
-          gh api --paginate --jq '.jobs[]' \
-            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$JOBS"
           if [ -n "$PLAN" ]; then WHAT=(--plan "$PLAN"); else WHAT=(--title "$TITLE"); fi
-          python3 -I .github/scripts/unacquired_jobs.py "${WHAT[@]}" --jobs "$JOBS" >> "$GITHUB_OUTPUT"
+          ANSWER="$RUNNER_TEMP/answer"
+          # A job the API hasn't seen end yet (75), which its dependents can be ahead of, or an API that doesn't answer is
+          # asked about again.
+          for attempt in $(seq 20); do
+            status=0
+            gh api --paginate --jq '.jobs[]' \
+              "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" > "$JOBS" || status=75
+            [ "$status" -eq 0 ] && { python3 -I .github/scripts/unacquired_jobs.py "${WHAT[@]}" --jobs "$JOBS" > "$ANSWER" || status=$?; }
+            [ "$status" -ne 75 ] && break
+            sleep 15
+          done
+          [ "$status" -eq 0 ] || exit "$status"
+          cat "$ANSWER" >> "$GITHUB_OUTPUT"
       - name: Wait for runners
         if: steps.find.outputs.retry == 'true'
         env:

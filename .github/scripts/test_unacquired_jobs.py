@@ -106,6 +106,10 @@ class OneJobTest(unittest.TestCase):
         jobs = [unacquired(f"Apple tests / {title}"), job(f"Tests / {title}", "skipped", runner_name=None, steps=())]
         self.assertEqual(self.retry(title, jobs), "retry=true")
 
+    def test_a_job_the_api_has_not_seen_end_is_asked_about_again(self):
+        self.assertEqual(self.retry("Compile the iOS app", [job("Compile the iOS app", None)]), "")
+        self.assertEqual(printed(self, ["--plan", json.dumps(PLAN)], [job("Render Apple (0/2)", None), unacquired("Render Apple (1/2)")]), "")
+
     def test_a_job_that_succeeded_does_not_run_again(self):
         self.assertEqual(self.retry("Compile the iOS app", [job("Compile the iOS app", "success")]), "retry=false")
 

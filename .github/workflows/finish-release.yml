@@ -1,0 +1,105 @@
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2025-2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# Finishes a release that lacked a runner: runs its failed jobs again, once the shortage had time to pass. The release's
+# last job starts it (release-finished.yml), after every attempt that left something undone, so it goes on until the release
+# is finished, something fails for real, or a day is over (release_outcome.py decides). What went through isn't
+# repeated, but for a build whose first try got no runner and a later one did; every one of those is safe to repeat.
+#
+# The schedule only picks up a release whose own last job got no runner either: GitHub runs it hours late at times.
+#
+# Dispatched from main, so a fix of its own reaches a release that is already tagged, while the jobs it runs again are the
+# release's own, from its commit.
+
+name: 'Finish a release'
+run-name: ${{ inputs.run && format('Finish release run {0}', inputs.run) || 'Look for an unfinished release' }}
+
+on:
+  schedule:
+    - cron: '43 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: 'The file of the workflow that releases: library-publish.yml or showcase-publish-all.yml'
+        type: string
+        required: true
+      run:
+        description: 'The ID of its run'
+        type: string
+        required: true
+      wait_minutes:
+        description: 'How long to wait for runners first'
+        type: number
+        default: 20
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: finish-release-${{ inputs.run }}
+
+jobs:
+  look:
+    name: Look for a release left unfinished
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Run the failed jobs of the latest releases again
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/release_outcome.py unfinished | while read -r RUN; do
+            echo "Running the failed jobs of run $RUN again."
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
+          done
+
+  finish:
+    name: Run what got no runner again
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the scripts and tests.yml
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - name: Wait for runners
+        env:
+          WAIT_MINUTES: ${{ inputs.wait_minutes }}
+        run: sleep "${WAIT_MINUTES}m"
+      - name: Run the failed jobs again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ inputs.workflow }}
+          RUN: ${{ inputs.run }}
+        run: |
+          # Only a run that has ended can be run again.
+          for attempt in $(seq 60); do
+            STATUS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status || true)
+            [ "$STATUS" = completed ] && break
+            sleep 30
+          done
+          if [ "$STATUS" != completed ]; then
+            echo "::error::Run $RUN has not ended." >&2
+            exit 1
+          fi
+          NEXT=$(python3 .github/scripts/release_outcome.py next --workflow "$WORKFLOW" --run "$RUN")
+          echo "$NEXT"
+          [ "$NEXT" = rerun ] || exit 0
+          for attempt in 1 2 3 4 5; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs" && exit 0
+            sleep 60
+          done
+          exit 1
