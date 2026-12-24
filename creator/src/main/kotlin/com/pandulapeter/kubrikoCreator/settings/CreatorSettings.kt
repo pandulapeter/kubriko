@@ -32,6 +32,7 @@ import kotlinx.serialization.Serializable
  * @param isSnappingToGrid Whether the Scene editor starts with snapping to its grid on.
  * @param isShowingSceneEdges Whether the Scene editor draws the Scene's edges and what the game shows first.
  * @param isShowingStates Whether a game played on the desktop shows its Actors' states above them.
+ * @param isShowingTypesAsPages Whether Actor types and Manager types are shown as pages of sentences rather than as cards.
  * @param panelWidths The sizes in dp the user dragged the panels to (the side panels' widths, the console's height), by
  *   their `PanelWidths.Panel.id`; the others have their default size. Its key predates the console's height.
  * @param window Where the window was when it was last moved, or null before it ever was.
@@ -51,6 +52,7 @@ internal data class CreatorSettings(
     @SerialName("isSnappingToGrid") val isSnappingToGrid: Boolean = true,
     @SerialName("isShowingSceneEdges") val isShowingSceneEdges: Boolean = true,
     @SerialName("isShowingStates") val isShowingStates: Boolean = false,
+    @SerialName("isShowingTypesAsPages") val isShowingTypesAsPages: Boolean = false,
     @SerialName("window") val window: SavedWindow? = null,
 ) {
     companion object {

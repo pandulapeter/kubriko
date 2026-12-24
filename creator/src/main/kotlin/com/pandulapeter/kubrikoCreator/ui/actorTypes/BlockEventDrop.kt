@@ -45,8 +45,8 @@ import com.pandulapeter.kubrikoCreator.actors.takesTime
  * @param shownEventIndex The Event whose Blocks are shown, which those Blocks are dragged from.
  * @param eventIndexOf The index of the Event of a key now, or null if it is gone.
  * @param onDrop Called with a Block dropped into the shown Event's list and the gap it was dropped in.
- * @param onDropInto Called with a Block dropped onto another Event's row that can take it, that Event's index, and what to
- *   call once the change is made.
+ * @param onDropInto Called with a Block dropped onto another Event that can take it, that Event's index, the gap among its
+ *   Blocks it was dropped in, or null for wherever it goes there, and what to call once the change is made.
  */
 @Stable
 internal class BlockEventDrop(
@@ -54,13 +54,24 @@ internal class BlockEventDrop(
     private val events: () -> List<EventDefinition>,
     private val shownEventIndex: () -> Int?,
     private val eventIndexOf: (Long) -> Int?,
-    onDrop: (DraggedBlock, gap: Int) -> Unit,
-    private val onDropInto: (DraggedBlock, eventIndex: Int, onSuccess: () -> Unit) -> Unit,
+    private val onDrop: (DraggedBlock, gap: Int) -> Unit,
+    private val onDropInto: (DraggedBlock, eventIndex: Int, gap: Int?, onSuccess: () -> Unit) -> Unit,
     private val clock: () -> Long = System::nanoTime,
 ) {
     private val rows = mutableStateMapOf<Long, Rect>()
 
-    val dragState = BlockDragState(onDrop = onDrop, onDropOutside = ::dropOutside)
+    val dragState = BlockDragState(onDrop = ::dropInList, onDropOutside = ::dropOutside)
+
+    /**
+     * Where each gap of the list is while it shows the Blocks of every Event ([TypePageLayout.placeOf]), or null while it shows
+     * only those of the Event shown.
+     */
+    var placeOfGap: ((gap: Int) -> TypePageLayout.Place?)? = null
+
+    /**
+     * Whether the Event at [index] takes the Block being dragged.
+     */
+    fun isTakenBy(index: Int) = dragState.dragged?.let { dropOf(it, draggedBlocks, index) != BlockDrop.REFUSED } == true
 
     /**
      * The key of the Event the pointer is over while a Block is dragged, or null.
@@ -102,10 +113,19 @@ internal class BlockEventDrop(
 
     private fun dropOf(dragged: DraggedBlock, blocks: List<BlockDefinition>?, index: Int) = blockDropOf(dragged, shownEventIndex(), blocks, index, events().getOrNull(index), scope())
 
+    private fun dropInList(block: DraggedBlock, gap: Int) {
+        val placeOfGap = placeOfGap ?: return onDrop(block, gap)
+        val place = placeOfGap(gap) ?: return
+        when {
+            place.eventIndex == shownEventIndex() -> onDrop(block, place.blockIndex)
+            dropOf(block, blocksOf(block), place.eventIndex) == BlockDrop.ACCEPTED -> onDropInto(block, place.eventIndex, place.blockIndex) {}
+        }
+    }
+
     private fun dropOutside(block: DraggedBlock, at: Offset) {
         val key = keyAt(at) ?: return
         val index = eventIndexOf(key) ?: return
-        if (dropOf(block, blocksOf(block), index) == BlockDrop.ACCEPTED) onDropInto(block, index) { dropped = DroppedInto(key, clock()) }
+        if (dropOf(block, blocksOf(block), index) == BlockDrop.ACCEPTED) onDropInto(block, index, null) { dropped = DroppedInto(key, clock()) }
     }
 
     /**

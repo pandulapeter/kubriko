@@ -156,6 +156,14 @@ class CreatorSettingsStoreTest {
     }
 
     @Test
+    fun typesAreCardsUntilTheyAreShownAsPages() {
+        assertEquals(false, store.load().isShowingTypesAsPages)
+        file.parentFile.mkdirs()
+        file.writeText("""{"isShowingTypesAsPages":true}""")
+        assertEquals(true, store.load().isShowingTypesAsPages)
+    }
+
+    @Test
     fun theStatesAreHiddenUntilTheyAreShown() {
         assertEquals(false, store.load().isShowingStates)
         file.parentFile.mkdirs()

@@ -117,6 +117,7 @@ internal fun BlockTypeHeader(
         }
     }
     Spacer(Modifier.weight(1f))
+    PageViewButton()
     RowActionsButton(
         menu = rememberRightClickMenuState(),
         actions = listOfNotNull(

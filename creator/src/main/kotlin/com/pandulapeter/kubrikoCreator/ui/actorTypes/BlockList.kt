@@ -164,16 +164,22 @@ internal fun BlockList(
 }
 
 /**
- * What the keys reach in the row of the Block of [key], while it is composed; its menu, once open, selects the Block.
+ * What the keys reach in the row of the Block of [key], while it is composed; its menu, once open ([onMenuOpened]), selects the Block.
  */
 @Composable
-private fun rememberRow(list: BlockListState, key: Long): BlockListState.Row {
+internal fun rememberRow(list: BlockListState, key: Long, onMenuOpened: () -> Unit = {}): BlockListState.Row {
     val row = remember(key) { BlockListState.Row() }
     DisposableEffect(list, key, row) {
         list.register(key, row)
         onDispose { list.unregister(key, row) }
     }
-    LaunchedEffect(row.menu.isOpen) { if (row.menu.isOpen) list.whileMenuIsOpen(key) }
+    val currentOnMenuOpened by rememberUpdatedState(onMenuOpened)
+    LaunchedEffect(row.menu.isOpen) {
+        if (row.menu.isOpen) {
+            currentOnMenuOpened()
+            list.whileMenuIsOpen(key)
+        }
+    }
     return row
 }
 
@@ -181,7 +187,7 @@ private fun rememberRow(list: BlockListState, key: Long): BlockListState.Row {
  * How the Block at [index] is [selected], which changes only for the rows it changes for.
  */
 @Composable
-private fun rememberSelection(list: BlockListState, index: Int, selected: State<IntRange?>, placeOfKeys: State<Int?>): BlockRowSelection {
+internal fun rememberSelection(list: BlockListState, index: Int, selected: State<IntRange?>, placeOfKeys: State<Int?>): BlockRowSelection {
     val selection by remember(list, index, selected, placeOfKeys) {
         derivedStateOf {
             BlockRowSelection(
@@ -255,7 +261,7 @@ private const val BLOCK_ARRIVAL_TIMEOUT_IN_MILLISECONDS = 1_000L
  * Where a dragged Block would land: a line between two Blocks.
  */
 @Composable
-private fun DropIndicator(isVisible: Boolean, modifier: Modifier = Modifier) = Box(
+internal fun DropIndicator(isVisible: Boolean, modifier: Modifier = Modifier) = Box(
     modifier = modifier
         .fillMaxWidth()
         .height(3.dp)

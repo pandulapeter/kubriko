@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.ui.ListShortcut
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_copy_as_text
 import kubriko.creator.generated.resources.action_paste_after
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_copy
@@ -23,20 +24,23 @@ import kubriko.creator.generated.resources.ic_move_down
 import kubriko.creator.generated.resources.ic_move_up
 import kubriko.creator.generated.resources.ic_select
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the menu of one of an Event's [blocks] offers to do ([onChosen]) with the [run] of them it is for: those selected, or
- * what the Block opens. An else or end Block alone can't be copied, since its copy would mark no section.
+ * what the Block opens. [onCopiedAsText] copies them for reading elsewhere, where they read as sentences. An else or end Block alone can't be copied, since its copy would mark no section.
  */
 @Composable
 internal fun blockRowActions(
     blocks: List<BlockDefinition>,
     run: IntRange,
     pasteProblem: StringResource?,
+    onCopiedAsText: (() -> Unit)? = null,
     onChosen: (ListShortcut) -> Unit,
 ): List<ContextAction> = listOfNotNull(
     if (blocks.canBeCopied(run)) ListShortcut.COPY.action(Res.drawable.ic_copy) { onChosen(ListShortcut.COPY) } else null,
     if (blocks.canBeCopied(run)) ListShortcut.CUT.action(Res.drawable.ic_cut) { onChosen(ListShortcut.CUT) } else null,
+    onCopiedAsText?.let { ContextAction(stringResource(Res.string.action_copy_as_text), Res.drawable.ic_copy, onClick = it) },
     pasteAction(pasteProblem, label = Res.string.action_paste_after) { onChosen(ListShortcut.PASTE) },
     if (blocks.canBeCopied(run)) ListShortcut.DUPLICATE.action(Res.drawable.ic_duplicate) { onChosen(ListShortcut.DUPLICATE) } else null,
     ListShortcut.SELECT_ALL.action(Res.drawable.ic_select) { onChosen(ListShortcut.SELECT_ALL) },

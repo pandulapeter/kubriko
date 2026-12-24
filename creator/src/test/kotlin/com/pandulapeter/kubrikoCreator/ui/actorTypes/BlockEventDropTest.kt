@@ -45,7 +45,7 @@ class BlockEventDropTest {
         shownEventIndex = { shownEventIndex },
         eventIndexOf = { key -> keys.indexOf(key).takeIf { it >= 0 } },
         onDrop = { block, gap -> dropsInList += block to gap },
-        onDropInto = { block, index, onSuccess ->
+        onDropInto = { block, index, _, onSuccess ->
             dropsInto += block to index
             successes += onSuccess
         },

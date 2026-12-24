@@ -40,6 +40,11 @@ internal class EditorClipboard(private val clipboard: TextClipboard) {
      */
     fun copy(event: EventDefinition): StringResource? = copy(BlockClipboard.textOf(event))
 
+    /**
+     * Copies [text] for reading rather than for pasting back here, returning why it isn't, or null once it is.
+     */
+    fun copyPlain(text: String): StringResource? = if (clipboard.copy(text)) null else Res.string.copy_clipboard_busy
+
     private fun copy(text: String) = when {
         !BlockClipboard.canBeRead(text) -> Res.string.copy_too_large
         !clipboard.copy(text) -> Res.string.copy_clipboard_busy

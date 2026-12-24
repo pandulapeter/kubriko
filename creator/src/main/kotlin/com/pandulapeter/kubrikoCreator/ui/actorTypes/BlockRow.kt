@@ -50,7 +50,6 @@ import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
-import com.pandulapeter.kubrikoCreator.actors.needsOther
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -69,10 +68,7 @@ import kubriko.creator.generated.resources.action_drag_block
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_remove
 import kubriko.creator.generated.resources.action_remove_section_start
-import kubriko.creator.generated.resources.block_else_stray
 import kubriko.creator.generated.resources.block_end_of
-import kubriko.creator.generated.resources.block_end_stray
-import kubriko.creator.generated.resources.block_other_missing
 import kubriko.creator.generated.resources.block_parameter_by
 import kubriko.creator.generated.resources.block_parameter_code
 import kubriko.creator.generated.resources.block_parameter_message
@@ -183,22 +179,7 @@ internal fun BlockRow(
                 InlineParameters(block, scope, onBlockChange)
             }
         }
-        if (nesting.role == BlockNesting.Role.STRAY) {
-            Text(
-                modifier = Modifier.padding(start = 46.dp, bottom = 4.dp),
-                text = stringResource(if (block == BlockDefinition.Else) Res.string.block_else_stray else Res.string.block_end_stray),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        if (block.needsOther && scope.otherActor == null) {
-            Text(
-                modifier = Modifier.padding(start = 46.dp, bottom = 4.dp),
-                text = stringResource(Res.string.block_other_missing),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        BlockProblems(block, nesting, scope, Modifier.padding(start = 46.dp, bottom = 4.dp))
         if (block is BlockDefinition.Kotlin) {
             BufferedTextField(
                 modifier = Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, bottom = 4.dp).heightIn(min = 72.dp).focusRequester(row.fields),

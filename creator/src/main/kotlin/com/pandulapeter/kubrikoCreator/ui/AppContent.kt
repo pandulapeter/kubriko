@@ -29,6 +29,8 @@ import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
 import com.pandulapeter.kubrikoCreator.recent.RecentProject
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettingsController
 import com.pandulapeter.kubrikoCreator.template.NewProjectForm
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalPageViewSetting
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.PageViewSetting
 import com.pandulapeter.kubrikoCreator.ui.assistant.agentLogOpening
 import com.pandulapeter.kubrikoCreator.ui.components.DialogPage
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
@@ -120,6 +122,7 @@ internal fun AppContent(
                 LocalAiActivitySettings provides aiActivitySettings,
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
                 LocalSceneEdgesSetting provides SceneEdgesSetting(settings.isShowingSceneEdges, creatorSettings::setShowingSceneEdges),
+                LocalPageViewSetting provides PageViewSetting(settings.isShowingTypesAsPages, creatorSettings::setShowingTypesAsPages),
                 LocalStatesSetting provides StatesSetting(settings.isShowingStates, creatorSettings::setShowingStates),
                 LocalOpenCreatorSettings provides settingsOpening,
             ) {

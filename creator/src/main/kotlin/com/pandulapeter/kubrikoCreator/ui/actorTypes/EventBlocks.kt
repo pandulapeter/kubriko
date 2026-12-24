@@ -33,18 +33,10 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.KeyChoice
-import com.pandulapeter.kubrikoCreator.actors.KotlinWord
-import com.pandulapeter.kubrikoCreator.actors.TimerNaming
-import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
-import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_none_selected
-import kubriko.creator.generated.resources.event_while
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,14 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EventBlocks(
     event: EventDefinition?,
     scope: BlockScope,
-    onKeyChange: (KeyChoice) -> Unit,
-    onTimerChange: (String) -> Unit,
-    onTimerRename: (oldName: String, newName: String) -> Unit,
-    onTimerDelete: (String) -> Unit,
-    onRoutineRename: (oldName: String, newName: String) -> Unit,
-    onStateChange: (String?) -> Unit,
-    onOtherActorTypeChange: (String) -> Unit,
-    onCustomEventChange: (String) -> Unit,
+    changes: EventSubjectChanges,
     dragState: BlockDragState,
     onBlockChange: (blockIndex: Int, BlockDefinition) -> Unit,
     rangeActions: BlockRangeActions,
@@ -113,38 +98,7 @@ internal fun EventBlocks(
                 text = stringResource(event.type.title),
                 style = MaterialTheme.typography.titleSmall,
             )
-            when (event.type) {
-                EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> KeyChoiceButton(
-                    key = event.key ?: KeyChoice.SPACE,
-                    onSelected = onKeyChange,
-                )
-                EventType.TIMER_FINISHED -> (event.timer ?: TimerNaming.DEFAULT_NAME).let { timer ->
-                    TimerChoice(
-                        timer = timer,
-                        timerNames = scope.timerNames,
-                        onSelected = onTimerChange,
-                        onRename = { onTimerRename(timer, it) },
-                        onDelete = { onTimerDelete(timer) },
-                    )
-                }
-                EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> ActorTypeChoice(
-                    actorType = event.otherActorType.orEmpty(),
-                    actorTypeNames = scope.actorTypeNames,
-                    onSelected = onOtherActorTypeChange,
-                )
-                EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
-                EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
-                EventType.ROUTINE -> event.routine.orEmpty().let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
-                else -> Unit
-            }
-            if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {
-                Text(
-                    text = stringResource(Res.string.event_while),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                StateChoice(event.state.orEmpty(), scope.stateNames, { onStateChange(it.ifEmpty { null }) }, isEveryStateOffered = true)
-            }
+            EventSubjectFields(event, scope, changes)
         }
         val dividerColor by animateColorAsState(
             targetValue = if (listState.canScrollBackward) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
@@ -179,27 +133,4 @@ internal class AddedBlock(val eventKey: Long, val index: Int) {
      * Whether the list has scrolled to it, which it does once, not each time its Event is shown again.
      */
     var isShown = false
-}
-
-/**
- * Which of the project's custom Events [customEvents], or of the hand-written parent's [kotlinEvents], an Event receives.
- */
-@Composable
-private fun CustomEventChoice(
-    customEvent: String,
-    customEvents: List<String>,
-    kotlinEvents: List<KotlinWord>,
-    onSelected: (String) -> Unit,
-) {
-    val titles = customEvents.associateWith { it } + kotlinEvents.associate { it.qualifiedName to it.title }
-    SearchableChoiceButton(
-        label = when {
-            isMissingChoice(customEvent, titles.keys.toList()) -> missingChoiceLabel(LocalKotlinWordHistory.current.sentenceOf(customEvent) ?: customEvent)
-            else -> titles[customEvent] ?: stringResource(Res.string.custom_event_choose)
-        },
-        options = titles.keys.toList(),
-        optionText = { titles.getValue(it) },
-        onSelected = onSelected,
-        isMissing = isMissingChoice(customEvent, titles.keys.toList()),
-    )
 }

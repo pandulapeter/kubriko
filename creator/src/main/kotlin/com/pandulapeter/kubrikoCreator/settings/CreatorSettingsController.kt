@@ -63,6 +63,8 @@ internal class CreatorSettingsController(
 
     fun setShowingStates(isShowing: Boolean) = update { it.copy(isShowingStates = isShowing) }
 
+    fun setShowingTypesAsPages(isShowing: Boolean) = update { it.copy(isShowingTypesAsPages = isShowing) }
+
     fun setTheme(theme: ThemeChoice) = update { it.copy(theme = theme) }
 
     fun setInterfaceScale(scale: Float) = update { it.copy(interfaceScale = CreatorSettingsStore.closestInterfaceScale(scale)) }

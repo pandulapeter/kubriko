@@ -958,6 +958,14 @@
     <string name="discard_changes_made_by_hand_message">Kubriko Creator writes the file again from the type, and the edits made to it outside Creator are lost. This can't be undone.</string>
     <string name="action_remove_event">Remove the Event</string>
     <string name="event_none_selected">Add an Event, or select one, to see its Blocks.</string>
+    <string name="action_show_as_page">Show as a page</string>
+    <string name="action_show_as_cards">Show as cards</string>
+    <string name="action_copy_as_text">Copy as text</string>
+    <string name="action_copy_event_as_text">Copy this Event as text</string>
+    <string name="action_copy_page_as_text">Copy the whole page as text</string>
+    <string name="page_event_empty">Nothing happens here yet.</string>
+    <string name="page_no_events">Add an Event, and what happens in it is written here.</string>
+    <string name="page_rule_number">%1$d.</string>
     <string name="block_palette">Blocks</string>
     <string name="block_palette_search">Find a Block</string>
     <string name="block_palette_search_none">No Block matches.</string>

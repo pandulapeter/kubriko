@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -108,11 +110,7 @@ internal fun BlockTypeEditor(
     val addableEventTypes = remember(isProject, definition.kind, scope.stateNames) { addableEventTypesOf(isProject, definition, scope) }
     val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
     Column {
-        if (isProject) {
-            ProjectCustomBlocksHeader()
-        } else {
-            TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions)
-        }
+        EditedTypeHeader(isProject, definition, inheritance, isChangedByHand, highlight, onTypeSelected, actions)
         HorizontalDivider()
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -152,14 +150,17 @@ internal fun BlockTypeEditor(
                     )
                 },
                 blocks = { columnModifier ->
-                    ShownEventBlocks(
+                    EditedBlocks(
                         modifier = columnModifier,
                         identity = identity,
-                        shown = eventIndex?.let { ShownBlocks(definition.events[it], it, eventKeys[it]) },
+                        definition = definition,
+                        shownIndex = eventIndex,
+                        eventKeys = eventKeys,
+                        onEventSelected = eventSelection::select,
                         scope = scope,
                         ownCategories = ownCategories,
                         actions = actions,
-                        dragState = blockDrop.dragState,
+                        blockDrop = blockDrop,
                         highlight = highlight,
                         addedBlock = addedBlock,
                         lists = lists,
@@ -233,6 +234,73 @@ private fun addableEventTypesOf(isProject: Boolean, definition: BlockTypeDefinit
 private class ShownBlocks(val event: EventDefinition, val index: Int, val key: Long)
 
 /**
+ * What is edited: the type's own details, or if it [isProject], what the shared custom Blocks are for.
+ */
+@Composable
+private fun EditedTypeHeader(
+    isProject: Boolean,
+    definition: BlockTypeDefinition,
+    inheritance: Inheritance,
+    isChangedByHand: Boolean,
+    highlight: ActorTypeHighlight?,
+    onTypeSelected: (String) -> Unit,
+    actions: BlockTypeEditorActions,
+) = if (isProject) {
+    ProjectCustomBlocksHeader()
+} else {
+    TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions)
+}
+
+/**
+ * The Blocks of the Event at [shownIndex], as cards, or every Event's as a page ([LocalPageViewSetting]).
+ */
+@Composable
+private fun EditedBlocks(
+    identity: Any,
+    definition: BlockTypeDefinition,
+    shownIndex: Int?,
+    eventKeys: List<Long>,
+    onEventSelected: (key: Long) -> Unit,
+    scope: BlockScope,
+    ownCategories: List<String>,
+    actions: BlockTypeEditorActions,
+    blockDrop: BlockEventDrop,
+    highlight: ActorTypeHighlight?,
+    addedBlock: AddedBlock?,
+    lists: EditorLists,
+    modifier: Modifier = Modifier,
+) = if (LocalPageViewSetting.current.isPage) {
+    TypePage(
+        modifier = modifier,
+        definition = definition,
+        scope = scope,
+        eventKeys = eventKeys,
+        shownIndex = shownIndex,
+        onEventSelected = onEventSelected,
+        actions = actions,
+        blockDrop = blockDrop,
+        highlight = highlight,
+        addedBlock = addedBlock,
+        lists = lists,
+        identity = identity,
+        section = { event, index -> EventSection(event, index, scope, ownCategories, actions) },
+    )
+} else {
+    ShownEventBlocks(
+        modifier = modifier,
+        identity = identity,
+        shown = shownIndex?.let { ShownBlocks(definition.events[it], it, eventKeys[it]) },
+        scope = scope,
+        ownCategories = ownCategories,
+        actions = actions,
+        dragState = blockDrop.dragState,
+        highlight = highlight,
+        addedBlock = addedBlock,
+        lists = lists,
+    )
+}
+
+/**
  * The Blocks of the Event [shown], or how to pick one.
  */
 @Composable
@@ -251,14 +319,7 @@ private fun ShownEventBlocks(
     modifier = modifier,
     event = shown?.event,
     scope = scope,
-    onKeyChange = { key -> shown?.index?.let { actions.setEventKey(it, key) } },
-    onTimerChange = { timer -> shown?.index?.let { actions.setEventTimer(it, timer) } },
-    onTimerRename = actions::renameTimer,
-    onTimerDelete = actions::deleteTimer,
-    onRoutineRename = actions::renameRoutine,
-    onStateChange = { state -> shown?.index?.let { actions.setEventState(it, state) } },
-    onOtherActorTypeChange = { other -> shown?.index?.let { actions.setEventOtherActorType(it, other) } },
-    onCustomEventChange = { customEvent -> shown?.index?.let { actions.setEventCustomEvent(it, customEvent) } },
+    changes = remember(actions, shown?.index) { actions.subjectChangesOf(shown?.index ?: 0) },
     onBlockChange = { blockIndex, block -> shown?.index?.let { actions.editBlock(it, blockIndex, block) } },
     dragState = dragState,
     rangeActions = (shown?.index ?: 0).let { index -> remember(actions, index) { actions.rangeActions(index) } },
@@ -267,12 +328,18 @@ private fun ShownEventBlocks(
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
     lists = lists,
     notes = { RefusedEditNotes(actions.refusedIn(EditorArea.BLOCKS), actions.name, actions.refusedEdits::dismiss) },
-    eventSection = { event ->
-        if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
-        if (event.type == EventType.DECIDE_STATE) shown?.index?.let { RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }
-        shown?.index?.let { LocalValuesSection(event, it, scope, actions) }
-    },
+    eventSection = { event -> shown?.index?.let { EventSection(event, it, scope, ownCategories, actions) } },
 )
+
+/**
+ * What [event], the one at [eventIndex], holds besides its Blocks.
+ */
+@Composable
+private fun EventSection(event: EventDefinition, eventIndex: Int, scope: BlockScope, ownCategories: List<String>, actions: BlockTypeEditorActions) {
+    if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
+    if (event.type == EventType.DECIDE_STATE) RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(eventIndex, group) })
+    LocalValuesSection(event, eventIndex, scope, actions)
+}
 
 /**
  * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into
@@ -311,8 +378,8 @@ private fun rememberBlockEventDrop(
                     }
                 }
             },
-            onDropInto = { block, targetIndex, onSuccess ->
-                val gap = currentDefinition.events.getOrNull(targetIndex)?.let { currentScope.gapFor(block.block, it) }
+            onDropInto = { block, targetIndex, droppedAt, onSuccess ->
+                val gap = droppedAt ?: currentDefinition.events.getOrNull(targetIndex)?.let { currentScope.gapFor(block.block, it) }
                 when (block) {
                     is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.block, gap, onSuccess)
                     is DraggedBlock.Existing -> currentEventIndex?.let { currentActions.moveBlockToEvent(it, block.index, targetIndex, gap, onSuccess) }
@@ -393,8 +460,17 @@ private fun DragPreview(dragState: BlockDragState) {
  * What the project's own custom Blocks are, shown where a type shows its name and appearance.
  */
 @Composable
-private fun ProjectCustomBlocksHeader() = Column(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+private fun ProjectCustomBlocksHeader() = Row(
+    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    ProjectCustomBlocksTitle(Modifier.weight(1f))
+    PageViewButton()
+}
+
+@Composable
+private fun ProjectCustomBlocksTitle(modifier: Modifier = Modifier) = Column(
+    modifier = modifier,
 ) {
     Text(
         text = stringResource(Res.string.project_custom_blocks),

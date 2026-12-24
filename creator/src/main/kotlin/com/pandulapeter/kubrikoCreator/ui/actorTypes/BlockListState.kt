@@ -60,6 +60,23 @@ internal class BlockListState(
     val focus = ListFocus()
 
     /**
+     * The key of the Block whose fields are open where Blocks read as sentences until then ([TypePage]): the one last clicked,
+     * or entered, while the keys are still at it.
+     */
+    var openedKey by mutableStateOf<Long?>(null)
+        private set
+
+    /**
+     * The item of the lazy list that shows the Block at an index.
+     */
+    var itemOf: (index: Int) -> Int = { ITEMS_ABOVE_BLOCKS + it }
+
+    /**
+     * Goes on past the last Block, or the first one going up, returning whether there is anywhere to go.
+     */
+    var goPastEnd: (isDown: Boolean) -> Boolean = { false }
+
+    /**
      * Why the last thing asked for couldn't be done, until the next one or [dismissNote].
      */
     var note by mutableStateOf<RefusedChange?>(null)
@@ -106,6 +123,7 @@ internal class BlockListState(
     fun onClicked(key: Long, isExtending: Boolean) {
         note = null
         if (isExtending) selection.extendTo(key) else selection.select(key)
+        openedKey = key.takeIf { !isExtending }
         focus.take()
     }
 
@@ -114,6 +132,7 @@ internal class BlockListState(
      */
     fun onEmptySpaceClicked() {
         note = null
+        openedKey = null
         selection.clear()
         focus.take()
     }
@@ -172,6 +191,10 @@ internal class BlockListState(
         return false
     }
 
+    fun copyPlain(text: String) {
+        note = lists.clipboard.copyPlain(text)?.let(RefusedChange::ClipboardProblem)
+    }
+
     fun dismissNote() {
         note = null
     }
@@ -189,18 +212,43 @@ internal class BlockListState(
         val hadNote = note != null
         note = null
         when (key) {
-            is BlockListKey.Move -> selection.move(key.by, key.isExtending)?.let(::show)
-            is BlockListKey.Jump -> selection.jump(key.isToEnd, key.isExtending)?.let(::show)
+            is BlockListKey.Move -> move(key.by, key.isExtending)
+            is BlockListKey.Jump -> {
+                openedKey = null
+                selection.jump(key.isToEnd, key.isExtending)?.let(::show)
+            }
             is BlockListKey.Act -> act(key.shortcut)
             BlockListKey.OpenMenu -> if (keys.isEmpty()) emptyMenu.openByKey() else withRowAtKeys { it.menu.openByKey() }
-            BlockListKey.EnterFields -> withRowAtKeys { if (it.hasFields) it.fields.requestFocus() }
+            BlockListKey.EnterFields -> {
+                openedKey = selection.placeIn(keys)?.let(keys::get)
+                withRowAtKeys(isOpening = true) { if (it.hasFields) it.fields.requestFocus() }
+            }
             BlockListKey.Leave -> return lists.enterEvents()
             BlockListKey.Clear -> {
                 if (!hadNote && selection.range == null) return false
-                if (!hadNote) selection.clear()
+                if (!hadNote) {
+                    openedKey = null
+                    selection.clear()
+                }
             }
         }
         return true
+    }
+
+    /**
+     * Selects the Block of [key], one of another Event the list shows from now on, and scrolls to it.
+     */
+    fun goTo(key: Long, item: Int) {
+        openedKey = null
+        selection.select(key)
+        scope.launch { listState.keepInView(item) }
+    }
+
+    private fun move(by: Int, isExtending: Boolean) {
+        openedKey = null
+        val isAtEnd = selection.range != null && selection.placeIn(keys) == if (by > 0) keys.lastIndex else 0
+        if (!isExtending && (isAtEnd || keys.isEmpty()) && goPastEnd(by > 0)) return
+        selection.move(by, isExtending)?.let(::show)
     }
 
     private fun act(shortcut: ListShortcut) {
@@ -260,22 +308,28 @@ internal class BlockListState(
     private fun isSelected(key: Long) = selection.range?.contains(keys.indexOf(key)) == true
 
     private fun show(index: Int) {
-        scope.launch { listState.keepInView(ITEMS_ABOVE_BLOCKS + index) }
+        scope.launch { listState.keepInView(itemOf(index)) }
     }
 
     /**
-     * Does [action] with the row the keys are at, once it is scrolled into view.
+     * Does [action] with the row the keys are at, once it is scrolled into view, and if [isOpening], once its fields show.
      */
-    private fun withRowAtKeys(action: (Row) -> Unit) {
+    private fun withRowAtKeys(isOpening: Boolean = false, action: (Row) -> Unit) {
         val index = selection.placeIn(keys) ?: return
         val key = keys[index]
         scope.launch {
-            listState.keepInView(ITEMS_ABOVE_BLOCKS + index)
+            listState.keepInView(itemOf(index))
             if (key !in rows) withFrameNanos { }
+            if (isOpening && rows[key]?.hasFields == false) repeat(FRAMES_TO_OPEN) { withFrameNanos { } }
             rows[key]?.let(action)
         }
     }
 }
+
+/**
+ * How many frames a row's fields take to be there once they are shown: one composes them, and the next one starts after it.
+ */
+private const val FRAMES_TO_OPEN = 2
 
 private val KeyEvent.isEscape get() = type == KeyEventType.KeyDown && key == Key.Escape
 

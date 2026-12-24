@@ -48,6 +48,10 @@ The editor of Actor types and Manager types.
   from the Blocks, and what counts the list's items (drops, scrolling to a Block) leaves that one out.
 - An Event added to a child runs the parent's first if it takes the place of one (`AddEvent.Input.runsParentEvent`), and one
   that leaves the parent's out, however it came to, says so in the list (`isInsteadOfParents`).
+- **A type is shown as cards or as a page** (`LocalPageViewSetting`): the page (`TypePage`) lists every Event's Blocks as
+  their sentences, and the one worked on opens into its card, so editing, menus, keys, and drops have one path in both. The
+  Event shown is the one the page's `BlockListState` follows, so what is done to a row of another Event shows that Event
+  first (`TypePageState.show`), and Blocks' keys differ across a type's Events (`PagedEvent`).
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.
