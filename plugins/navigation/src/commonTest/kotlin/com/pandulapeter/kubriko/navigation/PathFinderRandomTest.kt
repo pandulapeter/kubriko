@@ -107,12 +107,12 @@ internal fun checkClearance(seeds: IntRange) {
         repeat(10) { round ->
             val radius = RADII.random(random)
             finder.findPath(world.place(), world.place(), radius.sceneUnit, path)
-            val tolerance = (radius * 0.05f).coerceAtMost(0.1f) + 0.02f
-            val fitting = path.points.dropWhile { world.roomAt(it.x.raw, it.y.raw) < radius - tolerance }
+            val leastRoom = radius - (radius * 0.05f).coerceAtMost(0.1f)
+            val fitting = path.points.dropWhile { world.roomAt(it.x.raw, it.y.raw) < leastRoom }
             if (fitting.size > 1) checkedCount++
             fitting.alongWay(step = 1f) { x, y ->
                 val room = world.roomAt(x, y)
-                assertTrue(room >= radius - tolerance, "Seed $seed, round $round: one of $radius has $room of room at $x, $y")
+                assertTrue(room >= leastRoom - 0.02f, "Seed $seed, round $round: one of $radius has $room of room at $x, $y")
             }
         }
     }
