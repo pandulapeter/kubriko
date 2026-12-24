@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.asNewWith
 import com.pandulapeter.kubrikoCreator.actors.withBlocksReplaced
+import com.pandulapeter.kubrikoCreator.actors.withCustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -98,7 +99,8 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
     }
 
     /**
-     * [input] with each of its custom Blocks named after none its type's family has, nor one written before it.
+     * [input] with each of its custom Blocks named after none its type's family has, nor one written before it, which is the one
+     * what is written calls when two are written with one name.
      */
     private fun CommandContext.withFreeNames(input: Input): Input {
         val taken = familyCustomBlockNames(input.actorType).toMutableList()
@@ -114,15 +116,13 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
             if (CustomBlockNaming.validate(wanted, emptyList()) != null) return@map event
             val free = CustomBlockNaming.freeName(wanted, taken)
             taken += free
-            if (free != wanted) names.putIfAbsent(wanted, free)
+            names.putIfAbsent(wanted, free)
             event.copy(name = free)
         }
-        if (names.isEmpty() && routines.isEmpty()) return input.copy(events = events)
-        fun BlockDefinition.renamed() = when {
-            this is BlockDefinition.CallBlock && manager == null -> copy(block = names[block] ?: block)
-            this is RoutineBlock.StartRoutine -> copy(routine = routines[routine] ?: routine)
-            this is RoutineBlock.StopRoutine -> copy(routine = routines[routine] ?: routine)
-            else -> this
+        fun BlockDefinition.renamed() = when (this) {
+            is RoutineBlock.StartRoutine -> copy(routine = routines[routine] ?: routine)
+            is RoutineBlock.StopRoutine -> copy(routine = routines[routine] ?: routine)
+            else -> withCustomBlockCalls { call, _ -> if (call.manager == null) call.copy(block = names[call.block] ?: call.block) else call }
         }
         return Input(input.actorType, input.eventIndex, input.index, input.blocks.map { it.renamed() }, events.map { event -> event.asNewWith(event.blocks.map { it.renamed() }) })
     }
@@ -134,7 +134,7 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         if (RoutineNaming.validate(wanted) != null) return wanted
         val free = RoutineNaming.freeName(taken, base = wanted)
         taken += free
-        if (free != wanted) names.putIfAbsent(wanted, free)
+        names.putIfAbsent(wanted, free)
         return free
     }
 

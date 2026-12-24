@@ -11,10 +11,15 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.Comparison
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -52,6 +57,24 @@ class InsertWrittenTest {
         val events = commandContext(ball.copy(events = ball.events + greet)).written(InsertWritten.Input("Ball", 0, 0, listOf(BlockDefinition.CallBlock("greet")), listOf(greet, calling)))
         assertEquals(BlockDefinition.CallBlock("greet2"), events.first().blocks.first())
         assertEquals(listOf(greet, greet.copy(name = "greet2"), calling.copy(blocks = listOf(BlockDefinition.CallBlock("greet2")))), events.drop(1))
+    }
+
+    @Test
+    fun aTakenNameIsReplacedInWhatReadsItsResultToo() = runTest {
+        val power = EventDefinition(EventType.CUSTOM_BLOCK, name = "power", result = CustomBlockResult.NUMBER)
+        fun reading(name: String) = BlockDefinition.If(ConditionDefinition.Number("hp", Comparison.LESS, NumberValue.Result(name)))
+        val written = listOf(BlockDefinition.SetNumber("hp", NumberValue.Result("power")), reading("power"), BlockDefinition.End)
+        val events = commandContext(ball.copy(properties = listOf(PropertyDefinition.Number("hp")), events = ball.events + power)).written(InsertWritten.Input("Ball", 0, 0, written, listOf(power)))
+        assertEquals(listOf(BlockDefinition.SetNumber("hp", NumberValue.Result("power2")), reading("power2"), BlockDefinition.End), events.first().blocks.take(3))
+    }
+
+    @Test
+    fun theFirstOfTwoOfOneNameIsTheOneCalled() = runTest {
+        val patrol = EventDefinition(EventType.ROUTINE, routine = "patrol")
+        val calls = listOf(BlockDefinition.CallBlock("greet"), RoutineBlock.StartRoutine("patrol"))
+        val events = commandContext(ball).written(InsertWritten.Input("Ball", 0, 0, calls, listOf(greet, greet, patrol, patrol)))
+        assertEquals(calls, events.first().blocks.take(2))
+        assertEquals(listOf("greet", "greet2", "patrol", "patrol2"), events.drop(1).map { it.name ?: it.routine })
     }
 
     @Test
