@@ -173,6 +173,10 @@ internal fun SidebarListScope.folderTreeSection(
     }
     if (group == FolderGroup.ACTOR_TYPES && SidebarFixedRow.SHARED_CUSTOM_BLOCKS in module.fixedRows) {
         sharedCustomBlocksRow(groupKey, headerKey, indent, isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME, actions)
+        val rowKey = SidebarKeys.sharedCustomBlocksRow(groupKey)
+        module.found.inRows[SidebarFixedRow.SHARED_CUSTOM_BLOCKS].orEmpty().forEach { item ->
+            row(key = item.rowKey(rowKey), parent = rowKey) { SidebarFoundRow(item, CustomBlockIcon.BLOCK.drawable, Accent.EVENT, depth = indent + 1) }
+        }
     }
     if (isCreating && naming.current == SidebarNaming.NewItem(group)) {
         passedOver(key = newItemKey(groupKey)) {

@@ -66,7 +66,7 @@ their own.
   filter finds both by their titles, and keeps their group for them.
 - Story opens an overview of what is listed elsewhere too, the storylines among the Manager types, so filtering finds a beat
   under its type, never twice.
-- What a row opens in one editor (the members of the cast, the conversations, a storyline's beats) is no row of its own but
+- What a row opens in one editor (the members of the cast, the conversations, the shared custom Blocks, a storyline's beats) is no row of its own but
   while the filter finds it (`SidebarFindable`), under the row it is in.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
   (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes

@@ -44,6 +44,7 @@ import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -564,12 +565,13 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun theFilterListsMembersOfTheCastConversationsAndBeatsUnderTheirRows() = uiTest(width = 300, height = 600) {
+    fun theFilterListsWhatARowOpensUnderIt() = uiTest(width = 300, height = 600) {
         val village = ManagerTypeDefinition("Village", folder = "story", events = listOf(EventDefinition(EventType.EVERY_FRAME), EventDefinition(EventType.BEAT, name = "GetBread")))
         val types = listOf(ActorTypeDefinition("Ball"), village)
         val vocabulary = ProjectVocabulary(
             cast = listOf(CastMemberDefinition("BreadBaker", "Ball"), CastMemberDefinition("Smith", "Ball")),
             conversations = listOf(EventDefinition(EventType.CONVERSATION, name = "BuyingBread")),
+            projectBlocks = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "wave"), EventDefinition(EventType.CUSTOM_BLOCK, name = "bakeBread")),
         )
         val filter = SidebarFilterState()
         withSelection(types) { selection ->
@@ -594,16 +596,18 @@ class ProjectSidebarTest {
                     )
                 }
             }
-            val found = listOf("BreadBaker", "BuyingBread", "GetBread")
+            val found = listOf("BreadBaker", "BuyingBread", "bakeBread", "GetBread")
             found.forEach { onNodeWithText(it).assertDoesNotExist() }
             filter.query = "bread"
             waitForIdle()
             saveSnapshot("sidebar-filter-inside-rows-light")
-            val tops = listOf("Cast", "BreadBaker", "Conversations", "BuyingBread", "Village", "GetBread").map { topOf(it) }
+            val tops = listOf("Cast", "BreadBaker", "Conversations", "BuyingBread", "Shared Blocks", "bakeBread", "Village", "GetBread").map { topOf(it) }
             assertEquals(tops.sorted(), tops)
-            listOf("Ball", "Smith", "Custom Events", "Game map").forEach { onNodeWithText(it).assertDoesNotExist() }
+            listOf("Ball", "Smith", "wave", "Custom Events", "Game map").forEach { onNodeWithText(it).assertDoesNotExist() }
             onNodeWithText("GetBread").performClick()
             assertEquals(RevealedPlace.InType("Village", eventIndex = 1), selection.revealed.value?.place)
+            onNodeWithText("bakeBread").performClick()
+            assertEquals(RevealedPlace.InType(ProjectCustomBlocks.TYPE_NAME, eventIndex = 1), selection.revealed.value?.place)
             onNodeWithText("BreadBaker").performClick()
             assertEquals(RevealedPlace.CastMember("BreadBaker"), selection.revealed.value?.place)
             filter.query = ""

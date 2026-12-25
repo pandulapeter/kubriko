@@ -13,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.Conversations
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 
 /**
@@ -32,7 +34,7 @@ internal data class SidebarFoundItem(
 /**
  * What the sidebar lists only while its filter finds it, under the row it is in.
  *
- * @param inRows The members of the cast and the conversations, by the row opening them.
+ * @param inRows The members of the cast, the conversations, and the shared custom Blocks, by the row opening them.
  * @param inTypes The beats of each storyline, by its Manager type's name.
  */
 internal data class SidebarFindable(
@@ -54,9 +56,8 @@ internal data class SidebarFindable(
 internal fun sidebarFindableOf(types: List<BlockTypeDefinition>, vocabulary: ProjectVocabulary) = SidebarFindable(
     inRows = mapOf(
         SidebarFixedRow.CAST to vocabulary.cast.map { SidebarFoundItem(it.name, CommandTarget.CastMember(it.name)) }.sortedBy { it.name.lowercase() },
-        SidebarFixedRow.CONVERSATIONS to vocabulary.conversations.mapIndexedNotNull { index, conversation ->
-            conversation.name?.let { SidebarFoundItem(it, CommandTarget.BlockType(Conversations.TYPE_NAME, eventIndex = index)) }
-        }.sortedBy { it.name.lowercase() },
+        SidebarFixedRow.CONVERSATIONS to vocabulary.conversations.foundIn(Conversations.TYPE_NAME),
+        SidebarFixedRow.SHARED_CUSTOM_BLOCKS to vocabulary.projectBlocks.foundIn(ProjectCustomBlocks.TYPE_NAME),
     ),
     inTypes = types.associate { type ->
         type.name to type.events.mapIndexedNotNull { index, event ->
@@ -64,6 +65,13 @@ internal fun sidebarFindableOf(types: List<BlockTypeDefinition>, vocabulary: Pro
         }
     }.filterValues { it.isNotEmpty() },
 )
+
+/**
+ * These Events of the stand-in type [typeName], by name.
+ */
+private fun List<EventDefinition>.foundIn(typeName: String) = mapIndexedNotNull { index, event ->
+    event.name?.let { SidebarFoundItem(it, CommandTarget.BlockType(typeName, eventIndex = index)) }
+}.sortedBy { it.name.lowercase() }
 
 /**
  * The [sidebarFindableOf] the project, worked out again only when it changes.
