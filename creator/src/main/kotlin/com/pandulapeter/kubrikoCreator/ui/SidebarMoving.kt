@@ -51,7 +51,7 @@ internal class SidebarMoving(
     private fun targetsOf(group: FolderGroup?, modulePath: String): List<MoveTarget> {
         if (group == null) {
             val folders = modules.flatMap { module ->
-                listOf(module.path) + module.documents.mapTo(HashSet(), module::documentFolderOf).withParents().map(module::documentFolderPath)
+                listOf(module.path) + module.documents.mapTo(HashSet(), module::folderOf).withParents().map(module::documentFolderPath)
             }
             return listOf(MoveTarget("", shownPath = "")) + folders.filterTo(sortedSetOf()) { it.isNotEmpty() }.map { MoveTarget(it, it) }
         }

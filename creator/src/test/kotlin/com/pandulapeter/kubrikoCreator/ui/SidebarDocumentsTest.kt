@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -29,6 +30,8 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
+import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import java.io.File
@@ -194,6 +197,44 @@ class SidebarDocumentsTest {
         onNode(hasSetTextAction() and isFocused()).performTextInput("plan")
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals(listOf("editor" to "plan"), created)
+    }
+
+    @Test
+    fun aFileOfNoOtherGroupOpensInTheAppForItUnlessItIsText() = uiTest(width = 300, height = 400) {
+        val opened = mutableListOf<File>()
+        val told = mutableListOf<String>()
+        val systemOpening = object : SystemOpening {
+            override fun openFile(file: File) {
+                opened += file
+            }
+
+            override fun openAddress(address: String) = error("Not asked for.")
+
+            override fun tellUnopened(target: String) {
+                told += target
+            }
+        }
+        val files = listOf("gradlew", "build.gradle.kts", "files/tree.obj").map { ProjectResource(ResourceGroup.OTHER, File(it), it) }
+        showing {
+            CompositionLocalProvider(LocalSystemOpening provides systemOpening) {
+                ProjectSidebar(
+                    modifier = Modifier.fillMaxSize(),
+                    resources = mapOf(ResourceGroup.OTHER to files),
+                    folderGroups = emptyMap(),
+                    folderActions = FolderTreeActions({ _, _ -> }, {}, { _, _ -> null }, { _, _ -> null }, { _, _, _ -> null }, { _, _, _ -> }, { _, _, _ -> null }, { _, _ -> }),
+                    dragState = SidebarDragState(),
+                    documentActions = DocumentActions(onOpen = {}, onCreate = { _, _ -> null }, onRename = { _, _ -> null }, onDelete = {}, onAddToScreenplay = {}),
+                )
+            }
+        }
+        onNodeWithText("tree.obj").assertDoesNotExist()
+        onNodeWithText("Other files").performClick()
+        onNodeWithText("files").performClick()
+        saveSnapshot("sidebar-other-files")
+        onNodeWithText("tree.obj").performClick()
+        onNodeWithText("gradlew").performClick()
+        assertEquals(listOf(File("files/tree.obj")), opened)
+        assertEquals(listOf("gradlew"), told, "The system could run it.")
     }
 
     private companion object {

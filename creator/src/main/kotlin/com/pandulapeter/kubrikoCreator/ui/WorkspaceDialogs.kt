@@ -147,7 +147,7 @@ internal fun WorkspaceDialogs(
             },
             onUsageSelected = { usage ->
                 uiState.finishDeleting()
-                scope.launch { selection.goTo(usage, scenes, rootDirectory, systemOpening::openFile, uiState::showProjectSettings) }
+                scope.launch { selection.goTo(usage, scenes, uiState::showProjectSettings) }
             },
             onDismiss = uiState::finishDeleting,
         )

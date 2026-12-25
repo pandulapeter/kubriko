@@ -17,17 +17,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
-import com.pandulapeter.kubrikoCreator.foundation.openInSystemEditor
+import com.pandulapeter.kubrikoCreator.code.CodeSearch
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Opens the file declaring the hand-written Composable of a fully qualified name in the system's editor, calling back on
- * the main thread when there is no such file or it can't be opened, where the workspace provides it.
+ * Opens the file declaring the hand-written Composable of a fully qualified name in the code editor, calling back on the main
+ * thread when there is no such file, where the workspace provides it.
  */
 internal val LocalComposableOpener = staticCompositionLocalOf<((name: String, onFailed: () -> Unit) -> Unit)?> { null }
 
@@ -41,22 +42,23 @@ internal fun rememberComposableOpener(
     resources: Map<ResourceGroup, List<ProjectResource>>,
     rootDirectory: File,
     location: GeneratedCodeLocation?,
+    selection: SelectionController,
 ): (String, () -> Unit) -> Unit {
     val scope = rememberCoroutineScope()
     val currentResources by rememberUpdatedState(resources)
     val currentLocation by rememberUpdatedState(location)
-    return remember(rootDirectory) {
+    return remember(rootDirectory, selection) {
         { name, onFailed ->
             scope.launch {
-                val isOpened = withContext(Dispatchers.IO) {
+                val found = withContext(Dispatchers.IO) {
                     val madeFile = currentLocation?.let { made ->
                         File(rootDirectory, ManagerComposables.pathOf(made, name.substringAfterLast('.'))).takeIf { ManagerComposables.qualifiedNameOf(made, name.substringAfterLast('.')) == name }
                     }
                     val kotlinFiles = currentResources[ResourceGroup.KOTLIN].orEmpty() + listOfNotNull(madeFile?.let { ProjectResource(ResourceGroup.KOTLIN, it, it.path) })
                     composableFileOf(name, kotlinFiles) { file -> runCatching { file.readText() }.getOrNull() }
-                        ?.let { file -> runCatching { openInSystemEditor(file) }.isSuccess } == true
+                        ?.let { file -> file.toRelativeString(rootDirectory).replace(File.separatorChar, '/') to runCatching { CodeSearch.lineDeclaring(file.readText(), name.substringAfterLast('.')) }.getOrNull() }
                 }
-                if (!isOpened) onFailed()
+                if (found == null) onFailed() else selection.openCode(found.first, found.second)
             }
         }
     }

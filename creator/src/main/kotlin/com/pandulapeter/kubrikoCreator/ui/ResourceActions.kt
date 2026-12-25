@@ -55,7 +55,7 @@ internal val ResourceGroup.resourceKind: ResourceKind?
         ResourceGroup.FONTS -> ResourceKind.FONT
         ResourceGroup.SOUNDS -> ResourceKind.SOUND
         ResourceGroup.MUSIC -> ResourceKind.MUSIC
-        ResourceGroup.SCENES, ResourceGroup.DOCUMENTS, ResourceGroup.KOTLIN -> null
+        ResourceGroup.SCENES, ResourceGroup.DOCUMENTS, ResourceGroup.KOTLIN, ResourceGroup.OTHER -> null
     }
 
 /**

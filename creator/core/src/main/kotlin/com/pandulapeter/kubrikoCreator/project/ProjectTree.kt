@@ -34,7 +34,7 @@ public object ProjectTree {
     /**
      * The folders IDEs and native builds keep their own files in, which a package or a resource folder may be called too.
      */
-    private val toolDirectoryNames = setOf("out", ".fleet", ".vscode", ".cxx", "Pods", "DerivedData")
+    private val toolDirectoryNames = setOf("out", ".fleet", ".vscode", ".cxx", "Pods", "DerivedData", "xcuserdata")
 
     /**
      * Every file and folder under [root], top down. Build, tool, and version control folders ([ignoredDirectoryNames] and

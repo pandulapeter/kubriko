@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.MarkdownChip
 import com.pandulapeter.kubrikoCreator.ui.components.MarkdownLinks
 import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
+import com.pandulapeter.kubrikoCreator.ui.isCode
 import com.pandulapeter.kubrikoCreator.ui.open
 import com.pandulapeter.kubrikoCreator.ui.screenplay.canOpenOutside
 import com.pandulapeter.kubrikoCreator.ui.selectTypeGeneratedInto
@@ -112,7 +113,7 @@ internal fun linkedFileOf(files: List<File>, rootDirectory: File): LinkedFile? =
 private fun pathIn(root: File, file: File) = if (file.startsWith(root)) file.toRelativeString(root).replace(File.separatorChar, '/') else null
 
 private val Mention.isShownInCenter
-    get() = this is Mention.ActorType || this is Mention.ManagerType || this is Mention.Scene || this is Mention.Page || this is Mention.Document
+    get() = this is Mention.ActorType || this is Mention.ManagerType || this is Mention.Scene || this is Mention.Page || this is Mention.Document || isCode(path)
 
 /**
  * The files [destination] may name, as agents write them, the likeliest reading first: a path from [rootDirectory] or from

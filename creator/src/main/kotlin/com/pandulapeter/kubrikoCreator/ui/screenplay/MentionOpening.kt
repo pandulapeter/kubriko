@@ -10,11 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
+import com.pandulapeter.kubrikoCreator.ui.openInCode
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import java.io.File
 
 /**
- * Shows what [mention] names: its type, Scene, page, or document in the workspace's center, or a file Kubriko Creator has
+ * Shows what [mention] names: its type, Scene, page, document, or text in the workspace's center, or a file Kubriko Creator has
  * no view of in the system's app for it ([openFile]), if that is safe ([canOpenOutside]). The file of a type or a Scene
  * Kubriko Creator doesn't know, such as one it can't read, opens there too.
  */
@@ -25,7 +26,7 @@ internal fun SelectionController.open(mention: Mention, rootDirectory: File, ope
         is Mention.Scene -> if (!openScene(mention.name)) openFile(File(rootDirectory, mention.path))
         is Mention.Page -> openPage(mention.name)
         is Mention.Document -> openDocument(mention.path)
-        is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> if (canOpenOutside(mention)) {
+        is Mention.Sprite, is Mention.Audio, is Mention.Kotlin, is Mention.OtherFile -> if (!openInCode(mention.path) && canOpenOutside(mention)) {
             openFile(File(rootDirectory, mention.path))
         }
     }

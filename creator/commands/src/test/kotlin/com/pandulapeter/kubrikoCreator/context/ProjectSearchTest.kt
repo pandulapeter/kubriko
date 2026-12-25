@@ -114,6 +114,12 @@ class ProjectSearchTest {
     }
 
     @Test
+    fun handWrittenKotlinIsFoundByItsLinesBeforeThePages() = assertEquals(
+        listOf("src/Wall.kt:3 (Kotlin): class Wall(", "screenplay/story.md:3 (Markdown): The ball breaks every wall."),
+        ProjectSearch.search("wall", emptyList(), markdown, mapOf("src/Wall.kt" to "package game\n\nclass Wall(\n)", "src/Ball.kt" to "class Ball"), limit = 10).hits.map { it.toString() },
+    )
+
+    @Test
     fun theHitsStopAtTheLimitButAreCountedInAll() {
         val results = search("wall", limit = 3)
         assertEquals(3, results.hits.size)

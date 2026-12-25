@@ -100,7 +100,7 @@ class PlaceOpeningTest {
             CommandTarget.BlockType("Paddle"),
             CommandTarget.Scene("gone"),
             CommandTarget.SceneDescription("gone"),
-            CommandTarget.File("gradle.properties"),
+            CommandTarget.File("game.jar"),
             CommandTarget.VersionControl,
             CommandTarget.Game,
             CommandTarget.Project,
@@ -213,6 +213,12 @@ class PlaceOpeningTest {
         assertOpens("screenplay/hero.md", WorkspaceSelection.Page("hero"))
         assertOpens("NOTES.md", WorkspaceSelection.Document("NOTES.md"))
         assertOpens("src/commonMain/composeResources/drawable/ball.png", WorkspaceSelection.Sprite("drawable/ball.png"))
+        listOf(
+            "src/commonMain/kotlin/com/example/game/generated/KubrikoWiring.kt",
+            "src/commonMain/kotlin/com/example/game/ui/Ball.kt",
+            "src/commonMain/composeResources/files/scenes/gone.json",
+            "gradle.properties",
+        ).forEach { path -> assertOpens(path, WorkspaceSelection.Code(path)) }
     }
 
     @Test
@@ -229,12 +235,8 @@ class PlaceOpeningTest {
         val selection = createSelection()
         selection.openPage("hero")
         listOf(
-            "src/commonMain/kotlin/com/example/game/generated/KubrikoWiring.kt",
-            "src/commonMain/kotlin/com/example/game/generated/Paddle.kt",
-            "src/commonMain/kotlin/com/example/game/ui/Ball.kt",
             "src/commonMain/composeResources/files/sounds/hit.wav",
-            "src/commonMain/composeResources/files/scenes/gone.json",
-            "gradle.properties",
+            "game.jar",
         ).forEach { path -> assertFalse(selection.opening().openPath(path), path) }
         selection.assertShows(WorkspaceSelection.Page("hero"))
     }

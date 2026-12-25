@@ -57,9 +57,11 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.KotlinCodeOpener
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinCodeOpener
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
-import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordOpener
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -109,19 +111,38 @@ class CustomBlockEditingTest {
         val walk = KotlinWord("game.walk", null, "Words.kt", emptyList(), "Walk home")
         val asked = mutableListOf<Any>()
         showing {
-            CompositionLocalProvider(LocalUsageFinder provides { asked += it }, LocalKotlinWordOpener provides { asked += it }) {
+            CompositionLocalProvider(LocalUsageFinder provides { asked += it }, LocalKotlinCodeOpener provides KotlinCodeOpener { path, lineIn -> asked += path to lineIn(WORDS) }) {
                 BlockPalette(EventType.EVERY_FRAME, null, BlockTypeKind.ACTOR, callableCustomBlocks(BlockScope.of(enemy, listOf(enemy), words = listOf(walk))), BlockDragState(onDrop = { _, _ -> }), onBlockSelected = { asked += it })
             }
         }
         onNodeWithContentDescription("Custom Blocks").performClick()
-        listOf("Find usages", "Open in the system editor").forEach { action ->
+        listOf("Find usages", "Open its code").forEach { action ->
             onNodeWithText("Walk home").performMouseInput { rightClick() }
             waitForIdle()
             saveSnapshot("wordActions")
             onNodeWithText(action).performClick()
             waitForIdle()
         }
-        assertEquals(listOf(RelationSubject.CustomBlock(KotlinWord.OWNER, "game.walk"), walk), asked)
+        assertEquals(listOf(RelationSubject.CustomBlock(KotlinWord.OWNER, "game.walk"), "Words.kt" to 5), asked)
+    }
+
+    @Test
+    fun aBlockCallingAFunctionOpensItsKotlin() = uiTest(width = 320) {
+        val walk = KotlinWord("game.walk", null, "Words.kt", emptyList(), "Walk home")
+        val called = BlockScope.of(enemy, listOf(enemy), words = listOf(walk))
+        var offered = emptyList<ContextAction>()
+        var offeredByAnother = emptyList<ContextAction>()
+        val opened = mutableListOf<Pair<String, Int?>>()
+        showing {
+            CompositionLocalProvider(LocalKotlinCodeOpener provides KotlinCodeOpener { path, lineIn -> opened += path to lineIn(WORDS) }) {
+                offered = calledWordActions(BlockDefinition.CallBlock("game.walk"), called)
+                offeredByAnother = calledWordActions(BlockDefinition.Stop(), called)
+            }
+        }
+        assertEquals(listOf("Open its code"), offered.map { it.label })
+        assertEquals(emptyList(), offeredByAnother)
+        offered.single().onClick()
+        assertEquals(listOf<Pair<String, Int?>>("Words.kt" to 5), opened)
     }
 
     @Test
@@ -412,5 +433,9 @@ class CustomBlockEditingTest {
         onNodeWithText("Toggle").performClick()
         waitForIdle()
         assertEquals(1, dispatched.size)
+    }
+
+    private companion object {
+        const val WORDS = "package game\n\nfun walk(steps: Int) = Unit\n@BlockSentence(\"Walk home\")\nfun walk() = Unit\n"
     }
 }

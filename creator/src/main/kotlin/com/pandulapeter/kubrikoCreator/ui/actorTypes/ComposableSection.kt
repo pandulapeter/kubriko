@@ -37,7 +37,6 @@ import kubriko.creator.generated.resources.action_remove_composable
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_code
-import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.manager_type_composable
 import kubriko.creator.generated.resources.manager_type_composable_empty
 import kubriko.creator.generated.resources.manager_type_composable_not_opened
@@ -45,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The hand-written Composable a Manager type shows ([composable], by its full name), made by [onCreate] in a file of the
- * project's own, opened in the system's editor ([open], which says when it couldn't, as the section then does), and no
+ * project's own, opened in the code editor ([open], which says when it couldn't, as the section then does), and no
  * longer shown after [onRemove], which keeps its file.
  */
 @Composable
@@ -67,7 +66,7 @@ internal fun ComposableSection(
         if (composable == null) {
             IconActionButton(icon = Res.drawable.ic_add, label = Res.string.action_create_composable, onClick = onCreate)
         } else if (open != null) {
-            IconActionButton(icon = Res.drawable.ic_open_in_new, label = Res.string.action_open_composable, onClick = { open(composable) { isNotOpened = true } })
+            IconActionButton(icon = Res.drawable.ic_code, label = Res.string.action_open_composable, onClick = { open(composable) { isNotOpened = true } })
         }
     }
     if (composable == null) {

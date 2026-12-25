@@ -47,7 +47,7 @@ internal fun KeyEvent.openSearch(uiState: WorkspaceUiState): Boolean {
         return false
     }
     return when (if (isDown) toAppAction() else null) {
-        AppAction.FILTER_SIDEBAR -> true.also { uiState.sidebarFilter.focus.request() }
+        AppAction.FILTER_SIDEBAR -> true.also { if (!uiState.code.find()) uiState.sidebarFilter.focus.request() }
         AppAction.FIND_IN_PROJECT -> true.also { uiState.findInProject() }
         else -> false
     }

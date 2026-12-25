@@ -209,7 +209,10 @@ public class WorkspaceController(
         entryPoints = entryPoints,
         incrementalCompilation = incrementalCompilation,
         console = consoleLog,
-        awaitWrites = { wordFollower.awaitWritesForBuild() },
+        awaitWrites = {
+            selection.openEdits.saveForBuild()
+            wordFollower.awaitWritesForBuild()
+        },
         currentTimeMillis = currentTimeMillis,
         areBuildFilesChanged = runGate::areBuildFilesChanged,
     )

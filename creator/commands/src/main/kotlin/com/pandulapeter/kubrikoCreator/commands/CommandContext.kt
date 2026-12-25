@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.SavedNamesFile
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
+import com.pandulapeter.kubrikoCreator.code.CodeFiles
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderMoves
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -232,6 +233,11 @@ public class CommandContext(
      * The project's Markdown files that aren't pages, whose writes are recorded as Kubriko Creator's own with the Scenes'.
      */
     public val documents: DocumentStore = DocumentStore(project.rootDirectory, scenes.ownWrites, movedFiles)
+
+    /**
+     * The project's text files, for the code editor.
+     */
+    public val codeFiles: CodeFiles = CodeFiles(project.rootDirectory)
 
     /**
      * The project's Markdown as last read ([com.pandulapeter.kubrikoCreator.context.screenplayTexts]).

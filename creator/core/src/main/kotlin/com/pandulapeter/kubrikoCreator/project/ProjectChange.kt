@@ -70,4 +70,9 @@ public enum class ProjectChange {
      * The root `gradle.properties`, holding the game's identity and settings (its first Scene among them).
      */
     GAME_SETTINGS,
+
+    /**
+     * What nothing else follows ([ResourceGroup.OTHER]), outside the source folders, added or removed.
+     */
+    OTHER_FILES,
 }

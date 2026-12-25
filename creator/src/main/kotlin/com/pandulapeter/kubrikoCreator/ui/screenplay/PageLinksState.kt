@@ -113,7 +113,7 @@ internal fun mentionLooksOf(rootDirectory: File, pagePath: String, text: String)
 
 /**
  * Whether [mention], a file Kubriko Creator has no view of, may be opened in the app the system opens its kind of file
- * with: only images, sounds, and text, since a page may come from anyone and the system runs some files it opens.
+ * with: only images, sounds, text, fonts, and models, since a page may come from anyone and the system runs some files it opens.
  */
 internal fun canOpenOutside(mention: Mention): Boolean = when (mention) {
     is Mention.Sprite, is Mention.Audio, is Mention.Kotlin -> true
@@ -122,4 +122,4 @@ internal fun canOpenOutside(mention: Mention): Boolean = when (mention) {
 }
 
 private val imageExtensions = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
-private val openableExtensions = imageExtensions + setOf("txt", "json", "properties", "toml", "xml", "yaml", "yml", "csv", "wav", "mp3", "ogg", "kt", "kts", "gradle")
+private val openableExtensions = imageExtensions + setOf("txt", "json", "properties", "toml", "xml", "yaml", "yml", "csv", "wav", "mp3", "ogg", "kt", "kts", "gradle", "pdf", "ttf", "otf", "obj", "gltf", "glb")

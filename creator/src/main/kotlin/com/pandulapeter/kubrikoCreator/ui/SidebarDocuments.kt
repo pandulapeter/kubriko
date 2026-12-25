@@ -223,7 +223,7 @@ private fun DocumentItem(
                 }
             },
             actions = listOf(
-                newDocumentAction { naming.start(SidebarNaming.NewDocument(module.path, module.documentFolderOf(path))) },
+                newDocumentAction { naming.start(SidebarNaming.NewDocument(module.path, module.folderOf(path))) },
                 renameAction { naming.start(SidebarNaming.RenamedDocument(path)) },
                 ContextAction(stringResource(Res.string.action_add_to_screenplay), Res.drawable.ic_page) { actions.onAddToScreenplay(path) },
                 ListShortcut.REMOVE.action(Res.drawable.ic_delete, Res.string.action_delete_document, isDestructive = true) { actions.onDelete(path) },

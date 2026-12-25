@@ -55,6 +55,15 @@ public sealed interface RevealedPlace {
     ) : RevealedPlace
 
     /**
+     * The [line] of a text file, and the [column] in it if it is known, both counted from 1, in the code editor.
+     */
+    public data class InCode(
+        val path: String,
+        val line: Int,
+        val column: Int? = null,
+    ) : RevealedPlace
+
+    /**
      * Actors of a Scene, by their IDs.
      */
     public data class InScene(

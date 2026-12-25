@@ -26,7 +26,9 @@ import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.findUsages
 import com.pandulapeter.kubrikoCreator.context.healthFindings
+import com.pandulapeter.kubrikoCreator.context.isInProject
 import com.pandulapeter.kubrikoCreator.context.missingReferences
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
@@ -66,6 +68,17 @@ class FollowKotlinWordsTest {
         assertFalse(FollowKotlinWords.isNeeded(context))
         assertEquals(listOf<CommandTarget?>(null), commands.changeLog.since(0).map { it.target }, "An AI turn that changed the type could no longer undo it.")
         assertEquals(emptyList(), commands.history.value.undoable)
+    }
+
+    @Test
+    fun theTypesReactingToAnEventInKotlinAreFoundByIt() = runTest {
+        val hit = KotlinWord("game.Walker.onHit", null, "Walker.kt", emptyList(), "When hit", owner = "game.Walker", isEvent = true)
+        repository.save(ActorTypeDefinition("Bat", parent = "game.Walker", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = hit.qualifiedName))))
+        val context = contextAfter(listOf(sing, hit))
+        val subject = RelationSubject.CustomEvent(hit.qualifiedName)
+        assertTrue(context.isInProject(subject))
+        assertEquals(1, context.findUsages(subject).size)
+        assertFalse(context.isInProject(RelationSubject.CustomEvent(sing.qualifiedName)), "A Block calls it.")
     }
 
     @Test

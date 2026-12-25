@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.SearchHit
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
@@ -73,11 +74,24 @@ class UsageOpeningTest {
     }
 
     @Test
+    fun aKotlinFileIsShownInTheCodeEditor() = runTest {
+        val selection = createController().selection
+        assertTrue(selection.open(usage(UsagePlace.KotlinFile("src/Game.kt"))))
+        assertEquals(WorkspaceSelection.Code("src/Game.kt"), selection.current.value)
+    }
+
+    @Test
+    fun aHitInKotlinIsShownAtItsLine() = runTest {
+        val selection = createController().selection
+        selection.open(SearchHit(UsagePlace.KotlinFile("src/Game.kt"), SearchHit.Kind.KOTLIN, "class Game", listOf(6..9), line = 12))
+        assertEquals(RevealedPlace.InCode("src/Game.kt", 12), selection.revealed.value?.place)
+    }
+
+    @Test
     fun whatIsGoneOrHasNoViewIsNotShown() = runTest {
         val selection = createController().selection
         assertFalse(selection.open(usage(UsagePlace.InModel(RelationPlace.Type("Paddle", 0)))), "a type deleted since")
         assertFalse(selection.open(usage(UsagePlace.InModel(RelationPlace.Scene("level")))), "a Scene deleted since")
-        assertFalse(selection.open(usage(UsagePlace.KotlinFile("src/Game.kt"))))
         assertFalse(selection.open(usage(UsagePlace.ResourceFile("files/sounds/hit.wav"))))
         assertFalse(selection.open(usage(UsagePlace.GameSettings)))
         assertEquals(WorkspaceSelection.None, selection.current.value)
@@ -87,7 +101,7 @@ class UsageOpeningTest {
     fun goingToTheGamesSettingsOpensProjectSettingsAndASoundIsNowhereToGo() = runTest {
         val controller = createController()
         var settingsOpened = 0
-        controller.selection.goTo(usage(UsagePlace.GameSettings), controller.commands.context.scenes, testDirectory(), openFile = {}) { settingsOpened++ }
+        controller.selection.goTo(usage(UsagePlace.GameSettings), controller.commands.context.scenes) { settingsOpened++ }
         assertEquals(1, settingsOpened)
         assertFalse(usage(UsagePlace.ResourceFile("files/sounds/hit.wav")).canBeShown)
         assertTrue(usage(UsagePlace.ResourceFile("drawable/ball.png")).canBeShown)
@@ -109,10 +123,10 @@ class UsageOpeningTest {
         ).also { runCurrent() }
         @OptIn(EditorMutation::class)
         controller.commands.context.scenes.write("level", """[{"typeId":"Brick","state":"{}","id":"a"},{"typeId":"Ball","state":"{}","id":"b"},{"typeId":"Brick","state":"{}","id":"c"}]""")
-        controller.selection.goTo(usage(UsagePlace.InModel(RelationPlace.Scene("level"))), controller.commands.context.scenes, root, openFile = {}) {}
+        controller.selection.goTo(usage(UsagePlace.InModel(RelationPlace.Scene("level"))), controller.commands.context.scenes) {}
         assertEquals(RevealedPlace.InScene("level", listOf("a", "c")), controller.selection.revealed.value?.place)
         val ofBall = Usage(UsagePlace.InModel(RelationPlace.Scene("level")), RelationKind.PLACES, RelationSubject.Type("Ball"), UsageEffect.DELETED_WITH_FOLDER)
-        controller.selection.goTo(ofBall, controller.commands.context.scenes, root, openFile = {}) {}
+        controller.selection.goTo(ofBall, controller.commands.context.scenes) {}
         assertEquals(RevealedPlace.InScene("level", listOf("b")), controller.selection.revealed.value?.place, "a folder delete's usage selects the type it names")
     }
 }

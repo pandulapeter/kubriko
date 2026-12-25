@@ -32,7 +32,7 @@ class PackageLayeringTest {
     private val layers = listOf(
         Layer("foundation", "foundation", "console"),
         Layer("ui-components", "ui.components", "ui.theme"),
-        Layer("core", "schema", "actors", "actors.sentences", "actors.codegen", "actors.store", "project", "scenes", "screenplay", "sprites", "myBlocks"),
+        Layer("core", "schema", "actors", "actors.sentences", "actors.codegen", "actors.store", "code", "project", "scenes", "screenplay", "sprites", "myBlocks"),
         Layer("gradle-session", "gradle", "session"),
         Layer("git", "git"),
         Layer("template", "template"),

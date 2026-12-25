@@ -239,7 +239,7 @@ private fun PagedBlock(
         run = run,
         onWritingAfter = { page.write(eventKey, paged.keys[run.last]) }.takeIf { !paged.event.kotlinBody },
         onCopiedAsText = { list.copyPlain(paged.asText(run)) },
-        turning = blockTurningActions(paged.event.blocks, paged.scopes, blockIndex, run, key, rangeActions, row.menu.isOpen, list),
+        turning = calledWordActions(block, paged.scopes[blockIndex]) + blockTurningActions(paged.event.blocks, paged.scopes, blockIndex, run, key, rangeActions, row.menu.isOpen, list),
         onChosen = { shortcut -> list.onChosen(key, shortcut) },
     )
     val flashKey = highlightKey ?: key.takeIf(paged.isRecentlyAdded)

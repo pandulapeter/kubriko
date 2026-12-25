@@ -15,6 +15,7 @@ import kubriko.creator.generated.resources.resource_group_documents
 import kubriko.creator.generated.resources.resource_group_fonts
 import kubriko.creator.generated.resources.resource_group_kotlin
 import kubriko.creator.generated.resources.resource_group_music
+import kubriko.creator.generated.resources.resource_group_other
 import kubriko.creator.generated.resources.resource_group_scenes
 import kubriko.creator.generated.resources.resource_group_sounds
 import kubriko.creator.generated.resources.resource_group_sprites
@@ -29,4 +30,5 @@ internal val ResourceGroup.title: StringResource
         ResourceGroup.SOUNDS -> Res.string.resource_group_sounds
         ResourceGroup.MUSIC -> Res.string.resource_group_music
         ResourceGroup.KOTLIN -> Res.string.resource_group_kotlin
+        ResourceGroup.OTHER -> Res.string.resource_group_other
     }

@@ -50,6 +50,12 @@ internal class SidebarRows private constructor(
     fun documentsOf(module: SidebarModule, tree: SidebarTree): List<FolderTreeRow> = treeAt<FolderTreeRow>(SidebarKeys.documents(module.path))?.rows
         ?: documentsTree(module, tree, previous = null).rows
 
+    /**
+     * The rows of the files of [module] in no other group ([ResourceGroup.OTHER]).
+     */
+    fun otherFilesOf(module: SidebarModule, tree: SidebarTree): List<FolderTreeRow> = treeAt<FolderTreeRow>(SidebarKeys.resourceGroup(module.path, ResourceGroup.OTHER))?.rows
+        ?: otherFilesTree(module, tree, previous = null).rows
+
     fun kotlinOf(module: SidebarModule, tree: SidebarTree): List<KotlinTreeRow> = treeAt<KotlinTreeRow>(SidebarKeys.resourceGroup(module.path, ResourceGroup.KOTLIN))?.rows
         ?: kotlinTree(module, tree, previous = null).rows
 
@@ -81,6 +87,10 @@ internal class SidebarRows private constructor(
                 if (tree.isExpanded(kotlinKey) && !module.resources[ResourceGroup.KOTLIN].isNullOrEmpty()) {
                     trees[kotlinKey] = kotlinTree(module, tree, previous?.trees?.get(kotlinKey))
                 }
+                val otherKey = SidebarKeys.resourceGroup(module.path, ResourceGroup.OTHER)
+                if (tree.isExpanded(otherKey) && !module.resources[ResourceGroup.OTHER].isNullOrEmpty()) {
+                    trees[otherKey] = otherFilesTree(module, tree, previous?.trees?.get(otherKey))
+                }
             }
             return SidebarRows(trees)
         }
@@ -106,11 +116,14 @@ internal class SidebarRows private constructor(
             return reused(previous, inputs) { Tree(inputs, folderTreeRows(state.items, state.folders, collapsed).trimmedTo(state.root), state.items.toMap()) }
         }
 
-        private fun documentsTree(module: SidebarModule, tree: SidebarTree, previous: Tree<*>?): Tree<FolderTreeRow> {
-            val documentsKey = SidebarKeys.documents(module.path)
-            val items = module.documentItems()
+        private fun documentsTree(module: SidebarModule, tree: SidebarTree, previous: Tree<*>?) = fileTree(SidebarKeys.documents(module.path), module.documentItems(), tree, previous)
+
+        private fun otherFilesTree(module: SidebarModule, tree: SidebarTree, previous: Tree<*>?) =
+            fileTree(SidebarKeys.resourceGroup(module.path, ResourceGroup.OTHER), module.otherFileItems(), tree, previous)
+
+        private fun fileTree(groupKey: String, items: List<Pair<String, String>>, tree: SidebarTree, previous: Tree<*>?): Tree<FolderTreeRow> {
             val collapsed = items.mapNotNullTo(HashSet()) { (_, folder) -> folder.ifEmpty { null } }.withParents()
-                .filterTo(HashSet()) { !tree.isExpanded(SidebarKeys.folder(documentsKey, it)) }
+                .filterTo(HashSet()) { !tree.isExpanded(SidebarKeys.folder(groupKey, it)) }
             val inputs = listOf(items, collapsed)
             return reused(previous, inputs) { Tree(inputs, folderTreeRows(items, emptySet(), collapsed)) }
         }

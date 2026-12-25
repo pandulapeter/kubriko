@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.StateFlow
  * @param health What about the game is worth a look, or null while that isn't worked out yet.
  * @param creation What makes the new things named in the sidebar.
  * @param outsideChanges Counts the times the project's files changed outside Kubriko Creator.
- * @param onUnexpectedProblem Told what went wrong opening hand-written code.
  */
 @Composable
 internal fun WorkspaceLocals(
@@ -64,7 +63,6 @@ internal fun WorkspaceLocals(
     creation: WorkspaceCreation,
     assistant: AssistantPanelModel,
     uiState: WorkspaceUiState,
-    onUnexpectedProblem: (Throwable) -> Unit,
     content: @Composable () -> Unit,
 ) {
     val rootDirectory = commands.context.project.rootDirectory
@@ -93,7 +91,7 @@ internal fun WorkspaceLocals(
         LocalOpenEdits provides selection.openEdits,
         LocalRefusedEdits provides remember(commands) { RefusedEdits() },
         LocalNewActorSprites provides rememberNewActorSprites(commands, selection, uiState.spriteEditor),
-        *kotlinLocals(currentResources, blockTypes, rootDirectory, onUnexpectedProblem),
+        *kotlinLocals(currentResources, blockTypes, commands.context.codeFiles, rootDirectory, selection),
         content = content,
     )
 }

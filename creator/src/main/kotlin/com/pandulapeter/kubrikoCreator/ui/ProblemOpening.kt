@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.openInSystemEditor
+import com.pandulapeter.kubrikoCreator.ui.code.pathInProject
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -66,8 +67,8 @@ internal fun rememberConsoleProblemActions(
 }
 
 /**
- * Goes to where [problem] is: the type it is in the generated code of, or else its file, in the system's app for it,
- * off the main thread. Does nothing for a problem whose file isn't known.
+ * Goes to where [problem] is: the type it is in the generated code of, or else its line in the code editor, or,
+ * for a file outside the project, that file in the system's app for it, off the main thread. Does nothing for a problem whose file isn't known.
  *
  * @param rootDirectory The project's folder, which the problem's path starts from unless it is absolute.
  * @param onFailed Told why the file couldn't be opened.
@@ -81,6 +82,7 @@ internal suspend fun SelectionController.goTo(
 ) {
     val path = problem.path ?: return
     if (selectTypeGeneratedInto(path, codeLocation)) return
+    if (pathInProject(problem, rootDirectory)?.let { openInCode(it, problem.line, problem.column) } == true) return
     withContext(Dispatchers.IO) { runCatching { openFile(rootDirectory.resolve(path)) } }.onFailure(onFailed)
 }
 

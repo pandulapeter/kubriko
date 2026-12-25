@@ -70,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The middle of the workspace: the Scene shown, the editor of the selected type, the page editor showing a page or a
- * document (or why it can't), the sprite editor, the custom Events, the cast, the Story overview, the Game map, or the
+ * document (or why it can't), the code editor, the sprite editor, the custom Events, the cast, the Story overview, the Game map, or the
  * hint when nothing is selected.
  *
  * @param modifier Applied to whichever of them is shown, which the workspace's row places.
@@ -96,6 +96,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param vocabulary What every type's Blocks can use besides the types.
  * @param story Where the user is in the Story overview.
  * @param customEventsExpansion Which folders of the custom Events were left open.
+ * @param code The code editor on the file at a path, composed only while one is selected.
  * @param gameMap The Game map, composed, and so worked out, only while it is selected.
  */
 @Composable
@@ -137,6 +138,7 @@ internal fun WorkspaceCenter(
     story: StoryOverviewState,
     customEventsExpansion: SidebarFolderExpansion? = null,
     gameMap: @Composable (Modifier) -> Unit = {},
+    code: @Composable (path: String, Modifier) -> Unit = { _, _ -> },
 ) {
     val spriteIdentity = (selection as? WorkspaceSelection.Sprite)?.let { sprites.state.rememberIdentityOf(it.path) }
     val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing, spriteIdentity))
@@ -210,6 +212,8 @@ internal fun WorkspaceCenter(
         )
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
         SpriteContent(contentModifier, selection.path, spriteIdentity, resources, sprites)
+    } else if (selection is WorkspaceSelection.Code && sceneEditing == SceneEditingState.Closed) {
+        code(selection.path, contentModifier)
     } else if (selection == WorkspaceSelection.GameMap && sceneEditing == SceneEditingState.Closed) {
         gameMap(contentModifier)
     } else if (selection == WorkspaceSelection.None) {
@@ -419,7 +423,7 @@ private fun TypeEditorOf(
 /**
  * What the center shows, as far as a change of it should fade the new content in: a Scene by its name whatever its state
  * (so its preview fades in after its progress), a type by its [typeIdentity] and a sprite by its [spriteIdentity], so that a
- * rename fades nothing, or the hint.
+ * rename fades nothing, the code editor whichever of its tabs it shows, or the hint.
  */
 internal fun shownContentKey(selection: WorkspaceSelection, typeIdentity: Int, sceneEditing: SceneEditingState, spriteIdentity: Any? = null): Any = when (sceneEditing) {
     is SceneEditingState.Open -> sceneEditing.sceneName
@@ -429,6 +433,7 @@ internal fun shownContentKey(selection: WorkspaceSelection, typeIdentity: Int, s
     SceneEditingState.Closed -> when (selection) {
         is WorkspaceSelection.BlockType -> typeIdentity
         is WorkspaceSelection.Sprite -> spriteIdentity ?: selection
+        is WorkspaceSelection.Code -> WorkspaceSelection.Code::class
         else -> selection
     }
 }

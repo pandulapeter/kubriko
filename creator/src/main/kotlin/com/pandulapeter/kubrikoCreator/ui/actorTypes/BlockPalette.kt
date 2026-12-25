@@ -46,13 +46,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
-import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
-import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordOpener
-import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
-import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
@@ -66,8 +61,6 @@ import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_find_usages
-import kubriko.creator.generated.resources.action_open_in_system_editor
 import kubriko.creator.generated.resources.block_category_my_blocks
 import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.block_palette_custom_blocks_none
@@ -82,8 +75,6 @@ import kubriko.creator.generated.resources.block_palette_works_in_routine
 import kubriko.creator.generated.resources.block_palette_works_with_other
 import kubriko.creator.generated.resources.ic_block
 import kubriko.creator.generated.resources.ic_my_blocks
-import kubriko.creator.generated.resources.ic_open_in_new
-import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.kotlin_word_actions
 import kubriko.creator.generated.resources.my_block_actions
 import kubriko.creator.generated.resources.my_blocks_none_here
@@ -423,12 +414,3 @@ private const val ELSEWHERE_ALPHA = 0.85f
 internal fun paletteTitleOf(block: BlockDefinition, customBlocks: List<CallableCustomBlock>): AnnotatedString =
     (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }?.let { readingOf(it) }
         ?: AnnotatedString(stringResource(BlockKind.of(block).title))
-
-/**
- * What a hand-written function offers besides being called.
- */
-@Composable
-private fun kotlinWordActions(word: KotlinWord) = listOfNotNull(
-    LocalUsageFinder.current?.let { find -> ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { find(RelationSubject.CustomBlock(KotlinWord.OWNER, word.qualifiedName)) } },
-    LocalKotlinWordOpener.current?.let { open -> ContextAction(stringResource(Res.string.action_open_in_system_editor), Res.drawable.ic_open_in_new) { open(word) } },
-)

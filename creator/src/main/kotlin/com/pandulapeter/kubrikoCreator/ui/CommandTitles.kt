@@ -63,6 +63,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
+import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -307,6 +308,7 @@ import kubriko.creator.generated.resources.command_update_from_my_blocks
 import kubriko.creator.generated.resources.command_upgrade_project
 import kubriko.creator.generated.resources.command_use_my_block
 import kubriko.creator.generated.resources.command_wait
+import kubriko.creator.generated.resources.command_write_code
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -448,6 +450,7 @@ private val commandTitles = mapOf(
     AddPageImage.name to Res.string.command_add_page_image,
     DeletePage.name to Res.string.command_delete_page,
     CreateDocument.name to Res.string.command_create_document,
+    WriteCode.name to Res.string.command_write_code,
     EditDocument.name to Res.string.command_edit_document,
     MoveDocument.name to Res.string.command_move_document,
     DeleteDocument.name to Res.string.command_delete_document,

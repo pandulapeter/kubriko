@@ -73,9 +73,9 @@ class ChangeOpeningTest {
             open(ChangeEntry("screenplay/story.md", ChangeKind.MODIFIED, listOf("screenplay/story.md"), isBlockType = false))
             waitUntil(timeoutMillis = 5_000) { controller.selection.current.value == WorkspaceSelection.Page("story") }
             assertEquals(emptyList(), files)
-            open(ChangeEntry("build.gradle.kts", ChangeKind.MODIFIED, listOf("build.gradle.kts"), isBlockType = false))
+            open(ChangeEntry("gradle/wrapper/gradle-wrapper.jar", ChangeKind.MODIFIED, listOf("gradle/wrapper/gradle-wrapper.jar"), isBlockType = false))
             open(ChangeEntry("Gone", ChangeKind.CONFLICTING, listOf(".kubriko/actors/Gone.json"), isBlockType = true))
-            assertEquals(listOf(File(root, "build.gradle.kts"), File(root, ".kubriko/actors/Gone.json")), files)
+            assertEquals(listOf(File(root, "gradle/wrapper/gradle-wrapper.jar"), File(root, ".kubriko/actors/Gone.json")), files)
         } finally {
             controller.close()
             scope.cancel()

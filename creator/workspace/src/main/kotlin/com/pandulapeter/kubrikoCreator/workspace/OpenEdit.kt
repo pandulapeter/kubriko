@@ -31,4 +31,10 @@ public fun interface OpenEdit {
         commit()
         proceed()
     }
+
+    /**
+     * Applies what a build is to compile, then runs [proceed] whether or not that worked, asking nothing. An edit that
+     * only counts once the user is done with it leaves it waiting.
+     */
+    public fun saveForBuild(proceed: () -> Unit): Unit = proceed()
 }

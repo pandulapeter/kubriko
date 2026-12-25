@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantDrafts
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantForms
 import com.pandulapeter.kubrikoCreator.ui.assistant.ConversationSearchState
+import com.pandulapeter.kubrikoCreator.ui.code.CodeTabs
 import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
@@ -47,6 +48,11 @@ internal class WorkspaceUiState(
      * What the sprite editor keeps, its draft's undo steps among it, which the toolbar's buttons take first.
      */
     val spriteEditor = SpriteEditorState()
+
+    /**
+     * The files open in the code editor, with what is typed into them.
+     */
+    val code = CodeTabs()
 
     /**
      * The commit message being written in the Version control panel, which is gone from the screen while it is closed.

@@ -32,6 +32,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.withKeysDown
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -70,6 +71,25 @@ class SearchShortcutsTest {
         assertNull(uiState.openPanel)
         onNodeWithTag("focused").performKeyInput { withKeysDown(listOf(shortcutKey, Key.ShiftLeft)) { pressKey(Key.F) } }
         assertEquals(SidePanel.SEARCH, uiState.openPanel)
+    }
+
+    @Test
+    fun theFilterShortcutFindsInTheFileBeingEditedInstead() = uiTest(width = 200, height = 200) {
+        val uiState = WorkspaceUiState()
+        uiState.code.open("src/Game.kt")
+        uiState.code.onRead("src/Game.kt", "val speed = 1") { _, _, onResult -> onResult(true) }
+        uiState.code.focusedPath = "src/Game.kt"
+        uiState.code.stateOf("src/Game.kt")?.reveal(TextRange(4, 9))
+        showing {
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            Box(Modifier.fillMaxSize().searchShortcuts(uiState)) {
+                Box(Modifier.size(50.dp).focusRequester(focusRequester).focusable().testTag("focused"))
+            }
+        }
+        onNodeWithTag("focused").performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.F) } }
+        assertFalse(uiState.sidebarFilter.focus.isPending)
+        assertEquals("speed", uiState.code.stateOf("src/Game.kt")?.find?.query)
     }
 
     @Test

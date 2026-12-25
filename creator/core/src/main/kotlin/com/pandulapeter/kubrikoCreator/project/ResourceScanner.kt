@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import java.io.File
 
 /**
  * Finds the files of a project that belong in the resource tree. The tree is a view of plain files, so this is the
- * only place that decides what counts as a Scene, a sprite, a font, or a sound.
+ * only place that decides what counts as a Scene, a sprite, a font, or a sound. Every file is in one of its groups, but what the
+ * screenplay shows and what only a system keeps for itself.
  */
 public object ResourceScanner {
 
@@ -23,6 +25,7 @@ public object ResourceScanner {
     private val spriteExtensions = setOf("png", "webp", "jpg", "jpeg", "svg")
     private val soundExtensions = setOf("wav")
     private val musicExtensions = setOf("mp3", "ogg")
+    private val systemFileNames = setOf(".DS_Store", "Thumbs.db", "desktop.ini")
     private val buildFileNames = setOf("build.gradle.kts", "build.gradle")
 
     /**
@@ -39,10 +42,11 @@ public object ResourceScanner {
         ProjectTree.walk(rootDirectory, skipped = setOf(CREATOR_DIRECTORY), hiddenDirectory = hiddenDirectory)
             .filter { it.isFile }
             .map { it.relativeTo(rootDirectory).invariantSeparatorsPath }
+            .filterNot { it.endsWith(ATOMIC_WRITE_SUFFIX) }
             .groupResources(rootDirectory)
     } else {
         snapshot.stamps.keys.asSequence()
-            .filter { path -> path.split('/').dropLast(1).none { it == CREATOR_DIRECTORY } }
+            .filter { path -> !path.endsWith(ATOMIC_WRITE_SUFFIX) && path.split('/').dropLast(1).none { it == CREATOR_DIRECTORY } }
             .groupResources(rootDirectory)
     }
 
@@ -93,13 +97,14 @@ public object ResourceScanner {
         return when {
             isDocument(relativePath) -> ResourceGroup.DOCUMENTS
             extension == "kt" && "src" in segments -> ResourceGroup.KOTLIN
-            !isComposeResource -> null
+            segments.first() == PageNaming.FOLDER || segments.last() in systemFileNames -> null
+            !isComposeResource -> ResourceGroup.OTHER
             extension == "json" && "scenes" in segments -> ResourceGroup.SCENES
             extension in spriteExtensions -> ResourceGroup.SPRITES
             extension in ResourceKind.FONT.extensions -> ResourceGroup.FONTS
             extension in soundExtensions -> ResourceGroup.SOUNDS
             extension in musicExtensions -> ResourceGroup.MUSIC
-            else -> null
+            else -> ResourceGroup.OTHER
         }
     }
 

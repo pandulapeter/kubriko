@@ -17,13 +17,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The [rows] of the Kotlin files of the group [groupKey] ([kotlinTreeRows]), [indent] levels further in: platform
- * containers and package folders, opened and closed in [tree] by a click, and the files.
+ * containers and package folders, opened and closed in [tree] by a click, and the files, which a click opens in the code
+ * editor, the one at [selectedPath] being shown there.
  */
 internal fun SidebarListScope.kotlinTreeItems(
     groupKey: String,
     rows: List<KotlinTreeRow>,
     indent: Int,
     tree: SidebarTree,
+    selectedPath: String?,
 ) = treeRows(
     items = rows,
     parent = groupKey,
@@ -57,7 +59,8 @@ internal fun SidebarListScope.kotlinTreeItems(
             text = row.resource.name,
             detail = row.detail,
             depth = row.depth + indent,
-            onClick = null,
+            isSelected = row.resource.relativePath == selectedPath,
+            onClick = LocalPlaceOpening.current.let { places -> { places.openCode(row.resource.relativePath) } },
         )
     }
 }

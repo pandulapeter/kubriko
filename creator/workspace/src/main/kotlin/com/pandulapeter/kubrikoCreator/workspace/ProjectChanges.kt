@@ -209,7 +209,7 @@ internal class ProjectChanges(
             following(onCodeChanged)
         } else if (
             ProjectChange.MODULES in changes || ProjectChange.DOCUMENTS in changes || ProjectChange.SPRITE_FOLDERS in changes ||
-            ProjectChange.FONT_FOLDERS in changes || ProjectChange.SCENE_DESCRIPTIONS in changes
+            ProjectChange.FONT_FOLDERS in changes || ProjectChange.SCENE_DESCRIPTIONS in changes || ProjectChange.OTHER_FILES in changes
         ) {
             resourceRefreshes.trySend(ResourceRefresh(snapshot))
         }

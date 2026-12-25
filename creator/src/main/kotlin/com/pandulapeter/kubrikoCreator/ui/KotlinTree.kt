@@ -112,6 +112,17 @@ internal fun kotlinTreeRows(
 }
 
 /**
+ * The keys of the container and the folders the file at [path] is in among [resources], as [kotlinTreeRows] shows them.
+ */
+internal fun kotlinFolderKeysOf(path: String, resources: List<ProjectResource>, rootPackage: String): List<String> {
+    val rows = kotlinTreeRows(resources, rootPackage, toggled = emptySet(), isEverythingOpen = true)
+    val index = rows.indexOfFirst { it is KotlinTreeRow.File && it.key == path }
+    if (index < 0) return emptyList()
+    var depth = rows[index].depth
+    return rows.subList(0, index).asReversed().mapNotNull { row -> row.key.takeIf { row !is KotlinTreeRow.File && row.depth < depth }?.also { depth = row.depth } }
+}
+
+/**
  * The platform whose code a source set holds (`androidMain`, `iosArm64Main`), or null for one that is shared between
  * them, or holds tests.
  */

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.SearchHit
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -22,14 +23,13 @@ import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Shows where [usage] is, lit up: the Event or Block of a type, a Manager type for its texts and Kotlin UI, a Scene with
- * its Actors of [actorIds] selected, a page or document, or a sprite.
+ * its Actors of [actorIds] selected, a page or document, a hand-written Kotlin file, or a sprite.
  *
  * @return Whether it showed it: false for a type or Scene that is gone since the usage was read, and for a place the
- *   center has no view of (hand-written Kotlin, sounds and music, the game's settings), which the caller opens its own
+ *   center has no view of (sounds and music, the game's settings), which the caller opens its own
  *   way, if at all.
  */
 internal fun SelectionController.open(usage: Usage, actorIds: List<String> = emptyList()): Boolean = open(usage.place, actorIds)
@@ -41,7 +41,16 @@ internal fun SelectionController.open(place: UsagePlace, actorIds: List<String> 
     is UsagePlace.InModel -> open(place.place, actorIds)
     is UsagePlace.Markdown -> true.also { PageNaming.nameOf(place.path)?.let(::openPage) ?: openDocument(place.path) }
     is UsagePlace.ResourceFile -> (ResourceKind.of(place.path) == ResourceKind.SPRITE).also { isSprite -> if (isSprite) openSprite(place.path) }
-    is UsagePlace.KotlinFile, UsagePlace.GameSettings -> false
+    is UsagePlace.KotlinFile -> openInCode(place.path)
+    UsagePlace.GameSettings -> false
+}
+
+/**
+ * Shows where [hit] is, a hand-written Kotlin file's at its line.
+ */
+internal fun SelectionController.open(hit: SearchHit) {
+    val place = hit.place
+    if (place is UsagePlace.KotlinFile) openInCode(place.path, hit.line) else open(place)
 }
 
 /**
@@ -58,13 +67,10 @@ internal fun SelectionController.open(place: RelationPlace, actorIds: List<Strin
 
 /**
  * Goes to where [usage] is, wherever it can be shown ([canBeShown]): in the center ([open]), with the Actors of the
- * type, or the member of the cast, it is about selected in a Scene placing them (a folder delete's usages each name a type in the folder), a hand-written Kotlin file in the system's app for it, and the game's
+ * type, or the member of the cast, it is about selected in a Scene placing them (a folder delete's usages each name a type in the folder), a hand-written Kotlin file in the code editor, and the game's
  * settings through [onOpenGameSettings]. Reads the Scene off the main thread.
- *
- * @param rootDirectory The project's folder, which a Kotlin file's path starts from.
- * @param openFile Opens a file in the system's app for it.
  */
-internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, rootDirectory: File, openFile: (File) -> Unit, onOpenGameSettings: () -> Unit) {
+internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, onOpenGameSettings: () -> Unit) {
     val scene = ((usage.place as? UsagePlace.InModel)?.place as? RelationPlace.Scene)?.name
     val subject = usage.subject
     val actorIds = if (scene != null && (subject is RelationSubject.Type || subject is RelationSubject.CastMember)) {
@@ -74,11 +80,7 @@ internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, 
         emptyList()
     }
     if (open(usage, actorIds)) return
-    when (val place = usage.place) {
-        is UsagePlace.KotlinFile -> openFile(File(rootDirectory, place.path))
-        UsagePlace.GameSettings -> onOpenGameSettings()
-        is UsagePlace.InModel, is UsagePlace.Markdown, is UsagePlace.ResourceFile -> Unit
-    }
+    if (usage.place == UsagePlace.GameSettings) onOpenGameSettings()
 }
 
 /**

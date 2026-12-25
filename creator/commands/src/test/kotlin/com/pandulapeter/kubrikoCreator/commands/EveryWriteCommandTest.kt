@@ -98,6 +98,7 @@ import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
+import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
 import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
 import com.pandulapeter.kubrikoCreator.commands.conversations.SetConversationDescription
@@ -346,6 +347,7 @@ class EveryWriteCommandTest {
         Invocation(DeletePage, DeletePage.Input("levels/cave")),
         Invocation(CreateDocument, CreateDocument.Input("more.md", "# More\n")),
         Invocation(EditDocument, EditDocument.Input("notes.md", "# Notes\n")),
+        Invocation(WriteCode, WriteCode.Input("src/New.kt", "val a = 1\n", known = null)),
         Invocation(MoveDocument, MoveDocument.Input("notes.md", "docs/notes.md")),
         Invocation(DeleteDocument, DeleteDocument.Input("notes.md")),
         Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input("notes.md", "notes")),

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
@@ -61,20 +62,22 @@ class ProblemOpeningTest {
     }
 
     @Test
-    fun aProblemInAnyOtherFileOpensItInTheSystemsApp() = runTest {
+    fun aProblemInAnyOtherFileOpensItsLineInTheCodeEditorAndOneOutsideTheProjectTheSystemsApp() = runTest {
         val selection = createSelection()
         val outside = File.listRoots().first().resolve("outside.gradle.kts")
         val handWritten = "src/commonMain/kotlin/com/example/game/ui/Ball.kt"
         val support = "src/commonMain/kotlin/com/example/game/generated/KubrikoWiring.kt"
-        selection.goTo(handWritten)
-        selection.goTo(support)
+        selection.goTo(ConsoleEntry.Problem("Unresolved reference: speed", location = handWritten, path = handWritten, line = 12, column = 5), codeLocation, rootDirectory, onFailed = { throw it })
+        assertEquals(WorkspaceSelection.Code(handWritten), selection.current.value)
+        assertEquals(RevealedPlace.InCode(handWritten, 12, 5), selection.revealed.value?.place)
+        selection.goTo(File(rootDirectory, support).path)
+        assertEquals(WorkspaceSelection.Code(support), selection.current.value)
         selection.goTo("src/commonMain/kotlin/com/example/game/generated/Ball.kt", codeLocation = null)
+        assertEquals(WorkspaceSelection.Code("src/commonMain/kotlin/com/example/game/generated/Ball.kt"), selection.current.value)
+        selection.clear()
         selection.goTo(outside.invariantSeparatorsPath)
         selection.goTo(path = null)
-        assertEquals(
-            listOf(File(rootDirectory, handWritten), File(rootDirectory, support), File(rootDirectory, "src/commonMain/kotlin/com/example/game/generated/Ball.kt"), outside),
-            opened,
-        )
+        assertEquals(listOf(outside), opened)
         assertEquals(WorkspaceSelection.None, selection.current.value)
     }
 
@@ -82,7 +85,7 @@ class ProblemOpeningTest {
     fun aFileThatCantBeOpenedIsReported() = runTest {
         val failure = IOException("No application")
         val failures = mutableListOf<Throwable>()
-        createSelection().goTo(problemIn("build.gradle.kts"), codeLocation, rootDirectory, onFailed = { failures += it }) { throw failure }
+        createSelection().goTo(problemIn(File.listRoots().first().resolve("outside.gradle.kts").path), codeLocation, rootDirectory, onFailed = { failures += it }) { throw failure }
         assertEquals(listOf<Throwable>(failure), failures)
     }
 }

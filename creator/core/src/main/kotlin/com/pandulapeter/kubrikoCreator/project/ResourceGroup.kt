@@ -24,4 +24,9 @@ public enum class ResourceGroup {
     SOUNDS,
     MUSIC,
     KOTLIN,
+
+    /**
+     * Every other file of the project: its build's, its data, and whatever else it keeps.
+     */
+    OTHER,
 }

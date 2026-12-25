@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.code.CodeLanguage
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.targetOf
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
@@ -50,7 +51,7 @@ internal class PlaceOpening(
         is CommandTarget.Scene -> selection.hasScene(target.name)
         is CommandTarget.SceneDescription -> selection.hasScene(target.name)
         is CommandTarget.Page, is CommandTarget.Document, is CommandTarget.CustomEvent, is CommandTarget.CastMember -> true
-        is CommandTarget.File -> editableSpriteAt(target.path) != null || targetAt(target.path)?.let(::canOpen) == true
+        is CommandTarget.File -> editableSpriteAt(target.path) != null || targetAt(target.path)?.let(::canOpen) == true || isCode(target.path)
         CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> false
     }
 
@@ -119,13 +120,20 @@ internal class PlaceOpening(
 
     /**
      * Opens what the file at [path], a path from the project's root, holds: a type (by its definition or its generated
-     * code), a Scene, a page, a document, a sprite, a custom Event, a member of the cast, or a conversation or custom Block the project's types share.
+     * code), a Scene, a page, a document, a sprite, a custom Event, a member of the cast, a conversation or custom Block the
+     * project's types share, or any other text.
      */
     fun openPath(path: String): Boolean {
-        val sprite = editableSpriteAt(path) ?: return targetAt(path)?.let { open(it) } == true
+        val sprite = editableSpriteAt(path) ?: return targetAt(path)?.let { open(it) } == true || openCode(path)
         selection?.openSprite(sprite)
         return selection != null
     }
+
+    /**
+     * Opens the file at [path], a path from the project's root, in the code editor, at [line] if given, unless it isn't known
+     * to be text.
+     */
+    fun openCode(path: String, line: Int? = null): Boolean = selection?.openInCode(path, line) == true
 
     private fun targetAt(path: String): CommandTarget? {
         codeLocation?.typeGeneratedInto(path)?.let { type -> return CommandTarget.BlockType(type) }
@@ -161,3 +169,15 @@ internal fun rememberPlaceOpening(selection: SelectionController, codeLocation: 
  * opens.
  */
 internal fun editableSpriteAt(path: String): String? = ResourceKind.pathFromComposeResources(path)?.takeIf { ResourceKind.of(it) == ResourceKind.SPRITE }
+
+/**
+ * Shows the file at [path], a path from the project's root, in the code editor, at [line] and [column] if given, unless it isn't
+ * known to be text ([isCode]).
+ */
+internal fun SelectionController.openInCode(path: String, line: Int? = null, column: Int? = null): Boolean =
+    isCode(path).also { if (it) openCode(path, line, column) }
+
+/**
+ * Whether the file at [path] opens in the code editor.
+ */
+internal fun isCode(path: String): Boolean = CodeLanguage.of(path) != null

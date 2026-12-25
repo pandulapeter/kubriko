@@ -97,6 +97,7 @@ internal fun BlockTypeHeader(
         ParentChoice(
             parent = definition.parent,
             choices = inheritance.parentChoices,
+            kotlinParent = inheritance.kotlinParent,
             onParentChange = onParentChange,
         )
     }

@@ -160,6 +160,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.ACTOR_TYPE_ONLY_PARENT -> InFiles { placing(SceneActorEntry("Thing", "{}", "a2")) }
         CommandProblem.DESCRIPTION_INVALID -> InFiles { actor("Wall") { copy(description = "Two\nlines") } }
         CommandProblem.NUMBER_INVALID -> InFiles { actor("Wall") { copy(properties = listOf(PropertyDefinition.Number("hp", Float.NaN))) } }
+        CommandProblem.CODE_CHANGED, CommandProblem.CODE_NOT_SHOWN_AGAIN, CommandProblem.CODE_UNREADABLE -> OnlyACommand
         CommandProblem.PARENT_CYCLE -> InFiles { actor("Wall") { copy(parent = "Bat") }.actor("Enemy") { copy(parent = "Wall") } }
         CommandProblem.KOTLIN_PARENT_MISSING -> InFiles { actor("Wall") { copy(parent = "game.Missing") } }
         CommandProblem.KOTLIN_MANAGER_PARENT_MISSING -> InFiles { manager { copy(parent = "game.Missing") } }

@@ -30,7 +30,7 @@ class ProjectTreeTest {
 
     @Test
     fun buildAndToolFoldersAreSkippedOutsideSourceFolders() {
-        val skippedFolders = listOf("build", "out", "node_modules", "Pods", "DerivedData", ".gradle", ".git")
+        val skippedFolders = listOf("build", "out", "node_modules", "Pods", "DerivedData", "xcuserdata", ".gradle", ".git")
         skippedFolders.forEach { write("$it/File.kt", "app/$it/File.kt") }
         write("app/src/commonMain/kotlin/Game.kt")
         assertEquals(listOf("app/src/commonMain/kotlin/Game.kt"), walkedFiles())

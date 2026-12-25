@@ -37,7 +37,7 @@ import java.io.File
  * then the Scene is kept as any other place.
  *
  * @param isProjectRead Whether everything the center can show was read once.
- * @param exists Whether the page, document, or sprite of a selection is there; [selection] knows of the others.
+ * @param exists Whether the page, document, text file, or sprite of a selection is there; [selection] knows of the others.
  */
 internal class LastPlace(
     rootDirectory: File,
@@ -139,6 +139,7 @@ internal data class StoredPlace(
         SCENE -> name?.takeUnless { isOpening }?.let(WorkspaceSelection::Scene)
         PAGE -> name?.let(WorkspaceSelection::Page)
         DOCUMENT -> name?.let(WorkspaceSelection::Document)
+        CODE -> name?.let(WorkspaceSelection::Code)
         SPRITE -> name?.let(WorkspaceSelection::Sprite)
         CUSTOM_EVENTS -> WorkspaceSelection.CustomEvents
         CAST -> WorkspaceSelection.Cast
@@ -152,6 +153,7 @@ internal data class StoredPlace(
         const val SCENE = "scene"
         const val PAGE = "page"
         const val DOCUMENT = "document"
+        const val CODE = "code"
         const val SPRITE = "sprite"
         const val CUSTOM_EVENTS = "customEvents"
         const val CAST = "cast"
@@ -168,6 +170,7 @@ internal fun WorkspaceSelection.toStored(isOpening: Boolean = false): StoredPlac
     is WorkspaceSelection.Scene -> StoredPlace(StoredPlace.SCENE, name, isOpening)
     is WorkspaceSelection.Page -> StoredPlace(StoredPlace.PAGE, name)
     is WorkspaceSelection.Document -> StoredPlace(StoredPlace.DOCUMENT, path)
+    is WorkspaceSelection.Code -> StoredPlace(StoredPlace.CODE, path)
     is WorkspaceSelection.Sprite -> StoredPlace(StoredPlace.SPRITE, path)
     WorkspaceSelection.CustomEvents -> StoredPlace(StoredPlace.CUSTOM_EVENTS)
     WorkspaceSelection.Cast -> StoredPlace(StoredPlace.CAST)

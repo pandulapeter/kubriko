@@ -103,6 +103,7 @@ public class SelectionController internal constructor(
             is WorkspaceSelection.Scene -> return openScene(selection.name)
             is WorkspaceSelection.Page -> openPage(selection.name)
             is WorkspaceSelection.Document -> openDocument(selection.path)
+            is WorkspaceSelection.Code -> openCode(selection.path)
             is WorkspaceSelection.Sprite -> openSprite(selection.path)
             WorkspaceSelection.CustomEvents -> openCustomEvents()
             WorkspaceSelection.Cast -> openCast()
@@ -160,6 +161,13 @@ public class SelectionController internal constructor(
      * Shows the document at [path] in the page editor, closing the Scene and deselecting the type.
      */
     public fun openDocument(path: String): Unit = openText(WorkspaceSelection.Document(path))
+
+    /**
+     * Shows the text file at [path] in the code editor, closing the Scene and deselecting the type, with the caret in [line]
+     * and [column] of it, if given.
+     */
+    public fun openCode(path: String, line: Int? = null, column: Int? = null): Unit =
+        openRevealing(WorkspaceSelection.Code(path), line?.let { Reveal(RevealedPlace.InCode(path, it, column)) })
 
     /**
      * Shows the sprite at [path] (from `composeResources`) in the sprite editor, closing the Scene and deselecting the type.
@@ -263,5 +271,6 @@ public class SelectionController internal constructor(
         is RevealedPlace.CustomEvent -> selection == WorkspaceSelection.CustomEvents
         is RevealedPlace.CastMember -> selection == WorkspaceSelection.Cast
         is RevealedPlace.Storyline -> selection == WorkspaceSelection.Story
+        is RevealedPlace.InCode -> selection == WorkspaceSelection.Code(path)
     }
 }

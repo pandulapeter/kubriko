@@ -114,6 +114,7 @@ class LastPlaceTest {
             WorkspaceSelection.Scene("level"),
             WorkspaceSelection.Page("hero"),
             WorkspaceSelection.Document("NOTES.md"),
+            WorkspaceSelection.Code("src/Game.kt"),
             WorkspaceSelection.Sprite("drawable/ball.png"),
             WorkspaceSelection.CustomEvents,
             WorkspaceSelection.Cast,

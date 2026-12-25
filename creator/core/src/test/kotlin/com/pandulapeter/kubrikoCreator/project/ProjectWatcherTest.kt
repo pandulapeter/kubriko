@@ -62,11 +62,24 @@ class ProjectWatcherTest {
         assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("iosApp/iosApp.xcodeproj/project.pbxproj"))
         assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("iosApp/iosApp.xcodeproj/xcshareddata/xcschemes/Game.xcscheme"))
         assertEquals(ProjectChange.GAME_SETTINGS, ProjectWatcher.areaOf("gradle.properties"))
-        assertNull(ProjectWatcher.areaOf("shared/gradle.properties"))
-        assertNull(ProjectWatcher.areaOf("shared/settings.gradle.kts"))
+        assertEquals(ProjectChange.OTHER_FILES, ProjectWatcher.areaOf("shared/gradle.properties"))
+        assertEquals(ProjectChange.OTHER_FILES, ProjectWatcher.areaOf("shared/settings.gradle.kts"))
+        assertNull(ProjectWatcher.areaOf(".DS_Store"))
         assertNull(ProjectWatcher.areaOf(".kubriko/local/window.json"))
         assertNull(ProjectWatcher.areaOf(".kubriko/actors/.Ball.json.1a2b3c4d$ATOMIC_WRITE_SUFFIX"))
         assertNull(ProjectWatcher.areaOf("src/commonMain/kotlin/game/generated/.Ball.kt.1a2b3c4d$ATOMIC_WRITE_SUFFIX"))
+    }
+
+    @Test
+    fun aFileNothingReadsCountsOnlyAsItComesAndGoes() {
+        val before = ProjectWatcher.snapshot(root, generated)
+        write("logs/game.log", "started")
+        val added = ProjectWatcher.snapshot(root, generated)
+        assertEquals(setOf(ProjectChange.OTHER_FILES), ProjectWatcher.changedAreas(before, added))
+        write("logs/game.log", "started, then went on")
+        val written = ProjectWatcher.snapshot(root, generated)
+        assertEquals(emptySet(), ProjectWatcher.changedAreas(added, written))
+        assertEquals(setOf(ProjectChange.OTHER_FILES), ProjectWatcher.changedAreas(written, before))
     }
 
     @Test

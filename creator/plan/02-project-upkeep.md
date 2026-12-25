@@ -53,8 +53,6 @@ A project made without Creator is opted in from its notice or Project settings (
 - **Another instance's Managers.** A type's Blocks reach only the Managers of the instance its Actors are added to, while the generated
   wiring makes a hand-written Manager a Block calls itself, so a Block naming one that the game hands to another instance gets one
   of its own. The health check says so when it can tell.
-- **Every resource.** The sidebar lists only the folders Creator knows about (sprites, sounds, Scenes); a project's own resource
-  folders (`files/model`) should show too, opening in the system's editor until a project registers an editor of its own.
 
 ## Entry points
 

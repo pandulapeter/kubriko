@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+
 /**
  * The [OpenEdit]s on the screen, which are applied before what they are in is left, however that happens: another thing is
  * shown, or the project closes, whose commands accept nothing more once the screen goes. Used on the main thread.
@@ -40,5 +43,12 @@ public class OpenEdits {
     public fun leave(proceed: () -> Unit) {
         val leaving = edits.toList().foldRight(proceed) { edit, next -> { edit.leave(next) } }
         leaving()
+    }
+
+    /**
+     * Returns once each of them applied what a build is to compile ([OpenEdit.saveForBuild]), or couldn't.
+     */
+    public suspend fun saveForBuild(): Unit = edits.toList().forEach { edit ->
+        suspendCancellableCoroutine { continuation -> edit.saveForBuild { continuation.resume(Unit) } }
     }
 }

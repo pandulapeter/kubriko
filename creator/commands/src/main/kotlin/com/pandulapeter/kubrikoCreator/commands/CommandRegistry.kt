@@ -66,6 +66,7 @@ import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
+import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
 import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
 import com.pandulapeter.kubrikoCreator.commands.conversations.SetConversationDescription
@@ -256,6 +257,7 @@ public class CommandRegistry(
                 DeletePage,
                 CreateDocument,
                 EditDocument,
+                WriteCode,
                 MoveDocument,
                 DeleteDocument,
                 AddDocumentToScreenplay,

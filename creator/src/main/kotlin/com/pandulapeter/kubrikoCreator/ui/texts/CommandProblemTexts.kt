@@ -38,6 +38,9 @@ import kubriko.creator.generated.resources.error_command_changed_beside
 import kubriko.creator.generated.resources.error_command_changed_meanwhile
 import kubriko.creator.generated.resources.error_command_changed_outside
 import kubriko.creator.generated.resources.error_command_changes_not_written
+import kubriko.creator.generated.resources.error_command_code_changed
+import kubriko.creator.generated.resources.error_command_code_not_shown_again
+import kubriko.creator.generated.resources.error_command_code_unreadable
 import kubriko.creator.generated.resources.error_command_colors_count
 import kubriko.creator.generated.resources.error_command_colors_not_opaque
 import kubriko.creator.generated.resources.error_command_commit_being_signed
@@ -233,24 +236,15 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case
     CommandProblem.SIGNING_CANCELLED -> Res.string.error_command_signing_cancelled
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
-    CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
-    CommandProblem.DOCUMENT_TAKEN -> Res.string.error_command_document_taken
-    CommandProblem.DOCUMENT_TOO_LONG -> Res.string.error_command_document_too_long
-    CommandProblem.DOCUMENT_UNREADABLE -> Res.string.error_command_document_unreadable
-    CommandProblem.PAGE_NOT_MOVED -> Res.string.error_command_page_not_moved
-    CommandProblem.PAGE_NOT_UTF8 -> Res.string.error_command_page_not_utf8
+    CommandProblem.DOCUMENT_NOT_MOVED, CommandProblem.DOCUMENT_TAKEN, CommandProblem.DOCUMENT_TOO_LONG, CommandProblem.CODE_CHANGED, CommandProblem.CODE_NOT_SHOWN_AGAIN, CommandProblem.CODE_UNREADABLE, CommandProblem.DOCUMENT_UNREADABLE, CommandProblem.PAGE_NOT_MOVED, CommandProblem.PAGE_NOT_UTF8, CommandProblem.PAGE_TAKEN, CommandProblem.PAGE_TOO_LONG, CommandProblem.PAGE_IMAGE_SOURCE, CommandProblem.PAGE_IMAGE_UNREADABLE, CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT,
+    -> textFileResource()
     CommandProblem.MENTIONS_NOT_FOLLOWED -> Res.string.error_command_mentions_not_followed
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
-    CommandProblem.PAGE_IMAGE_SOURCE -> Res.string.error_command_page_image_source
-    CommandProblem.PAGE_IMAGE_UNREADABLE -> Res.string.error_command_page_image_unreadable
-    CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT -> Res.string.error_command_page_image_outside_project
     CommandProblem.SCREENPLAY_SETTINGS_UNREADABLE -> Res.string.error_command_screenplay_settings_unreadable
     CommandProblem.QUESTION_INVALID -> Res.string.error_command_question_invalid
     CommandProblem.PLAN_INVALID -> Res.string.error_command_plan_invalid
     CommandProblem.PLAN_OUTSIDE_PANEL -> Res.string.error_command_plan_outside_panel
     CommandProblem.SUMMARY_INVALID -> Res.string.error_command_summary_invalid
-    CommandProblem.PAGE_TAKEN -> Res.string.error_command_page_taken
-    CommandProblem.PAGE_TOO_LONG -> Res.string.error_command_page_too_long
     CommandProblem.PLAY_DURATION_INVALID -> Res.string.error_command_play_duration_invalid
     CommandProblem.PLAY_TARGET_MISSING -> Res.string.error_command_play_target_missing
     CommandProblem.FIRST_SCENE_NOT_FOLLOWED -> Res.string.error_command_first_scene_not_followed
@@ -372,6 +366,27 @@ private fun CommandProblem.upgradeResource(): StringResource = when (this) {
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
     CommandProblem.UPGRADE_NOT_WRITTEN -> Res.string.error_command_upgrade_not_written
     else -> error("$this isn't about the template upgrade.")
+}
+
+/**
+ * Why a page of the screenplay, another document, or a file of code can't be changed as asked, which [toResource] hands here.
+ */
+private fun CommandProblem.textFileResource(): StringResource = when (this) {
+    CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
+    CommandProblem.DOCUMENT_TAKEN -> Res.string.error_command_document_taken
+    CommandProblem.DOCUMENT_TOO_LONG -> Res.string.error_command_document_too_long
+    CommandProblem.CODE_CHANGED -> Res.string.error_command_code_changed
+    CommandProblem.CODE_NOT_SHOWN_AGAIN -> Res.string.error_command_code_not_shown_again
+    CommandProblem.CODE_UNREADABLE -> Res.string.error_command_code_unreadable
+    CommandProblem.DOCUMENT_UNREADABLE -> Res.string.error_command_document_unreadable
+    CommandProblem.PAGE_NOT_MOVED -> Res.string.error_command_page_not_moved
+    CommandProblem.PAGE_NOT_UTF8 -> Res.string.error_command_page_not_utf8
+    CommandProblem.PAGE_TAKEN -> Res.string.error_command_page_taken
+    CommandProblem.PAGE_TOO_LONG -> Res.string.error_command_page_too_long
+    CommandProblem.PAGE_IMAGE_SOURCE -> Res.string.error_command_page_image_source
+    CommandProblem.PAGE_IMAGE_UNREADABLE -> Res.string.error_command_page_image_unreadable
+    CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT -> Res.string.error_command_page_image_outside_project
+    else -> error("$this isn't about a text file.")
 }
 
 /**

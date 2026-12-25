@@ -289,6 +289,7 @@ private fun SidebarListScope.moduleSections(
             folderActions = folderActions,
             dragState = dragState,
             naming = naming,
+            selectedCode = (selection as? WorkspaceSelection.Code)?.path,
         )
     }
 }

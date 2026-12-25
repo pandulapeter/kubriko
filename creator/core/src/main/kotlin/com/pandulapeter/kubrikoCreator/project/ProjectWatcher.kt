@@ -100,7 +100,8 @@ public class ProjectWatcher(
 
         /**
          * The areas with a file that was added, removed, resized, or modified between [previous] and [current], other
-         * than those [isOwn] says Kubriko Creator changed itself.
+         * than those [isOwn] says Kubriko Creator changed itself. Of the files nothing reads ([ProjectChange.OTHER_FILES]) only which
+         * there are counts, since other tools and the game itself may keep writing one.
          */
         internal fun changedAreas(
             previous: ProjectSnapshot,
@@ -110,7 +111,9 @@ public class ProjectWatcher(
             val changes = HashSet<ProjectChange>()
             fun check(path: String) {
                 val stamp = current.stamps[path] ?: FileStamp.MISSING
-                if (stamp != (previous.stamps[path] ?: FileStamp.MISSING) && !isOwn(path, stamp)) areaOf(path)?.let(changes::add)
+                val before = previous.stamps[path] ?: FileStamp.MISSING
+                if (stamp == before || isOwn(path, stamp)) return
+                areaOf(path)?.takeIf { it != ProjectChange.OTHER_FILES || stamp == FileStamp.MISSING || before == FileStamp.MISSING }?.let(changes::add)
             }
             current.stamps.keys.forEach(::check)
             previous.stamps.keys.forEach { if (it !in current.stamps) check(it) }
@@ -142,6 +145,7 @@ public class ProjectWatcher(
             ResourceScanner.isDocument(path) -> ProjectChange.DOCUMENTS
             ResourceScanner.isBuildFile(path) || path in SETTINGS_FILES || path == VersionCatalog.FILE || XCODE_FILES.any(path::endsWith) -> ProjectChange.MODULES
             path.startsWith("src/") || "/src/" in path -> ProjectChange.SOURCES
+            ".kubriko" !in path.split('/') && ResourceScanner.classify(path) == ResourceGroup.OTHER -> ProjectChange.OTHER_FILES
             else -> null
         }
     }

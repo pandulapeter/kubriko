@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,12 +27,15 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.KotlinCodeOpener
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinCodeOpener
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -65,6 +69,33 @@ class BlockTypeHeaderTest {
         onNode(hasSetTextAction() and isFocused()).performTextInput("Enemy2")
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals("Enemy2", selected, "a child shown by name is found too")
+    }
+
+    @Test
+    fun aHandWrittenParentIsOpenedFromBesideItsName() = uiTest(width = 900, height = 120) {
+        val opened = mutableListOf<Pair<String, Int?>>()
+        var parent by mutableStateOf<String?>("game.Walker")
+        showing {
+            CompositionLocalProvider(LocalKotlinCodeOpener provides KotlinCodeOpener { path, lineIn -> opened += path to lineIn("fun Walker.stop() = Unit\nabstract class Walker") }) {
+                BlockTypeHeader(
+                    definition = ActorTypeDefinition(name = "Enemy", parent = parent),
+                    inheritance = Inheritance(parentChoices = listOf("game.Walker"), kotlinParent = KotlinParent("game.Walker", "src/Walker.kt")),
+                    flashKey = null,
+                    onRename = { null },
+                    onParentChange = {},
+                    onOnlyParentChange = {},
+                    onTypeSelected = {},
+                    onConvertToCode = {},
+                    onDelete = {},
+                )
+            }
+        }
+        saveSnapshot("type-header-kotlin-parent")
+        onNodeWithContentDescription("Open its code").performClick()
+        assertEquals(listOf<Pair<String, Int?>>("src/Walker.kt" to 2), opened)
+        parent = "Monster"
+        waitForIdle()
+        onNodeWithContentDescription("Open its code").assertDoesNotExist()
     }
 
     @Test

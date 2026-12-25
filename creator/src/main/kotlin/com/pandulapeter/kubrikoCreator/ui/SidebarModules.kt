@@ -81,7 +81,7 @@ internal fun sidebarModules(
             folderGroups = groups,
             resources = moduleResources,
             resourceTrees = if (path == layout.sceneModule) resourceTreesOf(moduleResources, layout.audioFolders, virtualFolders) else resourceTreesOf(moduleResources, emptySet()),
-            resourceGroups = if (usesKubriko) ResourceGroup.entries - ResourceGroup.SCENES - ResourceGroup.DOCUMENTS else shownResourceGroups(moduleResources).filter { it in moduleResources },
+            resourceGroups = if (usesKubriko) ResourceGroup.entries.filter { it != ResourceGroup.SCENES && it != ResourceGroup.DOCUMENTS && (it != ResourceGroup.OTHER || it in moduleResources) } else shownResourceGroups(moduleResources).filter { it in moduleResources },
             documents = documents[path].orEmpty(),
             holdsGame = path == home || home.startsWith("$path/"),
             creatingGroups = groups.keys.filterTo(HashSet()) { group ->

@@ -46,7 +46,7 @@ class ComposableSectionTest {
         waitForIdle()
         saveSnapshot("composable-section")
         onNodeWithText("com.example.game.ui.HudUi").assertExists()
-        onNodeWithContentDescription("Open in your editor").performClick()
+        onNodeWithContentDescription("Open its code").performClick()
         onNodeWithText("No file of the game declares it", substring = true).assertExists()
         onNodeWithContentDescription("Stop showing it (its file stays)").performClick()
         assertEquals(listOf("create", "open com.example.game.ui.HudUi", "remove"), events)

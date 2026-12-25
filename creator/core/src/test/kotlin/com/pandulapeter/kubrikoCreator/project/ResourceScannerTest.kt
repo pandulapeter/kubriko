@@ -20,8 +20,8 @@ class ResourceScannerTest {
     @Test
     fun scenesAreJsonFilesInAScenesFolderOfComposeResources() {
         assertEquals(ResourceGroup.SCENES, ResourceScanner.classify("src/commonMain/composeResources/files/scenes/level.json"))
-        assertNull(ResourceScanner.classify("src/commonMain/composeResources/files/models/tree.json"))
-        assertNull(ResourceScanner.classify("scenes/level.json"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("src/commonMain/composeResources/files/models/tree.json"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("scenes/level.json"))
     }
 
     @Test
@@ -31,13 +31,22 @@ class ResourceScannerTest {
         assertEquals(ResourceGroup.FONTS, ResourceScanner.classify("src/commonMain/composeResources/font/title.OTF"))
         assertEquals(ResourceGroup.SOUNDS, ResourceScanner.classify("src/commonMain/composeResources/files/bounce.wav"))
         assertEquals(ResourceGroup.MUSIC, ResourceScanner.classify("src/commonMain/composeResources/files/theme.mp3"))
-        assertNull(ResourceScanner.classify("docs/screenshot.png"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("docs/screenshot.png"))
     }
 
     @Test
     fun kotlinFilesAreTheOnesUnderASourceFolder() {
         assertEquals(ResourceGroup.KOTLIN, ResourceScanner.classify("app/src/commonMain/kotlin/game/Ball.kt"))
-        assertNull(ResourceScanner.classify("build.gradle.kts"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("build.gradle.kts"))
+    }
+
+    @Test
+    fun whatHasNoGroupOfItsOwnIsAmongTheOtherFiles() {
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("src/commonMain/composeResources/files/model/tree.obj"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("src/commonMain/composeResources/values/strings.xml"))
+        assertEquals(ResourceGroup.OTHER, ResourceScanner.classify("gradle/libs.versions.toml"))
+        assertNull(ResourceScanner.classify("screenplay/images/cave.png"))
+        assertNull(ResourceScanner.classify("docs/.DS_Store"))
     }
 
     @Test
@@ -129,6 +138,7 @@ class ResourceScannerTest {
                 "src/commonMain/composeResources/files/bounce.wav",
                 "app/composeResources/files/scenes/outside.json",
                 "app/composeResources/drawable/outside.png",
+                "app/build.gradle.kts",
                 ".kubriko/project.json",
                 ".kubriko/actors/Ball.json",
                 "src/.kubriko/Kept.kt",
@@ -138,7 +148,8 @@ class ResourceScannerTest {
             ).forEach { File(root, it).apply { parentFile.mkdirs() }.writeText("") }
             val walked = ResourceScanner.scan(root, hiddenDirectory = hidden)
             assertEquals(walked, ResourceScanner.scan(root, hiddenDirectory = hidden, snapshot = ProjectWatcher.snapshot(root, hidden)))
-            assertEquals(setOf(ResourceGroup.DOCUMENTS, ResourceGroup.KOTLIN, ResourceGroup.SCENES, ResourceGroup.SPRITES, ResourceGroup.SOUNDS, ResourceGroup.MUSIC), walked.keys)
+            assertEquals(setOf(ResourceGroup.DOCUMENTS, ResourceGroup.KOTLIN, ResourceGroup.SCENES, ResourceGroup.SPRITES, ResourceGroup.SOUNDS, ResourceGroup.MUSIC, ResourceGroup.OTHER), walked.keys)
+            assertEquals(listOf("app/build.gradle.kts"), walked.getValue(ResourceGroup.OTHER).map { it.relativePath })
         } finally {
             root.deleteRecursively()
         }

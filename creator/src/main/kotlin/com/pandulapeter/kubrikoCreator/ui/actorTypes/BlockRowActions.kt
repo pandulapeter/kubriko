@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the menu of one of an Event's [blocks] offers to do ([onChosen]) with the [run] of them it is for: those selected, or
- * what the Block opens. [onCopiedAsText] copies them for reading elsewhere, where they read as sentences, [onWritingAfter] starts a line after them, and [turning] is about custom Blocks ([blockTurningActions]). An else or end Block alone can't be copied, since its copy would mark no section.
+ * what the Block opens. [onCopiedAsText] copies them for reading elsewhere, where they read as sentences, [onWritingAfter] starts a line after them, and [turning] is about custom Blocks ([calledWordActions], [blockTurningActions]). An else or end Block alone can't be copied, since its copy would mark no section.
  */
 @Composable
 internal fun blockRowActions(

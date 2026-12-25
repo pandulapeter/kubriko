@@ -151,7 +151,7 @@ internal fun BlockList(
                         blocks = blocks,
                         pasteProblem = list.pasteProblem,
                         run = run,
-                        turning = blockTurningActions(blocks, scopes, index, run, key, rangeActions, row.menu.isOpen, list),
+                        turning = calledWordActions(blocks[index], scopes[index]) + blockTurningActions(blocks, scopes, index, run, key, rangeActions, row.menu.isOpen, list),
                         onChosen = { shortcut -> list.onChosen(key, shortcut) },
                     ),
                     flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: key.takeIf(itemKeys::isRecentlyAdded),

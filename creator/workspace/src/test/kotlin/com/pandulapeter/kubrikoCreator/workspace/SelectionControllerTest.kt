@@ -397,6 +397,30 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun aBuildWaitsForWhatItCompilesAndForNothingElse() = runTest {
+        val edits = OpenEdits()
+        var commits = 0
+        var proceeding: (() -> Unit)? = null
+        edits.register { commits++ }
+        edits.register(
+            object : OpenEdit {
+                override fun commit() {
+                    commits++
+                }
+
+                override fun saveForBuild(proceed: () -> Unit) {
+                    proceeding = proceed
+                }
+            },
+        )
+        val saving = launch(UnconfinedTestDispatcher(testScheduler)) { edits.saveForBuild() }
+        assertFalse(saving.isCompleted)
+        proceeding!!()
+        assertTrue(saving.isCompleted)
+        assertEquals(0, commits)
+    }
+
+    @Test
     fun aMovedPageIsFollowedWithoutLeavingItAndAGoneOneClosesUnlessItHoldsSomethingUnsaved() = runTest {
         val selection = createController().selection
         selection.openPage("hero")

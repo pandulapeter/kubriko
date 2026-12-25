@@ -17,26 +17,18 @@ game takes.
 
 ## The code editor
 
-- **Editing:** a Kotlin file opens in the center like any resource, in tabs, with syntax highlighting, the file's own
-  indentation and line breaks (`withLineBreaksOf`), find and replace in the file, the project-wide Search panel reaching
-  into Kotlin, and a file changed outside shown again (or a choice, when both changed).
-- **What the compiler says:** the errors and warnings of the last build at their lines and in the file's tab, and from the
-  console to the line.
 - **Understanding code:** go to a declaration, find usages, rename, completion, and errors while typing, through a Kotlin
   language server (`kotlin-lsp`) downloaded on first use like the other tools, running against the Gradle model Creator already fetches. Find out first how it holds up on
   Tesselar's module graph and what it costs in memory beside a build; where it falls short, the editor still edits,
   highlights, and shows the compiler's errors.
 - **The project's formatting:** format on save through the project's own formatter where its build has one (Spotless,
   ktlint), found from the Gradle model, never one of Creator's own.
-- **Other text files** the project has (Gradle files, the version catalog, shader sources, JSON, XML, properties) open in
-  the same editor with their own highlighting.
-- **"Open in IntelliJ"** stays in every file's header.
+- **Every file changed from the sidebar:** the Kotlin and other files it lists offer a new file, renaming, and deleting there, and
+  are found by Search too.
 
 ## Between Blocks and Kotlin
 
-- A Block made from one of the project's words opens its function; a type with a Kotlin parent opens the class; a Kotlin
-  Block opens in the editor with the Event's values in scope; and from Kotlin, a function with a sentence lists the Blocks
-  using it in its gutter.
+- A Kotlin Block opens in the code editor with the Event's values in scope.
 - **"Make this a word":** on a function in the editor, add its sentence and see the Block it makes before saving.
 - **From a Kotlin Block to a word:** a Kotlin Block used more than once is offered as a function with a sentence in the
   project's own sources, replacing each use, in one undo step.
@@ -69,5 +61,5 @@ its own still needs from them:
 
 ## Order
 
-The editor with the compiler's errors first, then the AI's rules, then the links between Blocks and Kotlin, the
+The other text files in the sidebar first, then the AI's rules, then the links between Blocks and Kotlin, the
 language server, formatting, and tuning values.

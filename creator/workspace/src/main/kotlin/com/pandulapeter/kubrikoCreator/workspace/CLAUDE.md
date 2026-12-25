@@ -41,7 +41,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 
 - An editor that applies what the user does a moment later (a page typed into, a name, a nudge) is an `OpenEdit` of
   `SelectionController.openEdits` while it is on the screen: saving as it leaves the composition is too late, since a
-  closing project takes no more commands by then. `close()` commits them first, and `leaving` waits for them.
+  closing project takes no more commands by then. `close()` commits them first, and `leaving` waits for them. A build waits for those holding what it
+  compiles (`saveForBuild`), so the code editor's unsaved file is never left out of what is played.
 
 ## Builds
 

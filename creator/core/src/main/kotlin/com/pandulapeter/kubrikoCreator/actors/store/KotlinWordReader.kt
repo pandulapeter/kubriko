@@ -75,7 +75,7 @@ internal object KotlinWordReader {
         val packageName = source.packageName
         return annotation.findAll(code).mapNotNull { match ->
             val depth = depthAt(code, match.range.first)
-            val owner = if (depth == 1) enclosing.findAll(code.substring(0, match.range.first)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
+            val owner = ownerAt(code, match.range.first)
             if (depth > 1 || (depth == 1 && owner == null)) return@mapNotNull null
             val isEvent = match.groupValues[1] == "Event"
             if (isEvent && owner == null) return@mapNotNull null
@@ -86,6 +86,19 @@ internal object KotlinWordReader {
                 isProtected = isProtected(code, match.range),
             )
         }.toList()
+    }
+
+    /**
+     * Where [source] declares [word], or null if it doesn't.
+     */
+    fun placeOf(source: KotlinSource, word: KotlinWord): Int? {
+        val code = source.code
+        return annotation.findAll(code).firstNotNullOfOrNull { match ->
+            val end = closingOf(code, match.range.last) ?: return@firstNotNullOfOrNull null
+            val declared = listOfNotNull(declaration.matchAt(code, end + 1), propertyDeclaration.matchAt(code, end + 1)).firstOrNull() ?: return@firstNotNullOfOrNull null
+            val owner = ownerAt(code, match.range.first)
+            declared.groups[3]?.range?.first?.takeIf { declared.groupValues[3] == word.functionName && owner == word.owner?.substringAfterLast('.') }
+        }
     }
 
     /**

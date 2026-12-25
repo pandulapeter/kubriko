@@ -110,7 +110,7 @@ internal data class SidebarModule(
         }
         resourceGroups.forEach { group ->
             val groupKey = SidebarKeys.resourceGroup(path, group)
-            add(SidebarOutline.Node(groupKey, moduleKey, isFolder = false, isExpandedByDefault = group != ResourceGroup.KOTLIN))
+            add(SidebarOutline.Node(groupKey, moduleKey, isFolder = false, isExpandedByDefault = group != ResourceGroup.KOTLIN && group != ResourceGroup.OTHER))
             resourceTrees[group]?.let { state ->
                 val folders = folderTreeRows(state.items, state.folders, collapsed = emptySet()).trimmedTo(state.root).filterIsInstance<FolderTreeRow.Folder>()
                 addFolders(groupKey, folders.map { OutlineFolder(it.path, it.depth, isExpandedByDefault = true) })
@@ -119,25 +119,35 @@ internal data class SidebarModule(
                 val rows = kotlinTreeRows(resources[group].orEmpty(), kotlinRootPackage, toggled = emptySet(), isEverythingOpen = true).filter { it !is KotlinTreeRow.File }
                 addFolders(groupKey, rows.map { OutlineFolder(it.key, it.depth, isExpandedByDefault = it !is KotlinTreeRow.Container) })
             }
+            if (group == ResourceGroup.OTHER) addClosedFolders(groupKey, otherFileItems())
         }
         if (documents.isNotEmpty()) {
             val documentsKey = SidebarKeys.documents(path)
             add(SidebarOutline.Node(documentsKey, moduleKey, isFolder = false, isCollapsible = false))
-            val folders = folderTreeRows(documentItems(), emptySet(), collapsed = emptySet()).filterIsInstance<FolderTreeRow.Folder>()
-            addFolders(documentsKey, folders.map { OutlineFolder(it.path, it.depth, isExpandedByDefault = false) })
+            addClosedFolders(documentsKey, documentItems())
         }
+    }
+
+    private fun MutableList<SidebarOutline.Node>.addClosedFolders(groupKey: String, items: List<Pair<String, String>>) {
+        val folders = folderTreeRows(items, emptySet(), collapsed = emptySet()).filterIsInstance<FolderTreeRow.Folder>()
+        addFolders(groupKey, folders.map { OutlineFolder(it.path, it.depth, isExpandedByDefault = false) })
     }
 
     /**
      * Its [documents], each with the folder it is in below this module's folder (empty for none), as [folderTreeRows]
      * takes them.
      */
-    fun documentItems(): List<Pair<String, String>> = documents.map { document -> document to documentFolderOf(document) }
+    fun documentItems(): List<Pair<String, String>> = documents.map { document -> document to folderOf(document) }
 
     /**
-     * The folder the document at [document] is in below this module's folder, or an empty string for none.
+     * The paths of its files that are in no other group, each with its folder, as [documentItems] has those.
      */
-    fun documentFolderOf(document: String): String = document.removePrefix(if (path.isEmpty()) "" else "$path/").substringBeforeLast('/', "")
+    fun otherFileItems(): List<Pair<String, String>> = resources[ResourceGroup.OTHER].orEmpty().map { it.relativePath to folderOf(it.relativePath) }
+
+    /**
+     * The folder the file at [file], a path from the project's root, is in below this module's folder, or an empty string for none.
+     */
+    fun folderOf(file: String): String = file.removePrefix(if (path.isEmpty()) "" else "$path/").substringBeforeLast('/', "")
 
     /**
      * The folder at [folder] below this module's folder, from the project's root.

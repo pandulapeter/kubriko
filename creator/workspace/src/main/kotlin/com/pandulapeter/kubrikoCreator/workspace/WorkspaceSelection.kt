@@ -53,6 +53,13 @@ public sealed interface WorkspaceSelection {
     ) : WorkspaceSelection
 
     /**
+     * The text file at [path] (from the project's root) is shown in the code editor.
+     */
+    public data class Code(
+        public val path: String,
+    ) : WorkspaceSelection
+
+    /**
      * The sprite at [path] (from `composeResources`, like `drawable/ship.png`) is shown in the sprite editor.
      */
     public data class Sprite(

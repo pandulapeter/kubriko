@@ -49,6 +49,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param rows The trees' rows ([SidebarRows]), worked out outside the list's builder.
  * @param folderActions What the sprites', sounds', and music's folders and files do.
  * @param naming What is being named in the sidebar.
+ * @param selectedCode The path of the file the code editor shows, if it is shown.
  */
 internal fun SidebarListScope.resourceGroupSection(
     module: SidebarModule,
@@ -60,6 +61,7 @@ internal fun SidebarListScope.resourceGroupSection(
     folderActions: FolderTreeActions,
     dragState: SidebarDragState,
     naming: SidebarNamingState,
+    selectedCode: String?,
 ) {
     val groupKey = SidebarKeys.resourceGroup(module.path, group)
     val isExpanded = tree.isExpanded(groupKey)
@@ -111,6 +113,13 @@ internal fun SidebarListScope.resourceGroupSection(
             rows = rows.kotlinOf(module, tree),
             indent = module.depth,
             tree = tree,
+            selectedPath = selectedCode,
+        )
+        group == ResourceGroup.OTHER -> otherFileItems(
+            module = module,
+            rows = rows.otherFilesOf(module, tree),
+            tree = tree,
+            selectedPath = selectedCode,
         )
         else -> Unit
     }
@@ -153,11 +162,12 @@ private val ResourceGroup.icon
         ResourceGroup.SOUNDS -> Res.drawable.ic_sound
         ResourceGroup.MUSIC -> Res.drawable.ic_music
         ResourceGroup.KOTLIN -> Res.drawable.ic_code
+        ResourceGroup.OTHER -> Res.drawable.ic_file
     }
 
 /**
  * The resource groups the sidebar lists below the groups with folders (so not Scenes, nor documents, which are listed by
- * their folders): Kotlin files always, and the kinds of asset nothing can use yet only when the project has some.
+ * their folders): Kotlin files always, and every other kind only when the project has some.
  */
 internal fun shownResourceGroups(resources: Map<ResourceGroup, List<ProjectResource>>) = ResourceGroup.entries.filter { group ->
     group != ResourceGroup.SCENES && group != ResourceGroup.DOCUMENTS && (group == ResourceGroup.KOTLIN || resources[group].orEmpty().isNotEmpty())

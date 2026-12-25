@@ -61,7 +61,19 @@ internal fun sidebarRevealOf(selection: WorkspaceSelection, modules: List<Sideba
         is WorkspaceSelection.Page -> itemIn(listOf(FolderGroup.PAGES), selection.name)
         is WorkspaceSelection.Document -> modules.firstOrNull { selection.path in it.documents }?.let { module ->
             val groupKey = SidebarKeys.documents(module.path)
-            revealIn(module, SidebarKeys.itemRow(groupKey, selection.path), folderKeys(groupKey, module.documentFolderOf(selection.path)))
+            revealIn(module, SidebarKeys.itemRow(groupKey, selection.path), folderKeys(groupKey, module.folderOf(selection.path)))
+        }
+        is WorkspaceSelection.Code -> modules.firstNotNullOfOrNull { module ->
+            val kotlinFiles = module.resources[ResourceGroup.KOTLIN].orEmpty()
+            val groupKey = SidebarKeys.resourceGroup(module.path, ResourceGroup.KOTLIN)
+            if (module.resources[ResourceGroup.OTHER].orEmpty().any { it.relativePath == selection.path }) {
+                val otherKey = SidebarKeys.resourceGroup(module.path, ResourceGroup.OTHER)
+                revealIn(module, SidebarKeys.itemRow(otherKey, selection.path), listOf(otherKey) + folderKeys(otherKey, module.folderOf(selection.path)))
+            } else if (kotlinFiles.none { it.relativePath == selection.path }) {
+                null
+            } else {
+                revealIn(module, SidebarKeys.folder(groupKey, selection.path), listOf(groupKey) + kotlinFolderKeysOf(selection.path, kotlinFiles, module.kotlinRootPackage).map { SidebarKeys.folder(groupKey, it) })
+            }
         }
         is WorkspaceSelection.Sprite -> modules.firstNotNullOfOrNull { module ->
             module.resourceTrees[ResourceGroup.SPRITES]?.items?.firstOrNull { it.first == selection.path }?.let { (_, folder) ->

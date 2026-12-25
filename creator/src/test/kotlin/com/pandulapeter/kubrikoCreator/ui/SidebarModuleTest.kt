@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,6 +45,26 @@ class SidebarModuleTest {
     @Test
     fun theModuleCreatorWritesToComesFirstThenTheRestByPath() {
         assertEquals(listOf("game", "androidApp", "tools"), modules.map { it.path })
+    }
+
+    @Test
+    fun theOtherFilesOfAModuleStartClosedInTheirFolders() {
+        val withFiles = sidebarModules(
+            resources + (ResourceGroup.OTHER to listOf("game/build.gradle.kts", "game/src/commonMain/composeResources/files/model/tree.obj").map { resource(ResourceGroup.OTHER, it, "game") }),
+            folderGroups,
+            ProjectLayout(typeModule = "game", sceneModule = "game"),
+        )
+        val game = withFiles.first()
+        assertEquals(listOf(listOf(ResourceGroup.KOTLIN, ResourceGroup.OTHER)), listOf(game.resourceGroups.takeLast(2)))
+        assertEquals(listOf("game/build.gradle.kts" to "", "game/src/commonMain/composeResources/files/model/tree.obj" to "src/commonMain/composeResources/files/model"), game.otherFileItems())
+        val outline = SidebarOutline(game.outlineNodes(isGrouped = true))
+        val groupKey = SidebarKeys.resourceGroup("game", ResourceGroup.OTHER)
+        assertEquals(listOf(false, false), listOf(groupKey, SidebarKeys.folder(groupKey, "src")).map(outline::isExpandedByDefault))
+        assertEquals(listOf("tree.obj"), game.filtered("tree")?.resources?.get(ResourceGroup.OTHER)?.map { it.name })
+        assertEquals(
+            SidebarReveal(SidebarKeys.itemRow(groupKey, "game/build.gradle.kts"), listOf(SidebarKeys.module("game"), groupKey)),
+            sidebarRevealOf(WorkspaceSelection.Code("game/build.gradle.kts"), withFiles, isGrouped = true),
+        )
     }
 
     @Test

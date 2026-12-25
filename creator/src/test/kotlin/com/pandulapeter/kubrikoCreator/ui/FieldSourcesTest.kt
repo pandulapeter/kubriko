@@ -23,6 +23,6 @@ class FieldSourcesTest {
         val fields = Regex("\\bBasic\\w*TextField\\(|\\bOutlinedTextField\\(")
         val files = creatorSourceRoots().flatMap { root -> root.walkTopDown().filter { it.extension == "kt" && fields.containsMatchIn(it.readText()) }.map { it.name } }
         val beforeAProjectIsOpen = listOf("NewProjectScreen.kt", "ProjectStartChoice.kt")
-        assertEquals(listOf("CompactTextField.kt") + beforeAProjectIsOpen, files.sorted(), "Use CompactTextField, or a field built on it.")
+        assertEquals(listOf("CodeEditor.kt", "CompactTextField.kt") + beforeAProjectIsOpen, files.sorted(), "Use CompactTextField, or a field built on it.")
     }
 }

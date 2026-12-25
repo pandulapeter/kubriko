@@ -16,19 +16,26 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinCodeOpener
+import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import com.pandulapeter.kubrikoCreator.ui.open
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_open_code
 import kubriko.creator.generated.resources.actor_type_parent
 import kubriko.creator.generated.resources.actor_type_parent_none
+import kubriko.creator.generated.resources.ic_code
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A choice of what a type inherits from, or none.
+ * A choice of what a type inherits from, or none, with a button opening the hand-written class it extends ([kotlinParent]).
  */
 @Composable
 internal fun ParentChoice(
     parent: String?,
     choices: List<String>,
+    kotlinParent: KotlinParent?,
     onParentChange: (String?) -> Unit,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
@@ -45,4 +52,12 @@ internal fun ParentChoice(
         optionText = { it.ifEmpty { none } },
         onSelected = { onParentChange(it.ifEmpty { null }) },
     )
+    val opener = LocalKotlinCodeOpener.current
+    if (kotlinParent != null && opener != null && kotlinParent.qualifiedName == parent) {
+        IconActionButton(
+            icon = Res.drawable.ic_code,
+            label = Res.string.action_open_code,
+            onClick = { opener.open(kotlinParent) },
+        )
+    }
 }

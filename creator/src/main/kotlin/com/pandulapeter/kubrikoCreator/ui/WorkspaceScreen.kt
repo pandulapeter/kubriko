@@ -47,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.ui.assistant.StartingTheWritersRoom
+import com.pandulapeter.kubrikoCreator.ui.code.CodeCenter
 import com.pandulapeter.kubrikoCreator.ui.components.AnimatedSidePanel
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
@@ -109,7 +110,6 @@ internal fun WorkspaceScreen(
         creation = controller.creation,
         assistant = assistant,
         uiState = uiState,
-        onUnexpectedProblem = controller::reportUnexpectedProblem,
     ) {
         WorkspaceContent(
             controller = controller,
@@ -433,7 +433,7 @@ private fun WorkspaceSidePanel(
             width = rememberPanelWidth(Panel.VERSION_CONTROL, panelLayout),
             row = row,
         )
-        SidePanel.SEARCH -> WorkspaceSearchSidePanel(controller.commands, controller.selection, controller.project.rootDirectory, controller.outsideChanges, uiState, rememberPanelWidth(Panel.SEARCH, panelLayout), row)
+        SidePanel.SEARCH -> WorkspaceSearchSidePanel(controller.commands, controller.selection, controller.outsideChanges, uiState, rememberPanelWidth(Panel.SEARCH, panelLayout), row)
     }
 }
 
@@ -491,5 +491,6 @@ private fun WorkspaceCenterOf(
     onUserInput = uiState.userActivity::onInput,
     story = uiState.story,
     customEventsExpansion = controller.customEventsExpansion,
+    code = { path, codeModifier -> CodeCenter(path, uiState.code, controller.commands, controller.selection, controller.console, codeModifier) },
     gameMap = { GameMapCenter(controller.gameMap.gameMap, controller.selection, uiState.gameMapScroll, modifier = it) },
 )
