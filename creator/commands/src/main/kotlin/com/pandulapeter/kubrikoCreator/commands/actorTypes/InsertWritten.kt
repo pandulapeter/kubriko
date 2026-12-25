@@ -94,6 +94,7 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
                 ?: if (event.type.isCustomBlock) validateCustomBlockDetails(event) else null
         }
             ?: written.eventIndex?.takeIf { written.blocks.isNotEmpty() }?.let { validateBlocks(changed.events[it], written.index until written.index + written.blocks.size, scope) }
+            ?: scope.whyNotTakingTimeSince(context.scopeOf(type))
             ?: validateWatchingKept(type, changed, scope)
             ?: (changed as? ActorTypeDefinition)?.let { context.validateFamilyWith(listOf(it), it.name) }
     }

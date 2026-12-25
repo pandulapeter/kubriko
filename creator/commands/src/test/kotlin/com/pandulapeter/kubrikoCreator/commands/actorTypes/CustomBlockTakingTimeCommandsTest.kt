@@ -158,8 +158,28 @@ class CustomBlockTakingTimeCommandsTest {
             Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", shared),
             contextWith(guard(), others = listOf(ambling.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()"))))).add(0, TimeBlock.Wait(), type = shared),
         )
+        val bat = ActorTypeDefinition("Bat", events = listOf(ambling, everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("amble()")))))
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "amble", "Bat"),
+            contextWith(guard(ambling), bat).add(0, TimeBlock.Wait(), type = shared),
+            "Each family's of one name is its own.",
+        )
         val ownOfTheName = ManagerTypeDefinition("Hud", events = listOf(stroll, everyFrame.copy(blocks = callsStroll)))
         assertNull(contextWith(ownOfTheName).add(0, TimeBlock.Wait(), type = shared), "A Manager type's of the same name is another one.")
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun writingWhatTakesTimeIntoACustomBlockIsRefusedWhereNothingWaitsForIt() = runTest {
+        val callsStroll = everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("stroll")))
+        fun CommandContext.write(type: String) = InsertWritten.validate(this, InsertWritten.Input(type, 0, 0, listOf(TimeBlock.Wait())))
+        val problem = Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "stroll", "Guard", "Every frame")
+        assertEquals(problem, commandContext(guard(stroll, callsStroll)).write("Guard"))
+        val context = commandContext(guard(callsStroll))
+        context.blockTypes!!.putProjectBlock(stroll)
+        assertEquals(problem, context.write(ProjectCustomBlocks.TYPE_NAME))
+        assertNull(commandContext(guard(stroll, patrol.copy(blocks = callsStroll.blocks))).write("Guard"))
+        assertNull(commandContext(guard(walk, callsStroll)).write("Guard"), "It takes time already.")
     }
 
     @OptIn(EditorMutation::class)

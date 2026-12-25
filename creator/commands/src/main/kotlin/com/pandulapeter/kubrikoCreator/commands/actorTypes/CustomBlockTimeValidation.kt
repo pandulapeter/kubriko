@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.callUnableToWaitFor
+import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTime
 import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTimeWith
 import com.pandulapeter.kubrikoCreator.actors.isInCustomBlockTakingTime
 import com.pandulapeter.kubrikoCreator.actors.takesTime
@@ -41,6 +42,12 @@ internal fun validateTakingTime(block: BlockDefinition, event: EventDefinition, 
 }
 
 /**
+ * Why the Blocks changed since [before] can't make a custom Block of the type [this] scope is about take time
+ * ([whyNotTakingTime]), where they were validated in the changed scope, in which it already does.
+ */
+internal fun BlockScope.whyNotTakingTimeSince(before: BlockScope): Rejection? = (customBlocksTakingTime - before.customBlocksTakingTime).firstNotNullOfOrNull { whyNotTakingTime(it) }
+
+/**
  * Why the custom Block [name] of the type [this] scope is about can't start taking time, which every custom Block of its
  * name and each calling one of them as its own then does too: one of them runs its parent's (a Run the parent's Event
  * Block, which can't be in one either), Kotlin calls one, or a call of one can't wait for it, which no other type's can.
@@ -51,7 +58,7 @@ private fun BlockScope.whyNotTakingTime(name: String): Rejection? {
         ?.let { (_, event) -> return Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty()) }
     val family = family ?: ActorTypeFamily(emptyList())
     val types = actorTypeNames.mapNotNull(family::definitionOf) + managerTypes + ProjectCustomBlocks.standIn(sharedCustomBlocks)
-    taking.distinctBy { (_, event) -> event.name }.firstNotNullOfOrNull { (owner, event) ->
+    taking.distinctBy { (owner, event) -> family.rootOf(owner) to event.name }.firstNotNullOfOrNull { (owner, event) ->
         kotlinUsagesOf(RelationSubject.CustomBlock(owner, event.name.orEmpty()), types, family).firstOrNull()?.let { usage ->
             val caller = ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: owner
             Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, event.name.orEmpty(), caller)
