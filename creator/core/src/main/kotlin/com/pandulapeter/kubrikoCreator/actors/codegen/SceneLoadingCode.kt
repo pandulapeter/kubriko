@@ -92,7 +92,23 @@ internal object SceneLoadingCode {
     fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = lockMembers(countedTypes, hasCast, isSaving, hasStaying) + """
             |
             |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${if (isSaving) "\n        ${SavingCode.FIELD} = ${SavingCode.lookup("kubriko")}" else ""}${delivery.lookups}
-            |        if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
+            |        if (isInSceneEditor) return
+            |        // The game may have told of its instance itself.
+            |        if (kubriko !in KubrikoWiring.${ManagerTypeCodeGenerator.RUNNING_INSTANCES}) {
+            |            _toldInstance = kubriko
+            |            KubrikoWiring.${ManagerTypeCodeGenerator.RUNNING_INSTANCES} += kubriko
+            |        }
+            |        if (firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
+            |    }
+            |
+            |    /**
+            |     * The Kubriko instance this told Kubriko Creator of.
+            |     */
+            |    private var _toldInstance: Kubriko? = null
+            |
+            |    override fun onDispose() {
+            |        _toldInstance?.let { KubrikoWiring.${ManagerTypeCodeGenerator.RUNNING_INSTANCES} -= it }
+            |        _toldInstance = null
             |    }
             |
             |    /**

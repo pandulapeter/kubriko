@@ -155,6 +155,7 @@ private fun WorkspaceContent(
     val sceneNames = remember(resources) { sceneNamesOf(resources) }
     val openSceneName = (selection as? WorkspaceSelection.Scene)?.name
     val markdown = rememberOpenMarkdown(controller.commands.context, controller.selection, selection)
+    ReopeningOnceOptedIn(controller.optInOffer) { onOpenProject(controller.project.rootDirectory) }
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
     FollowingAiSteps(followedAiStep, selection, uiState, isLeaveGuarded = { controller.selection.isLeaveGuarded }, onFollow = controller.selection::follow)
     RefreshingGitOnWindowFocus(controller.git::refresh)
@@ -334,6 +335,8 @@ private fun WorkspaceNoticesOf(
     onCloseProject = onCloseProject,
     readOnlyReason = (controller.formatStatus.collectAsState().value as? ProjectFormatStatus.ReadOnly)?.toRejection(),
     isUpgradeNeeded = projectUpgrade != null,
+    optInOffer = controller.optInOffer,
+    onReopenProject = { onOpenProject(controller.project.rootDirectory) },
     generatedFiles = rememberGeneratedFilesChangedByHand(controller.blockTypes, controller.commands),
 )
 
@@ -348,6 +351,7 @@ private fun WorkspaceDialogsOf(
 ) = WorkspaceDialogs(
     uiState = uiState,
     projectUpgrade = projectUpgrade,
+    optInOffer = controller.optInOffer,
     rootDirectory = controller.project.rootDirectory,
     blockTypes = controller.blockTypes?.types,
     customEvents = controller.blockTypes?.customEvents,

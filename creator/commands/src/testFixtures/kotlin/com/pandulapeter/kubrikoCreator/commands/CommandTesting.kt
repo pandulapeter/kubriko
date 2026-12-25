@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.GameTargets
+import com.pandulapeter.kubrikoCreator.template.ProjectOptIn
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.FakeGitRepository
@@ -88,6 +89,7 @@ public fun TestScope.commandContext(
     onProjectUpgraded: () -> Unit = {},
     projectUpgrade: () -> TemplateUpgrade = { TemplateUpgrade.UpToDate },
     targets: GameTargets? = null,
+    optIn: ProjectOptIn? = null,
     rejectChanges: () -> Rejection? = { null },
     ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     sceneWriteText: (File, String) -> Unit = { file, text -> file.writeTextAtomically(text) },
@@ -112,6 +114,8 @@ public fun TestScope.commandContext(
         override fun onUpgraded() = onProjectUpgraded()
 
         override val targets = targets
+
+        override val optIn = optIn
     },
     rejectChanges = rejectChanges,
     handWrittenActorTypes = handWrittenActorTypes,

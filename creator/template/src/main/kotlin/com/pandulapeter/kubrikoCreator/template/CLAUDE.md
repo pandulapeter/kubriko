@@ -37,6 +37,12 @@ New projects, template upgrades, and the game's targets.
   waits for Gradle to stop, at most 30 seconds, so one that never confirms can't hold everything after it. The next
   opening or creation waits for the cleanup without a time limit, since it may remove where that one writes; quitting
   waits within its own. A project finished just as it was cancelled is removed too, a folder that was there before kept.
+- **Opting a project in** (`ProjectOptIn`): a project made without Creator gets `.kubriko/project.json` with
+  `templateVersion` 0 (no template file to upgrade), the template's `GameEntryPoint.kt` and `GameSerialization.kt`, and the
+  generated Managers in the `Kubriko.newInstance` call the user chose, before the game's own, since of two Managers of a
+  class Kubriko keeps the later one, which the game may have handed to others. What the build can't be told to do safely is
+  a step by hand (`OptInStep`), and what would leave a project that can't work is refused (`OptInProblem`). The libraries
+  follow when the project is opened again, as any opted-in one's do.
 - **Targets** (`GameTargets`): `set_target` makes only the change whose `changeId` was shown, and its undo turns the
   target back only when that restores every file exactly (`isReversible`), since turning off drops whole blocks with
   what the user added to them; otherwise it clears the history.

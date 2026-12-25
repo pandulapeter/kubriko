@@ -122,6 +122,16 @@ class WorkspaceUiStateTest {
     }
 
     @Test
+    fun reviewingWhatTypesTakeFromProjectSettingsClosesTheSettings() {
+        uiState.showProjectSettings()
+        uiState.reviewOptIn()
+        assertFalse(uiState.isShowingProjectSettings)
+        assertTrue(uiState.isReviewingOptIn)
+        uiState.closeDialogs()
+        assertFalse(uiState.isReviewingOptIn)
+    }
+
+    @Test
     fun closingTheDialogsKeepsThePanelTheSearchAndTheDismissedNotice() {
         uiState.changeSearchQuery("ball")
         uiState.findInProject()

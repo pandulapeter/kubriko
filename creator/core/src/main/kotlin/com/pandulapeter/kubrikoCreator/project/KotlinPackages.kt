@@ -18,7 +18,7 @@ import java.io.Reader
 /**
  * The packages of the project's Kotlin files, for the resource tree.
  */
-internal object KotlinPackages {
+public object KotlinPackages {
     private const val HEADER_LENGTH = 4096
 
     /**
@@ -26,7 +26,7 @@ internal object KotlinPackages {
      * read, the package its folders below the source set's `kotlin` folder stand for ([relativePath] being its path in the
      * project).
      */
-    fun of(file: File, relativePath: String): String = try {
+    public fun of(file: File, relativePath: String): String = try {
         file.bufferedReader().use { declaredPackage(it) }
     } catch (_: IOException) {
         packageOfFolders(relativePath)
@@ -53,14 +53,14 @@ internal object KotlinPackages {
     /**
      * The package the Kotlin file holding [text] declares, or empty when it declares none.
      */
-    fun declaredPackage(text: String): String = packageIn(KotlinText.codeOf(text)).orEmpty()
+    internal fun declaredPackage(text: String): String = packageIn(KotlinText.codeOf(text)).orEmpty()
 
     /**
      * The package a Kotlin file declares, whose [code] has its comments and strings blanked out: what follows `package` on the
      * first line that is neither blank nor a file annotation, empty when that line is something else, or null when there is
      * none. A byte order mark is skipped.
      */
-    fun packageIn(code: String): String? {
+    internal fun packageIn(code: String): String? {
         var annotationDepth = 0
         for (rawLine in code.removePrefix("\uFEFF").lineSequence()) {
             val line = rawLine.trim()
@@ -80,7 +80,7 @@ internal object KotlinPackages {
      * The package the folders of a file at [relativePath] stand for, below the `kotlin` folder of its source set
      * (`src/commonMain/kotlin/game/ui/Menu.kt` is in `game.ui`), or empty outside one.
      */
-    fun packageOfFolders(relativePath: String): String {
+    internal fun packageOfFolders(relativePath: String): String {
         val segments = relativePath.split('/')
         val source = segments.indexOf("src")
         val kotlinFolder = if (source < 0) -1 else segments.subList(source, segments.size).indexOf("kotlin").let { if (it < 0) -1 else source + it }

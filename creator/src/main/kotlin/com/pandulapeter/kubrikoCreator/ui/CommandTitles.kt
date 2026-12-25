@@ -104,6 +104,7 @@ import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
+import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.ReadConsole
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
@@ -225,6 +226,7 @@ import kubriko.creator.generated.resources.command_move_rule
 import kubriko.creator.generated.resources.command_move_sprite_to_folder
 import kubriko.creator.generated.resources.command_move_state
 import kubriko.creator.generated.resources.command_move_to_folder
+import kubriko.creator.generated.resources.command_opt_in_project
 import kubriko.creator.generated.resources.command_place_actor
 import kubriko.creator.generated.resources.command_place_actors
 import kubriko.creator.generated.resources.command_play
@@ -441,6 +443,7 @@ private val commandTitles = mapOf(
     SetPlan.name to Res.string.command_set_plan,
     SetProjectSettings.name to Res.string.command_set_project_settings,
     SetTarget.name to Res.string.command_set_target,
+    OptInProject.name to Res.string.command_opt_in_project,
     UpgradeProject.name to Res.string.command_upgrade_project,
     CreateScene.name to Res.string.command_create_scene,
     DuplicateScene.name to Res.string.command_duplicate_scene,

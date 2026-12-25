@@ -31,6 +31,8 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneStatus
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStyle
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetProblem
 import com.pandulapeter.kubrikoCreator.template.CreationStep
+import com.pandulapeter.kubrikoCreator.template.OptInProblem
+import com.pandulapeter.kubrikoCreator.template.OptInStep
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.ui.components.FieldError
@@ -56,6 +58,8 @@ internal val DomainText.resource: StringResource
         is TemplateProblem -> toResource()
         is CreationStep -> toResource()
         is TargetProblem -> toResource()
+        is OptInProblem -> toResource()
+        is OptInStep -> toResource()
         is SceneProblem -> toResource()
         is SceneStatus -> toResource()
         is GitStatus -> toResource()

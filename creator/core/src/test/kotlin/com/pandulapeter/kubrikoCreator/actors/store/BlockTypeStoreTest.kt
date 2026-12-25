@@ -678,6 +678,23 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aGameWhoseResourcesHaveAPackageOfTheirOwnIsReadThroughIt() {
+        optIn("""{ "packageName": "com.example.game", "resourcesPackage": "com.example.object.art", "templateVersion": 0 }""")
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball.copy(sprite = "drawable/ball.png"))
+        val files = generated.listFiles()!!.filter { "Res" in it.readText() }
+        listOf("Ball.kt", "GeneratedScenes.kt", "GeneratedSprites.kt").forEach { name ->
+            val text = File(generated, name).readText()
+            assertContains(text, "\nimport com.example.`object`.art.Res\n")
+            assertFalse("com.example.game.resources" in text)
+        }
+        assertTrue(files.size >= 3)
+        assertEquals(emptySet(), store.regenerateAll().changedByHand)
+        File(generated, "Ball.kt").appendText("// mine\n")
+        assertEquals(setOf("Ball"), store.regenerateAll().changedByHand)
+    }
+
+    @Test
     fun aSceneWithMusicMakesTheGamePlayAudio() {
         optIn()
         val store = BlockTypeStore.open(root)!!

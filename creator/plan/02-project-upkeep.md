@@ -25,15 +25,8 @@ single target, which it doesn't cover yet, keeps a clean build after a failed on
 
 ## Existing projects
 
-A clear "level" per project (any project: build, play, export; with `Editable` Actor types and a `CreatorEntryPoint`: Scene editing; opted
-in: Actor types), an opt-in flow that generates the entry point, its service file, and `.kubriko/project.json` as a confirmed diff (and,
-while AI features are on, offers the assistant's Write the screenplay for a game without pages), and explanations instead of failures
-for layouts Creator can't interpret.
+A project made without Creator is opted in from its notice or Project settings (`ProjectOptIn`). Left:
 
-- **Every entry point** and **several editions:** see Entry points below and `10-export.md` → Editions, which every layout but the template's waits for.
-- **The code's module.** Generated code, the build file sync, and the sources Creator scans go by the module of `.kubriko/project.json`'s
-  `sourceDirectory`; opting in finds that module, and its resources' package, which the generated code takes to be the template's
-  (`<package>.resources`).
 - **Types and Scenes in every Kubriko module.** The sidebar already lists every group in each module that uses Kubriko
   (`ProjectModules`), but only the module the generated code goes to (`CreatorProjectSettings.sourceDirectory`) adds Actor types and
   Manager types, and only the one the game loads Scenes from adds Scenes. Each of them should take new ones (the user's choice, after
@@ -57,11 +50,9 @@ for layouts Creator can't interpret.
     can't says why (`SceneEditingState.Unsupported`) rather than failing to create its Actors.
   - Checked with unit tests per part, the format fixtures, and one end-to-end scenario on a two-module copy of the Breakout fixture that
     adds a type and a Scene to the second module, builds, and plays.
-- **A game with Kubriko instances of its own.** The template's `Game.kt` gets its instance from the generated wiring; a
-  project that builds its own (Tesselar's `LogicWorld`, a game of several instances) is handed the generated Manager types
-  and registry as a list to pass to the instance it chooses, written into its code as a confirmed diff, and
-  `.kubriko/project.json` records that the wiring makes no instance. A type's Blocks then reach only the Managers of the
-  instance its Actors are added to, and a Block naming another's is a health-check error saying so.
+- **Another instance's Managers.** A type's Blocks reach only the Managers of the instance its Actors are added to, while the generated
+  wiring makes a hand-written Manager a Block calls itself, so a Block naming one that the game hands to another instance gets one
+  of its own. The health check says so when it can tell.
 - **Every resource.** The sidebar lists only the folders Creator knows about (sprites, sounds, Scenes); a project's own resource
   folders (`files/model`) should show too, opening in the system's editor until a project registers an editor of its own.
 
@@ -162,6 +153,5 @@ lands with `10-export.md` → Editions; until then a project has one.
 
 ## Order
 
-A game with Kubriko instances of its own first, then the rest of opting existing projects in, Entry points, types and Scenes in every module, every
-resource, and Kubriko versions, which together are what `05-tesselar-gameplay.md` opens Tesselar with, then incremental
+Entry points first, then types and Scenes in every module, every resource, another instance's Managers, and Kubriko versions, which together are what `05-tesselar-gameplay.md` opens Tesselar with, then incremental
 builds.

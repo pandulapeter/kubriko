@@ -133,6 +133,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
+import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
@@ -688,7 +689,7 @@ class EveryWriteCommandTest {
          * What only clears the history, or is about git, whose steps aren't Kubriko Creator's to undo; a target's own test
          * ([com.pandulapeter.kubrikoCreator.commands.project.TargetCommandsTest]) has the build files it needs.
          */
-        val WITHOUT_UNDO = listOf<WriteCommand<*>>(ConvertToCode, DiscardChangesMadeByHand, DiscardGeneratedFileChanges, FollowKotlinWords, StartVersionControl, Commit, DiscardChanges, UpgradeProject, SetTarget)
+        val WITHOUT_UNDO = listOf<WriteCommand<*>>(ConvertToCode, DiscardChangesMadeByHand, DiscardGeneratedFileChanges, FollowKotlinWords, StartVersionControl, Commit, DiscardChanges, UpgradeProject, SetTarget, OptInProject)
 
         /**
          * The building blocks naming one thing at most, which the steps of the commands here are made of, or which do what one of

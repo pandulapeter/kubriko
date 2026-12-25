@@ -40,6 +40,11 @@ public class ProjectUpgrader(
     private val settingsFile get() = File(rootDirectory, BlockTypeStore.SETTINGS_FILE)
 
     /**
+     * Whether the project's files came from a template, whose shape they may still have.
+     */
+    internal val isFromTemplate: Boolean get() = recordedVersion() != null
+
+    /**
      * What it takes to bring the project up to [CURRENT_VERSION], without changing anything.
      */
     public fun check(): TemplateUpgrade {
@@ -145,7 +150,11 @@ public class ProjectUpgrader(
 
     private fun read(path: String) = File(rootDirectory, path).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()
 
-    private fun recordedVersion() = readSettings()?.let { it["templateVersion"]?.jsonPrimitive?.intOrNull ?: 1 }
+    /**
+     * The version of the template files the project has, or null if it has none, since it isn't opted in or was made without a
+     * template.
+     */
+    private fun recordedVersion() = readSettings()?.let { it["templateVersion"]?.jsonPrimitive?.intOrNull ?: 1 }?.takeIf { it > BlockTypeStore.NOT_FROM_TEMPLATE }
 
     private fun readSettings() = settingsFile.takeIf { it.isFile }?.let { runCatching { json.parseToJsonElement(it.readText()).jsonObject }.getOrNull() }
 

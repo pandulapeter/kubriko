@@ -27,19 +27,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_not_now
-import kubriko.creator.generated.resources.action_review_upgrade
-import kubriko.creator.generated.resources.ic_warning
-import kubriko.creator.generated.resources.project_upgrade_notice
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Tells that the project's template files need a change this version of Kubriko Creator relies on.
+ * Tells that Kubriko Creator can change files of the user's for something they would gain, once they reviewed how.
+ *
+ * @param reviewLabel The button that shows it.
+ * @param onDismiss Turns it down for now, or null if it has to be reviewed.
  */
 @Composable
-internal fun ProjectUpgradeNotice(
+internal fun ReviewNotice(
+    text: String,
+    icon: DrawableResource,
+    reviewLabel: String,
     onReview: () -> Unit,
-    onDismiss: () -> Unit,
+    onDismiss: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) = Surface(
     modifier = modifier.fillMaxWidth(),
@@ -52,21 +56,23 @@ internal fun ProjectUpgradeNotice(
     ) {
         Icon(
             modifier = Modifier.size(18.dp),
-            painter = painterResource(Res.drawable.ic_warning),
+            painter = painterResource(icon),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         Text(
             modifier = Modifier.weight(1f),
-            text = stringResource(Res.string.project_upgrade_notice),
+            text = text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
-        TextButton(
-            onClick = onDismiss,
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
-        ) {
-            Text(stringResource(Res.string.action_not_now))
+        if (onDismiss != null) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+            ) {
+                Text(stringResource(Res.string.action_not_now))
+            }
         }
         Button(
             onClick = onReview,
@@ -75,7 +81,7 @@ internal fun ProjectUpgradeNotice(
                 contentColor = MaterialTheme.colorScheme.onTertiary,
             ),
         ) {
-            Text(stringResource(Res.string.action_review_upgrade))
+            Text(reviewLabel)
         }
     }
 }

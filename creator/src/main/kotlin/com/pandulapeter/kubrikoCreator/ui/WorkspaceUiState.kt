@@ -105,6 +105,8 @@ internal class WorkspaceUiState(
         private set
     var isReviewingUpgrade by mutableStateOf(false)
         private set
+    var isReviewingOptIn by mutableStateOf(false)
+        private set
     var isShowingProjectSettings by mutableStateOf(false)
         private set
 
@@ -303,6 +305,22 @@ internal class WorkspaceUiState(
     }
 
     /**
+     * Shows what letting the project have types built from Blocks takes, from its notice or from Project settings, which it
+     * closes.
+     */
+    fun reviewOptIn() {
+        isShowingProjectSettings = false
+        isReviewingOptIn = true
+    }
+
+    /**
+     * Closes what [reviewOptIn] shows, applied or dismissed.
+     */
+    fun finishReviewingOptIn() {
+        isReviewingOptIn = false
+    }
+
+    /**
      * Opens Project settings on [page], or on its first page.
      */
     fun showProjectSettings(page: ProjectSettingsPage? = null) {
@@ -388,6 +406,7 @@ internal class WorkspaceUiState(
         isQuickOpenShown = false
         isShowingProjectSettings = false
         isReviewingUpgrade = false
+        isReviewingOptIn = false
         isMakingIosSimulator = false
         startingBeat = null
         pendingDelete = null

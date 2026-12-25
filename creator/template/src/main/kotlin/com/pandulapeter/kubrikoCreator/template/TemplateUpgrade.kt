@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.template
 
+import java.security.MessageDigest
+
 /**
  * What it takes to bring a project's template files up to what this version of Kubriko Creator needs.
  */
@@ -45,3 +47,12 @@ public data class ProposedFileChange(
     public val after: String?,
     public val isNew: Boolean = false,
 )
+
+/**
+ * Names exactly these changes, so that the ones a user confirmed can be told from those the files would need now.
+ */
+internal fun List<ProposedFileChange>.digest(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    forEach { change -> listOf(change.path, change.before, change.after.orEmpty()).forEach { digest.update((it + "\u0000").toByteArray()) } }
+    return digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+}

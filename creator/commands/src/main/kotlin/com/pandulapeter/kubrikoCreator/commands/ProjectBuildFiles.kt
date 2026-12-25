@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.template.GameTargets
+import com.pandulapeter.kubrikoCreator.template.ProjectOptIn
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 
 /**
@@ -34,6 +35,11 @@ public interface ProjectBuildFiles {
      * The targets the game is built for, or null if they can't be changed here.
      */
     public val targets: GameTargets? get() = null
+
+    /**
+     * What lets the project have types built from Blocks, or null if it can have them already, or may not be changed.
+     */
+    public val optIn: ProjectOptIn? get() = null
 
     public companion object {
         /**

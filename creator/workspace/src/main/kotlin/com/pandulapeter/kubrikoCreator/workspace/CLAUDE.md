@@ -111,3 +111,5 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - **Logs:** Kubriko's `Logger` entries reach Creator only through the desktop's session, so a Log Block also prints
   (`[source] message`, on one line), as the Scene loader does its failures, for `PrintedLogs` to read back. The print is
   generated into each Block rather than `KubrikoWiring`, which a project that changed it by hand would lack.
+- A project without `.kubriko/project.json` has no types until it is opened again with one, whoever wrote it: `OptInOffer`
+  looks for it with every change of the project's files, and the screen opens the project again once it is there.

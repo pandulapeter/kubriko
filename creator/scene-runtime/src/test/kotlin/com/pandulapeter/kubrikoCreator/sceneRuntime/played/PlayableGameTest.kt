@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.Guard
+import com.example.playable.generated.KubrikoWiring
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,5 +28,13 @@ class PlayableGameTest {
         assertEquals(Guard.STATE_ALERT, guard.currentState)
         assertEquals(100f, guard.body.position.x.raw)
         assertNoFrameAllocates()
+    }
+
+    @Test
+    fun aRunningGameIsKnownToKubrikoCreatorUntilItEnds() {
+        playableGameTest {
+            assertEquals(listOf(kubriko), KubrikoWiring.runningInstances)
+        }
+        assertEquals(emptyList(), KubrikoWiring.runningInstances)
     }
 }

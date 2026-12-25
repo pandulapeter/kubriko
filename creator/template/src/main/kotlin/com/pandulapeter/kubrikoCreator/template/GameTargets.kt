@@ -29,8 +29,8 @@ public class GameTargets(
     private val host: TargetHost = TargetHost.System,
 ) {
     /**
-     * Every target, whether it is on, and what stands in its way here, or null if the project isn't opted in, so its build
-     * files aren't the template's.
+     * Every target, whether it is on, and what stands in its way here, or null if the project's build files didn't
+     * come from the template.
      */
     public fun read(): List<TargetState>? {
         val files = files() ?: return null
@@ -161,10 +161,10 @@ public class GameTargets(
     private fun isOn(target: GameTarget, files: TargetFiles) = TargetEdits.ALL[target]?.isOn(files) ?: true
 
     /**
-     * The project's files, or null if it isn't opted in, so its build files aren't the template's.
+     * The project's files, or null if they didn't come from the template.
      */
     private fun files(): TargetFiles? {
-        val packageName = ProjectUpgrader(rootDirectory).packageName ?: return null
+        val packageName = ProjectUpgrader(rootDirectory).takeIf { it.isFromTemplate }?.packageName ?: return null
         return TargetFiles(
             packageName = packageName,
             projectId = ProjectInspector.nameOf(rootDirectory),

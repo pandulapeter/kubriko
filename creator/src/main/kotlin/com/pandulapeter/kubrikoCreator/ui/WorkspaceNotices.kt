@@ -15,18 +15,31 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.workspace.GameStartWait
+import com.pandulapeter.kubrikoCreator.workspace.OptInOffer
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_reopen_project
+import kubriko.creator.generated.resources.action_review_opt_in
+import kubriko.creator.generated.resources.action_review_upgrade
+import kubriko.creator.generated.resources.ic_block
+import kubriko.creator.generated.resources.ic_warning
+import kubriko.creator.generated.resources.opt_in_notice
+import kubriko.creator.generated.resources.opt_in_reopen_notice
+import kubriko.creator.generated.resources.project_upgrade_notice
+import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
 /**
  * The bars under the workspace's toolbar: the AI's activity, that the game waits to start, that the project's folder is gone,
- * why the project can't be changed, what about its settings keeps the game from starting, its template upgrade, and its
- * generated files changed by hand.
+ * why the project can't be changed, what about its settings keeps the game from starting, its template upgrade, that it can have
+ * types built from Blocks, and its generated files changed by hand.
  *
  * @param gameStartWait What the game the user started waits for, if it does.
  * @param isGamePlaying Whether the game that one takes the place of still plays.
@@ -34,6 +47,8 @@ import java.io.File
  * @param onOpenProject Opens a project, closing this one first: where the gone folder was moved, once the user locates it.
  * @param readOnlyReason Why the project may not be changed, if it may not.
  * @param isUpgradeNeeded Whether the project's template files can be upgraded.
+ * @param optInOffer The offer to let the project have types built from Blocks, if it can't have them yet.
+ * @param onReopenProject Opens the project again, once it took that offer.
  * @param generatedFiles The generated files every project has that were changed by hand.
  */
 @Composable
@@ -50,6 +65,8 @@ internal fun WorkspaceNotices(
     onCloseProject: () -> Unit,
     readOnlyReason: Rejection?,
     isUpgradeNeeded: Boolean,
+    optInOffer: OptInOffer?,
+    onReopenProject: () -> Unit,
     generatedFiles: GeneratedFilesChangedByHand,
 ) {
     val aiActivitySettings = LocalAiActivitySettings.current
@@ -101,11 +118,15 @@ internal fun WorkspaceNotices(
         enter = NoticeEnter,
         exit = NoticeExit,
     ) {
-        ProjectUpgradeNotice(
+        ReviewNotice(
+            text = stringResource(Res.string.project_upgrade_notice),
+            icon = Res.drawable.ic_warning,
+            reviewLabel = stringResource(Res.string.action_review_upgrade),
             onReview = uiState::reviewUpgrade,
             onDismiss = uiState::dismissUpgradeNotice,
         )
     }
+    OptInNotice(offer = optInOffer, onReview = uiState::reviewOptIn, onReopen = onReopenProject)
     val changedFiles = generatedFiles.names
     val shownChangedFiles = rememberLast(changedFiles.takeIf { it.isNotEmpty() }) ?: changedFiles
     AnimatedVisibility(
@@ -117,6 +138,33 @@ internal fun WorkspaceNotices(
             files = shownChangedFiles,
             onDiscard = generatedFiles.onDiscard,
             onDismiss = { uiState.dismissGeneratedFilesNotice(changedFiles) },
+        )
+    }
+}
+
+/**
+ * Points out that the project can have types built from Blocks, or that it has to be opened again for the ones it can have since.
+ */
+@Composable
+private fun OptInNotice(
+    offer: OptInOffer?,
+    onReview: () -> Unit,
+    onReopen: () -> Unit,
+) {
+    if (offer == null) return
+    val isShown by offer.isShown.collectAsState()
+    val isTaken by offer.isTaken.collectAsState()
+    AnimatedVisibility(
+        visible = isShown || isTaken,
+        enter = NoticeEnter,
+        exit = NoticeExit,
+    ) {
+        ReviewNotice(
+            text = stringResource(if (isTaken) Res.string.opt_in_reopen_notice else Res.string.opt_in_notice),
+            icon = Res.drawable.ic_block,
+            reviewLabel = stringResource(if (isTaken) Res.string.action_reopen_project else Res.string.action_review_opt_in),
+            onReview = if (isTaken) onReopen else onReview,
+            onDismiss = if (isTaken) null else offer::dismiss,
         )
     }
 }

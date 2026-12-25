@@ -70,6 +70,24 @@ class ProjectSettingsDialogTest {
     }
 
     @Test
+    fun aProjectMadeElsewhereSaysWhatWorksInItAndHowToGetTheRest() = uiTest(width = 960, height = 640) {
+        var isReviewing = false
+        showing {
+            ProjectSettingsDialog(
+                settings = ProjectSettingsSnapshot(identity = null, game = null, libraries = emptyList(), scenes = emptyList()),
+                onChange = {},
+                onReviewUpgrade = null,
+                onReviewOptIn = { isReviewing = true },
+                onDismiss = {},
+            )
+        }
+        onNodeWithText("Building and playing").assertExists()
+        saveSnapshot("project-settings-made-elsewhere")
+        onNodeWithText("See what it takes").performClick()
+        assertEquals(true, isReviewing)
+    }
+
+    @Test
     fun aProjectWhoseBuildDoesNotReadItsSettingsOffersTheUpgrade() = uiTest(width = 960, height = 640) {
         var isReviewing = false
         showing {

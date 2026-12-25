@@ -24,6 +24,8 @@ public object VersionCatalog {
     private val headerPattern = Regex("""^\s*\[\s*([A-Za-z0-9_-]+)\s*]\s*(#.*)?$""")
     private val entryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=""")
     private val bundlePattern = Regex("""([A-Za-z0-9_-]+)\s*=\s*\[([^\]]*)]""")
+    private val pluginIdPattern = Regex("""=\s*(?:\{.*\bid\s*=\s*"([^"]+)"|"([^":]+):[^"]+")""")
+    private val pluginVersionPattern = Regex("""\bversion(?:\.ref)?\s*=\s*"[^"]+"""")
     private const val VERSION_NAME = "kubriko"
     private val versionPattern = Regex("""^\s*$VERSION_NAME\s*=\s*"([^"]*)"\s*(?:#.*)?$""")
     private val libraryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*$""")
@@ -103,7 +105,7 @@ public object VersionCatalog {
     /**
      * How the build file refers to the library with [alias]: `libs.` followed by it, with dashes and underscores as dots.
      */
-    internal fun accessorOf(alias: String) = "libs." + alias.replace('-', '.').replace('_', '.')
+    public fun accessorOf(alias: String): String = "libs." + alias.replace('-', '.').replace('_', '.')
 
     /**
      * Whether the [header] (such as [PLUGINS]) of [text] has an entry named [alias].
@@ -151,6 +153,32 @@ public object VersionCatalog {
     public fun withoutEntry(text: String, header: String, alias: String): String {
         val entries = section(text.lines(), header)
         return text.lines().filterIndexed { index, line -> index !in entries || entryPattern.find(line)?.groupValues?.get(1) != alias }.joinToString("\n")
+    }
+
+    /**
+     * The name of the entry of the Gradle plugin [id] in [text], or null if it has none.
+     */
+    public fun aliasOfPlugin(text: String, id: String): String? = entryNamed(text, PLUGINS) { line -> pluginIdPattern.find(line)?.let { it.groupValues[1] + it.groupValues[2] } == id }
+
+    /**
+     * How the entry of the Gradle plugin [id] says its version, as another entry can (`version.ref = "kotlin"`), or null if it
+     * doesn't in a way one line can hold.
+     */
+    public fun versionOfPlugin(text: String, id: String): String? = aliasOfPlugin(text, id)?.let { alias -> valueOf(text, PLUGINS, alias) }?.let { pluginVersionPattern.find(it)?.value }
+
+    /**
+     * The name of the entry of the library [name] of [group] in [text], or null if it has none.
+     */
+    public fun aliasOfLibrary(text: String, group: String, name: String): String? = entryNamed(text, LIBRARIES) { line ->
+        val module = modulePattern.find(line)
+        val groupInLine = module?.groupValues?.get(1) ?: groupPattern.find(line)?.groupValues?.get(1)
+        val nameInLine = module?.groupValues?.get(2) ?: namePattern.find(line)?.groupValues?.get(1)
+        "\"$group:$name:" in line || (groupInLine == group && nameInLine == name)
+    }
+
+    private fun entryNamed(text: String, header: String, isEntry: (String) -> Boolean): String? {
+        val lines = text.lines()
+        return section(lines, header).firstOrNull { entryPattern.containsMatchIn(lines[it]) && isEntry(lines[it]) }?.let { entryPattern.find(lines[it])!!.groupValues[1] }
     }
 
     private fun library(line: String): Pair<KubrikoArtifact, String>? {

@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SavingCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
@@ -67,7 +68,9 @@ public class BlockTypeStore private constructor(
     private val settings: CreatorProjectSettings,
     private val ownWrites: OwnWrites,
 ) : BlockTypeRepository {
-    override val codeLocation: GeneratedCodeLocation get() = GeneratedCodeLocation(settings.sourceDirectory, settings.packageName)
+    override val codeLocation: GeneratedCodeLocation = settings.resourcesPackage.let { resources ->
+        if (resources == null) GeneratedCodeLocation(settings.sourceDirectory, settings.packageName) else GeneratedCodeLocation(settings.sourceDirectory, settings.packageName, resources)
+    }
 
     override fun currentWriters(): Set<String> = ownWrites.currentWriters()
 
@@ -402,6 +405,27 @@ public class BlockTypeStore private constructor(
 
     public companion object {
         public const val SETTINGS_FILE: String = "$CREATOR_DIRECTORY/project.json"
+
+        /**
+         * The template version of a project whose files never came from a template.
+         */
+        public const val NOT_FROM_TEMPLATE: Int = CreatorProjectSettings.NOT_FROM_TEMPLATE
+
+        /**
+         * The [SETTINGS_FILE] of a project that wasn't made from a template and keeps its code at [location], as
+         * [creatorVersion] of Kubriko Creator opts it in to block-built Actor types.
+         */
+        public fun settingsTextOf(location: GeneratedCodeLocation, creatorVersion: String): String = DefinitionJson.encode(
+            CreatorProjectSettings.serializer(),
+            CreatorProjectSettings(
+                packageName = location.packageName,
+                sourceDirectory = location.sourceDirectory,
+                resourcesPackage = location.resourcesPackage.takeIf { it != "${location.packageName}.${GeneratedCodeLocation.RESOURCES_PACKAGE}" },
+                templateVersion = CreatorProjectSettings.NOT_FROM_TEMPLATE,
+                formatVersion = ProjectFormat.CURRENT_VERSION,
+                minimumCreatorVersion = creatorVersion,
+            ),
+        )
 
         /**
          * The store of the project in [rootDirectory], or null if the project hasn't opted in to block-built Actor types.

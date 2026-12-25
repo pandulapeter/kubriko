@@ -36,6 +36,8 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.template.GameTargets
+import com.pandulapeter.kubrikoCreator.template.OptInSteps
+import com.pandulapeter.kubrikoCreator.template.ProjectOptIn
 import com.pandulapeter.kubrikoCreator.template.ProjectUpgrader
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.CoroutineDispatcher
@@ -136,6 +138,15 @@ public class WorkspaceController(
      * Kubriko Creator.
      */
     public val projectUpgrade: StateFlow<TemplateUpgrade> = _projectUpgrade.asStateFlow()
+
+    /**
+     * The offer to let the project have types built from Blocks, or null if it can have them already, or may not be changed.
+     */
+    public val optInOffer: OptInOffer? = if (blockTypeSetup == null && initialFormatStatus == ProjectFormatStatus.Writable) {
+        OptInOffer(project.rootDirectory, ProjectOptIn(project.rootDirectory, sceneRuntime.creatorKubrikoVersion), scope, ioDispatcher)
+    } else {
+        null
+    }
     private val upgradeRefresh = ConflatedRefresh(scope) {
         _projectUpgrade.value = withContext(ioDispatcher) {
             if (format.isReadOnly) {
@@ -262,7 +273,10 @@ public class WorkspaceController(
         onCodeChanged = playing::onCodeChanged,
         refreshGit = git::refresh,
         outside = OutsideFollowers(
-            refreshFormatStatus = format::refresh,
+            refreshFormatStatus = {
+                format.refresh()
+                optInOffer?.refresh()
+            },
             reloadTypes = { blockTypes?.reloadFromDisk() },
             refreshProjectUpgrade = ::refreshProjectUpgrade,
             onModulesChanged = gameModule::onBuildFilesChanged,
@@ -300,6 +314,8 @@ public class WorkspaceController(
                 override fun onUpgraded() = refreshProjectUpgrade()
 
                 override val targets = files.targets
+
+                override val optIn = optInOffer?.optIn
             },
             rejectChanges = { folder.rejection() ?: (format.status.value as? ProjectFormatStatus.ReadOnly)?.toRejection() },
             handWrittenActorTypes = sceneEditing.actorTypes,
@@ -400,9 +416,11 @@ public class WorkspaceController(
 
     /**
      * Checks the template files again, recording the new template version if they were upgraded by hand, and where the
-     * game can be played, which they decide. A project that may not be changed is offered no upgrade.
+     * game can be played, which they decide. A project that may not be changed is offered no upgrade, and one without types
+     * is looked at for where they could join.
      */
     internal fun refreshProjectUpgrade() {
+        optInOffer?.refresh() ?: scope.launch { withContext(ioDispatcher) { OptInSteps(project.rootDirectory).take() }.forEach { (step, path) -> appendToConsole(ConsoleEntry.Status(step, isError = true, arguments = listOf(path))) } }
         playing.playTargets.startRefresh()
         upgradeRefresh.request()
     }

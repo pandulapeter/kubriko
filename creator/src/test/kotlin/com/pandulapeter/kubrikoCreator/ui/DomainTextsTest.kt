@@ -31,6 +31,8 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneStatus
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStyle
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetProblem
 import com.pandulapeter.kubrikoCreator.template.CreationStep
+import com.pandulapeter.kubrikoCreator.template.OptInProblem
+import com.pandulapeter.kubrikoCreator.template.OptInStep
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.testing.creatorSourceRoots
@@ -60,6 +62,8 @@ class DomainTextsTest {
         TemplateProblem::class to TemplateProblem.entries,
         CreationStep::class to CreationStep.entries,
         TargetProblem::class to TargetProblem.entries,
+        OptInProblem::class to OptInProblem.entries,
+        OptInStep::class to OptInStep.entries,
         SceneProblem::class to SceneProblem.entries,
         SceneStatus::class to SceneStatus.entries,
         GitStatus::class to GitStatus.entries,

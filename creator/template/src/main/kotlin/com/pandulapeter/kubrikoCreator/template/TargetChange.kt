@@ -9,8 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.template
 
-import java.security.MessageDigest
-
 /**
  * What turning a game's target on or off takes.
  */
@@ -31,11 +29,7 @@ public sealed interface TargetChange {
         /**
          * Names exactly these changes, so that the user confirming them can be told from the files having changed since.
          */
-        public val id: String by lazy {
-            val digest = MessageDigest.getInstance("SHA-256")
-            changes.forEach { change -> listOf(change.path, change.before, change.after.orEmpty()).forEach { digest.update((it + "\u0000").toByteArray()) } }
-            digest.digest().joinToString("") { "%02x".format(it) }.take(16)
-        }
+        public val id: String by lazy { changes.digest() }
     }
 
     /**

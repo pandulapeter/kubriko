@@ -77,7 +77,8 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "    @Volatile\n    var sceneChanges = 0\n        private set\n")
         assertContains(code, "if (!isFirst) {\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors + _SceneEnd(sceneChanges))\n")
         assertContains(code, "                    .sortedBy { it !is SceneSettings }\n")
-        assertContains(code, "if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }")
+        assertContains(code, "        if (isInSceneEditor) return\n        // The game may have told of its instance itself.\n")
+        assertContains(code, "        if (firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }\n")
         assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true) load(scene, isFirst = false)\n        }\n    }\n")
     }
 

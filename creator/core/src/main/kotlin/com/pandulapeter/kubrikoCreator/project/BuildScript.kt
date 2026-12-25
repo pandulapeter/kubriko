@@ -40,7 +40,7 @@ public object BuildScript {
      *
      * @return The changed text, or null if something has to be added but the file has no block for it ([dependenciesOf]).
      */
-    internal fun withDependencies(text: String, added: Collection<String>, removed: Collection<String>, sourceSet: String): String? {
+    public fun withDependencies(text: String, added: Collection<String>, removed: Collection<String>, sourceSet: String): String? {
         val removedLines = removed.mapTo(mutableSetOf()) { "implementation($it)" }
         val lines = text.lines().filterNot { it.trim() in removedLines }.toMutableList()
         added.forEach { accessor ->

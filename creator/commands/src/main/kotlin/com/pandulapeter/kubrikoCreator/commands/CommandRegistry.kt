@@ -111,6 +111,7 @@ import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
+import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.ReadConsole
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
@@ -372,6 +373,7 @@ public class CommandRegistry(
                 StartVersionControl,
                 Commit,
                 DiscardChanges,
+                OptInProject,
                 UpgradeProject,
             ),
             alwaysLoaded = setOf(

@@ -13,6 +13,7 @@ package com.pandulapeter.kubrikoCreator.ui.settings
  * A page of Project settings, by the key its dialog knows it by, for opening the dialog on it.
  */
 internal enum class ProjectSettingsPage(val key: String) {
+    CREATOR("creator"),
     IDENTITY("identity"),
     GAME("game"),
     TARGETS("targets"),

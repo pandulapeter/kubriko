@@ -64,6 +64,7 @@ internal fun ProjectSettings(
     onReviewUpgrade: (() -> Unit)?,
     onDismiss: () -> Unit,
     initialPage: ProjectSettingsPage? = null,
+    onReviewOptIn: (() -> Unit)? = null,
 ) {
     val currentHistory by history.collectAsState()
     val settings by produceState<Result<ProjectSettingsSnapshot>?>(null, rootDirectory, currentHistory) {
@@ -93,6 +94,7 @@ internal fun ProjectSettings(
             targets?.let { scope.launch { pendingTarget = changeOf(it, target, isOn) } }
         },
         onReviewUpgrade = onReviewUpgrade,
+        onReviewOptIn = onReviewOptIn,
         onDismiss = onDismiss,
         initialPage = initialPage,
         onScreenplayRemindersChange = { onCommand(Invocation(SetScreenplayReminders, SetScreenplayReminders.Input(it))) },

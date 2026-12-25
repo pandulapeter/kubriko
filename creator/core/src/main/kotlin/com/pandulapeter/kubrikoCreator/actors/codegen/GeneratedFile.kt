@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import java.security.MessageDigest
 
 /**
@@ -64,6 +65,19 @@ internal object GeneratedFile {
      */
     fun withXmlHeader(body: String) =
         "$XML_PREFIX. Edit it in Kubriko Creator, which stops updating this file once it is changed by hand.$CHECKSUM_LABEL${checksum(body)}$XML_SUFFIX\n$body"
+
+    /**
+     * [text], a generated file that imports the `Res` class and the resources from where the template has them, importing them from
+     * the resources' package of [location] instead.
+     */
+    fun withResourcesFrom(text: String, location: GeneratedCodeLocation): String {
+        val templatePackage = "${location.packageName}.${GeneratedCodeLocation.RESOURCES_PACKAGE}"
+        if (location.resourcesPackage == templatePackage) return text
+        val body = text.substringAfter('\n')
+        val import = "import ${KotlinBodies.resolvedImport(location.resourcesPackage, location.packageName)}."
+        val changed = listOf(templatePackage, KotlinBodies.resolvedImport(templatePackage, location.packageName)).distinct().fold(body) { code, from -> code.replace("\nimport $from.", "\n$import") }
+        return if (changed == body) text else "${text.substringBefore(CHECKSUM_LABEL)}$CHECKSUM_LABEL${checksum(changed)}\n$changed"
+    }
 
     /**
      * Whether [text] is a file Kubriko Creator generated and nobody changed since, whatever its line breaks. A header that

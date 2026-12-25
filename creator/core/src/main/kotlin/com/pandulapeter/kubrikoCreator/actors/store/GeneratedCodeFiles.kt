@@ -108,8 +108,12 @@ internal class GeneratedCodeFiles(
      * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
      * [isOverwriting]). A file that already holds [text] is left alone, without even reading it when this store wrote
      * or read that text last. A file isn't deleted while code changed by hand names it, which would no longer compile.
+     * [text] is as it is generated for a project with the template's packages, and is written for this one's.
      */
-    fun writeUnlessChangedByHand(name: String, text: String?, isOverwriting: Boolean = false) {
+    fun writeUnlessChangedByHand(name: String, text: String?, isOverwriting: Boolean = false) =
+        writeAsIs(name, text?.let { GeneratedFile.withResourcesFrom(it, location) }, isOverwriting)
+
+    private fun writeAsIs(name: String, text: String?, isOverwriting: Boolean) {
         val file = fileOf(name)
         val known = generatedTexts[name]
         if (!isOverwriting && known != null && known.text == text && known.length == file.length() && known.lastModified == file.lastModified()) return

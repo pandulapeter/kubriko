@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CodeConversion
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
+import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatFacts
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -51,12 +52,14 @@ import com.pandulapeter.kubrikoCreator.workspace.IosDeviceType
 import com.pandulapeter.kubrikoCreator.workspace.IosRuntime
 import com.pandulapeter.kubrikoCreator.workspace.IosSimulatorCreation
 import com.pandulapeter.kubrikoCreator.workspace.IosSimulatorOptions
+import com.pandulapeter.kubrikoCreator.workspace.OptInOffer
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.code_conversion_commit_message
+import kubriko.creator.generated.resources.opt_in_commit_message
 import kubriko.creator.generated.resources.project_upgrade_commit_message
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
@@ -66,6 +69,7 @@ import java.io.File
  * shows them.
  *
  * @param projectUpgrade The template upgrade the project needs, if any.
+ * @param optInOffer The offer to let the project have types built from Blocks, if it can't have them yet.
  * @param rootDirectory The project's folder, whose settings Project settings shows.
  * @param blockTypes The project's Block-built types, which Project settings says its libraries are used by, and quick
  *   open offers with their Properties.
@@ -94,6 +98,7 @@ import java.io.File
 internal fun WorkspaceDialogs(
     uiState: WorkspaceUiState,
     projectUpgrade: TemplateUpgrade.Needed?,
+    optInOffer: OptInOffer? = null,
     rootDirectory: File,
     blockTypes: StateFlow<List<BlockTypeDefinition>>?,
     resources: StateFlow<Map<ResourceGroup, List<ProjectResource>>>,
@@ -158,6 +163,7 @@ internal fun WorkspaceDialogs(
             history = history,
             onCommand = onCommand,
             onReviewUpgrade = projectUpgrade?.let { uiState::reviewUpgrade },
+            onReviewOptIn = optInOffer?.let { uiState::reviewOptIn },
             onDismiss = uiState::hideProjectSettings,
             initialPage = uiState.projectSettingsPage,
         )
@@ -198,16 +204,43 @@ internal fun WorkspaceDialogs(
                 uiState.finishConverting()
                 onConfirmed(Invocation(ConvertToCode, ConvertToCode.Input(actorType, changeId))) {}
             },
-            onCommitFirst = (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
-                { onCommand(Invocation(Commit, Commit.Input(commitMessage))) }
-            },
+            onCommitFirst = committingFirst(commitMessage, gitState, onCommand),
             onDismiss = uiState::finishConverting,
         )
+    }
+    if (optInOffer != null && uiState.isReviewingOptIn) {
+        ReviewingOptIn(optInOffer, gitState, onCommand, onDone = uiState::finishReviewingOptIn)
     }
     if (projectUpgrade != null && uiState.isReviewingUpgrade) {
         ReviewingUpgrade(projectUpgrade, gitState, onCommand, onDone = uiState::finishReviewingUpgrade)
     }
 }
+
+/**
+ * Commits the project as it is with [message] through [onCommand], or null if there is nothing to commit.
+ */
+@Composable
+private fun committingFirst(message: String, gitState: StateFlow<GitState>, onCommand: (Invocation<*>) -> Unit): (() -> Unit)? =
+    (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
+        { onCommand(Invocation(Commit, Commit.Input(message))) }
+    }
+
+@Composable
+private fun ReviewingOptIn(
+    offer: OptInOffer,
+    gitState: StateFlow<GitState>,
+    onCommand: (Invocation<*>) -> Unit,
+    onDone: () -> Unit,
+) = ProjectOptInDialog(
+    instances = offer.instances.collectAsState().value,
+    changeFor = offer::changeFor,
+    onApply = { instance, change ->
+        onCommand(Invocation(OptInProject, OptInProject.Input(instance.path, instance.line, change.id)))
+        onDone()
+    },
+    onCommitFirst = committingFirst(stringResource(Res.string.opt_in_commit_message), gitState, onCommand),
+    onDismiss = onDone,
+)
 
 @Composable
 private fun ReviewingUpgrade(
@@ -223,9 +256,7 @@ private fun ReviewingUpgrade(
             onCommand(Invocation(UpgradeProject, NoInput))
             onDone()
         },
-        onCommitFirst = (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
-            { onCommand(Invocation(Commit, Commit.Input(commitMessage))) }
-        },
+        onCommitFirst = committingFirst(commitMessage, gitState, onCommand),
         onDismiss = onDone,
     )
 }

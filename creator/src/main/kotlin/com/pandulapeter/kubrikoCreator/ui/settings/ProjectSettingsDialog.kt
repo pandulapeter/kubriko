@@ -33,17 +33,20 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberFieldDraft
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_review_upgrade
+import kubriko.creator.generated.resources.ic_block
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_desktop
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_play
+import kubriko.creator.generated.resources.project_settings_creator_description
 import kubriko.creator.generated.resources.project_settings_game_description
 import kubriko.creator.generated.resources.project_settings_identity_description
 import kubriko.creator.generated.resources.project_settings_libraries_description
 import kubriko.creator.generated.resources.project_settings_screenplay_description
 import kubriko.creator.generated.resources.project_settings_screenplay_reminders
 import kubriko.creator.generated.resources.project_settings_screenplay_reminders_description
+import kubriko.creator.generated.resources.project_settings_section_creator
 import kubriko.creator.generated.resources.project_settings_section_game
 import kubriko.creator.generated.resources.project_settings_section_identity
 import kubriko.creator.generated.resources.project_settings_section_libraries
@@ -62,6 +65,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param targets The platforms the game is built for, or null if they can't be changed here.
  * @param onToggleTarget Asks to turn a target on or off, which is shown before it is made.
  * @param onReviewUpgrade Opens the template upgrade that makes the build read the settings, if there is one.
+ * @param onReviewOptIn Shows what letting the project have types built from Blocks takes, or null if it can have them already.
  * @param initialPage The page it opens on, or null for the first one.
  * @param onScreenplayRemindersChange Turns the screenplay's reminders on or off.
  */
@@ -76,6 +80,7 @@ internal fun ProjectSettingsDialog(
     onDismiss: () -> Unit,
     initialPage: ProjectSettingsPage? = null,
     onScreenplayRemindersChange: (Boolean) -> Unit = {},
+    onReviewOptIn: (() -> Unit)? = null,
 ) = MasterDetailDialog(
     title = stringResource(Res.string.project_settings_title),
     onDismiss = onDismiss,
@@ -94,10 +99,23 @@ internal fun ProjectSettingsDialog(
                 )
             },
         )
-        settings != null -> projectSettingsPages(settings, targets, onChange, onToggleTarget, onReviewUpgrade) + screenplayPage(settings, onScreenplayRemindersChange)
+        settings != null -> listOfNotNull(onReviewOptIn?.let { creatorPage(it) }) + projectSettingsPages(settings, targets, onChange, onToggleTarget, onReviewUpgrade) + screenplayPage(settings, onScreenplayRemindersChange)
         else -> emptyList()
     },
 )
+
+/**
+ * What Kubriko Creator can do with a project that has no types built from Blocks yet, and how it gets them.
+ */
+@Composable
+private fun creatorPage(onReviewOptIn: () -> Unit) = DialogPage(
+    key = ProjectSettingsPage.CREATOR.key,
+    icon = Res.drawable.ic_block,
+    title = stringResource(Res.string.project_settings_section_creator),
+    description = stringResource(Res.string.project_settings_creator_description),
+) {
+    CreatorLevelsPage(onReviewOptIn = onReviewOptIn)
+}
 
 @Composable
 private fun projectSettingsPages(

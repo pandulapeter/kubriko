@@ -12,10 +12,13 @@ package com.pandulapeter.kubrikoCreator.actors
 /**
  * Where a project's Kotlin is: its source folder (relative to the project root) and the package of its code, whose
  * `generated` subpackage holds the code Kubriko Creator generates.
+ *
+ * @param resourcesPackage The package of the `Res` class that code reads the game's sprites, sounds, Scenes, and texts through.
  */
 public data class GeneratedCodeLocation(
     val sourceDirectory: String,
     val packageName: String,
+    val resourcesPackage: String = "$packageName.$RESOURCES_PACKAGE",
 ) {
     /**
      * The folder of the project's package itself, relative to the project root.
@@ -42,6 +45,11 @@ public data class GeneratedCodeLocation(
 
     public companion object {
         private const val TEXTS_FILE = "generated_texts.xml"
+
+        /**
+         * The subpackage of the project's package that the template puts the `Res` class in.
+         */
+        public const val RESOURCES_PACKAGE: String = "resources"
 
         /**
          * What the file of the generated file called [name] is called.
