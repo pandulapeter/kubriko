@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
  * @param rows The trees' rows ([SidebarRows]), worked out outside the list's builder.
  * @param folderActions What the sprites', sounds', and music's folders and files do.
+ * @param fileActions What the Kotlin files and the others without a list of their own do, any module's.
  * @param naming What is being named in the sidebar.
  * @param selectedCode The path of the file the code editor shows, if it is shown.
  */
@@ -58,6 +59,7 @@ internal fun SidebarListScope.resourceGroupSection(
     tree: SidebarTree,
     rows: SidebarRows,
     actions: ResourceActions,
+    fileActions: FileActions,
     folderActions: FolderTreeActions,
     dragState: SidebarDragState,
     naming: SidebarNamingState,
@@ -83,16 +85,19 @@ internal fun SidebarListScope.resourceGroupSection(
             isEmpty = isEmpty,
             onToggle = { tree.toggle(groupKey) },
             subfolderActions = tree.subfolderActions(groupKey),
-            actions = kind?.let {
-                resourceGroupActions(it, actions) + listOfNotNull(
-                    folderGroup?.let { folders ->
-                        ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder) {
-                            tree.expand(groupKey)
-                            naming.start(SidebarNaming.NewFolder(folders, resourceTree?.root.orEmpty()))
-                        }
-                    },
-                )
-            }.orEmpty(),
+            actions = when (group) {
+                ResourceGroup.KOTLIN, ResourceGroup.OTHER -> newFileActions(module, group, tree, naming)
+                else -> kind?.let {
+                    resourceGroupActions(it, actions) + listOfNotNull(
+                        folderGroup?.let { folders ->
+                            ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder) {
+                                tree.expand(groupKey)
+                                naming.start(SidebarNaming.NewFolder(folders, resourceTree?.root.orEmpty()))
+                            }
+                        },
+                    )
+                }.orEmpty()
+            },
         )
     }
     when {
@@ -108,19 +113,28 @@ internal fun SidebarListScope.resourceGroupSection(
             rows = rows,
             naming = naming,
         )
-        group == ResourceGroup.KOTLIN -> kotlinTreeItems(
-            groupKey = groupKey,
-            rows = rows.kotlinOf(module, tree),
-            indent = module.depth,
-            tree = tree,
-            selectedPath = selectedCode,
-        )
-        group == ResourceGroup.OTHER -> otherFileItems(
-            module = module,
-            rows = rows.otherFilesOf(module, tree),
-            tree = tree,
-            selectedPath = selectedCode,
-        )
+        group == ResourceGroup.KOTLIN -> {
+            newKotlinFileRow(module, fileActions, naming)
+            kotlinTreeItems(
+                module = module,
+                rows = rows.kotlinOf(module, tree),
+                tree = tree,
+                actions = fileActions,
+                naming = naming,
+                selectedPath = selectedCode,
+            )
+        }
+        group == ResourceGroup.OTHER -> {
+            newFileRow(module, fileActions, naming)
+            otherFileItems(
+                module = module,
+                rows = rows.otherFilesOf(module, tree),
+                tree = tree,
+                actions = fileActions,
+                naming = naming,
+                selectedPath = selectedCode,
+            )
+        }
         else -> Unit
     }
 }
@@ -133,6 +147,28 @@ private fun resourceGroupActions(kind: ResourceKind, actions: ResourceActions) =
     ContextAction(stringResource(kind.addLabel), Res.drawable.ic_add) { actions.onChoose(kind) },
     ContextAction(stringResource(Res.string.action_paste), Res.drawable.ic_paste, onClick = actions.onPaste),
 )
+
+/**
+ * What the header of the Kotlin files, or of the others without a list of their own, of [module] offers: a new one beside the
+ * topmost, unless there is no Kotlin file to tell where one goes.
+ */
+@Composable
+private fun newFileActions(module: SidebarModule, group: ResourceGroup, tree: SidebarTree, naming: SidebarNamingState): List<ContextAction> {
+    val groupKey = SidebarKeys.resourceGroup(module.path, group)
+    val files = module.resources[group].orEmpty()
+    if (files.isEmpty()) return emptyList()
+    val start = { started: SidebarNaming ->
+        tree.expand(groupKey)
+        naming.start(started)
+    }
+    return listOf(
+        if (group == ResourceGroup.KOTLIN) {
+            newKotlinFileAction { kotlinPlaceOf(folderKey = null, files, module.kotlinRootPackage)?.let { start(SidebarNaming.NewKotlinFile(module.path, folderKey = null, it)) } }
+        } else {
+            newFileAction { start(SidebarNaming.NewFile(module.path, "")) }
+        },
+    )
+}
 
 internal val ResourceKind.icon
     get() = when (this) {

@@ -53,12 +53,14 @@ import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_new
 import kubriko.creator.generated.resources.action_new_document
+import kubriko.creator.generated.resources.action_new_kotlin_file
 import kubriko.creator.generated.resources.action_new_sprite
 import kubriko.creator.generated.resources.action_new_storyline
 import kubriko.creator.generated.resources.action_sprite_from_frames
 import kubriko.creator.generated.resources.choice_none_found
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_branch
+import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_file
 import kubriko.creator.generated.resources.ic_sprite
@@ -83,6 +85,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param documentActions What the documents listed in each band do ([documentRows]); a band offers New document too.
  * @param resourceActions What the sprites, sounds, and music do ([resourceGroupSection]); files of theirs dropped onto
  *   the sidebar are added.
+ * @param fileActions What the Kotlin files and the others without a list of their own do.
  * @param selection What the center shows, whose row is scrolled to and what it is in opened ([RevealingSelection]): a document,
  *   a sprite, or what the Game group opens lights up its row.
  * @param virtualFolders The sprites' and fonts' folders, which are Kubriko Creator's own.
@@ -101,6 +104,7 @@ internal fun ProjectSidebar(
     dragState: SidebarDragState,
     documentActions: DocumentActions,
     resourceActions: ResourceActions = ResourceActions(),
+    fileActions: FileActions = FileActions(),
     selection: WorkspaceSelection = WorkspaceSelection.None,
     layout: ProjectLayout = ProjectLayout(),
     gameModule: String? = null,
@@ -187,7 +191,7 @@ internal fun ProjectSidebar(
                         if (bandKey != null) moduleHeaderRow(module, tree, dragState, naming)
                         if (bandKey == null || tree.isExpanded(bandKey)) {
                             openModules += module.path
-                            moduleSections(module, bandKey, selection, folderActions, resourceActions, dragState, tree, naming, rows, flash)
+                            moduleSections(module, bandKey, selection, folderActions, resourceActions, fileActions, dragState, tree, naming, rows, flash)
                             documentRows(
                                 module = module,
                                 bandKey = bandKey,
@@ -258,6 +262,7 @@ private fun SidebarListScope.moduleSections(
     selection: WorkspaceSelection,
     folderActions: FolderTreeActions,
     resourceActions: ResourceActions,
+    fileActions: FileActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
     naming: SidebarNamingState,
@@ -286,6 +291,7 @@ private fun SidebarListScope.moduleSections(
             tree = tree,
             rows = rows,
             actions = resourceActions,
+            fileActions = fileActions,
             folderActions = folderActions,
             dragState = dragState,
             naming = naming,
@@ -332,6 +338,7 @@ private fun SidebarTopRow(
                 SidebarNewItem.Sprite -> stringResource(Res.string.action_new_sprite)
                 SidebarNewItem.SpriteFromFrames -> stringResource(Res.string.action_sprite_from_frames)
                 SidebarNewItem.Document -> stringResource(Res.string.action_new_document)
+                SidebarNewItem.KotlinFile -> stringResource(Res.string.action_new_kotlin_file)
             }
         },
         optionIcon = { item ->
@@ -342,6 +349,7 @@ private fun SidebarTopRow(
                 SidebarNewItem.Sprite -> Res.drawable.ic_edit
                 SidebarNewItem.SpriteFromFrames -> Res.drawable.ic_sprite
                 SidebarNewItem.Document -> Res.drawable.ic_file
+                SidebarNewItem.KotlinFile -> Res.drawable.ic_code
             }
         },
         onSelected = { item ->
@@ -349,7 +357,7 @@ private fun SidebarTopRow(
                 is SidebarNewItem.Resource -> resourceActions.onChoose(item.kind)
                 SidebarNewItem.Sprite -> isCreatingSprite = true
                 SidebarNewItem.SpriteFromFrames -> resourceActions.onImportFrames()
-                is SidebarNewItem.GroupItem, SidebarNewItem.Storyline, SidebarNewItem.Document -> onNew(item)
+                is SidebarNewItem.GroupItem, SidebarNewItem.Storyline, SidebarNewItem.Document, SidebarNewItem.KotlinFile -> onNew(item)
             }
         },
     )

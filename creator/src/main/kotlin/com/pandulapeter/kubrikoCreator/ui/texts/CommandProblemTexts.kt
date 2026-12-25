@@ -64,6 +64,11 @@ import kubriko.creator.generated.resources.error_command_document_taken
 import kubriko.creator.generated.resources.error_command_document_too_long
 import kubriko.creator.generated.resources.error_command_document_unreadable
 import kubriko.creator.generated.resources.error_command_failed
+import kubriko.creator.generated.resources.error_command_file_class_named
+import kubriko.creator.generated.resources.error_command_file_missing
+import kubriko.creator.generated.resources.error_command_file_not_renamed
+import kubriko.creator.generated.resources.error_command_file_taken
+import kubriko.creator.generated.resources.error_command_file_too_large_to_delete
 import kubriko.creator.generated.resources.error_command_first_scene_not_followed
 import kubriko.creator.generated.resources.error_command_game_entry_point_elsewhere
 import kubriko.creator.generated.resources.error_command_game_entry_point_missing
@@ -241,7 +246,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case
     CommandProblem.SIGNING_CANCELLED -> Res.string.error_command_signing_cancelled
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
-    CommandProblem.DOCUMENT_NOT_MOVED, CommandProblem.DOCUMENT_TAKEN, CommandProblem.DOCUMENT_TOO_LONG, CommandProblem.CODE_CHANGED, CommandProblem.CODE_NOT_SHOWN_AGAIN, CommandProblem.CODE_UNREADABLE, CommandProblem.DOCUMENT_UNREADABLE, CommandProblem.PAGE_NOT_MOVED, CommandProblem.PAGE_NOT_UTF8, CommandProblem.PAGE_TAKEN, CommandProblem.PAGE_TOO_LONG, CommandProblem.PAGE_IMAGE_SOURCE, CommandProblem.PAGE_IMAGE_UNREADABLE, CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT,
+    CommandProblem.DOCUMENT_NOT_MOVED, CommandProblem.DOCUMENT_TAKEN, CommandProblem.DOCUMENT_TOO_LONG, CommandProblem.FILE_MISSING, CommandProblem.FILE_TAKEN, CommandProblem.FILE_NOT_RENAMED, CommandProblem.FILE_TOO_LARGE_TO_DELETE, CommandProblem.FILE_CLASS_NAMED, CommandProblem.CODE_CHANGED, CommandProblem.CODE_NOT_SHOWN_AGAIN, CommandProblem.CODE_UNREADABLE, CommandProblem.DOCUMENT_UNREADABLE, CommandProblem.PAGE_NOT_MOVED, CommandProblem.PAGE_NOT_UTF8, CommandProblem.PAGE_TAKEN, CommandProblem.PAGE_TOO_LONG, CommandProblem.PAGE_IMAGE_SOURCE, CommandProblem.PAGE_IMAGE_UNREADABLE, CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT,
     -> textFileResource()
     CommandProblem.MENTIONS_NOT_FOLLOWED -> Res.string.error_command_mentions_not_followed
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
@@ -385,6 +390,11 @@ private fun CommandProblem.textFileResource(): StringResource = when (this) {
     CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
     CommandProblem.DOCUMENT_TAKEN -> Res.string.error_command_document_taken
     CommandProblem.DOCUMENT_TOO_LONG -> Res.string.error_command_document_too_long
+    CommandProblem.FILE_MISSING -> Res.string.error_command_file_missing
+    CommandProblem.FILE_TAKEN -> Res.string.error_command_file_taken
+    CommandProblem.FILE_NOT_RENAMED -> Res.string.error_command_file_not_renamed
+    CommandProblem.FILE_TOO_LARGE_TO_DELETE -> Res.string.error_command_file_too_large_to_delete
+    CommandProblem.FILE_CLASS_NAMED -> Res.string.error_command_file_class_named
     CommandProblem.CODE_CHANGED -> Res.string.error_command_code_changed
     CommandProblem.CODE_NOT_SHOWN_AGAIN -> Res.string.error_command_code_not_shown_again
     CommandProblem.CODE_UNREADABLE -> Res.string.error_command_code_unreadable

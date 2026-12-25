@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -19,45 +18,31 @@ import java.io.IOException
 
 /**
  * The Kotlin files of the project in [rootDirectory] outside what Kubriko Creator generates, which it never rewrites, only
- * names. A file whose size and time are as when it was last read isn't read again, since the health check looks through
- * all of them at every pause in editing.
+ * names.
  */
 internal class HandWrittenKotlin(
     private val rootDirectory: File,
 ) {
-    private class ReadFile(val stamp: FileStamp, val isSettled: Boolean, val text: String)
-
-    private var lastRead = emptyMap<String, ReadFile>()
+    private val texts = KnownTexts(rootDirectory) { path ->
+        try {
+            File(rootDirectory, path).readText()
+        } catch (_: IOException) {
+            null
+        }
+    }
 
     /**
      * The text of each hand-written Kotlin file, by its path from the project's root, leaving out one that can't be read.
      */
-    @Synchronized
-    fun read(): Map<String, String> {
-        val now = System.currentTimeMillis()
-        lastRead = ProjectTree.walk(rootDirectory, skipped = creatorDirectories)
+    fun read(): Map<String, String> = texts.read(
+        ProjectTree.walk(rootDirectory, skipped = creatorDirectories)
             .filter { it.isFile && it.extension == "kt" }
-            .mapNotNull { file ->
-                val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-                val stamp = FileStamp.of(file)
-                val read = lastRead[path]?.takeIf { it.isSettled && it.stamp == stamp } ?: try {
-                    ReadFile(stamp, isSettled = now - stamp.lastModified > SETTLING_MILLISECONDS, file.readText())
-                } catch (_: IOException) {
-                    null
-                }
-                read?.let { path to it }
-            }
-            .toMap()
-        return lastRead.mapValues { it.value.text }
-    }
+            .map { it.relativeTo(rootDirectory).invariantSeparatorsPath }
+            .toList(),
+    )
 
     private companion object {
         val creatorDirectories = setOf(".kubriko", "generated")
-
-        /**
-         * How long after a file was last changed its time still can't tell a second change of the same length apart.
-         */
-        const val SETTLING_MILLISECONDS = 2_000L
     }
 }
 

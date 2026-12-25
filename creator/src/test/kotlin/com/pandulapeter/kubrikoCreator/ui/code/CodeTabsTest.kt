@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.code
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.ui.text.TextRange
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
@@ -37,9 +38,9 @@ class CodeTabsTest {
     fun aFileKeepsWhatIsTypedIntoItUntilItIsClosed() {
         tabs.open("a.kt")
         assertNull(tabs.stateOf("a.kt"))
-        tabs.onRead("a.kt", "one") { _, _, _ -> }
+        tabs.onRead("a.kt", "one") { _, _, _, _ -> }
         val state = assertNotNull(tabs.stateOf("a.kt"))
-        tabs.onRead("a.kt", "two") { _, _, _ -> }
+        tabs.onRead("a.kt", "two") { _, _, _, _ -> }
         assertEquals("two", state.draft.text.toString())
         assertEquals(state, tabs.stateOf("a.kt"))
         tabs.close("a.kt")
@@ -47,9 +48,28 @@ class CodeTabsTest {
     }
 
     @Test
+    fun aMovedFileKeepsItsTabWithWhatIsTypedWhichIsSavedWhereItIsNow() {
+        val saves = mutableListOf<String>()
+        listOf("a.kt", "b.kt", "c.kt").forEach(tabs::open)
+        tabs.onRead("b.kt", "one") { path, text, known, _ -> saves += "$path: $known > $text" }
+        val state = assertNotNull(tabs.stateOf("b.kt"))
+        tabs.focusedPath = "b.kt"
+        tabs.move("b.kt", "c.kt")
+        assertEquals(listOf("a.kt", "c.kt"), tabs.paths, "A tab of what was there before is that of the moved file.")
+        assertEquals(state, tabs.stateOf("c.kt"))
+        assertNull(tabs.stateOf("b.kt"))
+        assertEquals("c.kt", tabs.focusedPath)
+        state.draft.setTextAndPlaceCursorAtEnd("two")
+        state.save()
+        assertEquals(listOf("c.kt: one > two"), saves)
+        tabs.move("gone.kt", "d.kt")
+        assertEquals(listOf("a.kt", "c.kt"), tabs.paths)
+    }
+
+    @Test
     fun onlyAFileBeingEditedIsFoundIn() {
         tabs.open("a.kt")
-        tabs.onRead("a.kt", "one") { _, _, _ -> }
+        tabs.onRead("a.kt", "one") { _, _, _, _ -> }
         assertFalse(tabs.find())
         tabs.focusedPath = "a.kt"
         assertTrue(tabs.find())

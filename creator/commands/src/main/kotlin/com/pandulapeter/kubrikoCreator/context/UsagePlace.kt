@@ -31,6 +31,15 @@ public sealed interface UsagePlace {
     }
 
     /**
+     * A text file that is neither Kotlin nor Markdown, such as one of the build's, by its path from the project's root.
+     */
+    public data class TextFile(
+        val path: String,
+    ) : UsagePlace {
+        override fun toString(): String = path
+    }
+
+    /**
      * A page of the screenplay, by its path from the project's root.
      */
     public data class Markdown(

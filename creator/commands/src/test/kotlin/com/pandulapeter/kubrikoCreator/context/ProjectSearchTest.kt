@@ -120,6 +120,12 @@ class ProjectSearchTest {
     )
 
     @Test
+    fun theOtherTextFilesAreFoundLastByTheirLines() = assertEquals(
+        listOf("screenplay/story.md:3 (Markdown): The ball breaks every wall.", "gradle.properties:2 (text file): game.name=Wall"),
+        ProjectSearch.search("wall", emptyList(), markdown, textFiles = mapOf("gradle.properties" to "a=1\ngame.name=Wall\n"), limit = 10).hits.map { it.toString() },
+    )
+
+    @Test
     fun theHitsStopAtTheLimitButAreCountedInAll() {
         val results = search("wall", limit = 3)
         assertEquals(3, results.hits.size)

@@ -9,27 +9,21 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
-import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_add
 import kubriko.creator.generated.resources.action_add_to_screenplay
 import kubriko.creator.generated.resources.action_delete_document
 import kubriko.creator.generated.resources.action_new_document
-import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_file
 import kubriko.creator.generated.resources.ic_page
-import kubriko.creator.generated.resources.new_document_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -70,7 +64,7 @@ internal fun SidebarListScope.documentRows(
     val indent = module.depth
     if (naming.current == SidebarNaming.NewDocument(module.path, "")) {
         passedOver(key = "$documentsKey-new") {
-            DocumentNameField(
+            SidebarFileNameField(
                 modifier = sidebarItemMotion(),
                 depth = indent,
                 isTopLevel = true,
@@ -121,7 +115,7 @@ internal fun SidebarListScope.documentRows(
 internal fun SidebarListScope.newProjectDocumentRow(naming: SidebarNamingState, actions: DocumentActions) {
     if (naming.current != SidebarNaming.NewProjectDocument) return
     passedOver(key = NEW_PROJECT_DOCUMENT_KEY) {
-        DocumentNameField(
+        SidebarFileNameField(
             modifier = sidebarItemMotion(),
             depth = 0,
             isTopLevel = true,
@@ -162,7 +156,7 @@ private fun DocumentFolder(
         subfolderActions = tree.subfolderActions(key),
     )
     if (naming.current == SidebarNaming.NewDocument(module.path, row.path)) {
-        DocumentNameField(
+        SidebarFileNameField(
             depth = documentDepth(row.depth + 1, module.depth),
             isTopLevel = false,
             rowKeyOf = { name -> module.documentRowKey(DocumentNaming.pathOf(module.documentFolderPath(row.path), name)) },
@@ -192,7 +186,7 @@ private fun DocumentItem(
 ) = Column(modifier) {
     val fileName = path.substringAfterLast('/')
     if (naming.current == SidebarNaming.RenamedDocument(path)) {
-        DocumentNameField(
+        SidebarFileNameField(
             depth = depth,
             isTopLevel = isTopLevel,
             initialName = fileName,
@@ -246,29 +240,3 @@ internal fun newDocumentAction(onClick: () -> Unit) = ContextAction(stringResour
  * folders as far in as a group's items are.
  */
 internal fun documentDepth(treeDepth: Int, moduleDepth: Int) = if (treeDepth == 0) moduleDepth else moduleDepth + treeDepth - 1
-
-/**
- * A document's name being typed at [depth], looking like its row (at the headers' level while [isTopLevel]). [onName]
- * says why a name can't be used, or null once it is used, which ends the [naming], at the row [rowKeyOf] names.
- */
-@Composable
-private fun DocumentNameField(
-    depth: Int,
-    isTopLevel: Boolean,
-    rowKeyOf: (String) -> String,
-    onName: (String) -> Rejection?,
-    naming: SidebarNamingState,
-    modifier: Modifier = Modifier,
-    initialName: String = "",
-) = Box(modifier) {
-    NewNameField(
-        placeholder = Res.string.new_document_hint,
-        initialName = initialName,
-        indent = (if (isTopLevel) SIDEBAR_HEADER_START + (SIDEBAR_HEADER_ICON - 16.dp) / 2 else SIDEBAR_ROW_START) + SIDEBAR_INDENT * depth,
-        confirmLabel = if (initialName.isEmpty()) Res.string.action_add else Res.string.action_rename,
-        icon = Res.drawable.ic_file,
-        iconTint = Accent.CODE.color,
-        onCreate = { name -> onName(name).also { if (it == null) naming.finish(rowKeyOf(name)) }?.toFieldError() },
-        onCancel = { naming.finish(null) },
-    )
-}

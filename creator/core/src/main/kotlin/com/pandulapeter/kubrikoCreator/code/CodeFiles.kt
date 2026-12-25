@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import java.io.File
 import java.io.IOException
+import java.nio.file.LinkOption
 
 /**
  * The project's text files, by their paths from [rootDirectory], for the code editor. Every call but [fileOf] and [follow]
@@ -38,6 +39,16 @@ public class CodeFiles(
     public fun fileOf(path: String): File? {
         val root = rootDirectory.absoluteFile.normalize()
         return File(root, path).normalize().takeIf { it != root && it.startsWith(root) }
+    }
+
+    /**
+     * Whether there is a file at [path] called exactly that, which on a disk that ignores capital letters one renamed to
+     * another case of its name isn't any more.
+     */
+    public fun isAt(path: String): Boolean = try {
+        fileOf(path)?.takeIf { it.isFile }?.let { it.toPath().toRealPath(LinkOption.NOFOLLOW_LINKS).fileName.toString() == it.name } == true
+    } catch (_: IOException) {
+        false
     }
 
     public fun read(path: String): CodeFile {

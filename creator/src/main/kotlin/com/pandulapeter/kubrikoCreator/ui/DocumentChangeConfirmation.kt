@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.code.DeleteFile
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
@@ -58,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Asks before [pending] changes one of the user's documents: deleting it, or moving it into the screenplay as a page,
+ * Asks before [pending] changes one of the user's documents or other files: deleting it, or moving it into the screenplay as a page,
  * each saying what happens to the file; or before deleting a page, whether its images ([unusedImagesOf]) go with it. The page's name can still be changed, and is checked with [validate] as it is
  * typed, since the one offered may be taken. Anything else is never pending, so it shows nothing.
  *
@@ -74,15 +75,8 @@ internal fun DocumentChangeConfirmation(
     onDismiss: () -> Unit,
 ) {
     when (val input = pending.invocation.input) {
-        is DeleteDocument.Input -> DocumentConfirmation(
-            title = stringResource(Res.string.document_delete_title, input.document),
-            confirmLabel = stringResource(Res.string.action_delete),
-            isDestructive = true,
-            onConfirm = { onConfirm(pending.invocation) },
-            onDismiss = onDismiss,
-        ) {
-            Text(text = stringResource(Res.string.document_delete_text), style = MaterialTheme.typography.bodyMedium)
-        }
+        is DeleteDocument.Input -> FileDeleteConfirmation(input.document, onConfirm = { onConfirm(pending.invocation) }, onDismiss)
+        is DeleteFile.Input -> FileDeleteConfirmation(input.path, onConfirm = { onConfirm(pending.invocation) }, onDismiss)
         is AddDocumentToScreenplay.Input -> {
             var page by remember(pending) { mutableStateOf(input.page) }
             val invocation = Invocation(AddDocumentToScreenplay, input.copy(page = page.trim()))
@@ -112,6 +106,17 @@ internal fun DocumentChangeConfirmation(
         is DeletePage.Input -> PageDeleteConfirmation(input, unusedImagesOf, usagesOf, onConfirm, onDismiss)
         else -> Unit
     }
+}
+
+@Composable
+private fun FileDeleteConfirmation(path: String, onConfirm: () -> Unit, onDismiss: () -> Unit) = DocumentConfirmation(
+    title = stringResource(Res.string.document_delete_title, path),
+    confirmLabel = stringResource(Res.string.action_delete),
+    isDestructive = true,
+    onConfirm = onConfirm,
+    onDismiss = onDismiss,
+) {
+    Text(text = stringResource(Res.string.document_delete_text), style = MaterialTheme.typography.bodyMedium)
 }
 
 /**

@@ -23,8 +23,6 @@ game takes.
   highlights, and shows the compiler's errors.
 - **The project's formatting:** format on save through the project's own formatter where its build has one (Spotless,
   ktlint), found from the Gradle model, never one of Creator's own.
-- **Every file changed from the sidebar:** the Kotlin and other files it lists offer a new file, renaming, and deleting there, and
-  are found by Search too.
 
 ## Between Blocks and Kotlin
 
@@ -45,5 +43,4 @@ game takes.
 
 ## Order
 
-Files changed from the sidebar first, then the rest of the links between Blocks and Kotlin, the language server, formatting,
-and tuning values.
+The rest of the links between Blocks and Kotlin first, then the language server, formatting, and tuning values.

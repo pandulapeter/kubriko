@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
+import com.pandulapeter.kubrikoCreator.commands.code.DeleteFile
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
@@ -360,13 +361,13 @@ internal class WorkspaceUiState(
     /**
      * Dispatches [invocation] with [onSuccess] through [dispatch], or, for a delete, first asks the user to confirm it
      * ([pendingDelete]), so that the user sees what it changes wherever the delete starts, and for a change that deletes
-     * or moves one of the user's documents, asks too ([pendingDocumentChange]). Converting an Actor type to code shows
+     * or moves one of the user's documents or files, asks too ([pendingDocumentChange]). Converting an Actor type to code shows
      * what it changes first ([pendingConversion]), unless the change shown was confirmed already.
      */
     fun dispatch(invocation: Invocation<*>, onSuccess: () -> Unit, dispatch: (Invocation<*>, () -> Unit) -> Unit) {
         when (invocation.command) {
             // A page's delete is a delete too, but asks in its own confirmation, which offers to delete its images as well.
-            DeleteDocument, AddDocumentToScreenplay, DeletePage -> confirmDocumentChange(invocation) { onSuccess() }
+            DeleteDocument, AddDocumentToScreenplay, DeletePage, DeleteFile -> confirmDocumentChange(invocation) { onSuccess() }
             is DeletingCommand<*> -> pendingDelete = PendingDelete(invocation, onSuccess)
             ConvertToCode -> (invocation.input as ConvertToCode.Input).let { input ->
                 if (input.changeId == null) pendingConversion = input.actorType else dispatch(invocation, onSuccess)

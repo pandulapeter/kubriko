@@ -26,7 +26,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Shows where [usage] is, lit up: the Event or Block of a type, a Manager type for its texts and Kotlin UI, a Scene with
- * its Actors of [actorIds] selected, a page or document, a hand-written Kotlin file, or a sprite.
+ * its Actors of [actorIds] selected, a page or document, a hand-written Kotlin or other text file, or a sprite.
  *
  * @return Whether it showed it: false for a type or Scene that is gone since the usage was read, and for a place the
  *   center has no view of (sounds and music, the game's settings), which the caller opens its own
@@ -42,15 +42,19 @@ internal fun SelectionController.open(place: UsagePlace, actorIds: List<String> 
     is UsagePlace.Markdown -> true.also { PageNaming.nameOf(place.path)?.let(::openPage) ?: openDocument(place.path) }
     is UsagePlace.ResourceFile -> (ResourceKind.of(place.path) == ResourceKind.SPRITE).also { isSprite -> if (isSprite) openSprite(place.path) }
     is UsagePlace.KotlinFile -> openInCode(place.path)
+    is UsagePlace.TextFile -> openInCode(place.path)
     UsagePlace.GameSettings -> false
 }
 
 /**
- * Shows where [hit] is, a hand-written Kotlin file's at its line.
+ * Shows where [hit] is, a hand-written Kotlin or other text file's at its line.
  */
 internal fun SelectionController.open(hit: SearchHit) {
-    val place = hit.place
-    if (place is UsagePlace.KotlinFile) openInCode(place.path, hit.line) else open(place)
+    when (val place = hit.place) {
+        is UsagePlace.KotlinFile -> openInCode(place.path, hit.line)
+        is UsagePlace.TextFile -> openInCode(place.path, hit.line)
+        else -> open(place)
+    }
 }
 
 /**

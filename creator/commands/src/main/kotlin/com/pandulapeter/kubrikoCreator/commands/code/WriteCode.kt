@@ -55,6 +55,8 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
             found?.text != input.known -> Applied.failed(Rejection(CommandProblem.CODE_CHANGED, input.path))
             else -> try {
                 context.editing(listOf(input.path)) { input.text?.let { context.codeFiles.write(input.path, it, input.hasWindowsLineBreaks) } ?: context.codeFiles.delete(input.path) }
+                if (found == null || input.text == null) context.onFilesChanged()
+                if (found == null) context.movedFiles.forget(input.path)
                 Applied(inverse = Invocation(WriteCode, Input(input.path, input.known, input.text, found?.hasWindowsLineBreaks ?: input.hasWindowsLineBreaks)))
             } catch (exception: IOException) {
                 Applied.failed(exception)

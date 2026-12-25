@@ -74,7 +74,7 @@ class WorkspaceDocumentsTest {
     @Test
     fun aDocumentNameThatCantBeUsedIsExplainedAndCreatesNothing() = runTest {
         val controller = createController()
-        assertEquals(NameProblem.DOCUMENT_FIRST_CHARACTER, controller.creation.createDocument("", ".hidden")?.reason)
+        assertEquals(NameProblem.FILE_FIRST_CHARACTER, controller.creation.createDocument("", ".hidden")?.reason)
         assertNull(controller.commands.history.value.nextUndoCommandName)
     }
 

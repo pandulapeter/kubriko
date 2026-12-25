@@ -16,10 +16,13 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.asNew
+import com.pandulapeter.kubrikoCreator.code.FileNaming
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
+import com.pandulapeter.kubrikoCreator.commands.code.CreateFile
+import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DuplicateScene
@@ -152,6 +155,33 @@ public class WorkspaceCreation internal constructor(
         val wasShown = selection.current.value == WorkspaceSelection.Document(path)
         return commands.dispatchIfValid(Invocation(MoveDocument, MoveDocument.Input(path, newPath))) { if (wasShown) selection.openDocument(newPath) }
     }
+
+    /**
+     * Creates a Kotlin file called [name] (`.kt` added unless it has it, folders in it too) in [folder] of the project, whose
+     * package is [packageName], and opens it in the code editor.
+     *
+     * @return Why it can't be called that, or null if it is being created.
+     */
+    public fun createKotlinFile(folder: String, packageName: String, name: String): Rejection? {
+        FileNaming.kotlinFolderProblemOf(name)?.let { return Rejection(it) }
+        return create(FileNaming.kotlinPathOf(folder, name), FileNaming.kotlinTextOf(packageName, name))
+    }
+
+    /**
+     * Creates an empty text file called [name], folders in it too, in [folder] of the project, and opens it in the code editor.
+     *
+     * @return Why it can't be called that, or null if it is being created.
+     */
+    public fun createFile(folder: String, name: String): Rejection? = create(FileNaming.pathOf(folder, name), text = "")
+
+    /**
+     * Calls the file at [path] [newName], a Kotlin file staying one. The code editor follows it.
+     *
+     * @return Why it can't be called that, or null if it is being renamed.
+     */
+    public fun renameFile(path: String, newName: String): Rejection? = commands.dispatchIfValid(Invocation(RenameFile, RenameFile.Input(path, FileNaming.renamedPathOf(path, newName))))
+
+    private fun create(path: String, text: String) = commands.dispatchIfValid(Invocation(CreateFile, CreateFile.Input(path, text))) { selection.openCode(path) }
 
     private companion object {
         const val TYPE_COPY_SUFFIX = "Copy"

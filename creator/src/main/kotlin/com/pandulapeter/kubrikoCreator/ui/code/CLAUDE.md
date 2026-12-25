@@ -26,5 +26,6 @@ The code editor: a text file of the project in the center, among the tabs of tho
 - The problems are the last build's, at the lines it named: they move with nothing typed since.
 - A function Blocks can call has a mark in the gutter that finds them (`CodeWords`), and what uses hand-written Kotlin, a Block or a
   type, opens it where it is declared (`LocalKotlinCodeOpener`).
+- A file renamed from the sidebar, or by an undo, keeps its tab and what is typed into it (`FollowingMovedFiles`).
 - Kubriko Creator edits any file that `CodeLanguage` knows to be text. Everything that leads to one goes through `openInCode`,
   and only what it doesn't know opens in the system's app.

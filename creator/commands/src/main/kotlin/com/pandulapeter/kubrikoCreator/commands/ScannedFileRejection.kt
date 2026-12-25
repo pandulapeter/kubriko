@@ -17,7 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
  */
 internal val Rejection.mayBeOutdated: Boolean
     get() = when (reason) {
-        CommandProblem.RESOURCE_TAKEN,
+        CommandProblem.RESOURCE_TAKEN, CommandProblem.FILE_TAKEN, CommandProblem.FILE_MISSING,
         LookupProblem.DOCUMENT_MISSING, LookupProblem.DOCUMENT_MISSING_SIMILAR,
         LookupProblem.FOLDER_MISSING, LookupProblem.FOLDER_MISSING_SIMILAR,
         -> true

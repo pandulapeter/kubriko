@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.screenplay.MovedFiles
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -68,6 +69,7 @@ class CodeCenterTest {
     private val asked = mutableListOf<RelationSubject>()
     private val saves = mutableListOf<WriteCode.Input>()
     private val openEdits = OpenEdits()
+    private val movedFiles = MovedFiles()
     private val openedOutside = mutableListOf<File>()
 
     init {
@@ -88,6 +90,7 @@ class CodeCenterTest {
                     path = path,
                     tabs = tabs,
                     files = CodeFiles(root),
+                    movedFiles = movedFiles,
                     rootDirectory = root,
                     console = console,
                     reveal = reveal,
@@ -98,6 +101,7 @@ class CodeCenterTest {
                         onResult(true)
                     },
                     onSelect = { shown = it },
+                    onMoved = { from, to -> if (shown == from) shown = to },
                     onLeave = openEdits::leave,
                     onNothingLeft = { shown = null },
                     onOpenOutside = { openedOutside += it },
@@ -162,6 +166,25 @@ class CodeCenterTest {
         waitForIdle()
         state(GAME).save()
         assertTrue("class GameLoops(" in read(GAME))
+    }
+
+    @Test
+    fun aFileThatIsMovedStaysOpenWithWhatIsTypedIntoIt() = uiTest(width = 700, height = 300) {
+        val moved = "src/Moved.kt"
+        showingCode()
+        caretAfter("class Game")
+        editor().performTextInput("Loop")
+        waitForIdle()
+        File(root, GAME).renameTo(File(root, moved).apply { parentFile.mkdirs() })
+        movedFiles.record(GAME, moved)
+        waitUntil { shown == moved }
+        waitForIdle()
+        assertEquals(listOf(moved), tabs.paths)
+        assertTrue("class GameLoop(" in state(moved).draft.text)
+        state(moved).save()
+        waitForIdle()
+        assertTrue("class GameLoop(" in read(moved))
+        assertFalse(File(root, GAME).exists())
     }
 
     @Test
@@ -373,12 +396,14 @@ class CodeCenterTest {
                 path = "data.txt",
                 tabs = tabs,
                 files = CodeFiles(root),
+                movedFiles = movedFiles,
                 rootDirectory = root,
                 console = console,
                 reveal = null,
                 revealKey = null,
                 onSave = { _, _ -> },
                 onSelect = {},
+                onMoved = { _, _ -> },
                 onLeave = { it() },
                 onNothingLeft = { shown = null },
                 onOpenOutside = { openedOutside += it },

@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.SavedNamesFile
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
+import com.pandulapeter.kubrikoCreator.code.CodeFile
 import com.pandulapeter.kubrikoCreator.code.CodeFiles
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderMoves
@@ -25,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.KeyedCache
+import com.pandulapeter.kubrikoCreator.context.KnownTexts
 import com.pandulapeter.kubrikoCreator.context.ScreenplayTexts
 import com.pandulapeter.kubrikoCreator.git.GitController
 import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
@@ -117,7 +119,7 @@ public class CommandContext(
     public val plans: ConversationPlans = ConversationPlans()
 
     /**
-     * Where Kubriko Creator moved pages and documents to, so that the page editor follows them.
+     * Where Kubriko Creator moved files to, so that what shows one follows it.
      */
     public val movedFiles: MovedFiles = MovedFiles()
 
@@ -248,6 +250,11 @@ public class CommandContext(
      * The hand-written Kotlin as last read ([com.pandulapeter.kubrikoCreator.context.handWrittenKotlin]).
      */
     internal val handWrittenKotlinFiles = HandWrittenKotlin(project.rootDirectory)
+
+    /**
+     * The other text files as last read ([com.pandulapeter.kubrikoCreator.commands.code.otherTextFiles]).
+     */
+    internal val otherTexts = KnownTexts(project.rootDirectory) { path -> (codeFiles.read(path) as? CodeFile.Text)?.text }
 
     /**
      * The hand-written Kotlin read once for a change that looks through it many times

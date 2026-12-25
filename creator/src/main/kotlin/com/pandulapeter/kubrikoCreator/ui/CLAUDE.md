@@ -100,9 +100,10 @@ their own.
 - Documents have no group: each is a row in the band of the folder it is in, after the groups, so where it lies stays
   visible. Deleting one or adding it to the screenplay waits for its own confirmation, since the file is the user's and
   has no usages to list.
-- Kotlin files are read-only and grouped by what the code is: the shared source sets at the top, each platform's in a
+- Kotlin files are grouped by what the code is: the shared source sets at the top, each platform's in a
   container, and a folder per package each file declares (`KotlinPackages`), since Kotlin lets folders leave out the
-  shared root package.
+  shared root package. A new one goes where the row's files are (`kotlinPlaceOf`), for the same reason. The files without a
+  list of their own are changed there too, and deleting any of them asks first, as for a document.
 - The folder new audio goes to (`sounds`) is hidden while it holds everything its group shows
   (`FolderTreeGroupState.root`).
 

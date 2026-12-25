@@ -37,7 +37,7 @@ internal data class QuickOpenItem(
 internal sealed interface QuickOpenTarget {
 
     /**
-     * A type, Scene, page, document, sprite, sound, music, or Kotlin file.
+     * A type, Scene, page, document, sprite, font, sound, music, Kotlin, or other text file.
      */
     data class File(
         val mention: Mention,
@@ -113,6 +113,8 @@ internal fun quickOpenItemsOf(
     conversations: List<EventDefinition> = emptyList(),
 ): List<QuickOpenItem> = mentionCandidatesOf(blockTypes, resources, pageNames, pagePath = "").map { candidate ->
     QuickOpenItem(candidate.title, candidate.detail, QuickOpenTarget.File(candidate.mention))
+} + resources[ResourceGroup.OTHER].orEmpty().filter { isCode(it.relativePath) }.sortedBy { it.relativePath }.map { file ->
+    QuickOpenItem(file.name, file.relativePath.substringBeforeLast('/', "").ifEmpty { null }, QuickOpenTarget.File(Mention.of(file.relativePath)))
 } + blockTypes.sortedBy { it.name.lowercase() }.flatMap { type ->
     type.properties.map { property ->
         QuickOpenItem(property.name, type.name, QuickOpenTarget.Property(type.name, type is ManagerTypeDefinition, property.name))

@@ -287,7 +287,7 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun kotlinFilesAreGroupedByPlatformsStartingClosedAndByPackagesBelowTheRootOneAndOpenAndCloseWithoutAnyActions() = uiTest(width = 300, height = 600) {
+    fun kotlinFilesAreGroupedByPlatformsStartingClosedAndByPackagesBelowTheRootOneAndOpenAndCloseByClicks() = uiTest(width = 300, height = 600) {
         fun kotlin(path: String, kotlinPackage: String) = ProjectResource(ResourceGroup.KOTLIN, File(path), path, kotlinPackage)
         showing {
             ProjectSidebar(
@@ -309,7 +309,6 @@ class ProjectSidebarTest {
         onNodeWithText("Kotlin files").performClick()
         listOf("Desktop", "Android", "ui.feature1", "Game.kt").forEach { onNodeWithText(it).assertExists() }
         listOf("Main.kt", "MainActivity.kt", "Menu.kt").forEach { onNodeWithText(it).assertDoesNotExist() }
-        onAllNodesWithContentDescription("More options").assertCountEquals(0)
         onNodeWithText("Android").performClick()
         onNodeWithText("MainActivity.kt").assertExists()
         onNodeWithText("ui.feature1").performClick()

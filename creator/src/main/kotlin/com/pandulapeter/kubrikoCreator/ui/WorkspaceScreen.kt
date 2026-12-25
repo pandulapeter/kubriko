@@ -198,6 +198,7 @@ private fun WorkspaceContent(
                         dragState = sidebarDragState,
                         documentActions = rememberDocumentActions(controller.creation, controller.commands, controller.selection, uiState),
                         resourceActions = rememberResourceActions(controller.commands, controller.selection, uiState.spriteEditor),
+                        fileActions = rememberFileActions(controller.creation, controller.commands, uiState),
                         selection = selection,
                         layout = controller.layout.collectAsState().value,
                         gameModule = controller.entryPoints.entryPoints.collectAsState().value?.chosenDesktop?.modulePath?.let(::moduleFolderOf),

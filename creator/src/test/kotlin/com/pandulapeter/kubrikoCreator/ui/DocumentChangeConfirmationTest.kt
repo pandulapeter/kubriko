@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.code.DeleteFile
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
@@ -34,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalTestApi::class)
 class DocumentChangeConfirmationTest {
@@ -46,6 +48,20 @@ class DocumentChangeConfirmationTest {
         saveSnapshot("document-delete-confirmation")
         onNodeWithText("Delete").performClick()
         assertEquals(1, confirmed)
+    }
+
+    @Test
+    fun deletingAnyOtherFileAsksAsWell() = uiTest(width = 700, height = 400) {
+        val uiState = WorkspaceUiState()
+        val confirmed = mutableListOf<Invocation<*>>()
+        val delete = Invocation(DeleteFile, DeleteFile.Input("src/Game.kt"))
+        uiState.dispatch(delete, onSuccess = {}) { invocation, _ -> confirmed += invocation }
+        assertEquals(emptyList(), confirmed)
+        val pending = assertNotNull(uiState.pendingDocumentChange)
+        showing { DocumentChangeConfirmation(pending, unusedImagesOf = { emptyList() }, usagesOf = { null }, validate = { null }, onConfirm = { confirmed += it }, onDismiss = {}) }
+        onNodeWithText("Delete src/Game.kt?").assertExists()
+        onNodeWithText("Delete").performClick()
+        assertEquals(listOf<Invocation<*>>(delete), confirmed)
     }
 
     @Test

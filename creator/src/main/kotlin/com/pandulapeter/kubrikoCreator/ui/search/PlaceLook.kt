@@ -38,7 +38,7 @@ internal val UsagePlace.look: Pair<DrawableResource, Accent?>
             is RelationPlace.CastMember -> Res.drawable.ic_cast to Accent.CAST
             is RelationPlace.Type, is RelationPlace.Text, is RelationPlace.KotlinUi -> Res.drawable.ic_block to Accent.EVENT
         }
-        is UsagePlace.KotlinFile -> Res.drawable.ic_code to Accent.CODE
+        is UsagePlace.KotlinFile, is UsagePlace.TextFile -> Res.drawable.ic_code to Accent.CODE
         is UsagePlace.Markdown -> Res.drawable.ic_page to Accent.SCREENPLAY
         is UsagePlace.ResourceFile -> when (ResourceKind.of(path)) {
             ResourceKind.SOUND -> Res.drawable.ic_sound to Accent.AUDIO

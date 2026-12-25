@@ -77,7 +77,7 @@ class SearchShortcutsTest {
     fun theFilterShortcutFindsInTheFileBeingEditedInstead() = uiTest(width = 200, height = 200) {
         val uiState = WorkspaceUiState()
         uiState.code.open("src/Game.kt")
-        uiState.code.onRead("src/Game.kt", "val speed = 1") { _, _, onResult -> onResult(true) }
+        uiState.code.onRead("src/Game.kt", "val speed = 1") { _, _, _, onResult -> onResult(true) }
         uiState.code.focusedPath = "src/Game.kt"
         uiState.code.stateOf("src/Game.kt")?.reveal(TextRange(4, 9))
         showing {

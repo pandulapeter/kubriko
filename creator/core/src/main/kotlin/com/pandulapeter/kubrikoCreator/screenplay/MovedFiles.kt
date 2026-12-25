@@ -9,22 +9,36 @@
  */
 package com.pandulapeter.kubrikoCreator.screenplay
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
 /**
- * Where Kubriko Creator moved the project's pages, documents, sprites, fonts, sounds, and music to, by their paths from the
+ * Where Kubriko Creator moved the project's files to, by their paths from the
  * project's root, so that what shows one follows it rather than closing. Only the latest moves are kept.
  */
 public class MovedFiles {
     private val destinations = LinkedHashMap<String, String>()
+    private val _revision = MutableStateFlow(0)
+
+    /**
+     * Raised with every move recorded, for what shows several files to look where each is ([whereIs]).
+     */
+    public val revision: StateFlow<Int> = _revision.asStateFlow()
 
     /**
      * Records that the file at [from] is at [to] now. What moved away from [to] before no longer applies, since another
      * file is there now.
      */
-    public fun record(from: String, to: String): Unit = synchronized(destinations) {
-        destinations.remove(to)
-        destinations.remove(from)
-        destinations[from] = to
-        while (destinations.size > MAXIMUM_SIZE) destinations.remove(destinations.keys.first())
+    public fun record(from: String, to: String) {
+        synchronized(destinations) {
+            destinations.remove(to)
+            destinations.remove(from)
+            destinations[from] = to
+            while (destinations.size > MAXIMUM_SIZE) destinations.remove(destinations.keys.first())
+        }
+        _revision.update { it + 1 }
     }
 
     /**

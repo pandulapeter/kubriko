@@ -132,6 +132,22 @@ internal sealed interface SidebarNaming {
     data class RenamedDocument(val path: String) : SidebarNaming
 
     data object NewProjectDocument : SidebarNaming
+
+    /**
+     * A Kotlin file of [module] in [place], typed below the row [folderKey] ([KotlinTreeRow.key]) of its tree, or right below the
+     * group's header for null.
+     */
+    data class NewKotlinFile(val module: String, val folderKey: String?, val place: KotlinPlace) : SidebarNaming
+
+    /**
+     * A file of [module] that is neither Kotlin nor in a list of its own, in [folder] below the module's.
+     */
+    data class NewFile(val module: String, val folder: String) : SidebarNaming
+
+    /**
+     * The Kotlin or other file at [path], from the project's root.
+     */
+    data class RenamedFile(val path: String) : SidebarNaming
 }
 
 /**

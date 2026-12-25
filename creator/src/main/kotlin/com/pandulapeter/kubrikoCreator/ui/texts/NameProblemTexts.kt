@@ -23,16 +23,19 @@ import kubriko.creator.generated.resources.error_custom_block_name_reserved
 import kubriko.creator.generated.resources.error_custom_block_name_taken
 import kubriko.creator.generated.resources.error_custom_event_name_reserved
 import kubriko.creator.generated.resources.error_custom_event_name_taken
-import kubriko.creator.generated.resources.error_document_in_left_out_folder
 import kubriko.creator.generated.resources.error_document_in_screenplay
-import kubriko.creator.generated.resources.error_document_name_characters
-import kubriko.creator.generated.resources.error_document_name_end
-import kubriko.creator.generated.resources.error_document_name_first_character
 import kubriko.creator.generated.resources.error_document_not_markdown
-import kubriko.creator.generated.resources.error_document_path_too_long
+import kubriko.creator.generated.resources.error_file_folder_end
+import kubriko.creator.generated.resources.error_file_in_left_out_folder
+import kubriko.creator.generated.resources.error_file_name_characters
+import kubriko.creator.generated.resources.error_file_name_first_character
+import kubriko.creator.generated.resources.error_file_not_text
+import kubriko.creator.generated.resources.error_file_of_a_list
+import kubriko.creator.generated.resources.error_file_path_too_long
 import kubriko.creator.generated.resources.error_folder_name_characters
 import kubriko.creator.generated.resources.error_folder_name_end_space
 import kubriko.creator.generated.resources.error_folder_name_first_character
+import kubriko.creator.generated.resources.error_kotlin_folder
 import kubriko.creator.generated.resources.error_name_empty
 import kubriko.creator.generated.resources.error_name_keyword
 import kubriko.creator.generated.resources.error_name_letter_beyond_a_to_z
@@ -98,15 +101,18 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.SCENE_FIRST_CHARACTER -> Res.string.error_scene_name_first_character
     NameProblem.SCENE_CHARACTERS -> Res.string.error_scene_name_characters
     NameProblem.PAGE_NAME_TOO_LONG -> Res.string.error_page_name_too_long
-    NameProblem.DOCUMENT_PATH_TOO_LONG -> Res.string.error_document_path_too_long
+    NameProblem.FILE_PATH_TOO_LONG -> Res.string.error_file_path_too_long
     NameProblem.DOCUMENT_NOT_MARKDOWN -> Res.string.error_document_not_markdown
     NameProblem.DOCUMENT_IN_SCREENPLAY -> Res.string.error_document_in_screenplay
-    NameProblem.DOCUMENT_IN_LEFT_OUT_FOLDER -> Res.string.error_document_in_left_out_folder
-    NameProblem.DOCUMENT_FIRST_CHARACTER -> Res.string.error_document_name_first_character
-    NameProblem.DOCUMENT_CHARACTERS -> Res.string.error_document_name_characters
+    NameProblem.FILE_IN_LEFT_OUT_FOLDER -> Res.string.error_file_in_left_out_folder
+    NameProblem.FILE_FIRST_CHARACTER -> Res.string.error_file_name_first_character
+    NameProblem.FILE_CHARACTERS -> Res.string.error_file_name_characters
     NameProblem.RESOURCE_FIRST_CHARACTER -> Res.string.error_resource_name_first_character
     NameProblem.RESOURCE_CHARACTERS -> Res.string.error_resource_name_characters
-    NameProblem.DOCUMENT_END -> Res.string.error_document_name_end
+    NameProblem.FILE_OF_A_LIST -> Res.string.error_file_of_a_list
+    NameProblem.FILE_NOT_TEXT -> Res.string.error_file_not_text
+    NameProblem.KOTLIN_FOLDER -> Res.string.error_kotlin_folder
+    NameProblem.FILE_FOLDER_END -> Res.string.error_file_folder_end
     NameProblem.CUSTOM_BLOCK_FIRST_CHARACTER -> Res.string.error_custom_block_name_first_character
     NameProblem.CUSTOM_BLOCK_CHARACTERS -> Res.string.error_custom_block_name_characters
     NameProblem.CUSTOM_BLOCK_RESERVED -> Res.string.error_custom_block_name_reserved

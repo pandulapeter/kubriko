@@ -1,0 +1,63 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.code
+
+import com.pandulapeter.kubrikoCreator.code.CodeLanguage
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.project.ResourceScanner
+
+/**
+ * Why there is nothing at [path] to rename or delete as far as the last resource scan knows, or null if there is, or it isn't
+ * known.
+ */
+internal fun CommandContext.validateFile(path: String): Rejection? = when {
+    codeFiles.fileOf(path) == null -> Rejection(CommandProblem.FILE_MISSING, path)
+    scannedResources()?.values?.any { resources -> resources.any { it.relativePath == path } } == false -> Rejection(CommandProblem.FILE_MISSING, path)
+    else -> null
+}
+
+/**
+ * Why no file can be put at [path] by what the last resource scan found there, other than [moved], or null if one can.
+ */
+internal fun CommandContext.validateFreeFilePath(path: String, moved: String? = null): Rejection? = when {
+    codeFiles.fileOf(path) == null -> Rejection(CommandProblem.CODE_UNREADABLE, path)
+    scannedResources().orEmpty().values.any { resources -> resources.any { it.relativePath.equals(path, ignoreCase = true) && it.relativePath != moved } } -> Rejection(CommandProblem.FILE_TAKEN, path)
+    else -> null
+}
+
+/**
+ * The folder nearest to the file at [path] that the last resource scan found something in, or an empty string for the
+ * project's own.
+ */
+internal fun CommandContext.knownFolderOf(path: String): String {
+    val paths = scannedResources().orEmpty().values.flatMap { resources -> resources.map { it.relativePath } }
+    return generateSequence(path.substringBeforeLast('/', "")) { it.substringBeforeLast('/', "") }.first { folder -> folder.isEmpty() || paths.any { it.startsWith("$folder/") } }
+}
+
+/**
+ * Why nothing can be at one of [paths] whatever is there now, or null: all an undo step asks before it looks at the disk, since
+ * the last resource scan may be from before the change it undoes.
+ */
+internal fun CommandContext.validateFilePaths(vararg paths: String): Rejection? =
+    paths.firstOrNull { codeFiles.fileOf(it) == null }?.let { Rejection(CommandProblem.CODE_UNREADABLE, it) }
+
+/**
+ * The project's text files that are neither Kotlin nor in a list of their own, such as those of its build, by their paths from
+ * the project's root, leaving out one that can't be read, and Kubriko Creator's own. Reads the disk, but none again that is as
+ * it was.
+ */
+internal fun CommandContext.otherTextFiles(): Map<String, String> = otherTexts.read(
+    (scannedResources() ?: ResourceScanner.scan(project.rootDirectory))[ResourceGroup.OTHER].orEmpty()
+        .map { it.relativePath }
+        .filter { CodeLanguage.of(it) != null && blockTypes?.codeLocation?.isGenerated(it) != true },
+)

@@ -44,15 +44,15 @@ class DocumentNamingTest {
         mapOf(
             "notes.txt" to NameProblem.DOCUMENT_NOT_MARKDOWN,
             "screenplay/hero.md" to NameProblem.DOCUMENT_IN_SCREENPLAY,
-            "app/build/notes.md" to NameProblem.DOCUMENT_IN_LEFT_OUT_FOLDER,
-            "docs/.hidden.md" to NameProblem.DOCUMENT_FIRST_CHARACTER,
-            "docs/a!b.md" to NameProblem.DOCUMENT_CHARACTERS,
-            "docs./notes.md" to NameProblem.DOCUMENT_END,
+            "app/build/notes.md" to NameProblem.FILE_IN_LEFT_OUT_FOLDER,
+            "docs/.hidden.md" to NameProblem.FILE_FIRST_CHARACTER,
+            "docs/a!b.md" to NameProblem.FILE_CHARACTERS,
+            "docs./notes.md" to NameProblem.FILE_FOLDER_END,
             "docs//notes.md" to NameProblem.PATH_PART_EMPTY,
             "jegyzetek/ötletek.md" to NameProblem.NAME_LETTER_BEYOND_A_TO_Z,
         ).forEach { (path, problem) -> assertEquals(problem to emptyList(), DocumentNaming.validate(path), path) }
         assertNull(DocumentNaming.validate("a".repeat(197) + ".md"))
-        assertEquals(NameProblem.DOCUMENT_PATH_TOO_LONG to listOf("200"), DocumentNaming.validate("a".repeat(198) + ".md"))
+        assertEquals(NameProblem.FILE_PATH_TOO_LONG to listOf("200"), DocumentNaming.validate("a".repeat(198) + ".md"))
     }
 
     @Test

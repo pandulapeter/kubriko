@@ -20,7 +20,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceScanner
  */
 public object DocumentNaming {
 
-    private const val MAXIMUM_LENGTH = 200
+    internal const val MAXIMUM_LENGTH = 200
 
     /**
      * Why Kubriko Creator may not create a document at [path], with the arguments of the message, or null if it may: a
@@ -29,13 +29,16 @@ public object DocumentNaming {
      * Windows drops.
      */
     public fun validate(path: String): Pair<NameProblem, List<String>>? = if (path.length > MAXIMUM_LENGTH) {
-        NameProblem.DOCUMENT_PATH_TOO_LONG to listOf(MAXIMUM_LENGTH.toString())
+        NameProblem.FILE_PATH_TOO_LONG to listOf(MAXIMUM_LENGTH.toString())
     } else {
         (kindProblemOf(path) ?: partsProblemOf(path))?.let { it to emptyList() }
     }
 
-    private fun partsProblemOf(path: String) = path.split('/').let { parts ->
-        parts.firstNotNullOfOrNull(::partProblemOf) ?: if (parts.dropLast(1).any(ProjectTree::isLeftOut)) NameProblem.DOCUMENT_IN_LEFT_OUT_FOLDER else null
+    /**
+     * Why Kubriko Creator may not create a file at [path] by the names of the folders it is in and its own, or null if it may.
+     */
+    internal fun partsProblemOf(path: String): NameProblem? = path.split('/').let { parts ->
+        parts.firstNotNullOfOrNull(::partProblemOf) ?: if (parts.dropLast(1).any(ProjectTree::isLeftOut)) NameProblem.FILE_IN_LEFT_OUT_FOLDER else null
     }
 
     /**
@@ -50,10 +53,10 @@ public object DocumentNaming {
     private fun partProblemOf(part: String) = when (NameFlaw.of(part, NameFlaw::isLetterOrDigitAToZ) { NameFlaw.isLetterOrDigitAToZ(it) || it in " ._-" }) {
         NameFlaw.EMPTY -> NameProblem.PATH_PART_EMPTY
         NameFlaw.LETTER_BEYOND_A_TO_Z -> NameProblem.NAME_LETTER_BEYOND_A_TO_Z
-        NameFlaw.FIRST_CHARACTER -> NameProblem.DOCUMENT_FIRST_CHARACTER
-        NameFlaw.CHARACTER -> NameProblem.DOCUMENT_CHARACTERS
+        NameFlaw.FIRST_CHARACTER -> NameProblem.FILE_FIRST_CHARACTER
+        NameFlaw.CHARACTER -> NameProblem.FILE_CHARACTERS
         null -> when {
-            part.endsWith(' ') || part.endsWith('.') -> NameProblem.DOCUMENT_END
+            part.endsWith(' ') || part.endsWith('.') -> NameProblem.FILE_FOLDER_END
             NameFlaw.isReservedOnWindows(part) -> NameProblem.NAME_RESERVED_ON_WINDOWS
             else -> null
         }

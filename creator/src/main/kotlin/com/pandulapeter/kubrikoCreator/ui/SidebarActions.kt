@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.code.DeleteFile
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
@@ -190,6 +191,20 @@ internal fun rememberDocumentActions(
                 if (wasShown) (confirmed.input as? AddDocumentToScreenplay.Input)?.let { selection.openPage(it.page) }
             }
         },
+    )
+}
+
+/**
+ * What the sidebar's Kotlin files and the others without a list of their own do, each through the command for it. Deleting one
+ * asks first.
+ */
+@Composable
+internal fun rememberFileActions(creation: WorkspaceCreation, commands: CommandExecutor, uiState: WorkspaceUiState): FileActions = remember(creation, commands, uiState) {
+    FileActions(
+        onCreateKotlin = { place, name -> creation.createKotlinFile(place.folder, place.packageName, name) },
+        onCreate = creation::createFile,
+        onRename = creation::renameFile,
+        onDelete = { path -> uiState.dispatch(Invocation(DeleteFile, DeleteFile.Input(path)), onSuccess = {}, dispatch = commands::dispatch) },
     )
 }
 

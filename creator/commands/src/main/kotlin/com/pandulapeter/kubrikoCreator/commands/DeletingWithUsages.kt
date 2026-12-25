@@ -123,7 +123,7 @@ private fun CommandContext.usagesOutside(subjects: List<RelationSubject>, refere
 private fun Usage.ownerOrNull(): RelationSubject? = when (val place = place) {
     is UsagePlace.InModel -> place.place.owner
     is UsagePlace.Markdown -> PageNaming.nameOf(place.path)?.let(RelationSubject::Page)
-    is UsagePlace.KotlinFile, is UsagePlace.ResourceFile, UsagePlace.GameSettings -> null
+    is UsagePlace.KotlinFile, is UsagePlace.TextFile, is UsagePlace.ResourceFile, UsagePlace.GameSettings -> null
 }
 
 /**

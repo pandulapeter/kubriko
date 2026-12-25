@@ -14,18 +14,20 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.fixedTexts
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.code.otherTextFiles
 import com.pandulapeter.kubrikoCreator.foundation.TextSnippet
 import kotlinx.coroutines.withContext
 
 /**
  * Finds a query in the project's texts, for the Search panel: descriptions, the texts and Kotlin written in Blocks
- * ([fixedTexts]), Kotlin UI, screen texts, the hand-written Kotlin files, and the pages and documents, where they contain it, ignoring case, line by line.
+ * ([fixedTexts]), Kotlin UI, screen texts, the hand-written Kotlin files, the pages and documents, and
+ * every other text file, where they contain it, ignoring case, line by line.
  */
 internal object ProjectSearch {
 
     /**
-     * What [query] finds in [types], [kotlinFiles], and [markdown] (each file's text by its path from the project's
-     * root): the types' texts in their order, then the hand-written Kotlin, then the pages and documents, at most [limit] of them, with how many there are in all, the ones past the limit only
+     * What [query] finds in [types], [kotlinFiles], [markdown], and [textFiles] (each file's text by its path from the project's
+     * root): the types' texts in their order, then the hand-written Kotlin, then the pages and documents, then the rest, at most [limit] of them, with how many there are in all, the ones past the limit only
      * counted, so a short query that finds nearly every line builds no more than it lists.
      */
     fun search(
@@ -33,6 +35,7 @@ internal object ProjectSearch {
         types: List<BlockTypeDefinition>,
         markdown: Map<String, String>,
         kotlinFiles: Map<String, String> = emptyMap(),
+        textFiles: Map<String, String> = emptyMap(),
         limit: Int,
     ): SearchResults {
         val trimmed = query.trim()
@@ -41,6 +44,7 @@ internal object ProjectSearch {
         types.forEach { type -> hits.addTextsOf(type, trimmed) }
         kotlinFiles.keys.sorted().forEach { path -> hits.addLines(kotlinFiles.getValue(path), trimmed, UsagePlace.KotlinFile(path), SearchHit.Kind.KOTLIN, isNumbered = true) }
         markdown.keys.sorted().forEach { path -> hits.addLines(markdown.getValue(path), trimmed, UsagePlace.Markdown(path), SearchHit.Kind.MARKDOWN, isNumbered = true) }
+        textFiles.keys.sorted().forEach { path -> hits.addLines(textFiles.getValue(path), trimmed, UsagePlace.TextFile(path), SearchHit.Kind.TEXT_FILE, isNumbered = true) }
         return SearchResults(hits.listed, hits.total)
     }
 
@@ -73,7 +77,7 @@ internal object ProjectSearch {
 
         /**
          * A hit for every line of [text] containing [query] ([TextSnippet]), with the line's number when [isNumbered]
-         * (for code and Markdown, whose lines mean something).
+         * (for files, whose lines mean something).
          */
         fun addLines(text: String, query: String, place: UsagePlace, kind: SearchHit.Kind, isNumbered: Boolean = false) {
             text.lineSequence().forEachIndexed { index, line ->
@@ -92,11 +96,21 @@ internal object ProjectSearch {
 
 /**
  * What [query] finds in the open project ([ProjectSearch]), at most [limit] hits.
- * Reads the hand-written Kotlin, the pages, and the documents, so it runs off the main thread.
+ * Reads the hand-written Kotlin, the pages, the documents, and the other text files, so it runs off the main thread.
  */
 internal suspend fun CommandContext.searchProject(query: String, limit: Int): SearchResults {
     val types = model.typesWithStandIns
     return withContext(ioDispatcher) {
-        ProjectSearch.search(query, types, screenplayTexts().markdown, handWrittenKotlin(), limit)
+        ProjectSearch.search(query, types, screenplayTexts().markdown, handWrittenKotlin(), otherTextFiles(), limit)
+    }
+}
+
+/**
+ * Reads the files [searchProject] looks through, so that a search holding the change lock waits only for those written since.
+ */
+internal suspend fun CommandContext.readSearchedFiles() {
+    withContext(ioDispatcher) {
+        handWrittenKotlin()
+        otherTextFiles()
     }
 }

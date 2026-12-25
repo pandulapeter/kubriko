@@ -255,6 +255,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
         CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING,
         CommandProblem.GAME_UNSUPPORTED, CommandProblem.INTERNAL, CommandProblem.FILE_NOT_PUT_IN_FOLDER, CommandProblem.SCENE_FOLDER_RESERVED,
+        CommandProblem.FILE_MISSING, CommandProblem.FILE_TAKEN, CommandProblem.FILE_NOT_RENAMED, CommandProblem.FILE_TOO_LARGE_TO_DELETE, CommandProblem.FILE_CLASS_NAMED,
         CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE,
         CommandProblem.BLOCKS_PART_OF_SECTION, CommandProblem.BLOCKS_CHANGE_OWN_VALUE, CommandProblem.BLOCKS_CHANGE_KEPT_VALUE,
         CommandProblem.BLOCKS_USE_OWN_VALUE, CommandProblem.BLOCKS_RETURN, CommandProblem.BLOCKS_RUN_PARENT_EVENT,

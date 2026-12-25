@@ -74,12 +74,12 @@ class SidebarNewMenuTest {
         val modules = sidebarModules(resources, folderGroups, layout)
         assertEquals(
             listOf(FolderGroup.PAGES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.SCENES).map(SidebarNewItem::GroupItem) +
-                SidebarNewItem.Storyline + SidebarNewItem.Sprite + SidebarNewItem.SpriteFromFrames + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document,
+                SidebarNewItem.Storyline + SidebarNewItem.Sprite + SidebarNewItem.SpriteFromFrames + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document + SidebarNewItem.KotlinFile,
             sidebarNewItems(modules),
         )
         val toolsOnly = sidebarModules(resources, emptyMap(), ProjectLayout(modules = mapOf("tools" to ProjectModule(false))))
         assertEquals(
-            listOf(SidebarNewItem.Sprite, SidebarNewItem.SpriteFromFrames) + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document,
+            listOf(SidebarNewItem.Sprite, SidebarNewItem.SpriteFromFrames) + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document + SidebarNewItem.KotlinFile,
             sidebarNewItems(toolsOnly),
         )
         assertNull(SidebarNewItem.Sprite.target(modules))

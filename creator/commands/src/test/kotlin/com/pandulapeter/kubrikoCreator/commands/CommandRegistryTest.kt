@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.commands.code.RestoreFile
 import com.pandulapeter.kubrikoCreator.commands.folders.RemoveEmptyFolders
 import com.pandulapeter.kubrikoCreator.commands.myBlocks.ChangeMyBlocks
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
@@ -45,7 +46,7 @@ class CommandRegistryTest {
     fun everyCommandClassIsRegistered() {
         val commandClasses = commandClasses()
             // Internal, not tools.
-            .filter { it != CompositeCommand::class.java && it != RenameInSavedGames::class.java && it != DeleteInSavedGames::class.java && it != ReplaceTypes::class.java && it != ReplaceScenes::class.java && it != MovePageToDocument::class.java && it != RestoreMarkdown::class.java && it != ReplaceFiles::class.java && it != RemoveCreatedFile::class.java && it != RestoreCreatedFile::class.java && it != RemovePage::class.java && it != RestorePage::class.java && it != RestoreDocument::class.java && it != UnlinkMentions::class.java && it != KeepPageImages::class.java && it != SaveSprite::class.java && it != SetActorStateValue::class.java && it != ReplaceDefinitions::class.java && it != RemoveEmptyFolders::class.java && it != RescanFiles::class.java && it != UndoRename::class.java && it != FollowNames::class.java && it != RestoreProjectSettings::class.java && it != RestoreType::class.java && it != ChangeMyBlocks::class.java }
+            .filter { it != CompositeCommand::class.java && it != RenameInSavedGames::class.java && it != DeleteInSavedGames::class.java && it != ReplaceTypes::class.java && it != ReplaceScenes::class.java && it != MovePageToDocument::class.java && it != RestoreMarkdown::class.java && it != ReplaceFiles::class.java && it != RemoveCreatedFile::class.java && it != RestoreCreatedFile::class.java && it != RemovePage::class.java && it != RestorePage::class.java && it != RestoreDocument::class.java && it != RestoreFile::class.java && it != UnlinkMentions::class.java && it != KeepPageImages::class.java && it != SaveSprite::class.java && it != SetActorStateValue::class.java && it != ReplaceDefinitions::class.java && it != RemoveEmptyFolders::class.java && it != RescanFiles::class.java && it != UndoRename::class.java && it != FollowNames::class.java && it != RestoreProjectSettings::class.java && it != RestoreType::class.java && it != ChangeMyBlocks::class.java }
             .toSet()
         assertTrue(commandClasses.isNotEmpty())
         assertEquals(commandClasses.map { it.name }.sorted(), registry.commands.map { it.javaClass.name }.sorted())

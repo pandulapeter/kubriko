@@ -34,11 +34,13 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import com.pandulapeter.kubrikoCreator.screenplay.MovedFiles
 import com.pandulapeter.kubrikoCreator.ui.CenterNotice
 import com.pandulapeter.kubrikoCreator.ui.NoticeAction
 import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +75,7 @@ internal fun CodeCenter(
         path = path,
         tabs = tabs,
         files = commands.context.codeFiles,
+        movedFiles = commands.context.movedFiles,
         rootDirectory = rootDirectory,
         console = lines,
         reveal = reveal?.place as? RevealedPlace.InCode,
@@ -81,6 +84,7 @@ internal fun CodeCenter(
             commands.dispatchWatching(Invocation(WriteCode, saved), onSuccess = { onResult(true) }, onFailure = { onResult(false) })
         },
         onSelect = selection::openCode,
+        onMoved = { from, to -> selection.followMoved(WorkspaceSelection.Code(from), WorkspaceSelection.Code(to)) },
         onLeave = selection::leaving,
         onNothingLeft = selection::clear,
         onOpenOutside = { file -> systemOpening.openFile(file) },
@@ -90,6 +94,7 @@ internal fun CodeCenter(
 /**
  * @param reveal The place asked for last, gone to again whenever [revealKey] changes.
  * @param onSave Saves a file, telling its second argument whether that worked, once it is known.
+ * @param onMoved Shows a file where it was moved, in place of where it was, if that is shown.
  * @param onLeave Runs what it is given once the file shown may be left.
  * @param onNothingLeft Shows something else once the last tab was closed.
  */
@@ -98,12 +103,14 @@ internal fun CodeCenter(
     path: String,
     tabs: CodeTabs,
     files: CodeFiles,
+    movedFiles: MovedFiles,
     rootDirectory: File,
     console: ConsoleLines,
     reveal: RevealedPlace.InCode?,
     revealKey: Any?,
     onSave: (WriteCode.Input, onResult: (Boolean) -> Unit) -> Unit,
     onSelect: (path: String) -> Unit,
+    onMoved: (from: String, to: String) -> Unit,
     onLeave: (proceed: () -> Unit) -> Unit,
     onNothingLeft: () -> Unit,
     onOpenOutside: (File) -> Unit,
@@ -124,6 +131,7 @@ internal fun CodeCenter(
     val isWindowFocused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(isWindowFocused) { if (!isWindowFocused) tabs.stateOf(path)?.save() }
     LaunchedEffect(path) { tabs.open(path) }
+    FollowingMovedFiles(tabs, files, movedFiles, onMoved)
     Column(
         // Leaving the text for the find bar or a tab's button is no leaving, so nothing is built for it.
         modifier = modifier.onFocusChanged {
@@ -150,8 +158,8 @@ internal fun CodeCenter(
                 files.follow(path, Dispatchers.IO).collect { read ->
                     when (read) {
                         is CodeFile.Text -> {
-                            tabs.onRead(path, read.text) { text, known, onResult ->
-                                currentOnSave(WriteCode.Input(path, text, known, tabs.stateOf(path)?.hasWindowsLineBreaks == true), onResult)
+                            tabs.onRead(path, read.text) { savedPath, text, known, onResult ->
+                                currentOnSave(WriteCode.Input(savedPath, text, known, tabs.stateOf(savedPath)?.hasWindowsLineBreaks == true), onResult)
                             }
                             tabs.stateOf(path)?.hasWindowsLineBreaks = read.hasWindowsLineBreaks
                         }

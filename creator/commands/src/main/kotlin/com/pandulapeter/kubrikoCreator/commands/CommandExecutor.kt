@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.context.isInProject
 import com.pandulapeter.kubrikoCreator.context.mentionPathsOf
 import com.pandulapeter.kubrikoCreator.context.pagesMentioning
 import com.pandulapeter.kubrikoCreator.context.pagesMentioningDeleted
+import com.pandulapeter.kubrikoCreator.context.readSearchedFiles
 import com.pandulapeter.kubrikoCreator.context.searchProject
 import com.pandulapeter.kubrikoCreator.context.writeSummary
 import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
@@ -305,7 +306,10 @@ public class CommandExecutor(
     /**
      * What [query] finds in the project's texts, at most [limit] hits, read while no change is being made.
      */
-    public suspend fun searchTexts(query: String, limit: Int): SearchResults = changes.withLock { context.searchProject(query, limit) }
+    public suspend fun searchTexts(query: String, limit: Int): SearchResults {
+        context.readSearchedFiles()
+        return changes.withLock { context.searchProject(query, limit) }
+    }
 
     public fun undo(): Unit = stepForUser(isUndo = true)
 

@@ -67,7 +67,10 @@ internal fun SidebarNaming.isListedIn(modules: List<SidebarModule>): Boolean = w
     is SidebarNaming.RenamedFolder -> modules.any { it.hasFolder(group, path) }
     is SidebarNaming.NewFolder -> parent.isEmpty() || modules.any { it.hasFolder(group, parent) }
     is SidebarNaming.RenamedDocument -> modules.any { path in it.documents }
-    is SidebarNaming.NewItem, SidebarNaming.NewStoryline, is SidebarNaming.NewDocument, SidebarNaming.NewProjectDocument -> true
+    is SidebarNaming.RenamedFile -> modules.any { module -> module.resources.values.any { files -> files.any { it.relativePath == path } } }
+    is SidebarNaming.NewItem, SidebarNaming.NewStoryline, is SidebarNaming.NewDocument, SidebarNaming.NewProjectDocument,
+    is SidebarNaming.NewKotlinFile, is SidebarNaming.NewFile,
+    -> true
 }
 
 private fun SidebarModule.statesOf(group: FolderGroup): List<FolderTreeGroupState> =

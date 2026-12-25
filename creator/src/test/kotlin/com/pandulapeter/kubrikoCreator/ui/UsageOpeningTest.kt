@@ -85,6 +85,8 @@ class UsageOpeningTest {
         val selection = createController().selection
         selection.open(SearchHit(UsagePlace.KotlinFile("src/Game.kt"), SearchHit.Kind.KOTLIN, "class Game", listOf(6..9), line = 12))
         assertEquals(RevealedPlace.InCode("src/Game.kt", 12), selection.revealed.value?.place)
+        selection.open(SearchHit(UsagePlace.TextFile("gradle.properties"), SearchHit.Kind.TEXT_FILE, "a=1", listOf(0..0), line = 3))
+        assertEquals(RevealedPlace.InCode("gradle.properties", 3), selection.revealed.value?.place)
     }
 
     @Test

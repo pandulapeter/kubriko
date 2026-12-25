@@ -33,12 +33,13 @@ class QuickOpenItemsTest {
         ResourceGroup.SPRITES to listOf(resource(ResourceGroup.SPRITES, "src/commonMain/composeResources/drawable/brick.png")),
         ResourceGroup.SOUNDS to listOf(resource(ResourceGroup.SOUNDS, "src/commonMain/composeResources/files/sounds/bounce.wav")),
         ResourceGroup.KOTLIN to listOf(resource(ResourceGroup.KOTLIN, "src/commonMain/kotlin/game/Game.kt")),
+        ResourceGroup.OTHER to listOf(resource(ResourceGroup.OTHER, "gradle.properties"), resource(ResourceGroup.OTHER, "tools/data.bin")),
     )
     private val items = quickOpenItemsOf(types, resources, pageNames = listOf("story"))
 
     @Test
     fun everythingIsOfferedInTheSidebarsOrderWithTheTypesPropertiesLast() = assertEquals(
-        listOf("Brick", "Game", "levels/Cave", "story", "brick.png", "bounce.wav", "Game.kt", "hits", "score"),
+        listOf("Brick", "Game", "levels/Cave", "story", "brick.png", "bounce.wav", "Game.kt", "gradle.properties", "hits", "score"),
         items.map { it.title },
     )
 

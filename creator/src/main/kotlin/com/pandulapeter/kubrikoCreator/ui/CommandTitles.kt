@@ -63,7 +63,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
-import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -153,23 +152,10 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
-import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
-import com.pandulapeter.kubrikoCreator.commands.screenplay.AddPageImage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
-import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
-import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
-import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
-import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.command_add_block
 import kubriko.creator.generated.resources.command_add_custom_event_parameter
-import kubriko.creator.generated.resources.command_add_document_to_screenplay
 import kubriko.creator.generated.resources.command_add_event
-import kubriko.creator.generated.resources.command_add_page_image
 import kubriko.creator.generated.resources.command_add_parameter
 import kubriko.creator.generated.resources.command_add_property
 import kubriko.creator.generated.resources.command_add_resource
@@ -185,20 +171,16 @@ import kubriko.creator.generated.resources.command_convert_to_code
 import kubriko.creator.generated.resources.command_create_actor_type
 import kubriko.creator.generated.resources.command_create_composable
 import kubriko.creator.generated.resources.command_create_custom_event
-import kubriko.creator.generated.resources.command_create_document
 import kubriko.creator.generated.resources.command_create_folder
 import kubriko.creator.generated.resources.command_create_manager_type
-import kubriko.creator.generated.resources.command_create_page
 import kubriko.creator.generated.resources.command_create_scene
 import kubriko.creator.generated.resources.command_create_sprite
 import kubriko.creator.generated.resources.command_delete
 import kubriko.creator.generated.resources.command_delete_actor_type
 import kubriko.creator.generated.resources.command_delete_custom_block
 import kubriko.creator.generated.resources.command_delete_custom_event
-import kubriko.creator.generated.resources.command_delete_document
 import kubriko.creator.generated.resources.command_delete_folder
 import kubriko.creator.generated.resources.command_delete_manager_type
-import kubriko.creator.generated.resources.command_delete_page
 import kubriko.creator.generated.resources.command_delete_resource
 import kubriko.creator.generated.resources.command_delete_routine
 import kubriko.creator.generated.resources.command_delete_scene
@@ -211,9 +193,7 @@ import kubriko.creator.generated.resources.command_draw_pixels
 import kubriko.creator.generated.resources.command_duplicate_scene
 import kubriko.creator.generated.resources.command_edit_block
 import kubriko.creator.generated.resources.command_edit_custom_event_parameter
-import kubriko.creator.generated.resources.command_edit_document
 import kubriko.creator.generated.resources.command_edit_files
-import kubriko.creator.generated.resources.command_edit_page
 import kubriko.creator.generated.resources.command_edit_parameter
 import kubriko.creator.generated.resources.command_edit_property
 import kubriko.creator.generated.resources.command_edit_sprite
@@ -229,11 +209,9 @@ import kubriko.creator.generated.resources.command_move_actor
 import kubriko.creator.generated.resources.command_move_actor_order
 import kubriko.creator.generated.resources.command_move_block
 import kubriko.creator.generated.resources.command_move_custom_event_to_folder
-import kubriko.creator.generated.resources.command_move_document
 import kubriko.creator.generated.resources.command_move_event
 import kubriko.creator.generated.resources.command_move_folder
 import kubriko.creator.generated.resources.command_move_font_to_folder
-import kubriko.creator.generated.resources.command_move_page
 import kubriko.creator.generated.resources.command_move_rule
 import kubriko.creator.generated.resources.command_move_sprite_to_folder
 import kubriko.creator.generated.resources.command_move_state
@@ -303,7 +281,6 @@ import kubriko.creator.generated.resources.command_set_project_settings
 import kubriko.creator.generated.resources.command_set_rule_group
 import kubriko.creator.generated.resources.command_set_scene_settings
 import kubriko.creator.generated.resources.command_set_scene_values
-import kubriko.creator.generated.resources.command_set_screenplay_reminders
 import kubriko.creator.generated.resources.command_set_sprite_sheet
 import kubriko.creator.generated.resources.command_set_target
 import kubriko.creator.generated.resources.command_start_game
@@ -316,14 +293,13 @@ import kubriko.creator.generated.resources.command_update_from_my_blocks
 import kubriko.creator.generated.resources.command_upgrade_project
 import kubriko.creator.generated.resources.command_use_my_block
 import kubriko.creator.generated.resources.command_wait
-import kubriko.creator.generated.resources.command_write_code
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * How the user interface names each command (undo and redo, the AI activity bar, a turn's changes), by its tool name.
  */
-internal fun commandTitle(name: String): StringResource? = commandTitles[name] ?: storyCommandTitles[name]
+internal fun commandTitle(name: String): StringResource? = commandTitles[name] ?: documentCommandTitles[name] ?: storyCommandTitles[name]
 
 /**
  * The text of [commandTitle] for the command called [name], or the name itself for one without a title.
@@ -334,7 +310,7 @@ internal fun commandTitleText(name: String) = commandTitle(name)?.let { stringRe
 /**
  * The command names [commandTitle] knows.
  */
-internal val commandTitleNames: Set<String> get() = commandTitles.keys
+internal val commandTitleNames: Set<String> get() = commandTitles.keys + documentCommandTitles.keys
 
 /**
  * The commands that aren't tools but that the user's own actions dispatch, or that name what an agent changed without one, so they show too.
@@ -454,18 +430,6 @@ private val commandTitles = mapOf(
     Play.name to Res.string.command_play,
     ReadConsole.name to Res.string.command_read_console,
     SetDescription.name to Res.string.command_set_description,
-    CreatePage.name to Res.string.command_create_page,
-    EditPage.name to Res.string.command_edit_page,
-    MovePage.name to Res.string.command_move_page,
-    AddPageImage.name to Res.string.command_add_page_image,
-    DeletePage.name to Res.string.command_delete_page,
-    CreateDocument.name to Res.string.command_create_document,
-    WriteCode.name to Res.string.command_write_code,
-    EditDocument.name to Res.string.command_edit_document,
-    MoveDocument.name to Res.string.command_move_document,
-    DeleteDocument.name to Res.string.command_delete_document,
-    AddDocumentToScreenplay.name to Res.string.command_add_document_to_screenplay,
-    SetScreenplayReminders.name to Res.string.command_set_screenplay_reminders,
     AskUser.name to Res.string.command_ask_user,
     RememberForNextTime.name to Res.string.command_remember_for_next_time,
     SetPlan.name to Res.string.command_set_plan,
