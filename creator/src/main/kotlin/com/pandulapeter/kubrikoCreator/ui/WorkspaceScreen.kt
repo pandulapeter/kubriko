@@ -482,5 +482,6 @@ private fun WorkspaceCenterOf(
     gameResources = remember(resources) { GameResources.of(controller.commands.context) },
     revealed = controller.selection.revealed.collectAsState().value,
     onUserInput = uiState.userActivity::onInput,
+    story = uiState.story,
     gameMap = { GameMapCenter(controller.gameMap.gameMap, controller.selection, uiState.gameMapScroll, modifier = it) },
 )

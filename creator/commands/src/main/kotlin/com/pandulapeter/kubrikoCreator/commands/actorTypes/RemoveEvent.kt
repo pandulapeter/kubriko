@@ -17,11 +17,12 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.DeleteInSavedGames
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
+import com.pandulapeter.kubrikoCreator.commands.notingInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.savesGames
-import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -41,12 +42,12 @@ public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val noted = context.beatDeletedWith(input)?.let { DeleteInSavedGames.apply(context, DeleteInSavedGames.Input(listOf(it))) }
-        if (noted?.failure != null) return noted
-        val applied = context.unchoosingGoneRoutines {
-            context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withEventRemoved(input.eventIndex)) }
-        }
-        return applied.copy(inverse = applied.inverse?.thenRestoring(listOfNotNull(noted?.inverse)))
+        val deleted = context.beatDeletedWith(input)?.let { DeleteInSavedGames.Input(listOf(it)) } ?: return context.removeEvent(input)
+        return context.notingInSavedGames(note = deleted::noted, takeBack = deleted.reversed::noted, undone = Invocation(DeleteInSavedGames, deleted.reversed)) { context.removeEvent(input) }
+    }
+
+    private suspend fun CommandContext.removeEvent(input: Input): Applied = unchoosingGoneRoutines {
+        keepingTypes { requireBlockTypes.put(requireType(input.actorType).withEventRemoved(input.eventIndex)) }
     }
 
     /**

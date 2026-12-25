@@ -991,8 +991,8 @@
     <string name="action_copy_event_as_text">Copy this Event as text</string>
     <string name="action_copy_page_as_text">Copy the whole page as text</string>
     <string name="action_paste_text">Paste text here…</string>
-    <string name="paste_page_title">Paste a page</string>
-    <string name="paste_page_add">Add to the page</string>
+    <string name="paste_page_title">Paste text</string>
+    <string name="paste_page_add">Add what was read</string>
     <plurals name="paste_page_read">
         <item quantity="one">%1$d line was read.</item>
         <item quantity="other">%1$d lines were read.</item>
@@ -3018,6 +3018,7 @@
     <string name="action_show_in_story">Show it in Story</string>
     <string name="storyline_note">A storyline: its beats follow each other, and its Properties are the facts it remembers.</string>
     <string name="story_empty">No story yet. A storyline is a Manager type made of beats: the steps of the story, like FindTheKey, each starting once the one before it is over. Its Properties are its facts: what the story remembers, like whether the door is open.</string>
+    <string name="story_no_beats">No beats left. Without one this is only a Manager type, which Story no longer lists once you leave it.</string>
     <string name="story_facts">Facts it remembers: %1$s</string>
     <string name="story_facts_none">No facts yet. Facts are the Properties of its Manager type: what the story remembers.</string>
     <string name="story_order_note">Its beats follow each other from the top down, unless a Go on with a beat Block leads elsewhere.</string>

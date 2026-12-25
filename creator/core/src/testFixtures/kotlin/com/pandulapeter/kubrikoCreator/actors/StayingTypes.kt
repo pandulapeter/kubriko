@@ -68,19 +68,32 @@ object StayingTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(traveler, local, gate)
+    /**
+     * A story whose first beat ends in another Scene, once its `sails` are set.
+     */
+    val voyage = ManagerTypeDefinition(
+        name = "Voyage",
+        properties = numbers("sails"),
+        events = listOf(
+            EventDefinition(EventType.BEAT, name = "Ashore", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Number("sails", Comparison.GREATER)), BlockDefinition.GoToScene(HARBOR))),
+            EventDefinition(EventType.BEAT, name = "Aboard", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Number("sails", Comparison.EQUAL, NumberValue.Fixed(9f))))),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(traveler, local, gate, voyage)
 
     val cast: List<CastMemberDefinition> = listOf(CastMemberDefinition(ABBOT, traveler.name), CastMemberDefinition(PRIOR, traveler.name))
 
     /**
-     * [TRAIL] and [CHAPEL] place a traveler, a local one, and one more Actor, [ABBEY] only the abbot, and [PRIORY] both members and a
-     * traveler who is nobody in particular.
+     * [TRAIL] and [CHAPEL] place a traveler, a local one, and one more Actor, [ABBEY] only the abbot, [PRIORY] both members and a
+     * traveler who is nobody in particular, and [HARBOR] nobody.
      */
     val scenes: Map<String, List<SceneActorEntry>> = mapOf(
         TRAIL to listOf(placedAt(x = TRAIL_X, traveler.name), placedAt(x = -TRAIL_X, local.name), placedAt(x = 0f, "Pebble")),
         CHAPEL to listOf(placedAt(x = CHAPEL_X, traveler.name), placedAt(x = -CHAPEL_X, local.name), placedAt(x = 0f, "Pebble")),
         ABBEY to listOf(placedAt(x = 0f, traveler.name, ABBOT)),
         PRIORY to listOf(placedAt(x = 0f, traveler.name, PRIOR), placedAt(x = 50f, traveler.name, ABBOT), placedAt(x = -50f, traveler.name)),
+        HARBOR to emptyList(),
     )
 
     private fun placedAt(x: Float, type: String, member: String? = null): SceneActorEntry {
@@ -94,6 +107,7 @@ object StayingTypes {
     const val CHAPEL = "Chapel"
     private const val ABBEY = "Abbey"
     private const val PRIORY = "Priory"
+    private const val HARBOR = "Harbor"
     const val TRAIL_X = 100f
     const val CHAPEL_X = 300f
     const val NAP_SECONDS = 0.5f

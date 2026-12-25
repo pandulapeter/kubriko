@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ScenesCodeGeneratorTest {
@@ -23,6 +24,9 @@ class ScenesCodeGeneratorTest {
         val code = ScenesCodeGenerator.generate("com.example.game", isSaving = true)
         assertContains(code, "            if (_isGoingAnew || scene == currentScene) return\n")
         assertContains(code, "    internal val firstScene: String? = null,\n")
+        assertContains(code, "            if (!_isGoingAnew && loading?.isActive != true) load(scene, isFirst = false)\n")
+        assertContains(code, "        shownScene = loadedScene\n        _arriveAnew()\n")
+        assertFalse("_arriveAnew" in this.code)
         assertEquals(3, code.split("_isGoingAnew = false").size - 1, "It starts so, and ends once the Scene arrives or can't.")
         assertContains(code, "        loading = scope.launch {\n            // A saved game may start in another Scene.\n            if (isFirst) _progress.awaitFirstScene()\n")
     }

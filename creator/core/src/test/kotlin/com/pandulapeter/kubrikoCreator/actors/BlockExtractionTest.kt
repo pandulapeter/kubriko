@@ -118,6 +118,17 @@ class BlockExtractionTest {
     }
 
     @Test
+    fun aPropertyCalledLikeAParameterIsNotTheParameter() {
+        val event = frame(BlockDefinition.SetNumber("speed", number(3f)), BlockDefinition.Stop())
+        val extraction = BlockExtraction("hurry", runOf(event), mapOf(0 to "amount"))
+        assertNull(extraction.hidingParameter)
+        assertNull(extraction.callFor(runOf(frame(BlockDefinition.SetNumber("speed", NumberValue.Property("amount")), BlockDefinition.Stop()))))
+        val reading = frame(BlockDefinition.SetNumber("speed", number(3f)), BlockDefinition.SetNumber("top", NumberValue.Property("amount")))
+        assertEquals("amount", BlockExtraction("hurry", runOf(reading), mapOf(0 to "amount")).hidingParameter)
+        assertEquals("amount", BlockExtraction("hurry", runOf(frame(event.blocks[0], BlockDefinition.Kotlin("amount += 1f"))), mapOf(0 to "amount")).hidingParameter)
+    }
+
+    @Test
     fun oneParameterStandsForValuesThatAreTheSame() {
         fun event(first: Float, second: Float) = frame(BlockDefinition.SetNumber("speed", number(first)), BlockDefinition.SetNumber("top", number(second)))
         val names = mapOf(0 to "amount", 1 to "amount")

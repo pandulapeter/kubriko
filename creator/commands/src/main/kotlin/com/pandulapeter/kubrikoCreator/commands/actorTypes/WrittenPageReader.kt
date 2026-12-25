@@ -102,11 +102,22 @@ public class WrittenPageReader(
      */
     private fun linesOf(text: String, firstEvent: EventDefinition): List<WrittenSourceLine> {
         val lines = text.lineSequence().take(MAXIMUM_LINES).withIndex()
-            .map { (number, line) -> WrittenScript.Line(number, line.takeWhile(Char::isWhitespace).sumOf { if (it == '\t') TAB_WIDTH else 1 }, line.trim().replace(LIST_MARKER, "").trim()) }
+            .map { (number, line) -> lineOf(number, line) }
             .filter { it.text.isNotEmpty() }
             .toList()
             .let { if (isScript) withCuesJoined(it, firstEvent) else it }
         return lines.mapIndexed { index, line -> WrittenSourceLine(line.number, line.indent, line.text, holdsLines = line.indent < (lines.getOrNull(index + 1)?.indent ?: 0)) }
+    }
+
+    private fun lineOf(number: Int, written: String): WrittenScript.Line {
+        val text = written.trim()
+        val marker = LIST_MARKER.find(text)?.value.orEmpty()
+        return WrittenScript.Line(
+            number = number,
+            indent = written.takeWhile(Char::isWhitespace).sumOf { if (it == '\t') TAB_WIDTH else 1 },
+            text = text.drop(marker.length),
+            listNumber = marker.trim().takeIf { it.firstOrNull()?.isDigit() == true }.orEmpty(),
+        )
     }
 
     private fun withCuesJoined(lines: List<WrittenScript.Line>, firstEvent: EventDefinition): List<WrittenScript.Line> {
@@ -222,8 +233,8 @@ public class WrittenPageReader(
         private const val FEWEST_WORDS_OF_COMMAND = 3
 
         /**
-         * What a list or a heading starts its lines with in Markdown and plain text.
+         * What a list or a heading starts its lines with in Markdown and plain text, no list being so long that a year is a number of it.
          */
-        private val LIST_MARKER = Regex("^(?:#+|[-*•–]|[0-9]+[.)])\\s+")
+        private val LIST_MARKER = Regex("^(?:#+|[-*•–]|[0-9]{1,3}[.)])\\s+")
     }
 }

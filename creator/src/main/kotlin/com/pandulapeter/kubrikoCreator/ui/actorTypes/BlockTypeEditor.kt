@@ -105,7 +105,7 @@ internal fun BlockTypeEditor(
     val addableEventTypes = remember(standIn, definition.kind, scope.stateNames) { addableEventTypesOf(standIn, definition, scope) }
     val eventListLabels = EventListLabels.of(standIn)
     Column {
-        EditedTypeHeader(standIn, definition, inheritance, isChangedByHand, highlight, onTypeSelected, actions)
+        EditedTypeHeader(standIn, definition, inheritance, isChangedByHand, highlight, onTypeSelected, actions, shownBeat = event?.takeIf { it.type == EventType.BEAT }?.name)
         HorizontalDivider()
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -231,6 +231,8 @@ private class ShownBlocks(val event: EventDefinition, val index: Int, val key: L
 
 /**
  * What is edited: the type's own details, or what those a [standIn] stands in for are.
+ *
+ * @param shownBeat The name of the Event shown, if it is a beat.
  */
 @Composable
 private fun EditedTypeHeader(
@@ -241,10 +243,11 @@ private fun EditedTypeHeader(
     highlight: ActorTypeHighlight?,
     onTypeSelected: (String) -> Unit,
     actions: BlockTypeEditorActions,
+    shownBeat: String?,
 ) = if (standIn != null) {
     StandInHeader(standIn)
 } else {
-    TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions)
+    TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions, shownBeat)
 }
 
 /**
@@ -398,6 +401,7 @@ private fun TypeDetails(
     flashKey: Any?,
     onTypeSelected: (String) -> Unit,
     actions: BlockTypeEditorActions,
+    shownBeat: String?,
 ) {
     BlockTypeHeader(
         definition = definition,
@@ -428,6 +432,7 @@ private fun TypeDetails(
     StorylineLink(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
         definition = definition,
+        shownBeat = shownBeat,
     )
     HealthHintsList(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),

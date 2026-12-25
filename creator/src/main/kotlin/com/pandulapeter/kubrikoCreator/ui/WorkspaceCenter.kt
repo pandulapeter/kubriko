@@ -54,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
 import com.pandulapeter.kubrikoCreator.ui.sprites.rememberIdentityOf
 import com.pandulapeter.kubrikoCreator.ui.story.StoryOverview
+import com.pandulapeter.kubrikoCreator.ui.story.StoryOverviewState
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +93,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param gameResources The sprites and fonts of the game's own module, which its types can use.
  * @param sprites What the sprite editor needs of the workspace.
  * @param vocabulary What every type's Blocks can use besides the types.
+ * @param story Where the user is in the Story overview.
  * @param gameMap The Game map, composed, and so worked out, only while it is selected.
  */
 @Composable
@@ -130,6 +132,7 @@ internal fun WorkspaceCenter(
     sprites: SpriteEditing = SpriteEditing(),
     revealed: Reveal? = null,
     onUserInput: () -> Unit = {},
+    story: StoryOverviewState,
     gameMap: @Composable (Modifier) -> Unit = {},
 ) {
     val spriteIdentity = (selection as? WorkspaceSelection.Sprite)?.let { sprites.state.rememberIdentityOf(it.path) }
@@ -167,7 +170,7 @@ internal fun WorkspaceCenter(
             SharedDefinitionsEditor(selection == WorkspaceSelection.Cast, vocabulary, blockTypes, spriteChoices, audioFiles, sceneNames, onCommand, onCommandIfValid, panelLayout, onTypeSelected, revealed, contentModifier)
         }
     } else if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.Story) {
-        StoryOverview(modifier = contentModifier, types = blockTypes, onCommand = onCommand, onCommandIfValid = onCommandIfValid, panelLayout = panelLayout, revealed = revealed)
+        StoryOverview(state = story, modifier = contentModifier, types = blockTypes, onCommand = onCommand, onCommandIfValid = onCommandIfValid, panelLayout = panelLayout, revealed = revealed)
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -18,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
@@ -40,8 +42,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -124,12 +128,22 @@ class RenameInSavedGamesTest {
         assertEquals(listOf("levels/cave"), context.scenes.names())
     }
 
+    @Test
+    fun aBeatWhoseEventCantBeRemovedIsStillInSavedGames() = runTest {
+        val context = context(isSaving = true, isLocked = true)
+        assertFailsWith<IOException> { Invocation(RemoveEvent, RemoveEvent.Input("Story", 0)).apply(context) }
+        assertEquals("Opening", context.requireType("Story").events.first().name)
+        assertFalse("Opening" in context.saves().orEmpty())
+    }
+
     private fun CommandContext.saves(): String? = File(project.rootDirectory, SAVES).takeIf { it.exists() }?.readText()
 
     /**
      * A project on disk with a story, a type, a member of the cast, and a Scene, saving the game or not.
+     *
+     * @param isLocked Whether no type can be changed any more.
      */
-    private suspend fun TestScope.context(isSaving: Boolean): CommandContext {
+    private suspend fun TestScope.context(isSaving: Boolean, isLocked: Boolean = false): CommandContext {
         val root = testDirectory()
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
@@ -139,7 +153,11 @@ class RenameInSavedGamesTest {
         store.save(ManagerTypeDefinition("Story", properties = listOf(PropertyDefinition.Number("ore")), events = listOfNotNull(EventDefinition(EventType.BEAT, name = "Opening"), saving)))
         store.save(ActorTypeDefinition("Villager"))
         store.saveDefinition(DefinitionKinds.CAST, CastMemberDefinition("Baker", "Villager"))
-        val context = commandContext(blockTypes = blockTypesController(repository = store), rootDirectory = root, ownWrites = ownWrites)
+        val controller = blockTypesController(repository = store)
+        val locked = object : BlockTypes by controller {
+            override fun put(definition: BlockTypeDefinition): Unit = throw IOException("The file is locked.")
+        }
+        val context = commandContext(blockTypes = if (isLocked) locked else controller, rootDirectory = root, ownWrites = ownWrites)
         context.scenes.write("levels/cave", "[]")
         File(context.scenes.resourcesDirectory, "files/sounds/hit.wav").apply { parentFile.mkdirs() }.writeText("")
         context.blockTypes!!.regenerate()

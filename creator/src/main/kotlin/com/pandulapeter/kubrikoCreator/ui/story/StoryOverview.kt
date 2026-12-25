@@ -16,14 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -45,10 +43,12 @@ import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
  * the one selected, below what the selected beat or storyline is. What to do about a story there isn't yet, without one. The
  * Blocks of a beat are edited in its Manager type's editor, which every beat leads to.
  *
- * @param revealed The storyline to select, asked for from elsewhere.
+ * @param state Where the user is in it, kept while something else is shown.
+ * @param revealed The storyline or beat to select, asked for from elsewhere.
  */
 @Composable
 internal fun StoryOverview(
+    state: StoryOverviewState,
     types: List<BlockTypeDefinition>,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
@@ -56,39 +56,51 @@ internal fun StoryOverview(
     modifier: Modifier = Modifier,
     revealed: Reveal? = null,
 ) {
-    val storylines = remember(types) { storylinesOf(types) }
-    var selected by remember { mutableStateOf<StoryPlace?>(null) }
+    val listed = remember { ListedStorylines() }
+    val storylines = remember(types) { listed.among(types) }
     LaunchedEffect(revealed) {
-        (revealed?.place as? RevealedPlace.Storyline)?.let { selected = StoryPlace(it.name) }
+        (revealed?.place as? RevealedPlace.Storyline)?.let { state.select(StoryPlace(it.name, it.beat)) }
     }
-    val shown = remember(selected, storylines) { selected.rowAmong(storylines) }
+    val shown = remember(state.selected, storylines) { state.selected.rowAmong(storylines) }
     if (shown == null) {
         StoryEmptyState(modifier)
         return
     }
-    val actions = remember(onCommand, onCommandIfValid) { StoryActions(onCommand, onCommandIfValid) }
+    val actions = remember(onCommand, onCommandIfValid) { StoryActions(onCommand, onCommandIfValid, listed) }
+    val outlineState = remember { StoryOutlineState() }
     val places = LocalPlaceOpening.current
     val open = { row: StoryRow -> places.open(CommandTarget.BlockType(row.storyline.name, eventIndex = row.beat?.eventIndex)) }
     val outline = @Composable { outlineModifier: Modifier ->
         StoryOutline(
             modifier = outlineModifier,
+            state = outlineState,
             storylines = storylines,
             selected = shown.place,
-            onSelected = { selected = it },
+            onSelected = state::select,
             onOpen = { open(it) },
             actions = actions,
+            listState = state.outlineScroll,
         )
     }
     val map = @Composable { mapModifier: Modifier ->
-        Column(mapModifier.background(MaterialTheme.colorScheme.surface)) {
-            StoryDetails(row = shown, onOpen = { open(shown) })
-            HorizontalDivider()
-            StoryMap(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                beats = shown.storyline.beats,
-                selected = shown.beatIndex,
-                onSelected = { index -> selected = StoryPlace(shown.storyline.name, shown.storyline.beats[index].name) },
-            )
+        BoxWithConstraints(mapModifier.background(MaterialTheme.colorScheme.surface)) {
+            val detailsHeight = maxHeight / 2
+            Column(Modifier.fillMaxSize()) {
+                StoryDetails(modifier = Modifier.heightIn(max = detailsHeight), row = shown, onOpen = { open(shown) })
+                HorizontalDivider()
+                if (shown.storyline.beats.isEmpty()) {
+                    StoryWithoutBeats(modifier = Modifier.fillMaxWidth().weight(1f), onNewBeat = { outlineState.addBeat(shown) })
+                } else {
+                    StoryMap(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        beats = shown.storyline.beats,
+                        selected = shown.beatIndex,
+                        onSelected = { index -> state.select(StoryPlace(shown.storyline.name, shown.storyline.beats[index].name)) },
+                        across = state.mapScrollAcross,
+                        down = state.mapScrollDown,
+                    )
+                }
+            }
         }
     }
     BoxWithConstraints(modifier) {

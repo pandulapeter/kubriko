@@ -29,6 +29,11 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_
  * Kubriko runs every added Event of a batch before the lists of Actors have any of them, so only then do they surely hold
  * the Scene's. Kotlin adding one of its Actors again right after the change may get it into the batch that removes it, which
  * Kubriko takes for keeping it, telling it neither; the `_SceneEnd` then tells it both.
+ *
+ * For the same reason the last Scene's Actors are still ticked while the new one's added Events run. A saved game's values wouldn't
+ * survive that, so its Scene comes in two steps ([savingMembers]): the last one's Actors go first, and once the `_SceneStart` is
+ * removed, which is after Kubriko's lists lost them, the next frame gives the values and adds the new one's. The screen is empty for
+ * that frame or two.
  */
 internal object SceneLoadingCode {
 
@@ -84,7 +89,7 @@ internal object SceneLoadingCode {
      * @param isSaving Whether the game saves its progress ([SavingCode]), whose Scenes start as it was saved.
      * @param hasStaying Whether Actors may stay when the Scene changes ([SceneStayingCode]).
      */
-    fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = lockMembers(countedTypes, hasCast, hasStaying) + """
+    fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = lockMembers(countedTypes, hasCast, isSaving, hasStaying) + """
             |
             |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${if (isSaving) "\n        ${SavingCode.FIELD} = ${SavingCode.lookup("kubriko")}" else ""}${delivery.lookups}
             |        if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
@@ -111,14 +116,14 @@ internal object SceneLoadingCode {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            val scene = currentScene ?: return
-            |            if (loading?.isActive != true) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
+            |            if (${if (isSaving) "!_isGoingAnew && " else ""}loading?.isActive != true) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
             |        }
             |    }
             |
             |    /**
             |     * Starts loading [scene], under the load lock.
             |     */
-            |    private fun load(scene: String, isFirst: Boolean${if (hasCast) ", isRestart: Boolean = false" else ""}${if (isSaving) ", onLeaving: (() -> Unit)? = null, onArriving: ((List<Actor>) -> List<Actor>)? = null" else ""}) {
+            |    private fun load(scene: String, isFirst: Boolean${if (hasCast) ", isRestart: Boolean = false" else ""}${if (isSaving) ", onLeft: (() -> Unit)? = null, onArriving: ((List<Actor>) -> List<Actor>)? = null" else ""}) {
             |        currentScene = scene
             |        val load = ++_loads
             |        loading?.cancel()
@@ -146,31 +151,53 @@ internal object SceneLoadingCode {
             |            }
             |            _withLoadLock {
             |                if (_loads != load) return@launch
-            |                loading = null${if (isSaving) "\n                _isGoingAnew = false" else ""}
+            |                loading = null
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
             |                if (!isFirst) {${if (hasStaying) "\n                    ${SceneStayingCode.startCode(isSaving)}" else ""}
-            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart${if (hasStaying) ", staying" else ""})" else ""}${if (isSaving) "\n                    onLeaving?.invoke()" else ""}
+            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart${if (hasStaying) ", staying" else ""})" else ""}
             |                    actorManager.removeAll()
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
             |                    actorManager.add(managerActors)${if (hasStaying) "\n                    ${SceneStayingCode.ADD_CODE}" else ""}
             |                }
-            |                actorManager.add(${arrivingCode(hasCast, isSaving, hasStaying)} + _SceneEnd($SCENE_CHANGES_FIELD))
-            |                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.
-            |                loadedScene = scene
+            |${if (isSaving) savedArrivingCode() else arrivingCode(hasCast, isSaving, hasStaying).prependIndent("                ")}
             |            }
             |        }
             |    }
-    """.trimMargin() + (if (isSaving) savingMembers() else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
+    """.trimMargin() + (if (isSaving) savingMembers(arrivingCode(hasCast, isSaving, hasStaying)) else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
 
     private fun arrivingCode(hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean): String {
         // Who stays goes first, so that the cast expects nobody who doesn't come.
         val placed = if (hasStaying) SceneStayingCode.arriving("actors") else "actors"
         val actors = if (hasCast) "${CastCode.FIELD}.arrivingWithScene($placed)" else placed
-        return if (isSaving) "$actors.let { _actors -> onArriving?.invoke(_actors) ?: _actors }" else actors
+        val arriving = if (isSaving) "$actors.let { _actors -> onArriving?.invoke(_actors) ?: _actors }" else actors
+        return """
+            actorManager.add($arriving + _SceneEnd($SCENE_CHANGES_FIELD))
+            // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.
+            loadedScene = scene
+        """.trimIndent()
     }
 
-    private fun savingMembers() = """
+    private fun savedArrivingCode() = """
+        if (onLeft == null) {
+            arrive(scene, actors)
+        } else {
+            _arrival = {
+                onLeft()
+                arrive(scene, actors, onArriving)
+            }
+        }
+    """.trimIndent().prependIndent("                ")
+
+    /**
+     * What `onUpdate` runs in a game that saves.
+     */
+    const val ARRIVE_ANEW_CALL = "_arriveAnew()"
+
+    /**
+     * @param arriving What adds a Scene's Actors.
+     */
+    private fun savingMembers(arriving: String) = """
             |
             |    private lateinit var ${SavingCode.FIELD}: ${SavingCode.NAME}
             |
@@ -180,24 +207,56 @@ internal object SceneLoadingCode {
             |    internal val isLoading: Boolean get() = _withLoadLock { loading != null }
             |
             |    /**
-            |     * Whether a saved game's Scene is being loaded, which the last Scene's Blocks can't change any more.
+            |     * Whether a saved game's Scene is on its way, until the last Scene's Actors are gone, whose Blocks go nowhere else.
             |     */
             |    private var _isGoingAnew = false
             |
             |    /**
-            |     * Loads [scene] whatever is shown, for a saved game: [onLeaving] once the last Scene's Actors are told to go, and
-            |     * then with what [onArriving] makes of its own.
+            |     * What adds a saved game's Scene's Actors, once the last Scene's are gone.
             |     */
-            |    internal fun goToAnew(scene: String, onLeaving: () -> Unit, onArriving: (List<Actor>) -> List<Actor>) {
+            |    @Volatile
+            |    private var _arrival: (() -> Unit)? = null
+            |
+            |    /**
+            |     * The Scene change whose last Scene's Actors are surely in none of Kubriko's lists any more.
+            |     */
+            |    @Volatile
+            |    private var _leftWith = -1
+            |
+            |    /**
+            |     * Loads [scene] whatever is shown, for a saved game: [onLeft] once the last Scene's Actors are gone, between two frames,
+            |     * and then with what [onArriving] makes of its own.
+            |     */
+            |    internal fun goToAnew(scene: String, onLeft: () -> Unit, onArriving: (List<Actor>) -> List<Actor>) {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            _isGoingAnew = true
-            |            load(scene, isFirst = false, onLeaving = onLeaving, onArriving = onArriving)
+            |            load(scene, isFirst = false, onLeft = onLeft, onArriving = onArriving)
             |        }
+            |    }
+            |
+            |    /**
+            |     * Adds a saved game's Scene's Actors on the first frame none of the last Scene's is ticked on.
+            |     */
+            |    private fun _arriveAnew() {
+            |        if (_arrival == null || _leftWith != $SCENE_CHANGES_FIELD) return
+            |        _withLoadLock {
+            |            val arrival = _arrival ?: return
+            |            _arrival = null
+            |            _isGoingAnew = false
+            |            arrival()
+            |        }
+            |    }
+            |
+            |    /**
+            |     * Adds [actors], just read from [scene], under the load lock.
+            |     */
+            |    private fun arrive(scene: String, actors: List<Actor>, onArriving: ((List<Actor>) -> List<Actor>)? = null) {
+            |${arriving.prependIndent("        ")}
             |    }
     """.trimMargin()
 
-    private fun lockMembers(countedTypes: List<String>, hasCast: Boolean, hasStaying: Boolean) = """
+    private fun lockMembers(countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = """
             |
             |    private val _loadLock = ${AtomicsCode.PACKAGE}.AtomicInt(0)
             |
@@ -234,7 +293,7 @@ internal object SceneLoadingCode {
             |        override fun onAdded(kubriko: Kubriko) {
             |            $SCENE_STARTED_FIELD = number${linesOf(ActorCountCode.startLinesOf(countedTypes) + listOfNotNull(SceneStayingCode.ENTER_CODE.takeIf { hasStaying }))}
             |            actorManager.remove(this)
-            |        }
+            |        }${if (isSaving) "\n\n        override fun onRemoved() {\n            _leftWith = number\n        }" else ""}
             |    }
             |
             |    /**

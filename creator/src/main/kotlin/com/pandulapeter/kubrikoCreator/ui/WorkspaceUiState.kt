@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.ConversationSearchState
 import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
+import com.pandulapeter.kubrikoCreator.ui.story.StoryOverviewState
 
 /**
  * What the workspace screen shows besides the project: its side panels, its dialogs, and the AI step the user went back to.
@@ -168,6 +169,11 @@ internal class WorkspaceUiState(
      * Where the Game map is scrolled to, which coming back from what it led to keeps.
      */
     val gameMapScroll = LazyGridState()
+
+    /**
+     * Where the user is in the Story overview, which coming back from what it led to keeps.
+     */
+    val story = StoryOverviewState()
 
     /**
      * Tells Shift pressed twice, which opens quick open.

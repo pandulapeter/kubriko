@@ -20,7 +20,6 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
-import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -160,10 +159,15 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
     protected abstract fun sceneNamed(saved: String): String
 
     /**
-     * Goes to [scene], even if it is the one shown: [onLeaving] once the last Scene's Actors are told to go, and then with what
-     * [onArriving] makes of its own.
+     * Goes to [scene], even if it is the one shown: [onLeft] once the last Scene's Actors are gone, between two frames, and then with
+     * what [onArriving] makes of its own.
      */
-    protected abstract fun goTo(scene: String, onLeaving: () -> Unit, onArriving: (List<Actor>) -> List<Actor>)
+    protected abstract fun goTo(scene: String, onLeft: () -> Unit, onArriving: (List<Actor>) -> List<Actor>)
+
+    /**
+     * Whether [actor] goes on to the next Scene while one is being loaded, rather than leaving with the last one.
+     */
+    protected abstract fun stays(actor: Actor): Boolean
 
     /**
      * Whether [actor] only gives Manager types whose values are saved what they have as its Scene starts.
@@ -369,31 +373,21 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
     }
 
     /**
-     * Goes to [scene] with [values], which wait until its Actors arrive, since the last Scene's would still change them. A loaded
-     * game keeps its own over what the Scene gives the Manager types.
+     * Goes to [scene] with [values], which wait until the last Scene's Actors are gone, since those would still change them, and come
+     * before its own. A loaded game keeps its own over what the Scene gives the Manager types.
      */
     private fun goTo(scene: String, values: GeneratedSavedValues) = goTo(
         scene = scene,
-        onLeaving = { take(values) },
-        onArriving = { actors -> listOf(Loading(values)) + arriving(if (values.isEmpty) actors else actors.filterNot(::givesSavedValues), values) },
+        onLeft = { take(values) },
+        onArriving = { actors -> arriving(if (values.isEmpty) actors else actors.filterNot(::givesSavedValues), values) },
     )
 
     private fun take(values: GeneratedSavedValues) {
         startingValues = null
+        // Only the last Scene can have asked for it.
+        isSaveWanted = false
         members.forEach { (member, name) -> cast.setGone(member, values.toggle("$name.$GONE", false)) }
         load(values)
-    }
-
-    /**
-     * The first Actor of a Scene a saved game starts in, which gives the Manager types their values once more, as the last Scene's Actors
-     * may have changed them, or asked for a save, until the frame they were in was over. It removes itself again.
-     */
-    private inner class Loading(private val values: GeneratedSavedValues) : Actor {
-        override fun onAdded(kubriko: Kubriko) {
-            isSaveWanted = false
-            load(values)
-            kubriko.get<ActorManager>().remove(this)
-        }
     }
 
     /**
@@ -455,8 +449,8 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
             }
             values.putToggle("$name.$GONE", cast.isGone(member))
             if (member in owed) return@forEach
-            // Those still here while another Scene is loaded are the last one's.
-            val actor = if (isSceneThere) cast.actorsOf(member).firstOrNull() else null
+            // Those still here while another Scene is loaded are the last one's, but for who goes on to it.
+            val actor = cast.actorsOf(member).firstOrNull()?.takeIf { isSceneThere || stays(it) }
             if (actor != null) {
                 values.putToggle("$name.$HERE", true)
                 (actor as? Positionable)?.body?.position?.let { position ->

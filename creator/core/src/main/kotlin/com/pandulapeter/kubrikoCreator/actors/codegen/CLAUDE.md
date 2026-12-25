@@ -230,5 +230,5 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   types (`GameStartCode`), the storylines, and the first Scene wait until it was read (or never will be, as in a test). What asks to
   load, start over, or save is answered in one place, a frame later. No beat may save over a game the player didn't take up, and one
   played from a beat or a Scene ignores what its start asks for and writes nothing.
-  A loaded game's values are given as its Scene arrives, after the last one's Actors and before its own, and win over what the Scene
-  gives the Manager types; until then no Block goes anywhere else.
+  A loaded game's values are given once the last Scene's Actors are gone, which takes a batch of its own (`SceneLoadingCode`), and
+  before its own Scene's come, and win over what that gives the Manager types; until then no Block goes anywhere else.

@@ -12,12 +12,16 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 import androidx.compose.ui.graphics.Color
 import com.example.playable.generated.Chronicle
 import com.example.playable.generated.GeneratedCast
+import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.Ledger
 import com.example.playable.generated.Scribe
 import com.example.playable.generated.Wanderer
 import com.example.playable.generated.Weather
+import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
@@ -126,15 +130,49 @@ class SavingTest {
         goToScene(SHRINE)
         ledger.coins = 7f
         order(1)
-        val changes = manager<GeneratedScenes>().sceneChanges
-        order(2)
-        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) {
-            val isThere = manager<GeneratedScenes>().sceneChanges > changes
-            if (!isThere) ledger.coins = 2f
-            isThere
-        }
+        ledger.coins = 1f
+        val spendthrift = Spendthrift()
+        add(spendthrift)
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { spendthrift.isGone }
         settle()
         assertEquals(SHRINE to 7f, manager<GeneratedScenes>().shownScene to ledger.coins)
+    }
+
+    /**
+     * Loads the game, and from then on spends the coins, goes to [ROAD], and asks for a save for as long as Kubriko still ticks it. Each
+     * of its frames is long, so that Kubriko adds the next Scene's Actors on its own thread in the middle of one.
+     */
+    private class Spendthrift : Dynamic {
+        override val isAlwaysActive = true
+        private lateinit var kubriko: Kubriko
+        private var isLoading = false
+
+        @Volatile
+        var isGone = false
+            private set
+
+        override fun onAdded(kubriko: Kubriko) {
+            this.kubriko = kubriko
+        }
+
+        override fun update(deltaTimeInMilliseconds: Int) {
+            val progress = kubriko.get<GeneratedProgress>()
+            if (!isLoading) {
+                isLoading = true
+                progress.load()
+                return
+            }
+            val end = System.nanoTime() + FRAME_IN_NANOSECONDS
+            while (System.nanoTime() < end) {
+                kubriko.get<Ledger>().coins = 2f
+                kubriko.get<GeneratedScenes>().goTo(ROAD)
+                progress.save()
+            }
+        }
+
+        override fun onRemoved() {
+            isGone = true
+        }
     }
 
     @Test
@@ -145,8 +183,7 @@ class SavingTest {
         ledger.names = emptyList()
         order(5)
         order(1)
-        order(3)
-        settle()
+        startNewGame()
         assertEquals(3f to listOf("Ann, Bo"), ledger.coins to ledger.names)
         assertEquals(5f, palmer.miles)
         assertTrue(chronicle.storyline.isAt(Chronicle.Beats.Opening) && !chronicle.storyline.hasFinished(Chronicle.Beats.Opening))
@@ -187,9 +224,16 @@ class SavingTest {
         advanceFrames(3)
     }
 
-    private fun GameTest.load() {
+    private fun GameTest.load() = goingElsewhere(2)
+
+    private fun GameTest.startNewGame() = goingElsewhere(3)
+
+    /**
+     * Has the Scribe do what takes the game to another Scene for [number], and waits until that is settled.
+     */
+    private fun GameTest.goingElsewhere(number: Int) {
         val changes = manager<GeneratedScenes>().sceneChanges
-        order(2)
+        order(number)
         advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().sceneChanges > changes }
         settle()
     }
@@ -210,5 +254,6 @@ class SavingTest {
         const val SHRINE = "Shrine"
         const val ROAD = "Road"
         const val PALMER = "Palmer"
+        const val FRAME_IN_NANOSECONDS = 20_000_000L
     }
 }

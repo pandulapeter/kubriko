@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
@@ -50,6 +57,9 @@ import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import com.pandulapeter.kubrikoCreator.ui.components.confirmingOnEnter
+import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
+import com.pandulapeter.kubrikoCreator.ui.rememberLast
 import com.pandulapeter.kubrikoCreator.ui.text
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
@@ -78,7 +88,8 @@ internal data class TurnedBlock(
 )
 
 /**
- * Asks how [blocks], each with its own scope of [scopes], become a custom Block of one of [owners].
+ * Asks how [blocks], each with its own scope of [scopes], become a custom Block of one of [owners]. While what is asked can't be
+ * done, what last could stays shown, so that nothing jumps as a name is typed.
  *
  * @param previewOf What would come of it as it is asked now.
  * @param onTurn Does it, or returns why it can't be done.
@@ -94,12 +105,18 @@ internal fun TurnIntoBlockDialog(
 ) {
     val scope = scopes.first()
     val values = remember(blocks) { blocks.runValues() }
-    var asked by remember { mutableStateOf(TurnedBlock(CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, scope.customBlocks.map { it.name }), owners.firstOrNull() ?: scope.typeName)) }
-    var refused by remember { mutableStateOf<Rejection?>(null) }
+    var settings by remember { mutableStateOf(TurnedBlock(CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, scope.customBlocks.map { it.name }), owners.firstOrNull() ?: scope.typeName)) }
+    val name = remember { TextFieldState(settings.name, initialSelection = TextRange(0, settings.name.length)) }
+    var refused by remember { mutableStateOf<Pair<TurnedBlock, Rejection>?>(null) }
+    fun askedNow() = settings.copy(name = name.text.toString())
+    val asked = askedNow()
     val preview = remember(asked, blocks, scopes) { previewOf(asked) }
-    fun ask(changed: TurnedBlock) {
-        asked = changed
-        refused = null
+    val possible = rememberLast(preview.takeIf { it.rejection == null })
+    fun turn() {
+        val turned = askedNow()
+        val rejection = onTurn(turned)
+        refused = rejection?.let { turned to it }
+        if (rejection == null) onDismiss()
     }
     CreatorDialog(
         title = stringResource(Res.string.turn_into_block_title),
@@ -108,7 +125,7 @@ internal fun TurnIntoBlockDialog(
         confirmButton = {
             TextButton(
                 enabled = preview.rejection == null,
-                onClick = { refused = onTurn(asked).also { if (it == null) onDismiss() } },
+                onClick = ::turn,
             ) { Text(stringResource(Res.string.turn_into_block_confirm)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
@@ -117,50 +134,78 @@ internal fun TurnIntoBlockDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = stringResource(Res.string.turn_into_block_message), style = MaterialTheme.typography.bodyMedium)
-            CompactTextField(
-                modifier = Modifier.fillMaxWidth(),
-                value = asked.name,
-                onValueChange = { ask(asked.copy(name = it)) },
-                label = stringResource(Res.string.turn_into_block_name),
-            )
-            preview.customBlock?.let { customBlock -> preview.call?.let { CallPreview(it, customBlock, scope) } }
-            if (owners.size > 1) OwnerRow(asked.owner, owners, onSelected = { ask(asked.copy(owner = it)) })
-            if (values.isNotEmpty()) {
-                Text(text = stringResource(Res.string.turn_into_block_values), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Column(modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
-                    values.forEach { value ->
-                        key(value.index) {
-                            ValueRow(
-                                value = value,
-                                block = blocks[value.blockIndex],
-                                scope = scopes[value.blockIndex],
-                                parameter = asked.parameters[value.index],
-                                newName = { freeParameterName(value, asked, scope) },
-                                onParameterChange = { name -> ask(asked.copy(parameters = if (name == null) asked.parameters - value.index else asked.parameters + (value.index to name))) },
-                            )
+            val scroll = rememberScrollState()
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .scrollEdgeFades(scroll, AlertDialogDefaults.containerColor, length = 24.dp)
+                    .verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(text = stringResource(Res.string.turn_into_block_message), style = MaterialTheme.typography.bodyMedium)
+                NameField(name, onConfirm = ::turn, onCancel = onDismiss)
+                val call = possible?.call
+                val customBlock = possible?.customBlock
+                if (call != null && customBlock != null) CallPreview(call, customBlock, scope, Modifier.alpha(if (preview.rejection == null) 1f else 0.5f))
+                if (owners.size > 1) OwnerRow(settings.owner, owners, onSelected = { settings = settings.copy(owner = it) })
+                if (values.isNotEmpty()) {
+                    Text(text = stringResource(Res.string.turn_into_block_values), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        values.forEach { value ->
+                            key(value.index) {
+                                ValueRow(
+                                    value = value,
+                                    block = blocks[value.blockIndex],
+                                    scope = scopes[value.blockIndex],
+                                    parameter = settings.parameters[value.index],
+                                    newName = { freeParameterName(value, settings, scope) },
+                                    onParameterChange = { parameter ->
+                                        settings = settings.copy(parameters = if (parameter == null) settings.parameters - value.index else settings.parameters + (value.index to parameter))
+                                    },
+                                )
+                            }
                         }
                     }
                 }
+                val elsewhereCount = possible?.elsewhereCount ?: 0
+                if (elsewhereCount > 0) {
+                    LabeledSwitch(
+                        modifier = Modifier.fillMaxWidth(),
+                        label = pluralStringResource(Res.plurals.turn_into_block_elsewhere, elsewhereCount, elsewhereCount),
+                        checked = settings.replacesElsewhere,
+                        onCheckedChange = { settings = settings.copy(replacesElsewhere = it) },
+                    )
+                }
             }
-            if (preview.elsewhereCount > 0) {
-                LabeledSwitch(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = pluralStringResource(Res.plurals.turn_into_block_elsewhere, preview.elsewhereCount, preview.elsewhereCount),
-                    checked = asked.replacesElsewhere,
-                    onCheckedChange = { ask(asked.copy(replacesElsewhere = it)) },
-                )
-            }
-            (refused ?: preview.rejection)?.let { FieldErrorText(it.toFieldError()) }
+            // Under what scrolls, so that the reason the button is disabled is seen however short the window is.
+            (refused?.takeIf { (turned, _) -> turned == asked }?.second ?: preview.rejection)?.let { FieldErrorText(it.toFieldError()) }
         }
     }
+}
+
+/**
+ * The [name] of the custom Block, focused and selected as the dialog opens, so that typing replaces it.
+ */
+@Composable
+private fun NameField(name: TextFieldState, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    CompactTextField(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .confirmingOnEnter(onConfirm = onConfirm, onCancel = onCancel),
+        state = name,
+        label = stringResource(Res.string.turn_into_block_name),
+    )
 }
 
 /**
  * How [call] will read where the Blocks were, whose [scope] doesn't know [customBlock] yet.
  */
 @Composable
-private fun CallPreview(call: BlockDefinition.CallBlock, customBlock: CustomBlockSignature, scope: BlockScope) = Column(
+private fun CallPreview(call: BlockDefinition.CallBlock, customBlock: CustomBlockSignature, scope: BlockScope, modifier: Modifier = Modifier) = Column(
+    modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
     val writer = rememberSentenceWriter(remember(scope, customBlock) { scope.copy(customBlocks = scope.customBlocks.filter { it.name != customBlock.name } + customBlock) })

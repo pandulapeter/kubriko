@@ -62,4 +62,4 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   overwritten one's. The support files read everything, so they are generated at every regeneration.
 - `.kubriko/saves.json` (`SavedNames`) holds only what was renamed or deleted in a game that saves. What renames something a saved game keeps
   notes it before anything else changes (`followedBySavedGames` in `commands`), so that the code generated next reads it, and a delete notes it with what it deletes
-  (`DeleteInSavedGames`), so that nothing new of the same name starts with it.
+  (`DeleteInSavedGames`), so that nothing new of the same name starts with it, and what still names it starts as new.

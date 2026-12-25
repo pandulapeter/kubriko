@@ -154,6 +154,11 @@ public data class SavedNames(
         internal val EMPTY: SavedNames = SavedNames()
 
         /**
+         * Whether [name], one of [savedTypes] or the like, stands for something that was deleted.
+         */
+        internal fun isDeleted(name: String): Boolean = name.startsWith(MARK)
+
+        /**
          * What tells a name nothing in a project can have.
          */
         private const val MARK = '\t'

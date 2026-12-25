@@ -31,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
 import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
+import com.pandulapeter.kubrikoCreator.ui.story.StoryOverviewState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.emptyFlow
 import java.io.File
@@ -96,6 +97,7 @@ class WorkspaceCenterTest {
                         markdown = markdown,
                         onSceneViewFailed = { _, _, _ -> },
                         onSceneViewShown = {},
+                        story = StoryOverviewState(),
                     )
                 }
             }

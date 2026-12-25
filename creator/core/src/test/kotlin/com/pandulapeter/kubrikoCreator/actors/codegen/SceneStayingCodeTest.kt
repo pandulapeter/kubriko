@@ -57,7 +57,7 @@ class SceneStayingCodeTest {
     @Test
     fun aSavedGamesSceneKeepsNobody() {
         val code = ScenesCodeGenerator.generate("com.example.game", hasCast = true, isSaving = true, hasStaying = true)
-        assertContains(code, "_startStaying(canStay = onLeaving == null)")
+        assertContains(code, "_startStaying(canStay = onLeft == null)")
         assertContains(code, "_cast.onSceneChange(sceneChanges, isRestart, staying)")
         assertContains(code, "_cast.arrivingWithScene(_withoutStaying(actors)).let {")
     }

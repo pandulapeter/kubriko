@@ -27,10 +27,12 @@ import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
  *
  * @param onCommand Runs a command, a delete once it is confirmed.
  * @param onCommandIfValid Runs a command, or returns why it can't be run.
+ * @param listed Told what a storyline is renamed to, so that it stays listed.
  */
 internal class StoryActions(
     private val onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     private val onCommandIfValid: (Invocation<*>) -> Rejection?,
+    private val listed: ListedStorylines,
 ) {
     /**
      * Adds a beat with a name no other has to [storyline] after the one at [index], or after them all, and tells its name once
@@ -54,13 +56,13 @@ internal class StoryActions(
         val beat = row.beat?.name
         return when {
             newName == (beat ?: row.storyline.name) -> null
-            beat == null -> onCommandIfValid(Invocation(RenameManagerType, RenameManagerType.Input(row.storyline.name, newName)))
+            beat == null -> onCommandIfValid(Invocation(RenameManagerType, RenameManagerType.Input(row.storyline.name, newName))).also { if (it == null) listed.keep(newName) }
             else -> onCommandIfValid(Invocation(RenameBeat, RenameBeat.Input(beat, newName)))
         }
     }
 
-    fun delete(row: StoryRow) {
+    fun delete(row: StoryRow, onDeleted: () -> Unit) {
         val beat = row.beat?.name
-        onCommand(if (beat == null) Invocation(DeleteManagerType, DeleteManagerType.Input(row.storyline.name)) else Invocation(DeleteBeat, DeleteBeat.Input(beat))) {}
+        onCommand(if (beat == null) Invocation(DeleteManagerType, DeleteManagerType.Input(row.storyline.name)) else Invocation(DeleteBeat, DeleteBeat.Input(beat)), onDeleted)
     }
 }

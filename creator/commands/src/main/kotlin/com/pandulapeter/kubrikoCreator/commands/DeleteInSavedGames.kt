@@ -32,19 +32,21 @@ internal object DeleteInSavedGames : WriteCommand<DeleteInSavedGames.Input> {
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        context.changeSavedNames { names ->
-            input.things.fold(names) { changed, thing ->
-                if (input.isBack) changed.restored(thing.kind, thing.name, thing.owner) else changed.deleted(thing.kind, thing.name, thing.owner)
-            }
-        }?.let { return Applied.failed(it) }
+        context.changeSavedNames(input::noted)?.let { return Applied.failed(it) }
         context.blockTypes?.regenerate()
-        return Applied(inverse = Invocation(DeleteInSavedGames, Input(input.things.asReversed(), isBack = !input.isBack)))
+        return Applied(inverse = Invocation(DeleteInSavedGames, input.reversed))
     }
 
     data class Input(
         val things: List<Thing>,
         val isBack: Boolean = false,
-    )
+    ) {
+        val reversed get() = Input(things.asReversed(), isBack = !isBack)
+
+        fun noted(names: SavedNames): SavedNames = things.fold(names) { changed, thing ->
+            if (isBack) changed.restored(thing.kind, thing.name, thing.owner) else changed.deleted(thing.kind, thing.name, thing.owner)
+        }
+    }
 
     /**
      * @param owner The type declaring the Property, for one of those.

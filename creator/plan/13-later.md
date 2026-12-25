@@ -33,6 +33,9 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
   the files brought back as the agent's again. Until somebody misses it, asking the assistant once more does the same.
 - **"Don't ask again"** on confirmations, listed in Creator settings so they can be turned back on, once a confirmation is asked often
   enough to need it.
+- **Easier first steps with stories,** each once somebody new to Creator stumbles over it: a conversation opening as a page rather than
+  as Block cards, a journal line among the texts Manager types show, a hint and a key for going on in the text box, a Block clicked in
+  the palette landing after the selected one, and beat names with spaces.
 
 ## When the benchmarks show it
 

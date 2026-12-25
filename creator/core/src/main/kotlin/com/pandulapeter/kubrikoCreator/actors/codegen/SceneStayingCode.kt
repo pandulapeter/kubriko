@@ -42,6 +42,11 @@ internal object SceneStayingCode {
     private const val ARE_TWO_FUNCTION = "_areTwoMembers"
 
     /**
+     * Whether [actor] goes on to the next Scene once the one shown changes.
+     */
+    fun stays(actor: String) = "($actor as? $INTERFACE)?.$NAME_FIELD != null"
+
+    /**
      * The first line of `onAdded` and of `onRemoved`. One a Block removes as the Scene changes is removed as any other, once.
      */
     const val ADDED_GUARD = "        if ($STAYING_FIELD) return"
@@ -173,7 +178,7 @@ internal object SceneStayingCode {
      * What a Scene change runs before anything else, and what it adds again after the last Scene's Actors were removed. A saved game's
      * Scene starts as it was saved, so nobody stays then.
      */
-    fun startCode(isSaving: Boolean) = "val staying = $START_FUNCTION(canStay = ${if (isSaving) "onLeaving == null" else "true"})"
+    fun startCode(isSaving: Boolean) = "val staying = $START_FUNCTION(canStay = ${if (isSaving) "onLeft == null" else "true"})"
     const val ADD_CODE = "actorManager.add(staying)"
 
     /**

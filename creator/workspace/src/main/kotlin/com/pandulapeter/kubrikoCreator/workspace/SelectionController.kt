@@ -70,12 +70,13 @@ public class SelectionController internal constructor(
      * One value for the center, the sidebar highlight, and the AI panel. A shown Scene wins over a type name left behind.
      */
     public val current: StateFlow<WorkspaceSelection> = combine(blockTypes?.selectedName ?: flowOf(null), sceneEditing.state, openText, ::selectionOf)
-        .stateIn(scope, SharingStarted.Eagerly, selectionOf(blockTypes?.selectedName?.value, sceneEditing.state.value, openText.value))
+        .stateIn(scope, SharingStarted.Eagerly, selectionNow())
 
     init {
         // The center can change without this controller (a deleted type deselects itself), and a place left behind
-        // would light up again when its type or Scene is shown next.
-        scope.launch { current.collect { selection -> if (_revealed.value?.place?.isIn(selection) == false) _revealed.value = null } }
+        // would light up again when its type or Scene is shown next. What is shown now is asked about, since current tells of
+        // it a moment late, when a place may have been asked for in what was opened since.
+        scope.launch { current.collect { if (_revealed.value?.place?.isIn(selectionNow()) == false) _revealed.value = null } }
     }
 
     /**
@@ -213,9 +214,10 @@ public class SelectionController internal constructor(
     public fun openCast(name: String? = null): Unit = openRevealing(WorkspaceSelection.Cast, name?.let { Reveal(RevealedPlace.CastMember(it)) })
 
     /**
-     * Shows the game's storylines, closing the Scene and deselecting the type, and the [storyline] among them, if given.
+     * Shows the game's storylines, closing the Scene and deselecting the type, and the [storyline] among them, or its
+     * [beat], if given.
      */
-    public fun openStory(storyline: String? = null): Unit = openRevealing(WorkspaceSelection.Story, storyline?.let { Reveal(RevealedPlace.Storyline(it)) })
+    public fun openStory(storyline: String? = null, beat: String? = null): Unit = openRevealing(WorkspaceSelection.Story, storyline?.let { Reveal(RevealedPlace.Storyline(it, beat)) })
 
     private fun openRevealing(selection: WorkspaceSelection, reveal: Reveal?) {
         if (current.value == selection) {
@@ -249,6 +251,8 @@ public class SelectionController internal constructor(
             _revealed.value = null
         }
     }
+
+    private fun selectionNow() = selectionOf(blockTypes?.selectedName?.value, sceneEditing.state.value, openText.value)
 
     private fun selectionOf(selectedName: String?, state: SceneEditingState, text: WorkspaceSelection?): WorkspaceSelection =
         state.sceneName?.let(WorkspaceSelection::Scene) ?: text ?: selectedName?.let(WorkspaceSelection::BlockType) ?: WorkspaceSelection.None

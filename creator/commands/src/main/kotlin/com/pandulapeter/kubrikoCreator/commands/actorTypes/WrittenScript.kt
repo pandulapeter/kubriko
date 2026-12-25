@@ -23,8 +23,10 @@ internal class WrittenScript(private val scope: BlockScope, private val isBlock:
 
     /**
      * A line of a pasted text that isn't empty, [indent] in, without what a list starts it with.
+     *
+     * @param listNumber The number a list starts it with, "2.", which may as well be said, or empty for none.
      */
-    data class Line(val number: Int, val indent: Int, val text: String)
+    data class Line(val number: Int, val indent: Int, val text: String, val listNumber: String = "")
 
     /**
      * [lines] with what is said under each cue on the cue's own, "Smith: What do you want?". How it is said, in parentheses, becomes
@@ -47,7 +49,7 @@ internal class WrittenScript(private val scope: BlockScope, private val isBlock:
                 val under = lines.subList(index, lines.size).withIndex()
                     .takeWhile { (offset, next) -> next.number == line.number + offset + 1 && !endsSpeechOf(cue, next, lines.getOrNull(index + offset + 1), hasEmptyLines) }
                     .map { it.value }
-                val (directions, speech) = under.partition { it.text.startsWith('(') && it.text.endsWith(')') }
+                val (directions, speech) = under.map { it.under(line) }.withDirectionsJoined().partition { it.text.startsWith('(') && it.text.endsWith(')') }
                 if (speech.isEmpty()) {
                     add(line)
                 } else {
@@ -57,6 +59,26 @@ internal class WrittenScript(private val scope: BlockScope, private val isBlock:
                     add(line.copy(text = "${cue.speaker}: ${speech.joinToString(" ") { it.text }}"))
                 }
             }
+        }
+    }
+
+    /**
+     * [this] line as it is said under [cue]: a number it starts with is part of it, unless the whole script is a list.
+     */
+    private fun Line.under(cue: Line) = if (listNumber.isEmpty() || cue.listNumber.isNotEmpty()) this else copy(text = "$listNumber $text")
+
+    /**
+     * These lines with each stage direction that goes on over several of them on its first one.
+     */
+    private fun List<Line>.withDirectionsJoined(): List<Line> = buildList {
+        val lines = this@withDirectionsJoined
+        var index = 0
+        while (index < lines.size) {
+            val line = lines[index]
+            val isOpen = line.text.startsWith('(') && ')' !in line.text
+            val end = if (isOpen) (index + 1 until lines.size).firstOrNull { ')' in lines[it].text }?.takeIf { lines[it].text.endsWith(')') } else null
+            add(if (end == null) line else line.copy(text = lines.subList(index, end + 1).joinToString(" ") { it.text }))
+            index = (end ?: index) + 1
         }
     }
 

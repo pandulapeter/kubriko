@@ -47,10 +47,11 @@ public sealed interface RevealedPlace {
     ) : RevealedPlace
 
     /**
-     * The storyline [name], in the Story overview.
+     * The storyline [name], or its [beat], in the Story overview.
      */
     public data class Storyline(
         val name: String,
+        val beat: String? = null,
     ) : RevealedPlace
 
     /**

@@ -59,6 +59,23 @@ class PastedScriptTest {
     fun aCueOnItsLineSaysHowInParentheses() = assertEquals(listOf(NoteBlock("(quietly)"), ConversationBlock.Say(smith, "Go.")), read("Smith (quietly): Go.").blocks)
 
     @Test
+    fun aNumberUnderACueIsSaidUnlessTheScriptIsAList() {
+        assertEquals(listOf(ConversationBlock.Say(smith, "1918. What a year.")), read("SMITH\n1918. What a year.").blocks)
+        assertEquals(listOf(ConversationBlock.Say(smith, "I counted. 7. No more.")), read("SMITH\nI counted.\n7. No more.").blocks)
+        assertEquals(listOf(ConversationBlock.Say(smith, "Hi. Come in.")), read("1. SMITH\n2. Hi.\n3. Come in.").blocks)
+        assertEquals(listOf(ConversationBlock.Say(smith, "Hi.")), read("SMITH\n- Hi.").blocks)
+    }
+
+    @Test
+    fun aStageDirectionOverSeveralLinesIsOne() {
+        assertEquals(
+            listOf(NoteBlock("(quietly, looking at the door)"), ConversationBlock.Say(smith, "Go. Now.")),
+            read("SMITH\n(quietly, looking\nat the door)\nGo.\nNow.").blocks,
+        )
+        assertEquals(listOf(ConversationBlock.Say(smith, "(I mean it Go.")), read("SMITH\n(I mean it\nGo.").blocks, "Without an end it is said.")
+    }
+
+    @Test
     fun aStageDirectionHoldsNothingHoweverFarInTheNextLineIs() = assertEquals(
         listOf(ConversationBlock.Say(smith, "Hi."), NoteBlock("When the door opens, they look up."), ConversationBlock.Say(smith, "Go.")),
         read("Smith: Hi.\nWhen the door opens, they look up.\n    Smith: Go.").blocks,

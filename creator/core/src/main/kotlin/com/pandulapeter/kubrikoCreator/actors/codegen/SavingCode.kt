@@ -41,6 +41,11 @@ internal object SavingCode {
     const val FIELD = "_progress"
     private const val TYPE_FUNCTION = "_typeSavedAs"
     private const val VALUES = GeneratedNames.SAVED_VALUES
+
+    /**
+     * What stands for a name that wasn't saved, which no type or file is called.
+     */
+    private const val NOT_SAVED = "?"
     private val SAVED_KINDS = mapOf(
         PropertyKind.NUMBER to "Number",
         PropertyKind.TEXT to "Text",
@@ -95,8 +100,9 @@ internal object SavingCode {
      *
      * @param savesBeats Whether it saves by itself ([savesBeats]).
      * @param names What everything is saved as.
+     * @param hasStaying Whether Actors may stay when the Scene changes ([SceneStayingCode]).
      */
-    fun generate(packageName: String, managerTypes: List<ManagerTypeDefinition>, family: ActorTypeFamily, savesBeats: Boolean, names: SavedNames): String {
+    fun generate(packageName: String, managerTypes: List<ManagerTypeDefinition>, family: ActorTypeFamily, savesBeats: Boolean, names: SavedNames, hasStaying: Boolean): String {
         val kept = managerTypes.filter { it.isKept }.sortedBy { it.name }
         val storylines = kept.filter { Storylines.beatNamesOf(it).isNotEmpty() }
         val members = family.cast.values.filter { CastMemberNaming.isValid(it.name) && family.definitionOf(it.actorType) != null }.sortedBy { it.name }
@@ -140,7 +146,9 @@ internal object SavingCode {
             appendLine()
             appendLine("    override fun sceneNamed(saved: String): String = saved${renamed(names.savedScenes, isSaving = false)}")
             appendLine()
-            appendLine("    override fun goTo(scene: String, onLeaving: () -> Unit, onArriving: (List<Actor>) -> List<Actor>) = _scenes.goToAnew(scene, onLeaving, onArriving)")
+            appendLine("    override fun goTo(scene: String, onLeft: () -> Unit, onArriving: (List<Actor>) -> List<Actor>) = _scenes.goToAnew(scene, onLeft, onArriving)")
+            appendLine()
+            appendLine("    override fun stays(actor: Actor): Boolean = ${if (hasStaying) SceneStayingCode.stays("actor") else "false"}")
             appendLine()
             appendLine("    override fun givesSavedValues(actor: Actor): Boolean = ${ManagerSceneValuesCode.typesWithValues(kept).joinToString(" || ") { "actor is ${ActorTypeCodeGenerator.REGISTRY_NAME}.${it.name}" }.ifEmpty { "false" }}")
             appendFunction("save(values: $VALUES)", kept.flatMap { type -> type.properties.mapNotNull { savingLine(it, fieldOf(type), names.ofProperty(type.name, it.name), prefix = null, names) } + savingStorylines(type, names) })
@@ -211,7 +219,7 @@ internal object SavingCode {
     }
 
     /**
-     * What [property] is saved as when it names something that may be renamed.
+     * What everything [property] may name is saved as.
      */
     private fun renamedIn(property: PropertyDefinition, names: SavedNames): Map<String, String> = when (property) {
         is PropertyDefinition.ActorType -> names.savedTypes
@@ -226,18 +234,27 @@ internal object SavingCode {
         val kind = SAVED_KINDS[PropertyKind.of(property)] ?: return null
         // An Actor keeps what it was placed with, a Manager type starts over.
         val otherwise = if (prefix != null) "$owner.${property.name}" else (if (PropertyKind.of(property).isList) "kotlin.collections." else "") + initialValueLiteral(property)
-        // No type is called what stands for one that wasn't saved.
-        if (property is PropertyDefinition.ActorType) return "$owner.${property.name} = $TYPE_FUNCTION(values.text(${keyCode(key, prefix)}, \"?\"), $otherwise)"
-        return "$owner.${property.name} = values.${kind.replaceFirstChar { it.lowercase() }}(${keyCode(key, prefix)}, $otherwise)${renamed(renamedIn(property, names), isSaving = false)}"
+        if (property is PropertyDefinition.ActorType) return "$owner.${property.name} = $TYPE_FUNCTION(values.text(${keyCode(key, prefix)}, \"$NOT_SAVED\"), $otherwise)"
+        val files = renamedIn(property, names)
+        if (files.isNotEmpty()) return "$owner.${property.name} = values.text(${keyCode(key, prefix)}, \"$NOT_SAVED\")${renamed(files, isSaving = false, otherwise)}"
+        return "$owner.${property.name} = values.${kind.replaceFirstChar { it.lowercase() }}(${keyCode(key, prefix)}, $otherwise)"
     }
 
     /**
      * What follows an expression of the name of something, for what it is saved as, or the other way round.
+     *
+     * @param otherwise What stands for what was deleted or not saved ([NOT_SAVED]), as Kotlin, or null for a name nothing has.
      */
-    private fun renamed(renamed: Map<String, String>, isSaving: Boolean): String {
+    private fun renamed(renamed: Map<String, String>, isSaving: Boolean, otherwise: String? = null): String {
         if (renamed.isEmpty()) return ""
-        val cases = renamed.entries.sortedBy { it.key }.joinToString("; ") { (name, saved) -> if (isSaving) "${stringLiteral(name)} -> ${stringLiteral(saved)}" else "${stringLiteral(saved)} -> ${stringLiteral(name)}" }
-        return ".let { _name -> when (_name) { $cases; else -> _name } }"
+        val cases = renamed.entries.sortedBy { it.key }.map { (name, saved) ->
+            when {
+                isSaving -> "${stringLiteral(name)} -> ${stringLiteral(saved)}"
+                otherwise != null && SavedNames.isDeleted(name) -> "${stringLiteral(saved)} -> $otherwise"
+                else -> "${stringLiteral(saved)} -> ${stringLiteral(name)}"
+            }
+        } + listOfNotNull(otherwise?.let { "\"$NOT_SAVED\" -> $it" })
+        return ".let { _name -> when (_name) { ${cases.joinToString("; ")}; else -> _name } }"
     }
 
     private fun StringBuilder.appendFunction(signature: String, lines: List<String>) {

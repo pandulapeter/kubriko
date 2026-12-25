@@ -40,10 +40,10 @@ internal data class Storyline(
 internal val BlockTypeDefinition.isStoryline get() = this is ManagerTypeDefinition && events.any { it.type == EventType.BEAT }
 
 /**
- * The storylines among [types], by name.
+ * The storylines among [types], by name, with the Manager types of [alsoListed] whether they have beats or not.
  */
-internal fun storylinesOf(types: List<BlockTypeDefinition>): List<Storyline> = types.filterIsInstance<ManagerTypeDefinition>()
-    .filter { it.isStoryline }
+internal fun storylinesOf(types: List<BlockTypeDefinition>, alsoListed: Set<String> = emptySet()): List<Storyline> = types.filterIsInstance<ManagerTypeDefinition>()
+    .filter { it.isStoryline || it.name in alsoListed }
     .sortedBy { it.name.lowercase() }
     .map { Storyline(it, StorylineWays.of(it)) }
 
@@ -82,6 +82,14 @@ internal data class StoryRow(
      * Where this is once it was given [newName].
      */
     fun renamedTo(newName: String): StoryPlace = if (beat == null) StoryPlace(newName) else StoryPlace(storyline.name, newName)
+
+    /**
+     * What is selected in place of this once it is deleted: the beat after it, or before it, or else its storyline.
+     */
+    fun placeOnceDeleted(): StoryPlace {
+        val neighbor = beatIndex?.let { storyline.beats.getOrNull(it + 1) ?: storyline.beats.getOrNull(it - 1) }
+        return StoryPlace(storyline.name, neighbor?.name)
+    }
 
     /**
      * Whether [selected] is what this shows, or one of its beats.

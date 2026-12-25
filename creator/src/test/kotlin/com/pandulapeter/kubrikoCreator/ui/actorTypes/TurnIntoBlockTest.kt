@@ -9,9 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -21,19 +24,26 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -66,6 +76,14 @@ class TurnIntoBlockTest {
         waitForIdle()
         onNodeWithText("Run hurry, with amount set to 3").assertExists()
         saveSnapshot("turn-into-block")
+        onNode(hasSetTextAction() and hasText("hurry")).performTextReplacement("hurry up")
+        waitForIdle()
+        confirm.assertIsNotEnabled()
+        onNodeWithText("Run hurry, with amount set to 3").assertExists()
+        onNode(isToggleable() and hasText("the same Blocks", substring = true)).assertExists()
+        saveSnapshot("turn-into-block-refused-name")
+        onNode(hasSetTextAction() and hasText("hurry up")).performTextReplacement("hurry")
+        waitForIdle()
         onNode(isToggleable() and hasText("the same Blocks", substring = true)).performClick()
         confirm.assertIsEnabled().performClick()
         waitForIdle()
@@ -96,6 +114,38 @@ class TurnIntoBlockTest {
         waitForIdle()
         onNode(hasText("Turn into a Block") and hasClickAction()).assertDoesNotExist()
         assertEquals(ball.events.size, edited.current.events.size)
+    }
+
+    @Test
+    fun theNameIsTypedAtOnceAndEnterConfirmsIt() = uiTest(width = 1100, height = 800) {
+        val edited = EditedType(ball)
+        showing { edited.Editor() }
+        openDialog()
+        onNode(hasSetTextAction() and hasText("doSomething")).assertIsFocused().performTextInput("hurry")
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("hurry")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.CallBlock("hurry")), edited.current.events.first().blocks)
+        onNode(hasText("Turn into a Block") and hasClickAction()).assertDoesNotExist()
+    }
+
+    @Test
+    fun whyItCantBeDoneIsSeenInAShortWindow() = uiTest(width = 900, height = 420) {
+        val blocks = List(12) { hurry(it.toFloat()) }
+        showing {
+            TurnIntoBlockDialog(
+                blocks = blocks,
+                scopes = List(blocks.size) { BlockScope.of(ball, listOf(ball)) },
+                owners = listOf("Ball"),
+                previewOf = { TurnIntoBlock.Preview(Rejection(CommandProblem.RESOURCE_TAKEN, "hurry")) },
+                onTurn = { null },
+                onDismiss = {},
+            )
+        }
+        waitForIdle()
+        saveSnapshot("turn-into-block-short-window")
+        onNodeWithText("hurry", substring = true).assertIsDisplayed()
+        onNode(hasSetTextAction() and hasText("doSomething")).assertIsDisplayed()
     }
 
     private fun ComposeUiTest.openDialog() {

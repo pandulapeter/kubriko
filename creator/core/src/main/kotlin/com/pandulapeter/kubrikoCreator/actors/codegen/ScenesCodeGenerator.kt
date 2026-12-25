@@ -233,6 +233,7 @@ public object ScenesCodeGenerator {
             CameraCode.members(
                 firstOnUpdate = buildString {
                     appendLine("        shownScene = loadedScene")
+                    if (isSaving) appendLine("        ${SceneLoadingCode.ARRIVE_ANEW_CALL}")
                     with(delivery) { appendSendingQueued() }
                 },
                 hasStaying = hasStaying,

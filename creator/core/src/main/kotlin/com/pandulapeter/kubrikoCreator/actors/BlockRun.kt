@@ -16,6 +16,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param moved The Event's local values only these Blocks use, which become the custom Block's.
  * @param otherActorType The Actor type of the other Actor the Blocks reach, which the custom Block has to be given, or null if they
  *   reach none or it may be any Actor.
+ * @param event The Event with only these Blocks.
  */
 public class BlockRun private constructor(
     public val indexes: IntRange,
@@ -23,7 +24,13 @@ public class BlockRun private constructor(
     public val captured: List<PropertyDefinition>,
     public val moved: List<PropertyDefinition>,
     public val otherActorType: String?,
+    private val event: EventDefinition,
 ) {
+    /**
+     * Whether the Blocks use a value called [name] that isn't one of the Event's own: a Property of the type, or whatever Kotlin names so.
+     */
+    internal fun usesOfType(name: String): Boolean = (captured + moved).none { it.name == name } && event.usesOwnValue(name)
+
     /**
      * Why Blocks can't be a [BlockRun].
      */
@@ -108,7 +115,7 @@ public class BlockRun private constructor(
                     else -> captured += value
                 }
             }
-            return Outcome.Found(BlockRun(indexes, blocks, captured, moved, otherActorType))
+            return Outcome.Found(BlockRun(indexes, blocks, captured, moved, otherActorType, inside))
         }
     }
 

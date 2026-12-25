@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.story
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -63,17 +63,20 @@ import org.jetbrains.compose.resources.stringResource
  * The [beats] of a storyline as a graph with the ways between them ([storyMapLayoutOf]), those of the [selected] one lit
  * up, which it scrolls to. What is never reached is faded and dashed, and says so. The keys reach the same beats in the
  * outline, so the map is only pointed at.
+ *
+ * @param across Where it is scrolled to sideways.
+ * @param down Where it is scrolled to from its top.
  */
 @Composable
 internal fun StoryMap(
     beats: List<BeatWays>,
     selected: Int?,
     onSelected: (Int) -> Unit,
+    across: ScrollState,
+    down: ScrollState,
     modifier: Modifier = Modifier,
 ) = BoxWithConstraints(modifier) {
     val layout = remember(beats) { storyMapLayoutOf(beats) }
-    val across = rememberScrollState()
-    val down = rememberScrollState()
     val density = LocalDensity.current.density
     val shown = selected?.let(layout.beats::getOrNull)
     LaunchedEffect(shown) {

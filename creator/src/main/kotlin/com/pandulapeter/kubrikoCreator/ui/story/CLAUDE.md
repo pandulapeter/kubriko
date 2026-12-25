@@ -18,6 +18,10 @@ other.
   command, the type with its first beat, so undoing it takes one step.
 - The ways between the beats come from `StorylineWays`, and `storyMapLayoutOf` lays them out as a pure function: the map only
   draws the result. A line that would cross a row of beats gets a place of its own in it.
-- The map is for looking and pointing. The keys work in the outline, whose rows offer everything the map leads to, so its beats
-  are no Tab stops. In a narrow window it goes under the outline rather than away.
+- The map is for looking and pointing. The keys work in the outline, one Tab stop whose place is the row selected
+  (`StoryOutlineState`, as the type editor's Events), and whose rows offer everything the map leads to, so the map's beats are
+  no Tab stops. In a narrow window it goes under the outline rather than away, and what is above it never takes more than half
+  its height.
+- Where the user is stays in `StoryOverviewState`, the workspace's, since every beat leads away and back. A storyline whose last
+  beat is deleted stays listed until Story is left (`ListedStorylines`), or there would be nowhere to add another beat.
 - A beat never reached is faded and dashed and says so in words, as the mark on its row does; nothing is told by color alone.

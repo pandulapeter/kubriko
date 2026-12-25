@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.story
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.semantics.focused
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,13 +41,12 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
-import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
-import com.pandulapeter.kubrikoCreator.ui.renamedByShortcut
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_new_beat
@@ -57,31 +58,37 @@ import org.jetbrains.compose.resources.painterResource
  * One row of the outline: a storyline, with a button adding a beat at its end, or a beat with what happens in it and the page
  * it is described on. A quiet mark says that something about it is worth a look, and a beat never reached is faded.
  *
- * @param onShortcut Does what a key asks for, returning whether it means anything here.
+ * @param isAtKeys Whether the outline holds the focus with the keys at this row. The row itself never takes the focus, and its
+ *   buttons only while it is the one selected, so that Tab doesn't lead through every row.
+ * @param onChosen Does what a key pressed at the row does too.
  */
 @Composable
 internal fun StoryOutlineRow(
     row: StoryRow,
     isSelected: Boolean,
+    isAtKeys: Boolean,
+    menu: RightClickMenuState,
     onClick: () -> Unit,
     onOpen: () -> Unit,
     onNewBeat: () -> Unit,
     onRename: () -> Unit,
-    onShortcut: (ListShortcut) -> Boolean,
+    onChosen: (ListShortcut) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val menu = rememberRightClickMenuState()
     val hover = rememberHoverRevealState()
-    val actions = storyRowActions(row, onOpen, onNewBeat, onRename, onChosen = { onShortcut(it) })
+    val actions = storyRowActions(row, onOpen, onNewBeat, onRename, onChosen)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
             .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
-            .renamedByShortcut(actions)
-            .onKeyEvent { event -> ListShortcut.of(event)?.let(onShortcut) == true }
+            .semantics {
+                selected = isSelected
+                if (isAtKeys) focused = true
+            }
+            .then(if (isAtKeys) Modifier.border(1.dp, MaterialTheme.colorScheme.outline) else Modifier)
+            .focusProperties { canFocus = false }
             .clickable(onClick = onClick)
-            .semantics { selected = isSelected }
             .rightClickMenu(menu)
             .hoverReveal(hover)
             .padding(start = if (row.beat == null) 12.dp else BEAT_INDENT, end = 4.dp),
@@ -92,9 +99,16 @@ internal fun StoryOutlineRow(
         StoryRowText(row, Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             HealthMarker(findingsOf(row))
-            if (row.beat == null) IconActionButton(icon = Res.drawable.ic_add, label = Res.string.action_new_beat, onClick = onNewBeat)
+            if (row.beat == null) {
+                IconActionButton(
+                    modifier = Modifier.focusProperties { canFocus = isSelected },
+                    icon = Res.drawable.ic_add,
+                    label = Res.string.action_new_beat,
+                    onClick = onNewBeat,
+                )
+            }
             RowActionsButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen || isAtKeys).focusProperties { canFocus = isSelected },
                 menu = menu,
                 actions = actions,
                 label = Res.string.action_more_options,

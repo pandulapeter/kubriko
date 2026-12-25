@@ -23,7 +23,10 @@ import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -46,9 +49,7 @@ class SelectionControllerTest {
         relativePath = "src/commonMain/composeResources/files/scenes/level.json",
     )
 
-    private fun TestScope.createController(): WorkspaceController {
-        val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        return workspaceController(
+    private fun TestScope.createController(dispatcher: TestDispatcher = UnconfinedTestDispatcher(testScheduler)): WorkspaceController = workspaceController(
             project = CreatorProject(rootDirectory = rootDirectory, name = "game"),
             build = build,
             sessionChannel = FakeSessionChannel(),
@@ -58,7 +59,6 @@ class SelectionControllerTest {
             blockTypeRepository = FakeBlockTypeRepository(listOf(ActorTypeDefinition(name = "Player"))),
             openGitRepository = { null },
         ).also { runCurrent() }
-    }
 
     @Test
     fun selectingATypeClosesTheShownScene() = runTest {
@@ -97,6 +97,19 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun aPlaceStaysRevealedWhileWhatWasLeftForItIsStillToldOf() = runTest {
+        val selection = createController(StandardTestDispatcher(testScheduler)).selection
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            selection.current.first { it == WorkspaceSelection.BlockType("Player") }
+            selection.openCast("Smith")
+        }
+        selection.selectType("Player")
+        runCurrent()
+        assertEquals(WorkspaceSelection.Cast, selection.current.value)
+        assertEquals(RevealedPlace.CastMember("Smith"), selection.revealed.value?.place)
+    }
+
+    @Test
     fun aPlaceInAnotherTypeIsNotRevealed() = runTest {
         val controller = createController()
         controller.selection.selectType("Player", RevealedPlace.InType("Enemy", eventIndex = 0))
@@ -121,6 +134,8 @@ class SelectionControllerTest {
         selection.openStory("Chronicle")
         assertEquals(WorkspaceSelection.Story, selection.current.value)
         assertEquals(RevealedPlace.Storyline("Chronicle"), selection.revealed.value?.place)
+        selection.openStory("Chronicle", "Opening")
+        assertEquals(RevealedPlace.Storyline("Chronicle", "Opening"), selection.revealed.value?.place)
         selection.openStory()
         assertNull(selection.revealed.value)
         assertEquals(WorkspaceSelection.Story, selection.current.value)

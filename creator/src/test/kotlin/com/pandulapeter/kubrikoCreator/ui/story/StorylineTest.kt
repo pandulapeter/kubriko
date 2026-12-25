@@ -48,6 +48,24 @@ class StorylineTest {
     }
 
     @Test
+    fun aStorylineWithoutBeatsIsListedWhileItWasListedBefore() {
+        val listed = ListedStorylines()
+        val emptied = listOf(chronicle.copy(events = emptyList()), ManagerTypeDefinition("Score"))
+        assertEquals(listOf("Chronicle"), listed.among(listOf(chronicle, ManagerTypeDefinition("Score"))).map { it.name })
+        assertEquals(listOf("Chronicle"), listed.among(emptied).map { it.name })
+        assertEquals(emptyList(), ListedStorylines().among(emptied))
+        listed.keep("Legend")
+        assertEquals(listOf("Legend"), listed.among(listOf(chronicle.copy(name = "Legend", events = emptyList()))).map { it.name })
+    }
+
+    @Test
+    fun deletingABeatSelectsTheOneAfterItOrBeforeItOrTheStoryline() {
+        fun placesOnceDeleted(vararg beats: String) = storyRowsOf(storylinesOf(listOf(ManagerTypeDefinition("Quest", events = beats.map(::beat))))).drop(1).map { it.placeOnceDeleted().beat }
+        assertEquals(listOf("Middle", "End", "Middle"), placesOnceDeleted("Start", "Middle", "End"))
+        assertEquals(listOf(null), placesOnceDeleted("Start"))
+    }
+
+    @Test
     fun beatsOfOneNameHaveRowsOfTheirOwn() {
         val rows = storyRowsOf(storylinesOf(listOf(chronicle.copy(events = listOf(beat("Twin"), beat("Twin"))))))
         assertEquals(3, rows.map { it.key }.distinct().size)

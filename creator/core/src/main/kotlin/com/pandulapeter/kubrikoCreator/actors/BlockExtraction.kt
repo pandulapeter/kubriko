@@ -27,6 +27,11 @@ public class BlockExtraction(
     public val clashingParameter: String? = taken.groupBy { it.parameter }.entries.firstOrNull { it.value.distinct().size > 1 }?.key
 
     /**
+     * The name of a parameter that would hide a Property the Blocks use, or null if none does.
+     */
+    public val hidingParameter: String? = parameters.values.firstOrNull(run::usesOfType)
+
+    /**
      * The custom Block, each parameter starting as the value it has in [run].
      */
     public val customBlock: EventDefinition = EventDefinition(
@@ -43,6 +48,8 @@ public class BlockExtraction(
      */
     public fun callFor(other: BlockRun): BlockDefinition.CallBlock? {
         if (other.blocks.size != blocks.size || (other.otherActorType == null) != (run.otherActorType == null) || other.moved != run.moved || !haveSameSignature(other.captured, run.captured)) return null
+        // What it reads from its type would be read from the parameter.
+        if (parameters.values.any(other::usesOfType)) return null
         val arguments = LinkedHashMap<String, BlockArgument>()
         var isSame = true
         val masked = other.blocks.withFixedValues { value ->

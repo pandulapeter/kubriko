@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.store.SavedNamesFile
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import java.io.File
@@ -53,6 +54,8 @@ internal object RenameInSavedGames : WriteCommand<RenameInSavedGames.Input> {
         val owner: String? = null,
     ) {
         val reversed get() = copy(oldName = newName, newName = oldName)
+
+        fun noted(names: SavedNames): SavedNames = names.renamed(kind, oldName, newName, owner)
     }
 }
 
@@ -62,18 +65,26 @@ internal object RenameInSavedGames : WriteCommand<RenameInSavedGames.Input> {
  */
 internal suspend fun CommandContext.followedBySavedGames(renamed: RenameInSavedGames.Input, change: suspend () -> Applied): Applied {
     if (!savesGames()) return change()
-    renameInSavedGames(renamed)?.let { return Applied.failed(it) }
+    return notingInSavedGames(note = renamed::noted, takeBack = renamed.reversed::noted, undone = Invocation(RenameInSavedGames, renamed.reversed), change)
+}
+
+/**
+ * Makes [change] once [note] is made in what saved games call the project's things, which [takeBack] undoes if the change fails, and
+ * [undone] with the change once it is undone.
+ */
+internal suspend fun CommandContext.notingInSavedGames(note: (SavedNames) -> SavedNames, takeBack: (SavedNames) -> SavedNames, undone: Invocation<*>, change: suspend () -> Applied): Applied {
+    changeSavedNames(note)?.let { return Applied.failed(it) }
     val applied = try {
         change()
     } catch (exception: Exception) {
-        renameInSavedGames(renamed.reversed)
+        withContext(NonCancellable) { changeSavedNames(takeBack) }
         throw exception
     }
     if (applied.failure != null) {
-        renameInSavedGames(renamed.reversed)
+        changeSavedNames(takeBack)
         return applied
     }
-    return applied.copy(inverse = applied.inverse?.thenRestoring(listOf(Invocation(RenameInSavedGames, renamed.reversed))))
+    return applied.copy(inverse = applied.inverse?.thenRestoring(listOf(undone)))
 }
 
 /**
@@ -107,7 +118,7 @@ internal suspend fun CommandContext.savesGames(): Boolean {
  * Notes [renamed], returning why it couldn't be, with nothing changed.
  */
 private suspend fun CommandContext.renameInSavedGames(renamed: RenameInSavedGames.Input): Rejection? =
-    changeSavedNames { it.renamed(renamed.kind, renamed.oldName, renamed.newName, renamed.owner) }
+    changeSavedNames(renamed::noted)
 
 /**
  * Makes [change] to what saved games call the project's things, or returns why it can't be written.

@@ -20,6 +20,9 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCallersOf
 import com.pandulapeter.kubrikoCreator.actors.isStandIn
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
@@ -76,6 +79,7 @@ internal fun CommandContext.turningIntoBlock(input: TurnIntoBlock.Input): BlockT
     }
     val extraction = BlockExtraction(input.customBlock, run, input.parameters)
     extraction.clashingParameter?.let { return BlockTurning.Refused(Rejection(CommandProblem.PARAMETER_OF_DIFFERENT_VALUES, it)) }
+    extraction.hidingParameter?.let { return BlockTurning.Refused(Rejection(CommandProblem.PARAMETER_IS_PROPERTY, type.name, it)) }
     val match = BlockExtraction.Match(run.indexes, checkNotNull(extraction.callFor(run)))
 
     val changed = LinkedHashMap<String, BlockTypeDefinition>()
@@ -142,12 +146,32 @@ private fun List<Found>.withoutSharedRuns(chosen: Found, family: ActorTypeFamily
  */
 private fun CommandContext.nameMissingIn(owner: String, type: BlockTypeDefinition, run: BlockRun): String? {
     if (owner == type.name) return null
-    fun namesOf(typeName: String) = scopeOf(requireType(typeName)).let { scope -> scope.properties.map { it.name } + scope.customBlocks.map { it.name } + scope.timerNames + scope.routineNames }
-    val missing = namesOf(type.name).toSet() - namesOf(owner).toSet() - run.captured.map { it.name }.toSet() - run.moved.map { it.name }.toSet()
+    val scope = scopeOf(type)
+    val ownerScope = scopeOf(requireType(owner))
+    val missingStates = scope.stateNames - ownerScope.stateNames.toSet()
+    val missing = scope.namesInKotlin - ownerScope.namesInKotlin - run.captured.map { it.name }.toSet() - run.moved.map { it.name }.toSet()
     return run.blocks.filterIsInstance<BlockDefinition.Kotlin>().firstNotNullOfOrNull { kotlin ->
-        KotlinIdentifiers.find(kotlin.code).firstOrNull { it.name in missing && KotlinIdentifiers.isReachedThrough(it, receiver = null) }?.name
+        KotlinIdentifiers.find(kotlin.code).firstOrNull { used ->
+            KotlinIdentifiers.isReachedThrough(used, receiver = null) && (used.name in missing || missingStates.any { StateNaming.isLimitedFunctionOf(used.name, it) })
+        }?.name
     }
 }
+
+/**
+ * What the Kotlin of a type with [this] scope may call its members, as its class is generated.
+ */
+private val BlockScope.namesInKotlin: Set<String>
+    get() = buildSet {
+        properties.mapTo(this) { it.name }
+        customBlocks.mapTo(this) { it.name }
+        timerNames.forEach { addAll(TimerNaming.generatedNamesOf(it)) }
+        routineNames.forEach { addAll(RoutineNaming.generatedNamesOf(it)) }
+        stateNames.forEach { addAll(StateNaming.generatedNamesOf(it)) }
+        if (stateNames.isNotEmpty()) {
+            add(StateNaming.CURRENT_STATE_FIELD)
+            add(StateNaming.SWITCH_FUNCTION)
+        }
+    }
 
 /**
  * Where the Blocks at [this] are once those at [replaced] are one Block.

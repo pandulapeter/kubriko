@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -69,8 +70,10 @@ class PastedScriptTest {
         onRoot().performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.V) } }
         waitForIdle()
         awaitText("1 line was read.")
+        onNodeWithText("Paste text").assertExists()
+        saveSnapshot("pasted-among-cards")
         assertEquals(ball, edited.current)
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(BlockDefinition.Log("first"), NoteBlock("Greet the player"), stop), edited.current.events.single().blocks)
         assertEquals(1, edited.undoableSteps)
     }
@@ -85,12 +88,12 @@ class PastedScriptTest {
         awaitText("Marta isn't in the cast")
         awaitText("A new conversation, Conversation")
         saveSnapshot("script-pasted-unknown-speaker")
-        click("Add to the page")
+        click("Add what was read")
         click("Add to the cast as")
         click("Villager")
         awaitText("Marta joins the cast")
         saveSnapshot("script-pasted-new-speaker")
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(emptyList(), listOf(CastMemberDefinition("Marta", "Villager"))), added.map { it.newCast })
         assertEquals(listOf<BlockDefinition>(NoteBlock("Marta: Hello."), ConversationBlock.Say(Speaker.Member("Marta"), "Hello.")), added.map { it.events.single().blocks.single() })
     }

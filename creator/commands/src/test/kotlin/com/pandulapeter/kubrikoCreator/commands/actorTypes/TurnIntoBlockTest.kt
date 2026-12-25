@@ -110,6 +110,20 @@ class TurnIntoBlockTest {
     }
 
     @Test
+    fun aSharedCustomBlocksParameterIsNeverTakenForAPropertyOfThatName() = runTest {
+        val byItsSpeed = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Spark"), NumberValue.Property("speed")), BlockDefinition.RemoveSelf)
+        val swift = rock.copy(name = "Swift", properties = listOf(PropertyDefinition.Number("speed")), events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = byItsSpeed)))
+        val comet = swift.copy(name = "Comet", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = explosion(1f) + byItsSpeed)))
+        val context = commandContext(spark, enemy, bat, rock, swift, comet)
+        val shared = TurnIntoBlock.Input("Rock", 0, 0, 2, "explode", owner = ProjectCustomBlocks.TYPE_NAME, parameters = size.mapValues { "speed" }, replacesElsewhere = true)
+        assertEquals(Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Comet", "speed"), context.rejectionOf(shared.copy(actorType = "Comet", count = 4)))
+        context.turned(shared)
+        assertEquals(byItsSpeed, context.eventsOf("Swift").single().blocks)
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("speed", NumberValue.Fixed(4f))))), context.eventsOf("Rock").single().blocks)
+        assertEquals(byItsSpeed, context.eventsOf("Comet").single().blocks.takeLast(2))
+    }
+
+    @Test
     fun theOthersOfTheSameEventAreReplacedWhereverTheChosenOnesWere() = runTest {
         listOf(0, 2).forEach { index ->
             val context = commandContext(spark, enemy, bat, slime)
@@ -157,6 +171,34 @@ class TurnIntoBlockTest {
         assertNull(context.rejectionOf(input))
         assertEquals(Rejection(CommandProblem.BLOCKS_NAME_MISSING_IN_OWNER, "wings", "Enemy"), context.rejectionOf(input.copy(owner = "Enemy")))
         assertNull(context.rejectionOf(input.copy(owner = "Enemy", index = 1, count = 1)))
+    }
+
+    @Test
+    fun kotlinNamingATimerARoutineOrAStateStaysWithThem() = runTest {
+        fun flying(code: String) = ActorTypeDefinition(
+            name = "Bat",
+            states = listOf("resting", "fleeing"),
+            events = listOf(
+                EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin(code))),
+                EventDefinition(EventType.TIMER_FINISHED, timer = "spawn", blocks = listOf(BlockDefinition.RemoveSelf)),
+                EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(BlockDefinition.Stop())),
+            ),
+        )
+        val input = TurnIntoBlock.Input("Bat", 0, 0, 1, "act")
+        mapOf(
+            "spawnRemainingInMilliseconds = 0L" to "spawnRemainingInMilliseconds",
+            "runPatrolRoutine()" to "runPatrolRoutine",
+            "val isFleeing = 1 == STATE_FLEEING" to "STATE_FLEEING",
+            "switchState(1)" to "switchState",
+            "println(currentState)" to "currentState",
+            "onEveryFrameWhileFleeing()" to "onEveryFrameWhileFleeing",
+        ).forEach { (code, name) ->
+            val context = commandContext(flying(code))
+            assertNull(context.rejectionOf(input), code)
+            assertEquals(Rejection(CommandProblem.BLOCKS_NAME_MISSING_IN_OWNER, name, ProjectCustomBlocks.TYPE_NAME), context.rejectionOf(input.copy(owner = ProjectCustomBlocks.TYPE_NAME)), code)
+        }
+        val local = commandContext(flying("val spawn = 3f\nval patrol = spawn"))
+        assertNull(local.rejectionOf(input.copy(owner = ProjectCustomBlocks.TYPE_NAME)), "Only what is generated for them counts.")
     }
 
     @Test

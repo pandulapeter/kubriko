@@ -16,7 +16,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Status
 
-- Ask before every push (`git log origin/main..HEAD` shows what would go).
+- Creator work is pushed to `main` as it is finished, after reading `git log origin/main..HEAD`, and `Tests` is watched and kept
+  green. The macOS template builds and the end-to-end checks only run nightly or when asked for: `gh workflow run tests.yml --ref main
+  -f full=true -f only='["Templates and shared tests on macOS","Kubriko Creator end to end"]'`, after a change to what is generated.
 - Builds on the user's Mac run strictly one after the other, one building agent at a time, each Gradle run (a
   commit's hook included) with `GRADLE_OPTS="-Dorg.gradle.priority=low -Dorg.gradle.workers.max=1"` exported and through
   `nice -n 20`, since the Mac was overwhelmed on 2026-12-16: this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
@@ -33,8 +35,6 @@ with it; a finished item leaves here only what the next session has to do becaus
 ## Next
 
 1. `01-reuse-and-traits.md` in its Order.
-2. The next session on Linux or in CI runs the end-to-end checks (`VillageTest`), the template builds, and the web game: the story changed
-   the Village, the entry files, and the templates (versions 17 and 18), which only unit tests have checked.
 
 - A game that places its own Actors tells the registry which one is which member where it creates them
   (`GeneratedActorTypes.create`, `ActorCreationCode`).

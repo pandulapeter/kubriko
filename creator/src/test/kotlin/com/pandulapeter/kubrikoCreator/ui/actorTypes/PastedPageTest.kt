@@ -86,7 +86,7 @@ class PastedPageTest {
             onNodeWithText("becomes a note").assertExists()
             saveSnapshot("type-page-pasted")
             assertEquals(ball, edited.current)
-            click("Add to the page")
+            click("Add what was read")
             assertEquals(
                 listOf(
                     EventDefinition(EventType.EVERY_FRAME, blocks = listOf(five, low, NoteBlock("Greet the player"), BlockDefinition.End, stop)),
@@ -94,7 +94,7 @@ class PastedPageTest {
                 ),
                 edited.current.events,
             )
-            onNodeWithText("Paste a page").assertDoesNotExist()
+            onNodeWithText("Paste text").assertDoesNotExist()
             assertEquals(1, edited.undoableSteps)
             edited.commands.undo()
             waitForIdle()
@@ -107,7 +107,7 @@ class PastedPageTest {
         pressPaste()
         awaitText("so it is left out with the lines under it")
         saveSnapshot("type-page-pasted-unknown-event")
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(listOf(five, five, stop), listOf(stop)), edited.current.events.map { it.blocks })
     }
 
@@ -117,7 +117,7 @@ class PastedPageTest {
         pressPaste()
         awaitText("2 lines were read.")
         click("Cancel")
-        onNodeWithText("Paste a page").assertDoesNotExist()
+        onNodeWithText("Paste text").assertDoesNotExist()
         assertEquals(0, edited.undoableSteps)
     }
 
@@ -133,7 +133,7 @@ class PastedPageTest {
             click("first")
             click("second")
             waitUntil(timeoutMillis = 10_000) { onAllNodesWithText("first").fetchSemanticsNodes().size < shown }
-            click("Add to the page")
+            click("Add what was read")
             assertEquals(listOf(five, BlockDefinition.CallBlock("second"), stop, stop), edited.current.events.first().blocks)
         }
     }
@@ -159,10 +159,10 @@ class PastedPageTest {
             readOn()
             click("first")
             click("second")
-            click("Add to the page")
+            click("Add what was read")
             assertEquals(null, added)
             readOn()
-            click("Add to the page")
+            click("Add what was read")
             assertEquals(listOf<BlockDefinition>(BlockDefinition.CallBlock("second")), added?.blocks)
         }
     }
@@ -171,7 +171,7 @@ class PastedPageTest {
     fun aTypeWithoutEventsTakesAPageButNotLinesOfNoEvent() = pasting("Stop\nEvery frame\n    Stop", ball.copy(events = emptyList())) { edited ->
         click("Paste text here…")
         awaitText("The lines before the first Event are left out")
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(stop))), edited.current.events)
     }
 
@@ -181,7 +181,7 @@ class PastedPageTest {
         waitForIdle()
         click("Paste text here…")
         awaitText("2 lines were read.")
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(five, stop, five, stop), edited.current.events.single().blocks)
     }
 
@@ -195,7 +195,7 @@ class PastedPageTest {
         edited.clipboard.text = "Stop\nStop"
         pressPaste()
         awaitText("2 lines were read.")
-        click("Add to the page")
+        click("Add what was read")
         assertEquals(listOf(five, stop, stop, stop), edited.current.events.single().blocks)
     }
 
@@ -205,7 +205,7 @@ class PastedPageTest {
         onRoot().performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.C) } }
         waitForIdle()
         pressPaste()
-        onNodeWithText("Paste a page").assertDoesNotExist()
+        onNodeWithText("Paste text").assertDoesNotExist()
         assertEquals(listOf(five, five, stop), edited.current.events.single().blocks)
     }
 }

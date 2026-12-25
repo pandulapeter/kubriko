@@ -91,10 +91,10 @@ internal class PlaceOpening(
     val canOpenStory: Boolean get() = selection != null
 
     /**
-     * Goes to the Story overview, and the [storyline] in it, if given.
+     * Goes to the Story overview, and the [storyline] in it, or its [beat], if given.
      */
-    fun openStory(storyline: String? = null): Boolean {
-        selection?.openStory(storyline)
+    fun openStory(storyline: String? = null, beat: String? = null): Boolean {
+        selection?.openStory(storyline, beat)
         return selection != null
     }
 

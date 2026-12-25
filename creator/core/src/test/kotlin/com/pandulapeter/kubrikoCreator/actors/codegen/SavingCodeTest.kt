@@ -30,8 +30,8 @@ class SavingCodeTest {
     private val smith = ActorTypeDefinition("Blacksmith", parent = "Villager", properties = listOf(PropertyDefinition.Toggle("isAngry")))
     private val family = ActorTypeFamily(listOf(villager, smith), cast = listOf(CastMemberDefinition("Smith", "Blacksmith")))
 
-    private fun generate(savesBeats: Boolean = true, names: SavedNames = SavedNames(), family: ActorTypeFamily = this.family, managerTypes: List<ManagerTypeDefinition> = listOf(story, shop, hud)) =
-        SavingCode.generate("com.example.game", managerTypes, family, savesBeats, names)
+    private fun generate(savesBeats: Boolean = true, names: SavedNames = SavedNames(), family: ActorTypeFamily = this.family, managerTypes: List<ManagerTypeDefinition> = listOf(story, shop, hud), hasStaying: Boolean = false) =
+        SavingCode.generate("com.example.game", managerTypes, family, savesBeats, names, hasStaying)
 
     @Test
     fun aSavedGameKeepsTheStorylinesTheManagersThatSaySoAndTheCast() {
@@ -75,6 +75,21 @@ class SavingCodeTest {
     }
 
     @Test
+    fun aDeletedSoundIsNeverPlayed() {
+        val cry = PropertyDefinition.Sound("cry", "files/sounds/new.wav")
+        val names = SavedNames().deleted(SavedNames.Kind.FILE, "files/sounds/old.wav", owner = null)
+        val code = generate(names = names, managerTypes = listOf(ManagerTypeDefinition("Spawner", isSaved = true, properties = listOf(cry))), family = ActorTypeFamily(listOf(villager.copy(properties = listOf(cry))), cast = listOf(CastMemberDefinition("Smith", "Villager"))))
+        assertContains(code, "_ofSpawner.cry = values.text(\"Spawner.cry\", \"?\").let { _name -> when (_name) { \"files/sounds/old.wav\" -> \"files/sounds/new.wav\"; \"files/sounds/old.wav\\t\" -> \"files/sounds/old.wav\"; \"?\" -> \"files/sounds/new.wav\"; else -> _name } }")
+        assertContains(code, "actor.cry = values.text(\"${'$'}name.cry\", \"?\").let { _name -> when (_name) { \"files/sounds/old.wav\" -> actor.cry; \"files/sounds/old.wav\\t\" -> \"files/sounds/old.wav\"; \"?\" -> actor.cry; else -> _name } }")
+    }
+
+    @Test
+    fun whoStaysIsToldApartOnlyWhereSomebodyMay() {
+        assertContains(generate(), "override fun stays(actor: Actor): Boolean = false\n")
+        assertContains(generate(hasStaying = true), "override fun stays(actor: Actor): Boolean = (actor as? GeneratedScenes.StayingActor)?._stayingAs != null\n")
+    }
+
+    @Test
     fun noBeatRunsBeforeTheGameMayStartAndPlayingFromABeatOrASceneIsATrial() {
         val code = generate()
         assertContains(code, "        if (!isOpen) holdStorylines(true)\n")
@@ -93,7 +108,7 @@ class SavingCodeTest {
         val code = generate(names = names, managerTypes = listOf(spawner))
         assertContains(code, "values.putText(\"Spawner.enemy\", _ofSpawner.enemy.let { _name -> when (_name) { \"Goblin\" -> \"Goblin\\t\"; \"Orc\" -> \"Goblin\"; else -> _name } })")
         assertContains(code, "_ofSpawner.enemy = _typeSavedAs(values.text(\"Spawner.enemy\", \"?\"), \"Orc\")")
-        assertContains(code, "values.text(\"Spawner.cry\", \"files/sounds/b.wav\").let { _name -> when (_name) { \"files/sounds/a.wav\\t\" -> \"files/sounds/a.wav\"; \"files/sounds/a.wav\" -> \"files/sounds/b.wav\"; else -> _name } }")
+        assertContains(code, "values.text(\"Spawner.cry\", \"?\").let { _name -> when (_name) { \"files/sounds/a.wav\\t\" -> \"files/sounds/a.wav\"; \"files/sounds/a.wav\" -> \"files/sounds/b.wav\"; \"?\" -> \"files/sounds/b.wav\"; else -> _name } }")
         assertContains(code, "override fun givesSavedValues(actor: Actor): Boolean = actor is GeneratedActorTypes.Spawner\n")
     }
 

@@ -17,6 +17,7 @@ import com.example.playable.generated.Pebble
 import com.example.playable.generated.TownGate
 import com.example.playable.generated.Traveler
 import com.example.playable.generated.TravelerBase
+import com.example.playable.generated.Voyage
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ViewportManager
@@ -117,6 +118,47 @@ class StayingTest {
         assertEquals(0f, manager<TownGate>().departures)
     }
 
+    /**
+     * The game is saved while the Scene is still being read, or its Actors are on their way.
+     */
+    @Test
+    fun aGameSavedOnTheWayToTheNextSceneKeepsWhoGoesOnToIt() = playableGameTest {
+        goToScene(ABBEY)
+        advanceFrames(2)
+        val abbot = leaving()
+        manager<GeneratedScenes>().goTo(HARBOR)
+        manager<GeneratedProgress>().save()
+        advanceFrames()
+        assertLoadedWith(abbot)
+    }
+
+    @Test
+    fun aBeatEndingInAnotherSceneSavesWhoGoesOnToIt() = playableGameTest {
+        goToScene(ABBEY)
+        advanceFrames(2)
+        val abbot = leaving()
+        manager<Voyage>().sails = 1f
+        advanceUntil { manager<Voyage>().storyline.isAt(Voyage.Beats.Aboard) }
+        assertTrue(manager<GeneratedProgress>().isThere)
+        assertLoadedWith(abbot)
+    }
+
+    private fun GameTest.leaving() = actor<Traveler>().apply {
+        order = 7f
+        body.position = SceneOffset(40f.sceneUnit, 50f.sceneUnit)
+    }
+
+    private fun GameTest.assertLoadedWith(abbot: Traveler) {
+        awaitScene(HARBOR)
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().isSceneSettled }
+        abbot.order = 8f
+        changeScene { manager<GeneratedProgress>().load() }
+        val loaded = actor<Traveler>()
+        assertNotSame(abbot, loaded)
+        assertEquals(HARBOR, manager<GeneratedScenes>().shownScene)
+        assertEquals(Triple(ABBOT, 7f, SceneOffset(40f.sceneUnit, 50f.sceneUnit)), Triple(loaded.castMember, loaded.order, loaded.body.position))
+    }
+
     @Test
     fun itIsCountedInEverySceneAndNobodyIsToldItLeft() = playableGameTest {
         val gate = manager<TownGate>()
@@ -205,6 +247,7 @@ class StayingTest {
         const val ABBEY = "Abbey"
         const val PRIORY = "Priory"
         const val SHRINE = "Shrine"
+        const val HARBOR = "Harbor"
         const val ABBOT = "Abbot"
         const val PRIOR = "Prior"
     }

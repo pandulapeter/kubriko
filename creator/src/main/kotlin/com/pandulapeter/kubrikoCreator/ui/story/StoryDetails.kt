@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.story
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.ui.LocalPlaceOpening
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.QuietNote
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
 import com.pandulapeter.kubrikoCreator.ui.summary
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_open_beat
@@ -54,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What [row] shows, above the map: a storyline with the facts it remembers and how its beats follow each other, or a beat with
- * what happens in it and what can come after it.
+ * what happens in it and what can come after it. What its height leaves no room for scrolls under its name.
  *
  * @param onOpen Goes to its editor.
  */
@@ -68,7 +71,6 @@ internal fun StoryDetails(
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
     val beat = row.beat
-    val event = beat?.let(row.storyline::eventOf)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             modifier = Modifier.weight(1f),
@@ -82,11 +84,31 @@ internal fun StoryDetails(
         }
         TextButton(onClick = onOpen) { Text(stringResource(if (beat == null) Res.string.action_open_manager_type else Res.string.action_open_beat)) }
     }
+    val scroll = remember(row.key) { ScrollState(0) }
+    Column(
+        modifier = Modifier
+            .weight(1f, fill = false)
+            .fillMaxWidth()
+            .scrollEdgeFades(scroll, MaterialTheme.colorScheme.surface, length = 24.dp)
+            .verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        WhatIsKnownOf(row)
+    }
+}
+
+/**
+ * What there is to say of what [row] shows besides its name, line by line in the caller's column.
+ */
+@Composable
+private fun WhatIsKnownOf(row: StoryRow) {
+    val beat = row.beat
+    val event = beat?.let(row.storyline::eventOf)
     (if (event == null) row.storyline.type.description else event.description)?.takeIf { it.isNotBlank() }?.let { CuttableText(text = it, style = MaterialTheme.typography.bodyMedium, maxLines = 3) }
     if (beat == null) {
         val facts = row.storyline.type.properties
         QuietText(if (facts.isEmpty()) stringResource(Res.string.story_facts_none) else stringResource(Res.string.story_facts, facts.joinToString { it.name }))
-        QuietNote(Res.string.story_order_note)
+        if (row.storyline.beats.isNotEmpty()) QuietNote(Res.string.story_order_note)
     } else {
         WhatFollows(beat, row.storyline)
         if (row.beatIndex == 0) QuietNote(Res.string.beat_first_note)

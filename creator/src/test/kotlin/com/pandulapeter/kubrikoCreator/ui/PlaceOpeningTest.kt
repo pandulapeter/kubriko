@@ -173,6 +173,8 @@ class PlaceOpeningTest {
         assertTrue(selection.opening().canOpenStory)
         assertTrue(selection.opening().openStory("Chronicle"))
         selection.assertShows(WorkspaceSelection.Story, RevealedPlace.Storyline("Chronicle"))
+        assertTrue(selection.opening().openStory("Chronicle", "Opening"))
+        selection.assertShows(WorkspaceSelection.Story, RevealedPlace.Storyline("Chronicle", "Opening"))
         assertTrue(selection.opening().openStory())
         selection.assertShows(WorkspaceSelection.Story)
         assertFalse(PlaceOpening().canOpenStory)

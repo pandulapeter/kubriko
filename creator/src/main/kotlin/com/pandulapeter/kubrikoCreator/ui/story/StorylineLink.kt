@@ -35,10 +35,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Says in the editor of [definition] that it is a storyline, and leads to it in the Story overview; nothing for any other type, or
  * outside a workspace.
+ *
+ * @param shownBeat The beat its editor shows, if any, which is selected there.
  */
 @Composable
 internal fun StorylineLink(
     definition: BlockTypeDefinition,
+    shownBeat: String?,
     modifier: Modifier = Modifier,
 ) {
     val places = LocalPlaceOpening.current
@@ -63,7 +66,7 @@ internal fun StorylineLink(
         TextButton(
             modifier = Modifier.heightIn(max = 28.dp),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            onClick = { places.openStory(definition.name) },
+            onClick = { places.openStory(definition.name, shownBeat) },
         ) {
             Text(text = stringResource(Res.string.action_show_in_story), color = Accent.EVENT.color, style = MaterialTheme.typography.labelLarge)
         }

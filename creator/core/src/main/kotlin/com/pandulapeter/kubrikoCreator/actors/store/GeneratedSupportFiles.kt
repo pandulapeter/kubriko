@@ -88,7 +88,7 @@ internal class GeneratedSupportFiles(
         write(ConversationsCode.NAME, if (hasConversations) ConversationsCode.generate(conversations, packageName, actorTypeNames, managerTypes, family, customEvents, kotlin.words) else null)
         write(GeneratedNames.TEXTS, if (conversations.isNotEmpty() || receivable.any { it.hasTexts }) ConversationsCode.generateTexts(conversations, actorTypeNames, managerTypes, family, customEvents, kotlin.words, receivable) else null)
         listOf(GeneratedNames.SAVED_GAME, GeneratedNames.SAVED_VALUES, GeneratedNames.SAVE_STORAGE).forEach { write(it, if (pluginManagers.usesSaving) GeneratedFile.fromResource(it, packageName) else null) }
-        write(SavingCode.NAME, if (pluginManagers.usesSaving) SavingCode.generate(packageName, managerTypes, family, pluginManagers.savesBeats, savedNames) else null)
+        write(SavingCode.NAME, if (pluginManagers.usesSaving) SavingCode.generate(packageName, managerTypes, family, pluginManagers.savesBeats, savedNames, pluginManagers.hasStaying) else null)
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))
