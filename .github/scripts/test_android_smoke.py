@@ -20,7 +20,8 @@ ENTRIES = """
         ShowcaseEntry.LICENSES -> "licenses"
 """
 
-# Answers like an emulator with the app on it, whose log is cut short the first $CUT_LOGS times it is asked for.
+# Answers like an emulator with the app on it, whose log is cut short the first $CUT_LOGS times it is asked for, and which has drawn
+# another frame once in every $ASKS_PER_FRAME times it is asked, up to $LAST_FRAME of them, and doesn't answer the first time.
 ADB = r"""#!/bin/bash
 cd "$STATE"
 case "$*" in
@@ -31,14 +32,15 @@ case "$*" in
     "shell am start -W -S"*) printf '%s\n' "I Other: starting" "I KubrikoShowcase: Showing ${*: -1}" "$LOGGED" >> log ;;
     "shell log -t KubrikoSmoke "*) echo "I KubrikoSmoke: $(eval echo "${*:5}")" >> log ;;
     "shell pidof"*) echo 42 ;;
-    "shell dumpsys gfxinfo"*) echo x >> frames; echo "Total frames rendered: $(wc -l < frames | tr -d ' ')" ;;
+    "shell dumpsys gfxinfo"*) echo x >> asks; asks=$(wc -l < asks); frames=$((asks / ASKS_PER_FRAME))
+        [ "$asks" -eq 1 ] || echo "Total frames rendered: $((frames < LAST_FRAME ? frames : LAST_FRAME))" ;;
 esac
 """
 
 
 class AndroidSmokeTest(unittest.TestCase):
 
-    def smoke(self, cut_logs=0, logged=""):
+    def smoke(self, cut_logs=0, logged="", asks_per_frame=1, last_frame=1_000):
         with tempfile.TemporaryDirectory() as folder:
             tools = Path(folder, "tools")
             tools.mkdir()
@@ -48,7 +50,8 @@ class AndroidSmokeTest(unittest.TestCase):
             Path(folder, LINKS).parent.mkdir(parents=True)
             Path(folder, LINKS).write_text(ENTRIES, encoding="utf-8")
             Path(folder, "cuts").write_text(str(cut_logs), encoding="utf-8")
-            environment = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "STATE": folder, "LOGGED": logged}
+            environment = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}", "STATE": folder, "LOGGED": logged,
+                           "ASKS_PER_FRAME": str(asks_per_frame), "LAST_FRAME": str(last_frame)}
             return subprocess.run(["bash", SCRIPT, "output"], cwd=folder, env=environment, capture_output=True, text=True, check=False)
 
     def test_the_entries_are_found_in_the_app(self):
@@ -67,6 +70,15 @@ class AndroidSmokeTest(unittest.TestCase):
         result = self.smoke(cut_logs=1_000)
         self.assertEqual(result.returncode, 1)
         self.assertIn("could not be read to its end", result.stdout)
+
+    def test_an_entry_drawing_slowly_works(self):
+        result = self.smoke(asks_per_frame=2)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_an_entry_that_stops_drawing_fails(self):
+        result = self.smoke(last_frame=4)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("physics stopped drawing after it was left and opened again (2 and then 4 frames).", result.stdout)
 
     def test_a_crash_fails(self):
         result = self.smoke(logged="E AndroidRuntime: FATAL EXCEPTION: main", cut_logs=1)

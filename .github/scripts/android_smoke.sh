@@ -17,6 +17,8 @@ set -u
 OUTPUT="${1:?Where the screenshots and the log go.}"
 PACKAGE="com.pandulapeter.kubrikoShowcase"
 SECONDS_PER_ENTRY="${SECONDS_PER_ENTRY:-6}"
+DRAWING_ATTEMPTS=15
+DRAWN_FRAMES=5
 LINKS="app/shared/src/commonMain/kotlin/com/pandulapeter/kubrikoShowcase/implementation/ShowcaseDeeplink.kt"
 mkdir -p "$OUTPUT"
 failures=0
@@ -71,16 +73,20 @@ drawn_frames() {
     adb shell dumpsys gfxinfo "$PACKAGE" | tr -d '\r' | sed -n 's/^Total frames rendered: *//p' | head -1
 }
 
-# Every entry but the ones that are only text keeps drawing by itself.
+# Every entry but the ones that are only text keeps drawing by itself. GitHub's emulators may take two seconds for a frame, or not answer
+# for a while, so an entry is given time, and has to draw a few frames, more than its last touch and key could still be owed.
 check_drawing() {
     case "$1" in about | licenses) return ;; esac
-    local before after
+    local before="" after="" attempt
     # Lets what the last touch and key had drawn come to an end.
     sleep 2
-    before=$(drawn_frames)
-    sleep 2
-    after=$(drawn_frames)
-    [ "${after:-0}" -gt "${before:-0}" ] || fail "$1 stopped drawing after it was left and opened again (${before:-no} and then ${after:-no} frames)."
+    for attempt in $(seq 1 "$DRAWING_ATTEMPTS"); do
+        after=$(drawn_frames)
+        before="${before:-$after}"
+        [ -n "$after" ] && [ "$after" -ge $((before + DRAWN_FRAMES)) ] && return
+        sleep 2
+    done
+    fail "$1 stopped drawing after it was left and opened again (${before:-no} and then ${after:-no} frames)."
 }
 
 # Saves what was logged since the entry was opened. adb now and then hands out only the beginning and calls that a success, which would
