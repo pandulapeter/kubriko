@@ -21,6 +21,7 @@ import kubriko.creator.generated.resources.action_add
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.ic_folder_open
 import kubriko.creator.generated.resources.new_folder_hint
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * A name being typed in [group]'s tree, at [depth], looking like the row it names: a folder's when [isFolder], an item's
@@ -37,9 +38,10 @@ internal fun SidebarNameField(
     naming: SidebarNamingState,
     modifier: Modifier = Modifier,
     initialName: String = "",
+    placeholder: StringResource = if (isFolder) Res.string.new_folder_hint else group.newItemHint,
 ) = Box(modifier) {
     NewNameField(
-        placeholder = if (isFolder) Res.string.new_folder_hint else group.newItemHint,
+        placeholder = placeholder,
         initialName = initialName,
         indent = SIDEBAR_ROW_START + SIDEBAR_INDENT * depth,
         confirmLabel = if (initialName.isEmpty()) Res.string.action_add else Res.string.action_rename,

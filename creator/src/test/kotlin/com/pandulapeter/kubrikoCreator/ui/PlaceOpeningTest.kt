@@ -168,6 +168,18 @@ class PlaceOpeningTest {
     }
 
     @Test
+    fun theStoryIsOpenedAsAWholeOrAtAStoryline() = runTest {
+        val selection = createSelection()
+        assertTrue(selection.opening().canOpenStory)
+        assertTrue(selection.opening().openStory("Chronicle"))
+        selection.assertShows(WorkspaceSelection.Story, RevealedPlace.Storyline("Chronicle"))
+        assertTrue(selection.opening().openStory())
+        selection.assertShows(WorkspaceSelection.Story)
+        assertFalse(PlaceOpening().canOpenStory)
+        assertFalse(PlaceOpening().openStory())
+    }
+
+    @Test
     fun aFindingIsShownWhereItIsOrElseWhereItIsFixed() = runTest {
         val selection = createSelection()
         fun missing(place: RelationPlace) = HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, place.owner, usage = "Ghost", place = place)

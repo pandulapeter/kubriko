@@ -34,6 +34,7 @@ public object PanelWidths {
         SCENE_INSPECTOR(260.dp, "sceneInspector", PanelSide.END),
         CUSTOM_EVENTS(220.dp, "customEvents", PanelSide.START),
         CAST(220.dp, "cast", PanelSide.START),
+        STORY(300.dp, "story", PanelSide.START),
         CONSOLE(200.dp, "console", PanelSide.BOTTOM),
     }
 }

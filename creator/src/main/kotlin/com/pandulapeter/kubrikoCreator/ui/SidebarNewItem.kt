@@ -13,12 +13,15 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 
 /**
- * What the sidebar's New menu makes: an item of a group with folders, a sprite, sound, or music chosen from this
- * computer, a new sprite to draw, a sprite made of images chosen as its frames, or a document at the project's top.
+ * What the sidebar's New menu makes: an item of a group with folders, a storyline (a Manager type with a first beat), a
+ * sprite, sound, or music chosen from this computer, a new sprite to draw, a sprite made of images chosen as its frames, or
+ * a document at the project's top.
  */
 internal sealed interface SidebarNewItem {
 
     data class GroupItem(val group: FolderGroup) : SidebarNewItem
+
+    data object Storyline : SidebarNewItem
 
     data class Resource(val kind: ResourceKind) : SidebarNewItem
 
@@ -30,11 +33,12 @@ internal sealed interface SidebarNewItem {
 }
 
 /**
- * What the New menu offers for [modules]: an item of every group one of them is creating in, in the groups' order, then
- * a file of every kind of resource and a document, which can always be added.
+ * What the New menu offers for [modules]: an item of every group one of them is creating in, in the groups' order, a
+ * storyline where Manager types are, then a file of every kind of resource and a document, which can always be added.
  */
 internal fun sidebarNewItems(modules: List<SidebarModule>): List<SidebarNewItem> =
     FolderGroup.entries.filter { group -> modules.any { group in it.creatingGroups } }.map(SidebarNewItem::GroupItem) +
+        listOfNotNull(SidebarNewItem.Storyline.takeIf { modules.any { FolderGroup.MANAGER_TYPES in it.creatingGroups } }) +
         SidebarNewItem.Sprite +
         SidebarNewItem.SpriteFromFrames +
         ResourceKind.entries.map(SidebarNewItem::Resource) +
@@ -56,16 +60,19 @@ internal class SidebarNewTarget(
  * sprite, which a dialog names.
  */
 internal fun SidebarNewItem.target(modules: List<SidebarModule>): SidebarNewTarget? = when (this) {
-    is SidebarNewItem.GroupItem -> modules.firstOrNull { group in it.creatingGroups }?.let { module ->
-        val parents = modules.associate { it.path to it.parent }
-        SidebarNewTarget(
-            naming = SidebarNaming.NewItem(group),
-            revealKey = newItemKey(SidebarKeys.folderGroup(module.path, group)),
-            openedKeys = generateSequence(module.path) { parents[it] }.map(SidebarKeys::module).toList(),
-        )
-    }
+    is SidebarNewItem.GroupItem -> targetIn(modules, group, SidebarNaming.NewItem(group))
+    SidebarNewItem.Storyline -> targetIn(modules, FolderGroup.MANAGER_TYPES, SidebarNaming.NewStoryline)
     is SidebarNewItem.Resource, SidebarNewItem.Sprite, SidebarNewItem.SpriteFromFrames -> null
     SidebarNewItem.Document -> SidebarNewTarget(SidebarNaming.NewProjectDocument, NEW_PROJECT_DOCUMENT_KEY, emptyList())
+}
+
+private fun targetIn(modules: List<SidebarModule>, group: FolderGroup, naming: SidebarNaming): SidebarNewTarget? = modules.firstOrNull { group in it.creatingGroups }?.let { module ->
+    val parents = modules.associate { it.path to it.parent }
+    SidebarNewTarget(
+        naming = naming,
+        revealKey = newItemKey(SidebarKeys.folderGroup(module.path, group)),
+        openedKeys = generateSequence(module.path) { parents[it] }.map(SidebarKeys::module).toList(),
+    )
 }
 
 /**

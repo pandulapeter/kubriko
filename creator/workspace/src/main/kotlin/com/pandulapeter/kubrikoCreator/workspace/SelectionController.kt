@@ -105,6 +105,7 @@ public class SelectionController internal constructor(
             is WorkspaceSelection.Sprite -> openSprite(selection.path)
             WorkspaceSelection.CustomEvents -> openCustomEvents()
             WorkspaceSelection.Cast -> openCast()
+            WorkspaceSelection.Story -> openStory()
             WorkspaceSelection.GameMap -> openGameMap()
             WorkspaceSelection.None -> clear()
         }
@@ -211,6 +212,11 @@ public class SelectionController internal constructor(
      */
     public fun openCast(name: String? = null): Unit = openRevealing(WorkspaceSelection.Cast, name?.let { Reveal(RevealedPlace.CastMember(it)) })
 
+    /**
+     * Shows the game's storylines, closing the Scene and deselecting the type, and the [storyline] among them, if given.
+     */
+    public fun openStory(storyline: String? = null): Unit = openRevealing(WorkspaceSelection.Story, storyline?.let { Reveal(RevealedPlace.Storyline(it)) })
+
     private fun openRevealing(selection: WorkspaceSelection, reveal: Reveal?) {
         if (current.value == selection) {
             _revealed.value = reveal
@@ -252,5 +258,6 @@ public class SelectionController internal constructor(
         is RevealedPlace.InScene -> selection == WorkspaceSelection.Scene(scene)
         is RevealedPlace.CustomEvent -> selection == WorkspaceSelection.CustomEvents
         is RevealedPlace.CastMember -> selection == WorkspaceSelection.Cast
+        is RevealedPlace.Storyline -> selection == WorkspaceSelection.Story
     }
 }

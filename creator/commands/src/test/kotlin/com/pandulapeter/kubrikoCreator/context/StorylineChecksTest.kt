@@ -38,4 +38,10 @@ class StorylineChecksTest {
         assertEquals(emptyList(), unreached(beat("First", BlockDefinition.If(ConditionDefinition.Chance()), StoryBlock.GoToBeat("Third"), BlockDefinition.End), beat("Second", StoryBlock.EndStory), beat("Third")))
         assertEquals(emptyList(), unreached(beat("First", StoryBlock.GoToBeat()), beat("Second")), "It goes on as usual while none is chosen.")
     }
+
+    @Test
+    fun aBeatAllOfWhoseBranchesGoElsewhereLeavesTheNextOneUnreached() {
+        val fork = beat("First", BlockDefinition.If(ConditionDefinition.Chance()), StoryBlock.GoToBeat("Third"), BlockDefinition.Else, StoryBlock.EndStory, BlockDefinition.End)
+        assertEquals(listOf("Second"), unreached(fork, beat("Second"), beat("Third")).map { it.first })
+    }
 }

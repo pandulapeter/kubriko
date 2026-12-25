@@ -85,6 +85,19 @@ internal class PlaceOpening(
         return selection != null
     }
 
+    /**
+     * Whether [openStory] has somewhere to go.
+     */
+    val canOpenStory: Boolean get() = selection != null
+
+    /**
+     * Goes to the Story overview, and the [storyline] in it, if given.
+     */
+    fun openStory(storyline: String? = null): Boolean {
+        selection?.openStory(storyline)
+        return selection != null
+    }
+
     fun open(place: HealthFindingPlace): Boolean = when (place) {
         is HealthFindingPlace.Type -> open(CommandTarget.BlockType(place.name))
         is HealthFindingPlace.Scene -> open(CommandTarget.Scene(place.name))

@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MentionedInRow
+import com.pandulapeter.kubrikoCreator.ui.story.StorylineLink
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_prompt_describe_actor_type
 import kubriko.creator.generated.resources.assistant_prompt_describe_manager_type
@@ -423,6 +424,10 @@ private fun TypeDetails(
     MentionedInRow(
         modifier = Modifier.padding(start = 12.dp, end = 16.dp, bottom = 6.dp),
         path = DefinitionPaths.definitionPath(definition),
+    )
+    StorylineLink(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+        definition = definition,
     )
     HealthHintsList(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),

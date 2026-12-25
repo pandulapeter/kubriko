@@ -160,7 +160,7 @@ class WorkspaceScreenTest {
     }
 
     @Test
-    fun comingBackToTheGameMapFindsItScrolledWhereItWasLeft() = showingTheBall(1000, 340, isAiPanelOpen = false) {
+    fun comingBackToTheGameMapFindsItScrolledWhereItWasLeft() = showingTheBall(1000, 380, isAiPanelOpen = false) {
         onNodeWithText("Game map").performClick()
         awaitText("Worth a look")
         onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Worth a look"))).performScrollToKey("type:Paddle")

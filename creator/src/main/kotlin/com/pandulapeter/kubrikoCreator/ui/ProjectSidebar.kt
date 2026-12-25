@@ -59,9 +59,11 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_new
 import kubriko.creator.generated.resources.action_new_document
 import kubriko.creator.generated.resources.action_new_sprite
+import kubriko.creator.generated.resources.action_new_storyline
 import kubriko.creator.generated.resources.action_sprite_from_frames
 import kubriko.creator.generated.resources.choice_none_found
 import kubriko.creator.generated.resources.ic_add
+import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_file
 import kubriko.creator.generated.resources.ic_sprite
@@ -161,8 +163,8 @@ internal fun ProjectSidebar(
         }
         Unit
     }
-    LaunchedEffect(newItemRequest.group) {
-        newItemRequest.group?.let { startNew(SidebarNewItem.GroupItem(it)) }
+    LaunchedEffect(newItemRequest.item) {
+        newItemRequest.item?.let(startNew)
         newItemRequest.consume()
     }
     SidebarTopRow(
@@ -342,6 +344,7 @@ private fun SidebarTopRow(
         optionText = { item ->
             when (item) {
                 is SidebarNewItem.GroupItem -> stringResource(item.group.newItemLabel)
+                SidebarNewItem.Storyline -> stringResource(Res.string.action_new_storyline)
                 is SidebarNewItem.Resource -> stringResource(item.kind.addLabel)
                 SidebarNewItem.Sprite -> stringResource(Res.string.action_new_sprite)
                 SidebarNewItem.SpriteFromFrames -> stringResource(Res.string.action_sprite_from_frames)
@@ -351,6 +354,7 @@ private fun SidebarTopRow(
         optionIcon = { item ->
             when (item) {
                 is SidebarNewItem.GroupItem -> item.group.icon
+                SidebarNewItem.Storyline -> Res.drawable.ic_branch
                 is SidebarNewItem.Resource -> item.kind.icon
                 SidebarNewItem.Sprite -> Res.drawable.ic_edit
                 SidebarNewItem.SpriteFromFrames -> Res.drawable.ic_sprite
@@ -362,7 +366,7 @@ private fun SidebarTopRow(
                 is SidebarNewItem.Resource -> resourceActions.onChoose(item.kind)
                 SidebarNewItem.Sprite -> isCreatingSprite = true
                 SidebarNewItem.SpriteFromFrames -> resourceActions.onImportFrames()
-                is SidebarNewItem.GroupItem, SidebarNewItem.Document -> onNew(item)
+                is SidebarNewItem.GroupItem, SidebarNewItem.Storyline, SidebarNewItem.Document -> onNew(item)
             }
         },
     )

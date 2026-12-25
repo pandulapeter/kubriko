@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -23,7 +24,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -31,11 +34,14 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.story.LocalStorylineCreation
+import com.pandulapeter.kubrikoCreator.ui.story.StorylineCreation
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SidebarNewMenuTest {
@@ -68,7 +74,7 @@ class SidebarNewMenuTest {
         val modules = sidebarModules(resources, folderGroups, layout)
         assertEquals(
             listOf(FolderGroup.PAGES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.SCENES).map(SidebarNewItem::GroupItem) +
-                SidebarNewItem.Sprite + SidebarNewItem.SpriteFromFrames + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document,
+                SidebarNewItem.Storyline + SidebarNewItem.Sprite + SidebarNewItem.SpriteFromFrames + ResourceKind.entries.map(SidebarNewItem::Resource) + SidebarNewItem.Document,
             sidebarNewItems(modules),
         )
         val toolsOnly = sidebarModules(resources, emptyMap(), ProjectLayout(modules = mapOf("tools" to ProjectModule(false))))
@@ -83,6 +89,10 @@ class SidebarNewMenuTest {
         assertEquals(SidebarNaming.NewItem(FolderGroup.SCENES), scene.naming)
         assertEquals(listOf(SidebarKeys.module("game")), scene.openedKeys)
         assertEquals(newItemKey(SidebarKeys.folderGroup("game", FolderGroup.SCENES)), scene.revealKey)
+        val storyline = SidebarNewItem.Storyline.target(modules)!!
+        assertEquals(SidebarNaming.NewStoryline, storyline.naming)
+        assertEquals(newItemKey(SidebarKeys.folderGroup("game", FolderGroup.MANAGER_TYPES)), storyline.revealKey)
+        assertNull(SidebarNewItem.Storyline.target(toolsOnly))
         assertEquals(SidebarNaming.NewProjectDocument, SidebarNewItem.Document.target(modules)?.naming)
     }
 
@@ -116,6 +126,54 @@ class SidebarNewMenuTest {
         saveSnapshot("sidebar-new-project-document")
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals(listOf("" to "docs/plan"), createdDocuments)
+    }
+
+    @Test
+    fun aStorylineIsNamedAmongTheManagerTypesFromTheMenuAndFromElsewhere() = uiTest(width = 300, height = 700) {
+        val created = mutableListOf<String>()
+        val request = NewItemRequest()
+        showing {
+            CompositionLocalProvider(
+                LocalStorylineCreation provides StorylineCreation(
+                    ask = request::requestStoryline,
+                    create = { name ->
+                        if (name == "Taken") {
+                            Rejection(NameProblem.TYPE_TAKEN)
+                        } else {
+                            created += name
+                            null
+                        }
+                    },
+                ),
+            ) {
+                ProjectSidebar(
+                    modifier = Modifier.fillMaxSize(),
+                    resources = resources,
+                    folderGroups = folderGroups,
+                    folderActions = folderActions,
+                    dragState = SidebarDragState(),
+                    documentActions = documentActions,
+                    layout = layout,
+                    newItemRequest = request,
+                )
+            }
+        }
+        onNodeWithContentDescription("New").performClick()
+        onNodeWithText("New storyline").performClick()
+        onNode(hasSetTextAction() and isFocused()).performTextInput("Quest")
+        saveSnapshot("sidebar-new-storyline")
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("Quest"), created)
+        request.requestStoryline()
+        waitForIdle()
+        assertNull(request.item)
+        onNode(hasSetTextAction() and isFocused()).performTextInput("Taken")
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("Quest"), created)
+        onNode(hasSetTextAction() and isFocused()).assertExists()
+        assertTrue(createdItems.isEmpty())
     }
 
     @Test

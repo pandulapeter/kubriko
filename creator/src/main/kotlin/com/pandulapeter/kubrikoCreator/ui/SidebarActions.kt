@@ -107,6 +107,7 @@ internal fun rememberFolderTreeActions(
                 SidebarFixedRow.CUSTOM_EVENTS -> selection.openCustomEvents()
                 SidebarFixedRow.CAST -> selection.openCast()
                 SidebarFixedRow.CONVERSATIONS -> selection.selectType(Conversations.TYPE_NAME)
+                SidebarFixedRow.STORY -> selection.openStory()
             }
         },
         onNewSharedCustomBlock = {

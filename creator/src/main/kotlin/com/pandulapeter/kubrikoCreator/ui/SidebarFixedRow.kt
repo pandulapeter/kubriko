@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.block_category_story
 import kubriko.creator.generated.resources.cast
 import kubriko.creator.generated.resources.conversations
 import kubriko.creator.generated.resources.custom_events
@@ -48,6 +49,11 @@ internal enum class SidebarFixedRow(val title: StringResource, val isOfGame: Boo
      * The conversations of the game, edited as one type's Events are.
      */
     CONVERSATIONS(Res.string.conversations, isOfGame = true),
+
+    /**
+     * The storylines of the game with their beats, each of which is one of the Manager types too.
+     */
+    STORY(Res.string.block_category_story, isOfGame = true),
 }
 
 /**

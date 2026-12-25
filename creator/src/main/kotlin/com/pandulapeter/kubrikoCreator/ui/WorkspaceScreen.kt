@@ -106,6 +106,7 @@ internal fun WorkspaceScreen(
         layout = controller.layout,
         health = controller.health.findings,
         outsideChanges = controller.outsideChanges,
+        creation = controller.creation,
         assistant = assistant,
         uiState = uiState,
         onUnexpectedProblem = controller::reportUnexpectedProblem,

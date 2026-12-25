@@ -14,7 +14,8 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 
 /**
  * What the workspace's center shows: one type, one Scene (being prepared, open, or failed), one page of the screenplay, one
- * other Markdown document, one sprite in the sprite editor, the project's custom Events, its cast, the Game map, or nothing.
+ * other Markdown document, one sprite in the sprite editor, the project's custom Events, its cast, its story, the Game map, or
+ * nothing.
  */
 public sealed interface WorkspaceSelection {
 
@@ -67,6 +68,12 @@ public sealed interface WorkspaceSelection {
      * The project's cast is shown in its editor, which chooses the member it shows itself (or the one revealed).
      */
     public data object Cast : WorkspaceSelection
+
+    /**
+     * The storylines of the game are shown with their beats, by an overview that chooses the one it shows itself (or the
+     * one revealed).
+     */
+    public data object Story : WorkspaceSelection
 
     /**
      * The Game map is shown: what the game is made of, and what about it is worth a look ([GameMapState]).

@@ -22,16 +22,25 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 @Stable
 internal class NewItemRequest {
     /**
-     * The group the new item is asked for in, or null while nothing is asked.
+     * The new item asked for, or null while nothing is asked.
      */
-    var group: FolderGroup? by mutableStateOf(null)
+    var item: SidebarNewItem? by mutableStateOf(null)
         private set
 
+    /**
+     * The group the new item is asked for in, if it is an item of one.
+     */
+    val group: FolderGroup? get() = (item as? SidebarNewItem.GroupItem)?.group
+
     fun request(group: FolderGroup) {
-        this.group = group
+        item = SidebarNewItem.GroupItem(group)
+    }
+
+    fun requestStoryline() {
+        item = SidebarNewItem.Storyline
     }
 
     fun consume() {
-        group = null
+        item = null
     }
 }

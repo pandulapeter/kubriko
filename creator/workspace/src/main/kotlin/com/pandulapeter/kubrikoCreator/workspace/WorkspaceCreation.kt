@@ -10,7 +10,11 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.asNew
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -46,6 +50,17 @@ public class WorkspaceCreation internal constructor(
      * @return Why [name] can't be used, or null if the Manager type is being created.
      */
     public fun createManagerType(name: String): Rejection? = commands.dispatchIfValid(Invocation(CreateManagerType, ManagerTypeDefinition(name = name))) { selection.selectType(name) }
+
+    /**
+     * Creates a Manager type with a first beat, which makes it a storyline, and shows it among them, closing the Scene shown.
+     *
+     * @return Why [name] can't be used, or null if the storyline is being created.
+     */
+    public fun createStoryline(name: String): Rejection? {
+        val takenNames = Storylines.beatNamesOf(commands.context.blockTypes?.types?.value.orEmpty())
+        val firstBeat = EventDefinition(EventType.BEAT, name = BeatNaming.freeName(BeatNaming.DEFAULT_NAME, takenNames))
+        return commands.dispatchIfValid(Invocation(CreateManagerType, ManagerTypeDefinition(name = name, events = listOf(firstBeat)))) { selection.openStory(name) }
+    }
 
     /**
      * Copies the type [name] as it is into the same folder, and selects the copy, closing the Scene shown. The Blocks of the copy

@@ -35,14 +35,18 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.beatsOfPages
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
+import com.pandulapeter.kubrikoCreator.ui.story.LocalStorylineCreation
+import com.pandulapeter.kubrikoCreator.ui.story.StorylineCreation
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import com.pandulapeter.kubrikoCreator.workspace.SelectionController
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceCreation
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Provides what the parts of the workspace read through composition locals around [content].
  *
  * @param health What about the game is worth a look, or null while that isn't worked out yet.
+ * @param creation What makes the new things named in the sidebar.
  * @param outsideChanges Counts the times the project's files changed outside Kubriko Creator.
  * @param onUnexpectedProblem Told what went wrong opening hand-written code.
  */
@@ -55,6 +59,7 @@ internal fun WorkspaceLocals(
     layout: StateFlow<ProjectLayout>,
     health: StateFlow<List<HealthFinding>?>,
     outsideChanges: StateFlow<Int>,
+    creation: WorkspaceCreation,
     assistant: AssistantPanelModel,
     uiState: WorkspaceUiState,
     onUnexpectedProblem: (Throwable) -> Unit,
@@ -81,6 +86,7 @@ internal fun WorkspaceLocals(
         LocalUsageFinder provides uiState::findUsages,
         LocalGameSettings provides gameSettings,
         LocalWorkspaceStart provides rememberWorkspaceStart(types, currentResources, layout.collectAsState().value, gameSettings, selection, uiState.newItemRequest),
+        LocalStorylineCreation provides remember(creation, uiState) { StorylineCreation(ask = uiState.newItemRequest::requestStoryline, create = creation::createStoryline) },
         LocalOpenEdits provides selection.openEdits,
         LocalRefusedEdits provides remember(commands) { RefusedEdits() },
         LocalNewActorSprites provides rememberNewActorSprites(commands, selection, uiState.spriteEditor),

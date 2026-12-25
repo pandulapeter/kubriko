@@ -94,6 +94,11 @@ class WorkspaceUiStateTest {
         assertEquals(FolderGroup.SCENES, uiState.newItemRequest.group)
         uiState.newItemRequest.consume()
         assertNull(uiState.newItemRequest.group)
+        uiState.newItemRequest.requestStoryline()
+        assertEquals(SidebarNewItem.Storyline, uiState.newItemRequest.item)
+        assertNull(uiState.newItemRequest.group)
+        uiState.newItemRequest.consume()
+        assertNull(uiState.newItemRequest.item)
     }
 
     @Test

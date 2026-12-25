@@ -189,10 +189,10 @@ class CommandFollowingTest {
     }
 
     /**
-     * Only the type editor's actions know what was shown when something was asked for ([Asked]).
+     * Only the actions of the type editor and the Story overview know what was shown when something was asked for ([Asked]).
      */
     @Test
-    fun whatNamesAnIndexInATypeIsAskedForOnlyByTheTypeEditorsActions() {
+    fun whatNamesAnIndexInATypeIsAskedForOnlyByActionsThatSayWhatWasShown() {
         val indexed = CommandRegistry.editor.commands.filterIsInstance<WriteCommand<*>>()
             .filter { command -> command.inputSerializer.descriptor.let { input -> (0 until input.elementsCount).any { isIndex(input, it) } } }
             .map { it::class.simpleName!! }
@@ -200,7 +200,7 @@ class CommandFollowingTest {
         val asked = Regex("\\b(${indexed.joinToString("|")})\\.Input\\(")
         val elsewhere = creatorSourceRoots().flatMap { root ->
             File(root, "com/pandulapeter/kubrikoCreator/ui").walkTopDown()
-                .filter { it.extension == "kt" && it.name !in setOf("BlockTypeEditorActions.kt", "BlockRangeActions.kt") }
+                .filter { it.extension == "kt" && it.name !in setOf("BlockTypeEditorActions.kt", "BlockRangeActions.kt", "StoryActions.kt") }
                 .flatMap { file -> asked.findAll(file.readText()).map { "${file.name}: ${it.groupValues[1]}" } }
         }
         assertEquals(listOf("SidebarActions.kt: AddEvent"), elsewhere, "A new Event at the end names none.")

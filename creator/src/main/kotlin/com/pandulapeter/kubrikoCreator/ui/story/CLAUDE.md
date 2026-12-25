@@ -1,0 +1,23 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# ui/story
+
+The Story overview (`WorkspaceSelection.Story`): every storyline with its beats in order, and the map of how they lead to each
+other.
+
+- A storyline is a Manager type with beats, so nothing is kept here: a beat's Blocks and texts are edited in the type's own
+  editor, which the overview leads to and which leads back (`StorylineLink`). Never a second Block editor.
+- A new storyline is named in the sidebar, among the Manager types, whoever asks for it (`LocalStorylineCreation`): it is one
+  command, the type with its first beat, so undoing it takes one step.
+- The ways between the beats come from `StorylineWays`, and `storyMapLayoutOf` lays them out as a pure function: the map only
+  draws the result. A line that would cross a row of beats gets a place of its own in it.
+- The map is for looking and pointing. The keys work in the outline, whose rows offer everything the map leads to, so its beats
+  are no Tab stops. In a narrow window it goes under the outline rather than away.
+- A beat never reached is faded and dashed and says so in words, as the mark on its row does; nothing is told by color alone.

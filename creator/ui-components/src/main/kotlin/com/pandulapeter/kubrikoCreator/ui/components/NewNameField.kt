@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -65,7 +65,8 @@ public fun NewNameField(
 ): Unit = Column(
     modifier = Modifier.fadeInOnChange(Unit).fillMaxWidth().padding(start = indent, end = 4.dp, bottom = 4.dp),
 ) {
-    val state = rememberTextFieldState(initialName, initialSelection = TextRange(0, initialName.length))
+    // Not saved, since a list would give what was typed for the last new item to the next one named in its place.
+    val state = remember { TextFieldState(initialName, initialSelection = TextRange(0, initialName.length)) }
     val name = state.text.toString()
     var refused by remember { mutableStateOf<Pair<String, FieldError>?>(null) }
     val error = refused?.takeIf { (refusedName, _) -> refusedName == name }?.second

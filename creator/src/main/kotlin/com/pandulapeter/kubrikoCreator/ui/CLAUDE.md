@@ -64,6 +64,8 @@ their own.
 - What belongs to the whole game rather than to one kind of type is a `SidebarFixedRow` of the Game group (`gameSection`),
   first in the module holding the game. The shared custom Blocks stay under Actor types, the only ones that call them. The
   filter finds both by their titles, and keeps their group for them.
+- Story opens an overview of what is listed elsewhere too, the storylines among the Manager types, so filtering finds a beat
+  under its type, never twice.
 - What a row opens in one editor (the members of the cast, the conversations, a storyline's beats) is no row of its own but
   while the filter finds it (`SidebarFindable`), under the row it is in.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make

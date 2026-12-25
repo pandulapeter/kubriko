@@ -62,6 +62,8 @@ health checks, searches, and the evals' fixtures.
 
 - The unreached-Scene check leaves out the Scene the game starts with when its settings name one that exists, and says
   so; without one, the editors leave the check's findings to the map, since one of those Scenes is the first.
+- Where the beats of a storyline lead is worked out in one place, `StorylineWays`, which the check of unreached beats and the
+  Story overview's map both read.
 - The project's Markdown is read once per change to a page or document (`screenplayTexts`, keyed by their revisions,
   which every write Creator makes among the pages raises, images included), while what the pages link to is looked at
   afresh every time.

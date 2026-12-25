@@ -122,7 +122,7 @@ class SidebarDragScrollTest {
     }
 
     @Test
-    fun aRowThatGoesWhileItIsDraggedEndsItsDrag() = uiTest(width = 300, height = 340) {
+    fun aRowThatGoesWhileItIsDraggedEndsItsDrag() = uiTest(width = 300, height = 460) {
         showSidebar()
         pickUp("Type 10")
         typeNames = typeNames - "Type 10" + "Renamed"

@@ -838,6 +838,27 @@ class WorkspaceControllerTest {
     }
 
     @Test
+    fun creatingAStorylineMakesAManagerTypeWithAFirstBeatInOneStepAndShowsTheStory() = runTest {
+        val controller = createController(blockTypeRepository = FakeBlockTypeRepository())
+        controller.sceneEditing.open(scene)
+        assertNull(controller.creation.createStoryline("Quest"))
+        assertEquals(SceneEditingState.Closed, controller.sceneEditing.state.value)
+        assertEquals(WorkspaceSelection.Story, controller.selection.current.value)
+        assertEquals(RevealedPlace.Storyline("Quest"), controller.selection.revealed.value?.place)
+        assertNull(controller.creation.createStoryline("Rumors"))
+        val types = controller.blockTypes!!.types
+        assertEquals(
+            mapOf("Quest" to listOf(EventDefinition(EventType.BEAT, name = "Beat")), "Rumors" to listOf(EventDefinition(EventType.BEAT, name = "Beat2"))),
+            types.value.associate { it.name to it.events },
+        )
+        assertEquals(Rejection(NameProblem.TYPE_TAKEN), controller.creation.createStoryline("Quest"))
+        controller.commands.undo()
+        assertEquals(listOf("Quest"), types.value.map { it.name })
+        controller.commands.undo()
+        assertEquals(emptyList(), types.value)
+    }
+
+    @Test
     fun aFailedActorTypeSaveIsReportedInTheConsole() = runTest {
         val controller = createController(blockTypeRepository = FakeBlockTypeRepository().apply { isFailing = true })
         controller.clearConsole()

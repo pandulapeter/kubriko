@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_conversation
 import kubriko.creator.generated.resources.ic_custom_block
@@ -80,6 +81,7 @@ private val SidebarFixedRow.icon
         SidebarFixedRow.CUSTOM_EVENTS -> Res.drawable.ic_send
         SidebarFixedRow.CAST -> Res.drawable.ic_cast
         SidebarFixedRow.CONVERSATIONS -> Res.drawable.ic_conversation
+        SidebarFixedRow.STORY -> Res.drawable.ic_branch
     }
 
 private fun SidebarFixedRow.isShownBy(selection: WorkspaceSelection) = when (this) {
@@ -88,4 +90,5 @@ private fun SidebarFixedRow.isShownBy(selection: WorkspaceSelection) = when (thi
     SidebarFixedRow.CUSTOM_EVENTS -> selection == WorkspaceSelection.CustomEvents
     SidebarFixedRow.CAST -> selection == WorkspaceSelection.Cast
     SidebarFixedRow.CONVERSATIONS -> selection == WorkspaceSelection.BlockType(Conversations.TYPE_NAME)
+    SidebarFixedRow.STORY -> selection == WorkspaceSelection.Story
 }

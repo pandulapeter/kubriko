@@ -53,6 +53,7 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberReviewOf
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
 import com.pandulapeter.kubrikoCreator.ui.sprites.rememberIdentityOf
+import com.pandulapeter.kubrikoCreator.ui.story.StoryOverview
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.Flow
@@ -67,7 +68,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The middle of the workspace: the Scene shown, the editor of the selected type, the page editor showing a page or a
- * document (or why it can't), the sprite editor, the custom Events, the Game map, or the hint when nothing is selected.
+ * document (or why it can't), the sprite editor, the custom Events, the cast, the Story overview, the Game map, or the
+ * hint when nothing is selected.
  *
  * @param modifier Applied to whichever of them is shown, which the workspace's row places.
  * @param typeEditorIdentity What tells the type shown apart from the one before it, whose editor starts over: a renamed
@@ -164,6 +166,8 @@ internal fun WorkspaceCenter(
         ProjectBoundFields {
             SharedDefinitionsEditor(selection == WorkspaceSelection.Cast, vocabulary, blockTypes, spriteChoices, audioFiles, sceneNames, onCommand, onCommandIfValid, panelLayout, onTypeSelected, revealed, contentModifier)
         }
+    } else if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.Story) {
+        StoryOverview(modifier = contentModifier, types = blockTypes, onCommand = onCommand, onCommandIfValid = onCommandIfValid, panelLayout = panelLayout, revealed = revealed)
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,

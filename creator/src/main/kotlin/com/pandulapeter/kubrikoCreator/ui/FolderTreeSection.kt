@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.drawable
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
+import com.pandulapeter.kubrikoCreator.ui.story.newStorylineRow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_font
 import kubriko.creator.generated.resources.action_add_music
@@ -102,14 +103,16 @@ internal class FolderTreeActions(
 )
 
 /**
- * A name being typed in the sidebar: in a group, a new item, a new folder (in [NewFolder.parent], empty for none), or a new
- * name for a folder or an item; among the documents, a new one (in the folder of [NewDocument.module] at
- * [NewDocument.folder], empty for the module's own; [NewProjectDocument] at the top of the sidebar, in the project's own)
- * or a new name for one.
+ * A name being typed in the sidebar: in a group, a new item, a new storyline (among the Manager types), a new folder (in
+ * [NewFolder.parent], empty for none), or a new name for a folder or an item; among the documents, a new one (in the
+ * folder of [NewDocument.module] at [NewDocument.folder], empty for the module's own; [NewProjectDocument] at the top of
+ * the sidebar, in the project's own) or a new name for one.
  */
 internal sealed interface SidebarNaming {
 
     data class NewItem(val group: FolderGroup) : SidebarNaming
+
+    data object NewStoryline : SidebarNaming
 
     data class NewFolder(val group: FolderGroup, val parent: String) : SidebarNaming
 
@@ -184,6 +187,7 @@ internal fun SidebarListScope.folderTreeSection(
             )
         }
     }
+    if (isCreating && group == FolderGroup.MANAGER_TYPES && naming.current == SidebarNaming.NewStoryline) newStorylineRow(groupKey, indent, naming)
     if (isCreating && naming.current == SidebarNaming.NewFolder(group, "")) {
         passedOver(key = "$groupKey-new-folder") {
             SidebarNameField(

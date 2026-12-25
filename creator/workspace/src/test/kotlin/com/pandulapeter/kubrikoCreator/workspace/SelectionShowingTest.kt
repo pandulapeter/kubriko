@@ -50,6 +50,7 @@ class SelectionShowingTest {
             WorkspaceSelection.Sprite("drawable/ball.png"),
             WorkspaceSelection.CustomEvents,
             WorkspaceSelection.Cast,
+            WorkspaceSelection.Story,
             WorkspaceSelection.None,
             WorkspaceSelection.GameMap,
         ).forEach { shown ->

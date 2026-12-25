@@ -142,6 +142,7 @@ internal data class StoredPlace(
         SPRITE -> name?.let(WorkspaceSelection::Sprite)
         CUSTOM_EVENTS -> WorkspaceSelection.CustomEvents
         CAST -> WorkspaceSelection.Cast
+        STORY -> WorkspaceSelection.Story
         GAME_MAP -> WorkspaceSelection.GameMap
         else -> null
     }
@@ -154,6 +155,7 @@ internal data class StoredPlace(
         const val SPRITE = "sprite"
         const val CUSTOM_EVENTS = "customEvents"
         const val CAST = "cast"
+        const val STORY = "story"
         const val GAME_MAP = "gameMap"
     }
 }
@@ -169,6 +171,7 @@ internal fun WorkspaceSelection.toStored(isOpening: Boolean = false): StoredPlac
     is WorkspaceSelection.Sprite -> StoredPlace(StoredPlace.SPRITE, path)
     WorkspaceSelection.CustomEvents -> StoredPlace(StoredPlace.CUSTOM_EVENTS)
     WorkspaceSelection.Cast -> StoredPlace(StoredPlace.CAST)
+    WorkspaceSelection.Story -> StoredPlace(StoredPlace.STORY)
     WorkspaceSelection.GameMap -> StoredPlace(StoredPlace.GAME_MAP)
     WorkspaceSelection.None -> StoredPlace()
 }

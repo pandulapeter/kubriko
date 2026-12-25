@@ -116,6 +116,17 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun theStoryOpensWithTheStorylineAskedForRevealed() = runTest {
+        val selection = createController().selection
+        selection.openStory("Chronicle")
+        assertEquals(WorkspaceSelection.Story, selection.current.value)
+        assertEquals(RevealedPlace.Storyline("Chronicle"), selection.revealed.value?.place)
+        selection.openStory()
+        assertNull(selection.revealed.value)
+        assertEquals(WorkspaceSelection.Story, selection.current.value)
+    }
+
+    @Test
     fun theCustomEventsOpenInPlaceOfTheTypeWithTheOneAskedForRevealedEachTime() = runTest {
         val controller = createController()
         val selection = controller.selection

@@ -359,7 +359,7 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun aProjectOfSeveralModulesShowsEachUnderItsOwnBandAndAddsOnlyWhereCreatorWrites() = uiTest(width = 300, height = 740) {
+    fun aProjectOfSeveralModulesShowsEachUnderItsOwnBandAndAddsOnlyWhereCreatorWrites() = uiTest(width = 300, height = 780) {
         fun resource(group: ResourceGroup, path: String, module: String) = ProjectResource(group, File(path), path, if (group == ResourceGroup.KOTLIN) "com.game" else null, module)
         showing {
             ProjectSidebar(
@@ -523,9 +523,10 @@ class ProjectSidebarTest {
         assertTrue(topOf("Actor types") < topOf("Shared Blocks"))
         onNodeWithText("Custom Events").assertIsNotSelected().performClick()
         onNodeWithText("Cast").assertIsNotSelected().performClick()
+        onNodeWithText("Story").assertIsNotSelected().performClick()
         onNodeWithText("Game map").assertIsNotSelected().performClick()
         onNodeWithText("Shared Blocks").performClick()
-        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.CAST, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
+        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.CAST, SidebarFixedRow.STORY, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
         selection = WorkspaceSelection.CustomEvents
         onNodeWithText("Custom Events").assertIsSelected()
         onNodeWithText("Game map").assertIsNotSelected()

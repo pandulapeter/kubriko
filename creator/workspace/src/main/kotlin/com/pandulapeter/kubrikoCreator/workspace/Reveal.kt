@@ -47,6 +47,13 @@ public sealed interface RevealedPlace {
     ) : RevealedPlace
 
     /**
+     * The storyline [name], in the Story overview.
+     */
+    public data class Storyline(
+        val name: String,
+    ) : RevealedPlace
+
+    /**
      * Actors of a Scene, by their IDs.
      */
     public data class InScene(
