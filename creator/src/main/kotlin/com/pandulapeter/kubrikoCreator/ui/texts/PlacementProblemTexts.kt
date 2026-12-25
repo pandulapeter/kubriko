@@ -18,7 +18,6 @@ import kubriko.creator.generated.resources.error_placement_becomes_true_where_no
 import kubriko.creator.generated.resources.error_placement_block_animate_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_animation_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_appearance_in_manager_type
-import kubriko.creator.generated.resources.error_placement_block_bounce_off_edge_outside_edge_touched
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_follow_with_camera_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_move_towards_other_without_other
@@ -128,7 +127,6 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.EVENT_COLLISION_IN_MANAGER_TYPE -> Res.string.error_placement_event_collision_in_manager_type
     PlacementProblem.EVENT_ACTOR_ADDED_IN_ACTOR_TYPE -> Res.string.error_placement_event_actor_added_in_actor_type
     PlacementProblem.EVENT_ACTOR_REMOVED_IN_ACTOR_TYPE -> Res.string.error_placement_event_actor_removed_in_actor_type
-    PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED -> Res.string.error_placement_block_bounce_off_edge_outside_edge_touched
     PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_bounce_off_other_without_other
     PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_remove_other_without_other
     PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_move_towards_other_without_other

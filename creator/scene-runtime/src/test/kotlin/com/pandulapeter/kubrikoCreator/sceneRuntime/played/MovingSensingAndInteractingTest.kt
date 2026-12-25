@@ -11,8 +11,11 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.input.key.Key
 import com.example.playable.generated.Booth
+import com.example.playable.generated.Captive
 import com.example.playable.generated.Hedge
 import com.example.playable.generated.Hiker
+import com.example.playable.generated.Pacer
+import com.example.playable.generated.PacerBase
 import com.example.playable.generated.Quarry
 import com.example.playable.generated.Rambler
 import com.example.playable.generated.SceneMarker
@@ -23,6 +26,7 @@ import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.test.Test
@@ -46,6 +50,32 @@ class MovingSensingAndInteractingTest {
         assertEquals(SPEED, leaving.velocity.x.raw, "It already moves away.")
         remove(leaving)
         assertNoFrameAllocates()
+    }
+
+    @Test
+    fun anActorTurnsAwayFromAnEdgeInACustomBlockWhereverItIsCalled() = playableGameTest {
+        listOf(-1f, 1f).forEach { side ->
+            assertTurnsBack(place(Pacer.metadata, x = side * 900f), side)
+            val captive = place(Captive.metadata, x = side * 900f)
+            assertTurnsBack(captive, side)
+            assertEquals(1f, captive.calls, "Its edge Event ran once.")
+        }
+        assertNoFrameAllocates()
+    }
+
+    /**
+     * Pushes [pacer] over the edge of the screen at its [side], 960 away, which its own half, 40, reaches first.
+     */
+    private fun GameTest.assertTurnsBack(pacer: PacerBase, side: Float) {
+        pacer.pushX = side * SPEED
+        pacer.order = 1f
+        advanceFrames()
+        assertEquals(side * SPEED, pacer.velocity.x.raw)
+        pacer.order = 0f
+        advanceUntil { pacer.velocity.x.raw == -side * SPEED }
+        assertEquals(920f, abs(pacer.body.position.x.raw), SPEED * 0.05f)
+        advanceFrames(20)
+        assertEquals(-side * SPEED, pacer.velocity.x.raw, "It keeps moving away.")
     }
 
     @Test

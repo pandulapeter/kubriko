@@ -351,9 +351,17 @@ class ActorTypeCodeGeneratorTest {
     }
 
     @Test
-    fun bouncingOutsideTheEdgeEventLeavesOnlyAnExplanation() {
-        val lines = BlockCodeGenerator.blockCode(BlockDefinition.BounceOffEdge, EventType.EVERY_FRAME, BlockScope("Ball")).lines
-        assertTrue(lines.all { it.startsWith("//") }, lines.toString())
+    fun bouncingOutsideTheEdgeEventReadsTheEdgesTheLastMoveReachedPast() {
+        val turn = EventDefinition(EventType.CUSTOM_BLOCK, name = "turn", blocks = listOf(BlockDefinition.BounceOffEdge))
+        listOf(false, true).forEach { staysInside ->
+            val code = generate(turn, staysInsideScene = staysInside)
+            assertContains(code, "    private var _isTouchingLeftEdge = false\n")
+            assertContains(code, "        val isTouchingBottomEdge = box.max.y > bottomEdge\n        _isTouchingLeftEdge = isTouchingLeftEdge\n")
+            assertContains(code, "        if (_isTouchingRightEdge && velocity.x.raw > 0f) velocity = SceneOffset(-velocity.x, velocity.y)\n")
+            assertFalse("onEdgeTouched" in code)
+            assertFalse("wasTouching" in code)
+        }
+        assertFalse("_isTouching" in generate(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge))), "The edge Event is handed them.")
     }
 
     @Test

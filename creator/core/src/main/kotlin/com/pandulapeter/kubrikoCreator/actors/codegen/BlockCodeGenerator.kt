@@ -187,16 +187,7 @@ public object BlockCodeGenerator {
             OtherActorCode.parentEventCallOf(scope)?.let { call -> listOfNotNull(call, InteractionCode.RETURN_IF_OFFERED.takeIf { eventType == EventType.OFFER_INTERACTION }) }
                 ?: listOf("// Only an Actor type with a parent runs its parent's Event."),
         )
-        BlockDefinition.BounceOffEdge -> BlockCode(
-            lines = listOf(
-                "if (isTouchingLeftEdge && velocity.x.raw < 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
-                "if (isTouchingRightEdge && velocity.x.raw > 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
-                "if (isTouchingTopEdge && velocity.y.raw < 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
-                "if (isTouchingBottomEdge && velocity.y.raw > 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
-            ),
-            needs = setOf(BlockNeed.MOVEMENT),
-            imports = setOf(SCENE_OFFSET_IMPORT),
-        )
+        BlockDefinition.BounceOffEdge -> SceneBoundsCode.bounceOffEdge(eventType)
         BlockDefinition.RemoveSelf -> BlockCode(listOf("$REMOVED_FIELD = true", "actorManager.remove(this)"), needs = setOf(BlockNeed.ACTOR_MANAGER))
         BlockDefinition.BounceOffOther -> OtherActorCode.bounceOffOther(scope)
         BlockDefinition.RemoveOther -> OtherActorCode.removeOther(scope)

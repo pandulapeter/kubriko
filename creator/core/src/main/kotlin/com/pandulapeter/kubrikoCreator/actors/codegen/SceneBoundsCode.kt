@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
 
 /**
  * What a generated Actor does with the Scene's bounds (or the screen's, while there are none) after it moved: staying
@@ -23,6 +25,36 @@ internal object SceneBoundsCode {
     const val WAS_INSIDE_FIELD = "wasInsideScene"
     private val EDGES = listOf("Left", "Right", "Top", "Bottom")
     val WAS_TOUCHING_FIELDS = EDGES.map { "wasTouching${it}Edge" }
+
+    /**
+     * The code of a Bounce off the edge Block in an Event of [eventType]: the edge Event is handed the edges, and the others
+     * read those the last move reached past from the fields.
+     */
+    fun bounceOffEdge(eventType: EventType): BlockCode {
+        val isEdgeEvent = eventType == EventType.EDGE_TOUCHED
+        val prefix = if (isEdgeEvent) "" else "_"
+        return BlockCode(
+            lines = listOf(
+                "if (${prefix}isTouchingLeftEdge && velocity.x.raw < 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
+                "if (${prefix}isTouchingRightEdge && velocity.x.raw > 0f) velocity = SceneOffset(-velocity.x, velocity.y)",
+                "if (${prefix}isTouchingTopEdge && velocity.y.raw < 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
+                "if (${prefix}isTouchingBottomEdge && velocity.y.raw > 0f) velocity = SceneOffset(velocity.x, -velocity.y)",
+            ),
+            needs = if (isEdgeEvent) setOf(BlockNeed.MOVEMENT) else setOf(BlockNeed.MOVEMENT, BlockNeed.TOUCHED_EDGES),
+            imports = setOf(SCENE_OFFSET_IMPORT),
+        )
+    }
+
+    /**
+     * The fields Blocks outside the edge Event read the edges from ([BlockNeed.TOUCHED_EDGES]).
+     */
+    fun StringBuilder.appendTouchedEdgeFields(visibility: String) {
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * The edges of the Scene its last move reached past.")
+        appendLine("     */")
+        EDGES.forEach { appendLine("    $visibility var _isTouching${it}Edge = false") }
+    }
 
     /**
      * The fields [appendBoundsHandling] keeps between frames.
@@ -64,10 +96,11 @@ internal object SceneBoundsCode {
      * when it starts reaching past an edge, and [leftSceneCall] once it is wholly outside after having been inside, which
      * an Actor that stays inside never is, even when a frame moves it wholly outside before it is pushed back.
      * An Actor that stays inside is pushed back every time, so for it the edge Event runs on every frame it reaches past
-     * an edge, as it always did, its first one too. One that [goesAround] others looks for its ways inside too.
+     * an edge, as it always did, its first one too. One that [goesAround] others looks for its ways inside too, and one that
+     * [keepsTouchedEdges] has the fields of [appendTouchedEdgeFields].
      */
-    fun StringBuilder.appendBoundsHandling(containment: SceneContainment, edgeCall: String?, leftSceneCall: String?, goesAround: Boolean) {
-        val readsEdges = edgeCall != null || containment != SceneContainment.NONE
+    fun StringBuilder.appendBoundsHandling(containment: SceneContainment, edgeCall: String?, leftSceneCall: String?, goesAround: Boolean, keepsTouchedEdges: Boolean) {
+        val readsEdges = edgeCall != null || keepsTouchedEdges || containment != SceneContainment.NONE
         appendLine("        val box = body.axisAlignedBoundingBox")
         // The settings are read once, so a Scene that finishes loading meanwhile can't mix its bounds with the screen's,
         // and not through a nullable SceneOffset, which would box every frame.
@@ -86,6 +119,7 @@ internal object SceneBoundsCode {
             appendLine("        val isTouchingTopEdge = box.min.y < topEdge")
             appendLine("        val isTouchingBottomEdge = box.max.y > bottomEdge")
         }
+        if (keepsTouchedEdges) EDGES.forEach { appendLine("        _isTouching${it}Edge = isTouching${it}Edge") }
         // Read before the push below, which moves the box.
         if (leftSceneCall != null) {
             val overlaps = "box.max.x > leftEdge && box.min.x < rightEdge && box.max.y > topEdge && box.min.y < bottomEdge"

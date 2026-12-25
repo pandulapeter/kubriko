@@ -55,7 +55,7 @@ class BlocksElsewhereTest {
     fun aBlockOnlyAnotherEventTakesIsFoundWithThatEvent() {
         val places = placesIn(EventType.ADDED_TO_SCENE)
         assertEquals(BlockPlace.Event(EventType.EVERY_FRAME), places[BlockKind.MOVE_WITH_KEYS])
-        assertEquals(BlockPlace.Event(EventType.EDGE_TOUCHED), places[BlockKind.BOUNCE_OFF_EDGE])
+        assertNull(places[BlockKind.BOUNCE_OFF_EDGE], "it bounces wherever it is")
         assertEquals(BlockPlace.Event(EventType.COLLISION), places[BlockKind.BOUNCE_OFF_OTHER])
         assertEquals(BlockPlace.Event(EventType.ROUTINE), places[BlockKind.WAIT])
         assertEquals(BlockPlace.Event(EventType.CUSTOM_BLOCK, CustomBlockResult.TEXT), places[BlockKind.RESULT_TEXT])

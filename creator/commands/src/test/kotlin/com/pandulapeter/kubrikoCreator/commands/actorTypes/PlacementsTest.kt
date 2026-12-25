@@ -61,7 +61,7 @@ class PlacementsTest {
 
     @Test
     fun aBlockIsRejectedForItsOwnReasonAndAManagerTypesFirst() {
-        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED, BlockKind.BOUNCE_OFF_EDGE.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME, BlockKind.MOVE_WITH_KEYS.createDefault().problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = false))
         assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER, BlockKind.BOUNCE_OFF_OTHER.createDefault().problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = false))
         assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.KEY_PRESSED, BlockTypeKind.ACTOR, hasOther = false))
         assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.BOUNCE_OFF_EDGE.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
@@ -98,7 +98,7 @@ class PlacementsTest {
             PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS to listOf(BlockKind.WITH_ACTORS.serialName, BlockKind.WAIT.serialName, BlockKind.WAIT_UNTIL.serialName, BlockKind.REPEAT_FOREVER.serialName),
             PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE to listOf(BlockKind.RUN_PARENT_EVENT.serialName, EventType.STATE_ROUTINE.serialName),
             PlacementProblem.STATE_MISSING to EventType.entries.filter { it.isAboutState }.map { it.serialName },
-            PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED to listOf(BlockKind.BOUNCE_OFF_EDGE.serialName, EventType.EDGE_TOUCHED.serialName),
+            PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME to listOf(BlockKind.MOVE_WITH_KEYS.serialName, EventType.EVERY_FRAME.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),
             PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER to listOf(BlockKind.REMOVE_OTHER.serialName, EventType.COLLISION.serialName),
             PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE to listOf(BlockKind.REMOVE_SELF.serialName),

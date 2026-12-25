@@ -1217,7 +1217,6 @@
     <string name="error_command_page_section_missing_similar">%1$s has no section headed %2$s. Close matches: %3$s.</string>
     <string name="error_command_page_taken">There's already a page called %1$s.</string>
     <string name="error_command_page_too_long">A page can be at most %1$s characters long. Split it into pages of one topic each.</string>
-    <string name="error_placement_block_bounce_off_edge_outside_edge_touched">Bounce off the edge works only in a When it reaches an edge of the Scene Event, the only one that knows which edge was touched.</string>
     <string name="error_placement_block_bounce_off_other_without_other">Bounce off it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_placement_block_remove_other_without_other">Remove the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_placement_block_move_towards_other_without_other">Move towards it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>

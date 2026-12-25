@@ -114,8 +114,8 @@ class ActorTypeCommandsTest {
         )
         assertNull(context.rejection(CreateActorType, ActorTypeDefinition("Paddle", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Paddle")))))
         assertEquals(
-            Rejection(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED),
-            context.rejection(CreateActorType, ActorTypeDefinition("Paddle", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.BounceOffEdge))))),
+            Rejection(PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME),
+            context.rejection(CreateActorType, ActorTypeDefinition("Paddle", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.MoveWithKeys()))))),
         )
         assertEquals(
             Rejection(CommandProblem.NUMBER_INVALID),
@@ -405,7 +405,7 @@ class ActorTypeCommandsTest {
     fun blockChangesAreValidated() = runTest {
         val context = commandContext(ball, wall)
         assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER), context.rejection(AddBlock, AddBlock.Input("Ball", 0, BlockDefinition.RemoveOther)))
-        assertEquals(Rejection(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED), context.rejection(EditBlock, EditBlock.Input("Ball", 0, 0, BlockDefinition.BounceOffEdge)))
+        assertEquals(Rejection(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER), context.rejection(EditBlock, EditBlock.Input("Ball", 0, 0, BlockDefinition.BounceOffOther)))
         assertEquals(Rejection(LookupProblem.BLOCK_MISSING_NONE, "Ball", "1", "0"), context.rejection(RemoveBlock, RemoveBlock.Input("Ball", 1, 0)))
         assertEquals(Rejection(LookupProblem.INDEX_INVALID, "2", "1"), context.rejection(MoveBlock, MoveBlock.Input("Ball", 0, 0, 2)))
         assertEquals(EditBlock.mergeKey(EditBlock.Input("Ball", 0, 1, jump)), EditBlock.mergeKey(EditBlock.Input("Ball", 0, 1, stop)))

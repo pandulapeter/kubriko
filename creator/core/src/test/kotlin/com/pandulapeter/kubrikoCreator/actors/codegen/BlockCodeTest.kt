@@ -47,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.SCENES
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.SIZE
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.STATE_MANAGER
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.STEERING
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.TOUCHED_EDGES
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.VIEWPORT_MANAGER
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -80,7 +81,7 @@ class BlockCodeTest {
             BlockKind.STOP to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
             BlockKind.RUN_PARENT_EVENT to Expected(),
             BlockKind.JUMP_TO to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
-            BlockKind.BOUNCE_OFF_EDGE to Expected(setOf(MOVEMENT), setOf(sceneOffset)),
+            BlockKind.BOUNCE_OFF_EDGE to Expected(setOf(MOVEMENT, TOUCHED_EDGES), setOf(sceneOffset)),
             BlockKind.REMOVE_SELF to Expected(setOf(ACTOR_MANAGER)),
             BlockKind.BOUNCE_OFF_OTHER to Expected(setOf(MOVEMENT, BOUNCE_OFF)),
             BlockKind.REMOVE_OTHER to Expected(setOf(ACTOR_MANAGER)),
@@ -164,7 +165,6 @@ class BlockCodeTest {
             assertEquals(expected, codeOf(kind.createDefault(), kind.onlyIn ?: EventType.EVERY_FRAME, actorScope.copy(otherActor = OtherActor("Ball").takeIf { kind.needsOther })), kind.name)
         }
         val variants = listOf(
-            BlockDefinition.BounceOffEdge to Expected(),
             BlockDefinition.BounceOffOther to Expected(),
             BlockDefinition.RemoveOther to Expected(),
             BlockDefinition.WithActors("Ball") to Expected(setOf(ACTOR_LISTS)),

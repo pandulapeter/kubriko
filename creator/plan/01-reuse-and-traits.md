@@ -17,7 +17,7 @@ Every addition lands with its command, its files described for the AI (`@Descrip
 the commands package's `CLAUDE.md` → What is a tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** Placement first, then sharing between projects, and custom Event
+**Order:** sharing between projects, and custom Event
 folders. Each is generated into ordinary Kotlin, as now: no runtime interpreter. All build on
 how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
@@ -31,11 +31,7 @@ What custom Blocks are today (parameters, results, categories, local values, Kot
 
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
-- **Placement:** a custom Block can be given another Actor, but not the edge an Actor touched, so a Block that needs it (Bounce off
-  the edge) is a comment inside one, and can't be turned into one. Such a custom Block could carry what its Blocks need, as it
-  carries its other Actor (the union of their `PlacementProblem`s), so the Palette offers it only where it compiles, and its
-  function is handed the edge.
-- **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
+- **Tested:** it lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
 
 **Sharing between projects:** "Add to my Blocks" copies a project custom Block into a library in Creator's
 settings folder, which every project's Palette offers in a My Blocks category; using one copies it into the project, so a project

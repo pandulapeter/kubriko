@@ -69,6 +69,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendMas
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendTouchedEdgeFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendScaleFunctions
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendSizeFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpeakerCode.appendSpeakerMembers
@@ -189,6 +190,7 @@ internal class ActorClassEmitter(
             appendField(visibility)
         }
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
+        if (features.keepsTouchedEdges) appendTouchedEdgeFields(visibility)
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
         if (features.checksRarely) appendClockMembers(visibility, scope.kind)
@@ -383,6 +385,7 @@ internal class ActorClassEmitter(
                 edgeCall = if (features.firesEdgeEvent) checkNotNull(callOf(features.edgeEvents)) else null,
                 leftSceneCall = if (features.firesLeftSceneEvent) checkNotNull(callOf(features.leftSceneEvents)) else null,
                 goesAround = features.goesAround,
+                keepsTouchedEdges = features.keepsTouchedEdges,
             )
         }
         appendMaskUpdate()

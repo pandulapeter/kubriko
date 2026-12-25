@@ -23,12 +23,6 @@ class BlockKindTest {
     }
 
     @Test
-    fun bouncingIsOnlyOfferedWhereAnEdgeWasTouched() {
-        assertTrue(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = true))
-        (EventType.entries - EventType.EDGE_TOUCHED).forEach { assertFalse(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), it.name) }
-    }
-
-    @Test
     fun blocksAboutTheOtherActorAreOnlyOfferedWhereThereIsOne() = listOf(BlockKind.BOUNCE_OFF_OTHER, BlockKind.REMOVE_OTHER).forEach { kind ->
         EventType.entries.forEach { eventType ->
             assertTrue(kind.isAvailableIn(eventType, BlockTypeKind.ACTOR, hasOther = true), "${kind.name} in ${eventType.name}")
@@ -62,7 +56,6 @@ class BlockKindTest {
     @Test
     fun theBlocksThatOnlyWorkInOneEventSayWhereAndWhy() {
         val expected = mapOf(
-            BlockKind.BOUNCE_OFF_EDGE to (EventType.EDGE_TOUCHED to "// Bounce off the edge only works in an edge Event."),
             BlockKind.BOUNCE_OFF_OTHER to (null to "// Bounce off it only works where there is another Actor."),
             BlockKind.REMOVE_OTHER to (null to "// Remove the other Actor only works where there is another Actor."),
             BlockKind.MOVE_TOWARDS_OTHER to (null to "// Move towards it only works where there is another Actor."),

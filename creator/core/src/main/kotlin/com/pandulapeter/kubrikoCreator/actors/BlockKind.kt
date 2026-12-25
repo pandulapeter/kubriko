@@ -47,7 +47,7 @@ public enum class BlockKind(
         otherEventProblem = PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE,
     ),
     JUMP_TO({ BlockDefinition.JumpTo() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
-    BOUNCE_OFF_EDGE({ BlockDefinition.BounceOffEdge }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EDGE_TOUCHED, misplacedComment = "// Bounce off the edge only works in an edge Event.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED),
+    BOUNCE_OFF_EDGE({ BlockDefinition.BounceOffEdge }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     REMOVE_SELF({ BlockDefinition.RemoveSelf }, managerTypeProblem = PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE),
     BOUNCE_OFF_OTHER({ BlockDefinition.BounceOffOther }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Bounce off it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER),
     REMOVE_OTHER({ BlockDefinition.RemoveOther }, needsOther = true, misplacedComment = "// Remove the other Actor only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER),

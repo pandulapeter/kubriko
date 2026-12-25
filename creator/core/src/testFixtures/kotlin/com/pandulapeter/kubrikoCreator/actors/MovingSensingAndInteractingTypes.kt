@@ -83,6 +83,32 @@ object MovingSensingAndInteractingTypes {
     )
 
     /**
+     * Turns away from the edges in a custom Block of its own, which it calls on every frame and which counts its `calls`, moving as
+     * `pushX` says from order 1 on.
+     */
+    val pacer = ActorTypeDefinition(
+        name = "Pacer",
+        properties = numbers("order", "pushX", "calls"),
+        events = listOf(
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("turnBack")) + order(1, BlockDefinition.SetVelocity(NumberValue.Property("pushX"), NumberValue.Fixed(0f)))),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "turnBack", blocks = listOf(BlockDefinition.BounceOffEdge, BlockDefinition.ChangeNumber("calls"))),
+        ),
+    )
+
+    /**
+     * A child that stays inside the Scene, and turns back only in its edge Event, through the custom Block it inherits.
+     */
+    val captive = ActorTypeDefinition(
+        name = "Captive",
+        parent = "Pacer",
+        staysInsideScene = true,
+        events = listOf(
+            EventDefinition(EventType.EVERY_FRAME, blocks = order(1, BlockDefinition.SetVelocity(NumberValue.Property("pushX"), NumberValue.Fixed(0f)))),
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.CallBlock("turnBack"))),
+        ),
+    )
+
+    /**
      * What stands in the way of a [spotter]'s sight, and of a [rambler].
      */
     val hedge = ActorTypeDefinition(name = "Hedge", width = HEDGE_SIZE, height = HEDGE_SIZE)
@@ -153,7 +179,7 @@ object MovingSensingAndInteractingTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, rambler, hedge, spotter, visitor, booth)
+    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, rambler, pacer, captive, hedge, spotter, visitor, booth)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(CLOSE))
 

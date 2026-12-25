@@ -40,8 +40,7 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks shared between types and projects or given the edge,
-   and custom Event folders.
+1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks shared between projects, and custom Event folders.
 2. [Project upkeep](02-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
    point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
 3. [Kotlin in Creator](03-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while
