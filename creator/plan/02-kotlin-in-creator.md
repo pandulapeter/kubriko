@@ -17,6 +17,10 @@ game takes.
 
 ## The code editor
 
+- **Typing in large files:** a typed character takes about 14 ms in a file of 500 lines, but 80 ms in one of 2,000 and a third of a
+  second in one of 5,000 (`CodeEditorBenchmarkTest`), and Tesselar has a file of 266,000 characters. Find out first
+  how much of it is the coloring and how much Compose laying out the whole text again, then bring a character below a frame at
+  5,000 lines; `CodeFiles.MAXIMUM_LENGTH` follows what is measured then.
 - **Understanding code:** go to a declaration, find usages, rename, completion, and errors while typing, through a Kotlin
   language server (`kotlin-lsp`) downloaded on first use like the other tools, running against the Gradle model Creator already fetches. Find out first how it holds up on
   Tesselar's module graph and what it costs in memory beside a build; where it falls short, the editor still edits,
@@ -39,4 +43,4 @@ game takes.
 
 ## Order
 
-The rest of the links between Blocks and Kotlin first, then the language server, formatting, and tuning values.
+Typing in large files first, then the rest of the links between Blocks and Kotlin, then the language server, formatting, and tuning values.

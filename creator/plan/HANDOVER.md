@@ -34,8 +34,14 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-1. `01-project-upkeep.md` in its Order.
+1. `01-project-upkeep.md` in its Order. Next in it are the run configurations of IntelliJ that start something Creator didn't
+   find, or with settings that reach the game (`RunConfigurations` reads the ones with Gradle properties already), then types and
+   Scenes in every module.
+2. `02-kotlin-in-creator.md` in its Order, typing in large files first: it is slow today, measured. A Kotlin Block used more than once can become a custom Block already (`TurnIntoBlock`, with
+   the Kotlin as its body), so what is left of "From a Kotlin Block to a word" is only reuse across types. Its difficulty is that a
+   function outside the class sees only what its receiver exposes, so design that first.
 
+- `TokenBudgetTest`'s budgets have little room left: a tool that takes a new parameter needs its description weighed against them.
 - A game that places its own Actors tells the registry which one is which member where it creates them
   (`GeneratedActorTypes.create`, `ActorCreationCode`).
 - `BlockDefinition`, `ActorTypeValidation`, `SessionController`, `BlockTypesController`, and `CommandExecutor` are just under the size limit:

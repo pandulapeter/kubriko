@@ -13,6 +13,9 @@
 `KUBRIKO_CREATOR_VERSION`, builds it for real (`CreatorBuildBenchmarkTest`; more Gradle arguments through
 `KUBRIKO_CREATOR_BENCHMARK_ARGUMENTS`).
 
+It also times typing in the code editor (`CodeEditorBenchmarkTest`): on an M-series Mac a character takes 14 ms in 500 lines, 27 ms
+in 1,000, 81 ms in 2,000, and 335 ms in 5,000.
+
 The same switch times the games Creator generates, in `:creator:scene-runtime`'s tests, which can run them
 (`VillageBenchmarkTest`), about 3.5 times what an M-series Mac needs being allowed, since the web is several times slower and
 drawing comes on top: a frame of the Village with 500 characters, 350 of them solid and walking around each other, may take
