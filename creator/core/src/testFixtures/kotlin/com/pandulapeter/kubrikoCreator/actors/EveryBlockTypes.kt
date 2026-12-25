@@ -667,10 +667,16 @@ public object EveryBlockTypes {
     }
 
     /**
-     * The project custom Blocks: one taking a parameter, which its Blocks read, calling the other,
+     * The project custom Blocks, by name: one that takes time, one taking a parameter, which its Blocks read, and one both call,
      * whose Kotlin uses what only the Actor types calling it have.
      */
     val projectBlocks: List<EventDefinition> = listOf(
+        EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "catchBreath",
+            parameters = listOf(PropertyDefinition.Number("breaths", initialValue = 3f)),
+            blocks = listOf(BlockDefinition.Repeat(NumberValue.Property("breaths")), TimeBlock.Wait(), BlockDefinition.CallBlock("wobble"), BlockDefinition.End),
+        ),
         EventDefinition(
             type = EventType.CUSTOM_BLOCK,
             name = "spin",
@@ -686,12 +692,18 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events calling [projectBlocks]: one in a type with no family, and one in a family's last
-     * generation, whose parents don't call it.
+     * The Events calling [projectBlocks]: those of a type with no family, and of a family's last
+     * generation, whose parents don't call them.
      */
-    val projectBlockCallEvents: Map<String, EventDefinition> = mapOf(
-        "EveryBlock" to EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("spin", arguments = listOf(BlockArgument.Number("turns", NumberValue.Property("score")))))),
-        "EveryGrandchild" to EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.CallBlock("wobble"))),
+    val projectBlockCallEvents: Map<String, List<EventDefinition>> = mapOf(
+        "EveryBlock" to listOf(
+            EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("spin", arguments = listOf(BlockArgument.Number("turns", NumberValue.Property("score")))))),
+            EventDefinition(EventType.ROUTINE, routine = "rest", blocks = listOf(BlockDefinition.CallBlock("catchBreath", arguments = listOf(BlockArgument.Number("breaths", NumberValue.Property("score")))))),
+        ),
+        "EveryGrandchild" to listOf(
+            EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.CallBlock("wobble"))),
+            EventDefinition(EventType.ROUTINE, routine = "rest", blocks = listOf(BlockDefinition.CallBlock("catchBreath"))),
+        ),
     )
 
     /**
@@ -952,7 +964,7 @@ public object EveryBlockTypes {
             states = EveryStateUse.grandchildStates,
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)), BlockDefinition.SetText("title", TextValue.Offered))),
-                projectBlockCallEvents.getValue("EveryGrandchild"),
+                *projectBlockCallEvents.getValue("EveryGrandchild").toTypedArray(),
                 // The parent's Event is about the Actor hit, not the one the section runs for, which it couldn't even take.
                 EventDefinition(EventType.COLLISION, otherActorType = "EveryBlock", blocks = listOf(BlockDefinition.WithActors("EveryParent"), BlockDefinition.RunParentEvent, BlockDefinition.End)),
             ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild") + EveryStateUse.grandchildEvents,

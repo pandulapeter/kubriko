@@ -36,6 +36,7 @@ object PlayableProject {
         PlayableTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         (CastTypes.cast + StayingTypes.cast + SavingTypes.cast).forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
         ConversationTypes.conversations.forEach { store.saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
+        TakingTimeTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
         FixtureProjectWriter.generate(store)
         return store
     }

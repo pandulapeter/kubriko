@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
@@ -135,6 +137,17 @@ class TypeEditorContextCacheTest {
         assertEquals(setOf("rest", "sleep"), takingTime(enemyWith(BlockDefinition.CallBlock("sleep"))))
         assertEquals(setOf("rest", "sleep"), takingTime(enemyWith(MovingBlock.Wander())))
         assertEquals(setOf("sleep"), takingTime(enemyWith()))
+    }
+
+    @Test
+    fun aSharedCustomBlockThatStartsTakingTimeTakesTimeInTheScopeOfEveryActorType() {
+        fun takingTime(vararg blocks: BlockDefinition): Set<String> {
+            val rest = EventDefinition(EventType.CUSTOM_BLOCK, name = "rest", blocks = blocks.toList())
+            return cache.contextOf(bat, types, sceneNames, audioFiles, DefinitionSets.EMPTY.with(DefinitionKinds.PROJECT_BLOCKS, listOf(rest))).scope.customBlocksTakingTime
+        }
+        assertEquals(emptySet(), takingTime(BlockDefinition.Stop()))
+        assertEquals(setOf("rest"), takingTime(TimeBlock.Wait()))
+        assertEquals(emptySet(), takingTime())
     }
 
     @Test

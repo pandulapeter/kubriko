@@ -1050,6 +1050,17 @@
       "blocks": [{"type": "callBlock", "block": "spin", "arguments": [{"type": "number", "parameter": "turns", "value": {"type": "property", "property": "score"}}]}]
     },
     {
+      "type": "routine",
+      "routine": "rest",
+      "blocks": [
+        {
+          "type": "callBlock",
+          "block": "catchBreath",
+          "arguments": [{"type": "number", "parameter": "breaths", "value": {"type": "property", "property": "score"}}]
+        }
+      ]
+    },
+    {
       "type": "addedToScene",
       "blocks": [
         {

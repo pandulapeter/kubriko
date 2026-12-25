@@ -43,6 +43,17 @@ public object ProjectCustomBlocks {
     }
 
     /**
+     * The names of those of [blocks] that take time ([customBlocksTakingTime]) where [timeWords] do and that the Blocks of [definition]
+     * call as its own: none that a type of its family, of [family], declares.
+     */
+    internal fun takingTimeFor(definition: ActorTypeDefinition, family: ActorTypeFamily, blocks: List<EventDefinition>, timeWords: Set<String>): Set<String> {
+        val taking = customBlocksTakingTime(listOf(standIn(blocks)), timeWords)
+        if (taking.isEmpty() || definition.isStandIn) return taking
+        val declared = family.familyOf(family.rootOf(definition.name)).flatMapTo(HashSet()) { member -> family.definitionOf(member)?.customBlocks.orEmpty().map { it.name } }
+        return taking.filterNotTo(LinkedHashSet()) { it in declared }
+    }
+
+    /**
      * [types] with each Actor type declaring the custom Blocks of [blocks] its Blocks call, directly or through others of
      * [blocks], unless it declares or inherits one of that name: a parent's copy serves its children, so a child calling
      * one too doesn't declare it again.

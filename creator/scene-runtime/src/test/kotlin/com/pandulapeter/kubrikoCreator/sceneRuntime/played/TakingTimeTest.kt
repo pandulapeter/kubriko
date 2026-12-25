@@ -12,9 +12,12 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 import com.example.playable.generated.Conductor
 import com.example.playable.generated.Dancer
 import com.example.playable.generated.Juggler
+import com.example.playable.generated.Lodger
+import com.example.playable.generated.Napper
 import com.example.playable.generated.Prodigy
 import com.example.playable.generated.Pupil
 import com.example.playable.generated.Sleeper
+import com.example.playable.generated.Snoozer
 import com.example.playable.generated.Tinkerer
 import com.example.playable.generated.Truant
 import com.example.playable.generated.Waiter
@@ -359,6 +362,24 @@ class TakingTimeTest {
         assertEquals(1f, conductor.performances)
         assertNoFrameAllocates()
         assertEquals(1f, conductor.performances)
+    }
+
+    @Test
+    fun everyActorTypeWaitsForTheSharedCustomBlocksThatTakeTime() = playableGameTest {
+        val napper = place(Napper.metadata)
+        val snoozer = place(Snoozer.metadata)
+        val lodger = place(Lodger.metadata)
+        advanceFrames(SHORT_WAIT_FRAMES)
+        assertEquals(0f to 0f, snoozer.snoozes to lodger.unpacks)
+        advanceFrames()
+        assertEquals(1f to 0f, snoozer.snoozes to snoozer.wakes)
+        assertEquals(1f to 1f, lodger.unpacks to lodger.stays)
+        advanceFrames(WAIT_FRAMES - 2)
+        assertEquals(0f, napper.wakes, "The second one it waits for isn't over.")
+        advanceFrames(2)
+        assertEquals(1f, napper.wakes)
+        assertNoFrameAllocates()
+        assertEquals(1f, napper.wakes)
     }
 
     private companion object {

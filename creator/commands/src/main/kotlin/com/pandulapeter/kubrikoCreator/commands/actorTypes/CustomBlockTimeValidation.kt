@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.callUnableToWaitFor
 import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTimeWith
 import com.pandulapeter.kubrikoCreator.actors.isInCustomBlockTakingTime
@@ -49,7 +50,7 @@ private fun BlockScope.whyNotTakingTime(name: String): Rejection? {
     taking.firstOrNull { (_, event) -> BlockDefinition.RunParentEvent in event.blocks }
         ?.let { (_, event) -> return Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty()) }
     val family = family ?: ActorTypeFamily(emptyList())
-    val types = actorTypeNames.mapNotNull(family::definitionOf) + managerTypes
+    val types = actorTypeNames.mapNotNull(family::definitionOf) + managerTypes + ProjectCustomBlocks.standIn(sharedCustomBlocks)
     taking.distinctBy { (_, event) -> event.name }.firstNotNullOfOrNull { (owner, event) ->
         kotlinUsagesOf(RelationSubject.CustomBlock(owner, event.name.orEmpty()), types, family).firstOrNull()?.let { usage ->
             val caller = ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: owner

@@ -17,7 +17,7 @@ Every addition lands with its command, its files described for the AI (`@Descrip
 the commands package's `CLAUDE.md` → What is a tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** shared custom Blocks' leftovers first, then Placement, sharing between projects, and custom Event
+**Order:** Placement first, then sharing between projects, and custom Event
 folders. Each is generated into ordinary Kotlin, as now: no runtime interpreter. All build on
 how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
@@ -29,14 +29,6 @@ emitter writes; their commands go into `:creator:commands`.
 What custom Blocks are today (parameters, results, categories, local values, Kotlin bodies, and the shared ones) is in
 `core/.../actors/CLAUDE.md`. What the plan still asks of them:
 
-- **Shared custom Blocks, what is left:**
-  - **Timers:** a Timer named in a shared custom Block is declared in every type calling it, generated beside the type's own;
-    a type with its own Timer of that name refuses the call, naming both.
-  - **Kotlin bodies:** generated as an extension of an interface (`ProjectActor`) every block-built Actor class implements,
-    exposing only what every type has (its body and its Scene's Managers); weigh this against an extension per calling class
-    before building.
-  - **The sidebar** lists each shared custom Block as a row of its own under the Actor types group, opening on that Block, as a
-    type's custom Blocks open.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** a custom Block can be given another Actor, but not the edge an Actor touched, so a Block that needs it (Bounce off
@@ -45,7 +37,7 @@ What custom Blocks are today (parameters, results, categories, local values, Kot
   function is handed the edge.
 - **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
 
-**Sharing between projects:** "Add to my Blocks" copies a project custom Block (and its Kotlin body) into a library in Creator's
+**Sharing between projects:** "Add to my Blocks" copies a project custom Block into a library in Creator's
 settings folder, which every project's Palette offers in a My Blocks category; using one copies it into the project, so a project
 never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the

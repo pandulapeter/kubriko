@@ -12,12 +12,14 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -26,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,6 +125,54 @@ class CustomBlockTakingTimeCommandsTest {
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "flash", "Guard"), context.add(0, TimeBlock.Wait(), type = "Hud"))
         val ownKotlin = commandContext(guard(stroll, everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()")))))
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", "Guard"), ownKotlin.add(0, TimeBlock.Wait()))
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aSharedCustomBlockTakesTimeOnlyWhereEveryTypeCallingItWaits() = runTest {
+        val shared = ProjectCustomBlocks.TYPE_NAME
+        val callsStroll = listOf(BlockDefinition.CallBlock("stroll"))
+        fun contextWith(vararg types: BlockTypeDefinition, others: List<EventDefinition> = emptyList()) = commandContext(*types).also { context -> (listOf(stroll) + others).forEach { context.blockTypes!!.putProjectBlock(it) } }
+
+        assertNull(contextWith(guard(patrol.copy(blocks = callsStroll))).add(0, TimeBlock.Wait(), type = shared))
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "stroll", "Guard", "Every frame"),
+            contextWith(guard(everyFrame.copy(blocks = callsStroll))).add(0, TimeBlock.Wait(), type = shared),
+        )
+        val ambling = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", blocks = callsStroll)
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "amble", "Guard", "Every frame"),
+            contextWith(guard(ambling, everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("amble"))))).add(0, TimeBlock.Wait(), type = shared),
+            "Through a type's own custom Block.",
+        )
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "amble", "Guard", "Every frame"),
+            contextWith(guard(everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("amble")))), others = listOf(ambling)).add(0, TimeBlock.Wait(), type = shared),
+            "Through another shared one.",
+        )
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", "Guard"),
+            contextWith(guard(everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()"))))).add(0, TimeBlock.Wait(), type = shared),
+        )
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", shared),
+            contextWith(guard(), others = listOf(ambling.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()"))))).add(0, TimeBlock.Wait(), type = shared),
+        )
+        val ownOfTheName = ManagerTypeDefinition("Hud", events = listOf(stroll, everyFrame.copy(blocks = callsStroll)))
+        assertNull(contextWith(ownOfTheName).add(0, TimeBlock.Wait(), type = shared), "A Manager type's of the same name is another one.")
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aSharedCustomBlockThatTakesTimeIsWaitedForByEveryActorType() = runTest {
+        val context = commandContext(guard(patrol, everyFrame, stroll), ManagerTypeDefinition("Hud", events = listOf(everyFrame, walk.copy(blocks = emptyList()))))
+        context.blockTypes!!.putProjectBlock(walk)
+        assertNull(context.add(0, BlockDefinition.CallBlock("walk")))
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), context.add(1, BlockDefinition.CallBlock("walk")))
+        assertNull(context.add(2, BlockDefinition.CallBlock("walk")), "Nothing calls it, so it can start taking time.")
+        assertNull(context.add(0, BlockDefinition.CallBlock("walk"), type = "Hud"), "Its own takes no time.")
+        val giving = Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(ProjectCustomBlocks.TYPE_NAME, "walk", result = SetCustomBlockDetails.ResultChoice.of(CustomBlockResult.NUMBER)))
+        assertEquals(Rejection(CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, "walk"), giving.validate(context))
     }
 
     @Test

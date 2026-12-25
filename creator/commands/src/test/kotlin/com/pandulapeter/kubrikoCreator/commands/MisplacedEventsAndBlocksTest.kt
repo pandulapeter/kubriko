@@ -67,11 +67,4 @@ class MisplacedEventsAndBlocksTest {
             listOf(0, 1).map { AddBlock.validate(context, AddBlock.Input("Door", it, OfferInteraction())) },
         )
     }
-
-    @Test
-    fun aSharedCustomBlockTakesNoTime() = runTest {
-        val context = commandContext()
-        context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "spin"))
-        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK), AddBlock.validate(context, AddBlock.Input(ProjectCustomBlocks.TYPE_NAME, 0, TimeBlock.Wait())))
-    }
 }

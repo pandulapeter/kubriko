@@ -49,6 +49,9 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param isAmongActors Whether the Blocks are in a With Actors section, which goes through its Actors in one frame, so no
  *   Block that takes time ([takesTime]) works there.
  * @param timeWords The full names of the project's hand-written functions whose Blocks take time ([KotlinWord.takingTime]).
+ * @param sharedCustomBlocks The project's shared custom Blocks ([ProjectCustomBlocks]), where calls are validated.
+ * @param sharedTakingTime The names of the shared custom Blocks that take time ([customBlocksTakingTime]) and that an Actor type calls as
+ *   its own, its family declaring none of the name.
  * @param conversations The project's conversations ([Conversations.partnersOf]).
  * @param sections The sections of the conversation whose Blocks these are ([forEvent]), in their order.
  */
@@ -85,6 +88,8 @@ public data class BlockScope(
     val isRepeated: Boolean = false,
     val isAmongActors: Boolean = false,
     val timeWords: Set<String> = emptySet(),
+    val sharedCustomBlocks: List<EventDefinition> = emptyList(),
+    val sharedTakingTime: Set<String> = emptySet(),
     val conversations: Map<String, String?> = emptyMap(),
     val sections: List<String> = emptyList(),
 ) {
@@ -360,6 +365,7 @@ public data class BlockScope(
             customEventGraph: CustomEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), customBlockCalls),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
+            val timeWords = KotlinWord.takingTime(words)
             val sharers = if (definition is ActorTypeDefinition) timerSharersOf(definition.name, types, family).toSet().let { names -> actorTypes.filter { it.name in names } } else listOf(definition)
             return scopeOf(definition, NameList(actorTypes.map { it.name }), types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, sharers)
                 .copy(
@@ -370,7 +376,9 @@ public data class BlockScope(
                     customEventGraph = customEventGraph,
                     customEvents = customEvents.associateBy { it.name },
                     kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
-                    timeWords = KotlinWord.takingTime(words),
+                    timeWords = timeWords,
+                    sharedCustomBlocks = projectBlocks,
+                    sharedTakingTime = if (definition is ActorTypeDefinition) ProjectCustomBlocks.takingTimeFor(definition, family, projectBlocks, timeWords) else emptySet(),
                     conversations = Conversations.partnersOf(conversations),
                 )
         }

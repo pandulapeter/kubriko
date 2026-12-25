@@ -102,12 +102,12 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>, cast: List<C
     private val customBlocksTakingTime = HashMap<String, LatestTakingTime>()
 
     /**
-     * The custom Blocks of the family of [name] that take time ([customBlocksTakingTime]) where [timeWords] do, worked out once
-     * per family and set of words.
+     * The custom Blocks of the family of [name] that take time ([customBlocksTakingTime]) where [timeWords] and the shared custom
+     * Blocks [sharedTakingTime] do, worked out once per family and what takes time.
      */
-    internal fun customBlocksTakingTimeOf(name: String, timeWords: Set<String>): Set<String> = rootOf(name).let { root ->
+    internal fun customBlocksTakingTimeOf(name: String, timeWords: Set<String>, sharedTakingTime: Set<String> = emptySet()): Set<String> = rootOf(name).let { root ->
         synchronized(customBlocksTakingTime) { customBlocksTakingTime.getOrPut(root, ::LatestTakingTime) }
-            .of(timeWords) { customBlocksTakingTime(familyOf(root).mapNotNull(byName::get), timeWords) }
+            .of(timeWords, sharedTakingTime) { customBlocksTakingTime(familyOf(root).mapNotNull(byName::get), timeWords, sharedTakingTime) }
     }
 
     /**

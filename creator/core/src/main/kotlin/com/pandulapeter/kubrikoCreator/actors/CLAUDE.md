@@ -167,6 +167,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   (`customBlocksTakingTime`, by name across the family): it is then a routine its callers wait for, so only routines and
   such custom Blocks of its own type may call it, and it has no result or Run the parent's Event. Adding a Block that would
   make one take time is refused while a call of it couldn't wait (`callUnableToWaitFor`), from another type or Kotlin too.
+  A shared one takes time the same way, in every Actor type calling it (`BlockScope.sharedTakingTime`), so a call in any
+  family can refuse the Block.
   A project's own word takes time when it names a step beside it (`KotlinWord.step`), which the reader requires to be
   there; which words do is the project's (`BlockScope.timeWords`), not each type's, so a family agrees on its custom Blocks.
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
@@ -208,8 +210,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **Shared ones** (`ProjectCustomBlocks`) are generated into every Actor type calling one, so they see only what every
   Actor type has. Commands reach them through a stand-in type named `project` (`standIn`), which `BlockTypes.get` and
   `put` resolve and only the Event, Block, and custom Block commands accept; `withStandIn` is how references and cleanup
-  reach their calls. A reload keeps their order, since Event indices address them. Timers and Kotlin bodies aren't
-  allowed in them yet.
+  reach their calls. A reload keeps their order, since Event indices address them. They start no
+  Timer, whose finishing only a type's own Event can tell (a Wait does what one is wanted for), and have no Kotlin body,
+  since a hand-written function with words (`KotlinWord`) is a Block of every type already.
 - **A hand-written parent** (`KotlinParent`) is named by its full name in the topmost type of a family, which isn't a family member:
   `ActorTypeFamily` ignores it. `KotlinClass` only takes a class the generated ones can extend, so whatever the generated
   classes newly declare or override has to be refused there too, and code is generated without one that no longer fits.

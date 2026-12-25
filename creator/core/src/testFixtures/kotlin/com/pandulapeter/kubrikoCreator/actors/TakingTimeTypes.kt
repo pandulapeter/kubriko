@@ -265,7 +265,53 @@ object TakingTimeTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(sleeper, juggler, waiter, dancer, winder, tinkerer, pupil, prodigy, truant, conductor)
+    /**
+     * Shared custom Blocks that take time: `settle` takes [SHORT_WAIT_SECONDS], and `rest` as long as it is told to and then what
+     * `settle` does.
+     */
+    val projectBlocks: List<EventDefinition> = listOf(
+        EventDefinition(
+            EventType.CUSTOM_BLOCK,
+            name = "rest",
+            parameters = listOf(PropertyDefinition.Number("length", initialValue = WAIT_SECONDS)),
+            blocks = listOf(TimeBlock.Wait(NumberValue.Property("length")), BlockDefinition.CallBlock("settle")),
+        ),
+        EventDefinition(EventType.CUSTOM_BLOCK, name = "settle", blocks = listOf(TimeBlock.Wait(NumberValue.Fixed(SHORT_WAIT_SECONDS)))),
+    )
+
+    /**
+     * The parent of a family whose routine waits for the shared `rest`.
+     */
+    val napper = ActorTypeDefinition(
+        name = "Napper",
+        states = listOf("napping"),
+        properties = numbers("wakes", "snoozes"),
+        events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "napping", blocks = listOf(BlockDefinition.CallBlock("rest"), BlockDefinition.ChangeNumber("wakes")))),
+    )
+
+    /**
+     * A child waiting for the shared `settle` in place of its parent's routine.
+     */
+    val snoozer = ActorTypeDefinition(
+        name = "Snoozer",
+        parent = "Napper",
+        events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "napping", blocks = listOf(BlockDefinition.CallBlock("settle"), BlockDefinition.ChangeNumber("snoozes")))),
+    )
+
+    /**
+     * In no family, with a custom Block of its own that takes time only because the shared `settle` it calls does.
+     */
+    val lodger = ActorTypeDefinition(
+        name = "Lodger",
+        states = listOf("lodging"),
+        properties = numbers("unpacks", "stays"),
+        events = listOf(
+            EventDefinition(EventType.STATE_ROUTINE, state = "lodging", blocks = listOf(BlockDefinition.CallBlock("unpack"), BlockDefinition.ChangeNumber("stays"))),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "unpack", blocks = listOf(BlockDefinition.CallBlock("settle"), BlockDefinition.ChangeNumber("unpacks"))),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(sleeper, juggler, waiter, dancer, winder, tinkerer, pupil, prodigy, truant, conductor, napper, snoozer, lodger)
 
     /**
      * How long most waits are, of 6 frames of 16 ms and a part of the seventh.

@@ -127,14 +127,15 @@ private fun BlockRun.takesTimeIn(scope: BlockScope): Boolean = blocks.any { it.t
 
 /**
  * Those of [this] whose Actor never runs two of them, or [chosen] and one, at once: an Actor has one run of a custom Block that
- * takes time, which a second call starts again.
+ * takes time, which a second call starts again. Those of the shared custom Blocks any Actor may run.
  */
 private fun List<Found>.withoutSharedRuns(chosen: Found, family: ActorTypeFamily): List<Found> {
     val kept = mutableListOf(chosen)
     forEach { found ->
         val isAlone = kept.all { other ->
             val isSameType = other.typeName == found.typeName
-            if (isSameType) other.eventIndex == found.eventIndex else other.typeName !in family.ancestorsOf(found.typeName) && found.typeName !in family.ancestorsOf(other.typeName)
+            val isAnyActors = other.typeName == ProjectCustomBlocks.TYPE_NAME || found.typeName == ProjectCustomBlocks.TYPE_NAME
+            if (isSameType || isAnyActors) isSameType && other.eventIndex == found.eventIndex else other.typeName !in family.ancestorsOf(found.typeName) && found.typeName !in family.ancestorsOf(other.typeName)
         }
         if (isAlone) kept += found
     }

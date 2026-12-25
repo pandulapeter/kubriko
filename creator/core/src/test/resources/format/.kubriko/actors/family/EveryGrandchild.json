@@ -15,6 +15,7 @@
       "blocks": [{"type": "setToggle", "property": "isLast", "value": true}, {"type": "setText", "property": "title", "value": {"type": "offered"}}]
     },
     {"type": "removedFromScene", "blocks": [{"type": "callBlock", "block": "wobble", "arguments": []}]},
+    {"type": "routine", "routine": "rest", "blocks": [{"type": "callBlock", "block": "catchBreath", "arguments": []}]},
     {"type": "collision", "otherActorType": "EveryBlock", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": []},

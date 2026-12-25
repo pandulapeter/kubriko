@@ -1,0 +1,11 @@
+{
+  "type": "customBlock",
+  "name": "catchBreath",
+  "parameters": [{"type": "number", "name": "breaths", "initialValue": 3.0}],
+  "blocks": [
+    {"type": "repeat", "times": {"type": "property", "property": "breaths"}},
+    {"type": "wait", "seconds": 1.0},
+    {"type": "callBlock", "block": "wobble", "arguments": []},
+    {"type": "end"}
+  ]
+}

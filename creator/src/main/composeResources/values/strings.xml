@@ -2248,9 +2248,9 @@
     <string name="project_custom_blocks_empty">No shared custom Blocks yet. Add one with the +, and every Actor type can call it.</string>
     <string name="error_command_project_takes_custom_blocks">The project's own Blocks are custom Blocks only: add other Events to an Actor type or a Manager type.</string>
     <string name="error_command_project_block_not_moved">The shared custom Blocks keep their order, sorted by name.</string>
-    <string name="error_command_project_block_timer">A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead.</string>
+    <string name="error_command_project_block_timer">A project custom Block can't start or stop a timer, since only a type's own Event can say what happens once it finishes: use Wait in it, or give the timer to a type's custom Block instead.</string>
     <string name="error_command_project_block_routine">A project custom Block can't start or stop a routine, which would be each calling type's own: give these Blocks to a type's custom Block instead.</string>
-    <string name="error_command_project_block_kotlin_body">A project custom Block can't be written in Kotlin yet: write it in Blocks, or use a Kotlin Block inside it.</string>
+    <string name="error_command_project_block_kotlin_body">A project custom Block isn't written in Kotlin: give a Kotlin function of the project a @BlockSentence instead, and every type can call it as a Block, or use a Kotlin Block inside this one.</string>
     <string name="error_command_kotlin_body_not_copied">%1$s is written in Kotlin, which can't be copied with it. Add a new custom Block, and copy its code into that one.</string>
     <string name="error_command_kotlin_body_not_made">%1$s can't start out written in Kotlin: make the type with it in Blocks, then write it in Kotlin, which makes its file.</string>
     <string name="error_command_kotlin_body_file_taken">There's already a file at %1$s, so the custom Block's Kotlin can't move there. Give it another name, or move that file first.</string>
@@ -2492,7 +2492,6 @@
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
     <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>
     <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine, or in a custom Block that one calls. Move it into a While in a state Event, the routine of the state it belongs to, or into a routine that a Start a routine Block starts.</string>
-    <string name="error_placement_block_takes_time_in_project_block">A shared custom Block runs the same way in every Actor type, and none could wait for it, so it can't take time. Make it an Actor type's own custom Block instead.</string>
     <string name="error_placement_block_takes_time_in_custom_block_with_other">A custom Block with another Actor is over before that Actor could be gone, so it can't take time. Leave out its other Actor to let it take time.</string>
     <string name="error_placement_block_takes_time_in_custom_block_with_result">A custom Block with a result works it out at once, so it can't take time. Leave out its result to let it take time.</string>
     <string name="error_placement_custom_block_takes_time_elsewhere">A custom Block that takes time runs as a routine of its own type, so only that type's routines and custom Blocks can call it.</string>

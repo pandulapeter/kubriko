@@ -30,6 +30,8 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -210,6 +212,20 @@ class TurnIntoBlockTest {
         context.turned(input)
         val calls = listOf<BlockDefinition>(BlockDefinition.CallBlock("vanish"), BlockDefinition.CallBlock("vanish"))
         listOf("Bat", "Slime").forEach { name -> assertEquals(listOf(calls, waiting + waiting), context.eventsOf(name).map { it.blocks }, name) }
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun blocksThatWaitBecomeASharedCustomBlockNoOtherSharedOneCalls() = runTest {
+        val waiting = listOf(TimeBlock.Wait(NumberValue.Fixed(2f)), BlockDefinition.RemoveSelf)
+        val routines = listOf("first", "second").map { EventDefinition(EventType.ROUTINE, routine = it, blocks = waiting + waiting) }
+        val greeting = EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", blocks = waiting)
+        val context = commandContext(bat.copy(events = routines), ActorTypeDefinition("Ball", events = routines))
+        context.blockTypes!!.putProjectBlock(greeting)
+        context.turned(TurnIntoBlock.Input("Bat", 0, 0, 2, "vanish", owner = ProjectCustomBlocks.TYPE_NAME, replacesElsewhere = true))
+        val calls = listOf<BlockDefinition>(BlockDefinition.CallBlock("vanish"), BlockDefinition.CallBlock("vanish"))
+        listOf("Bat", "Ball").forEach { name -> assertEquals(listOf(calls, waiting + waiting), context.eventsOf(name).map { it.blocks }, name) }
+        assertEquals(listOf(waiting, waiting), context.eventsOf(ProjectCustomBlocks.TYPE_NAME).map { it.blocks }, "Any Actor may run greet beside its routine.")
     }
 
     @Test
