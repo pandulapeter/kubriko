@@ -237,6 +237,23 @@ class CustomEventsEditorTest {
     }
 
     @Test
+    fun renamingAnotherWithNoneChosenLeavesTheFolderOfTheOneShownClosed() {
+        customEvents = listOf(hit.copy(folder = "combat"), levelUp)
+        folders = setOf("combat")
+        showingEditor {
+            onNodeWithText("combat").performClick()
+            waitForIdle()
+            onAllNodesWithText("Hit").assertCountEquals(1)
+            chooseFromTheMenuOf("LevelUp", "Rename")
+            onNode(hasSetTextAction() and hasText("LevelUp")).performTextReplacement("Cheer")
+            onNode(hasSetTextAction() and hasText("Cheer")).performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            onAllNodesWithText("Hit").assertCountEquals(1)
+            onAllNodesWithText("Something hit it.").onFirst().assertExists()
+        }
+    }
+
+    @Test
     fun theOneGoneToIsShownInItsFolderWhileTheFirstByNameOpensNone() {
         customEvents = listOf(hit.copy(folder = "combat"), levelUp.copy(folder = "story"))
         folders = setOf("combat", "story")

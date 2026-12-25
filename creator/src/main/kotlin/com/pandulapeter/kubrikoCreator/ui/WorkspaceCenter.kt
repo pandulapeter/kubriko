@@ -165,6 +165,7 @@ internal fun WorkspaceCenter(
         onSceneViewShown = onSceneViewShown,
         editorAttention = editorAttention,
     )
+    if (customEventsExpansion != null) KeepingFolderChoices(customEventsExpansion, ::listedFolderTreesOf)
     val spriteChoices = remember(resources, gameResources, sprites.sheets) { SpriteChoices(gameResources.spritesAmong(SpriteFiles.of(resources)), sprites.sheets) }
     val selectedBlockType = selectedBlockTypeOf(selection, blockTypes, vocabulary)
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.

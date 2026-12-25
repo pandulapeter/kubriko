@@ -88,14 +88,23 @@ internal fun CustomEventsEditor(
 ) = BoxWithConstraints(modifier) {
     val customEvents = vocabulary.customEvents
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // The first by name when something was renamed with none chosen, which stays shown whatever name comes first now.
+    var steady by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(revealed) {
         (revealed?.place as? RevealedPlace.CustomEvent)?.let { selected = it.name }
     }
-    val shown = shownCustomEvent(customEvents, selected)
+    val shown = shownCustomEvent(customEvents, selected ?: steady)
     val rename = { name: String, newName: String ->
         val rejection = if (newName == name) null else onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName)))
-        // The one shown stays so, also when it was only the first by name and the new name comes before it.
-        if (rejection == null) selected = if (shown?.name == name) newName else shown?.name
+        if (rejection == null) {
+            val stillShown = if (shown?.name == name) newName else shown?.name
+            if (selected != null && selected == shown?.name) {
+                selected = stillShown
+            } else {
+                selected = null
+                steady = stillShown
+            }
+        }
         rejection
     }
     val listWidth = rememberPanelWidth(Panel.CUSTOM_EVENTS, panelLayout)

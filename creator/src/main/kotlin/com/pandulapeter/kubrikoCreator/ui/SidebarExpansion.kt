@@ -74,13 +74,8 @@ internal class SidebarExpansion {
      * folder moved or renamed; the choices about [path] are forgotten with it once it is gone ([forgetAllBut]).
      */
     fun followFolder(groupKey: String, path: String, newPath: String) {
-        val prefix = SidebarKeys.folder(groupKey, "")
-        val followed = choices.mapNotNull { (key, isExpanded) ->
-            key.removePrefix(prefix).takeIf { key.startsWith(prefix) && FolderPaths.isWithin(it, path) }?.let { folder ->
-                SidebarKeys.folder(groupKey, newPath + folder.removePrefix(path)) to isExpanded
-            }
-        }
-        if (followed.isNotEmpty()) choose(followed.toMap(), isShown = false)
+        val followed = choicesFollowing(choices, groupKey, path, newPath)
+        if (followed.isNotEmpty()) choose(followed, isShown = false)
     }
 
     /**
@@ -115,6 +110,36 @@ internal class SidebarExpansion {
     private fun choose(changes: Map<String, Boolean>, isShown: Boolean = true) {
         if (isShown) shown += changes.keys
         choices = choices + changes
+    }
+}
+
+/**
+ * What [choices] say about the folder at [path] of the group [groupKey] and those in it, said of where they are once it is
+ * at [newPath].
+ */
+private fun choicesFollowing(choices: Map<String, Boolean>, groupKey: String, path: String, newPath: String): Map<String, Boolean> {
+    val prefix = SidebarKeys.folder(groupKey, "")
+    return choices.mapNotNull { (key, isExpanded) ->
+        key.removePrefix(prefix).takeIf { key.startsWith(prefix) && FolderPaths.isWithin(it, path) }?.let { folder ->
+            SidebarKeys.folder(groupKey, newPath + folder.removePrefix(path)) to isExpanded
+        }
+    }.toMap()
+}
+
+/**
+ * Has what [memory] keeps follow the folders commands move while the list it is about isn't shown, which does the same with
+ * its own [SidebarExpansion] while it is.
+ */
+@Composable
+internal fun KeepingFolderChoices(memory: SidebarFolderExpansion, treesOf: (FolderGroup) -> List<String>) {
+    val currentTreesOf by rememberUpdatedState(treesOf)
+    DisposableEffect(memory) {
+        val listening = memory.folderMoves.listen { move ->
+            val saved = memory.saved.value.orEmpty()
+            val followed = currentTreesOf(move.group).fold(emptyMap<String, Boolean>()) { all, tree -> all + choicesFollowing(saved, tree, move.path, move.newPath) }
+            if (followed.isNotEmpty()) memory.save(saved + followed)
+        }
+        onDispose { listening.close() }
     }
 }
 

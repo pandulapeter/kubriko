@@ -46,6 +46,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
+ * The trees a [FolderGroupList] of [group] shows its folders in, by their [SidebarKeys].
+ */
+internal fun listedFolderTreesOf(group: FolderGroup): List<String> = listOf(SidebarKeys.treeOf("", group))
+
+/**
  * The items of [group], which the sidebar doesn't list, beside the editor showing one of them: the sidebar's own tree of
  * folders, walked, named, dragged, and moved from the menus the same way, below a header that stays in view.
  *
@@ -70,7 +75,7 @@ internal fun FolderGroupList(
     val modules = remember(group, state) { listOf(SidebarModule(path = "", folderGroups = mapOf(group to state), resources = emptyMap(), resourceGroups = emptyList(), creatingGroups = setOf(group))) }
     val structure = remember(modules) { modules.map { it.withoutSelection() } }
     val outline = remember(structure) { SidebarOutline(structure.flatMap { it.outlineNodes(isGrouped = false) }) }
-    val expansion = rememberSidebarExpansion(folderExpansion, outline) { listOf(SidebarKeys.treeOf("", it)) }
+    val expansion = rememberSidebarExpansion(folderExpansion, outline, ::listedFolderTreesOf)
     val tree = remember(outline, expansion) { SidebarTree(outline, expansion, isFiltering = false) }
     val listState = rememberLazyListState()
     val walk = rememberSidebarWalk(listState)
