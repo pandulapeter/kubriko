@@ -234,7 +234,7 @@ internal object CustomBlockCallCode {
         is BlockArgument.Toggle -> TextAndToggleValueCode.toggle(argument.value, scope)
         is BlockArgument.Color -> ColorValueCode.color(argument.value, scope)
         is BlockArgument.ActorType -> when (val value = argument.value) {
-            is ActorTypeValue.Fixed -> value.name.takeIf { it in scope.actorTypeNames }?.let(BlockCodeGenerator::stringLiteral)
+            is ActorTypeValue.Fixed -> value.name.takeIf { scope.actorTypeOf(it) != null }?.let(BlockCodeGenerator::stringLiteral)
             is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(value, scope)
         } ?: "\"\""
         is BlockArgument.Sound -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)

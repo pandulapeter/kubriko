@@ -103,7 +103,7 @@ internal class MissingReferencesReport(
 
     private fun RelationPlace.numbered(): List<String> = when (this) {
         is RelationPlace.Type -> listOfNotNull(name, eventIndex?.let { "${it + 1}" }, blockIndex?.let { "${it + 1}" })
-        is RelationPlace.Text, is RelationPlace.KotlinUi, is RelationPlace.CustomEvent, is RelationPlace.Scene -> listOf(toString())
+        is RelationPlace.Text, is RelationPlace.KotlinUi, is RelationPlace.CustomEvent, is RelationPlace.CastMember, is RelationPlace.Scene -> listOf(toString())
     }
 
     companion object {

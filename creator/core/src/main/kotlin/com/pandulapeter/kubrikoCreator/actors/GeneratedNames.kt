@@ -29,10 +29,17 @@ public object GeneratedNames {
     public const val SOLIDS: String = "GeneratedSolids"
     public const val NAVIGATION: String = "GeneratedNavigation"
 
+    public const val CAST: String = "GeneratedCast"
+
+    /**
+     * What else the file of [CAST] declares, which has none of its own.
+     */
+    internal const val CAST_MEMBER: String = "GeneratedCastMember"
+
     /**
      * What else the file of [SOLIDS] declares, which has none of its own.
      */
     internal const val SOLID_GRID: String = "GeneratedSolidGrid"
 
-    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION)
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST)
 }

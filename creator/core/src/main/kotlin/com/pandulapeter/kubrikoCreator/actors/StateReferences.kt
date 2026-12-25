@@ -13,11 +13,11 @@ package com.pandulapeter.kubrikoCreator.actors
  * [this] type with the state [oldName] of the family of [members] called [newName]: in one of [members], where it declares it
  * and what it carries, the Events about or limited to it, the Blocks switching to or checking it, and the Kotlin using its
  * generated members ([StateNaming.generatedNamesOf], and the functions of the Events limited to it), and in any type the
- * checks of it on the other Actor.
+ * checks of it on an Actor called one of [owners], which are [members] and the members of the cast of them.
  */
-public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String, members: Set<String> = setOf(name)): BlockTypeDefinition {
+public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String, members: Set<String> = setOf(name), owners: Set<String> = members): BlockTypeDefinition {
     val isMember = name in members
-    val renamed = withNames(renaming(NamedKind.STATE, oldName, newName) { if (it.owner == null) isMember else it.owner in members })
+    val renamed = withNames(renaming(NamedKind.STATE, oldName, newName) { if (it.owner == null) isMember else it.owner in owners })
     return if (!isMember) {
         renamed
     } else {

@@ -73,7 +73,7 @@ internal class InheritanceAfterDeleting(
         var current = type
         val takenOver = ArrayList<TakenOver>()
         while (true) {
-            val family = ActorTypeFamily(project.actorTypes.map { if (it.name == type.name) current else it })
+            val family = ActorTypeFamily(project.actorTypes.map { if (it.name == type.name) current else it }, project.cast)
             val parent = family.parentOf(type.name)?.takeIf { it in deleted } ?: break
             current = family.withoutParent(type.name, project.receivableEvents) ?: return Heir(type, type, emptyList(), refusedParent = parent)
             val events = type.events + takenOver.map { it.event }

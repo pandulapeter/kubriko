@@ -144,7 +144,7 @@ internal object ActorFamilyCodeGenerator {
         appendLine("    color = state.color,")
         superProperties.forEach { appendLine("    ${it.name} = state.${it.name},") }
         if (features.hasMask) appendLine("    collisionMask = ${CollisionMaskCode.expressionOf(maskKinds, body = "state.body", center = "state.body.axisAlignedBoundingBox.let { (it.min + it.max) / 2 }")},")
-        appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE} {")
+        appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE}${if (family.castOf(name).isEmpty()) "" else ", ${CastCode.INTERFACE}"} {")
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
         if (features.isDynamic && family.sleepsFarAway(name)) appendLine(SleepingCode.SLEEPS_LINE)
         if (features.isSolid) with(SolidCode) { appendOverrides(isSolid = family.isSolid(name), canMove = canMove) }
@@ -153,7 +153,7 @@ internal object ActorFamilyCodeGenerator {
             appendOverrides(definition, family, hookOf, imports, ruleGroups, scopeOf)
         }
         if (!features.isDrawnByParent) appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
-        appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports)
+        appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports, family.castOf(name))
         appendLine("}")
     }
 

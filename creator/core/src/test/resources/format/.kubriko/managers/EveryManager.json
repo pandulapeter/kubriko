@@ -424,7 +424,8 @@
     {
       "type": "everyFrame",
       "blocks": [{"type": "repeat", "times": {"type": "timeInState", "actorType": "EveryBlock"}}, {"type": "log", "message": "A second of the Actor"}]
-    }
+    },
+    {"type": "everyFrame", "blocks": []}
   ],
   "texts": [
     {

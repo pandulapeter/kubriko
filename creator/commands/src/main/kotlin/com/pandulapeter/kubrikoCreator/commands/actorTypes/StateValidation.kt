@@ -39,8 +39,8 @@ internal fun validateOtherStateCheck(use: NameUse, scope: BlockScope): Rejection
     use.role != NameRole.CHECKS_STATE -> null
     use.kind == NamedKind.TYPE -> if (use.name in scope.actorTypeNames) validateOtherStateOwner(use.name, scope) else null
     else -> use.owner?.let { actorType ->
-        val states = scope.family?.statesOf(actorType).orEmpty()
-        if (actorType !in scope.actorTypeNames || use.name in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, use.name, states, actorType, use.name)
+        val states = scope.actorTypeOf(actorType)?.let { scope.family?.statesOf(it) }.orEmpty()
+        if (scope.actorTypeOf(actorType) == null || use.name in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, use.name, states, actorType, use.name)
     }
 }
 

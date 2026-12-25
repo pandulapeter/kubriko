@@ -36,12 +36,12 @@ internal class ActorLifecycleEmitter(
 ) {
     fun StringBuilder.appendOnAdded(name: String) {
         imports += "com.pandulapeter.kubriko.Kubriko"
-        if (features.lookups.any { !it.endsWith(": ${ActorListsCode.NAME}") }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
+        if (features.lookups.any { it.substringAfter(": ") !in OWN_LOOKUPS }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
         appendLine("        $LEFT_FIELD = false")
         features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
-            appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
+            appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${OWN_LOOKUPS[manager] ?: "kubriko.get()"}")
         }
         if (features.isSolid) appendLine(SolidCode.ENTER_LINE)
         if (features.goesAround) appendLine(NavigationCode.ENTER_LINE)
@@ -123,11 +123,13 @@ internal class ActorLifecycleEmitter(
     }
 
     /**
-     * What marking the Actor removed does at once rather than once Kubriko removes it: it stops counting it, and runs its
+     * What marking the Actor removed does at once rather than once Kubriko removes it: it stops counting it, makes a member of the cast gone, and runs its
      * removed Event, only the first time, on the thread of the Block that removed it.
      */
     fun StringBuilder.appendRemovedFieldSetter() {
         val removedCalls = listOfNotNull(
+            // Before its removed Event, whose Blocks may ask whether it is gone.
+            CastCode.REMOVED_CALL.takeIf { features.mayBeCast },
             if (features.firesRemovedEvent) callOf(features.removedEvents) else null,
             features.interactor?.let { InteractionCode.endLineOf(interactorGuard) },
         )
@@ -146,5 +148,13 @@ internal class ActorLifecycleEmitter(
             }
         }
         appendLine("        }")
+    }
+
+    private companion object {
+
+        /**
+         * How the generated Managers are looked up that stand in for themselves in a game wired by hand without them.
+         */
+        val OWN_LOOKUPS = mapOf(ActorListsCode.NAME to ActorListsCode.lookup("kubriko"), CastCode.NAME to CastCode.lookup("kubriko"))
     }
 }

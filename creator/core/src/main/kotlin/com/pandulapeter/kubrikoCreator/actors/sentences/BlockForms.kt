@@ -52,6 +52,9 @@ internal class BlockForms(
 ) {
     private val number = values.number
     private val typeName = values.typeName or ""
+    private val typeOrMember = anyOf(values.typeName, values.castName) or ""
+    private val member = values.castName or ""
+    private val aMember = values.castName.map { ActorTypeValue.Fixed(it) } or ActorTypeValue.Fixed("")
     private val anActorType = values.actorType or ActorTypeValue.Fixed("")
 
     val block: SentenceRule<BlockDefinition> = anyOf(actingBlocks(), anyOf(properties()), anyOf(movements()), anyOf(actors()), anyOf(time()), anyOf(game()), anyOf(looks()), anyOf(flow()), anyOf(words()), values.callBlock)
@@ -130,6 +133,7 @@ internal class BlockForms(
             form(BlockPhrase.BOUNCE_OFF_EDGE) { BlockDefinition.BounceOffEdge },
             values.aboutOther(form(BlockPhrase.BOUNCE_OFF_OTHER) { BlockDefinition.BounceOffOther }),
             form(BlockPhrase.MOVE_TOWARDS_NEAREST, anActorType, number or 200f) { type, speed -> BlockDefinition.MoveTowardsNearest(type, speed) },
+            values.aboutCast(form(BlockPhrase.MOVE_TOWARDS, aMember, number or 200f) { type, speed -> BlockDefinition.MoveTowardsNearest(type, speed) }),
             values.aboutOther(form(BlockPhrase.MOVE_TOWARDS_OTHER, number or 200f) { BlockDefinition.MoveTowardsOther(it) }),
             form(BlockPhrase.WALK_TO, values.place or PlaceValue.Point(), number or 150f) { place, speed -> MovingBlock.WalkTo(place, speed) },
             form(BlockPhrase.FOLLOW, nearest, values.units or 50f, number or 150f) { place, distance, speed -> MovingBlock.Follow(place, distance, speed) },
@@ -149,6 +153,8 @@ internal class BlockForms(
             form("Add an Actor of %1\$s", anActorType) { BlockDefinition.AddActor(it) }.whileTyping(cost = 0),
             form(BlockPhrase.ADD_ACTOR_RELATIVE, anActorType, number or 0f, number or 0f) { type, x, y -> BlockDefinition.AddActor(type, x, y, isRelative = true) },
             form(BlockPhrase.ADD_ACTOR, anActorType, number or 0f, number or 0f) { type, x, y -> BlockDefinition.AddActor(type, x, y, isRelative = isFromScene) },
+            values.aboutCast(form(BlockPhrase.ADD_MEMBER_RELATIVE, aMember, number or 0f, number or 0f) { type, x, y -> BlockDefinition.AddActor(type, x, y, isRelative = true) }),
+            values.aboutCast(form(BlockPhrase.ADD_MEMBER, aMember, number or 0f, number or 0f) { type, x, y -> BlockDefinition.AddActor(type, x, y, isRelative = isFromScene) }),
         )
         return listOf(
             values.withArguments(added, scope::propertiesOfNew) { block, arguments -> block.copy(arguments = arguments) },
@@ -157,9 +163,10 @@ internal class BlockForms(
             form("Delete this Actor") { BlockDefinition.RemoveSelf }.whileTyping(cost = 1),
             values.aboutOther(form(BlockPhrase.REMOVE_OTHER) { BlockDefinition.RemoveOther }),
             form(BlockPhrase.WITH_EVERY, typeName) { BlockDefinition.WithActors(it, WhichActors.EVERY) },
-            form(BlockPhrase.WITH_NEAREST, typeName) { BlockDefinition.WithActors(it, WhichActors.NEAREST) },
-            form(BlockPhrase.WITH_RANDOM, typeName) { BlockDefinition.WithActors(it, WhichActors.RANDOM) },
-            form(BlockPhrase.WITH_NAMED, typeName, values.text or TextValue.Property("")) { type, name -> BlockDefinition.WithActors(type, WhichActors.NAMED, name.takeIf { it != TextValue.Property("") }) },
+            values.aboutCast(form(BlockPhrase.WITH_MEMBER, member) { BlockDefinition.WithActors(it, WhichActors.EVERY) }),
+            form(BlockPhrase.WITH_NEAREST, typeOrMember) { BlockDefinition.WithActors(it, WhichActors.NEAREST) },
+            form(BlockPhrase.WITH_RANDOM, typeOrMember) { BlockDefinition.WithActors(it, WhichActors.RANDOM) },
+            form(BlockPhrase.WITH_NAMED, typeOrMember, values.text or TextValue.Property("")) { type, name -> BlockDefinition.WithActors(type, WhichActors.NAMED, name.takeIf { it != TextValue.Property("") }) },
         )
     }
 
@@ -257,7 +264,8 @@ internal class BlockForms(
             BlockPhrase.SEND_TO_OTHER to EventReceivers.OTHER,
             BlockPhrase.SEND_TO_THIS to EventReceivers.THIS,
         ).filter { (_, to) -> to != EventReceivers.OTHER || scope.otherActor != null }.map { (text, to) -> sending(form(text, customEvent) { BlockDefinition.SendEvent(it, to) }) } +
-            sending(form(BlockPhrase.SEND_TO_TYPE, customEvent, typeName) { event, type -> BlockDefinition.SendEvent(event, EventReceivers.ACTORS_OF_TYPE, type.ifEmpty { null }) })
+            sending(form(BlockPhrase.SEND_TO_TYPE, customEvent, typeName) { event, type -> BlockDefinition.SendEvent(event, EventReceivers.ACTORS_OF_TYPE, type.ifEmpty { null }) }) +
+            values.aboutCast(sending(form(BlockPhrase.SEND_TO_MEMBER, customEvent, member) { event, to -> BlockDefinition.SendEvent(event, EventReceivers.ACTORS_OF_TYPE, to.ifEmpty { null }) }))
     }
 
     private val customEvent get() = NameRule(scope.customEvents.keys.map { it to it } + (UNCHOSEN to "")) or ""

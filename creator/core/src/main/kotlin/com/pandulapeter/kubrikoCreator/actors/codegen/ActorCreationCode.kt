@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorNames
+import com.pandulapeter.kubrikoCreator.actors.CastMembers
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
@@ -22,11 +23,15 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringL
 internal object ActorCreationCode {
     private const val START_FUNCTION = "_startIn"
     private const val POSITION = "com.pandulapeter.kubriko.types.SceneOffset"
+    private const val CAST_NOTE = "\n     *\n" +
+        "     * The name of a member of the cast creates that one, with its own values for what [values] leaves out. Whether one the\n" +
+        "     * game removes is gone for good is the game's to say, with [${CastCode.NAME}.setGone]."
 
     /**
      * A type whose Actors can be created.
      *
      * @param stateClass The class declaring the constants of its [states], or null without any.
+     * @param cast The names of the members of the cast that are of it, which create one each.
      * @param carryingStates Those of its [states] that carry an Actor, which no Actor can start in.
      */
     data class CreatedType(
@@ -35,6 +40,7 @@ internal object ActorCreationCode {
         val stateClass: String?,
         val states: List<String>,
         val carryingStates: Set<String>,
+        val cast: List<String>,
     )
 
     /**
@@ -51,7 +57,7 @@ internal object ActorCreationCode {
                 val root = family.rootOf(name)
                 val scope = project.of(root).rootScope
                 val states = family.statesOf(name).filter(StateNaming::isValid)
-                CreatedType(name, family.propertiesOf(name), scope.classOf(root).takeIf { states.isNotEmpty() }, states, states.filterTo(HashSet()) { it in scope.carriedActors })
+                CreatedType(name, family.propertiesOf(name), scope.classOf(root).takeIf { states.isNotEmpty() }, states, states.filterTo(HashSet()) { it in scope.carriedActors }, family.castOf(name).map { it.name })
             }
     }
 
@@ -69,6 +75,7 @@ internal object ActorCreationCode {
     }
 
     fun StringBuilder.appendFunctions(types: List<CreatedType>) {
+        val castNote = if (types.any { it.cast.isNotEmpty() }) CAST_NOTE else ""
         appendLine(
             """
             |
@@ -90,7 +97,7 @@ internal object ActorCreationCode {
             |     * state that carries another one, so it starts in the first instead, and every state's routine starts from its beginning.
             |     *
             |     * This is for where the game adds Actors, never for every frame, since it allocates. A type whose class was changed by hand,
-            |     * or whose parent's was, can't be created.
+            |     * or whose parent's was, can't be created.$castNote
             |     */
             |    fun create(name: String, values: Map<String, Any> = emptyMap()): Actor? = when (name) {
             """.trimMargin(),
@@ -107,7 +114,7 @@ internal object ActorCreationCode {
             |    fun nameOf(actor: Actor): String? = when (actor) {
             """.trimMargin(),
         )
-        types.forEach { appendLine("        is ${it.name} -> ${stringLiteral(it.name)}") }
+        types.forEach { appendLine("        is ${it.name} -> ${if (it.cast.isEmpty()) stringLiteral(it.name) else "actor.${CastMembers.PROPERTY}.ifEmpty { ${stringLiteral(it.name)} }"}") }
         appendLine(
             """
             |        else -> null
@@ -160,7 +167,18 @@ internal object ActorCreationCode {
     }
 
     private fun StringBuilder.appendCreation(type: CreatedType) {
-        appendLine("        ${stringLiteral(type.name)} -> _create(name, ${type.name}.metadata, values) { actor, key, value ->")
+        if (type.cast.isEmpty()) {
+            appendLine("        ${stringLiteral(type.name)} -> _create(name, ${type.name}.metadata, values) { actor, key, value ->")
+        } else {
+            appendLine("        ${(listOf(type.name) + type.cast).joinToString { stringLiteral(it) }} -> _create(")
+            appendLine("            name,")
+            appendLine("            when (name) {")
+            type.cast.forEach { appendLine("                ${stringLiteral(it)} -> ${CastCode.metadataOf(it)}") }
+            appendLine("                else -> ${type.name}.metadata")
+            appendLine("            },")
+            appendLine("            values,")
+            appendLine("        ) { actor, key, value ->")
+        }
         appendLine("            when (key) {")
         type.properties.forEach { appendLine("                ${stringLiteral(it.name)} -> ${readOf(PropertyKind.of(it))}?.let { actor.${it.name} = it }") }
         if (type.stateClass != null) {

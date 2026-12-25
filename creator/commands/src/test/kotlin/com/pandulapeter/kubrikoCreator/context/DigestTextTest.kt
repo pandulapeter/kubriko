@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -135,6 +136,15 @@ class DigestTextTest {
         assertContains(text, "Custom Events, which sendEvent Blocks send and customEvent Events receive:\n- Custom Event Hit, reaching its sender as other, taking damage (number, 1 if left out): the ball hit something\n")
         assertContains(text, "- Ball sends custom Event Hit; sends a custom Event to Brick.\n")
         assertContains(text, "- Brick receives custom Event Hit.\n")
+    }
+
+    @Test
+    fun theCastIsListedWithWhatEachMemberIsAndHasOfItsOwn() {
+        val villager = ActorTypeDefinition(name = "Villager", properties = listOf(PropertyDefinition.Number("hp", 1f)))
+        val smith = CastMemberDefinition("Smith", "Villager", description = "Shoes the horses", values = listOf(PropertyDefinition.Number("hp", 9f)))
+        val text = DigestText.of(ProjectDigest.of("game", projectWith(villager).with(DefinitionKinds.CAST, smith), sceneCounts = mapOf("main" to mapOf("Villager" to 3, "Smith" to 1)), sceneDescriptions = emptyMap()))
+        assertContains(text, "The cast, one particular Actor each, named like an Actor type (.kubriko/cast):\n- Smith, a Villager: Shoes the horses. Its own hp: number = 9\n")
+        assertFalse("The cast" in DigestText.of(ProjectDigest.of("game", projectWith(villager), emptyMap(), emptyMap())))
     }
 
     @Test

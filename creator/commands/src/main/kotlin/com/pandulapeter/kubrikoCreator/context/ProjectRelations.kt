@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -40,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.without
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
  * @param customEvents The project's custom Events, whose parameters the Events receiving them read like Properties.
  * @param words The project's hand-written functions its Blocks can call.
+ * @param cast The members of the project's cast.
  * @param wordHistory What those functions were before.
  */
 internal class ProjectRelations(
@@ -48,6 +50,7 @@ internal class ProjectRelations(
     val customEvents: List<CustomEventDefinition> = emptyList(),
     val words: List<KotlinWord> = emptyList(),
     kotlinParents: List<KotlinParent> = emptyList(),
+    val cast: List<CastMemberDefinition> = emptyList(),
     private val wordHistory: KotlinWordHistory = KotlinWordHistory(),
 ) {
     private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.kind to it.qualifiedName }
@@ -64,14 +67,15 @@ internal class ProjectRelations(
 
     /**
      * The project's order: each type's own fields, then its Events and Blocks, its texts, and its Kotlin UI, then the custom
-     * Events, and then the Scenes.
+     * Events, the cast, and then the Scenes.
      */
     val placeOrder: Comparator<RelationPlace> = compareBy(
         { place ->
             when (place) {
                 is RelationPlace.Type, is RelationPlace.Text, is RelationPlace.KotlinUi -> typeOrder[(place.owner as RelationSubject.Type).name] ?: types.size
                 is RelationPlace.CustomEvent -> types.size + 1
-                is RelationPlace.Scene -> types.size + 2
+                is RelationPlace.CastMember -> types.size + 2
+                is RelationPlace.Scene -> types.size + 3
             }
         },
         { place ->
@@ -79,14 +83,15 @@ internal class ProjectRelations(
                 is RelationPlace.Type -> place.eventIndex ?: -1
                 is RelationPlace.Text -> Int.MAX_VALUE - 1
                 is RelationPlace.KotlinUi -> Int.MAX_VALUE
-                is RelationPlace.CustomEvent, is RelationPlace.Scene -> 0
+                is RelationPlace.CustomEvent, is RelationPlace.CastMember, is RelationPlace.Scene -> 0
             }
         },
         { place -> (place as? RelationPlace.Type)?.blockIndex ?: (place as? RelationPlace.Text)?.textIndex ?: -1 },
     )
     private val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
     private val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().mapTo(HashSet()) { it.name }
-    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
+    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>(), cast)
+    private val castNames = cast.mapTo(HashSet()) { it.name }
     private val declaredProperties = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
 
     /**
@@ -100,11 +105,12 @@ internal class ProjectRelations(
         .associate { it.key to it.value }
 
     /**
-     * Every name the types and the custom Events use, with where.
+     * Every name the types, the custom Events, and the cast use, with where.
      */
     val names: List<NamedPlace> = buildList {
         types.forEach { type -> addNamesOf(type) }
         customEvents.forEach { event -> addNames(RelationPlace.CustomEvent(event.name), typeName = "", event.nameUses) }
+        cast.forEach { member -> addNames(RelationPlace.CastMember(member.name), typeName = "", member.nameUses) }
     }
 
     /**
@@ -135,7 +141,7 @@ internal class ProjectRelations(
         addAll(
             everyRelation.filter {
                 it.kind != RelationKind.DECLARES && when (it.subject) {
-                    is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent -> true
+                    is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.CastMember -> true
                     is RelationSubject.Page, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> false
                 }
             },
@@ -144,6 +150,7 @@ internal class ProjectRelations(
             counts.forEach { (typeId, count) ->
                 when (typeId) {
                     SceneSettingsCodeGenerator.SETTINGS_NAME, SceneMarkerCode.NAME -> Unit
+                    in castNames -> add(Relation(RelationPlace.Scene(scene), RelationKind.PLACES, RelationSubject.CastMember(typeId), count))
                     in managerTypeNames -> add(Relation(RelationPlace.Scene(scene), RelationKind.GIVES_VALUES_TO, RelationSubject.Type(typeId)))
                     else -> add(Relation(RelationPlace.Scene(scene), RelationKind.PLACES, RelationSubject.Type(typeId), count))
                 }
@@ -230,13 +237,13 @@ internal class ProjectRelations(
     fun subjectOf(named: NamedPlace): RelationSubject? = subjectOf(named.typeName, named.use)
 
     fun subjectOf(typeName: String, use: NameUse): RelationSubject? {
-        val owner = use.owner ?: typeName
+        val owner = use.owner?.let { family.actorTypeOf(it) ?: it } ?: typeName
         return when (use.kind) {
-            NamedKind.TYPE -> RelationSubject.Type(use.name).takeIf { type ->
+            NamedKind.TYPE -> subjectNamed(use.name).takeIf {
                 val used = use.of
                 // The other Actor's Property may be one the Actor type named inherits, which then is referred to as well, since
                 // the Block means nothing without it.
-                used == null || used.kind == NamedKind.CUSTOM_BLOCK || used.name.isEmpty() || (type.name in actorTypeNames && propertyOf(typeName, type.name, used.name).owner != type.name)
+                used == null || used.kind == NamedKind.CUSTOM_BLOCK || used.name.isEmpty() || (family.actorTypeOf(use.name) != null && propertyOf(typeName, use.name, used.name).owner != use.name)
             }
             NamedKind.PROPERTY -> propertyOf(typeName, use.owner, use.name)
             NamedKind.PARAMETER -> null
@@ -251,6 +258,11 @@ internal class ProjectRelations(
     }
 
     /**
+     * The type or member of the cast called [name], which share their names.
+     */
+    private fun subjectNamed(name: String) = if (name in castNames) RelationSubject.CastMember(name) else RelationSubject.Type(name)
+
+    /**
      * [subject] as one subject whichever type of its family it was asked about through.
      */
     fun subjectOf(subject: RelationSubject): RelationSubject = when (subject) {
@@ -258,17 +270,17 @@ internal class ProjectRelations(
         is RelationSubject.Timer -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.Routine -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.State -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
-        is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.CustomEvent, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> subject
+        is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> subject
     }
 
     /**
      * Whether what [use] in [typeName] names is among [deleted], or belongs to a type that is.
      */
     fun isDeleted(typeName: String, use: NameUse, deleted: Set<RelationSubject>): Boolean {
-        if (use.kind == NamedKind.TYPE) return RelationSubject.Type(use.name) in deleted
+        if (use.kind == NamedKind.TYPE) return subjectNamed(use.name) in deleted
         val subject = subjectOf(typeName, use) ?: return false
         val owner = (subject as? RelationSubject.Property)?.owner ?: (subject as? RelationSubject.CustomBlock)?.owner ?: (subject as? RelationSubject.State)?.owner
-        return subject in deleted || listOfNotNull(owner, use.owner).any { RelationSubject.Type(it) in deleted }
+        return subject in deleted || listOfNotNull(owner, use.owner).any { subjectNamed(it) in deleted }
     }
 
     /**
@@ -295,11 +307,11 @@ internal class ProjectRelations(
     }
 
     /**
-     * The Property called [name] of [manager] (the type's own one, if null, and the other Actor's, if an Actor type) as
+     * The Property called [name] of [manager] (the type's own one, if null, and the other Actor's, if an Actor type or a member of the cast) as
      * [typeName] uses it.
      */
     fun propertyOf(typeName: String, manager: String?, name: String) =
-        RelationSubject.Property(owner = if (manager in managerTypeNames) checkNotNull(manager) else ownerOfProperty(manager ?: typeName, name), name = name)
+        RelationSubject.Property(owner = if (manager in managerTypeNames) checkNotNull(manager) else ownerOfProperty(manager?.let { family.actorTypeOf(it) ?: it } ?: typeName, name), name = name)
 
     companion object {
         private val identifier = Regex("\\b[A-Z][A-Za-z0-9]*\\b")
@@ -308,6 +320,6 @@ internal class ProjectRelations(
          * What refers to what in [project] and the [scenes] placing its types.
          */
         fun of(project: ProjectModel, scenes: Map<String, Map<String, Int>>) =
-            ProjectRelations(project.typesWithProjectBlocks, scenes, project.customEvents, project.words, project.kotlinParents, project.wordHistory)
+            ProjectRelations(project.typesWithProjectBlocks, scenes, project.customEvents, project.words, project.kotlinParents, project.cast, project.wordHistory)
     }
 }

@@ -124,14 +124,14 @@ class SidebarDragScrollTest {
     @Test
     fun aRowThatGoesWhileItIsDraggedEndsItsDrag() = uiTest(width = 300, height = 300) {
         showSidebar()
-        pickUp("Type 11")
-        typeNames = typeNames - "Type 11" + "Renamed"
+        pickUp("Type 10")
+        typeNames = typeNames - "Type 10" + "Renamed"
         waitForIdle()
         assertNull(dragState.dragged)
         onRoot().performMouseInput { release() }
-        pickUp("Type 12")
+        pickUp("Type 11")
         assertNotNull(dragState.dragged)
         dropOn("enemies")
-        assertEquals(listOf("Type 12" to "enemies"), moves)
+        assertEquals(listOf("Type 11" to "enemies"), moves)
     }
 }

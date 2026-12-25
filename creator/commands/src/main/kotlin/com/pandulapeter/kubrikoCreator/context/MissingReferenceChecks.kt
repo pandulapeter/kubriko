@@ -55,7 +55,7 @@ internal object MissingReferenceChecks {
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) !relations.canCallWord(relation.place, subject.name) else customBlocks[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomEvent -> !relations.canReceive(relation.place, subject.name)
-                is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Folder -> false
+                is RelationSubject.CastMember, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, relations.missingNameOf(it.subject)) }
         val missingSceneMusic = audioFiles?.let { files ->
@@ -73,7 +73,7 @@ internal object MissingReferenceChecks {
      */
     private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, routines: Map<String, Set<String>>, audioFiles: AudioFiles?, spriteAndFontPaths: Collection<String>?): String? = when (named.use.kind) {
         NamedKind.STATE -> {
-            val owner = named.use.owner ?: named.typeName
+            val owner = named.use.owner?.let { family.actorTypeOf(it) ?: it } ?: named.typeName
             if (family.definitionOf(owner) == null || named.use.name in family.statesOf(owner)) null else listOfNotNull(named.use.owner, named.use.name).joinToString(".")
         }
         NamedKind.ROUTINE -> named.use.name.takeIf { named.use.role == NameRole.CONTROLS && it !in routines[named.typeName].orEmpty() }

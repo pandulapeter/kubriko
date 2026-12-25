@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
@@ -50,12 +52,13 @@ internal fun SelectionController.open(place: RelationPlace, actorIds: List<Strin
     is RelationPlace.Text -> selectType(place.manager, RevealedPlace.InType(place.manager))
     is RelationPlace.KotlinUi -> selectType(place.manager, RevealedPlace.InType(place.manager))
     is RelationPlace.CustomEvent -> true.also { openCustomEvents(place.name) }
+    is RelationPlace.CastMember -> true.also { openCast(place.name) }
     is RelationPlace.Scene -> openScene(place.name, actorIds)
 }
 
 /**
  * Goes to where [usage] is, wherever it can be shown ([canBeShown]): in the center ([open]), with the Actors of the
- * type it is about selected in a Scene placing them (a folder delete's usages each name a type in the folder), a hand-written Kotlin file in the system's app for it, and the game's
+ * type, or the member of the cast, it is about selected in a Scene placing them (a folder delete's usages each name a type in the folder), a hand-written Kotlin file in the system's app for it, and the game's
  * settings through [onOpenGameSettings]. Reads the Scene off the main thread.
  *
  * @param rootDirectory The project's folder, which a Kotlin file's path starts from.
@@ -64,8 +67,9 @@ internal fun SelectionController.open(place: RelationPlace, actorIds: List<Strin
 internal suspend fun SelectionController.goTo(usage: Usage, scenes: SceneStore, rootDirectory: File, openFile: (File) -> Unit, onOpenGameSettings: () -> Unit) {
     val scene = ((usage.place as? UsagePlace.InModel)?.place as? RelationPlace.Scene)?.name
     val subject = usage.subject
-    val actorIds = if (scene != null && subject is RelationSubject.Type) {
-        withContext(Dispatchers.IO) { scenes.actors(scene)?.filter { it.typeId == subject.name }?.map { it.id }?.filter { it.isNotEmpty() } }.orEmpty()
+    val actorIds = if (scene != null && (subject is RelationSubject.Type || subject is RelationSubject.CastMember)) {
+        val isMeant = { actor: SceneActorEntry -> if (subject is RelationSubject.Type) actor.typeId == subject.name else SceneDocument.castMemberOf(actor.state) == (subject as RelationSubject.CastMember).name }
+        withContext(Dispatchers.IO) { scenes.actors(scene)?.filter(isMeant)?.map { it.id }?.filter { it.isNotEmpty() } }.orEmpty()
     } else {
         emptyList()
     }

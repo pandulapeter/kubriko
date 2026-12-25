@@ -18,7 +18,7 @@ details are.
 
 | Path | Owner | Notes |
 |---|---|---|
-| `.kubriko/actors`, `managers`, `blocks`, `events`, `converted` | Creator | `actors/store`; code regenerated |
+| `.kubriko/actors`, `managers`, `blocks`, `events`, `cast`, `converted` | Creator | `actors/store`; code regenerated |
 | `.kubriko/sprites`, `fonts`, `palette.json` | Creator | `sprites` |
 | `.kubriko/project.json` | Creator | read through `ProjectSettingsReader` alone, which names what is wrong in plain words: it stops the opening, or is reported while open |
 | `.kubriko/scenes.json`, `screenplay.json` | Creator | `scenes`, `screenplay` |

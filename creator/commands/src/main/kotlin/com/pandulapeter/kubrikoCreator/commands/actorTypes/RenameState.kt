@@ -67,7 +67,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
         if (requireBlockTypes.actorType(actorType) == null || from in familyStatesOf(actorType)) return FollowedPlaces()
         val family = model.family
         val members = family.familyOf(family.rootOf(actorType)).toSet()
-        return FollowedPlaces(types = typesChangedBy { it.withStateRenamed(from, to, members) })
+        return FollowedPlaces(types = typesChangedBy { it.withStateRenamed(from, to, members, family.namesOfActorsOf(members)) })
     }
 
     /**
@@ -77,7 +77,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
         val family = context.model.family
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
         return context.model.typesWithProjectBlocks.mapNotNull { definition ->
-            val renamed = definition.withStateRenamed(input.oldName, input.newName, members)
+            val renamed = definition.withStateRenamed(input.oldName, input.newName, members, family.namesOfActorsOf(members))
             if (renamed == definition) null else definition to renamed
         }
     }

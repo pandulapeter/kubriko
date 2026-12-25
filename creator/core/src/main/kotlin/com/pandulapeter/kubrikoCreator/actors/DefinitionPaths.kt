@@ -33,9 +33,19 @@ public object DefinitionPaths {
     public const val CUSTOM_EVENTS_DIRECTORY: String = "$CREATOR_DIRECTORY/${CustomEvents.FOLDER}"
 
     /**
+     * Where the members of the project's cast ([CastMembers]) are kept, one file each, relative to the project's folder.
+     */
+    public const val CAST_DIRECTORY: String = "$CREATOR_DIRECTORY/${CastMembers.FOLDER}"
+
+    /**
      * Where the custom Event [name] is saved, relative to the project's folder.
      */
     public fun customEventPath(name: String): String = DefinitionKinds.CUSTOM_EVENTS.pathOf(name)
+
+    /**
+     * Where the member of the cast [name] is saved, relative to the project's folder.
+     */
+    public fun castMemberPath(name: String): String = DefinitionKinds.CAST.pathOf(name)
 
     /**
      * The folder in [CREATOR_DIRECTORY] that holds the definitions of types of [kind].

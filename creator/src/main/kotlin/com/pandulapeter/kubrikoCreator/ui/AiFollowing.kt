@@ -36,6 +36,7 @@ internal fun AiStep.selectionToFollow(): WorkspaceSelection? = when (val target 
     is CommandTarget.Page -> WorkspaceSelection.Page(target.name)
     is CommandTarget.Document -> WorkspaceSelection.Document(target.path)
     is CommandTarget.CustomEvent -> WorkspaceSelection.CustomEvents
+    is CommandTarget.CastMember -> WorkspaceSelection.Cast
     is CommandTarget.File, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
@@ -68,17 +69,17 @@ internal fun AiStep.sidebarName() = when (val target = target) {
     is CommandTarget.SceneDescription -> target.name
     is CommandTarget.Page -> target.name
     is CommandTarget.Document -> target.path
-    is CommandTarget.CustomEvent -> null
+    is CommandTarget.CustomEvent, is CommandTarget.CastMember -> null
     is CommandTarget.File, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
 /**
- * Whether the editor has a place to go to for this step: an Actor type, a Manager type, a Scene, a page, a document, or a
- * custom Event.
+ * Whether the editor has a place to go to for this step: an Actor type, a Manager type, a Scene, a page, a document, a
+ * custom Event, or a member of the cast.
  */
 internal fun AiStep.canBeShown() = target.let {
     it is CommandTarget.BlockType || it is CommandTarget.Scene || it is CommandTarget.SceneDescription || it is CommandTarget.Page || it is CommandTarget.Document ||
-        it is CommandTarget.CustomEvent
+        it is CommandTarget.CustomEvent || it is CommandTarget.CastMember
 }
 
 /**

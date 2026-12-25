@@ -71,6 +71,15 @@ internal object DigestText {
                 append("- ").append(digest.customEvents.joinToString(", ") { it.name }).append('\n')
             }
         }
+        if (digest.cast.isNotEmpty()) {
+            append("\nThe cast, one particular Actor each, named like an Actor type (${DefinitionPaths.CAST_DIRECTORY}):\n")
+            digest.cast.forEach { member ->
+                append("- ").append(member.name).append(", a ").append(member.actorType)
+                if (level < Level.NAMES) member.description?.let { append(": ").append(it) }
+                if (level == Level.FULL && member.values.isNotEmpty()) append(". Its own ").append(member.values.joinToString(", "))
+                append('\n')
+            }
+        }
         // Asked for a Scene to start with other values, agents reached for an Actor setting them rather than look this up.
         if (level < Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
         if (digest.scenes.isNotEmpty()) {

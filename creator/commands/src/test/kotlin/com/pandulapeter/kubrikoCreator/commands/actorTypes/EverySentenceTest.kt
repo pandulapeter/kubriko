@@ -64,6 +64,7 @@ class EverySentenceTest {
          * of a kind not made yet, and all or any of no conditions.
          */
         val SAID_ALIKE = listOf(
+            "Add Elder at x 0, y 0",
             "Add an Actor of EveryBlock at x the right edge + 50, y a random number from the top edge + 10 to the bottom edge - 10",
             "If nothing is checked",
             "Move towards the nearest Actor of … at a speed of 200",

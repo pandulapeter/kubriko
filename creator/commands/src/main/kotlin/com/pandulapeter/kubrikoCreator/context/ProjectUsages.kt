@@ -37,6 +37,7 @@ internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = whe
     is RelationSubject.Page -> screenplay.existingName(subject.name) == subject.name
     is RelationSubject.Resource -> knownResourcePaths()?.contains(subject.path) ?: true
     is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) model.words.any { it.qualifiedName == subject.name } else model[subject.owner]?.customBlocks?.any { it.name == subject.name } == true
+    is RelationSubject.CastMember -> model.castMember(subject.name) != null
     is RelationSubject.CustomEvent -> model.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
     is RelationSubject.Routine -> model.types.let { types -> timerSharersOf(subject.owner, types).any { name -> types.any { it.name == name && subject.name in it.routineNames } } }

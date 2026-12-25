@@ -515,9 +515,10 @@ class ProjectSidebarTest {
         assertTrue(topOf("Custom Events") < topOf("Actor types"))
         assertTrue(topOf("Actor types") < topOf("Shared Blocks"))
         onNodeWithText("Custom Events").assertIsNotSelected().performClick()
+        onNodeWithText("Cast").assertIsNotSelected().performClick()
         onNodeWithText("Game map").assertIsNotSelected().performClick()
         onNodeWithText("Shared Blocks").performClick()
-        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
+        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.CAST, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
         selection = WorkspaceSelection.CustomEvents
         onNodeWithText("Custom Events").assertIsSelected()
         onNodeWithText("Game map").assertIsNotSelected()

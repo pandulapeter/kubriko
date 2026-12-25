@@ -25,14 +25,15 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.withContext
 
 /**
- * The number of Actors of each type ID that each readable Scene of the project places, by the Scene's name.
+ * The number of Actors of each type ID, and of each member of the cast, that each readable Scene of the project places, by the Scene's name.
  */
 internal suspend fun CommandContext.sceneTypeCounts(): Map<String, Map<String, Int>> = sceneCounts().types
 
 /**
  * What the readable Scenes of the project place, read in one pass over them.
  *
- * @param types The type IDs of the Actors each Scene places, each with how many, by the Scene's name.
+ * @param types The type IDs of the Actors each Scene places, each with how many, by the Scene's name, and the members of the
+ *   cast among those Actors by their names, which no type has.
  * @param savedReferences How many of the values each Scene saves for reference Properties name each thing, by the
  *   Scene's name and then the thing's: an Actor type's name ([actorTypeReferenceProperties]), or a sound's or music's
  *   path ([audioReferenceProperties]), which never look alike. A value an Actor keeps about its own type isn't counted,
@@ -68,6 +69,7 @@ internal data class SavedAudio(
  */
 internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>? = null, withMusic: Boolean = false): SceneCounts = withContext(ioDispatcher) {
     val references = types?.let(::referencePropertiesByKind).orEmpty()
+    val cast = model.cast.mapTo(HashSet()) { it.name }
     val typeCounts = LinkedHashMap<String, Map<String, Int>>()
     val referenceCounts = LinkedHashMap<String, Map<String, Int>>()
     val savedAudio = LinkedHashMap<String, SavedAudio>()
@@ -75,7 +77,7 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
     val actorNames = HashMap<String, MutableSet<String>>()
     scenes.names().forEach { name ->
         val actors = scenes.actors(name) ?: return@forEach
-        typeCounts[name] = actors.groupingBy { it.typeId }.eachCount().toSortedMap()
+        typeCounts[name] = (actors.map { it.typeId } + if (cast.isEmpty()) emptyList() else actors.mapNotNull { SceneDocument.castMemberOf(it.state) }.filter { it in cast }).groupingBy { it }.eachCount().toSortedMap()
         actors.forEach { actor -> ActorStateEdits.nameOf(actor.state)?.let { actorNames.getOrPut(actor.typeId, ::HashSet) += it } }
         if (withMusic) SceneSettingsState.indexIn(actors).takeIf { it >= 0 }?.let { SceneSettingsState.read(actors[it].state).music }?.ifEmpty { null }?.let { music[name] = it }
         if (references.isEmpty()) return@forEach
@@ -122,7 +124,7 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
     if (subjects.isEmpty()) return emptyList()
     val types = model.typesWithProjectBlocks
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
-    val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
+    val sceneCounts = if (subjects.any { it is RelationSubject.Type || it is RelationSubject.CastMember || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     // The files that are there, whatever [model] leaves of them.
     val current = this.model
     return withContext(ioDispatcher) {

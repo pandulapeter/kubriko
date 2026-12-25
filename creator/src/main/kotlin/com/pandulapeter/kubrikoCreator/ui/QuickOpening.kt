@@ -27,6 +27,7 @@ internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: Fi
         is QuickOpenTarget.Property -> selectType(target.type, RevealedPlace.InType(target.type, property = target.name))
         is QuickOpenTarget.CustomBlock -> selectType(target.type, RevealedPlace.InType(target.type, eventIndex = target.eventIndex))
         is QuickOpenTarget.CustomEvent -> openCustomEvents(target.name)
+        is QuickOpenTarget.CastMember -> openCast(target.name)
         is QuickOpenTarget.File -> when (val mention = target.mention) {
             is Mention.Sprite -> editableSpriteAt(mention.path)?.let(::openSprite) ?: open(mention, rootDirectory, openFile)
             else -> open(mention, rootDirectory, openFile)

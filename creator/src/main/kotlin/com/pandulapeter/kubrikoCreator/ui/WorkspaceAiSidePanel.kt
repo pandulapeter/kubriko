@@ -62,6 +62,7 @@ internal fun WorkspaceAiSidePanel(
     onPageSelected: (String) -> Unit,
     onDocumentSelected: (String) -> Unit,
     onCustomEventSelected: (String) -> Unit,
+    onCastMemberSelected: (String) -> Unit,
     onGameMapSelected: () -> Unit,
     captureScreen: suspend () -> ByteArray?,
     width: PanelWidthState,
@@ -113,6 +114,7 @@ internal fun WorkspaceAiSidePanel(
                 is CommandTarget.Page -> onPageSelected(target.name)
                 is CommandTarget.Document -> onDocumentSelected(target.path)
                 is CommandTarget.CustomEvent -> onCustomEventSelected(target.name)
+                is CommandTarget.CastMember -> onCastMemberSelected(target.name)
                 else -> Unit
             }
         },

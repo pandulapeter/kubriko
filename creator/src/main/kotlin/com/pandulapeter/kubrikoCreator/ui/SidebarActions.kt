@@ -104,6 +104,7 @@ internal fun rememberFolderTreeActions(
                 SidebarFixedRow.GAME_MAP -> selection.openGameMap()
                 SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> selection.selectType(ProjectCustomBlocks.TYPE_NAME)
                 SidebarFixedRow.CUSTOM_EVENTS -> selection.openCustomEvents()
+                SidebarFixedRow.CAST -> selection.openCast()
             }
         },
         onNewSharedCustomBlock = {

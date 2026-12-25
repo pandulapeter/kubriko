@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -121,7 +120,7 @@ internal fun CommandContext.mergePartOf(scene: String, changes: ActorValueChange
  * Why [changes] can't be made to [actor], or null if they can.
  */
 internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes: ActorValueChanges): Rejection? {
-    val definition = blockTypes?.get(actor.typeId) as? ActorTypeDefinition
+    val definition = model.actorType(actor.typeId)
     val numbers = with(changes) { listOfNotNull(x, y, width, height, rotation, scaleHorizontal, scaleVertical) }
     return when {
         SceneDocument.stateObject(actor.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
@@ -129,8 +128,16 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
         actor.typeId == SceneMarkerCode.NAME -> if (changes.hasOnlyPositionAndName) null else Rejection(CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME)
         (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
-        else -> validatePropertyValues(changes.properties, model.family.propertiesOf(actor.typeId), actor.typeId)
+        else -> memberValueProblem(actor, changes) ?: validatePropertyValues(changes.properties, model.family.propertiesOf(actor.typeId), actor.typeId)
     }
+}
+
+/**
+ * Why [changes] would do nothing to [actor]: it is a member of the cast that has its own value for one of the Properties.
+ */
+private fun CommandContext.memberValueProblem(actor: SceneActorEntry, changes: ActorValueChanges): Rejection? {
+    val member = SceneDocument.castMemberOf(actor.state)?.let(model.family.cast::get) ?: return null
+    return changes.properties.firstOrNull { change -> member.values.any { it.name == change.name } }?.let { Rejection(CommandProblem.CAST_MEMBER_VALUE, member.name, it.name) }
 }
 
 private val ActorValueChanges.hasOnlyPositionAndName

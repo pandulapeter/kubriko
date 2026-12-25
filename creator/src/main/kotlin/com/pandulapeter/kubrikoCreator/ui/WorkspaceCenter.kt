@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -39,7 +40,6 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.TypeEditorContextCache
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
 import com.pandulapeter.kubrikoCreator.ui.components.fadeInOnChange
-import com.pandulapeter.kubrikoCreator.ui.customEvents.CustomEventsEditor
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneEditorPane
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MarkdownIdentity
@@ -140,6 +140,7 @@ internal fun WorkspaceCenter(
         sceneEditing = sceneEditing,
         blockTypes = blockTypes,
         kotlinParents = vocabulary.kotlinParents,
+        cast = vocabulary.cast,
         audioFiles = audioFiles,
         sceneDescriptions = sceneDescriptions,
         shownAiStep = shownAiStep,
@@ -156,20 +157,12 @@ internal fun WorkspaceCenter(
         onSceneViewShown = onSceneViewShown,
         editorAttention = editorAttention,
     )
+    val spriteChoices = remember(resources, gameResources, sprites.sheets) { SpriteChoices(gameResources.spritesAmong(SpriteFiles.of(resources)), sprites.sheets) }
     val selectedBlockType = selectedBlockTypeOf(selection, blockTypes, vocabulary)
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
-    if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.CustomEvents) {
+    if (sceneEditing == SceneEditingState.Closed && (selection == WorkspaceSelection.CustomEvents || selection == WorkspaceSelection.Cast)) {
         ProjectBoundFields {
-            CustomEventsEditor(
-                modifier = contentModifier,
-                vocabulary = vocabulary,
-                types = blockTypes,
-                onCommand = onCommand,
-                onCommandIfValid = onCommandIfValid,
-                panelLayout = panelLayout,
-                onTypeSelected = onTypeSelected,
-                revealed = revealed,
-            )
+            SharedDefinitionsEditor(selection == WorkspaceSelection.Cast, vocabulary, blockTypes, spriteChoices, audioFiles, sceneNames, onCommand, onCommandIfValid, panelLayout, onTypeSelected, revealed, contentModifier)
         }
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
@@ -180,7 +173,7 @@ internal fun WorkspaceCenter(
             vocabulary = vocabulary,
             sceneNames = sceneNames,
             audioFiles = audioFiles,
-            sprites = remember(resources, gameResources, sprites.sheets) { SpriteChoices(gameResources.spritesAmong(SpriteFiles.of(resources)), sprites.sheets) },
+            sprites = spriteChoices,
             fonts = gameResources.fonts,
             isChangedByHand = selectedBlockType.name in changedByHand,
             onCommand = onCommand,
@@ -292,6 +285,7 @@ private fun SceneContent(
     sceneEditing: SceneEditingState,
     blockTypes: List<BlockTypeDefinition>,
     kotlinParents: List<KotlinParent>,
+    cast: List<CastMemberDefinition>,
     audioFiles: AudioFiles?,
     sceneDescriptions: Map<String, String>,
     shownAiStep: ShownAiStep?,
@@ -319,6 +313,7 @@ private fun SceneContent(
                 actorTypeDragState = actorTypeDragState,
                 panelLayout = panelLayout,
                 actorTypes = remember(blockTypes, kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), kotlinParents) },
+                cast = cast,
                 managerTypes = remember(blockTypes) { blockTypes.filterIsInstance<ManagerTypeDefinition>() },
                 audioFiles = audioFiles,
                 description = sceneDescriptions[sceneEditing.sceneName],
@@ -385,7 +380,7 @@ private fun TypeEditorOf(
 ) = key(definition.kind, identity) {
     val typeEditorContexts = remember { TypeEditorContextCache() }
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
-        typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words)
+        typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words, vocabulary.cast)
     }
     val kotlinParent = remember(definition, context.scope, vocabulary.kotlinParents) { context.scope.family?.let { KotlinParent.of(definition, it, vocabulary.kotlinParents) } }
     ProjectBoundFields {

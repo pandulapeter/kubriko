@@ -80,10 +80,11 @@ internal object SceneLoadingCode {
 
     /**
      * @param countedTypes The Actor types whose counts a Scene keeps ([ActorCountCode]).
+     * @param hasCast Whether the project has a cast ([CastCode]).
      */
-    fun members(delivery: CustomEventDelivery, countedTypes: List<String>) = lockMembers(countedTypes) + """
+    fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean) = lockMembers(countedTypes, hasCast) + """
             |
-            |    override fun onInitialize(kubriko: Kubriko) {${delivery.lookups}
+            |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${delivery.lookups}
             |        if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
             |    }
             |
@@ -108,14 +109,14 @@ internal object SceneLoadingCode {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            val scene = currentScene ?: return
-            |            if (loading?.isActive != true) load(scene, isFirst = false)
+            |            if (loading?.isActive != true) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
             |        }
             |    }
             |
             |    /**
             |     * Starts loading [scene], under the load lock.
             |     */
-            |    private fun load(scene: String, isFirst: Boolean) {
+            |    private fun load(scene: String, isFirst: Boolean${if (hasCast) ", isRestart: Boolean = false" else ""}) {
             |        currentScene = scene
             |        val load = ++_loads
             |        loading?.cancel()
@@ -147,12 +148,12 @@ internal object SceneLoadingCode {
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
             |                if (!isFirst) {
-            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
+            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange(isRestart)" else ""}
             |                    actorManager.removeAll()
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
             |                    actorManager.add(managerActors)
             |                }
-            |                actorManager.add(actors + _SceneEnd($SCENE_CHANGES_FIELD))
+            |                actorManager.add(${if (hasCast) "${CastCode.FIELD}.arrivingWithScene(actors)" else "actors"} + _SceneEnd($SCENE_CHANGES_FIELD))
             |                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.
             |                loadedScene = scene
             |            }
@@ -160,7 +161,7 @@ internal object SceneLoadingCode {
             |    }
     """.trimMargin()
 
-    private fun lockMembers(countedTypes: List<String>) = """
+    private fun lockMembers(countedTypes: List<String>, hasCast: Boolean) = """
             |
             |    private val _loadLock = ${AtomicsCode.PACKAGE}.AtomicInt(0)
             |
@@ -222,7 +223,7 @@ internal object SceneLoadingCode {
             |                    }
             |                }
             |            } finally {
-            |                $SETTLED_SCENE_FIELD = number
+            |                $SETTLED_SCENE_FIELD = number${if (hasCast) "\n                if ($SCENE_SETTLED_FIELD) ${CastCode.FIELD}.onSceneSettled()" else ""}
             |            }
             |        }
             |    }

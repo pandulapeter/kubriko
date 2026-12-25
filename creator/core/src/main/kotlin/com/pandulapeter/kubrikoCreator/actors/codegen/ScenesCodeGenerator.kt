@@ -144,11 +144,13 @@ public object ScenesCodeGenerator {
     /**
      * @param countedTypes The Actor types the actorCount conditions count ([ActorCountCode]), whose counts it keeps.
      * @param delivery How it delivers the project's custom Events.
+     * @param hasCast Whether the project has a cast, whose members gone for good no Scene has ([CastCode]).
      */
     internal fun generate(
         packageName: String,
         countedTypes: List<String> = emptyList(),
         delivery: CustomEventDelivery = CustomEventDelivery.NONE,
+        hasCast: Boolean = false,
     ) = GeneratedFile.withHeader("", buildString {
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
@@ -232,8 +234,9 @@ public object ScenesCodeGenerator {
             ),
         )
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
+        if (hasCast) appendLine("\n    private lateinit var ${CastCode.FIELD}: ${CastCode.NAME}")
         with(delivery) { appendMembers() }
-        appendLine(SceneLoadingCode.members(delivery, countedTypes))
+        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast))
         appendLine(
             """
             |

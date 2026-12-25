@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
+import com.pandulapeter.kubrikoCreator.actors.codegen.CastCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
@@ -73,6 +74,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
             typeIds = known.filterNot { it.creations.packageName == generatedPackage }.flatMap { it.typeIds }.distinct().sorted(),
             usesNavigation = known.any { it.usesNavigation && it.creations.packageName != generatedPackage },
+            usesCast = known.any { it.usesCast && it.creations.packageName != generatedPackage },
         )
     }
 
@@ -124,6 +126,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val classNames = KotlinSurroundings.classNamesIn(source)
         val typeIds = typeId.findAll(if (METADATA in source.text) source.codeWithStrings else "").mapTo(LinkedHashSet()) { it.groupValues[1] }
         val usesNavigation = NavigationCode.NAME in source.text
+        val usesCast = CastCode.NAME in source.text
         private val source = source.takeIf { KotlinWordReader.mayHaveWords(it.text) }
         private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null
 

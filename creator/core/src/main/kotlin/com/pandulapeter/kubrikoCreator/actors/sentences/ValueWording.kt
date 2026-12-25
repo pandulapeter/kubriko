@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 import com.pandulapeter.kubrikoCreator.foundation.Phrase
 import kotlin.math.absoluteValue
@@ -38,6 +39,13 @@ internal class ValueWording(
     private val scope: BlockScope,
     private val keyName: (KeyChoice) -> String,
 ) {
+    /**
+     * Whether [name] is a member of the cast's, who is told by it alone, rather than a type's.
+     */
+    fun isMember(name: String?): Boolean = name in scope.cast && name !in scope.actorTypeNames
+
+    fun isMember(value: ActorTypeValue): Boolean = isMember(value.fixedName)
+
     fun of(value: NumberValue): Phrase = when (value) {
         is NumberValue.Fixed -> number(value.value)
         is NumberValue.Random -> Phrase.Of(if (value.isWhole) ValuePhrase.RANDOM_WHOLE else ValuePhrase.RANDOM, number(value.from), number(value.to))
@@ -47,9 +55,9 @@ internal class ValueWording(
         is NumberValue.Edge -> edge(value.edge, value.offset)
         is NumberValue.BetweenEdges -> Phrase.Of(ValuePhrase.RANDOM, edge(value.from, value.fromOffset), edge(value.to, value.toOffset))
         is NumberValue.Result -> resultOf(value)
-        is NumberValue.TimeInState -> value.actorType?.let { Phrase.Of(ValuePhrase.TIME_IN_STATE_OF_OTHER, named(it)) } ?: Phrase.Of(ValuePhrase.TIME_IN_STATE)
-        is NumberValue.DistanceTo -> value.actorType?.let { Phrase.Of(ValuePhrase.DISTANCE, named(it)) } ?: Phrase.Of(ValuePhrase.DISTANCE_TO_OTHER)
-        is NumberValue.DirectionTo -> value.actorType?.let { Phrase.Of(ValuePhrase.DIRECTION, named(it)) } ?: Phrase.Of(ValuePhrase.DIRECTION_TO_OTHER)
+        is NumberValue.TimeInState -> value.actorType?.let { Phrase.Of(if (isMember(it)) ValuePhrase.TIME_IN_STATE_OF else ValuePhrase.TIME_IN_STATE_OF_OTHER, named(it)) } ?: Phrase.Of(ValuePhrase.TIME_IN_STATE)
+        is NumberValue.DistanceTo -> value.actorType?.let { Phrase.Of(if (isMember(it)) ValuePhrase.DISTANCE_TO else ValuePhrase.DISTANCE, named(it)) } ?: Phrase.Of(ValuePhrase.DISTANCE_TO_OTHER)
+        is NumberValue.DirectionTo -> value.actorType?.let { Phrase.Of(if (isMember(it)) ValuePhrase.DIRECTION_TO else ValuePhrase.DIRECTION, named(it)) } ?: Phrase.Of(ValuePhrase.DIRECTION_TO_OTHER)
         is NumberValue.ActorsWithin -> Phrase.Of(ValuePhrase.ACTORS_WITHIN, named(value.actorType), of(value.distance))
     }
 
@@ -116,7 +124,7 @@ internal class ValueWording(
         is PlaceValue.Point -> Phrase.Of(ValuePhrase.POINT, of(place.x), of(place.y))
         PlaceValue.Start -> Phrase.Of(ValuePhrase.WHERE_IT_STARTED)
         PlaceValue.Other -> Phrase.Of(ValuePhrase.THE_OTHER_ACTOR)
-        is PlaceValue.Nearest -> Phrase.Of(ValuePhrase.OF_NEAREST, named(place.actorType))
+        is PlaceValue.Nearest -> named(place.actorType).let { if (isMember(place.actorType)) it else Phrase.Of(ValuePhrase.OF_NEAREST, it) }
         is PlaceValue.Marker -> Phrase.Of(ValuePhrase.MARKER, of(place.name))
     }
 

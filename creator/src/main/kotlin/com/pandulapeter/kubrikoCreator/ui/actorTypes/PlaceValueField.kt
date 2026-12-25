@@ -41,7 +41,7 @@ internal fun PlaceValueField(
     )
     when (value) {
         is PlaceValue.Point -> OffsetParameters(value.x, value.y, scope, isVelocity = false) { x, y -> onValueChange(value.copy(x = x, y = y)) }
-        is PlaceValue.Nearest -> ActorTypeChoice(value.actorType, scope.actorTypeNames) { onValueChange(value.copy(actorType = it)) }
+        is PlaceValue.Nearest -> ActorTypeChoice(value.actorType, scope.actorNames) { onValueChange(value.copy(actorType = it)) }
         is PlaceValue.Marker -> TextValueField(value.name, scope, fieldWidth = 140.dp) { onValueChange(value.copy(name = it)) }
         PlaceValue.Start, PlaceValue.Other -> Unit
     }

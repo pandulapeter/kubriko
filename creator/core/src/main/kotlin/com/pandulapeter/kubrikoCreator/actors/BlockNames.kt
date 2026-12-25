@@ -119,6 +119,7 @@ private class NamesOfValues(private val transform: NameTransform) : ValueTransfo
             state = transform.name(NameUse(NamedKind.STATE, condition.state, NameRole.CHECKS_STATE, owner = condition.actorType)),
             actorType = condition.actorType?.let { transform.name(NamedKind.TYPE, it, NameRole.CHECKS_STATE) },
         )
+        is ConditionDefinition.CastMember -> condition.copy(member = transform.name(NamedKind.TYPE, condition.member, NameRole.CHECKS_MEMBER))
         is ConditionDefinition.Number, is ConditionDefinition.Text, is ConditionDefinition.Toggle, is ConditionDefinition.NumberList, is ConditionDefinition.TextList, is ConditionDefinition.ListCount ->
             condition.propertyReference?.let { condition.withPropertyReference(transform.ownerOf(it.manager, it.name, NameRole.CHECKS), transform.propertyOf(it.manager, it.name, NameRole.CHECKS)) } ?: condition
         is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.Distance, is ConditionDefinition.Compare, is ConditionDefinition.Chance, is ConditionDefinition.Paused,

@@ -293,6 +293,7 @@ public class CommandContext(
                 is CommandTarget.Document -> filesByTarget[target] = documents.fileOf(target.path)
                 is CommandTarget.File -> filesByTarget[target] = File(project.rootDirectory, target.path)
                 is CommandTarget.CustomEvent -> hashes[target] = blockTypes?.let { types -> types.customEvents.value.firstOrNull { it.name == target.name }.hashCode() }
+                is CommandTarget.CastMember -> hashes[target] = blockTypes?.let { it.model.value.castMember(target.name).hashCode() }
                 CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> hashes[target] = null
             }
         }

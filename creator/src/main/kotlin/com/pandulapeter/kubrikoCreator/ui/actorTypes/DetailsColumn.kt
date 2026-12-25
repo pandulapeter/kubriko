@@ -140,7 +140,7 @@ private fun PropertiesColumn(
         onFindUsages = findUsages?.let { find ->
             { name -> find(RelationSubject.Property(inheritedProperties.firstOrNull { it.property.name == name && !it.hasOwnValue }?.owner ?: definition.name, name)) }
         },
-        choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles),
+        choices = ReferenceChoices(scope.actorNames, scope.audioFiles),
     )
     if (definition is ActorTypeDefinition) {
         item {

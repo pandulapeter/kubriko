@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.SPRITE_MANAGER_FIELD
@@ -98,6 +97,11 @@ internal class ActorTypeFeatures(
     val offersInteraction = interactionEvents.any { it.type == EventType.OFFER_INTERACTION }
 
     private val members = eventScopes.mapTo(HashSet()) { (_, eventScope) -> eventScope.typeName }
+
+    /**
+     * Whether some of the cast are of these types ([CastCode]).
+     */
+    val mayBeCast = project.family.cast.values.any { it.actorType in members }
     private val solidMembers = members.filter(project.family::isSolid)
 
     /**
@@ -210,6 +214,8 @@ internal class ActorTypeFeatures(
     private val resizesWithBlocks get() = BlockNeed.SIZE in blockNeeds || BlockNeed.SCALE in blockNeeds
     private val hasKotlinBlocks = eventScopes.any { (scopeEvents, _) -> scopeEvents.any { event -> event.blocks.any { it is BlockDefinition.Kotlin } } }
     private val needs = blockNeeds + buildSet {
+        // Finding Actors by a name finds a member of the cast by its own too, and a Block removing one makes it gone for good.
+        if ((BlockNeed.ACTORS_OF_TYPE in blockNeeds && scope.cast.isNotEmpty()) || mayBeCast) add(BlockNeed.CAST)
         if (checksSceneBounds) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.VIEWPORT_MANAGER, BlockNeed.SCENES))
         if (timers.isNotEmpty() || (everyFrameEvents + decideStateEvents).any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
@@ -322,6 +328,7 @@ internal class ActorTypeFeatures(
             BlockNeed.STATE_MANAGER -> "$STATE_MANAGER_FIELD: StateManager"
             BlockNeed.SCENES -> "$SCENES_FIELD: ${ScenesCodeGenerator.SCENES_NAME}"
             BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD}: ${ActorListsCode.NAME}"
+            BlockNeed.CAST -> "${CastCode.FIELD}: ${CastCode.NAME}"
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
@@ -334,7 +341,7 @@ internal class ActorTypeFeatures(
             BlockNeed.VIEWPORT_MANAGER -> "com.pandulapeter.kubriko.manager.ViewportManager"
             BlockNeed.KEYBOARD_INPUT_MANAGER -> "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager"
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
-            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
             -> null

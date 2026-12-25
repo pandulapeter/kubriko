@@ -64,8 +64,8 @@ internal fun validateParameters(parameters: List<PropertyDefinition>, scope: Blo
  * doesn't have. An empty one names none, which is fine.
  */
 private fun validateStartingValue(parameter: PropertyDefinition, scope: BlockScope): Rejection? = when (parameter) {
-    is PropertyDefinition.ActorType -> parameter.initialValue.ifEmpty { null }?.takeIf { it !in scope.actorTypeNames }
-        ?.let { missingActorType(it, scope.actorTypeNames, scope.managerTypes.map { manager -> manager.name }) }
+    is PropertyDefinition.ActorType -> parameter.initialValue.ifEmpty { null }?.takeIf { it !in scope.actorNames }
+        ?.let { missingActorType(it, scope.actorNames, scope.managerTypes.map { manager -> manager.name }) }
     is PropertyDefinition.Sound -> parameter.initialValue.ifEmpty { null }?.let { scope.audioFiles?.missingSound(it) }
     is PropertyDefinition.Music -> parameter.initialValue.ifEmpty { null }?.let { scope.audioFiles?.missingMusic(it) }
     is PropertyDefinition.Scene -> parameter.initialValue.ifEmpty { null }?.takeIf { scope.sceneNames?.contains(it) == false }

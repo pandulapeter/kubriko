@@ -73,7 +73,7 @@ class TokenBudgetTest {
         /**
          * Agents work on the project's files, so a tool is only for what those can't do.
          */
-        const val TOOL_LIST_BUDGET = 4_850
+        const val TOOL_LIST_BUDGET = 4_875
 
         /**
          * What the tools still planned (`plan/`) may take of it. One that lands leaves this list, and one that needs more than

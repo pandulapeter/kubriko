@@ -13,7 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 
 /**
- * What a relation refers to: an Actor type or Manager type, one of their Properties, a Scene, a page of the screenplay,
+ * What a relation refers to: an Actor type or Manager type, one of their Properties, a member of the cast, a Scene, a page of the screenplay,
  * a Timer, a routine, a custom Block, a sprite, sound, or music file, an image next to the pages, or a folder of the sidebar.
  */
 public sealed interface RelationSubject {
@@ -99,6 +99,15 @@ public sealed interface RelationSubject {
         val name: String,
     ) : RelationSubject {
         override fun toString(): String = "custom Event $name"
+    }
+
+    /**
+     * A member of the cast, by its name.
+     */
+    public data class CastMember(
+        val name: String,
+    ) : RelationSubject {
+        override fun toString(): String = "$name of the cast"
     }
 
     /**

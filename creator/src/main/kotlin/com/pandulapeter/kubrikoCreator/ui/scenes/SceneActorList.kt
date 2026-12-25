@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
@@ -128,7 +129,7 @@ internal fun SceneActorList(
                     SceneSettingsCodeGenerator.SETTINGS_NAME -> settingsTitle
                     SceneMarkerCode.NAME -> ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_marker_named, it) } ?: stringResource(Res.string.scene_marker)
                     in managerTypeNames -> stringResource(Res.string.scene_values_actor, entry.typeId)
-                    else -> ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_actor_named, entry.typeId, it) } ?: entry.typeId
+                    else -> SceneDocument.castMemberOf(entry.state) ?: ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_actor_named, entry.typeId, it) } ?: entry.typeId
                 },
                 id = entry.id,
                 isCreated = entry.id !in uncreatedIds,
@@ -211,5 +212,5 @@ private fun SceneActorRow(
  */
 internal fun matchingSceneActors(entries: List<SceneActorEntry>, query: String): List<SceneActorEntry> {
     val trimmed = query.trim()
-    return if (trimmed.isEmpty()) entries else entries.filter { it.typeId.contains(trimmed, ignoreCase = true) || it.id.contains(trimmed, ignoreCase = true) || ActorStateEdits.nameOf(it.state)?.contains(trimmed, ignoreCase = true) == true }
+    return if (trimmed.isEmpty()) entries else entries.filter { it.typeId.contains(trimmed, ignoreCase = true) || it.id.contains(trimmed, ignoreCase = true) || ActorStateEdits.nameOf(it.state)?.contains(trimmed, ignoreCase = true) == true || SceneDocument.castMemberOf(it.state)?.contains(trimmed, ignoreCase = true) == true }
 }

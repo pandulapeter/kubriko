@@ -9,12 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withPropertyUsesRenamed
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
+import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.scenes.scenesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -22,7 +26,8 @@ import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 
 /**
  * What names the Property of the type [owner] by the name [from] where nothing else is called that, as it is once it names
- * it [to], as the Property is called now: the Blocks, texts, and Kotlin of the other types, and the values the Scenes keep.
+ * it [to], as the Property is called now: the Blocks, texts, and Kotlin of the other types, and the values the Scenes and the
+ * cast keep.
  */
 internal fun CommandContext.placesNamingProperty(owner: String, from: String, to: String): FollowedPlaces {
     val definition = requireBlockTypes[owner] ?: return FollowedPlaces()
@@ -39,6 +44,7 @@ internal fun CommandContext.placesNamingProperty(owner: String, from: String, to
     }
     return FollowedPlaces(
         types = types,
+        definitions = if (definition is ManagerTypeDefinition) DefinitionSets.EMPTY else definitionsChangedBy(renaming(NamedKind.PROPERTY, from, to) { it.owner in members }),
         onDisk = {
             FollowedPlaces(
                 scenes = scenesChangedBy { actor ->

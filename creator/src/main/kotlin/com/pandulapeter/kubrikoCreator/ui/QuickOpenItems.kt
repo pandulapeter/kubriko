@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.foundation.NameMatch
@@ -57,6 +58,13 @@ internal sealed interface QuickOpenTarget {
     ) : QuickOpenTarget
 
     /**
+     * A member of the cast, by its name.
+     */
+    data class CastMember(
+        val name: String,
+    ) : QuickOpenTarget
+
+    /**
      * A custom Block, by the type declaring it and its Event's index there.
      */
     data class CustomBlock(
@@ -76,13 +84,15 @@ internal data class QuickOpenMatch(
 
 /**
  * Everything quick open offers, in the order the sidebar shows it: the types, the Scenes, the pages, the documents, the
- * files, and then every type's own Properties, then its own custom Blocks, and last the project's custom Events.
+ * files, and then every type's own Properties, then its own custom Blocks, and last the project's custom Events and
+ * the members of its cast.
  */
 internal fun quickOpenItemsOf(
     blockTypes: List<BlockTypeDefinition>,
     resources: Map<ResourceGroup, List<ProjectResource>>,
     pageNames: List<String>,
     customEvents: List<CustomEventDefinition> = emptyList(),
+    cast: List<CastMemberDefinition> = emptyList(),
 ): List<QuickOpenItem> = mentionCandidatesOf(blockTypes, resources, pageNames, pagePath = "").map { candidate ->
     QuickOpenItem(candidate.title, candidate.detail, QuickOpenTarget.File(candidate.mention))
 } + blockTypes.sortedBy { it.name.lowercase() }.flatMap { type ->
@@ -91,7 +101,8 @@ internal fun quickOpenItemsOf(
     } + type.events.mapIndexedNotNull { index, event ->
         event.name?.takeIf { event.type.isCustomBlock }?.let { name -> QuickOpenItem(name, type.name, QuickOpenTarget.CustomBlock(type.name, type is ManagerTypeDefinition, index)) }
     }
-} + customEvents.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CustomEvent(it.name)) }
+} + customEvents.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CustomEvent(it.name)) } +
+    cast.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CastMember(it.name)) }
 
 /**
  * The [items] matching [query], at most [limit] of them: those whose title matches ([NameMatching]) the closest first,

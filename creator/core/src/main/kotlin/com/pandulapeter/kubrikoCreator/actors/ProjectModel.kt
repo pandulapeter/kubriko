@@ -30,14 +30,20 @@ public data class ProjectModel(
 ) {
     public val projectBlocks: List<EventDefinition> get() = definitions[DefinitionKinds.PROJECT_BLOCKS]
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]
+    public val cast: List<CastMemberDefinition> get() = definitions[DefinitionKinds.CAST]
 
     public val actorTypes: List<ActorTypeDefinition> by lazy { types.filterIsInstance<ActorTypeDefinition>() }
     public val managerTypes: List<ManagerTypeDefinition> by lazy { types.filterIsInstance<ManagerTypeDefinition>() }
 
     /**
-     * How the Actor types inherit, the stand-in left out.
+     * How the Actor types inherit, the stand-in left out, and who of the cast is of them.
      */
-    public val family: ActorTypeFamily by lazy { ActorTypeFamily(actorTypes) }
+    public val family: ActorTypeFamily by lazy { ActorTypeFamily(actorTypes, cast) }
+
+    /**
+     * What names Actors: every Actor type, then every member of the cast the game can have.
+     */
+    public val actorNames: List<String> by lazy { actorTypes.map { it.name } + family.cast.keys.sorted() }
 
     /**
      * [types] with the stand-in among them when there are project custom Blocks ([ProjectCustomBlocks.withStandIn]): for what
@@ -74,6 +80,8 @@ public data class ProjectModel(
     public fun actorType(name: String): ActorTypeDefinition? = family.definitionOf(name)
 
     public fun managerType(name: String): ManagerTypeDefinition? = managerTypes.firstOrNull { it.name == name }
+
+    public fun castMember(name: String): CastMemberDefinition? = cast.firstOrNull { it.name == name }
 
     public fun customEvent(name: String): CustomEventDefinition? = customEvents.firstOrNull { it.name == name }
 

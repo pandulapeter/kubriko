@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.input.key.Key
+import com.example.village.generated.Cat
 import com.example.village.generated.Door
 import com.example.village.generated.GeneratedActorTypes
 import com.example.village.generated.Guard
@@ -139,6 +140,23 @@ class VillageTest {
         val again = assertIs<Sheep>(GeneratedActorTypes.create("Sheep", kept)).also { add(it) }
         assertEquals(Sheep.STATE_FLEEING to stopped, again.currentState to again.body.position)
         advanceUntil { again.currentState == Sheep.STATE_GRAZING }
+    }
+
+    @Test
+    fun theCatFollowsTheBakerAloneAndIsLostWithoutThem() = villageGameTest {
+        val cat = actor<Cat>()
+        val baker = actors<Villager>().single { it.castMember == "Baker" }
+        val farmer = actors<Villager>().single { it.castMember != "Baker" }
+        assertEquals("well" to "field", baker.workplace to farmer.workplace)
+        advanceUntil { manager<Village>().hour == 18f }
+        assertEquals(Cat.STATE_FOLLOWING, cat.currentState)
+        assertTrue(cat.distanceTo(baker) <= SIZE + WORK_DISTANCE, "It is ${cat.distanceTo(baker)} from the baker.")
+        remove(baker)
+        advanceFrames(2)
+        assertEquals(Cat.STATE_LOST, cat.currentState)
+        val place = cat.body.position
+        advanceFrames(30)
+        assertEquals(place, cat.body.position)
     }
 
     @Test

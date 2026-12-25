@@ -709,6 +709,8 @@ public object EveryBlockTypes {
         CustomEventDefinition(name = "Unheard"),
     )
 
+    val cast: List<CastMemberDefinition> = EveryCastUse.cast
+
     /**
      * The Events sending and receiving [customEvents], by the type they are in: sends to everyone (one
      * from an added Event, so queued), to the Actors of a type, to the other Actor, and to the Actor itself, ones that
@@ -896,7 +898,7 @@ public object EveryBlockTypes {
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
         events = everyEvent(everyBlock, routineState = "isAsleep2") + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
-            EveryStateUse.events,
+            EveryStateUse.events + EveryCastUse.events,
     )
 
     /**
@@ -969,7 +971,7 @@ public object EveryBlockTypes {
         name = "EveryManager",
         properties = properties + EveryListUse.properties,
         events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager") + EveryListUse.events.getValue("EveryManager") +
-            EveryStateUse.managerEvents,
+            EveryStateUse.managerEvents + EveryCastUse.managerEvents,
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 

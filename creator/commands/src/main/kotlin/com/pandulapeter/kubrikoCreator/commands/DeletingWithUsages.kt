@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.folders.folderUsagesOf
@@ -67,7 +66,7 @@ internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubj
         val cleanedUp = references.firstOrNull()?.typesAfterDeleting(usages).orEmpty().associateBy { it.name }
         val changedTypes = inheritance.heirsAfter.filter { it.name !in cleanedUp } + cleanedUp.values
         changedTypes.takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceTypes, ReplaceTypes.Input(it))) }
-        references.firstOrNull()?.customEventsAfterDeleting(usages).orEmpty().takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, it)))) }
+        references.firstOrNull()?.definitionsAfterDeleting(usages)?.takeIf { it != DefinitionSets.EMPTY }?.let { add(Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = it))) }
         addAll(deletes)
         pagesWith(UsageEffect.MENTION_TO_TEXT).takeIf { it.isNotEmpty() }?.let { add(Invocation(UnlinkMentions, UnlinkMentions.Input(it))) }
         pagesWith(UsageEffect.IMAGE_COPIED).takeIf { it.isNotEmpty() }?.let { showing ->
@@ -142,7 +141,7 @@ private fun CommandContext.isStillInherited(subject: RelationSubject): Boolean {
 private suspend fun CommandContext.scenesWithout(subjects: List<RelationSubject>, usages: List<Usage>, types: List<BlockTypeDefinition>): Map<String, String> {
     val scenesChanged = usages.filter { it.effect in EFFECTS_ON_SCENES }.mapNotNull { ((it.place as? UsagePlace.InModel)?.place as? RelationPlace.Scene)?.name }.distinct()
     if (scenesChanged.isEmpty()) return emptyMap()
-    val typeNames = subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }
+    val typeNames = subjects.mapNotNullTo(HashSet()) { (it as? RelationSubject.Type)?.name ?: (it as? RelationSubject.CastMember)?.name }
     return withContext(ioDispatcher) {
         if (typeNames.isEmpty()) return@withContext scenesWithAudioReplaced(scenesChanged, subjects.filterIsInstance<RelationSubject.Resource>().associate { it.path to "" })
         val references = actorTypeReferenceProperties(types)
@@ -150,7 +149,7 @@ private suspend fun CommandContext.scenesWithout(subjects: List<RelationSubject>
         scenesChanged.associateWith { scene ->
             sceneTextOf(
                 scene,
-                checkNotNull(scenes.actors(scene)).filter { it.typeId !in typeNames }.map { actor ->
+                checkNotNull(scenes.actors(scene)).filter { it.typeId !in typeNames && SceneDocument.castMemberOf(it.state) !in typeNames }.map { actor ->
                     val names = references[actor.typeId] ?: return@map actor
                     SceneDocument.withReferencesReplaced(actor.state, names, cleared)?.let { actor.copy(state = it) } ?: actor
                 },

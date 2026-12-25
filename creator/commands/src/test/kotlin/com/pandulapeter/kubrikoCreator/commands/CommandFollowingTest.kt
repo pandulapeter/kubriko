@@ -68,6 +68,8 @@ class CommandFollowingTest {
         "MoveActorOrder.index" to "It is a place in a Scene's file, not in a type.",
         "RestoreActor.actorIndex" to "It is a place in a Scene's file, not in a type.",
         "PlaceActor.actorType" to "It says what is added to a Scene, whose editor shows no type.",
+        "CreateCastMember.actorType" to "It says what a member of the cast is of, whose editor shows no type.",
+        "SetCastMemberDetails.actorType" to "It says what a member of the cast is of, whose editor shows no type.",
         "SetSceneValues.managerType" to "It names a Manager type in a Scene, whose editor shows no type.",
     )
 

@@ -125,6 +125,16 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - A parent is deleted by copying what it gives its children into them (`withoutParent`), its Blocks in place of those running
   its Event. A child whose Event would then do something else keeps the parent from being deleted.
 
+## The cast
+
+- **A member of the cast** (`CastMemberDefinition`) is one Actor of a type, named wherever a Block names Actor types: members
+  and types share one namespace, so a field is still a plain name, and `ActorTypeFamily` says which of the two it is. What is
+  about several Actors, or about a class, never takes one: a count, what blocks a sight, a carried Actor, a parent, who
+  interacts, and the Actor type of an Event.
+- One that isn't here makes a Block naming it do nothing and a condition false, never an error: that is part of the story, and
+  `CastCheck` tells the cases apart.
+- Its own values of Properties win over its type's and a Scene's, wherever its Actor is made, so nothing stores them twice.
+
 ## States
 
 - An Actor type's states are a list whose first is where its Actors start, the family line's ancestors' first

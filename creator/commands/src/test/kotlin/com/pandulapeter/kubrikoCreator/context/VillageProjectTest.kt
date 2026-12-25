@@ -12,6 +12,7 @@
 
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.context.VillageProject.build
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -36,6 +37,7 @@ class VillageProjectTest {
     fun theCommandsMakeTheVillageWithNothingWrongInIt() = runTest {
         val executor = build(directory)
         assertEquals(VillageFixture.types.sortedBy { it.name }, storedTypes())
+        assertEquals(listOf(VillageFixture.baker), storedCast())
         // It has no screenplay, which is all there is to say about it.
         assertEquals(emptyList(), executor.context.healthFindings().filter { it.kind != HealthFinding.Kind.UNMENTIONED })
     }
@@ -56,6 +58,8 @@ class VillageProjectTest {
     }
 
     private fun storedTypes() = checkNotNull(BlockTypeStore.open(directory)).load().types.sortedBy { it.name }
+
+    private fun storedCast() = checkNotNull(BlockTypeStore.open(directory)).load().definitions[DefinitionKinds.CAST]
 
     private fun projectFiles() = directory.walk().filter { it.isFile }.associate { it.relativeTo(directory).invariantSeparatorsPath to it.readText() }
 

@@ -15,13 +15,12 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
-import com.pandulapeter.kubrikoCreator.commands.customEvents.isCustomEventNameTakenElsewhere
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 
 /**
- * Puts project-wide definitions as [Input.put] has them and deletes those [Input.delete] names, as one step: what the custom
- * Event commands change, and what undoes a change of any kind. The project custom Blocks, whose order counts, are put back
+ * Puts project-wide definitions as [Input.put] has them and deletes those [Input.delete] names, as one step: what the commands for custom
+ * Events and the cast change, and what undoes a change of any kind. The project custom Blocks, whose order counts, are put back
  * through the type standing in for them instead ([ReplaceTypes]). Kubriko Creator's own building block; not a tool.
  */
 @OptIn(EditorMutation::class)
@@ -36,16 +35,16 @@ internal object ReplaceDefinitions : WriteCommand<ReplaceDefinitions.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? {
         val blockTypes = context.blockTypes ?: return Rejection(CommandProblem.NO_ACTOR_TYPES)
-        return Rejection(NameProblem.CUSTOM_EVENT_TAKEN).takeIf { input.returning.any { blockTypes.isTakenSince(it, input) } }
+        return input.returning.firstOrNull { blockTypes.isTakenSince(it, input) }?.let { Rejection(if (it.kind == DefinitionKinds.CAST) NameProblem.CAST_MEMBER_TAKEN else NameProblem.CUSTOM_EVENT_TAKEN) }
     }
 
     /**
-     * Whether another custom Event than those [input] takes away is called as [returning] is, or something else has been
-     * since.
+     * Whether another definition of its kind than those [input] takes away is called as [returning] is, or something else has
+     * been since.
      */
-    private fun BlockTypes.isTakenSince(returning: ReturningCustomEvent, input: Input): Boolean {
-        val others = customEvents.value.map { it.name } - input.delete[DefinitionKinds.CUSTOM_EVENTS].orEmpty().toSet()
-        return others.any { it.equals(returning.name, ignoreCase = true) } || (!returning.wasNameTakenElsewhere && isCustomEventNameTakenElsewhere(returning.name))
+    private fun BlockTypes.isTakenSince(returning: ReturningDefinition, input: Input): Boolean {
+        val others = namesOf(returning.kind) - input.delete[returning.kind].orEmpty().toSet()
+        return others.any { it.equals(returning.name, ignoreCase = true) } || (!returning.wasNameTakenElsewhere && isNameTakenElsewhere(returning.kind, returning.name))
     }
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
@@ -56,14 +55,27 @@ internal object ReplaceDefinitions : WriteCommand<ReplaceDefinitions.Input> {
     }
 
     /**
-     * The custom Events [input], about to be made, takes away, which undoing it brings back.
+     * The definitions sharing their names with the types that [input], about to be made, takes away, which undoing it brings
+     * back.
      */
-    private fun BlockTypes.takenAwayBy(input: Input): List<ReturningCustomEvent> {
-        val putNames = input.put[DefinitionKinds.CUSTOM_EVENTS].map { it.name }
-        return input.delete[DefinitionKinds.CUSTOM_EVENTS].orEmpty()
-            .filter { it !in putNames && customEvent(it) != null }
-            .map { ReturningCustomEvent(it, isCustomEventNameTakenElsewhere(it)) }
+    private fun BlockTypes.takenAwayBy(input: Input): List<ReturningDefinition> = DefinitionKinds.sharingNamesWithTypes.flatMap { kind ->
+        val putNames = input.put.namesOf(kind)
+        val names = namesOf(kind)
+        input.delete[kind].orEmpty().filter { it !in putNames && it in names }.map { ReturningDefinition(kind, it, isNameTakenElsewhere(kind, it)) }
     }
+
+    /**
+     * Whether something that isn't of [kind] is called [name], which only a definition whose file was written by hand may
+     * share: a type, the file of one that can't be read, a type converted to code, or a definition of another kind.
+     */
+    private fun BlockTypes.isNameTakenElsewhere(kind: DefinitionKind<*>, name: String): Boolean {
+        val ofOtherKinds = DefinitionKinds.sharingNamesWithTypes.filter { it != kind }.flatMap { namesOf(it) }
+        return (types.value.map { it.name } + unreadableFiles.value.map { it.name } + convertedNames.value + ofOtherKinds).any { it.equals(name, ignoreCase = true) }
+    }
+
+    private fun <T : Any> BlockTypes.namesOf(kind: DefinitionKind<T>): List<String> = definitions(kind).value.mapNotNull(kind.nameOf)
+
+    private fun <T : Any> DefinitionSets.namesOf(kind: DefinitionKind<T>): List<String> = get(kind).mapNotNull(kind.nameOf)
 
     /**
      * Makes the changes [input] holds of [kind].
@@ -81,21 +93,22 @@ internal object ReplaceDefinitions : WriteCommand<ReplaceDefinitions.Input> {
     }
 
     /**
-     * @param wasNameTakenElsewhere Whether something besides the custom Events had the name [name] already when the custom
-     *   Event lost it ([isCustomEventNameTakenElsewhere]), which then doesn't stop it from coming back.
+     * @param wasNameTakenElsewhere Whether something that isn't of [kind] had the name [name] already when the definition lost
+     *   it, which then doesn't stop it from coming back.
      */
-    data class ReturningCustomEvent(
+    data class ReturningDefinition(
+        val kind: DefinitionKind<*>,
         val name: String,
         val wasNameTakenElsewhere: Boolean,
     )
 
     /**
-     * @param returning The custom Events among [put] that an undo brings back, whose names nothing may have taken since.
+     * @param returning The definitions among [put] that an undo brings back, whose names nothing may have taken since.
      */
     data class Input(
         val put: DefinitionSets = DefinitionSets.EMPTY,
         val delete: Map<DefinitionKind<*>, List<String>> = emptyMap(),
-        val returning: List<ReturningCustomEvent> = emptyList(),
+        val returning: List<ReturningDefinition> = emptyList(),
     ) {
         val targets: Set<CommandTarget>
             get() = put.mapNames(::targetOf).toSet() + delete.flatMap { (kind, names) -> names.map { targetOf(kind, it) } }

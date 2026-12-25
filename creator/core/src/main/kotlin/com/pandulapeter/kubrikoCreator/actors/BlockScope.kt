@@ -151,15 +151,36 @@ public data class BlockScope(
     public val interacts: Boolean get() = kind == BlockTypeKind.ACTOR && family?.interacts(typeName) == true
 
     /**
+     * The members of the project's cast, by their names, which Blocks name where they name an Actor type.
+     */
+    public val cast: Map<String, CastMemberDefinition> get() = family?.cast.orEmpty()
+
+    /**
+     * What Blocks can name to mean its Actors: every Actor type, then every member of the cast.
+     */
+    public val actorNames: List<String> get() = if (cast.isEmpty()) actorTypeNames else actorTypeNames + cast.keys.sorted()
+
+    /**
+     * Whether the Actor type [use] names is there, or the member of the cast where it can name one.
+     */
+    public fun hasActorsOf(use: NameUse): Boolean = use.name in actorTypeNames || (use.role.takesCastMember && actorTypeOf(use.name) != null)
+
+    /**
+     * The Actor type the Actors called [name] are of: the type of that name itself, or the one the member of the cast called it is
+     * of, or null if there is neither.
+     */
+    public fun actorTypeOf(name: String): String? = if (name in actorTypeNames) name else cast[name]?.actorType?.takeIf { it in actorTypeNames }
+
+    /**
      * The scope of the Blocks in the section of [block], which runs for no Actor, so they have no other one, while its type
      * isn't chosen or it can't run where it is.
      */
-    internal fun inSectionOf(block: BlockDefinition.WithActors): BlockScope = copy(otherActor = if (runsFor(block)) OtherActor(block.actorType) else null)
+    internal fun inSectionOf(block: BlockDefinition.WithActors): BlockScope = copy(otherActor = if (runsFor(block)) OtherActor(actorTypeOf(block.actorType)) else null)
 
     /**
      * Whether [block] runs for Actors here: its type exists, and it doesn't look for the nearest to a Manager type.
      */
-    internal fun runsFor(block: BlockDefinition.WithActors) = block.actorType in actorTypeNames && (block.which != WhichActors.NEAREST || kind == BlockTypeKind.ACTOR)
+    internal fun runsFor(block: BlockDefinition.WithActors) = actorTypeOf(block.actorType) != null && (block.which != WhichActors.NEAREST || kind == BlockTypeKind.ACTOR)
 
     /**
      * Whether the other Actor here can be one of [actorType] or inheriting from it.
@@ -188,18 +209,18 @@ public data class BlockScope(
     /**
      * Whether Blocks can add Actors of [actorType], rather than only of the types that inherit from it.
      */
-    public fun canAdd(actorType: String): Boolean = family?.definitionOf(actorType)?.isOnlyParent != true
+    public fun canAdd(actorType: String): Boolean = actorTypeOf(actorType)?.let { family?.definitionOf(it) }?.isOnlyParent != true
 
     /**
      * The Properties [block] can give the Actor it adds values for: those of the type it names, its inherited ones too.
      */
     public fun propertiesOfNew(block: BlockDefinition.AddActor): List<PropertyDefinition> =
-        block.actorType.fixedName?.takeIf { it in actorTypeNames }?.let { family?.propertiesOf(it) }.orEmpty()
+        block.actorType.fixedName?.let(::actorTypeOf)?.let { family?.propertiesOf(it) }.orEmpty()
 
     /**
      * Whether Actors of [actorType] may include the one whose Blocks these are, whose class its children's extend.
      */
-    internal fun mayBeThis(actorType: String) = actorType == typeName || actorType in ancestorNames || family?.ancestorsOf(actorType)?.contains(typeName) == true
+    internal fun mayBeThis(actorType: String) = (actorTypeOf(actorType) ?: actorType).let { it == typeName || it in ancestorNames || family?.ancestorsOf(it)?.contains(typeName) == true }
 
     /**
      * Whether sending [sent] at once from these Blocks would make a custom Event they run for lead back to itself
@@ -222,9 +243,10 @@ public data class BlockScope(
     internal val isInFamily: Boolean get() = family?.let { it.parentOf(typeName) != null || it.hasChildren(typeName) } == true
 
     /**
-     * The class Actors of [actorType] are instances of, its children's too: its base class if it has children.
+     * The class Actors of [actorType] (or the member of the cast called it) are instances of, its children's too: its base class if
+     * it has children.
      */
-    internal fun classOf(actorType: String) = if (actorType in baseClassNames) actorType + BlockTypeNaming.BASE_SUFFIX else actorType
+    internal fun classOf(actorType: String) = (actorTypeOf(actorType) ?: actorType).let { if (it in baseClassNames) it + BlockTypeNaming.BASE_SUFFIX else it }
 
     /**
      * The Properties of [manager], or of the type itself if it is null (or names the Manager type being generated), or the

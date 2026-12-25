@@ -14,8 +14,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -56,5 +58,13 @@ class SceneAddActorButtonTest {
         onNodeWithText("Spawner").performClick()
         waitForIdle()
         assertEquals(listOf("Spawner"), placed)
+    }
+
+    @Test
+    fun aMemberOfTheCastIsOfferedUntilTheSceneHasIt() {
+        val types = listOf(ActorTypeDefinition("Villager"), ActorTypeDefinition("Person", isOnlyParent = true))
+        val cast = listOf(CastMemberDefinition("Smith", "Villager"), CastMemberDefinition("Baker", "Villager"), CastMemberDefinition("Nobody", "Person"), CastMemberDefinition("Ghost"))
+        assertEquals(listOf("Baker", "Smith"), placeableMembersOf(cast, types, emptyList()))
+        assertEquals(listOf("Baker"), placeableMembersOf(cast, types, listOf(SceneActorEntry("Villager", """{"castMember":"Smith"}""", "a"), SceneActorEntry("Villager", "{}", "b"))))
     }
 }

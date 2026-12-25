@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -57,24 +58,25 @@ internal object ActorTypeValueCode {
     private const val ACTORS_OF_TYPE_FUNCTION = "_actorsOfType"
 
     /**
-     * The Actor's function giving the Actors of the type called by a name among [actorTypeNames] through their lists, so
+     * The Actor's function giving the Actors of the type, or the member of the cast, called by a name [scope] knows through their lists, so
      * that the registry's lookups look through those alone while taking a list of Actors, as every released registry's
      * do, so one changed by hand still compiles. A name the class doesn't know, such as a type added after it was converted to code, gives every Actor
      * of the Scene, which the registry still tells apart by their classes.
      */
-    fun StringBuilder.appendActorsOfType(actorTypeNames: List<String>, classOf: (String) -> String, visibility: String) {
+    fun StringBuilder.appendActorsOfType(scope: BlockScope, visibility: String) {
         appendLine()
         appendLine("    $visibility fun $ACTORS_OF_TYPE_FUNCTION(name: String): List<com.pandulapeter.kubriko.actor.Actor> = when (name) {")
-        actorTypeNames.sorted().forEach { name -> appendLine("        ${stringLiteral(name)} -> ${ActorListsCode.of(classOf(name))}") }
+        (scope.actorTypeNames + scope.cast.keys).sorted().forEach { name -> appendLine("        ${stringLiteral(name)} -> ${CastCode.actorsOf(name, scope)}") }
         appendLine("        else -> actorManager.allActors.value")
         appendLine("    }")
     }
 
     /**
      * The registry's lookups over [actorTypeNames], whose types in [baseClassNames] have children, so their Actors
-     * are instances of a base class. A type that is only a parent is among them: a value may have named it before it was.
+     * are instances of a base class. A type that is only a parent is among them: a value may have named it before it was. The
+     * name of a member of the [cast] stands for its type, those of [createdMembers] having metadata of their own.
      */
-    fun StringBuilder.appendLookups(actorTypeNames: List<String>, baseClassNames: Set<String>) {
+    fun StringBuilder.appendLookups(actorTypeNames: List<String>, baseClassNames: Set<String>, cast: Collection<CastMemberDefinition>, createdMembers: Set<String>) {
         val names = actorTypeNames.sorted()
         appendLine()
         appendLine("    /**")
@@ -83,6 +85,7 @@ internal object ActorTypeValueCode {
         appendLine("     */")
         appendLine("    fun $METADATA_FUNCTION(name: String): EditableMetadata<*>? = when (name) {")
         names.forEach { appendLine("        ${stringLiteral(it)} -> $it.metadata") }
+        createdMembers.sorted().forEach { appendLine("        ${stringLiteral(it)} -> ${CastCode.metadataOf(it)}") }
         appendLine("        else -> null")
         appendLine("    }")
         appendLine()
@@ -107,6 +110,7 @@ internal object ActorTypeValueCode {
         appendLine()
         appendLine("    private fun typeIndexOf(name: String): Int = when (name) {")
         names.forEachIndexed { index, name -> appendLine("        ${stringLiteral(name)} -> $index") }
+        cast.sortedBy { it.name }.forEach { appendLine("        ${stringLiteral(it.name)} -> ${names.indexOf(it.actorType)}") }
         appendLine("        else -> -1")
         appendLine("    }")
         appendLine()

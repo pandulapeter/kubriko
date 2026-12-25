@@ -11,8 +11,11 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -48,11 +51,21 @@ internal fun placeableTypeText(typeId: String): String = if (typeId == SceneMark
 /**
  * The Actor types an Actor can be placed of: [blockBuiltActorTypes] that aren't only parents, then those written by
  * hand ([handWrittenTypeIds]) that aren't block-built Actor types or Manager types ([managerTypes]) or the Scene settings
- * or Markers by name, each group in alphabetical order, and last a Marker, if the project's classes have them
+ * or Markers by name, each group in alphabetical order, the [members] of the cast, and last a Marker, if the project's classes have them
  * ([hasMarkers]).
  */
-internal fun placeableActorTypesOf(handWrittenTypeIds: Set<String>, blockBuiltActorTypes: List<ActorTypeDefinition>, managerTypes: Collection<String>, hasMarkers: Boolean): List<String> {
+internal fun placeableActorTypesOf(handWrittenTypeIds: Set<String>, blockBuiltActorTypes: List<ActorTypeDefinition>, managerTypes: Collection<String>, hasMarkers: Boolean, members: List<String> = emptyList()): List<String> {
     val blockBuilt = blockBuiltActorTypes.mapTo(HashSet()) { it.name }
     val handWritten = handWrittenTypeIds.filter { it !in blockBuilt && it !in managerTypes && it != SceneSettingsCodeGenerator.SETTINGS_NAME && it != SceneMarkerCode.NAME }
-    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted() + listOfNotNull(SceneMarkerCode.NAME.takeIf { hasMarkers })
+    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted() + members + listOfNotNull(SceneMarkerCode.NAME.takeIf { hasMarkers })
+}
+
+/**
+ * The names of the members of the [cast] that can be placed in a Scene of [entries]: those of one of [actorTypes] that has
+ * Actors, but not those the Scene has already.
+ */
+internal fun placeableMembersOf(cast: List<CastMemberDefinition>, actorTypes: List<ActorTypeDefinition>, entries: List<SceneActorEntry>): List<String> {
+    val types = actorTypes.filterNot { it.isOnlyParent }.mapTo(HashSet()) { it.name }
+    val present = entries.mapNotNullTo(HashSet()) { SceneDocument.castMemberOf(it.state) }
+    return cast.filter { it.actorType in types && it.name !in present }.map { it.name }.sorted()
 }

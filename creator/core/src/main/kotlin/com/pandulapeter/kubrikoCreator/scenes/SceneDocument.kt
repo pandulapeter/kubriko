@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.CastMembers
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -128,6 +129,21 @@ public object SceneDocument {
     }.toString()
 
     /**
+     * The member of the cast the Actor whose state this is says it is, or null for none.
+     */
+    public fun castMemberOf(state: String): String? = stateObject(state)?.let { stringAt(it, CastMembers.PROPERTY) }?.ifEmpty { null }
+
+    /**
+     * [state] of the member of the cast called [name].
+     */
+    public fun withCastMember(state: String, name: String): String = withStateChanged(state) { JsonObject(it + (CastMembers.PROPERTY to JsonPrimitive(name))) } ?: state
+
+    /**
+     * [state] of an ordinary Actor, no member of the cast.
+     */
+    public fun withoutCastMember(state: String): String = if (castMemberOf(state) == null) state else withStateChanged(state) { JsonObject(it - CastMembers.PROPERTY) } ?: state
+
+    /**
      * The state of a newly placed Marker, a point without a name.
      */
     public fun markerState(x: Float, y: Float): String = buildJsonObject {
@@ -156,13 +172,13 @@ public object SceneDocument {
     }
 
     /**
-     * [actor] being of the [newTypeId] type if it is of the [oldTypeId] one, and the values of the Properties [references]
-     * names for its type ID (after the rename) that name [oldTypeId] naming [newTypeId].
+     * [actor] being of the [newTypeId] type, or that member of the cast, if it is of the [oldTypeId] one, and the values of the
+     * Properties [references] names for its type ID (after the rename) that name [oldTypeId] naming [newTypeId].
      */
     public fun withTypeRenamed(actor: SceneActorEntry, oldTypeId: String, newTypeId: String, references: Map<String, Set<String>>): SceneActorEntry {
         val typeId = if (actor.typeId == oldTypeId) newTypeId else actor.typeId
-        val names = references[typeId].orEmpty()
-        val state = if (names.isEmpty()) actor.state else withReferencesReplaced(actor.state, names, oldTypeId, newTypeId) ?: actor.state
+        val names = references[typeId].orEmpty() + CastMembers.PROPERTY
+        val state = withReferencesReplaced(actor.state, names, oldTypeId, newTypeId) ?: actor.state
         return if (typeId == actor.typeId && state == actor.state) actor else actor.copy(typeId = typeId, state = state)
     }
 

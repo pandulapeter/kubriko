@@ -52,7 +52,7 @@ internal fun WithActorsParameters(
         optionText = { stringResource(it.title) },
         onSelected = { onBlockChange(block.copy(which = it, name = if (it == WhichActors.NAMED) block.name ?: TextValue.Fixed("") else null)) },
     )
-    ActorTypeChoice(block.actorType, scope.actorTypeNames) { onBlockChange(block.copy(actorType = it)) }
+    ActorTypeChoice(block.actorType, scope.actorNames) { onBlockChange(block.copy(actorType = it)) }
     if (block.which == WhichActors.NAMED) {
         Text(text = stringResource(Res.string.with_actors_name), style = MaterialTheme.typography.bodyMedium)
         TextValueField(block.name ?: TextValue.Fixed(""), scope, fieldWidth = 140.dp) { onBlockChange(block.copy(name = it)) }

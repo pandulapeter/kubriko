@@ -18,7 +18,7 @@ import java.io.File
  * The project of [PlayableTypes], which the behavior tests play (`:creator:fixture-playable` compiles it, and
  * `:creator:scene-runtime`'s tests tick its classes): unlike [EveryBlockProject]'s, each of its types does one thing a
  * test can tell happened, its Scenes
- * ([ScenesTypes.scenes]) are where a game reads them, and it has a hand-written file ([PlayableKotlin]).
+ * ([ScenesTypes.scenes], [CastTypes.scenes]) are where a game reads them, and it has a hand-written file ([PlayableKotlin]).
  */
 object PlayableProject {
     const val PACKAGE_NAME = "com.example.playable"
@@ -28,12 +28,13 @@ object PlayableProject {
      */
     fun create(directory: File): BlockTypeStore {
         val store = FixtureProjectWriter.openProject(directory, PACKAGE_NAME)
-        ScenesTypes.scenes.forEach { (name, actors) ->
+        (ScenesTypes.scenes + CastTypes.scenes).forEach { (name, actors) ->
             File(directory, "src/commonMain/composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}/$name.json").apply { parentFile.mkdirs() }.writeText(SceneDocument.format(actors))
         }
         File(directory, PlayableKotlin.PATH).apply { parentFile.mkdirs() }.writeText(PlayableKotlin.text)
         PlayableTypes.all.forEach(store::save)
         PlayableTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
+        CastTypes.cast.forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
         store.regenerateAll()
         return store
     }

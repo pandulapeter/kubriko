@@ -34,14 +34,12 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.BOUNCE_O
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.CAMERA_FOLLOWER
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.COLLIDABLE_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.DIRECTION_IMPORTS
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.IS_IN_SCENE_EDITOR_LOCAL
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.KEY_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.SCENE_MEMBER
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.SCENE_UNIT_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.STEERING_IMPORTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.TRAIT_IMPORTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorCountCode.appendGuardField
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorCountCode.appendStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorCountCode.appendStopFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.STEP_ANIMATION_LINE
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.appendLook
@@ -52,7 +50,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendSteps
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimationMembersCode.appendAnimationMembers
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.OPACITY_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEP_ANIMATION_FUNCTION
@@ -67,13 +64,11 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendInte
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendMaskMovement
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendMaskedPosition
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
-import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendScaleFunctions
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendSizeFunction
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -229,7 +224,7 @@ internal class ActorClassEmitter(
         }
         if (role == Role.STANDALONE && !features.isDrawnByParent) appendLook(family.appearanceOf(definition.name), imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
         if (features.usesNumberText) appendNumberTextFunction(visibility)
-        if (features.findsActorsOfTypeByName) with(ActorTypeValueCode) { appendActorsOfType(scope.actorTypeNames, scope::classOf, visibility) }
+        if (features.findsActorsOfTypeByName) with(ActorTypeValueCode) { appendActorsOfType(scope, visibility) }
         if (features.usesSize) {
             imports += BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT
             appendSizeFunction(overrides.trim().ifEmpty { visibility })
@@ -238,7 +233,7 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendStopFunction(definition.name, features.countedTypes, scope)
         stateCode?.run { appendFunctions(visibility) }
         if (role == Role.STANDALONE) {
-            appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports) { stateCode?.run { appendCompanionMembers() } }
+            appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports, family.castOf(definition.name)) { stateCode?.run { appendCompanionMembers() } }
         } else if (stateCode != null) {
             appendLine()
             appendLine("    companion object {")
@@ -269,7 +264,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SolidCode.INTERFACE.takeIf { features.isSolid })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SolidCode.INTERFACE.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {

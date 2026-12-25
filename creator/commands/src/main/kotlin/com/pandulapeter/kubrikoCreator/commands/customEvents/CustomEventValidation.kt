@@ -23,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.receives
-import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -52,13 +51,6 @@ private fun unknownCustomEvent(name: String, names: Collection<String>) =
     SimilarNames.rejection(LookupProblem.CUSTOM_EVENT_UNKNOWN, LookupProblem.CUSTOM_EVENT_UNKNOWN_SIMILAR, name, names, name)
 
 /**
- * Whether something besides the custom Events is called [name], which only a custom Event whose file was written by hand
- * may share: a type, the file of one that can't be read, or a type converted to code.
- */
-internal fun BlockTypes.isCustomEventNameTakenElsewhere(name: String): Boolean =
-    (types.value.map { it.name } + unreadableFiles.value.map { it.name } + convertedNames.value).any { it.equals(name, ignoreCase = true) }
-
-/**
  * Why the custom Event [customEvent] has no parameter called [parameter] to change.
  */
 internal fun CommandContext.validateCustomEventParameter(customEvent: String, parameter: String): Rejection? = validateCustomEvent(customEvent) ?: run {
@@ -78,8 +70,8 @@ internal fun CommandContext.receiversOf(name: String) = model.types.filter { typ
 /**
  * What the starting values of the parameters of the custom Event [event] can name, whoever receives it.
  */
-internal fun scopeOfParameters(event: String?, actorTypeNames: List<String>, sceneNames: List<String>, audioFiles: AudioFiles?) =
-    BlockScope(typeName = event.orEmpty(), actorTypeNames = actorTypeNames, sceneNames = sceneNames, audioFiles = audioFiles)
+internal fun scopeOfParameters(event: String?, actorNames: List<String>, sceneNames: List<String>, audioFiles: AudioFiles?) =
+    BlockScope(typeName = event.orEmpty(), actorTypeNames = actorNames, sceneNames = sceneNames, audioFiles = audioFiles)
 
 /**
  * Why [parameters] can't be those of [event]: the kinds and names a custom Block's take, starting values that exist, and,
@@ -87,7 +79,7 @@ internal fun scopeOfParameters(event: String?, actorTypeNames: List<String>, sce
  * names. [previous] are its parameters before the change ([validateParameters]).
  */
 internal fun CommandContext.validateCustomEventParameters(event: String?, parameters: List<PropertyDefinition>, previous: List<PropertyDefinition> = emptyList()): Rejection? {
-    validateParameters(parameters, scopeOfParameters(event, model.actorTypes.map { it.name }, scenes.names(), audioFiles()), previous)?.let { return it }
+    validateParameters(parameters, scopeOfParameters(event, model.actorNames, scenes.names(), audioFiles()), previous)?.let { return it }
     val receivers = event?.let(::receiversOf).orEmpty()
     val family = model.family
     receivers.forEach { receiver ->

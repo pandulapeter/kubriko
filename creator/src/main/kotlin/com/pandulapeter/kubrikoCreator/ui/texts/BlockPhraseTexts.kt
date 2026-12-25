@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.sentences.BlockPhrase
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_phrase_add_actor
 import kubriko.creator.generated.resources.block_phrase_add_actor_relative
+import kubriko.creator.generated.resources.block_phrase_add_member
+import kubriko.creator.generated.resources.block_phrase_add_member_relative
 import kubriko.creator.generated.resources.block_phrase_add_to_velocity
 import kubriko.creator.generated.resources.block_phrase_animate
 import kubriko.creator.generated.resources.block_phrase_animate_removing
@@ -41,6 +43,7 @@ import kubriko.creator.generated.resources.block_phrase_list_remove_last
 import kubriko.creator.generated.resources.block_phrase_log
 import kubriko.creator.generated.resources.block_phrase_move_camera
 import kubriko.creator.generated.resources.block_phrase_move_in_direction
+import kubriko.creator.generated.resources.block_phrase_move_towards
 import kubriko.creator.generated.resources.block_phrase_move_towards_nearest
 import kubriko.creator.generated.resources.block_phrase_move_towards_other
 import kubriko.creator.generated.resources.block_phrase_move_with_keys
@@ -62,6 +65,7 @@ import kubriko.creator.generated.resources.block_phrase_restart_scene
 import kubriko.creator.generated.resources.block_phrase_resume_game
 import kubriko.creator.generated.resources.block_phrase_run_parent_event
 import kubriko.creator.generated.resources.block_phrase_send_to_everyone
+import kubriko.creator.generated.resources.block_phrase_send_to_member
 import kubriko.creator.generated.resources.block_phrase_send_to_other
 import kubriko.creator.generated.resources.block_phrase_send_to_this
 import kubriko.creator.generated.resources.block_phrase_send_to_type
@@ -97,6 +101,7 @@ import kubriko.creator.generated.resources.block_phrase_wander
 import kubriko.creator.generated.resources.block_phrase_when
 import kubriko.creator.generated.resources.block_phrase_with_arguments
 import kubriko.creator.generated.resources.block_phrase_with_every
+import kubriko.creator.generated.resources.block_phrase_with_member
 import kubriko.creator.generated.resources.block_phrase_with_named
 import kubriko.creator.generated.resources.block_phrase_with_nearest
 import kubriko.creator.generated.resources.block_phrase_with_random
@@ -131,6 +136,11 @@ internal fun BlockPhrase.toResource(): StringResource = when (this) {
     BlockPhrase.LIST_REMOVE_LAST -> Res.string.block_phrase_list_remove_last
     BlockPhrase.LIST_CLEAR -> Res.string.block_phrase_list_clear
     BlockPhrase.ADD_ACTOR -> Res.string.block_phrase_add_actor
+    BlockPhrase.ADD_MEMBER -> Res.string.block_phrase_add_member
+    BlockPhrase.ADD_MEMBER_RELATIVE -> Res.string.block_phrase_add_member_relative
+    BlockPhrase.MOVE_TOWARDS -> Res.string.block_phrase_move_towards
+    BlockPhrase.WITH_MEMBER -> Res.string.block_phrase_with_member
+    BlockPhrase.SEND_TO_MEMBER -> Res.string.block_phrase_send_to_member
     BlockPhrase.ADD_ACTOR_RELATIVE -> Res.string.block_phrase_add_actor_relative
     BlockPhrase.MOVE_TOWARDS_NEAREST -> Res.string.block_phrase_move_towards_nearest
     BlockPhrase.MOVE_TOWARDS_OTHER -> Res.string.block_phrase_move_towards_other

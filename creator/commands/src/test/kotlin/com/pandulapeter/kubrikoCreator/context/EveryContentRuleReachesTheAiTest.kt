@@ -12,8 +12,10 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.Interactor
@@ -85,6 +87,7 @@ class EveryContentRuleReachesTheAiTest {
             kotlinParents = listOf(KotlinParent("game.Walker", "Walker.kt", properties = listOf(PropertyDefinition.Number("pace")), memberNames = setOf("stride")))
             storedCustomEvents[project.customEvent.name] = project.customEvent
             storedProjectBlocks[checkNotNull(project.projectBlock.name)] = project.projectBlock
+            storedDefinitions(DefinitionKinds.CAST)[project.castMember.name] = project.castMember
         }
         return commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() }).also { it.scenes.write("main", project.actors) }
     }
@@ -108,6 +111,7 @@ class EveryContentRuleReachesTheAiTest {
         val managerType: ManagerTypeDefinition? = ManagerTypeDefinition(name = "Hud", properties = listOf(PropertyDefinition.Number("score"))),
         val customEvent: CustomEventDefinition = CustomEventDefinition(name = "Hit", parameters = listOf(PropertyDefinition.Number("damage"))),
         val projectBlock: EventDefinition = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"),
+        val castMember: CastMemberDefinition = CastMemberDefinition(name = "Smith", actorType = "Enemy"),
         val actors: List<SceneActorEntry> = listOf(SceneActorEntry("Wall", "{}", "a1")),
     ) {
         val types: List<BlockTypeDefinition> get() = actorTypes + listOfNotNull(managerType)
@@ -189,6 +193,9 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.SENTENCE_PARAMETER_REPEATED -> InFiles { enemyWith(roar(PropertyDefinition.Number("power")).copy(sentence = "Roar {power} {power}")) }
         CommandProblem.CATEGORY_INVALID -> InFiles { enemyWith(roar().copy(category = "Two\nlines")) }
         CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY -> InFiles { actor("Bat") { copy(events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "explode"))) } }
+        CommandProblem.CAST_MEMBER_WITHOUT_TYPE -> InFiles { copy(castMember = castMember.copy(actorType = "")) }
+        CommandProblem.CAST_MEMBER_OF_OTHER_TYPE -> InFiles { placing(SceneActorEntry("Bat", SMITH, "a2")) }
+        CommandProblem.CAST_MEMBER_PLACED_ALREADY -> InFiles { placing(SceneActorEntry("Enemy", SMITH, "a2")).placing(SceneActorEntry("Enemy", SMITH, "a3")) }
         CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.ANIMATED_COLOR_NOT_OPAQUE,
         CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.OPACITY_OUT_OF_RANGE,
         CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SIZE_NEGATIVE, CommandProblem.SHAKE_NEGATIVE,
@@ -200,7 +207,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.RESULT_NOT_GIVEN -> InABlock
         CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID -> ReadingTheFile
         CommandProblem.WRITTEN_HEADING_UNKNOWN,
-        CommandProblem.TURN_CANCELLED, CommandProblem.RUN_DECLINED, CommandProblem.RUN_WAITS_FOR_USER, CommandProblem.ACTOR_ID_EMPTY,
+        CommandProblem.CAST_MEMBER_VALUE, CommandProblem.CAST_MEMBER_TYPE_NOT_FITTING, CommandProblem.TURN_CANCELLED, CommandProblem.RUN_DECLINED, CommandProblem.RUN_WAITS_FOR_USER, CommandProblem.ACTOR_ID_EMPTY,
         CommandProblem.ACTOR_ID_REPEATED, CommandProblem.ACTOR_ID_TAKEN, CommandProblem.ACTOR_TYPE_HAS_CHILDREN,
         CommandProblem.PARENT_EVENT_NOT_COPIED, CommandProblem.ONLY_PARENT_HAS_ACTORS, CommandProblem.ACTORS_EMPTY,
         CommandProblem.ALREADY_UNDER_VERSION_CONTROL, CommandProblem.AUDIO_FOLDER_RESERVED, CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS,
@@ -246,5 +253,9 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING,
         CommandProblem.GAME_UNSUPPORTED, CommandProblem.INTERNAL, CommandProblem.FILE_NOT_PUT_IN_FOLDER, CommandProblem.SCENE_FOLDER_RESERVED,
         CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE -> OnlyACommand
+    }
+
+    private companion object {
+        const val SMITH = """{"castMember":"Smith"}"""
     }
 }

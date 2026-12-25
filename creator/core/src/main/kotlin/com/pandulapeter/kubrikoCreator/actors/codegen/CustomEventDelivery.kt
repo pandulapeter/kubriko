@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
@@ -36,7 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode.TO_ONE
  * @param gameOnlyManagers The Manager types the Scene editor doesn't have.
  * @param actorReceivers The classes whose Actors receive each custom Event, by its name: the topmost type's of each
  *   family with a member receiving it, which declares the function every member overrides.
- * @param targetedTypes The Actor types Send Blocks send to the Actors of, with the class those Actors are instances of.
+ * @param targetedTypes The Actor types and members of the cast Send Blocks send to the Actors of, with the list of those Actors.
  * @param queuedEvents The custom Events an Actor's added Event sends.
  */
 internal class CustomEventDelivery(
@@ -48,6 +47,7 @@ internal class CustomEventDelivery(
     private val queuedEvents: Set<String>,
 ) {
     val isEmpty: Boolean get() = events.isEmpty()
+    private val usesActorLists get() = targetedTypes.values.any { it.startsWith(ActorListsCode.FIELD) }
 
     /**
      * The imports the members need for the parameters' types.
@@ -65,7 +65,7 @@ internal class CustomEventDelivery(
         receivingManagers.forEach { manager ->
             appendLine(if (manager in gameOnlyManagers) "    private lateinit var ${receivingField(manager)}: $manager" else "    private val ${receivingField(manager)} by manager<$manager>()")
         }
-        if (targetedTypes.isNotEmpty()) appendLine("    private lateinit var ${ActorListsCode.FIELD}: ${ActorListsCode.NAME}")
+        if (usesActorLists) appendLine("    private lateinit var ${ActorListsCode.FIELD}: ${ActorListsCode.NAME}")
         if (queuedEvents.isNotEmpty()) appendQueueLock()
         events.forEach { event ->
             appendSend(event)
@@ -80,7 +80,7 @@ internal class CustomEventDelivery(
      */
     val lookups: String
         get() = receivingManagers.filter { it in gameOnlyManagers }.joinToString("") { "\n        if (!isInSceneEditor) ${receivingField(it)} = kubriko.get($it::class)" } +
-            if (targetedTypes.isEmpty()) "" else "\n        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}"
+            if (!usesActorLists) "" else "\n        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}"
 
     /**
      * The lines of `onUpdate` that send what was queued since the last frame, once the game runs.
@@ -129,7 +129,7 @@ internal class CustomEventDelivery(
             appendLine("        val _actors = when (_receivers) {")
             appendLine("            $TO_EVERYONE -> actorManager.allActors.value")
             targetedTypes.keys.sorted().forEach { type ->
-                appendLine("            ${CustomEventCode.toActorsOf(type)} -> ${ActorListsCode.of(targetedTypes.getValue(type))}")
+                appendLine("            ${CustomEventCode.toActorsOf(type)} -> ${targetedTypes.getValue(type)}")
             }
             appendLine("            else -> emptyList()")
             appendLine("        }")
@@ -289,11 +289,10 @@ internal class CustomEventDelivery(
             val actorReceivers = events.associate { event ->
                 event.name to actorTypes.filter { event.name in receivedBy(it) }.map { classOf(family.rootOf(it.name)) }.distinct().sorted()
             }
-            val actorTypeNames = actorTypes.mapTo(HashSet()) { it.name }
             val sends = types.flatMap { type -> type.events.flatMap { event -> event.blocks.filterIsInstance<BlockDefinition.SendEvent>().map { Triple(type, event, it) } } }
                 .filter { (_, _, send) -> send.event in names }
-            val targetedTypes = sends.mapNotNull { (_, _, send) -> send.actorType?.takeIf { send.to == EventReceivers.ACTORS_OF_TYPE && it in actorTypeNames } }
-                .distinct().associateWith(classOf)
+            val targetedTypes = sends.mapNotNull { (_, _, send) -> send.actorType?.takeIf { send.to == EventReceivers.ACTORS_OF_TYPE && family.actorTypeOf(it) != null } }
+                .distinct().associateWith { name -> classOf(checkNotNull(family.actorTypeOf(name))).let { if (name in family.cast) CastCode.actorsOf(name, it) else ActorListsCode.of(it) } }
             val queuedEvents = sends.filter { (type, event, _) -> CustomEvents.isSentNextFrame(event.type, type.kind) }.mapTo(HashSet()) { (_, _, send) -> send.event }
             return CustomEventDelivery(events, managerReceivers, managers.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }, actorReceivers, targetedTypes, queuedEvents)
         }

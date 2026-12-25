@@ -56,7 +56,7 @@ public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, fa
         EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
         else -> event.trigger.state?.let { family.carriedActorsOf(typeName)[it] }?.actorType
     }
-    return valuesOf(event.blocks, outside) { around, section -> if (section is BlockDefinition.WithActors) section.actorType else around }
+    return valuesOf(event.blocks, outside) { around, section -> if (section is BlockDefinition.WithActors) family.actorTypeOf(section.actorType) ?: section.actorType else around }
 }
 
 /**

@@ -53,10 +53,10 @@ internal class BlockWording(
         BlockDefinition.BounceOffOther -> Phrase.Of(BlockPhrase.BOUNCE_OFF_OTHER)
         BlockDefinition.RemoveOther -> Phrase.Of(BlockPhrase.REMOVE_OTHER)
         is BlockDefinition.AddActor -> values.withArguments(
-            Phrase.Of(if (isFromThisActor(block)) BlockPhrase.ADD_ACTOR_RELATIVE else BlockPhrase.ADD_ACTOR, values.of(block.actorType), values.of(block.x), values.of(block.y)),
+            Phrase.Of(adding(block), values.of(block.actorType), values.of(block.x), values.of(block.y)),
             block.arguments,
         )
-        is BlockDefinition.MoveTowardsNearest -> Phrase.Of(BlockPhrase.MOVE_TOWARDS_NEAREST, values.of(block.actorType), values.of(block.speed))
+        is BlockDefinition.MoveTowardsNearest -> Phrase.Of(if (values.isMember(block.actorType)) BlockPhrase.MOVE_TOWARDS else BlockPhrase.MOVE_TOWARDS_NEAREST, values.of(block.actorType), values.of(block.speed))
         is BlockDefinition.MoveTowardsOther -> Phrase.Of(BlockPhrase.MOVE_TOWARDS_OTHER, values.of(block.speed))
         is TimeBlock.Wait -> Phrase.Of(BlockPhrase.WAIT, values.seconds(block.seconds))
         is TimeBlock.WaitUntil -> Phrase.Of(BlockPhrase.WAIT_UNTIL, conditions.of(block.condition))
@@ -92,7 +92,7 @@ internal class BlockWording(
         is BlockDefinition.Repeat -> Phrase.Of(BlockPhrase.REPEAT, values.counted(block.times, ValuePhrase.ONE_TIME, ValuePhrase.TIMES))
         TimeBlock.RepeatForever -> Phrase.Of(BlockPhrase.REPEAT_FOREVER)
         is BlockDefinition.WithActors -> when (block.which) {
-            WhichActors.EVERY -> Phrase.Of(BlockPhrase.WITH_EVERY, values.named(block.actorType))
+            WhichActors.EVERY -> Phrase.Of(if (values.isMember(block.actorType)) BlockPhrase.WITH_MEMBER else BlockPhrase.WITH_EVERY, values.named(block.actorType))
             WhichActors.NEAREST -> Phrase.Of(BlockPhrase.WITH_NEAREST, values.named(block.actorType))
             WhichActors.RANDOM -> Phrase.Of(BlockPhrase.WITH_RANDOM, values.named(block.actorType))
             WhichActors.NAMED -> Phrase.Of(BlockPhrase.WITH_NAMED, values.named(block.actorType), block.name?.takeIf { it != TextValue.Fixed("") }?.let(values::of) ?: values.named(""))
@@ -167,10 +167,16 @@ internal class BlockWording(
         val event = values.named(block.event)
         return when (block.to) {
             EventReceivers.EVERYONE -> Phrase.Of(BlockPhrase.SEND_TO_EVERYONE, event)
-            EventReceivers.ACTORS_OF_TYPE -> Phrase.Of(BlockPhrase.SEND_TO_TYPE, event, values.named(block.actorType.orEmpty()))
+            EventReceivers.ACTORS_OF_TYPE -> Phrase.Of(if (values.isMember(block.actorType)) BlockPhrase.SEND_TO_MEMBER else BlockPhrase.SEND_TO_TYPE, event, values.named(block.actorType.orEmpty()))
             EventReceivers.OTHER -> Phrase.Of(BlockPhrase.SEND_TO_OTHER, event)
             EventReceivers.THIS -> Phrase.Of(BlockPhrase.SEND_TO_THIS, event)
         }
+    }
+
+    private fun adding(block: BlockDefinition.AddActor) = if (values.isMember(block.actorType)) {
+        if (isFromThisActor(block)) BlockPhrase.ADD_MEMBER_RELATIVE else BlockPhrase.ADD_MEMBER
+    } else {
+        if (isFromThisActor(block)) BlockPhrase.ADD_ACTOR_RELATIVE else BlockPhrase.ADD_ACTOR
     }
 
     /**

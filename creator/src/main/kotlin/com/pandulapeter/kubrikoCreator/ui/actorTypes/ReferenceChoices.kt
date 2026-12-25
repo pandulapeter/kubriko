@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 
 /**
- * What a Property naming another part of the project can be set to: the project's Actor types, and its sound and music
+ * What a Property naming another part of the project can be set to: the project's Actor types and cast, and its sound and music
  * files (null while they aren't known yet).
  */
 internal data class ReferenceChoices(

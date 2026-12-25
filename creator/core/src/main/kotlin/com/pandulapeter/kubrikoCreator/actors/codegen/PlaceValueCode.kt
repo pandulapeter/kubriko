@@ -61,7 +61,7 @@ internal object PlaceValueCode {
         }
     }
 
-    private fun isNearestKnown(place: PlaceValue.Nearest, scope: BlockScope) = scope.kind == BlockTypeKind.ACTOR && place.actorType in scope.actorTypeNames
+    private fun isNearestKnown(place: PlaceValue.Nearest, scope: BlockScope) = scope.kind == BlockTypeKind.ACTOR && scope.actorTypeOf(place.actorType) != null
 
     private fun isMarkerKnown(place: PlaceValue.Marker, scope: BlockScope) = MovingCode.targetClassOf(place, scope) != null
 }

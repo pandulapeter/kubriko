@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -44,6 +45,7 @@ internal class TypeEditorContextCache {
     private var types: List<BlockTypeDefinition>? = null
     private var outlines: List<TypeOutline>? = null
     private var outlinesByDefinition = IdentityHashMap<BlockTypeDefinition, TypeOutline>()
+    private var cast: List<CastMemberDefinition> = emptyList()
     private var family: ActorTypeFamily? = null
     private var managerTypes: List<ManagerTypeDefinition> = emptyList()
     private var actorTypesByName: Map<String, ActorTypeDefinition> = emptyMap()
@@ -62,8 +64,9 @@ internal class TypeEditorContextCache {
         projectBlocks: List<EventDefinition> = emptyList(),
         customEvents: List<CustomEventDefinition> = emptyList(),
         words: List<KotlinWord> = emptyList(),
+        cast: List<CastMemberDefinition> = emptyList(),
     ): TypeEditorContext {
-        val family = familyOf(types)
+        val family = familyOf(types, cast)
         val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents, words)
         val scope = scope?.takeIf { scopeKey == this.scopeKey } ?: BlockScope.of(
             definition = definition,
@@ -97,23 +100,24 @@ internal class TypeEditorContextCache {
     }
 
     /**
-     * The family of [types]' Actor types, the same instance for as long as their outlines stay the same. A definition
+     * The family of [types]' Actor types and the [cast] of them, the same instance for as long as their outlines stay the same. A definition
      * kept from the last list keeps its outline, so a keystroke outlines only the type it changed. The family and the
      * scope's Manager types are built from the outlines ([TypeOutline.definition]), so what is kept holds no Blocks that
      * go stale.
      */
-    private fun familyOf(types: List<BlockTypeDefinition>): ActorTypeFamily {
+    private fun familyOf(types: List<BlockTypeDefinition>, cast: List<CastMemberDefinition>): ActorTypeFamily {
         val current = family
-        if (current != null && types === this.types) return current
+        if (current != null && types === this.types && cast == this.cast) return current
         this.types = types
         actorTypesByName = types.filterIsInstance<ActorTypeDefinition>().associateBy { it.name }
         val previousOutlines = outlinesByDefinition
         outlinesByDefinition = IdentityHashMap<BlockTypeDefinition, TypeOutline>(types.size)
         val outlines = types.map { definition -> (previousOutlines[definition] ?: TypeOutline.of(definition)).also { outlinesByDefinition[definition] = it } }
-        if (current != null && outlines == this.outlines) return current
+        if (current != null && outlines == this.outlines && cast == this.cast) return current
         this.outlines = outlines
+        this.cast = cast
         val definitions = outlines.map(TypeOutline::definition)
         managerTypes = definitions.filterIsInstance<ManagerTypeDefinition>()
-        return ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()).also { family = it }
+        return ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>(), cast).also { family = it }
     }
 }

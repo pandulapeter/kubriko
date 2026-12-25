@@ -23,7 +23,7 @@ import kotlinx.serialization.json.JsonObject
  * group only some have is null.
  *
  * @param properties The Properties the types of all of them have by the same name and of the same kind, in the order of
- *   the first one's.
+ *   the first one's, without those a member of the cast among them has its own values for.
  */
 internal data class SharedActorValues(
     val position: Position?,
@@ -81,8 +81,10 @@ internal data class SharedActorValues(
 
         private fun propertiesOf(actors: List<SelectedActor>, family: ActorTypeFamily): List<Property> {
             val propertiesByType = actors.mapTo(LinkedHashSet()) { it.entry.typeId }.associateWith { typeId -> family.propertiesOf(typeId).associateBy { it.name } }
+            // Only the cast changes what a member has of its own.
+            val ownNames = actors.mapNotNull { SceneDocument.castMemberOf(it.entry.state)?.let(family.cast::get) }.flatMapTo(HashSet()) { member -> member.values.map { it.name } }
             val common = propertiesByType.values.firstOrNull()?.values.orEmpty().filter { property ->
-                propertiesByType.values.all { other -> other[property.name]?.let(PropertyKind::of) == PropertyKind.of(property) }
+                property.name !in ownNames && propertiesByType.values.all { other -> other[property.name]?.let(PropertyKind::of) == PropertyKind.of(property) }
             }
             if (common.isEmpty()) return emptyList()
             return common.map { property ->

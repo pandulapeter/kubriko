@@ -139,9 +139,9 @@ internal object OtherActorCode {
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
-                "$REGISTRY.$function<$actorClass>(${ActorListsCode.of(actorClass)}, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
+                "$REGISTRY.$function<$actorClass>(${CastCode.actorsOf(block.actorType, scope)}, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
             ),
-            needs = setOf(BlockNeed.ACTOR_LISTS),
+            needs = setOf(CastCode.needOf(block.actorType, scope)),
         )
     }
 

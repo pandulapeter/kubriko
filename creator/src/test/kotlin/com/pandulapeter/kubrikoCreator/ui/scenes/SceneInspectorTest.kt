@@ -89,6 +89,7 @@ class SceneInspectorTest {
                 selectedIds = listOf("a"),
                 actorTypes = emptyList(),
                 managerTypes = emptyList(),
+                cast = emptyList(),
                 audioFiles = null,
                 newerLibraries = newerLibraries,
                 onOpenSceneSettings = {},

@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMembers
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -202,7 +204,8 @@ public object ActorTypeCodeGenerator {
 
     /**
      * The part of an Actor type's class that keeps its state: the Actor's name, [save], its `State` (with the name and
-     * [properties], its own and inherited ones, at their initial values), and the companion with its sprite and Scene metadata.
+     * [properties], its own and inherited ones, at their initial values), and the companion with its sprite and Scene metadata; and which
+     * member of the [cast], the members of its type, the Actor is, if there are any.
      */
     internal fun StringBuilder.appendSavedState(
         definition: ActorTypeDefinition,
@@ -210,13 +213,15 @@ public object ActorTypeCodeGenerator {
         properties: List<PropertyDefinition>,
         packageName: String,
         imports: MutableSet<String>,
+        cast: List<CastMemberDefinition>,
         appendCompanionMembers: StringBuilder.() -> Unit = {},
     ) {
-        val savedProperties = ActorNames.savedWith(properties)
+        val savedProperties = ActorNames.savedWith(if (cast.isEmpty()) properties else listOf(CastMembers.property) + properties)
         val spriteAccessor = appearance.sprite?.let(SpriteFiles::accessorOf)
         imports += SAVED_STATE_IMPORTS
         if (spriteAccessor != null) imports += listOf("$packageName.resources.Res", "$packageName.resources.allDrawableResources")
         with(NamedActorCode) { appendName() }
+        if (cast.isNotEmpty()) with(CastCode) { appendMemberField(cast) }
         appendLine()
         appendLine("    override fun save() = State(")
         appendLine("        body = body,")
@@ -247,6 +252,7 @@ public object ActorTypeCodeGenerator {
         appendLine("        val metadata = EditableMetadata.create<${definition.name}, State>(typeId = \"${definition.name}\") { position ->")
         appendLine("            State(body = BoxBody(initialPosition = position, initialSize = SceneSize(${unitLiteral(appearance.width)}, ${unitLiteral(appearance.height)})))")
         appendLine("        }")
+        if (cast.isNotEmpty()) with(CastCode) { appendStateFunction(appearance, cast) }
         appendCompanionMembers()
         appendLine("    }")
     }
@@ -254,7 +260,8 @@ public object ActorTypeCodeGenerator {
     /**
      * The registry of the Scene metadata of every block-built Actor type, of the Scene settings ([SceneSettingsCodeGenerator]),
      * and of the values Scenes give the Properties of [managerTypes] ([ManagerSceneValuesCode]), with what creates Actors of
-     * [createdTypes] ([ActorCreationCode]).
+     * [createdTypes] ([ActorCreationCode]), and the names of the [cast], each standing for the member as its type's name does for
+     * the type's Actors.
      */
     internal fun generateRegistry(
         actorTypeNames: List<String>,
@@ -262,7 +269,9 @@ public object ActorTypeCodeGenerator {
         managerTypes: List<ManagerTypeDefinition> = emptyList(),
         baseClassNames: Set<String> = emptySet(),
         createdTypes: List<ActorCreationCode.CreatedType> = emptyList(),
+        cast: Collection<CastMemberDefinition> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
+        val createdMembers = createdTypes.flatMap { it.cast }.toSet()
         val sceneValues = ManagerSceneValuesCode.typesWithValues(managerTypes)
         appendLine("package $packageName.$GENERATED_PACKAGE")
         appendLine()
@@ -281,7 +290,8 @@ public object ActorTypeCodeGenerator {
         (actorTypeNames + SceneSettingsCodeGenerator.SETTINGS_NAME + SceneMarkerCode.NAME + sceneValues.map { it.name }).sorted().forEach { appendLine("        $it.metadata,") }
         appendLine("    )")
         // Even without Actor types, since a Manager type's Blocks can take their type from a Property that names none.
-        with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }
+        with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames, cast, createdMembers) }
+        with(CastCode) { appendMetadata(cast.filter { it.name in createdMembers }) }
         with(OtherActorCode) { appendSections(actorTypeNames, baseClassNames) }
         with(ListCode) { appendFunctions() }
         with(ActorCreationCode) { appendFunctions(createdTypes) }

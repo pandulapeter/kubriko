@@ -17,6 +17,8 @@ import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -29,13 +31,14 @@ import kotlin.test.assertEquals
 class ActorInspectorTest {
     private val changes = mutableListOf<SetActorValues.Input>()
 
-    private fun inspecting(state: String, definition: ActorTypeDefinition?, isMarker: Boolean = false, checks: ComposeUiTest.() -> Unit) = uiTest(width = 280, height = 500) {
+    private fun inspecting(state: String, definition: ActorTypeDefinition?, isMarker: Boolean = false, member: CastMemberDefinition? = null, checks: ComposeUiTest.() -> Unit) = uiTest(width = 280, height = 500) {
         showing {
             ActorInspector(
                 body = ActorBodyValues.of(if (isMarker) PointBody() else BoxBody()),
                 state = state,
                 definition = definition,
                 isMarker = isMarker,
+                member = member,
                 appearance = ActorAppearance(),
                 onChange = { changes += SetActorValues.Input("main", "a1").it() },
                 onStateValueChange = { _, _, _ -> },
@@ -70,5 +73,17 @@ class ActorInspectorTest {
     @Test
     fun aHandWrittenOneHasNoNameField() = inspecting("{}", definition = null) {
         onNodeWithText("For Blocks to find it by", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aMembersOwnValuesAreLeftToTheCast() {
+        val villager = ActorTypeDefinition("Villager", properties = listOf(PropertyDefinition.Number("coins", 1f), PropertyDefinition.Text("trade", "none")))
+        val smith = CastMemberDefinition("Smith", "Villager", values = listOf(PropertyDefinition.Number("coins", 9f)))
+        inspecting("""{"castMember":"Smith"}""", villager, member = smith) {
+            saveSnapshot("actor-inspector-cast-member")
+            onNodeWithText("trade").assertExists()
+            onNodeWithText("coins").assertDoesNotExist()
+            onNodeWithText("changed in the cast: coins", substring = true).assertExists()
+        }
     }
 }

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -112,7 +113,7 @@ internal object ConditionCode {
                 needs = setOf(BlockNeed.MOVEMENT),
             )
             is ConditionDefinition.Distance -> when (val type = condition.actorType) {
-                is ActorTypeValue.Fixed -> type.name.takeIf { it in scope.actorTypeNames }?.let(::stringLiteral)
+                is ActorTypeValue.Fixed -> type.name.takeIf { scope.actorTypeOf(it) != null }?.let(::stringLiteral)
                 is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(type, scope)
             }?.let { name ->
                 BlockCode(
@@ -134,7 +135,8 @@ internal object ConditionCode {
             is ConditionDefinition.Compare -> BlockCode(listOf("${NumberValueCode.float(condition.value, scope)} ${condition.comparison.operator} ${NumberValueCode.float(condition.to, scope)}"))
             is ConditionDefinition.Chance -> BlockCode(listOf("${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RANDOM_FIELD}.nextFloat() * 100f < ${NumberValueCode.float(condition.percent, scope)}"))
             is ConditionDefinition.Paused -> BlockCode(listOf((if (condition.isPaused) "!" else "") + "$STATE_MANAGER_FIELD.isRunning.value"), needs = setOf(BlockNeed.STATE_MANAGER))
-            is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)))
+            is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)), needs = setOfNotNull(BlockNeed.CAST.takeIf { CastCode.isMember(condition.actorType, scope) }))
+            is ConditionDefinition.CastMember -> CastCode.condition(condition, scope)
             is ConditionDefinition.LostActor -> MovingCode.lostActorConditionOf(condition)
             is ConditionDefinition.Combined -> combinedOf(condition, scope)
         }
@@ -152,8 +154,9 @@ internal object ConditionCode {
         } else {
             "false"
         }
-        if (actorType !in scope.actorTypeNames) return "false"
         val family = scope.family
+        if (CastCode.isMember(actorType, scope)) return memberStateCheckOf(condition, actorType, checkNotNull(family), scope)
+        if (actorType !in scope.actorTypeNames) return "false"
         if (family == null || !scope.canOtherBe(actorType)) return (!condition.isIn).toString()
         if (condition.state !in family.statesOf(actorType)) return "false"
         val state = "${OtherActorCode.OTHER}.${StateNaming.CURRENT_STATE_FIELD}"
@@ -163,5 +166,15 @@ internal object ConditionCode {
         } else {
             (if (condition.isIn) "" else "!") + "(${OtherActorCode.OTHER} is ${scope.classOf(actorType)} && $state == $constant)"
         }
+    }
+
+    /**
+     * [condition] on the member of the cast called [member], wherever it is.
+     */
+    private fun memberStateCheckOf(condition: ConditionDefinition.InState, member: String, family: ActorTypeFamily, scope: BlockScope): String {
+        val actorType = checkNotNull(scope.actorTypeOf(member))
+        if (condition.state !in family.statesOf(actorType)) return "false"
+        val constant = "${scope.classOf(family.rootOf(actorType))}.${StateNaming.constantOf(condition.state)}"
+        return CastCode.readingMember(member, scope, absent = "false", "it[0].${StateNaming.CURRENT_STATE_FIELD} ${if (condition.isIn) "==" else "!="} $constant")
     }
 }

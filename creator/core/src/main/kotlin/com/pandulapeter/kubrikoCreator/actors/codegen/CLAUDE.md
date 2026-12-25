@@ -197,3 +197,6 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   out `@Exposed`, since Kubriko's own Scene editor has no field for one, and numbers are looked for by the registry's
   functions, since the list's would box.
 - Local values are declared in a `run { }` per Event, since several Events of one kind share one function.
+- **Who of the cast is here** is read only from `GeneratedCast`, which a project without a cast doesn't get, so its other code stays
+  as it was. Only a Block's removal or `setGone` makes a member gone for good; leaving with its Scene doesn't. A new way to
+  add or remove Actors has to go through `bring` and `onRemovedByBlock`, or a member would be there twice or never gone.

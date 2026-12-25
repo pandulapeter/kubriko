@@ -14,9 +14,11 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -35,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
@@ -86,6 +89,29 @@ class RenamingFollowsReferencesTest {
         RelationKind.RUNS_FOR,
         RelationKind.HANDS_ON,
         RelationKind.CARRIES,
+        RelationKind.IS_CAST_AS,
+    )
+
+    /**
+     * What names a type names a member of the cast too, but for what asks about any Actor of a type.
+     */
+    private val castMemberKinds = setOf(
+        RelationKind.ADDS,
+        RelationKind.MOVES_TOWARDS,
+        RelationKind.MEASURES,
+        RelationKind.CHECKS_STATE_OF,
+        RelationKind.CHECKS_MEMBER,
+        RelationKind.READS_TIME_IN_STATE_OF,
+        RelationKind.SENSES,
+        RelationKind.LOOKS_FOR,
+        RelationKind.HEADS_FOR,
+        RelationKind.PLACES,
+        RelationKind.STARTS_AS,
+        RelationKind.SAVES_REFERENCE_TO,
+        RelationKind.SENDS_TO,
+        RelationKind.RUNS_FOR,
+        RelationKind.HANDS_ON,
+        RelationKind.NAMES_IN_KOTLIN,
     )
     private val managerTypeKinds = setOf(
         RelationKind.CHANGES,
@@ -98,9 +124,9 @@ class RenamingFollowsReferencesTest {
         RelationKind.MENTIONS,
     )
     private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_AS, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
-    private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES, RelationKind.GIVES_NEW_ACTOR)
+    private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES, RelationKind.GIVES_NEW_ACTOR, RelationKind.HAS_VALUE_FOR)
     private val pageKinds = setOf(RelationKind.MENTIONS)
-    private val spriteKinds = setOf(RelationKind.DRAWN_AS, RelationKind.SHOWS, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
+    private val spriteKinds = setOf(RelationKind.DRAWN_AS, RelationKind.SHOWS, RelationKind.SHOWN_AS, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val fontKinds = setOf(RelationKind.WRITES_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val audioKinds = setOf(RelationKind.PLAYS, RelationKind.STARTS_AS, RelationKind.SAVES_REFERENCE_TO, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val timerKinds = setOf(RelationKind.USES_TIMER, RelationKind.NAMES_IN_KOTLIN)
@@ -117,7 +143,7 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun everyKindOfReferenceIsCoveredByARename() {
-        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + routineKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
+        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + castMemberKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + routineKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
     }
 
     private fun CommandContext.writeFile(path: String, text: String) = File(project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text)
@@ -181,6 +207,7 @@ class RenamingFollowsReferencesTest {
         val spawner = ActorTypeDefinition(name = "Spawner", properties = listOf(PropertyDefinition.ActorType("spawned", "Brick")))
         val context = commandContext(ball, brick, bigBrick, game, spawner)
         context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by", "Brick"))))
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Cornerstone", "Brick")))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Brick","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Brick\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Brick()")
@@ -252,6 +279,7 @@ class RenamingFollowsReferencesTest {
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Boss"), arguments = listOf(BlockArgument.Number("hp")))))),
         )
         val context = commandContext(enemy, boss, nest)
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Grunt", "Enemy", values = listOf(PropertyDefinition.Number("hp", 7f)))))
         context.assertFollowed(RelationSubject.Property("Enemy", "hp"), RelationSubject.Property("Enemy", "health"), propertyKinds) {
             EditProperty.apply(context, EditProperty.Input("Enemy", "hp", PropertyDefinition.Number("health")))
         }
@@ -285,6 +313,7 @@ class RenamingFollowsReferencesTest {
     fun renamingASpriteFollowsEveryReferenceToIt() = runTest {
         val ball = ActorTypeDefinition(name = "Ball", sprite = "drawable/ball.png")
         val context = commandContext(ball)
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Bouncy", "Ball", portrait = "drawable/ball.png")))
         File(context.project.rootDirectory, "src/commonMain/composeResources/drawable/ball.png").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(1))
         context.writeFile("src/commonMain/kotlin/Game.kt", "val ball = Res.drawable.ball")
         CreatePage.apply(context, CreatePage.Input("README", "# Game\n\n![The ball](../src/commonMain/composeResources/drawable/ball.png)\n\nA [ball](../src/commonMain/composeResources/drawable/ball.png).\n"))
@@ -443,6 +472,46 @@ class RenamingFollowsReferencesTest {
         val context = commandContext(enemy, boss)
         context.assertFollowed(RelationSubject.CustomBlock("Enemy", "explode"), RelationSubject.CustomBlock("Enemy", "blast"), customBlockKinds) {
             RenameCustomBlock.apply(context, RenameCustomBlock.Input("Boss", "explode", "blast"))
+        }
+    }
+
+    @Test
+    fun renamingAMemberOfTheCastFollowsEveryReferenceToIt() = runTest {
+        val villager = ActorTypeDefinition(name = "Villager", states = listOf("idle"))
+        val crier = ActorTypeDefinition(
+            name = "Crier",
+            properties = listOf(PropertyDefinition.ActorType("friend", "Smith")),
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.AddActor(ActorTypeValue.Fixed("Smith")),
+                        BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Smith")),
+                        BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Smith", arguments = listOf(BlockArgument.ActorType("by", ActorTypeValue.Fixed("Smith")))),
+                        BlockDefinition.SetVelocity(x = NumberValue.TimeInState("Smith"), y = NumberValue.DistanceTo("Smith")),
+                        MovingBlock.WalkTo(PlaceValue.Nearest("Smith")),
+                        BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Smith"))),
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.CanSee("Smith")),
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Smith")),
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.CastMember("Smith")),
+                        BlockDefinition.End,
+                        BlockDefinition.WithActors("Smith"),
+                        BlockDefinition.End,
+                    ),
+                ),
+            ),
+        )
+        val context = commandContext(villager, crier)
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by"))))
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Smith", "Villager")))
+        context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Villager","state":"{\"castMember\":\"Smith\"}"},{"typeId":"Crier","state":"{\"friend\":\"Smith\"}"}]""")
+        context.scenes.refresh()
+        context.writeFile("src/commonMain/kotlin/Game.kt", "val first = \"Smith\"")
+        context.assertFollowed(RelationSubject.CastMember("Smith"), RelationSubject.CastMember("Ironsmith"), castMemberKinds) {
+            RenameCastMember.apply(context, RenameCastMember.Input("Smith", "Ironsmith"))
         }
     }
 

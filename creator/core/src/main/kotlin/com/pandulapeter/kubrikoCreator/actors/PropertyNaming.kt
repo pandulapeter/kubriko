@@ -37,7 +37,7 @@ public object PropertyNaming {
      */
     private val actorMemberNames = setOf(
         "look", "animation", "animationSpeed", "isAnimationLooping", "velocityInDirection", "opacity", "velocityFromKeys",
-        "sceneChangesWhenAdded", "actorCountGuard", ActorNames.PROPERTY, StateNaming.CURRENT_STATE_FIELD,
+        "sceneChangesWhenAdded", "actorCountGuard", ActorNames.PROPERTY, CastMembers.PROPERTY, StateNaming.CURRENT_STATE_FIELD,
     ) + AnimationNaming.reservedNames
 
     /**
@@ -73,10 +73,11 @@ public object PropertyNaming {
 
     /**
      * Why [name] can't be the name of a parameter or a local value in a type of [kind] among [existingNames], or null if it
-     * can: what can't be a Property's, but for the Actor's name, which no generated function reads, so one may hide it.
+     * can: what can't be a Property's, but for the Actor's name and the member of the cast it is, which no generated function reads,
+     * so one may hide them.
      */
     public fun validateLocal(name: String, existingNames: Collection<String>, kind: BlockTypeKind): NameProblem? = when {
-        name != ActorNames.PROPERTY -> validate(name, existingNames, kind)
+        name != ActorNames.PROPERTY && name != CastMembers.PROPERTY -> validate(name, existingNames, kind)
         existingNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.PROPERTY_TAKEN
         else -> null
     }

@@ -40,6 +40,13 @@ public sealed interface RevealedPlace {
     ) : RevealedPlace
 
     /**
+     * The member [name] of the cast, in the cast's editor.
+     */
+    public data class CastMember(
+        val name: String,
+    ) : RevealedPlace
+
+    /**
      * Actors of a Scene, by their IDs.
      */
     public data class InScene(

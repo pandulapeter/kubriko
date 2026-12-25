@@ -47,7 +47,7 @@ public sealed interface PlaceValue {
     @SerialName("nearest")
     @Description("The nearest other Actor of an Actor type (inheriting types included, removed ones not) as the Block starts, followed as it moves; nowhere while there is none, or once it is removed.")
     public data class Nearest(
-        @Description("The name of the Actor type. Always give one: left out or empty, it is nowhere.")
+        @Description("The name of the Actor type, or of a member of the cast. Always give one: left out or empty, it is nowhere.")
         @SerialName("actorType") val actorType: String = "",
     ) : PlaceValue
 

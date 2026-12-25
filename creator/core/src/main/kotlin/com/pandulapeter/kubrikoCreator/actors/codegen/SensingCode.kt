@@ -39,7 +39,7 @@ internal object SensingCode {
         val actorType = value.sensedType
         val target = when {
             actorType == null -> OtherActorCode.OTHER.takeIf { scope.otherActor != null }
-            actorType in scope.actorTypeNames -> ActorTypeValueCode.nearestCall(stringLiteral(actorType), "this")
+            (value !is NumberValue.ActorsWithin && scope.actorTypeOf(actorType) != null) || actorType in scope.actorTypeNames -> ActorTypeValueCode.nearestCall(stringLiteral(actorType), "this")
             else -> null
         } ?: return none
         return when (value) {
@@ -77,7 +77,7 @@ internal object SensingCode {
                 val actorType = value.sensedType
                 when {
                     actorType == null -> if (scope.otherActor != null) add(BlockNeed.SENSING)
-                    actorType !in scope.actorTypeNames -> Unit
+                    scope.actorTypeOf(actorType) == null || (value is NumberValue.ActorsWithin && actorType !in scope.actorTypeNames) -> Unit
                     value is NumberValue.ActorsWithin -> addAll(listOf(BlockNeed.SENSING, BlockNeed.ACTOR_LISTS))
                     value is NumberValue.DistanceTo -> addAll(ActorTypeValueCode.needs)
                     else -> addAll(ActorTypeValueCode.needs + BlockNeed.SENSING)

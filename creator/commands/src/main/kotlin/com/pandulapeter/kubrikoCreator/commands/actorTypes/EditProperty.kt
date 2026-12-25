@@ -13,11 +13,14 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withPropertyReplaced
@@ -30,10 +33,12 @@ import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
+import com.pandulapeter.kubrikoCreator.commands.putDefinitions
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -153,15 +158,19 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         } else {
             renameInDescendants(context, input, ::change).also { members ->
                 val words = context.requireBlockTypes.words.value
-                val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it })
+                val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it }, context.model.cast)
                 context.model.typesWithProjectBlocks.forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
             }
         }
+        val definitions = context.model.definitionsBesideTypes
+        val changedDefinitions = if (definition is ManagerTypeDefinition) DefinitionSets.EMPTY else context.definitionsChangedBy(renaming(NamedKind.PROPERTY, input.property, input.newProperty.name) { it.owner in sceneTypes })
         context.requireBlockTypes.putAll(changedTypes.values)
+        context.requireBlockTypes.putDefinitions(changedDefinitions)
         return try {
             context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }
         } catch (exception: Exception) {
             context.requireBlockTypes.putAll(previousTypes.values)
+            context.requireBlockTypes.putDefinitions(definitions - context.model.definitionsBesideTypes)
             throw exception
         }
     }

@@ -14,8 +14,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * gets its ancestors' Properties and Events, and replaces an Event of theirs with one of its own of the same kind.
  *
  * Built from every Actor type of the project; a `parent` naming no Actor type, or making a cycle, counts as none.
+ *
+ * @param cast The members of the project's cast, which are of these types.
  */
-public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
+public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>, cast: List<CastMemberDefinition> = emptyList()) {
     private val byName = actorTypes.associateBy { it.name }
     private val parents: Map<String, String> = actorTypes.associate { it.name to it.parent }.let { declaredParents ->
         actorTypes.mapNotNull { type ->
@@ -24,6 +26,27 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     }
     private val children: Map<String, List<String>> = parents.entries.groupBy({ it.value }, { it.key }).mapValues { (_, names) -> names.sorted() }
     internal val namesWithChildren: Set<String> = children.keys
+
+    /**
+     * The members of the cast the game can have ([CastMembers.playable]), by their names.
+     */
+    public val cast: Map<String, CastMemberDefinition> by lazy { CastMembers.playable(cast, this) }
+
+    /**
+     * The members of the [cast] that are of [actorType] itself, by name.
+     */
+    internal fun castOf(actorType: String): List<CastMemberDefinition> = cast.values.filter { it.actorType == actorType }.sortedBy { it.name }
+
+    /**
+     * [actorTypes] with the names of the members of the [cast] of them: all that names Actors of one of them.
+     */
+    public fun namesOfActorsOf(actorTypes: Set<String>): Set<String> = actorTypes + cast.values.filter { it.actorType in actorTypes }.map { it.name }
+
+    /**
+     * The Actor type the Actors called [name] are of: the type of that name itself, or the one the member of the cast is of, or
+     * null for neither.
+     */
+    public fun actorTypeOf(name: String): String? = if (name in byName) name else cast[name]?.actorType
 
     /**
      * Every Actor type.

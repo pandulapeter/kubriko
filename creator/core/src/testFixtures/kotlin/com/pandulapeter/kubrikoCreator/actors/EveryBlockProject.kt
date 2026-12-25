@@ -83,6 +83,7 @@ object EveryBlockProject {
         EveryBlockTypes.all.forEach(store::save)
         EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
         EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
+        EveryBlockTypes.cast.forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
     }
 
     private const val HUD = "Hud"

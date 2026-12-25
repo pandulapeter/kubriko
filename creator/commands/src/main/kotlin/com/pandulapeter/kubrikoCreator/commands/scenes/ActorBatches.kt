@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
@@ -17,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.appearanceOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorType
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -31,9 +33,11 @@ internal fun CommandContext.validatePlacements(scene: String, placements: List<P
     ?: run {
         val ids = readScene(scene).mapTo(HashSet()) { it.id }
         val handWritten = handWrittenActorTypeIds()
+        val members = readScene(scene).mapNotNullTo(HashSet()) { SceneDocument.castMemberOf(it.state) }
         placements.firstNotNullOfOrNull { placement ->
             validatePlacedType(placement.actorType, handWritten)
                 ?: validateHasActors(placement.actorType)
+                ?: Rejection(CommandProblem.CAST_MEMBER_PLACED_ALREADY, placement.actorType).takeIf { placement.actorType in model.family.cast && !members.add(placement.actorType) }
                 ?: (if (placement.x.isFinite() && placement.y.isFinite()) null else Rejection(CommandProblem.NUMBER_INVALID))
                 ?: placement.actorId?.let { id -> validateNewActorId(id) { it in ids } }
         }
@@ -45,11 +49,25 @@ internal fun CommandContext.validatePlacements(scene: String, placements: List<P
  */
 private fun CommandContext.validatePlacedType(actorType: String, handWritten: Set<String>) = when {
     actorType == SceneMarkerCode.NAME -> if (blockTypes == null) Rejection(CommandProblem.SCENE_MARKER_WITHOUT_GENERATED_CODE) else null
-    actorType in handWritten -> null
+    actorType in handWritten || actorType in model.family.cast -> null
     else -> validateActorType(actorType)
 }
 
 private fun CommandContext.validateHasActors(actorType: String): Rejection? = model.actorType(actorType)?.let(::validateNotOnlyParent)
+
+/**
+ * Why an Actor of [typeId] in a Scene can't say it is the member of the cast called [member]: there is none, it is of another
+ * type, or, if the name [isTaken], another Actor of the Scene is it.
+ */
+internal fun ProjectModel.validateMemberInScene(member: String, typeId: String, isTaken: Boolean): Rejection? {
+    val definition = castMember(member)
+    return when {
+        definition == null -> SimilarNames.rejection(LookupProblem.CAST_MEMBER_UNKNOWN, LookupProblem.CAST_MEMBER_UNKNOWN_SIMILAR, member, cast.map { it.name }, member)
+        definition.actorType != typeId && definition.actorType.isNotEmpty() -> Rejection(CommandProblem.CAST_MEMBER_OF_OTHER_TYPE, member, definition.actorType)
+        isTaken -> Rejection(CommandProblem.CAST_MEMBER_PLACED_ALREADY, member)
+        else -> null
+    }
+}
 
 /**
  * Why a Scene can't have Actors of [actorType]: it is only there to be inherited from.
@@ -69,7 +87,7 @@ internal fun CommandContext.handWrittenActorTypeIds(): Set<String> {
 
 /**
  * Adds the Actors of [placements], which [validatePlacements] accepted, to the end of the Scene [scene]: those of
- * block-built types at the size their types give them, Markers where they are, and those of types written by hand as their
+ * block-built types, and the members of the cast, at the size their types give them, Markers where they are, and those of types written by hand as their
  * metadata creates them.
  *
  * @return The placed Actors, each with its ID (the one given, or a new one), or why they weren't placed: a class written by
@@ -80,11 +98,13 @@ internal suspend fun CommandContext.placeActors(scene: String, placements: List<
     val ids = actors.mapTo(HashSet()) { it.id }
     placements.forEach { placement -> placement.actorId?.let(ids::add) }
     val placed = placements.map { placement ->
-        val definition = model.actorType(placement.actorType)
+        val member = model.family.cast[placement.actorType]
+        val typeId = member?.actorType ?: placement.actorType
+        val definition = model.actorType(typeId)
         val id = placement.actorId ?: SceneDocument.newId(ids).also(ids::add)
         val state = if (definition != null) {
             val appearance = appearanceOf(definition.name)
-            SceneDocument.blockBuiltState(placement.x, placement.y, appearance.width, appearance.height)
+            SceneDocument.blockBuiltState(placement.x, placement.y, appearance.width, appearance.height).let { if (member == null) it else SceneDocument.withCastMember(it, member.name) }
         } else if (placement.actorType == SceneMarkerCode.NAME) {
             SceneDocument.markerState(placement.x, placement.y)
         } else {
@@ -92,7 +112,7 @@ internal suspend fun CommandContext.placeActors(scene: String, placements: List<
                 ?.takeIf { SceneDocument.stateObject(it) != null }
                 ?: return Placed.Failed(Rejection(CommandProblem.SCENE_ACTOR_NOT_CREATED, placement.actorType))
         }
-        SceneActorEntry(placement.actorType, state, id)
+        SceneActorEntry(typeId, state, id)
     }
     writeScene(scene, actors + placed)
     return Placed.Done(placed)
@@ -193,11 +213,13 @@ internal fun CommandContext.validateRestorations(scene: String, restorations: Li
     ?: run {
         val actors = readScene(scene)
         val ids = actors.mapTo(HashSet()) { it.id }
+        val members = actors.mapNotNullTo(HashSet()) { SceneDocument.castMemberOf(it.state) }
         restorations.withIndex().firstNotNullOfOrNull { (position, restored) ->
             when {
                 restored.actorIndex != null && restored.actorIndex !in 0..actors.size + position -> Rejection(LookupProblem.INDEX_INVALID, restored.actorIndex.toString(), (actors.size + position).toString())
                 SceneDocument.stateObject(restored.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
                 isRestoring -> restored.actorId?.takeIf { it in ids }?.let { Rejection(CommandProblem.ACTOR_ID_TAKEN, it) }
+                SceneDocument.castMemberOf(restored.state)?.let { !members.add(it) } == true -> Rejection(CommandProblem.CAST_MEMBER_PLACED_ALREADY, checkNotNull(SceneDocument.castMemberOf(restored.state)))
                 else -> validateHasActors(restored.typeId) ?: restored.actorId?.let { id -> validateNewActorId(id) { it in ids } }
             }
         }

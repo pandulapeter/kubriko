@@ -1,0 +1,12 @@
+{
+  "name": "Smith",
+  "actorType": "EveryBlock",
+  "title": "The \"old\" smith's",
+  "description": "Shoes the horses",
+  "portrait": "drawable/every-block.png",
+  "values": [
+    {"type": "number", "name": "score", "initialValue": 9.0},
+    {"type": "text", "name": "title", "initialValue": "Say \"$hi\""},
+    {"type": "toggle", "name": "isShielded", "initialValue": true}
+  ]
+}

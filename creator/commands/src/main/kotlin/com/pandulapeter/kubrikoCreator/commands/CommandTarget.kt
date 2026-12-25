@@ -72,6 +72,13 @@ public sealed interface CommandTarget {
         val name: String,
     ) : CommandTarget
 
+    /**
+     * One of the project's cast, by its name.
+     */
+    public data class CastMember(
+        val name: String,
+    ) : CommandTarget
+
     public data object VersionControl : CommandTarget
 
     public data object Game : CommandTarget

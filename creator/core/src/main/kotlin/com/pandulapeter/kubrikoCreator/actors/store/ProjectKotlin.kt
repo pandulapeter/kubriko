@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
  * @param typeIds The type IDs its own classes register for Scenes, as far as their files say them.
  * @param usesNavigation Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode]'s file, as a type
  *   converted to code does.
+ * @param usesCast Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.CastCode]'s file.
  */
 internal data class ProjectKotlin(
     val words: List<KotlinWord>,
@@ -33,4 +34,5 @@ internal data class ProjectKotlin(
     val history: KotlinWordHistory = KotlinWordHistory(),
     val typeIds: List<String> = emptyList(),
     val usesNavigation: Boolean = false,
+    val usesCast: Boolean = false,
 )

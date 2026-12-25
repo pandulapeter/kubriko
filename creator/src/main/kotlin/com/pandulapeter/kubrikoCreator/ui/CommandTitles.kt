@@ -61,6 +61,11 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -167,6 +172,7 @@ import kubriko.creator.generated.resources.command_check_project
 import kubriko.creator.generated.resources.command_commit
 import kubriko.creator.generated.resources.command_convert_to_code
 import kubriko.creator.generated.resources.command_create_actor_type
+import kubriko.creator.generated.resources.command_create_cast_member
 import kubriko.creator.generated.resources.command_create_composable
 import kubriko.creator.generated.resources.command_create_custom_event
 import kubriko.creator.generated.resources.command_create_document
@@ -177,6 +183,7 @@ import kubriko.creator.generated.resources.command_create_scene
 import kubriko.creator.generated.resources.command_create_sprite
 import kubriko.creator.generated.resources.command_delete
 import kubriko.creator.generated.resources.command_delete_actor_type
+import kubriko.creator.generated.resources.command_delete_cast_member
 import kubriko.creator.generated.resources.command_delete_custom_block
 import kubriko.creator.generated.resources.command_delete_custom_event
 import kubriko.creator.generated.resources.command_delete_document
@@ -239,6 +246,7 @@ import kubriko.creator.generated.resources.command_remove_state
 import kubriko.creator.generated.resources.command_remove_text
 import kubriko.creator.generated.resources.command_rename
 import kubriko.creator.generated.resources.command_rename_actor_type
+import kubriko.creator.generated.resources.command_rename_cast_member
 import kubriko.creator.generated.resources.command_rename_custom_block
 import kubriko.creator.generated.resources.command_rename_custom_event
 import kubriko.creator.generated.resources.command_rename_folder
@@ -258,6 +266,8 @@ import kubriko.creator.generated.resources.command_set_actors_state
 import kubriko.creator.generated.resources.command_set_actors_values
 import kubriko.creator.generated.resources.command_set_appearance
 import kubriko.creator.generated.resources.command_set_carried_actor
+import kubriko.creator.generated.resources.command_set_cast_member_details
+import kubriko.creator.generated.resources.command_set_cast_member_value
 import kubriko.creator.generated.resources.command_set_composable
 import kubriko.creator.generated.resources.command_set_custom_block_details
 import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
@@ -359,6 +369,11 @@ private val commandTitles = mapOf(
     EditCustomEventParameter.name to Res.string.command_edit_custom_event_parameter,
     RemoveCustomEventParameter.name to Res.string.command_remove_custom_event_parameter,
     DeleteCustomEvent.name to Res.string.command_delete_custom_event,
+    CreateCastMember.name to Res.string.command_create_cast_member,
+    RenameCastMember.name to Res.string.command_rename_cast_member,
+    SetCastMemberDetails.name to Res.string.command_set_cast_member_details,
+    SetCastMemberValue.name to Res.string.command_set_cast_member_value,
+    DeleteCastMember.name to Res.string.command_delete_cast_member,
     SetAppearance.name to Res.string.command_set_appearance,
     SetMovement.name to Res.string.command_set_movement,
     SetInteracts.name to Res.string.command_set_interacts,

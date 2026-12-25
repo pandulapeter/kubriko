@@ -62,6 +62,18 @@ internal class ValueForms(
     val typeName: SentenceRule<String> = anyOf(NameRule(scope.actorTypeNames.map { it to it }), unchosen)
 
     /**
+     * A member of the cast, who is told by the name alone.
+     */
+    val castName: SentenceRule<String> = NameRule(scope.cast.keys.filter { it !in scope.actorTypeNames }.map { it to it })
+
+    val castNameOrNone: SentenceRule<String> = anyOf(castName, unchosen)
+
+    /**
+     * What [rule] reads in a project with a cast, so that others are never offered what is about one.
+     */
+    fun <T> aboutCast(rule: SentenceRule<T>): SentenceRule<T> = if (scope.cast.isEmpty()) anyOf() else rule
+
+    /**
      * A type the other Actor may be of.
      */
     val otherTypeName: SentenceRule<String> = anyOf(NameRule(scope.actorTypeNames.filter(scope::canOtherBe).map { it to it }), unchosen)
@@ -130,6 +142,9 @@ internal class ValueForms(
             property(PropertyKind.NUMBER).map { NumberValue.Property(it.name, it.owner) },
             form(ValuePhrase.TIME_IN_STATE) { NumberValue.TimeInState() },
             aboutOther(form(ValuePhrase.TIME_IN_STATE_OF_OTHER, otherTypeName or "") { NumberValue.TimeInState(it) }),
+            aboutCast(form(ValuePhrase.TIME_IN_STATE_OF, castName or "") { NumberValue.TimeInState(it) }),
+            aboutCast(form(ValuePhrase.DISTANCE_TO, castName or "") { NumberValue.DistanceTo(it) }),
+            aboutCast(form(ValuePhrase.DIRECTION_TO, castName or "") { NumberValue.DirectionTo(it) }),
             form(ValuePhrase.DISTANCE, typeName or "") { NumberValue.DistanceTo(it) },
             aboutOther(form(ValuePhrase.DISTANCE_TO_OTHER) { NumberValue.DistanceTo() }),
             form(ValuePhrase.DIRECTION, typeName or "") { NumberValue.DirectionTo(it) },
@@ -173,6 +188,7 @@ internal class ValueForms(
 
     val actorType: SentenceRule<ActorTypeValue> = anyOf(
         typeName.map { ActorTypeValue.Fixed(it) },
+        castName.map { ActorTypeValue.Fixed(it) },
         property(PropertyKind.ACTOR_TYPE).map { property -> property.takeIf { it.name.isNotEmpty() }?.let { ActorTypeValue.Property(it.name, it.owner) } },
     )
 
@@ -201,6 +217,7 @@ internal class ValueForms(
             form(ValuePhrase.WHERE_IT_STARTED) { PlaceValue.Start },
             aboutOther(form(ValuePhrase.THE_OTHER_ACTOR) { PlaceValue.Other }),
             form(ValuePhrase.OF_NEAREST, typeName or "") { PlaceValue.Nearest(it) },
+            castName.map { PlaceValue.Nearest(it) },
             form(ValuePhrase.MARKER, text or TextValue.Fixed("")) { PlaceValue.Marker(it) },
         )
     }

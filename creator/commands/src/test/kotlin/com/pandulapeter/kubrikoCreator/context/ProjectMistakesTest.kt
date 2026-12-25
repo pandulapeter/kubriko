@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
@@ -69,9 +70,12 @@ class ProjectMistakesTest {
         assertEquals(expected.sorted(), context.projectMistakes().filter { ".blocks[" in it.place }.map { "${it.path.substringAfterLast('/').removeSuffix(".json")}${it.place} ${it.reason}" }.sorted())
     }
 
+    @OptIn(EditorMutation::class)
     @Test
     fun theVillageHasNoMistakes() = runTest {
-        assertEquals(emptyList(), commandContext(*VillageFixture.types.toTypedArray()).projectMistakes())
+        val context = commandContext(*VillageFixture.types.toTypedArray())
+        context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker))
+        assertEquals(emptyList(), context.projectMistakes())
     }
 
     @Test

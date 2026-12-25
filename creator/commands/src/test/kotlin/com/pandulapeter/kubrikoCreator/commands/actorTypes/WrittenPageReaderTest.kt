@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -32,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.context.VillageFixture
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.english
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -252,10 +254,12 @@ class WrittenPageReaderTest {
         assertEquals(false, read("Stop\n".repeat(WrittenPageReader.MAXIMUM_LINES)).isCut)
     }
 
+    @OptIn(EditorMutation::class)
     @Test
     fun aRealGamesPagesAreReadBackAndCanBeAdded() = runTest {
         val types = VillageFixture.types
-        val context = commandContext(*types.toTypedArray())
+        fun context(types: List<BlockTypeDefinition>) = commandContext(*types.toTypedArray()).also { it.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker)) }
+        val context = context(types)
         types.filter { it.events.isNotEmpty() }.forEach { type ->
             val scope = context.scopeOf(type)
             val text = type.events.joinToString("\n") { event -> event.asText(scope) }
@@ -263,7 +267,7 @@ class WrittenPageReaderTest {
             val empty = if (type is ActorTypeDefinition) type.copy(events = emptyList()) else (type as ManagerTypeDefinition).copy(events = emptyList())
             val page = WrittenPageReader(empty, scope, KeyChoice::composeKeyName).read(text, into = null, gap = 0)
             assertEquals(type.events.map { it.type to it.blocks }, page.events.map { it.type to it.blocks }, type.name)
-            assertEquals(null, InsertWritten.validate(commandContext(*types.map { if (it == type) empty else it }.toTypedArray()), InsertWritten.Input(type.name, events = page.events)), type.name)
+            assertEquals(null, InsertWritten.validate(context(types.map { if (it == type) empty else it }), InsertWritten.Input(type.name, events = page.events)), type.name)
         }
     }
 

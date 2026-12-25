@@ -84,6 +84,7 @@ import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
 import kubriko.creator.generated.resources.condition_can_see
+import kubriko.creator.generated.resources.condition_cast_member
 import kubriko.creator.generated.resources.condition_chance
 import kubriko.creator.generated.resources.condition_combined
 import kubriko.creator.generated.resources.condition_compare
@@ -207,6 +208,7 @@ internal val ConditionKind.title: StringResource
         ConditionKind.LOST_ACTOR -> Res.string.condition_lost_actor
         ConditionKind.IN_STATE -> Res.string.condition_in_state
         ConditionKind.RESULT -> Res.string.condition_result
+        ConditionKind.CAST_MEMBER -> Res.string.condition_cast_member
         ConditionKind.COMBINED -> Res.string.condition_combined
     }
 

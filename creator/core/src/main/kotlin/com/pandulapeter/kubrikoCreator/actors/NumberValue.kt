@@ -120,7 +120,7 @@ public sealed interface NumberValue {
     @SerialName("timeInState")
     @Description("How many seconds the Actor, or the other Actor, has been in the state it is in, as it is when the Block runs; 0 for one of a type without states. Only Actor types have it for the Actor itself.")
     public data class TimeInState(
-        @Description("Leave out for the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose time it reads; 0 while it is of another.")
+        @Description("Leave out for the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose time it reads, 0 while it is of another; or a member of the cast, wherever it is, 0 while it isn't here.")
         @SerialName("actorType") val actorType: String? = null,
     ) : NumberValue
 
@@ -138,7 +138,7 @@ public sealed interface NumberValue {
     @SerialName("distanceTo")
     @Description("The distance from the Actor's position to the nearest other Actor's of an Actor type (inheriting types included, removed ones not), or to the other Actor's, as it is when the Block runs; endlessly far (Float.MAX_VALUE) while there is none. Only Actor types have it.")
     public data class DistanceTo(
-        @Description("The Actor type whose nearest Actor it measures to. Leave out for the other Actor; empty, it measures to none.")
+        @Description("The Actor type whose nearest Actor it measures to, or a member of the cast. Leave out for the other Actor; empty, it measures to none.")
         @SerialName("actorType") val actorType: String? = null,
     ) : Sensing {
         override val sensedType: String? get() = actorType
@@ -148,7 +148,7 @@ public sealed interface NumberValue {
     @SerialName("directionTo")
     @Description("The direction from the Actor's position towards the nearest other Actor of an Actor type (inheriting types included, removed ones not), or towards the other Actor, in degrees from 0 up to 360: 0 is right, 90 is down, 180 is left, and 270 is up, as Move in a direction takes it; 0 while there is none. Only Actor types have it.")
     public data class DirectionTo(
-        @Description("The Actor type whose nearest Actor it is the direction towards. Leave out for the other Actor; empty, it is towards none.")
+        @Description("The Actor type whose nearest Actor it is the direction towards, or a member of the cast. Leave out for the other Actor; empty, it is towards none.")
         @SerialName("actorType") val actorType: String? = null,
     ) : Sensing {
         override val sensedType: String? get() = actorType

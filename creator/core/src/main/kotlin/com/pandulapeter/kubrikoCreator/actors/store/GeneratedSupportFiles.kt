@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorCreationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorDescriptionCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.CastCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
@@ -42,7 +43,7 @@ internal class GeneratedSupportFiles(
 
     /**
      * Writes every support file of the game made of [receivable], the types as their code is generated, each unless it
-     * was changed by hand and isn't in [overwriting]; [keepsNavigation] if the user's own Kotlin needs [NavigationCode]'s.
+     * was changed by hand and isn't in [overwriting]; with what the user's own [kotlin] needs of them.
      */
     fun write(
         packageName: String,
@@ -54,21 +55,22 @@ internal class GeneratedSupportFiles(
         families: GeneratedFamilies,
         customEvents: List<CustomEventDefinition>,
         pluginManagers: PluginManagers,
-        kotlinManagers: List<String>,
         kubrikoVersion: String?,
-        keepsNavigation: Boolean,
+        kotlin: ProjectKotlin,
     ) {
         fun write(name: String, text: String?) = generatedCode.writeUnlessChangedByHand(name, text, isOverwriting = name in overwriting)
-        write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren, ActorCreationCode.typesOf(families, generatedCode.changedByHand)))
-        write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
+        write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren, ActorCreationCode.typesOf(families, generatedCode.changedByHand), family.cast.values))
+        write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family), hasCast = family.cast.isNotEmpty()))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }
-        val goesAround = pluginManagers.usesNavigation || keepsNavigation
+        val goesAround = pluginManagers.usesNavigation || kotlin.usesNavigation
+        val hasCast = family.cast.isNotEmpty() || kotlin.usesCast
         write(SolidCode.NAME, if (pluginManagers.usesSolids) SolidCode.generate(packageName, goesAround) else null)
         write(NavigationCode.NAME, if (goesAround) NavigationCode.generate(packageName) else null)
+        write(CastCode.NAME, if (hasCast) CastCode.generate(packageName) else null)
         write(NamedActorCode.INTERFACE, NamedActorCode.generate(packageName))
         write(ActedOnCode.INTERFACE, ActedOnCode.generate(packageName))
         write(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(packageName))
-        write(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, packageName, pluginManagers, kotlinManagers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }, ActorDescriptionCode.classesOf(families, generatedCode.changedByHand)))
+        write(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, packageName, pluginManagers, kotlin.managers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }, ActorDescriptionCode.classesOf(families, generatedCode.changedByHand), hasCast))
         write(
             AudioCodeGenerator.AUDIO_NAME,
             if (pluginManagers.usesAudio) {

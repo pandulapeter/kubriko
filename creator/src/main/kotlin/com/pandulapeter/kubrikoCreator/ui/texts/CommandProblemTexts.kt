@@ -27,6 +27,11 @@ import kubriko.creator.generated.resources.error_command_animated_color_not_opaq
 import kubriko.creator.generated.resources.error_command_block_section_marker_between_events
 import kubriko.creator.generated.resources.error_command_block_section_unended_not_last
 import kubriko.creator.generated.resources.error_command_carried_actor_used
+import kubriko.creator.generated.resources.error_command_cast_member_of_other_type
+import kubriko.creator.generated.resources.error_command_cast_member_placed_already
+import kubriko.creator.generated.resources.error_command_cast_member_type_not_fitting
+import kubriko.creator.generated.resources.error_command_cast_member_value
+import kubriko.creator.generated.resources.error_command_cast_member_without_type
 import kubriko.creator.generated.resources.error_command_change_missing
 import kubriko.creator.generated.resources.error_command_change_partly_undone
 import kubriko.creator.generated.resources.error_command_changed_beside
@@ -187,6 +192,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     -> gameResource()
     CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, CommandProblem.CUSTOM_EVENT_SENDER_USED, CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL, CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER,
     -> customEventResource()
+    CommandProblem.CAST_MEMBER_PLACED_ALREADY, CommandProblem.CAST_MEMBER_WITHOUT_TYPE, CommandProblem.CAST_MEMBER_OF_OTHER_TYPE, CommandProblem.CAST_MEMBER_TYPE_NOT_FITTING, CommandProblem.CAST_MEMBER_VALUE -> castResource()
     CommandProblem.FOLDER_EXISTS, CommandProblem.FOLDER_TOP, CommandProblem.FOLDER_INTO_ITSELF, CommandProblem.FOLDER_ALREADY_THERE, CommandProblem.FOLDER_NOT_EMPTY, CommandProblem.FILE_NOT_PUT_IN_FOLDER,
     -> folderResource()
     CommandProblem.TURN_CANCELLED -> Res.string.assistant_turn_cancelled
@@ -386,6 +392,18 @@ private fun CommandProblem.composableResource(): StringResource = when (this) {
     CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
     CommandProblem.COMPOSABLE_NOT_WRITTEN -> Res.string.error_command_composable_not_written
     else -> error("$this isn't about Composables.")
+}
+
+/**
+ * Why the cast, or an Actor that is one of it, can't be changed as asked, which [toResource] hands here.
+ */
+private fun CommandProblem.castResource(): StringResource = when (this) {
+    CommandProblem.CAST_MEMBER_PLACED_ALREADY -> Res.string.error_command_cast_member_placed_already
+    CommandProblem.CAST_MEMBER_WITHOUT_TYPE -> Res.string.error_command_cast_member_without_type
+    CommandProblem.CAST_MEMBER_OF_OTHER_TYPE -> Res.string.error_command_cast_member_of_other_type
+    CommandProblem.CAST_MEMBER_TYPE_NOT_FITTING -> Res.string.error_command_cast_member_type_not_fitting
+    CommandProblem.CAST_MEMBER_VALUE -> Res.string.error_command_cast_member_value
+    else -> error("$this isn't about the cast.")
 }
 
 /**

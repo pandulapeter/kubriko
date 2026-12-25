@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
@@ -26,6 +27,7 @@ class SharedActorValuesTest {
             ActorTypeDefinition("Door", color = 0xFF00AA00, properties = listOf(PropertyDefinition.Number("hits", 3f), PropertyDefinition.Toggle("label"))),
             ActorTypeDefinition("Coin", sprite = "coin.png"),
         ),
+        cast = listOf(CastMemberDefinition("Cornerstone", "Brick", values = listOf(PropertyDefinition.Number("hits", 9f)))),
     )
 
     private fun shared(vararg actors: SelectedActor) = SharedActorValues.of(actors.toList(), family)
@@ -41,6 +43,12 @@ class SharedActorValuesTest {
         assertEquals(SharedValue(null), values.box?.width)
         assertEquals(SharedValue(20f), values.box?.height)
         assertEquals(SharedValue(1f), values.box?.scaleVertical)
+    }
+
+    @Test
+    fun whatAMemberOfTheCastHasOfItsOwnIsLeftOut() {
+        val values = shared(actor("Brick"), actor("Brick", """{"castMember":"Cornerstone"}"""))
+        assertEquals(listOf("label", "bonus"), values.properties.map { it.definition.name })
     }
 
     @Test

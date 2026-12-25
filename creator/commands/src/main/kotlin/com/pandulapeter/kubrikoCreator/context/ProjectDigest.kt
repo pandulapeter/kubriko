@@ -35,6 +35,7 @@ public data class ProjectDigest(
     val relations: List<RelationLine>,
     val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
     val customEvents: List<CustomEvent> = emptyList(),
+    val cast: List<CastMember> = emptyList(),
     val words: List<Word> = emptyList(),
     val kotlinEvents: List<Word> = emptyList(),
     val kotlinParents: List<String> = emptyList(),
@@ -54,6 +55,18 @@ public data class ProjectDigest(
     public data class CustomEvent(
         val name: String,
         val notation: String,
+    )
+
+    /**
+     * A member of the cast.
+     *
+     * @param values Its own values, as [TypeNotation] writes the Properties they are of.
+     */
+    public data class CastMember(
+        val name: String,
+        val actorType: String,
+        val description: String?,
+        val values: List<String>,
     )
 
     /**
@@ -83,7 +96,7 @@ public data class ProjectDigest(
     )
 
     /**
-     * @param actorCounts How many Actors of each type ID it places, its settings left out.
+     * @param actorCounts How many Actors of each type ID it places, its settings left out, and the members of the cast among them.
      */
     public data class Scene(
         val name: String,
@@ -127,6 +140,7 @@ public data class ProjectDigest(
                 relations = linesOf(ProjectRelations.of(project, sceneCounts).all),
                 sharedCustomBlocks = project.projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
                 customEvents = project.customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
+                cast = project.cast.map { CastMember(it.name, it.actorType, it.description, it.values.map(TypeNotation::of)) },
                 kotlinEvents = project.words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
                 words = project.words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
                 kotlinParents = notationsOf(project.kotlinParents, BlockTypeKind.ACTOR),
@@ -162,7 +176,7 @@ public data class ProjectDigest(
         )
 
         private fun linesOf(relations: List<Relation>) = relations
-            .filter { it.kind != RelationKind.INHERITS_FROM && it.kind != RelationKind.PLACES }
+            .filter { it.kind != RelationKind.INHERITS_FROM && it.kind != RelationKind.PLACES && it.kind != RelationKind.IS_CAST_AS && it.kind != RelationKind.HAS_VALUE_FOR }
             .groupBy { it.place.owner to it.kind }
             .map { (key, grouped) -> RelationLine(owner = key.first, kind = key.second, subjects = grouped.map { it.subject }.distinct()) }
     }

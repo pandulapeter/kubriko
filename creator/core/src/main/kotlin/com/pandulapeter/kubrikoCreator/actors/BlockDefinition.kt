@@ -177,7 +177,7 @@ public sealed interface BlockDefinition {
     @SerialName("addActor")
     @Description("Adds a new Actor of a block-built Actor type to the Scene, with that type's size and Property values, like one placed in the Scene editor. In a Manager type, the position is always relative to the center of the Scene.")
     public data class AddActor(
-        @Description("The Actor type.")
+        @Description("The Actor type, or a member of the cast, which nothing adds while it is here, and which comes back if it was gone.")
         @SerialName("actorType") val actorType: ActorTypeValue = ActorTypeValue.Fixed(""),
         @Description("The horizontal position, positive to the right.")
         @SerialName("x") val x: NumberValue = NumberValue.Fixed(0f),
@@ -193,7 +193,7 @@ public sealed interface BlockDefinition {
     @SerialName("moveTowardsNearest")
     @Description("Sets the velocity of the Actor towards the nearest other Actor of an Actor type, at a speed. Does nothing if there is none.")
     public data class MoveTowardsNearest(
-        @Description("The name of the Actor type, or a property Actor type value.")
+        @Description("The name of the Actor type or of a member of the cast, or a property Actor type value.")
         @SerialName("actorType") val actorType: ActorTypeValue = ActorTypeValue.Fixed(""),
         @Description("The speed, in scene units per second; a negative one moves away from that Actor instead. Not an edge.")
         @SerialName("speed") val speed: NumberValue = NumberValue.Fixed(200f),
@@ -417,7 +417,7 @@ public sealed interface BlockDefinition {
     @Description("Runs the Blocks after it, up to the matching end Block, for other Actors of a type, each as the other Actor: they can remove it, send to it, and use its Properties.")
     @FieldsTogether("which name")
     public data class WithActors(
-        @Description("The Actor type, its children's Actors included.")
+        @Description("The Actor type, its children's Actors included, or a member of the cast, with every.")
         @SerialName("actorType") val actorType: String = "",
         @Description("Which of its Actors.")
         @SerialName("which") val which: WhichActors = WhichActors.EVERY,
@@ -451,7 +451,7 @@ public sealed interface BlockDefinition {
         @SerialName("event") val event: String = "",
         @Description("Who receives it.")
         @SerialName("to") val to: EventReceivers = EventReceivers.EVERYONE,
-        @Description("The Actor type whose Actors receive it, for actorsOfType only.")
+        @Description("The Actor type whose Actors receive it, or the member of the cast that does, for actorsOfType only.")
         @SerialName("actorType") val actorType: String? = null,
         @Description("At most one per parameter.")
         @SerialName("arguments") val arguments: List<BlockArgument> = emptyList(),

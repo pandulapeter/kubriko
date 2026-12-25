@@ -121,13 +121,14 @@ internal data class ActorMove(val actorId: String, val x: Float, val y: Float)
 
 /**
  * Copies of the Actors of [entries] whose IDs are among [actorIds], in the Scene's order, to be put in at its end with new
- * IDs, each moved by [offset] right and down if its state saves a position.
+ * IDs, each moved by [offset] right and down if its state saves a position. There
+ * is only one of a member of the cast, so the copy of one is an ordinary Actor of its type.
  */
 internal fun duplicatesOf(entries: List<SceneActorEntry>, actorIds: Set<String>, offset: Float): List<RestoreActors.Restored> {
     val ids = entries.mapTo(HashSet()) { it.id }
     return entries.filter { it.id in actorIds }.map { entry ->
         val id = SceneDocument.newId(ids).also(ids::add)
         val state = SceneDocument.positionOf(entry.state)?.let { (x, y) -> SceneDocument.withPosition(entry.state, x + offset, y + offset) } ?: entry.state
-        RestoreActors.Restored(typeId = entry.typeId, state = state, actorId = id)
+        RestoreActors.Restored(typeId = entry.typeId, state = SceneDocument.withoutCastMember(state), actorId = id)
     }
 }

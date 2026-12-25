@@ -1531,6 +1531,55 @@
       "state": "fleeing",
       "blocks": [{"type": "waitUntil", "condition": {"type": "distance", "actorType": "EveryParent", "comparison": "greater", "value": 500.0}}]
     },
-    {"type": "stateRoutine", "state": "missing", "blocks": []}
+    {"type": "stateRoutine", "state": "missing", "blocks": []},
+    {
+      "type": "everyFrame",
+      "blocks": [
+        {"type": "withActors", "actorType": "Smith", "which": "every"},
+        {"type": "withActors", "actorType": "Elder", "which": "nearest"},
+        {"type": "if", "condition": {"type": "castMember", "member": "Elder", "check": "other", "isSo": true}},
+        {"type": "sendEvent", "event": "LevelUp", "to": "actorsOfType", "actorType": "Smith", "arguments": []},
+        {"type": "sendEvent", "event": "LevelUp", "to": "actorsOfType", "actorType": "Elder", "arguments": []},
+        {
+          "type": "addActor",
+          "actorType": "Smith",
+          "x": 1.0,
+          "y": 0.0,
+          "isRelative": true,
+          "arguments": [{"type": "number", "parameter": "score", "value": 3.0}]
+        },
+        {"type": "addActor", "actorType": "Elder", "x": 0.0, "y": 0.0, "isRelative": false, "arguments": []},
+        {"type": "if", "condition": {"type": "inState", "state": "fleeing", "isIn": true, "actorType": "Smith"}},
+        {"type": "if", "condition": {"type": "inState", "state": "resting", "isIn": false, "actorType": "Elder"}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Smith", "check": "here", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Elder", "check": "here", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Nobody", "check": "here", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Smith", "check": "gone", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Elder", "check": "gone", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Nobody", "check": "gone", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Smith", "check": "this", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Elder", "check": "this", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Nobody", "check": "this", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Smith", "check": "other", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Nobody", "check": "other", "isSo": true}},
+        {"type": "if", "condition": {"type": "castMember", "member": "Smith", "check": "gone", "isSo": false}},
+        {"type": "if", "condition": {"type": "castMember", "member": "", "check": "here", "isSo": true}},
+        {"type": "moveTowardsNearest", "actorType": "Smith", "speed": 200.0},
+        {"type": "setVelocity", "x": {"type": "distanceTo", "actorType": "Elder"}, "y": {"type": "directionTo", "actorType": "Smith"}},
+        {"type": "setVelocity", "x": {"type": "timeInState", "actorType": "Smith"}, "y": {"type": "timeInState", "actorType": "Elder"}},
+        {"type": "if", "condition": {"type": "canSee", "actorType": "Smith", "distance": 300.0, "angle": 360.0, "facing": 0.0, "blockedBy": ["EveryParent"]}},
+        {"type": "if", "condition": {"type": "distance", "actorType": "Smith", "comparison": "less", "value": 100.0}}
+      ]
+    },
+    {
+      "type": "routine",
+      "routine": "visit",
+      "blocks": [
+        {"type": "walkTo", "place": {"type": "nearest", "actorType": "Smith"}, "speed": 150.0},
+        {"type": "follow", "place": {"type": "nearest", "actorType": "Elder"}, "distance": 50.0, "speed": 150.0}
+      ]
+    },
+    {"type": "addedToScene", "blocks": [{"type": "startRoutine", "routine": "visit", "restarts": false}]},
+    {"type": "removedFromScene", "blocks": [{"type": "log", "message": "Gone"}]}
   ]
 }

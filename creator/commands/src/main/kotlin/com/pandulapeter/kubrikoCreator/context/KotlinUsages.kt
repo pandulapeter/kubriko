@@ -28,7 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.timerSharersOf
 /**
  * The Kotlin Blocks and Kotlin UI of [types] using [subject] ([ProjectRelations.subjectOf]), which are left as they are when
  * it is deleted: a type's Property or custom Block and what is generated for a Timer, a routine, a state, or a custom Event, as the
- * code around them reaches it, a Manager type through its field, and a Scene or a file as code names one. A type's class is
+ * code around them reaches it, a Manager type through its field, and a Scene, a member of the cast, or a file as code names one. A type's class is
  * among [ProjectRelations], since its name is no ordinary word.
  */
 internal fun kotlinUsagesOf(subject: RelationSubject, types: List<BlockTypeDefinition>, family: ActorTypeFamily, words: List<KotlinWord> = emptyList()): List<Usage> {
@@ -86,13 +86,16 @@ private fun kotlinNamingOf(subject: RelationSubject, types: List<BlockTypeDefini
             }
         }
         is RelationSubject.CustomEvent -> namingAnywhere(CustomEventNaming.generatedNamesOf(subject.name).toSet())
-        is RelationSubject.Scene -> quoted(subject.name).let { quoted -> KotlinNaming { _, code, _ -> quoted in code } }
+        is RelationSubject.CastMember -> namingQuoted(subject.name)
+        is RelationSubject.Scene -> namingQuoted(subject.name)
         is RelationSubject.Resource -> resourceNaming(subject).let { isNaming -> KotlinNaming { _, code, _ -> isNaming(code) } }
         is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
     }
 }
 
 private fun namingAnywhere(names: Set<String>) = KotlinNaming { _, code, _ -> KotlinIdentifiers.find(code).any { it.name in names } }
+
+private fun namingQuoted(name: String) = quoted(name).let { quoted -> KotlinNaming { _, code, _ -> quoted in code } }
 
 /**
  * Finds the generated members [isMember] picks where a type of [holders] names them as its own.

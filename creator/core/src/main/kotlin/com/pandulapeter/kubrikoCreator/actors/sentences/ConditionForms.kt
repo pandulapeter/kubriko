@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.sentences
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CastCheck
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -38,7 +39,7 @@ internal class ConditionForms(
     val condition: SentenceRule<ConditionDefinition> = later { conditions }
 
     private val conditions: SentenceRule<ConditionDefinition> by lazy {
-        val single = anyOf(anyOf(comparisons()), anyOf(properties()), anyOf(others()), sight(), form(ConditionPhrase.GROUPED, condition or ConditionDefinition.Combined()) { it })
+        val single = anyOf(anyOf(comparisons()), anyOf(properties()), anyOf(others()), anyOf(cast()), sight(), form(ConditionPhrase.GROUPED, condition or ConditionDefinition.Combined()) { it })
         anyOf(
             single,
             ListRule(single, isAll = true, minimum = 2).map { ConditionDefinition.Combined(it, isAll = true) },
@@ -65,6 +66,7 @@ internal class ConditionForms(
             form(ValuePhrase.VERTICAL_VELOCITY) { Checked { comparison, value -> ConditionDefinition.Velocity(Axis.VERTICAL, comparison, value) } },
             form(ValuePhrase.ACTOR_COUNT, values.typeName or "") { type -> Checked { comparison, value -> ConditionDefinition.ActorCount(type, comparison, value) } },
             form(ValuePhrase.DISTANCE, values.actorType or ActorTypeValue.Fixed("")) { type -> Checked { comparison, value -> ConditionDefinition.Distance(type, comparison, value) } },
+            values.aboutCast(form(ValuePhrase.DISTANCE_TO, values.castName or "") { member -> Checked { comparison, value -> ConditionDefinition.Distance(ActorTypeValue.Fixed(member), comparison, value) } }),
             values.number.map { number ->
                 if (number is NumberValue.Property || number is NumberValue.Count || (number as? NumberValue.DistanceTo)?.actorType != null) null else Checked { comparison, value -> ConditionDefinition.Compare(number, comparison, value) }
             },
@@ -121,11 +123,17 @@ internal class ConditionForms(
             form(ConditionPhrase.NOT_IN_STATE, state or "") { ConditionDefinition.InState(it, isIn = false) },
             values.aboutOther(form(ConditionPhrase.OTHER_IN_STATE, values.otherTypeName or "", otherState or "") { type, state -> ConditionDefinition.InState(state, isIn = true, type) }),
             values.aboutOther(form(ConditionPhrase.OTHER_NOT_IN_STATE, values.otherTypeName or "", otherState or "") { type, state -> ConditionDefinition.InState(state, isIn = false, type) }),
+            values.aboutCast(form(ConditionPhrase.MEMBER_IN_STATE, values.castName or "", otherState or "") { member, state -> ConditionDefinition.InState(state, isIn = true, member) }),
+            values.aboutCast(form(ConditionPhrase.MEMBER_NOT_IN_STATE, values.castName or "", otherState or "") { member, state -> ConditionDefinition.InState(state, isIn = false, member) }),
             named.map { (read, hasSentence) -> read.takeIf { hasSentence } },
             form(ConditionPhrase.NOT_SO, named or null) { read -> read?.takeIf { it.second }?.first?.copy(isOn = false) },
             form(ConditionPhrase.ON, named or null) { read -> read?.takeIf { !it.second }?.first },
             form(ConditionPhrase.OFF, named or null) { read -> read?.takeIf { !it.second }?.first?.copy(isOn = false) },
         )
+    }
+
+    private fun cast(): List<SentenceRule<ConditionDefinition>> = CastCheck.entries.flatMap { check ->
+        listOf(true, false).map { isSo -> form(check.wording(isSo), values.castNameOrNone or "") { ConditionDefinition.CastMember(it, check, isSo) } }
     }
 
     private fun sight(): SentenceRule<ConditionDefinition> {
@@ -134,6 +142,10 @@ internal class ConditionForms(
         val seen = anyOf(
             form(ConditionPhrase.CAN_SEE, type, distance) { actorType, within -> ConditionDefinition.CanSee(actorType, within) },
             form(ConditionPhrase.CAN_SEE_ANGLE, type, distance, values.number or NumberValue.Fixed(90f), values.number or NumberValue.Fixed(0f)) { actorType, within, angle, facing -> ConditionDefinition.CanSee(actorType, within, angle, facing) },
+            values.aboutCast(form(ConditionPhrase.CAN_SEE_MEMBER, values.castName or "", distance) { member, within -> ConditionDefinition.CanSee(member, within) }),
+            values.aboutCast(
+                form(ConditionPhrase.CAN_SEE_MEMBER_ANGLE, values.castName or "", distance, values.number or NumberValue.Fixed(90f), values.number or NumberValue.Fixed(0f)) { member, within, angle, facing -> ConditionDefinition.CanSee(member, within, angle, facing) },
+            ),
         )
         return anyOf(seen, form(ConditionPhrase.SIGHT_BLOCKED, seen or ConditionDefinition.CanSee(), ListRule(values.typeName, isAll = false, minimum = 1) or emptyList()) { sight, blockers -> sight.copy(blockedBy = blockers) })
     }

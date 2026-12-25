@@ -49,6 +49,7 @@ class SelectionShowingTest {
             WorkspaceSelection.Document("NOTES.md"),
             WorkspaceSelection.Sprite("drawable/ball.png"),
             WorkspaceSelection.CustomEvents,
+            WorkspaceSelection.Cast,
             WorkspaceSelection.None,
             WorkspaceSelection.GameMap,
         ).forEach { shown ->

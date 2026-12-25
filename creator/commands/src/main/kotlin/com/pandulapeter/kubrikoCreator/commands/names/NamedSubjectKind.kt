@@ -45,6 +45,9 @@ public enum class NamedSubjectKind(
     @SerialName("customEvent")
     CUSTOM_EVENT,
 
+    @SerialName("castMember")
+    CAST_MEMBER,
+
     @SerialName("scene")
     SCENE,
 

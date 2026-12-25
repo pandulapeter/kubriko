@@ -100,6 +100,7 @@ class SidebarRevealTest {
             WorkspaceSelection.Document("game/notes/combat.md") to SidebarReveal(SidebarKeys.itemRow(documents, "game/notes/combat.md"), bands + SidebarKeys.folder(documents, "notes")),
             WorkspaceSelection.Sprite("drawable/ship.png") to SidebarReveal(SidebarKeys.itemRow(sprites, "drawable/ship.png"), bands + sprites + SidebarKeys.folder(sprites, "ships")),
             WorkspaceSelection.CustomEvents to SidebarReveal(SidebarKeys.itemRow(game, "CUSTOM_EVENTS"), bands + game),
+            WorkspaceSelection.Cast to SidebarReveal(SidebarKeys.itemRow(game, "CAST"), bands + game),
             WorkspaceSelection.GameMap to SidebarReveal(SidebarKeys.itemRow(game, "GAME_MAP"), bands + game),
         ).forEach { (selection, reveal) -> assertEquals(reveal, sidebarRevealOf(selection, modules, isGrouped = true), "$selection") }
         assertEquals(listOf(SidebarKeys.folder(scenes, "caves")), sidebarRevealOf(WorkspaceSelection.Scene("caves/lake"), modules, isGrouped = false)?.openedKeys)

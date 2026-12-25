@@ -73,5 +73,6 @@ internal fun CommandContext.isUndone(target: CommandTarget?, putBack: Set<String
 public fun targetOf(kind: DefinitionKind<*>, name: String): CommandTarget = when (kind) {
     DefinitionKinds.PROJECT_BLOCKS -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
     DefinitionKinds.CUSTOM_EVENTS -> CommandTarget.CustomEvent(name)
+    DefinitionKinds.CAST -> CommandTarget.CastMember(name)
     else -> error("No command target for a definition of the kind $kind.")
 }

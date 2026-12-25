@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.ui.typePlaceText
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.health_actor_name_unused
 import kubriko.creator.generated.resources.health_carried_by_first_state
+import kubriko.creator.generated.resources.health_cast_member_never_there
 import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
 import kubriko.creator.generated.resources.health_custom_event_loop
@@ -75,6 +76,7 @@ internal fun HealthFinding.text(): String = when (kind) {
     HealthFinding.Kind.UNREAD_PROPERTY -> stringResource(Res.string.health_unread_property, (subject as? RelationSubject.Property)?.name.orEmpty())
     HealthFinding.Kind.UNRECEIVED_CUSTOM_EVENT -> stringResource(Res.string.health_unreceived_custom_event)
     HealthFinding.Kind.UNSENT_CUSTOM_EVENT -> stringResource(Res.string.health_unsent_custom_event)
+    HealthFinding.Kind.CAST_MEMBER_NEVER_THERE -> stringResource(Res.string.health_cast_member_never_there)
     HealthFinding.Kind.CUSTOM_EVENT_LOOP -> stringResource(Res.string.health_custom_event_loop)
     HealthFinding.Kind.TIMER_NEVER_STARTED -> stringResource(Res.string.health_timer_never_started, detail.orEmpty())
     HealthFinding.Kind.ROUTINE_NEVER_STARTED -> stringResource(Res.string.health_routine_never_started, detail.orEmpty())
@@ -113,7 +115,7 @@ internal fun HealthFinding.text(): String = when (kind) {
 }
 
 /**
- * What [this] is about: the type, Scene, page, or custom Event it is shown and fixed at, or else the image or function itself.
+ * What [this] is about: the type, Scene, page, custom Event, or member of the cast it is shown and fixed at, or else the image or function itself.
  */
 @Composable
 internal fun HealthFinding.ownerText(): String = when (val owner = owner) {
@@ -121,6 +123,7 @@ internal fun HealthFinding.ownerText(): String = when (val owner = owner) {
     is HealthFindingPlace.Scene -> owner.name
     is HealthFindingPlace.Page -> owner.name
     is HealthFindingPlace.CustomEvent -> owner.name
+    is HealthFindingPlace.CastMember -> owner.name
     HealthFindingPlace.GameSettings -> stringResource(Res.string.health_owner_game)
     null -> subject.shownName
 }

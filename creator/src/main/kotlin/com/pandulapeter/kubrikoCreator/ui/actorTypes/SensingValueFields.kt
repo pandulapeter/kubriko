@@ -59,7 +59,7 @@ internal fun SensingValueFields(
 }
 
 /**
- * The nearest Actor of one of the project's Actor types, or the other Actor (null) where there is one; a type that is gone,
+ * The nearest Actor of one of the project's Actor types, a member of the cast, or the other Actor (null) where there is one; a type that is gone,
  * or the other Actor where there is none, shows as missing.
  */
 @Composable
@@ -68,9 +68,9 @@ private fun SensedActorChoice(
     scope: BlockScope,
     onSelected: (String?) -> Unit,
 ) {
-    val options = (if (scope.otherActor != null) listOf(null) else emptyList()) + scope.actorTypeNames
+    val options = (if (scope.otherActor != null) listOf(null) else emptyList()) + scope.actorNames
     val isMissing = actorType !in options && actorType?.isEmpty() != true
-    val text = @Composable { type: String? -> type?.let { stringResource(Res.string.number_value_nearest, it) } ?: otherActorText(scope) }
+    val text = @Composable { type: String? -> type?.let { if (it in scope.cast) it else stringResource(Res.string.number_value_nearest, it) } ?: otherActorText(scope) }
     SearchableChoiceButton(
         label = when {
             actorType?.isEmpty() == true -> stringResource(Res.string.event_collision_choose)

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.ui.owner
 import com.pandulapeter.kubrikoCreator.ui.search.shownName
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
+import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_page
@@ -35,6 +36,7 @@ internal enum class HealthOwnerKind(val icon: DrawableResource, val accent: Acce
     MANAGER_TYPE(Res.drawable.ic_manager_type, Accent.CREW),
     SCENE(Res.drawable.ic_scene, Accent.SCENE),
     CUSTOM_EVENT(Res.drawable.ic_send, Accent.EVENT),
+    CAST_MEMBER(Res.drawable.ic_cast, Accent.CAST),
     IMAGE(Res.drawable.ic_page, Accent.CODE),
     KOTLIN(Res.drawable.ic_code, Accent.CODE),
 }
@@ -69,6 +71,7 @@ private fun HealthFinding.ownerKind(managerTypes: Set<String>) = when (val owner
     is HealthFindingPlace.Type -> if (owner.name in managerTypes) HealthOwnerKind.MANAGER_TYPE else HealthOwnerKind.ACTOR_TYPE
     is HealthFindingPlace.Scene -> HealthOwnerKind.SCENE
     is HealthFindingPlace.CustomEvent -> HealthOwnerKind.CUSTOM_EVENT
+    is HealthFindingPlace.CastMember -> HealthOwnerKind.CAST_MEMBER
     null -> if (subject is RelationSubject.CustomBlock) HealthOwnerKind.KOTLIN else HealthOwnerKind.IMAGE
 }
 
@@ -79,5 +82,6 @@ private val HealthFinding.ownerName: String
         is HealthFindingPlace.Type -> owner.name
         is HealthFindingPlace.Scene -> owner.name
         is HealthFindingPlace.CustomEvent -> owner.name
+        is HealthFindingPlace.CastMember -> owner.name
         null -> subject.shownName
     }

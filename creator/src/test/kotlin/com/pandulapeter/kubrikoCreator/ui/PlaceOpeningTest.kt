@@ -83,6 +83,7 @@ class PlaceOpeningTest {
         assertOpens(CommandTarget.Page("hero"), WorkspaceSelection.Page("hero"))
         assertOpens(CommandTarget.Document("docs/combat.md"), WorkspaceSelection.Document("docs/combat.md"))
         assertOpens(CommandTarget.CustomEvent("Hit"), WorkspaceSelection.CustomEvents, RevealedPlace.CustomEvent("Hit"))
+        assertOpens(CommandTarget.CastMember("Smith"), WorkspaceSelection.Cast, RevealedPlace.CastMember("Smith"))
         assertOpens(CommandTarget.File("src/commonMain/composeResources/drawable/ball.png"), WorkspaceSelection.Sprite("drawable/ball.png"))
     }
 
@@ -120,6 +121,7 @@ class PlaceOpeningTest {
         assertOpens(RelationPlace.Text("Score", 1), WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
         assertOpens(RelationPlace.KotlinUi("Score"), WorkspaceSelection.BlockType("Score"), RevealedPlace.InType("Score"))
         assertOpens(RelationPlace.CustomEvent("Hit"), WorkspaceSelection.CustomEvents, RevealedPlace.CustomEvent("Hit"))
+        assertOpens(RelationPlace.CastMember("Smith"), WorkspaceSelection.Cast, RevealedPlace.CastMember("Smith"))
         assertOpens(RelationPlace.Scene("level"), WorkspaceSelection.Scene("level"), revealed = null)
     }
 
@@ -133,6 +135,7 @@ class PlaceOpeningTest {
         assertOpens(HealthFindingPlace.Type("Ball"), WorkspaceSelection.BlockType("Ball"))
         assertOpens(HealthFindingPlace.Scene("level"), WorkspaceSelection.Scene("level"))
         assertOpens(HealthFindingPlace.CustomEvent("Hit"), WorkspaceSelection.CustomEvents)
+        assertOpens(HealthFindingPlace.CastMember("Smith"), WorkspaceSelection.Cast)
         assertOpens(HealthFindingPlace.Page("hero"), WorkspaceSelection.Page("hero"))
         assertEquals(0, settingsOpened)
         assertOpens(HealthFindingPlace.GameSettings, WorkspaceSelection.Page("hero"))

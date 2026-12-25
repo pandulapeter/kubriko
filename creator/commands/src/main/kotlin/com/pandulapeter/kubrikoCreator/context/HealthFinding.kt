@@ -205,6 +205,11 @@ public data class HealthFinding(
         UNRECEIVED_CUSTOM_EVENT,
 
         /**
+         * A member of the cast no Scene places and no Block adds, so nothing about it ever happens.
+         */
+        CAST_MEMBER_NEVER_THERE,
+
+        /**
          * An Actor type ([subject]) whose Actors start in a state ([detail]) that carries an Actor, which they start
          * carrying nothing, so its Events wait until a Switch to Block hands it one: only a file edited by hand can make
          * one, since the commands refuse it.
@@ -248,6 +253,7 @@ public data class HealthFinding(
             Kind.UNREAD_PROPERTY,
             Kind.UNRECEIVED_CUSTOM_EVENT,
             Kind.UNSENT_CUSTOM_EVENT,
+            Kind.CAST_MEMBER_NEVER_THERE,
             Kind.CARRIED_BY_FIRST_STATE,
             Kind.TIMER_NEVER_STARTED,
             Kind.ROUTINE_NEVER_STARTED,
@@ -286,6 +292,7 @@ public data class HealthFinding(
         Kind.UNREAD_PROPERTY -> "$subject: nothing reads it (no condition, Log Block, text, or Kotlin names it)."
         Kind.UNRECEIVED_CUSTOM_EVENT -> "$subject: no customEvent Event receives it, so sending it does nothing."
         Kind.UNSENT_CUSTOM_EVENT -> "$subject: no sendEvent Block sends it, so the Events receiving it never run."
+        Kind.CAST_MEMBER_NEVER_THERE -> "$subject: no Scene places it and no Block adds it, so what the Blocks say of it never happens."
         Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
         Kind.CARRIED_BY_FIRST_STATE -> "$subject: its Actors start in $detail, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first."
         Kind.STATES_SWITCH_ENDLESSLY -> "$subject: its states switch to each other as they start, which never ends ($detail); put a switchState Block of theirs in an if, or in another Event."

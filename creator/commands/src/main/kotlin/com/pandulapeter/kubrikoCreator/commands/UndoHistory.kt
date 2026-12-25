@@ -127,6 +127,7 @@ internal class UndoHistory(private val context: CommandContext) {
             is CommandTarget.Page -> target.name
             is CommandTarget.Document -> target.path
             is CommandTarget.File -> target.path
+            is CommandTarget.CastMember -> target.name
             is CommandTarget.CustomEvent -> target.name
             CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> return null
         }

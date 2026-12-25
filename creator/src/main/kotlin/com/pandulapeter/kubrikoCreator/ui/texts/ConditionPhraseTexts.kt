@@ -17,19 +17,29 @@ import kubriko.creator.generated.resources.condition_phrase_at_least
 import kubriko.creator.generated.resources.condition_phrase_at_most
 import kubriko.creator.generated.resources.condition_phrase_can_see
 import kubriko.creator.generated.resources.condition_phrase_can_see_angle
+import kubriko.creator.generated.resources.condition_phrase_can_see_member
+import kubriko.creator.generated.resources.condition_phrase_can_see_member_angle
 import kubriko.creator.generated.resources.condition_phrase_chance
+import kubriko.creator.generated.resources.condition_phrase_gone
 import kubriko.creator.generated.resources.condition_phrase_grouped
 import kubriko.creator.generated.resources.condition_phrase_held
+import kubriko.creator.generated.resources.condition_phrase_here
 import kubriko.creator.generated.resources.condition_phrase_holds
 import kubriko.creator.generated.resources.condition_phrase_holds_not
 import kubriko.creator.generated.resources.condition_phrase_in_state
+import kubriko.creator.generated.resources.condition_phrase_is_member
+import kubriko.creator.generated.resources.condition_phrase_is_not_member
 import kubriko.creator.generated.resources.condition_phrase_last_and
 import kubriko.creator.generated.resources.condition_phrase_last_or
 import kubriko.creator.generated.resources.condition_phrase_less
 import kubriko.creator.generated.resources.condition_phrase_listed
 import kubriko.creator.generated.resources.condition_phrase_lost
+import kubriko.creator.generated.resources.condition_phrase_member_in_state
+import kubriko.creator.generated.resources.condition_phrase_member_not_in_state
 import kubriko.creator.generated.resources.condition_phrase_more
+import kubriko.creator.generated.resources.condition_phrase_not_gone
 import kubriko.creator.generated.resources.condition_phrase_not_held
+import kubriko.creator.generated.resources.condition_phrase_not_here
 import kubriko.creator.generated.resources.condition_phrase_not_in_state
 import kubriko.creator.generated.resources.condition_phrase_not_lost
 import kubriko.creator.generated.resources.condition_phrase_not_paused
@@ -40,6 +50,8 @@ import kubriko.creator.generated.resources.condition_phrase_off
 import kubriko.creator.generated.resources.condition_phrase_on
 import kubriko.creator.generated.resources.condition_phrase_or
 import kubriko.creator.generated.resources.condition_phrase_other_in_state
+import kubriko.creator.generated.resources.condition_phrase_other_is_member
+import kubriko.creator.generated.resources.condition_phrase_other_is_not_member
 import kubriko.creator.generated.resources.condition_phrase_other_not_in_state
 import kubriko.creator.generated.resources.condition_phrase_paused
 import kubriko.creator.generated.resources.condition_phrase_same
@@ -67,6 +79,18 @@ internal fun ConditionPhrase.toResource(): StringResource = when (this) {
     ConditionPhrase.NOT_HELD -> Res.string.condition_phrase_not_held
     ConditionPhrase.CAN_SEE -> Res.string.condition_phrase_can_see
     ConditionPhrase.CAN_SEE_ANGLE -> Res.string.condition_phrase_can_see_angle
+    ConditionPhrase.CAN_SEE_MEMBER -> Res.string.condition_phrase_can_see_member
+    ConditionPhrase.CAN_SEE_MEMBER_ANGLE -> Res.string.condition_phrase_can_see_member_angle
+    ConditionPhrase.MEMBER_IN_STATE -> Res.string.condition_phrase_member_in_state
+    ConditionPhrase.MEMBER_NOT_IN_STATE -> Res.string.condition_phrase_member_not_in_state
+    ConditionPhrase.HERE -> Res.string.condition_phrase_here
+    ConditionPhrase.NOT_HERE -> Res.string.condition_phrase_not_here
+    ConditionPhrase.GONE -> Res.string.condition_phrase_gone
+    ConditionPhrase.NOT_GONE -> Res.string.condition_phrase_not_gone
+    ConditionPhrase.IS_MEMBER -> Res.string.condition_phrase_is_member
+    ConditionPhrase.IS_NOT_MEMBER -> Res.string.condition_phrase_is_not_member
+    ConditionPhrase.OTHER_IS_MEMBER -> Res.string.condition_phrase_other_is_member
+    ConditionPhrase.OTHER_IS_NOT_MEMBER -> Res.string.condition_phrase_other_is_not_member
     ConditionPhrase.SIGHT_BLOCKED -> Res.string.condition_phrase_sight_blocked
     ConditionPhrase.CHANCE -> Res.string.condition_phrase_chance
     ConditionPhrase.PAUSED -> Res.string.condition_phrase_paused

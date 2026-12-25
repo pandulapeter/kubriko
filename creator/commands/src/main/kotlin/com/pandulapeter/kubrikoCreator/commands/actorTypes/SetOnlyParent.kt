@@ -41,7 +41,7 @@ public object SetOnlyParent : WriteCommand<SetOnlyParent.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (input.isOnlyParent) {
             val places = context.projectRelations().to(RelationSubject.Type(input.actorType))
-                .filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS }
+                .filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.IS_CAST_AS }
                 .map { it.place.owner.toString() }
                 .distinct()
             if (places.isNotEmpty()) return Applied.failed(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, input.actorType, places.joinToString()))

@@ -19,6 +19,7 @@ import kubriko.creator.generated.resources.ai_target_page
 import kubriko.creator.generated.resources.ai_target_project
 import kubriko.creator.generated.resources.ai_target_scene
 import kubriko.creator.generated.resources.ai_target_version_control
+import kubriko.creator.generated.resources.usage_place_cast_member
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -33,6 +34,7 @@ internal fun CommandTarget.description(): String = when (this) {
     is CommandTarget.Document -> stringResource(Res.string.ai_target_document, path)
     is CommandTarget.File -> path
     is CommandTarget.CustomEvent -> stringResource(Res.string.ai_target_custom_event, name)
+    is CommandTarget.CastMember -> stringResource(Res.string.usage_place_cast_member, name)
     CommandTarget.VersionControl -> stringResource(Res.string.ai_target_version_control)
     CommandTarget.Game -> stringResource(Res.string.ai_target_game)
     CommandTarget.Project -> stringResource(Res.string.ai_target_project)

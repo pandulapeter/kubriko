@@ -28,9 +28,15 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 internal suspend fun CommandContext.keepingTypes(change: suspend () -> Unit): Applied {
     // The stand-in of the shared custom Blocks is there before the first of them is.
     val before = requireBlockTypes.types.value + requireType(ProjectCustomBlocks.TYPE_NAME)
+    val definitions = model.definitionsBesideTypes
     change()
     val replaced = before.filter { type -> requireType(type.name).let { it !== type && it != type } }
-    return if (replaced.isEmpty()) Applied(inverse = null, isUnchanged = true) else Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(replaced)))
+    val restoring = replacing(replaced, definitions - model.definitionsBesideTypes)
+    return when (restoring.size) {
+        0 -> Applied(inverse = null, isUnchanged = true)
+        1 -> Applied(inverse = restoring.single())
+        else -> Applied(inverse = Invocation(CompositeCommand, CompositeCommand.Input(restoring)))
+    }
 }
 
 /**

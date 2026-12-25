@@ -17,6 +17,7 @@ import kubriko.creator.generated.resources.game_map_adds
 import kubriko.creator.generated.resources.game_map_calls
 import kubriko.creator.generated.resources.game_map_carries
 import kubriko.creator.generated.resources.game_map_changes
+import kubriko.creator.generated.resources.game_map_checks_member
 import kubriko.creator.generated.resources.game_map_checks_result
 import kubriko.creator.generated.resources.game_map_checks_state_of
 import kubriko.creator.generated.resources.game_map_collides_with
@@ -27,8 +28,10 @@ import kubriko.creator.generated.resources.game_map_gives_new_actor
 import kubriko.creator.generated.resources.game_map_gives_values_to
 import kubriko.creator.generated.resources.game_map_goes_to
 import kubriko.creator.generated.resources.game_map_hands_on
+import kubriko.creator.generated.resources.game_map_has_value_for
 import kubriko.creator.generated.resources.game_map_heads_for
 import kubriko.creator.generated.resources.game_map_inherits_from
+import kubriko.creator.generated.resources.game_map_is_cast_as
 import kubriko.creator.generated.resources.game_map_is_in
 import kubriko.creator.generated.resources.game_map_looks_for
 import kubriko.creator.generated.resources.game_map_looks_past
@@ -49,6 +52,7 @@ import kubriko.creator.generated.resources.game_map_saves_reference_to
 import kubriko.creator.generated.resources.game_map_sends
 import kubriko.creator.generated.resources.game_map_sends_to
 import kubriko.creator.generated.resources.game_map_senses
+import kubriko.creator.generated.resources.game_map_shown_as
 import kubriko.creator.generated.resources.game_map_shows
 import kubriko.creator.generated.resources.game_map_starts_as
 import kubriko.creator.generated.resources.game_map_starts_with
@@ -76,6 +80,10 @@ internal val RelationKind.label
         RelationKind.COUNTS -> Res.string.game_map_counts
         RelationKind.MEASURES -> Res.string.game_map_measures
         RelationKind.CHECKS_STATE_OF -> Res.string.game_map_checks_state_of
+        RelationKind.CHECKS_MEMBER -> Res.string.game_map_checks_member
+        RelationKind.IS_CAST_AS -> Res.string.game_map_is_cast_as
+        RelationKind.HAS_VALUE_FOR -> Res.string.game_map_has_value_for
+        RelationKind.SHOWN_AS -> Res.string.game_map_shown_as
         RelationKind.READS_TIME_IN_STATE_OF -> Res.string.game_map_reads_time_in_state_of
         RelationKind.SENSES -> Res.string.game_map_senses
         RelationKind.HEADS_FOR -> Res.string.game_map_heads_for

@@ -108,7 +108,7 @@ internal object CustomEventCode {
         val receivers = when (block.to) {
             EventReceivers.EVERYONE -> TO_EVERYONE
             EventReceivers.OTHER, EventReceivers.THIS -> TO_ONE
-            EventReceivers.ACTORS_OF_TYPE -> block.actorType?.takeIf { it in scope.actorTypeNames }?.let(::toActorsOf)
+            EventReceivers.ACTORS_OF_TYPE -> block.actorType?.takeIf { scope.actorTypeOf(it) != null }?.let(::toActorsOf)
                 ?: return comment("// Choose the Actor type whose Actors receive ${event.name}.")
         }
         val actor = when (block.to) {

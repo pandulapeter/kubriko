@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -69,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  * Every change is a command.
  *
  * @param actorTypes The project's block-built Actor types.
+ * @param cast The members of the cast, which can be placed like a type, once.
  * @param managerTypes The project's block-built Manager types, whose Properties the Scene can give values to.
  * @param audioFiles The project's sound and music files, by their paths from `composeResources`.
  * @param description What the Scene is for.
@@ -88,6 +90,7 @@ internal fun SceneEditorPane(
     actorTypeDragState: SidebarDragState,
     panelLayout: PanelLayout,
     actorTypes: List<ActorTypeDefinition>,
+    cast: List<CastMemberDefinition>,
     managerTypes: List<ManagerTypeDefinition>,
     audioFiles: AudioFiles?,
     description: String?,
@@ -123,7 +126,9 @@ internal fun SceneEditorPane(
     ShowingEmptySceneWhole(state.scene.file, view, edges)
     val selectedIds = remember(selection.selectedIds, loadRevision) { selection.selectedIds.filter { view.entryOf(it) != null } }
     val actions = remember(state.sceneName, view, selection, onCommand) { SceneEditorActions(state.sceneName, view, selection, onCommand) }
-    val placeableTypes = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers) }
+    val placeableTypes = remember(view, actorTypes, cast, managerTypeNames, loadRevision) {
+        placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers, placeableMembersOf(cast, actorTypes, view.entries))
+    }
     SceneHeader(
         sceneName = state.sceneName,
         onRename = onRename,
@@ -159,6 +164,7 @@ internal fun SceneEditorPane(
         selectedIds = selectedIds,
         actions = actions,
         actorTypes = actorTypes,
+        cast = cast,
         managerTypes = managerTypes,
         managerTypeNames = managerTypeNames,
         placeableTypes = placeableTypes,
@@ -188,6 +194,7 @@ private fun SceneEditorBody(
     selectedIds: List<String>,
     actions: SceneEditorActions,
     actorTypes: List<ActorTypeDefinition>,
+    cast: List<CastMemberDefinition>,
     managerTypes: List<ManagerTypeDefinition>,
     managerTypeNames: Set<String>,
     placeableTypes: List<String>,
@@ -267,6 +274,7 @@ private fun SceneEditorBody(
                 sceneName = state.sceneName,
                 selectedIds = selectedIds,
                 actorTypes = actorTypes,
+                cast = cast,
                 managerTypes = managerTypes,
                 audioFiles = audioFiles,
                 newerLibraries = state.newerLibraries,

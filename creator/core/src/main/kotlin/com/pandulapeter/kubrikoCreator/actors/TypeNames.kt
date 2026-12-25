@@ -87,6 +87,22 @@ public val CustomEventDefinition.nameUses: List<NameUse>
     get() = collectingNames { withNames(it) }
 
 /**
+ * [this] member of the cast with its Actor type, the Properties it has values for, what those are, and its portrait replaced by
+ * what [transform] makes of them; its own name stays as it is.
+ */
+public fun CastMemberDefinition.withNames(transform: NameTransform): CastMemberDefinition = copy(
+    actorType = transform.name(NamedKind.TYPE, actorType, NameRole.IS_CAST_AS),
+    portrait = portrait?.let { transform.name(NamedKind.SPRITE, it, NameRole.SHOWN_AS) }?.ifEmpty { null },
+    values = values.map { it.withName(transform.name(NameUse(NamedKind.PROPERTY, it.name, NameRole.HAS_VALUE_FOR, owner = actorType))).withStartingName(transform) }.filter { it.name.isNotEmpty() },
+)
+
+/**
+ * Every name [this] member of the cast uses.
+ */
+public val CastMemberDefinition.nameUses: List<NameUse>
+    get() = collectingNames { withNames(it) }
+
+/**
  * [this] Property with its name, and what it starts as, replaced by what [transform] makes of them.
  */
 private fun PropertyDefinition.withDeclaredNames(transform: NameTransform): PropertyDefinition =

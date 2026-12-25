@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.sentences
 
 import com.pandulapeter.kubrikoCreator.actors.Axis
+import com.pandulapeter.kubrikoCreator.actors.CastCheck
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -35,17 +36,15 @@ internal class ConditionWording(private val values: ValueWording) {
             is ConditionDefinition.KeyHeld -> Phrase.Of(if (isHeld) ConditionPhrase.HELD else ConditionPhrase.NOT_HELD, values.of(key))
             is ConditionDefinition.Velocity -> comparison.phrase(Phrase.Of(if (axis == Axis.HORIZONTAL) ValuePhrase.HORIZONTAL_VELOCITY else ValuePhrase.VERTICAL_VELOCITY), values.of(value))
             is ConditionDefinition.ActorCount -> comparison.phrase(Phrase.Of(ValuePhrase.ACTOR_COUNT, values.named(actorType)), values.of(value))
-            is ConditionDefinition.Distance -> comparison.phrase(Phrase.Of(ValuePhrase.DISTANCE, values.of(actorType)), values.of(value))
+            is ConditionDefinition.Distance -> comparison.phrase(Phrase.Of(if (values.isMember(actorType)) ValuePhrase.DISTANCE_TO else ValuePhrase.DISTANCE, values.of(actorType)), values.of(value))
             is ConditionDefinition.CanSee -> sight(this)
             is ConditionDefinition.Compare -> comparison.phrase(values.of(value), values.of(to))
             is ConditionDefinition.Chance -> Phrase.Of(ConditionPhrase.CHANCE, values.of(percent))
             is ConditionDefinition.Paused -> Phrase.Of(if (isPaused) ConditionPhrase.PAUSED else ConditionPhrase.NOT_PAUSED)
             is ConditionDefinition.LostActor -> Phrase.Of(if (isLost) ConditionPhrase.LOST else ConditionPhrase.NOT_LOST)
             is ConditionDefinition.Result -> result(this)
-            is ConditionDefinition.InState -> when (val type = actorType) {
-                null -> Phrase.Of(if (isIn) ConditionPhrase.IN_STATE else ConditionPhrase.NOT_IN_STATE, values.named(state))
-                else -> Phrase.Of(if (isIn) ConditionPhrase.OTHER_IN_STATE else ConditionPhrase.OTHER_NOT_IN_STATE, values.named(type), values.named(state))
-            }
+            is ConditionDefinition.InState -> inState(this)
+            is ConditionDefinition.CastMember -> Phrase.Of(check.wording(isSo), values.named(member))
             is ConditionDefinition.Combined -> joined(conditions.map(::combined), isAll)
         }
     }
@@ -65,11 +64,21 @@ internal class ConditionWording(private val values: ValueWording) {
         }
     }
 
+    private fun inState(condition: ConditionDefinition.InState): Phrase = with(condition) {
+        val type = actorType
+        when {
+            type == null -> Phrase.Of(if (isIn) ConditionPhrase.IN_STATE else ConditionPhrase.NOT_IN_STATE, values.named(state))
+            values.isMember(type) -> Phrase.Of(if (isIn) ConditionPhrase.MEMBER_IN_STATE else ConditionPhrase.MEMBER_NOT_IN_STATE, values.named(type), values.named(state))
+            else -> Phrase.Of(if (isIn) ConditionPhrase.OTHER_IN_STATE else ConditionPhrase.OTHER_NOT_IN_STATE, values.named(type), values.named(state))
+        }
+    }
+
     private fun sight(condition: ConditionDefinition.CanSee): Phrase = with(condition) {
+        val isMember = values.isMember(actorType)
         val seen = if (angle == NumberValue.Fixed(FULL_TURN)) {
-            Phrase.Of(ConditionPhrase.CAN_SEE, values.named(actorType), values.of(distance))
+            Phrase.Of(if (isMember) ConditionPhrase.CAN_SEE_MEMBER else ConditionPhrase.CAN_SEE, values.named(actorType), values.of(distance))
         } else {
-            Phrase.Of(ConditionPhrase.CAN_SEE_ANGLE, values.named(actorType), values.of(distance), values.of(angle), values.of(facing))
+            Phrase.Of(if (isMember) ConditionPhrase.CAN_SEE_MEMBER_ANGLE else ConditionPhrase.CAN_SEE_ANGLE, values.named(actorType), values.of(distance), values.of(angle), values.of(facing))
         }
         if (blockedBy.isEmpty()) seen else Phrase.Of(ConditionPhrase.SIGHT_BLOCKED, seen, joined(blockedBy.map { values.named(it) }, isAll = false))
     }
@@ -87,6 +96,16 @@ internal val Comparison.wording: ConditionPhrase
         Comparison.GREATER_OR_EQUAL -> ConditionPhrase.AT_LEAST
         Comparison.GREATER -> ConditionPhrase.MORE
     }
+
+/**
+ * What checking this of a member of the cast reads as, or that it isn't so.
+ */
+internal fun CastCheck.wording(isSo: Boolean): ConditionPhrase = when (this) {
+    CastCheck.HERE -> if (isSo) ConditionPhrase.HERE else ConditionPhrase.NOT_HERE
+    CastCheck.GONE -> if (isSo) ConditionPhrase.GONE else ConditionPhrase.NOT_GONE
+    CastCheck.THIS_ACTOR -> if (isSo) ConditionPhrase.IS_MEMBER else ConditionPhrase.IS_NOT_MEMBER
+    CastCheck.OTHER_ACTOR -> if (isSo) ConditionPhrase.OTHER_IS_MEMBER else ConditionPhrase.OTHER_IS_NOT_MEMBER
+}
 
 private fun Comparison.phrase(value: Phrase, to: Phrase): Phrase = Phrase.Of(wording, value, to)
 

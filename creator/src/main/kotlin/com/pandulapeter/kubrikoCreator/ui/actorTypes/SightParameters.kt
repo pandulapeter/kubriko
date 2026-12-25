@@ -38,7 +38,7 @@ internal fun SightParameters(
 ) {
     ActorTypeChoice(
         actorType = condition.actorType,
-        actorTypeNames = scope.actorTypeNames,
+        actorTypeNames = scope.actorNames,
         onSelected = { onConditionChange(condition.copy(actorType = it)) },
     )
     NumberValueField(

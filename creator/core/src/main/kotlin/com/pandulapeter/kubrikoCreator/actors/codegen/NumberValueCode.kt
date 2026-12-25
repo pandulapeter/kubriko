@@ -106,7 +106,8 @@ internal object NumberValueCode {
      * What the class has to declare for [values] in [scope]: the Manager that knows where the edges are, if any of them reads
      * one, and what sensing needs ([SensingCode.needsOf]).
      */
-    fun needsOf(values: List<NumberValue>, scope: BlockScope) = (if (values.any { it.readsEdges }) setOf(BlockNeed.SCENES) else emptySet()) + SensingCode.needsOf(values, scope)
+    fun needsOf(values: List<NumberValue>, scope: BlockScope) = (if (values.any { it.readsEdges }) setOf(BlockNeed.SCENES) else emptySet()) + SensingCode.needsOf(values, scope) +
+        (if (values.any { it is NumberValue.TimeInState && CastCode.isMember(it.actorType, scope) }) setOf(BlockNeed.CAST) else emptySet())
 
     private fun edgeOf(edge: SceneEdge) = "$SCENES.edge(${ScenesCodeGenerator.edgeConstantOf(edge)})"
 

@@ -20,13 +20,13 @@ import kubriko.creator.generated.resources.actor_type_value_property
 import kubriko.creator.generated.resources.ic_actor_type
 
 /**
- * The Actor type a Block works with: one chosen by its name, or the one an Actor type reference Property names.
+ * The Actor type, or member of the cast, a Block works with: one chosen by its name, or the one an Actor type reference Property names.
  */
 @Composable
 internal fun ActorTypeValueField(
     value: ActorTypeValue,
     scope: BlockScope,
-    actorTypeNames: List<String> = scope.actorTypeNames,
+    actorTypeNames: List<String> = scope.actorNames,
     onValueChange: (ActorTypeValue) -> Unit,
 ) = FixedOrPropertyField(
     property = value.propertyReference,

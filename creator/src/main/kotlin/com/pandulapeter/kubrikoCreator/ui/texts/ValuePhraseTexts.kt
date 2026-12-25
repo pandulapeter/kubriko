@@ -22,8 +22,10 @@ import kubriko.creator.generated.resources.value_phrase_count
 import kubriko.creator.generated.resources.value_phrase_degrees
 import kubriko.creator.generated.resources.value_phrase_direction
 import kubriko.creator.generated.resources.value_phrase_direction_of
+import kubriko.creator.generated.resources.value_phrase_direction_to
 import kubriko.creator.generated.resources.value_phrase_direction_to_other
 import kubriko.creator.generated.resources.value_phrase_distance
+import kubriko.creator.generated.resources.value_phrase_distance_to
 import kubriko.creator.generated.resources.value_phrase_distance_to_other
 import kubriko.creator.generated.resources.value_phrase_ending_slowly
 import kubriko.creator.generated.resources.value_phrase_evenly
@@ -61,6 +63,7 @@ import kubriko.creator.generated.resources.value_phrase_starting_slowly
 import kubriko.creator.generated.resources.value_phrase_the_other_actor
 import kubriko.creator.generated.resources.value_phrase_this_actor
 import kubriko.creator.generated.resources.value_phrase_time_in_state
+import kubriko.creator.generated.resources.value_phrase_time_in_state_of
 import kubriko.creator.generated.resources.value_phrase_time_in_state_of_other
 import kubriko.creator.generated.resources.value_phrase_times
 import kubriko.creator.generated.resources.value_phrase_top_edge
@@ -85,6 +88,9 @@ internal fun ValuePhrase.toResource(): StringResource = when (this) {
     ValuePhrase.ACTOR_COUNT -> Res.string.value_phrase_actor_count
     ValuePhrase.ACTORS_WITHIN -> Res.string.value_phrase_actors_within
     ValuePhrase.DISTANCE -> Res.string.value_phrase_distance
+    ValuePhrase.DISTANCE_TO -> Res.string.value_phrase_distance_to
+    ValuePhrase.DIRECTION_TO -> Res.string.value_phrase_direction_to
+    ValuePhrase.TIME_IN_STATE_OF -> Res.string.value_phrase_time_in_state_of
     ValuePhrase.DISTANCE_TO_OTHER -> Res.string.value_phrase_distance_to_other
     ValuePhrase.DIRECTION -> Res.string.value_phrase_direction
     ValuePhrase.DIRECTION_TO_OTHER -> Res.string.value_phrase_direction_to_other

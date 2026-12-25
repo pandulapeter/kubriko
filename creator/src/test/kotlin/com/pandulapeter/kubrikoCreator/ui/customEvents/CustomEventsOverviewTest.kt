@@ -24,12 +24,6 @@ import kotlin.test.assertNull
 class CustomEventsOverviewTest {
 
     @Test
-    fun aNewNameIsFreeIgnoringCase() {
-        assertEquals("NewEvent", freeCustomEventName(listOf("Hit")))
-        assertEquals("NewEvent3", freeCustomEventName(listOf("newevent", "NewEvent2")))
-    }
-
-    @Test
     fun theShownOneIsTheSelectedWhileItExistsOtherwiseTheFirstByName() {
         val events = listOf(CustomEventDefinition("Zap"), CustomEventDefinition("Hit"))
         assertEquals("Zap", shownCustomEvent(events, "Zap")?.name)

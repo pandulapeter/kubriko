@@ -25,6 +25,11 @@ internal data class Broken(
 ) {
 
     /**
+     * What the file it is in is called, one of a folder the [path] names by the [place].
+     */
+    val fileName: String get() = (path + place.substringBefore(' ')).substringAfterLast('/').removeSuffix(".json")
+
+    /**
      * Whether [other] is this mistake, whatever names each is told with: those can change with another type of the family.
      */
     fun isSameMistakeAs(other: Broken): Boolean = path == other.path && place == other.place && rejection.reason == other.rejection.reason

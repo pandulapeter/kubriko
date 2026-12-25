@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -89,6 +90,7 @@ internal fun WorkspaceDialogs(
     pageNames: StateFlow<List<String>>,
     scenes: SceneStore,
     customEvents: StateFlow<List<CustomEventDefinition>>? = null,
+    cast: StateFlow<List<CastMemberDefinition>>? = null,
     words: StateFlow<List<KotlinWord>>? = null,
     targets: GameTargets?,
     history: StateFlow<CommandHistory>,
@@ -156,7 +158,7 @@ internal fun WorkspaceDialogs(
     }
     if (uiState.isQuickOpenShown) {
         QuickOpenDialog(
-            items = rememberQuickOpenItems(blockTypes, resources, pageNames, customEvents),
+            items = rememberQuickOpenItems(blockTypes, resources, pageNames, customEvents, cast),
             onOpen = { target ->
                 uiState.hideQuickOpen()
                 selection.open(target, rootDirectory, systemOpening::openFile)
@@ -229,8 +231,8 @@ private fun PendingDeleteConfirmation(
 }
 
 /**
- * What quick open offers ([quickOpenItemsOf]), listed again only when the project's types, files, pages, or custom
- * Events change.
+ * What quick open offers ([quickOpenItemsOf]), listed again only when the project's types, files, pages, custom
+ * Events, or cast change.
  */
 @Composable
 private fun rememberQuickOpenItems(
@@ -238,10 +240,12 @@ private fun rememberQuickOpenItems(
     resources: StateFlow<Map<ResourceGroup, List<ProjectResource>>>,
     pageNames: StateFlow<List<String>>,
     customEvents: StateFlow<List<CustomEventDefinition>>?,
+    cast: StateFlow<List<CastMemberDefinition>>?,
 ): List<QuickOpenItem> {
     val types = blockTypes?.collectAsState()?.value.orEmpty()
     val files by resources.collectAsState()
     val pages by pageNames.collectAsState()
     val events = customEvents?.collectAsState()?.value.orEmpty()
-    return remember(types, files, pages, events) { quickOpenItemsOf(types, files, pages, events) }
+    val members = cast?.collectAsState()?.value.orEmpty()
+    return remember(types, files, pages, events, members) { quickOpenItemsOf(types, files, pages, events, members) }
 }

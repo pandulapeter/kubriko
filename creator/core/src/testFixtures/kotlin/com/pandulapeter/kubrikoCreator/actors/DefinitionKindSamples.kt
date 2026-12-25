@@ -20,6 +20,7 @@ public object DefinitionKindSamples {
     public fun nameOf(kind: DefinitionKind<*>): String = when (kind) {
         DefinitionKinds.PROJECT_BLOCKS -> "wobble"
         DefinitionKinds.CUSTOM_EVENTS -> "Hit"
+        DefinitionKinds.CAST -> "Smith"
         else -> error("No sample of the kind $kind.")
     }
 
@@ -30,6 +31,7 @@ public object DefinitionKindSamples {
     public fun <T : Any> of(kind: DefinitionKind<T>, name: String = nameOf(kind), actorType: String = "Ball"): T = when (kind) {
         DefinitionKinds.PROJECT_BLOCKS -> EventDefinition(EventType.CUSTOM_BLOCK, name = name, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed(actorType))))
         DefinitionKinds.CUSTOM_EVENTS -> CustomEventDefinition(name, parameters = listOf(PropertyDefinition.ActorType("hitter", actorType)))
+        DefinitionKinds.CAST -> CastMemberDefinition(name, actorType = actorType)
         else -> error("No sample of the kind $kind.")
     } as T
 }

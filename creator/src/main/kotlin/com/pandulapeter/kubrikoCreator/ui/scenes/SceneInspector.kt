@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
@@ -37,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.setActorStateValue
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -51,6 +53,7 @@ import kubriko.creator.generated.resources.action_remove_actor
 import kubriko.creator.generated.resources.action_remove_actors
 import kubriko.creator.generated.resources.action_send_actor_to_back
 import kubriko.creator.generated.resources.ic_actor_type
+import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_copy
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_manager_type
@@ -70,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
  * selected, how to place Actors and a way to the Scene settings.
  *
  * @param actorTypes The project's block-built Actor types, whose Properties and colors their Actors show.
+ * @param cast The members of the cast, whose own values their Actors show.
  * @param managerTypes The project's block-built Manager types, those with Properties of which the Scene can give values
  *   to (an entry of one without, left after its Properties were removed, can still be removed).
  * @param audioFiles The project's sound and music files, which sound and music Properties can name.
@@ -81,6 +85,7 @@ internal fun SceneInspector(
     sceneName: String,
     selectedIds: List<String>,
     actorTypes: List<ActorTypeDefinition>,
+    cast: List<CastMemberDefinition>,
     managerTypes: List<ManagerTypeDefinition>,
     audioFiles: AudioFiles?,
     newerLibraries: List<String>,
@@ -100,7 +105,8 @@ internal fun SceneInspector(
     val entries = view.entries
     val sceneValues = remember(entries, managerTypes) { ManagerSceneValues.valuesByManagerType(entries, managerTypes.mapTo(HashSet()) { it.name }) }
     val valueTakingManagerTypes = remember(managerTypes) { managerTypes.filter { it.properties.isNotEmpty() } }
-    val family = remember(actorTypes) { ActorTypeFamily(actorTypes) }
+    val family = remember(actorTypes, cast) { ActorTypeFamily(actorTypes, cast) }
+    val choices = remember(actorTypes, cast, audioFiles) { ReferenceChoices(actorTypes.map { it.name } + cast.map { it.name }, audioFiles) }
     val selectedManager = entry?.let { selected -> managerTypes.firstOrNull { it.name == selected.typeId } }
     when {
         selectedIds.size > 1 -> {
@@ -108,7 +114,7 @@ internal fun SceneInspector(
                 IconActionButton(icon = Res.drawable.ic_copy, label = Res.string.action_duplicate_actors, onClick = { onDuplicate(selectedIds) })
                 IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_remove_actors, onClick = { onRemove(selectedIds) })
             }
-            SharedValues(view, selectedIds, sceneName, family, managerTypes, ReferenceChoices(actorTypes.map { it.name }, audioFiles), onCommand)
+            SharedValues(view, selectedIds, sceneName, family, managerTypes, choices, onCommand)
         }
         selectedId == null || entry == null -> {
             Text(
@@ -123,16 +129,17 @@ internal fun SceneInspector(
             ) {
                 Text(stringResource(Res.string.scene_settings_title))
             }
-            if (valueTakingManagerTypes.isNotEmpty()) SceneValues(valueTakingManagerTypes, sceneValues, sceneName, actorTypes, audioFiles, onCommand)
+            if (valueTakingManagerTypes.isNotEmpty()) SceneValues(valueTakingManagerTypes, sceneValues, sceneName, choices, onCommand)
         }
         selectedManager != null -> {
             PanelHeader(icon = Res.drawable.ic_manager_type, title = stringResource(Res.string.scene_values_actor, selectedManager.name), accent = Accent.CREW) {
                 IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_remove_actor, onClick = { onRemove(selectedIds) })
             }
-            SceneValues(listOf(selectedManager), sceneValues, sceneName, actorTypes, audioFiles, onCommand)
+            SceneValues(listOf(selectedManager), sceneValues, sceneName, choices, onCommand)
         }
         else -> {
-            PanelHeader(icon = Res.drawable.ic_actor_type, title = entry.typeId, accent = Accent.CAST) {
+            val member = SceneDocument.castMemberOf(entry.state)?.let(family.cast::get)
+            PanelHeader(icon = if (member == null) Res.drawable.ic_actor_type else Res.drawable.ic_cast, title = member?.name ?: entry.typeId, accent = Accent.CAST) {
                 val index = view.entries.indexOf(entry)
                 IconActionButton(
                     icon = Res.drawable.ic_move_down,
@@ -158,7 +165,8 @@ internal fun SceneInspector(
                         definition = family.definitionOf(entry.typeId)?.withProperties(family.propertiesOf(entry.typeId)),
                         isMarker = view.isMarker(entry.id),
                         appearance = family.appearanceOf(entry.typeId),
-                        choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
+                        member = member,
+                        choices = choices,
                         onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId, isTyped = TypedEdits.isTyping).change())) },
                         onStateValueChange = { key, value, isTyped -> onCommand(setActorStateValue(sceneName, selectedId, key, value, isTyped)) },
                     )
@@ -215,13 +223,12 @@ private fun SceneValues(
     managerTypes: List<ManagerTypeDefinition>,
     values: Map<String, Map<String, JsonElement>>,
     sceneName: String,
-    actorTypes: List<ActorTypeDefinition>,
-    audioFiles: AudioFiles?,
+    choices: ReferenceChoices,
     onCommand: (Invocation<*>) -> Unit,
 ) = ManagerSceneValuesSection(
     managerTypes = managerTypes,
     values = values,
-    choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
+    choices = choices,
     onSet = { managerType, value -> onCommand(Invocation(SetSceneValues, SetSceneValues.Input(sceneName, managerType, values = listOf(value), isTyped = TypedEdits.isTyping))) },
     onClear = { managerType, property -> onCommand(Invocation(SetSceneValues, SetSceneValues.Input(sceneName, managerType, cleared = listOf(property)))) },
 )

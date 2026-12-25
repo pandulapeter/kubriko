@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -41,6 +42,8 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
+import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
@@ -50,8 +53,8 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 
 /**
  * A small top-down game that uses what gameplay in words has together: villagers working by day and sleeping at home by
- * night, around the houses in between, a guard on patrol chasing the player it sees, a sheep keeping its distance, a door to open and close, and the time
- * of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
+ * night, around the houses in between, a guard on patrol chasing the player it sees, a sheep keeping its distance, a cat at the heels of the baker, who is
+ * one of the villagers and has a name of its own in the cast, a door to open and close, and the time of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
  */
 public object VillageFixture {
 
@@ -183,6 +186,32 @@ public object VillageFixture {
         ),
     )
 
+    val cat = ActorTypeDefinition(
+        name = "Cat",
+        description = "keeps to the baker, and to no other villager",
+        shape = ActorShape.CIRCLE,
+        color = 0xFF202020,
+        width = 20f,
+        height = 20f,
+        states = listOf("following", "lost"),
+        events = listOf(
+            EventDefinition(
+                EventType.DECIDE_STATE,
+                blocks = listOf(
+                    BlockDefinition.If(ConditionDefinition.CastMember("Baker")),
+                    BlockDefinition.SwitchState("following"),
+                    BlockDefinition.End,
+                    BlockDefinition.SwitchState("lost"),
+                ),
+            ),
+            EventDefinition(
+                EventType.STATE_ROUTINE,
+                state = "following",
+                blocks = listOf(MovingBlock.Follow(PlaceValue.Nearest("Baker"), NumberValue.Fixed(SIZE), NumberValue.Fixed(500f))),
+            ),
+        ),
+    )
+
     val door = ActorTypeDefinition(
         name = "Door",
         description = "opens and closes when the player uses it",
@@ -253,13 +282,15 @@ public object VillageFixture {
         ),
     )
 
-    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, door, wall, house, village)
+    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, cat, door, wall, house, village)
+
+    val baker = CastMemberDefinition("Baker", "Villager", title = "The baker", description = "bakes by the well, with a cat in tow", values = listOf(PropertyDefinition.Text("workplace", "well")))
 
     /**
-     * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, then their Events, which
-     * name each other, and at last the Scene the project already has.
+     * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, the baker, then their Events, which
+     * name all of them, and at last the Scene the project already has.
      */
-    fun changes(): List<Invocation<*>> = types.map(::creating) + types.flatMap(::describing) + types.flatMap(::behaving) + placing
+    fun changes(): List<Invocation<*>> = types.map(::creating) + types.flatMap(::describing) + casting + types.flatMap(::behaving) + placing
 
     /**
      * Makes [type] with its name and look alone.
@@ -283,6 +314,10 @@ public object VillageFixture {
     } else {
         emptyList()
     }
+
+    private val casting: List<Invocation<*>>
+        get() = listOf(Invocation(CreateCastMember, CreateCastMember.Input(baker.name, baker.actorType, baker.title, baker.description))) +
+            baker.values.map { Invocation(SetCastMemberValue, SetCastMemberValue.Input(baker.name, it.name, it)) }
 
     private fun behaving(type: BlockTypeDefinition): List<Invocation<*>> = type.events.map { event ->
         Invocation(AddEvent, AddEvent.Input(type.name, event.type, timer = event.timer, state = event.state, blocks = event.blocks))
@@ -317,9 +352,10 @@ public object VillageFixture {
         Placed("bakery", "House", -450f, -100f),
         Placed("door", "Door", 0f, 0f),
         Placed("farmer", "Villager", -650f, -300f, workplace = "field"),
-        Placed("baker", "Villager", -650f, -100f, workplace = "well"),
+        Placed("baker", "Baker", -650f, -100f),
         Placed("guard", "Guard", 600f, -300f),
         Placed("sheep", "Sheep", -400f, 300f),
+        Placed("cat", "Cat", -600f, 0f),
         Placed("player", "Player", 0f, 300f),
     )
 

@@ -116,6 +116,7 @@ class LastPlaceTest {
             WorkspaceSelection.Document("NOTES.md"),
             WorkspaceSelection.Sprite("drawable/ball.png"),
             WorkspaceSelection.CustomEvents,
+            WorkspaceSelection.Cast,
             WorkspaceSelection.GameMap,
             WorkspaceSelection.None,
         ).forEach { place ->

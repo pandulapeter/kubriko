@@ -99,6 +99,7 @@ public class SelectionController internal constructor(
             is WorkspaceSelection.Document -> openDocument(selection.path)
             is WorkspaceSelection.Sprite -> openSprite(selection.path)
             WorkspaceSelection.CustomEvents -> openCustomEvents()
+            WorkspaceSelection.Cast -> openCast()
             WorkspaceSelection.GameMap -> openGameMap()
             WorkspaceSelection.None -> clear()
         }
@@ -198,16 +199,22 @@ public class SelectionController internal constructor(
      * Shows the project's custom Events, closing the Scene and deselecting the type, and the custom Event [name] among
      * them, if given.
      */
-    public fun openCustomEvents(name: String? = null) {
-        val reveal = name?.let { Reveal(RevealedPlace.CustomEvent(it)) }
-        if (current.value == WorkspaceSelection.CustomEvents) {
+    public fun openCustomEvents(name: String? = null): Unit = openRevealing(WorkspaceSelection.CustomEvents, name?.let { Reveal(RevealedPlace.CustomEvent(it)) })
+
+    /**
+     * Shows the project's cast, closing the Scene and deselecting the type, and the member [name] of it, if given.
+     */
+    public fun openCast(name: String? = null): Unit = openRevealing(WorkspaceSelection.Cast, name?.let { Reveal(RevealedPlace.CastMember(it)) })
+
+    private fun openRevealing(selection: WorkspaceSelection, reveal: Reveal?) {
+        if (current.value == selection) {
             _revealed.value = reveal
             return
         }
         leaving {
             sceneEditing.close()
             blockTypes?.select(null)
-            openText.value = WorkspaceSelection.CustomEvents
+            openText.value = selection
             _revealed.value = reveal
         }
     }
@@ -239,5 +246,6 @@ public class SelectionController internal constructor(
         is RevealedPlace.InType -> selection == WorkspaceSelection.BlockType(type)
         is RevealedPlace.InScene -> selection == WorkspaceSelection.Scene(scene)
         is RevealedPlace.CustomEvent -> selection == WorkspaceSelection.CustomEvents
+        is RevealedPlace.CastMember -> selection == WorkspaceSelection.Cast
     }
 }

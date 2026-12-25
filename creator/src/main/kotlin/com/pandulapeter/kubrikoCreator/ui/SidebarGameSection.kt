@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_map
@@ -71,10 +72,12 @@ private val SidebarFixedRow.icon
         SidebarFixedRow.GAME_MAP -> Res.drawable.ic_map
         SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> Res.drawable.ic_custom_block
         SidebarFixedRow.CUSTOM_EVENTS -> Res.drawable.ic_send
+        SidebarFixedRow.CAST -> Res.drawable.ic_cast
     }
 
 private fun SidebarFixedRow.isShownBy(selection: WorkspaceSelection) = when (this) {
     SidebarFixedRow.GAME_MAP -> selection == WorkspaceSelection.GameMap
     SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> selection == WorkspaceSelection.BlockType(ProjectCustomBlocks.TYPE_NAME)
     SidebarFixedRow.CUSTOM_EVENTS -> selection == WorkspaceSelection.CustomEvents
+    SidebarFixedRow.CAST -> selection == WorkspaceSelection.Cast
 }

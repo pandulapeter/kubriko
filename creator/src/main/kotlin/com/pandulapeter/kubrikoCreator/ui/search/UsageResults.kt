@@ -27,13 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
-import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.ui.CuttableText
 import com.pandulapeter.kubrikoCreator.ui.canBeShown
-import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
 import com.pandulapeter.kubrikoCreator.ui.placeText
@@ -151,6 +148,7 @@ internal val RelationSubject.shownName: String
         is RelationSubject.State -> name
         is RelationSubject.CustomBlock -> name
         is RelationSubject.CustomEvent -> name
+        is RelationSubject.CastMember -> name
         is RelationSubject.Resource -> path
         is RelationSubject.Image -> path
         is RelationSubject.Folder -> path

@@ -39,7 +39,7 @@ public data class NameUse(
 public enum class NamedKind {
 
     /**
-     * An Actor type or a Manager type, which share their names.
+     * An Actor type, a Manager type, or a member of the cast, which share their names.
      */
     TYPE,
     PROPERTY,
@@ -75,6 +75,21 @@ public enum class NameRole {
     IS_PARENT,
     IS_STARTING_VALUE,
     IS_CARRIED,
+
+    /**
+     * A member of the cast being of an Actor type.
+     */
+    IS_CAST_AS,
+
+    /**
+     * A member of the cast having its own value for a Property of its Actor type.
+     */
+    HAS_VALUE_FOR,
+
+    /**
+     * A member of the cast having a portrait.
+     */
+    SHOWN_AS,
     CARRIES,
     DECLARES,
 
@@ -110,6 +125,11 @@ public enum class NameRole {
     SHOWS,
 
     /**
+     * A condition checking on a member of the cast.
+     */
+    CHECKS_MEMBER,
+
+    /**
      * A value reading a Property.
      */
     READS_VALUE,
@@ -133,6 +153,17 @@ public enum class NameRole {
     PLAYS,
     DRAWN_AS,
     WRITES_IN,
+    ;
+
+    /**
+     * Whether what names an Actor type this way can name a member of the cast instead: anything about one Actor, not what
+     * is about all those of a type.
+     */
+    internal val takesCastMember: Boolean
+        get() = when (this) {
+            IS_STARTING_VALUE, ADDS, MOVES_TOWARDS, HEADS_FOR, RUNS_FOR, MEASURES, LOOKS_FOR, READS_TIME_IN_STATE_OF, SENSES, CHECKS_STATE, CHECKS_MEMBER, READS_VALUE, GIVES, SENDS_TO -> true
+            else -> false
+        }
 }
 
 /**

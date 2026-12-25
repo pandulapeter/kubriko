@@ -48,7 +48,7 @@ internal class PlaceOpening(
         is CommandTarget.BlockType -> selection.hasType(target.name)
         is CommandTarget.Scene -> selection.hasScene(target.name)
         is CommandTarget.SceneDescription -> selection.hasScene(target.name)
-        is CommandTarget.Page, is CommandTarget.Document, is CommandTarget.CustomEvent -> true
+        is CommandTarget.Page, is CommandTarget.Document, is CommandTarget.CustomEvent, is CommandTarget.CastMember -> true
         is CommandTarget.File -> editableSpriteAt(target.path) != null || targetAt(target.path)?.let(::canOpen) == true
         CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> false
     }
@@ -62,6 +62,7 @@ internal class PlaceOpening(
             is CommandTarget.Page -> selection.openPage(target.name)
             is CommandTarget.Document -> selection.openDocument(target.path)
             is CommandTarget.CustomEvent -> selection.openCustomEvents(target.name)
+            is CommandTarget.CastMember -> selection.openCast(target.name)
             is CommandTarget.File -> openPath(target.path)
             CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> Unit
         }
@@ -75,6 +76,7 @@ internal class PlaceOpening(
         is HealthFindingPlace.Scene -> open(CommandTarget.Scene(place.name))
         is HealthFindingPlace.Page -> open(CommandTarget.Page(place.name))
         is HealthFindingPlace.CustomEvent -> open(CommandTarget.CustomEvent(place.name))
+        is HealthFindingPlace.CastMember -> open(CommandTarget.CastMember(place.name))
         HealthFindingPlace.GameSettings -> (selection != null).also { if (it) onOpenGameSettings() }
     }
 
@@ -89,7 +91,7 @@ internal class PlaceOpening(
 
     /**
      * Opens what the file at [path], a path from the project's root, holds: a type (by its definition or its generated
-     * code), a Scene, a page, a document, a sprite, a custom Event, or a custom Block the project's types share.
+     * code), a Scene, a page, a document, a sprite, a custom Event, a member of the cast, or a custom Block the project's types share.
      */
     fun openPath(path: String): Boolean {
         val sprite = editableSpriteAt(path) ?: return targetAt(path)?.let { open(it) } == true

@@ -152,7 +152,8 @@ public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldNa
         .withKotlinCode { if (name == manager) it else KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = scope.managerField(manager)) }
 
 /**
- * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead, as does a
+ * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes], or gives it to an Actor it adds of
+ * one, uses [newName] instead, as does a
  * Kotlin Block where the other Actor is one of them ([otherActorTypesOf]).
  */
 public fun BlockTypeDefinition.withOtherPropertyRenamed(
@@ -162,7 +163,7 @@ public fun BlockTypeDefinition.withOtherPropertyRenamed(
     words: List<KotlinWord>,
     family: ActorTypeFamily,
 ): BlockTypeDefinition = withEvents(
-    withNames(renaming(NamedKind.PROPERTY, oldName, newName) { it.owner in actorTypes }).events.map { event ->
+    withNames(family.namesOfActorsOf(actorTypes.toSet()).let { owners -> renaming(NamedKind.PROPERTY, oldName, newName) { it.owner in owners } }).events.map { event ->
         val others = otherActorTypesOf(event, words, family, name)
         event.withBlocksKept(isKept = { true }) { index, block ->
             if (block is BlockDefinition.Kotlin && others[index] in actorTypes) {

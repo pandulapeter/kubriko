@@ -55,13 +55,15 @@ internal object HealthChecks {
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
-        val family = ActorTypeFamily(actorTypes)
+        val family = ActorTypeFamily(actorTypes, relations.cast)
         // A type or Scene a custom Block or Event is given, or one of its parameters starts as, may be added or gone to through it.
         val handedOn = setOf(RelationKind.HANDS_ON, RelationKind.STARTS_AS)
         val startingParameters = (types.flatMap { type -> type.customBlocks.flatMap { it.parameters } } + relations.customEvents.flatMap { it.parameters }).mapNotNull { (it as? PropertyDefinition.ActorType)?.initialValue }
         val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.HANDS_ON }
-            .mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name } + startingParameters
-        fun isPresent(name: String) = name in instantiated || family.descendantsOf(name).any { it in instantiated }
+            .mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name ?: (it.subject as? RelationSubject.CastMember)?.name } + startingParameters
+        val presentMembers = family.cast.values.filter { it.name in instantiated }
+        val instantiatedTypes = instantiated + presentMembers.map { it.actorType }
+        fun isPresent(name: String) = name in instantiatedTypes || family.descendantsOf(name).any { it in instantiatedTypes }
         val read = relations.all.filter { it.kind == RelationKind.READS || it.kind == RelationKind.READS_VALUE }.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.Property }
         val kotlin = types.flatMap { type -> type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>().map { it.code } + listOfNotNull((type as? ManagerTypeDefinition)?.kotlinUi) }
         val reached = relations.all.filter { it.kind == RelationKind.GOES_TO || it.kind in handedOn }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name }
@@ -74,6 +76,7 @@ internal object HealthChecks {
         val endlessStates = EndlessStates(family)
         return buildList {
             actorTypes.filterNot { isPresent(it.name) }.forEach { add(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type(it.name))) }
+            family.cast.values.sortedBy { it.name }.filterNot { it.name in instantiated }.forEach { add(HealthFinding(HealthFinding.Kind.CAST_MEMBER_NEVER_THERE, RelationSubject.CastMember(it.name))) }
             addAll(sceneFindings(sceneNames, reached, firstScene))
             types.forEach { type ->
                 type.properties.forEach { property ->

@@ -63,6 +63,7 @@ internal fun SelectionController.follow(step: AiStep) {
     when (val target = step.selectionToFollow()) {
         null -> Unit
         WorkspaceSelection.CustomEvents -> openCustomEvents((step.target as? CommandTarget.CustomEvent)?.name)
+        WorkspaceSelection.Cast -> openCast((step.target as? CommandTarget.CastMember)?.name)
         else -> show(target)
     }
 }

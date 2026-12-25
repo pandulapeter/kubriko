@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorListsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.CastCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
@@ -287,13 +288,13 @@ public class BlockTypeStore private constructor(
         val customEvents = project.customEvents
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
         val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
-        val family = ActorTypeFamily(actorTypes)
+        val family = ActorTypeFamily(actorTypes, project.cast)
         val actorTypeNames = NameList(actorTypes.map { it.name })
         val managerTypes = receivable.filterIsInstance<ManagerTypeDefinition>()
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted
-        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
+        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted, project.cast), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
             .copy(createdByGame = generation.kotlin.createdPluginManagers)
             .let { if (NavigationCode.isIn(generation.kubrikoVersion)) it else it.copy(navigatingActorTypeNames = emptySet()) }
         val families = GeneratedFamilies(
@@ -343,11 +344,10 @@ public class BlockTypeStore private constructor(
             families = families,
             customEvents = customEvents,
             pluginManagers = pluginManagers,
-            kotlinManagers = generation.kotlin.managers,
             kubrikoVersion = generation.kubrikoVersion,
-            keepsNavigation = generation.kotlin.usesNavigation,
+            kotlin = generation.kotlin,
         )
-        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { family.cast.isNotEmpty() })
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)

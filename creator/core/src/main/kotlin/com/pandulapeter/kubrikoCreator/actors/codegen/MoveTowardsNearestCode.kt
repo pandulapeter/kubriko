@@ -22,13 +22,11 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_O
 internal object MoveTowardsNearestCode {
 
     /**
-     * Moving towards the nearest Actor of the type an Actor type reference Property names, which the registry finds while
-     * the game runs. Its locals start with an underscore, which no Property's name does, so the values still read the
+     * Moving towards the nearest Actor of the type (or the member of the cast) called [name], a Kotlin expression, which the
+     * registry finds while the game runs. Its locals start with an underscore, which no Property's name does, so the values still read the
      * Properties.
      */
-    private fun moveTowardsNearestOfPropertyCode(block: BlockDefinition.MoveTowardsNearest, type: ActorTypeValue.Property, scope: BlockScope): BlockCode {
-        val name = ActorTypeValueCode.nameExpression(type, scope) ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
-        return BlockCode(
+    private fun moveTowardsNamedCode(block: BlockDefinition.MoveTowardsNearest, name: String, scope: BlockScope): BlockCode = BlockCode(
             lines = listOf(
                 "run {",
                 "    val _speed = ${NumberValueCode.float(block.speed, scope)}",
@@ -39,15 +37,14 @@ internal object MoveTowardsNearestCode {
             needs = setOf(BlockNeed.MOVEMENT) + ActorTypeValueCode.needs,
             imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
         )
-    }
 
     /**
      * Its locals start with an underscore, which no Property's name does, so the speed still reads the Properties.
      */
     fun of(block: BlockDefinition.MoveTowardsNearest, scope: BlockScope): BlockCode {
         val actorType = when (val type = block.actorType) {
-            is ActorTypeValue.Fixed -> type.name.takeIf { it in scope.actorTypeNames }
-            is ActorTypeValue.Property -> return moveTowardsNearestOfPropertyCode(block, type, scope)
+            is ActorTypeValue.Fixed -> if (CastCode.isMember(type.name, scope)) return moveTowardsNamedCode(block, BlockCodeGenerator.stringLiteral(type.name), scope) else type.name.takeIf { it in scope.actorTypeNames }
+            is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(type, scope)?.let { return moveTowardsNamedCode(block, it, scope) }
         } ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
         val actorClass = scope.classOf(actorType)
         return BlockCode(

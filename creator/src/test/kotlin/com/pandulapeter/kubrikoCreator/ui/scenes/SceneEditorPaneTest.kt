@@ -730,6 +730,7 @@ class SceneEditorPaneTest {
             panelLayout = PanelLayout(emptyMap(), onSizeChange = { _, _ -> }, onSizeReset = {}),
             actorTypes = actorTypes,
             managerTypes = managerTypes,
+            cast = emptyList(),
             audioFiles = null,
             description = null,
             broughtBack = broughtBack,

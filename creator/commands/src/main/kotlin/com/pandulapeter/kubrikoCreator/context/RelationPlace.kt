@@ -67,6 +67,17 @@ public sealed interface RelationPlace {
         override fun toString(): String = owner.toString()
     }
 
+    /**
+     * A member of the cast, which is of an Actor type and may have values and a portrait of its own.
+     */
+    public data class CastMember(
+        val name: String,
+    ) : RelationPlace {
+        override val owner: RelationSubject get() = RelationSubject.CastMember(name)
+
+        override fun toString(): String = owner.toString()
+    }
+
     public data class Scene(
         val name: String,
     ) : RelationPlace {

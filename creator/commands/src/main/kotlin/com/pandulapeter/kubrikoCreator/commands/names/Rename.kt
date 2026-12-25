@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
@@ -57,6 +58,7 @@ public object Rename : RoutingCommand<Rename.Input> {
             NamedSubjectKind.ROUTINE -> Invocation(RenameRoutine, RenameRoutine.Input(subject.owner, name, newName))
             NamedSubjectKind.CUSTOM_BLOCK -> Invocation(RenameCustomBlock, RenameCustomBlock.Input(subject.owner, name, newName))
             NamedSubjectKind.CUSTOM_EVENT -> Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName))
+            NamedSubjectKind.CAST_MEMBER -> Invocation(RenameCastMember, RenameCastMember.Input(name, newName))
             NamedSubjectKind.SCENE -> Invocation(RenameScene, RenameScene.Input(name, newName))
             NamedSubjectKind.PAGE -> Invocation(MovePage, MovePage.Input(name, newName))
             NamedSubjectKind.RESOURCE -> Invocation(RenameResource, RenameResource.Input(name, newName))

@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -85,6 +86,11 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -226,10 +232,12 @@ class EveryWriteCommandTest {
         events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", result = CustomBlockResult.NUMBER)),
         texts = listOf(ScreenTextDefinition("Score: {score}"), ScreenTextDefinition("Two", fontFile = FONT)),
     )
+    private val smith = CastMemberDefinition("Smith", "Enemy", title = "The old smith", portrait = SPRITE, values = listOf(PropertyDefinition.Number("speed", 9f)))
     private val sceneActors = listOf(
         SceneActorEntry("Enemy", """{"body":{"position":{"x":1.0,"y":2.0}},"speed":4.0,"label":"Boo"}""", "a"),
         SceneActorEntry("Brick", """{"body":{"position":{"x":1.0,"y":2.0}}}""", "b"),
         SceneActorEntry("Bat", """{"speed":9.0,"pace":1.0}""", "c"),
+        SceneActorEntry("Enemy", """{"body":{"position":{"x":5.0,"y":6.0}},"castMember":"Smith"}""", "smith"),
     )
 
     /**
@@ -264,6 +272,7 @@ class EveryWriteCommandTest {
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"))))
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win"))
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
+            context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith))
             context.scenes.write("main", sceneActors)
             context.scenes.write("other", "[ ]")
             context.scenes.write("worlds/ice", "[ ]")
@@ -353,6 +362,11 @@ class EveryWriteCommandTest {
         Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("harm", 1f))),
         Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input("Hit", "damage")),
         Invocation(DeleteCustomEvent, DeleteCustomEvent.Input("Hit")),
+        Invocation(CreateCastMember, CreateCastMember.Input("Baker", "Enemy", title = "The baker")),
+        Invocation(RenameCastMember, RenameCastMember.Input("Smith", "Ironsmith")),
+        Invocation(SetCastMemberDetails, SetCastMemberDetails.Input("Smith", actorType = "Bat", description = "Old.")),
+        Invocation(SetCastMemberValue, SetCastMemberValue.Input("Smith", "speed", PropertyDefinition.Number("speed", 1f))),
+        Invocation(DeleteCastMember, DeleteCastMember.Input("Smith")),
         Invocation(SetLocalValue, SetLocalValue.Input("Enemy", 0, "steps", PropertyDefinition.Number("paces"))),
         Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", true)),
         Invocation(SetEventOtherActorType, SetEventOtherActorType.Input("Enemy", 1, "Enemy")),
@@ -425,6 +439,7 @@ class EveryWriteCommandTest {
     private fun CommandContext.snapshot(): Map<String, Any?> = mapOf(
         "types" to blockTypes!!.types.value,
         "custom Events" to blockTypes!!.customEvents.value,
+        "the cast" to blockTypes!!.cast.value,
         "shared custom Blocks" to blockTypes!!.projectBlocks.value,
         "folders" to FolderGroup.entries.associateWith { foldersOf(it) },
     ) + project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readBytes().toList() }
@@ -482,6 +497,7 @@ class EveryWriteCommandTest {
     private suspend fun TestScope.projectOfLongTexts() = project().also { context ->
         context.blockTypes!!.types.value.forEach { context.blockTypes.put(it.withDescription(LONG_TEXT)) }
         context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith.copy(description = LONG_TEXT)))
         context.scenes.write("main", sceneActors.map { it.copy(state = it.state.dropLast(1) + ""","note":"$LONG_TEXT"}""") })
         listOf(CAVE_PAGE, "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
         context.screenplay.refresh()
@@ -528,6 +544,7 @@ class EveryWriteCommandTest {
         types.put(brick.copy(isOnlyParent = true))
         types.put(game.withDescription("Two\nlines."))
         types.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"), PropertyDefinition.ActorType("target", "Ghost")), description = "Two\nlines."))
+        types.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith.copy(portrait = "drawable/gone.png", values = listOf(PropertyDefinition.Text("speed", "fast")), description = "Two\nlines.")))
         context.scenes.write("main", sceneActors + SceneActorEntry("Ghost", """{"speed":"fast"}""", "not an ID!"))
         listOf("main", "other", "worlds/ice").forEach { context.scenes.descriptions.set(it, "Two\nlines.") }
         val root = context.project.rootDirectory
@@ -591,6 +608,7 @@ class EveryWriteCommandTest {
         blockTypes!!.types.value.forEach { put(CommandTarget.BlockType(it.name), it) }
         put(CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME), blockTypes.projectBlocks.value)
         blockTypes.customEvents.value.forEach { put(CommandTarget.CustomEvent(it.name), it) }
+        blockTypes.cast.value.forEach { put(CommandTarget.CastMember(it.name), it) }
         project.rootDirectory.walkTopDown().filter { it.isFile }.forEach { file ->
             val path = file.relativeTo(project.rootDirectory).invariantSeparatorsPath
             if (path !in MADE_FOR_THE_USER && path != SceneDescriptions.FILE) put(targetOfPath(path), file.readBytes().toList())

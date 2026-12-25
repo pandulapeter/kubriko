@@ -41,7 +41,7 @@ internal fun CommandContext.validateInteractorUnused(typeName: String): Rejectio
 internal fun CommandContext.validateInteractionKept(after: List<ActorTypeDefinition>): Rejection? {
     val before = model.family
     val interactor = before.interactorType ?: return null
-    val familyAfter = ActorTypeFamily(after)
+    val familyAfter = ActorTypeFamily(after, model.cast)
     after.firstOrNull { type -> before.interacts(type.name) && !familyAfter.interacts(type.name) && type.events.any { event -> event.blocks.any { it.readsOffered } } }
         ?.let { return Rejection(CommandProblem.INTERACTOR_OFFER_READ, it.name, interactor) }
     if (familyAfter.interactorType != null) return null

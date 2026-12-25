@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.ui.gameMap.label
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.delete_confirmation_title_cast_member
 import kubriko.creator.generated.resources.delete_confirmation_title_custom_block
 import kubriko.creator.generated.resources.delete_confirmation_title_custom_event
 import kubriko.creator.generated.resources.delete_confirmation_title_folder
@@ -33,6 +34,8 @@ import kubriko.creator.generated.resources.page_delete_title
 import kubriko.creator.generated.resources.usage_effect_actors_removed
 import kubriko.creator.generated.resources.usage_effect_block_removed
 import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
+import kubriko.creator.generated.resources.usage_effect_cast_member_without_type
+import kubriko.creator.generated.resources.usage_effect_cast_value_dropped
 import kubriko.creator.generated.resources.usage_effect_condition_dropped
 import kubriko.creator.generated.resources.usage_effect_deleted_with_folder
 import kubriko.creator.generated.resources.usage_effect_event_removed
@@ -45,6 +48,7 @@ import kubriko.creator.generated.resources.usage_effect_music_cleared
 import kubriko.creator.generated.resources.usage_effect_new_actor_value_dropped
 import kubriko.creator.generated.resources.usage_effect_place_type_unchosen
 import kubriko.creator.generated.resources.usage_effect_placeholder_to_text
+import kubriko.creator.generated.resources.usage_effect_portrait_cleared
 import kubriko.creator.generated.resources.usage_effect_prevents_deleting
 import kubriko.creator.generated.resources.usage_effect_routine_unchosen
 import kubriko.creator.generated.resources.usage_effect_saved_reference_cleared
@@ -56,6 +60,7 @@ import kubriko.creator.generated.resources.usage_effect_sprite_cleared
 import kubriko.creator.generated.resources.usage_effect_starting_value_cleared
 import kubriko.creator.generated.resources.usage_effect_text_removed
 import kubriko.creator.generated.resources.usage_effect_value_to_fixed
+import kubriko.creator.generated.resources.usage_place_cast_member
 import kubriko.creator.generated.resources.usage_place_custom_event
 import kubriko.creator.generated.resources.usage_place_game_settings
 import kubriko.creator.generated.resources.usage_place_kotlin_ui
@@ -83,6 +88,7 @@ internal fun RelationSubject.deleteConfirmationTitle() = when (this) {
     is RelationSubject.CustomBlock -> stringResource(Res.string.delete_confirmation_title_custom_block, name)
     is RelationSubject.Folder -> stringResource(Res.string.delete_confirmation_title_folder, path)
     is RelationSubject.CustomEvent -> stringResource(Res.string.delete_confirmation_title_custom_event, name)
+    is RelationSubject.CastMember -> stringResource(Res.string.delete_confirmation_title_cast_member, name)
 }
 
 /**
@@ -101,6 +107,7 @@ internal fun UsagePlace.text() = when (val place = this) {
         is RelationPlace.Text -> stringResource(if (inModel.isCondition) Res.string.usage_place_text_condition else Res.string.usage_place_text, inModel.manager, inModel.textIndex + 1)
         is RelationPlace.KotlinUi -> stringResource(Res.string.usage_place_kotlin_ui, inModel.manager)
         is RelationPlace.CustomEvent -> stringResource(Res.string.usage_place_custom_event, inModel.name)
+        is RelationPlace.CastMember -> stringResource(Res.string.usage_place_cast_member, inModel.name)
         is RelationPlace.Scene -> stringResource(Res.string.usage_place_scene, inModel.name)
     }
     is UsagePlace.KotlinFile -> place.path
@@ -136,7 +143,7 @@ internal fun TypePlaceParts.names(subject: RelationSubject): Boolean = block == 
     is RelationSubject.State -> trigger.state == subject.name
     is RelationSubject.CustomEvent -> trigger.customEvent == subject.name
     is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource,
-    is RelationSubject.CustomBlock, is RelationSubject.Folder,
+    is RelationSubject.CustomBlock, is RelationSubject.Folder, is RelationSubject.CastMember,
     -> false
 }
 
@@ -147,6 +154,9 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.SECTION_REMOVED -> Res.string.usage_effect_section_removed
         UsageEffect.CONDITION_DROPPED -> Res.string.usage_effect_condition_dropped
         UsageEffect.EVENT_REMOVED -> Res.string.usage_effect_event_removed
+        UsageEffect.CAST_MEMBER_WITHOUT_TYPE -> Res.string.usage_effect_cast_member_without_type
+        UsageEffect.CAST_VALUE_DROPPED -> Res.string.usage_effect_cast_value_dropped
+        UsageEffect.PORTRAIT_CLEARED -> Res.string.usage_effect_portrait_cleared
         UsageEffect.TEXT_REMOVED -> Res.string.usage_effect_text_removed
         UsageEffect.SCENE_VALUES_REMOVED -> Res.string.usage_effect_scene_values_removed
         UsageEffect.STARTING_VALUE_CLEARED -> Res.string.usage_effect_starting_value_cleared

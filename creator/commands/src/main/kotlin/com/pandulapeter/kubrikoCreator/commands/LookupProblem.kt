@@ -80,6 +80,8 @@ public enum class LookupProblem(override val english: String) : DomainText {
     CUSTOM_EVENT_UNKNOWN_SIMILAR("There's no custom Event called %1\$s. Close matches: %2\$s."),
     CUSTOM_EVENT_PARAMETER_UNKNOWN("The custom Event %1\$s has no parameter called %2\$s."),
     CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR("The custom Event %1\$s has no parameter called %2\$s. Close matches: %3\$s."),
+    CAST_MEMBER_UNKNOWN("There's no member of the cast called %1\$s."),
+    CAST_MEMBER_UNKNOWN_SIMILAR("There's no member of the cast called %1\$s. Close matches: %2\$s."),
     UNKNOWN("There's no command called %1\$s."),
     UNKNOWN_SIMILAR("There's no command called %1\$s. Close matches: %2\$s."),
 }

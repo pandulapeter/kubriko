@@ -35,12 +35,3 @@ internal fun useOf(customEvent: CustomEventDefinition, types: List<BlockTypeDefi
  */
 internal fun shownCustomEvent(customEvents: List<CustomEventDefinition>, selected: String?) =
     customEvents.firstOrNull { it.name == selected } ?: customEvents.minByOrNull { it.name }
-
-/**
- * A name a new custom Event can take: [base], or [base] with the lowest number after it that no name in [taken] has,
- * ignoring case as names are compared.
- */
-internal fun freeCustomEventName(taken: Collection<String>, base: String = "NewEvent"): String {
-    val lowercase = taken.mapTo(HashSet()) { it.lowercase() }
-    return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base$it" }.first { it.lowercase() !in lowercase }
-}

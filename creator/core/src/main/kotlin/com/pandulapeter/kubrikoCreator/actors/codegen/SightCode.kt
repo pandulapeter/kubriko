@@ -29,15 +29,15 @@ internal object SightCode {
      * chosen. A blocking type that doesn't exist blocks nothing.
      */
     fun condition(condition: ConditionDefinition.CanSee, scope: BlockScope): BlockCode {
-        if (scope.kind != BlockTypeKind.ACTOR || condition.actorType !in scope.actorTypeNames) return BlockCode(listOf("false"))
+        if (scope.kind != BlockTypeKind.ACTOR || scope.actorTypeOf(condition.actorType) == null) return BlockCode(listOf("false"))
         val blockers = condition.blockedBy.distinct().filter { it in scope.actorTypeNames }
         val isBlocked = blockers.joinToString(" || ") { blocker ->
             "$NAME.isBlocked(this, _target, ${ActorListsCode.of(scope.classOf(blocker))}) { _blocker -> _blocker.$REMOVED_FIELD }"
         }.ifEmpty { "false" }
         val numbers = listOf(condition.distance, condition.angle, condition.facing).joinToString { NumberValueCode.float(it, scope) }
         return BlockCode(
-            lines = listOf("$NAME.canSee(this, ${ActorListsCode.of(scope.classOf(condition.actorType))}, $numbers, { _actor -> _actor.$REMOVED_FIELD }) { _target -> $isBlocked }"),
-            needs = setOf(BlockNeed.ACTOR_LISTS),
+            lines = listOf("$NAME.canSee(this, ${CastCode.actorsOf(condition.actorType, scope)}, $numbers, { _actor -> _actor.$REMOVED_FIELD }) { _target -> $isBlocked }"),
+            needs = setOf(BlockNeed.ACTOR_LISTS, CastCode.needOf(condition.actorType, scope)),
         )
     }
 

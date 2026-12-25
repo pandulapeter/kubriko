@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.cast
 import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.game_map_title
 import kubriko.creator.generated.resources.project_custom_blocks
@@ -40,6 +41,7 @@ internal enum class SidebarFixedRow(val title: StringResource, val isOfGame: Boo
      * The project's custom Events, which every type sends and receives, edited in an editor of their own.
      */
     CUSTOM_EVENTS(Res.string.custom_events, isOfGame = true),
+    CAST(Res.string.cast, isOfGame = true),
 }
 
 /**

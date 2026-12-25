@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ui.customEvents
+package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,12 +36,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
-import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.FieldError
-import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
@@ -50,41 +47,56 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
-import com.pandulapeter.kubrikoCreator.ui.keepInView
-import com.pandulapeter.kubrikoCreator.ui.renameAction
-import com.pandulapeter.kubrikoCreator.ui.renamedByShortcut
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_delete_custom_event
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_more_options
-import kubriko.creator.generated.resources.action_new_custom_event
 import kubriko.creator.generated.resources.action_rename
-import kubriko.creator.generated.resources.custom_event_name_placeholder
-import kubriko.creator.generated.resources.custom_events
-import kubriko.creator.generated.resources.custom_events_none
-import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_search
-import kubriko.creator.generated.resources.ic_send
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The [customEvents] by name, the [selected] one lit up. A click on one shows it, and its menu (a right-click or its ⋮)
- * renames it in its row, finds its usages, and deletes it. Once renamed, or left as it was with Escape, the row has the
- * focus again.
+ * One of what a [NamedItemList] lists: its name, which no other has, and what it is, if anybody said.
+ */
+internal data class NamedItem(
+    val name: String,
+    val description: String?,
+)
+
+/**
+ * What a [NamedItemList] says of what it lists.
+ */
+internal data class NamedItemTexts(
+    val title: StringResource,
+    val none: StringResource,
+    val namePlaceholder: StringResource,
+    val delete: StringResource,
+)
+
+/**
+ * The [items] of an editor showing one of them beside this list, by name, the [selected] one lit up. A click on one shows
+ * it, and its menu (a right-click or its ⋮) renames it in its row, finds its usages, and deletes it. Once renamed, or left as
+ * it was with Escape, the row has the focus again.
  *
+ * @param subjectOf What an item's usages are of, by its name.
  * @param onRename Renames one to a name other than its own, or returns why the name can't be used.
+ * @param newItem The button making a new one.
  */
 @Composable
-internal fun CustomEventList(
-    customEvents: List<CustomEventDefinition>,
+internal fun NamedItemList(
+    items: List<NamedItem>,
+    icon: DrawableResource,
+    texts: NamedItemTexts,
     selected: String?,
+    subjectOf: (String) -> RelationSubject,
     onSelected: (String) -> Unit,
-    onNew: () -> Unit,
     onRename: (name: String, newName: String) -> FieldError?,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    newItem: @Composable () -> Unit,
 ) = Column(modifier = modifier) {
     var renamed by remember { mutableStateOf<String?>(null) }
     var focusReturningTo by remember { mutableStateOf<String?>(null) }
@@ -95,22 +107,22 @@ internal fun CustomEventList(
         focusReturningTo = name
     }
     PanelHeader(
-        icon = Res.drawable.ic_send,
-        title = stringResource(Res.string.custom_events),
+        icon = icon,
+        title = stringResource(texts.title),
     ) {
-        IconActionButton(icon = Res.drawable.ic_add, label = Res.string.action_new_custom_event, onClick = onNew)
+        newItem()
     }
-    if (customEvents.isEmpty()) {
+    if (items.isEmpty()) {
         Text(
             modifier = Modifier.padding(12.dp),
-            text = stringResource(Res.string.custom_events_none),
+            text = stringResource(texts.none),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    LaunchedEffect(customEvents) { if (customEvents.none { it.name == renamed }) renamed = null }
-    LaunchedEffect(customEvents, focusReturningTo) {
-        val index = customEvents.indexOfFirst { it.name == focusReturningTo }
+    LaunchedEffect(items) { if (items.none { it.name == renamed }) renamed = null }
+    LaunchedEffect(items, focusReturningTo) {
+        val index = items.indexOfFirst { it.name == focusReturningTo }
         if (index >= 0) {
             // The list lays the row out, under its new name, only in the frame after the rename.
             withFrameNanos { }
@@ -120,8 +132,8 @@ internal fun CustomEventList(
         }
     }
     LazyColumn(state = listState) {
-        items(customEvents, key = { it.name }) { customEvent ->
-            val name = customEvent.name
+        items(items, key = { it.name }) { item ->
+            val name = item.name
             Box(
                 modifier = Modifier.animateItem(
                     fadeInSpec = CreatorMotion.medium(),
@@ -131,7 +143,7 @@ internal fun CustomEventList(
             ) {
                 if (name == renamed) {
                     NewNameField(
-                        placeholder = Res.string.custom_event_name_placeholder,
+                        placeholder = texts.namePlaceholder,
                         initialName = name,
                         indent = 6.dp,
                         confirmLabel = Res.string.action_rename,
@@ -139,8 +151,10 @@ internal fun CustomEventList(
                         onCancel = { finishRenaming(name) },
                     )
                 } else {
-                    CustomEventRow(
-                        customEvent = customEvent,
+                    NamedItemRow(
+                        item = item,
+                        subject = subjectOf(name),
+                        deleteLabel = texts.delete,
                         isSelected = name == selected,
                         onClick = { onSelected(name) },
                         onRename = { renamed = name },
@@ -154,8 +168,10 @@ internal fun CustomEventList(
 }
 
 @Composable
-private fun CustomEventRow(
-    customEvent: CustomEventDefinition,
+private fun NamedItemRow(
+    item: NamedItem,
+    subject: RelationSubject,
+    deleteLabel: StringResource,
     isSelected: Boolean,
     onClick: () -> Unit,
     onRename: () -> Unit,
@@ -165,9 +181,9 @@ private fun CustomEventRow(
     val menu = rememberRightClickMenuState()
     val hover = rememberHoverRevealState()
     val actions = listOfNotNull(
-        LocalUsageFinder.current?.let { find -> ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { find(RelationSubject.CustomEvent(customEvent.name)) } },
+        LocalUsageFinder.current?.let { find -> ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { find(subject) } },
         renameAction(onRename),
-        ContextAction(stringResource(Res.string.action_delete_custom_event), Res.drawable.ic_delete, isDestructive = true, onClick = onDelete),
+        ContextAction(stringResource(deleteLabel), Res.drawable.ic_delete, isDestructive = true, onClick = onDelete),
     )
     Row(
         modifier = modifier
@@ -186,12 +202,12 @@ private fun CustomEventRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = customEvent.name,
+                text = item.name,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            customEvent.description?.let { description ->
+            item.description?.let { description ->
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,

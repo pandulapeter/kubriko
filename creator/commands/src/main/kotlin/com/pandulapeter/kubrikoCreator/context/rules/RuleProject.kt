@@ -45,14 +45,12 @@ internal class RuleProject(
      */
     val familyRoots: List<String> by lazy { actorTypes.map { model.family.rootOf(it.name) }.distinct() }
 
-    private val actorTypeNames by lazy { model.actorTypes.map { it.name } }
-
     fun scopeOf(type: BlockTypeDefinition): BlockScope = model.scopeOf(type, surroundings.sceneNames, surroundings.audioFiles)
 
     /**
      * What the parameters of the custom Event [event] can start as.
      */
-    fun scopeOfCustomEvent(event: String): BlockScope = scopeOfParameters(event, actorTypeNames, surroundings.sceneNames, surroundings.audioFiles)
+    fun scopeOfCustomEvent(event: String): BlockScope = scopeOfParameters(event, model.actorNames, surroundings.sceneNames, surroundings.audioFiles)
 
     fun isStandIn(type: BlockTypeDefinition): Boolean = type.name == ProjectCustomBlocks.TYPE_NAME
 

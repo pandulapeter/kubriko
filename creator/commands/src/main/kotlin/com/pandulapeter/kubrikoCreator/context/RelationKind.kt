@@ -29,6 +29,26 @@ public enum class RelationKind(
     COLLIDES_WITH("collides with"),
 
     /**
+     * A member of the cast being of an Actor type.
+     */
+    IS_CAST_AS("is of the type"),
+
+    /**
+     * A member of the cast having its own value for a Property of its Actor type.
+     */
+    HAS_VALUE_FOR("has its own value for"),
+
+    /**
+     * A member of the cast having a sprite as its portrait, which only [ProjectReferences] reports.
+     */
+    SHOWN_AS("has the portrait"),
+
+    /**
+     * An If Block checking whether a member of the cast is here or gone, or whether an Actor is the member.
+     */
+    CHECKS_MEMBER("checks on"),
+
+    /**
      * An Actor type's state carrying an Actor of a type, and each of its Events reaching that Actor as their other Actor.
      */
     CARRIES("has a state carrying an Actor of"),

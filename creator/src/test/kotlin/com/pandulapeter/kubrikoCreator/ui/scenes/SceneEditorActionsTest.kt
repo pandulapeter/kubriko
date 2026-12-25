@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 
 class SceneEditorActionsTest {
     private val ball = SceneActorEntry("Ball", SceneDocument.blockBuiltState(1f, 2f, 3f, 4f), "ball")
@@ -66,5 +67,13 @@ class SceneEditorActionsTest {
         val ids = copies.map { it.actorId!! }
         assertEquals(2, ids.toSet().size)
         ids.forEach { assertNotEquals(true, it in setOf("ball", "spawner", "wall")) }
+    }
+
+    @Test
+    fun theCopyOfAMemberOfTheCastIsAnOrdinaryActor() {
+        val smith = SceneActorEntry("Villager", """{"body":{"position":{"x":1.0,"y":2.0}},"castMember":"Smith"}""", "smith")
+        val copy = duplicatesOf(listOf(smith), setOf("smith"), offset = 16f).single()
+        assertEquals(17f to 18f, SceneDocument.positionOf(copy.state))
+        assertNull(SceneDocument.castMemberOf(copy.state))
     }
 }

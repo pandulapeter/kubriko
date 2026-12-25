@@ -59,6 +59,11 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
+import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -284,6 +289,11 @@ public class CommandRegistry(
                 EditCustomEventParameter,
                 RemoveCustomEventParameter,
                 DeleteCustomEvent,
+                CreateCastMember,
+                RenameCastMember,
+                SetCastMemberDetails,
+                SetCastMemberValue,
+                DeleteCastMember,
                 SetLocalValue,
                 SetCustomBlockKotlinBody,
                 SetEventOtherActorType,

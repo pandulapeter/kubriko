@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
+import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -77,6 +78,7 @@ internal class NamedSubject(
         NamedSubjectKind.ROUTINE -> Invocation(DeleteRoutine, DeleteRoutine.Input(owner, name))
         NamedSubjectKind.CUSTOM_BLOCK -> Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(owner, name))
         NamedSubjectKind.CUSTOM_EVENT -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))
+        NamedSubjectKind.CAST_MEMBER -> Invocation(DeleteCastMember, DeleteCastMember.Input(name))
         NamedSubjectKind.SCENE -> Invocation(DeleteScene, DeleteScene.Input(name))
         NamedSubjectKind.PAGE -> Invocation(DeletePage, DeletePage.Input(name))
         NamedSubjectKind.RESOURCE -> Invocation(DeleteResource, DeleteResource.Input(name))

@@ -127,7 +127,7 @@ private fun placeOf(subject: RelationSubject): UsagePlace = when (subject) {
     is RelationSubject.Scene -> UsagePlace.InModel(RelationPlace.Scene(subject.name))
     is RelationSubject.Page -> UsagePlace.Markdown(PageNaming.pathOf(subject.name))
     is RelationSubject.Resource -> UsagePlace.ResourceFile(subject.path)
-    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.Image, is RelationSubject.Folder ->
+    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Image, is RelationSubject.Folder ->
         inNoFolder(subject)
 }
 

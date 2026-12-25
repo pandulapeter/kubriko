@@ -70,6 +70,7 @@ internal fun sidebarRevealOf(selection: WorkspaceSelection, modules: List<Sideba
             }
         }
         WorkspaceSelection.CustomEvents -> gameRow(SidebarFixedRow.CUSTOM_EVENTS)
+        WorkspaceSelection.Cast -> gameRow(SidebarFixedRow.CAST)
         WorkspaceSelection.GameMap -> gameRow(SidebarFixedRow.GAME_MAP)
     }
 }

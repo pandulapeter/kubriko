@@ -52,7 +52,31 @@ public object DefinitionKinds {
     )
 
     /**
-     * All of them, in the order their files are read. The last property, since the others have to be set before it.
+     * The members of the project's cast ([CastMembers]).
      */
-    public val all: List<DefinitionKind<*>> = listOf(PROJECT_BLOCKS, CUSTOM_EVENTS)
+    public val CAST: DefinitionKind<CastMemberDefinition> = DefinitionKind(
+        id = "castMember",
+        directory = DefinitionPaths.CAST_DIRECTORY,
+        serializer = CastMemberDefinition.serializer(),
+        nameOf = CastMemberDefinition::name,
+        isValidName = CastMemberNaming::isValid,
+        notOfKind = "It isn't a member of the cast.",
+        // Blocks name one where they name a type, whose names no member has.
+        namedAs = NamedKind.TYPE,
+        withNames = { member, transform -> member.withNames(transform) },
+        standInOf = { null },
+        followed = null,
+        sharesNamesWithTypes = true,
+        isReadByTypeCode = true,
+    )
+
+    /**
+     * All of them, in the order their files are read. Below the kinds, which have to be set before it.
+     */
+    public val all: List<DefinitionKind<*>> = listOf(PROJECT_BLOCKS, CUSTOM_EVENTS, CAST)
+
+    /**
+     * Those whose definitions no type, and none of each other, can be called as.
+     */
+    public val sharingNamesWithTypes: List<DefinitionKind<*>> = all.filter { it.sharesNamesWithTypes }
 }

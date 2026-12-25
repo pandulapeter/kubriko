@@ -16,11 +16,12 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 
 /**
- * Why [value] can't sense here: a Manager type has no position to measure from, and the other Actor has to be there for the
+ * Why [value] can't sense here: a Manager type has no position to measure from, one member of the cast isn't counted, and the other Actor has to be there for the
  * distance or direction to it.
  */
 internal fun validateSensing(value: NumberValue.Sensing, scope: BlockScope): Rejection? = when {
     scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.SENSING_IN_MANAGER_TYPE)
+    value is NumberValue.ActorsWithin && value.actorType.isNotEmpty() && value.actorType !in scope.actorTypeNames && scope.actorTypeOf(value.actorType) != null -> Rejection(PlacementProblem.CAST_MEMBER_NOT_COUNTED, value.actorType)
     value.sensedType == null && scope.otherActor == null -> Rejection(PlacementProblem.SENSING_OTHER_WITHOUT_OTHER)
     else -> null
 }

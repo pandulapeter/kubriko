@@ -21,6 +21,8 @@ import kubriko.creator.generated.resources.error_command_block_missing
 import kubriko.creator.generated.resources.error_command_block_missing_none
 import kubriko.creator.generated.resources.error_command_blocks_count_too_large
 import kubriko.creator.generated.resources.error_command_blocks_none_to_remove
+import kubriko.creator.generated.resources.error_command_cast_member_unknown
+import kubriko.creator.generated.resources.error_command_cast_member_unknown_similar
 import kubriko.creator.generated.resources.error_command_custom_block_unknown
 import kubriko.creator.generated.resources.error_command_custom_block_unknown_similar
 import kubriko.creator.generated.resources.error_command_custom_event_parameter_unknown
@@ -145,6 +147,8 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.PARAMETER_UNKNOWN_SIMILAR -> Res.string.error_command_parameter_unknown_similar
     LookupProblem.CUSTOM_EVENT_UNKNOWN -> Res.string.error_command_custom_event_unknown
     LookupProblem.CUSTOM_EVENT_UNKNOWN_SIMILAR -> Res.string.error_command_custom_event_unknown_similar
+    LookupProblem.CAST_MEMBER_UNKNOWN -> Res.string.error_command_cast_member_unknown
+    LookupProblem.CAST_MEMBER_UNKNOWN_SIMILAR -> Res.string.error_command_cast_member_unknown_similar
     LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN -> Res.string.error_command_custom_event_parameter_unknown
     LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR -> Res.string.error_command_custom_event_parameter_unknown_similar
 }

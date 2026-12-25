@@ -31,16 +31,30 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.ui.NamedItem
+import com.pandulapeter.kubrikoCreator.ui.NamedItemList
+import com.pandulapeter.kubrikoCreator.ui.NamedItemTexts
 import com.pandulapeter.kubrikoCreator.ui.ProjectVocabulary
+import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
+import com.pandulapeter.kubrikoCreator.ui.freeNameAmong
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_delete_custom_event
+import kubriko.creator.generated.resources.action_new_custom_event
+import kubriko.creator.generated.resources.custom_event_name_placeholder
+import kubriko.creator.generated.resources.custom_events
+import kubriko.creator.generated.resources.custom_events_none
+import kubriko.creator.generated.resources.ic_add
+import kubriko.creator.generated.resources.ic_send
 
 /**
  * The project's custom Events, master and detail: their names on the left, the one chosen on the right
@@ -80,18 +94,26 @@ internal fun CustomEventsEditor(
     val listWidth = rememberPanelWidth(Panel.CUSTOM_EVENTS, panelLayout)
     val row = PanelRow(maxWidth, panelsInRow = 1)
     Row(Modifier.fillMaxSize()) {
-        CustomEventList(
+        NamedItemList(
             modifier = Modifier.sidePanel(listWidth.widthIn(row)),
-            customEvents = remember(customEvents) { customEvents.sortedBy { it.name } },
+            items = remember(customEvents) { customEvents.sortedBy { it.name }.map { NamedItem(it.name, it.description) } },
+            icon = Res.drawable.ic_send,
+            texts = LIST_TEXTS,
+            subjectOf = RelationSubject::CustomEvent,
             selected = shown?.name,
             onSelected = { selected = it },
-            onNew = {
-                val name = freeCustomEventName(types.map { it.name } + customEvents.map { it.name })
-                onCommand(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name))) { selected = name }
-            },
             onRename = onRename,
             onDelete = { onCommand(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(it))) {} },
-        )
+        ) {
+            IconActionButton(
+                icon = Res.drawable.ic_add,
+                label = Res.string.action_new_custom_event,
+                onClick = {
+                    val name = freeNameAmong(types.map { it.name } + customEvents.map { it.name } + vocabulary.cast.map { it.name }, base = "NewEvent")
+                    onCommand(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name))) { selected = name }
+                },
+            )
+        }
         PanelSplitter(listWidth, row)
         if (shown != null) {
             CustomEventDetails(
@@ -106,3 +128,10 @@ internal fun CustomEventsEditor(
         }
     }
 }
+
+private val LIST_TEXTS = NamedItemTexts(
+    title = Res.string.custom_events,
+    none = Res.string.custom_events_none,
+    namePlaceholder = Res.string.custom_event_name_placeholder,
+    delete = Res.string.action_delete_custom_event,
+)

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.screenplay.accentOf
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
+import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_file
@@ -25,6 +26,7 @@ import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
+import kubriko.creator.generated.resources.quick_open_cast_member
 import kubriko.creator.generated.resources.quick_open_custom_block
 import kubriko.creator.generated.resources.quick_open_custom_event
 import kubriko.creator.generated.resources.quick_open_property
@@ -39,6 +41,7 @@ internal val QuickOpenTarget.icon: DrawableResource
         is QuickOpenTarget.Property -> Res.drawable.ic_property
         is QuickOpenTarget.CustomBlock -> Res.drawable.ic_custom_block
         is QuickOpenTarget.CustomEvent -> Res.drawable.ic_send
+        is QuickOpenTarget.CastMember -> Res.drawable.ic_cast
         is QuickOpenTarget.File -> when (mention) {
             is Mention.ActorType -> Res.drawable.ic_actor_type
             is Mention.ManagerType -> Res.drawable.ic_manager_type
@@ -59,6 +62,7 @@ internal val QuickOpenTarget.accent: Accent?
         is QuickOpenTarget.Property -> if (isOfManagerType) Accent.CREW else Accent.CAST
         is QuickOpenTarget.CustomBlock -> if (isOfManagerType) Accent.CREW else Accent.CAST
         is QuickOpenTarget.CustomEvent -> Accent.EVENT
+        is QuickOpenTarget.CastMember -> Accent.CAST
         is QuickOpenTarget.File -> accentOf(mention)
     }
 
@@ -70,5 +74,6 @@ internal fun QuickOpenTarget.detailText(detail: String?): String? = when (this) 
     is QuickOpenTarget.Property -> stringResource(Res.string.quick_open_property, type)
     is QuickOpenTarget.CustomBlock -> stringResource(Res.string.quick_open_custom_block, type)
     is QuickOpenTarget.CustomEvent -> stringResource(Res.string.quick_open_custom_event)
+    is QuickOpenTarget.CastMember -> stringResource(Res.string.quick_open_cast_member)
     is QuickOpenTarget.File -> detail
 }

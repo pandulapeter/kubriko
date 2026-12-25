@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 
@@ -19,7 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
  */
 internal object ProjectRules {
     private val ofTypes: List<ProjectRule> = listOf(TypeRules, PropertyRules, EventRules, FamilyRules, InteractorRules, TextRules, StateRules)
-    private val all: List<ProjectRule> = ofTypes + CustomEventRules + SceneRules
+    private val all: List<ProjectRule> = ofTypes + CustomEventRules + CastRules + SceneRules
 
     /**
      * What [project] breaks, worked out as it is asked for.
@@ -40,6 +42,16 @@ internal object ProjectRules {
         val changedByName = changed.associateBy { it.name }
         val after = context.model.run { withTypes(types.map { changedByName[it.name] ?: it }) }
         return after.actorType(typeName)?.let { brokenBy(it, after, context, listOf(FamilyRules)) }.orEmpty()
+    }
+
+    /**
+     * What the types of the project of [context] would name in vain with [member] in place of the one of its name in the cast.
+     */
+    fun brokenByMember(member: CastMemberDefinition, context: CommandContext): List<Broken> {
+        val before = context.model
+        val after = before.copy(definitions = before.definitions.with(DefinitionKinds.CAST, before.cast.map { if (it.name == member.name) member else it }))
+        val surroundings = ProjectSurroundings(context)
+        return brokenIn(RuleProject(after, surroundings), ofTypes).toList().broughtTo(brokenIn(RuleProject(before, surroundings), ofTypes).toList())
     }
 
     /**

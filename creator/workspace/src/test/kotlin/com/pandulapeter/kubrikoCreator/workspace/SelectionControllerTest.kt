@@ -104,6 +104,18 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun theCastOpensWithTheMemberAskedForRevealed() = runTest {
+        val selection = createController().selection
+        selection.openCustomEvents("Hit")
+        selection.openCast("Smith")
+        assertEquals(WorkspaceSelection.Cast, selection.current.value)
+        assertEquals(RevealedPlace.CastMember("Smith"), selection.revealed.value?.place)
+        selection.openCast()
+        assertNull(selection.revealed.value)
+        assertEquals(WorkspaceSelection.Cast, selection.current.value)
+    }
+
+    @Test
     fun theCustomEventsOpenInPlaceOfTheTypeWithTheOneAskedForRevealedEachTime() = runTest {
         val controller = createController()
         val selection = controller.selection

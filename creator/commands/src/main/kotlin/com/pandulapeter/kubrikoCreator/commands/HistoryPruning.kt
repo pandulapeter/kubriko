@@ -74,5 +74,5 @@ internal fun CommandTarget.withoutDetails(): CommandTarget = when (this) {
     is CommandTarget.BlockType -> CommandTarget.BlockType(name)
     is CommandTarget.Scene -> CommandTarget.Scene(name)
     is CommandTarget.Document -> CommandTarget.File(path)
-    is CommandTarget.SceneDescription, is CommandTarget.Page, is CommandTarget.File, is CommandTarget.CustomEvent, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> this
+    is CommandTarget.SceneDescription, is CommandTarget.Page, is CommandTarget.File, is CommandTarget.CustomEvent, is CommandTarget.CastMember, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project -> this
 }

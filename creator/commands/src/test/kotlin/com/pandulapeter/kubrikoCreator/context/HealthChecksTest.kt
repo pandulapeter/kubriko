@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -87,6 +88,21 @@ class HealthChecksTest {
         ),
         HealthChecks.of(types, ProjectRelations(types, scenes), scenes.keys).sortedBy { it.kind.ordinal },
     )
+
+    @Test
+    fun aMemberOfTheCastIsThereOncePlacedOrAddedAndItsTypeWithIt() {
+        val villager = ActorTypeDefinition(name = "Villager")
+        val crier = ActorTypeDefinition(name = "Crier", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Baker"))))))
+        val cast = listOf("Smith", "Baker", "Miller").map { CastMemberDefinition(it, "Villager") }
+        fun findings(members: List<CastMemberDefinition>, placed: Map<String, Int>) =
+            listOf(villager, crier).let { types -> HealthChecks.of(types, ProjectRelations(types, mapOf("main" to placed + ("Crier" to 1)), cast = members), listOf("main")) }
+                .filter { it.kind == HealthFinding.Kind.CAST_MEMBER_NEVER_THERE || it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE }
+        assertEquals(listOf(HealthFinding(HealthFinding.Kind.CAST_MEMBER_NEVER_THERE, RelationSubject.CastMember("Miller"))), findings(cast, mapOf("Smith" to 1)))
+        assertEquals(
+            listOf(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Villager")), HealthFinding(HealthFinding.Kind.CAST_MEMBER_NEVER_THERE, RelationSubject.CastMember("Smith"))),
+            findings(cast.take(1), emptyMap()),
+        )
+    }
 
     @Test
     fun reactingToAndCountingAnActorTypeThatIsNeverThereIsReported() {

@@ -12,12 +12,15 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
@@ -29,6 +32,7 @@ import kotlinx.serialization.json.JsonElement
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_width
+import kubriko.creator.generated.resources.scene_inspector_cast_values
 import kubriko.creator.generated.resources.scene_inspector_name
 import kubriko.creator.generated.resources.scene_inspector_name_hint
 import kubriko.creator.generated.resources.scene_inspector_rotation
@@ -47,6 +51,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param definition Its Actor type, if it is block-built.
  * @param isMarker Whether it is a Marker, a named point.
  * @param appearance How Actors of its type look.
+ * @param member The member of the cast it is, if any, whose own values are the cast's to change.
  * @param onChange Called with the values to change, as `set_actor_values` takes them (without the Scene and the index).
  */
 @Composable
@@ -60,6 +65,7 @@ internal fun ActorInspector(
     onStateValueChange: (key: String, value: JsonElement, isTyped: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     choices: ReferenceChoices = ReferenceChoices(),
+    member: CastMemberDefinition? = null,
 ) = Column(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -113,7 +119,7 @@ internal fun ActorInspector(
                 onColorChange = { onChange { copy(color = it) } },
             )
         }
-        definition.properties.forEach { property ->
+        definition.properties.filter { property -> member?.values.orEmpty().none { it.name == property.name } }.forEach { property ->
             key(property.name) {
                 PropertyValueField(
                     property = property,
@@ -122,6 +128,13 @@ internal fun ActorInspector(
                     choices = choices,
                 )
             }
+        }
+        if (!member?.values.isNullOrEmpty()) {
+            Text(
+                text = stringResource(Res.string.scene_inspector_cast_values, member.name, member.values.joinToString { it.name }),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     } else if (!isMarker) {
         HandWrittenStateFields(state = state, onValueChange = onStateValueChange)

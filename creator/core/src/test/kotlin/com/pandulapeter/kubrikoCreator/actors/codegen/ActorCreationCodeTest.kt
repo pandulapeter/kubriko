@@ -29,8 +29,8 @@ class ActorCreationCodeTest {
     @Test
     fun aTypeHasWhatItInherits() = assertEquals(
         listOf(
-            ActorCreationCode.CreatedType("Ball", ball.properties, stateClass = null, states = emptyList(), carryingStates = emptySet()),
-            ActorCreationCode.CreatedType("Bat", enemy.properties, "EnemyBase", listOf("idle", "holding", "asleep"), setOf("holding")),
+            ActorCreationCode.CreatedType("Ball", ball.properties, stateClass = null, states = emptyList(), carryingStates = emptySet(), cast = emptyList()),
+            ActorCreationCode.CreatedType("Bat", enemy.properties, "EnemyBase", listOf("idle", "holding", "asleep"), setOf("holding"), cast = emptyList()),
         ),
         typesOf(),
     )

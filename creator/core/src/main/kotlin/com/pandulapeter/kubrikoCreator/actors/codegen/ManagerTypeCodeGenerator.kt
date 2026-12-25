@@ -129,7 +129,8 @@ public object ManagerTypeCodeGenerator {
             if (runsEveryFrame) add(BlockNeed.STATE_MANAGER)
             if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         }
-        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || BlockNeed.ACTOR_LISTS in needs || startEvents.any { it.blocks.isNotEmpty() }
+        val ownLookups = ownLookupsOf(needs)
+        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || ownLookups.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
         val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
         fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
         val functionsCode = StringBuilder()
@@ -172,7 +173,7 @@ public object ManagerTypeCodeGenerator {
             if (definition.properties.isNotEmpty()) appendLine()
             BlockNeed.entries.filter { it in needs }.forEach { need -> fieldOf(need)?.let { appendLine("    private val $it") } }
             gameOnlyManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
-            if (BlockNeed.ACTOR_LISTS in needs) appendLine("    private lateinit var ${ActorListsCode.FIELD}: ${ActorListsCode.NAME}")
+            ownLookups.forEach { (field, manager) -> appendLine("    private lateinit var $field: $manager") }
             (usedManagers - gameOnlyManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
             with(RoutineCode) { appendFields(routines, "private") }
@@ -180,7 +181,7 @@ public object ManagerTypeCodeGenerator {
             with(CustomBlockRoutineCode) { appendMembers(customBlocksTakingTime, "private") }
             if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
-            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, BlockNeed.ACTOR_LISTS in needs, scope, keys.isKeyboardInputAware, callOf(startEvents))
+            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, ownLookups, scope, keys.isKeyboardInputAware, callOf(startEvents))
             if (runsEveryFrame) {
                 appendLine()
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
@@ -212,6 +213,7 @@ public object ManagerTypeCodeGenerator {
      *   doesn't name a plugin the game doesn't use.
      * @param gameOnlyManagers Those of [managerTypeNames] extending a hand-written class, which the Scene editor doesn't have.
      * @param kotlinManagers The full names of the hand-written Managers the game doesn't create itself.
+     * @param hasCast Whether the project has a cast ([CastCode]).
      * @param describedClasses The classes whose Actors have states ([ActorDescriptionCode]).
      */
     internal fun generateWiring(
@@ -221,6 +223,7 @@ public object ManagerTypeCodeGenerator {
         kotlinManagers: List<String> = emptyList(),
         gameOnlyManagers: Set<String> = emptySet(),
         describedClasses: List<ActorDescriptionCode.DescribedClass> = emptyList(),
+        hasCast: Boolean = false,
     ) = GeneratedFile.withHeader("", buildString {
         val pluginManagerNames = pluginManagers.managerNames
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -280,6 +283,7 @@ public object ManagerTypeCodeGenerator {
         managerTypeNames.sorted().forEach { appendLine(if (it in gameOnlyManagers) "            if (isInSceneEditor) null else $it()," else "            $it(isInSceneEditor),") }
         appendLine("        )")
         val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>()), ${ActorListsCode.NAME}()" +
+            (if (hasCast) ", ${CastCode.NAME}()" else "") +
             (if (pluginManagers.usesAudio) ", ${AudioCodeGenerator.AUDIO_NAME}(isInSceneEditor)" else "") +
             (if (pluginManagers.usesSprites) ", SpriteManager.newInstance(), ${SpritesCodeGenerator.SPRITES_NAME}()" else "") + ")"
         if (kotlinManagers.isNotEmpty()) {
@@ -312,14 +316,15 @@ public object ManagerTypeCodeGenerator {
     })
 
     /**
-     * The Manager's `onInitialize`, which looks up [gameOnlyManagers] (and the lists of Actors, if it [looksUpActorLists]),
+     * The Manager's `onInitialize`, which looks up [gameOnlyManagers] (and [ownLookups], the fields of the
+     * generated Managers every game has, with their classes),
      * adds the Manager to the Scene where it [isKeyboardInputAware], and runs the game started Events through [startCall].
      */
-    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, looksUpActorLists: Boolean, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
+    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, ownLookups: List<Pair<String, String>>, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
         appendLine()
         appendLine("    override fun onInitialize(kubriko: Kubriko) {")
         // Before the guard, since what the Scene editor draws or Actors call there may look through them too.
-        if (looksUpActorLists) appendLine("        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}")
+        ownLookups.forEach { (field, manager) -> appendLine("        $field = $manager.of(kubriko)") }
         appendLine("        $SCENE_EDITOR_GUARD")
         gameOnlyManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
         appendCall(parent, "onInitialize", "kubriko")
@@ -354,6 +359,14 @@ public object ManagerTypeCodeGenerator {
         is PropertyDefinition.Actor, is PropertyDefinition.Place -> throw IllegalArgumentException("Only a hand-written function takes an Actor or a place.")
     }
 
+    /**
+     * The fields of the generated Managers every game has that [needs] ask for, with their classes.
+     */
+    private fun ownLookupsOf(needs: Set<BlockNeed>) = listOfNotNull(
+        (ActorListsCode.FIELD to ActorListsCode.NAME).takeIf { BlockNeed.ACTOR_LISTS in needs },
+        (CastCode.FIELD to CastCode.NAME).takeIf { BlockNeed.CAST in needs },
+    )
+
     private fun fieldOf(need: BlockNeed) = when (need) {
         BlockNeed.ACTOR_MANAGER -> "$ACTOR_MANAGER_FIELD by manager<ActorManager>()"
         BlockNeed.VIEWPORT_MANAGER -> "$VIEWPORT_MANAGER_FIELD by manager<ViewportManager>()"
@@ -362,7 +375,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.SCENES -> "$SCENES_FIELD by manager<${ScenesCodeGenerator.SCENES_NAME}>()"
         BlockNeed.AUDIO -> "$AUDIO_FIELD by manager<${AudioCodeGenerator.AUDIO_NAME}>()"
         BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-        BlockNeed.ACTOR_LISTS, BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
+        BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
         -> null
     }
@@ -372,7 +385,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.VIEWPORT_MANAGER -> listOf("com.pandulapeter.kubriko.manager.ViewportManager")
         BlockNeed.KEYBOARD_INPUT_MANAGER -> listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager")
         BlockNeed.STATE_MANAGER -> listOf(STATE_MANAGER_IMPORT)
-        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
         BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
         -> emptyList()

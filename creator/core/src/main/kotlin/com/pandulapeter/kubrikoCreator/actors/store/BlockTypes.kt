@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -134,6 +135,11 @@ public interface BlockTypes {
      * The custom Event called [name], if there is one.
      */
     public fun customEvent(name: String): CustomEventDefinition? = customEvents.value.firstOrNull { it.name == name }
+
+    /**
+     * The members of the project's cast ([com.pandulapeter.kubrikoCreator.actors.CastMembers]), sorted by name.
+     */
+    public val cast: StateFlow<List<CastMemberDefinition>> get() = definitions(DefinitionKinds.CAST)
 
     /**
      * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project

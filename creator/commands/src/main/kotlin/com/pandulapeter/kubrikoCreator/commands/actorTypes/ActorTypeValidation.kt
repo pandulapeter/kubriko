@@ -121,13 +121,13 @@ internal fun CommandContext.validateRestoredTypeName(name: String, wasTakenElsew
 
 /**
  * Whether something besides the block-built types is called [name], which only a type whose file was written by hand may
- * share: a custom Event, a type converted to code, or an Actor type written by hand.
+ * share: a custom Event, a member of the cast, a type converted to code, or an Actor type written by hand.
  */
 internal fun CommandContext.isTypeNameTakenElsewhere(name: String): Boolean =
-    (model.customEvents.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenTypeIds).any { it.equals(name, ignoreCase = true) }
+    (model.customEvents.map { it.name } + model.cast.map { it.name } + requireBlockTypes.convertedNames.value + handWrittenTypeIds).any { it.equals(name, ignoreCase = true) }
 
 /**
- * The names a type created or renamed can't take: those of the block-built types and custom Events, and the type IDs of
+ * The names a type created or renamed can't take: those of the block-built types, custom Events, and members of the cast, and the type IDs of
  * the Actor types written by hand, whose Actors in Scenes would otherwise pass for the type's and be renamed or deleted
  * with it.
  */
@@ -280,13 +280,14 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
 }
 
 private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.nameUses.let { uses ->
-    uses.firstOrNull { it.kind == NamedKind.TYPE && it.of == null && it.name !in scope.actorTypeNames }?.let { missingActorType(it.name, scope) }
+    uses.firstOrNull { it.kind == NamedKind.TYPE && it.of == null && !scope.hasActorsOf(it) }?.let { missingActorType(it.name, scope) }
         ?: uses.firstOrNull { it.kind == NamedKind.SCENE && scope.sceneNames?.contains(it.name) == false }?.let {
             SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it.name, scope.sceneNames.orEmpty(), it.name)
         }
         ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
         ?: uses.firstOrNull { it.kind == NamedKind.STATE && it.owner == null && it.name !in scope.stateNames }?.let { unknownState(it.name, scope) }
         ?: uses.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) }
+        ?: (block as? ConditionBlock)?.condition?.leaves?.firstNotNullOfOrNull { (it as? ConditionDefinition.CastMember)?.let { check -> validateMemberCheck(check, scope) } }
 }
     ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.TimeInState)?.let { validateTimeInState(it, scope) } }
     ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.Sensing)?.let { validateSensing(it, scope) } }
@@ -361,7 +362,7 @@ private fun validatePropertyReference(reference: PropertyReference, scope: Block
  */
 private val ConditionDefinition.unknownKey get() = leaves.firstNotNullOfOrNull { (it as? ConditionDefinition.KeyHeld)?.key?.fixedKey?.takeUnless { key -> key.isKnown } }
 
-private fun missingActorType(name: String, scope: BlockScope) = missingActorType(name, scope.actorTypeNames, scope.managerTypes.map { it.name })
+private fun missingActorType(name: String, scope: BlockScope) = missingActorType(name, scope.actorNames, scope.managerTypes.map { it.name })
 
 /**
  * Why [key] can't be one an Event or a condition reacts to, naming the keys called similarly.
@@ -370,15 +371,15 @@ internal fun unknownKey(key: KeyChoice) =
     SimilarNames.rejection(LookupProblem.GAME_KEY_UNKNOWN, LookupProblem.GAME_KEY_UNKNOWN_SIMILAR, key.composeKeyName, KeyChoice.all.map { it.composeKeyName }, key.composeKeyName)
 
 /**
- * Why [property] can't be one of [properties] of a type of [kind] in a project with [actorTypeNames] and
- * [managerTypeNames], which an Actor type reference Property's starting value names one of, if any. One that takes the
+ * Why [property] can't be one of [properties] of a type of [kind] in a project with [actorNames] (its
+ * Actor types and members of the cast) and [managerTypeNames]; an Actor type reference Property's starting value names one of the first, if any. One that takes the
  * place of [replaced] may start as it did, since what that names may be gone.
  */
 internal fun validateProperty(
     property: PropertyDefinition,
     properties: List<PropertyDefinition>,
     kind: BlockTypeKind,
-    actorTypeNames: List<String>,
+    actorNames: List<String>,
     managerTypeNames: List<String>,
     replaced: PropertyDefinition? = null,
     audioFiles: AudioFiles? = null,
@@ -388,8 +389,8 @@ internal fun validateProperty(
         replaced != null && property.startsAs(replaced) -> null
         property is PropertyDefinition.Number && !property.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         property is PropertyDefinition.NumberList && property.initialValue.any { !it.isFinite() } -> Rejection(CommandProblem.NUMBER_INVALID)
-        property is PropertyDefinition.ActorType && property.initialValue.isNotEmpty() && property.initialValue !in actorTypeNames ->
-            missingActorType(property.initialValue, actorTypeNames, managerTypeNames)
+        property is PropertyDefinition.ActorType && property.initialValue.isNotEmpty() && property.initialValue !in actorNames ->
+            missingActorType(property.initialValue, actorNames, managerTypeNames)
         property is PropertyDefinition.Sound -> property.initialValue.ifEmpty { null }?.let { audioFiles?.missingSound(it) }
         property is PropertyDefinition.Music -> property.initialValue.ifEmpty { null }?.let { audioFiles?.missingMusic(it) }
         else -> null
@@ -404,13 +405,13 @@ internal fun PropertyDefinition.startsAs(other: PropertyDefinition) = withName(o
  * Why [name] can't be the Actor type an Actor type reference names in this project, naming those called similarly; an
  * empty one names none, which is fine.
  */
-internal fun CommandContext.validateActorTypeName(name: String): Rejection? = if (name.isEmpty()) null else model.validateActorType(name)
+internal fun CommandContext.validateActorTypeName(name: String): Rejection? = if (name.isEmpty() || name in model.actorNames) null else model.validateActorType(name)
 
 /**
  * Why [property] can't be one of [properties] of a type of [kind] in this project.
  */
 internal fun CommandContext.validateProperty(property: PropertyDefinition, properties: List<PropertyDefinition>, kind: BlockTypeKind, replaced: PropertyDefinition? = null) =
-    validateProperty(property, properties, kind, model.actorTypes.map { it.name }, model.managerTypes.map { it.name }, replaced, audioFiles())
+    validateProperty(property, properties, kind, model.actorNames, model.managerTypes.map { it.name }, replaced, audioFiles())
 
 /**
  * Why the new type [definition] can't be part of the project: it breaks one of the rules the project's files are held to

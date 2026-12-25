@@ -48,6 +48,7 @@ class ConditionSentenceTest {
         ConditionKind.LOST_ACTOR to (ConditionDefinition.LostActor() to "the last moving Block lost its Actor"),
         ConditionKind.RESULT to (ConditionDefinition.Result("com.game.isNear") to "the result of isNear is on"),
         ConditionKind.IN_STATE to (ConditionDefinition.InState("angry", actorType = "Goblin") to "the other Actor is of Goblin, in the state angry"),
+        ConditionKind.CAST_MEMBER to (ConditionDefinition.CastMember("Smith") to "Smith is here"),
         ConditionKind.COMBINED to (
             ConditionDefinition.Combined(
                 listOf(ConditionDefinition.InState("idle"), ConditionDefinition.Paused(), ConditionDefinition.Combined(listOf(ConditionDefinition.Chance(fifty), ConditionDefinition.Toggle("isOpen")), isAll = false)),

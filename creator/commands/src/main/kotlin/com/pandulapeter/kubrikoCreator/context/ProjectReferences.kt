@@ -13,8 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
@@ -64,7 +64,7 @@ internal class ProjectReferences(
         if (subject is RelationSubject.Resource) {
             sceneMusic.keys.sorted().filter { sceneMusic[it] == subject.path }.forEach { scene -> add(Usage(UsagePlace.InModel(RelationPlace.Scene(scene)), RelationKind.PLAYS, subject, UsageEffect.MUSIC_CLEARED)) }
         }
-        val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.Resource)?.path
+        val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.CastMember)?.name ?: (subject as? RelationSubject.Resource)?.path
         if (savedName != null) {
             sceneSavedReferences.toSortedMap().forEach { (scene, counts) ->
                 counts[savedName]?.let { count -> add(Usage(UsagePlace.InModel(RelationPlace.Scene(scene)), RelationKind.SAVES_REFERENCE_TO, subject, UsageEffect.SAVED_REFERENCE_CLEARED, count)) }
@@ -111,10 +111,10 @@ internal class ProjectReferences(
     fun typesAfterDeleting(usages: List<Usage>): List<BlockTypeDefinition> = ReferenceCleanup(types, relations).typesAfter(usages)
 
     /**
-     * The custom Events as deleting what [usages] refer to leaves them, only those it changes: parameters starting as it
-     * start as nothing.
+     * The custom Events and members of the cast as deleting what [usages] refer to leaves them, only those it changes:
+     * parameters starting as it start as nothing, and members of a deleted type are of none.
      */
-    fun customEventsAfterDeleting(usages: List<Usage>): List<CustomEventDefinition> = ReferenceCleanup(types, relations).customEventsAfter(usages)
+    fun definitionsAfterDeleting(usages: List<Usage>): DefinitionSets = ReferenceCleanup(types, relations).definitionsAfter(usages)
 
     /**
      * [usages] as they are once deleting has removed the Blocks and Events it removes: the Kotlin left to change at the
@@ -130,7 +130,10 @@ internal class ProjectReferences(
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
             RelationKind.CARRIES -> usage(if ((relation.place as? RelationPlace.Type)?.eventIndex == null) UsageEffect.CARRIED_ACTOR_DROPPED else UsageEffect.EVENT_REMOVED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES, RelationKind.DECLARES -> usage(UsageEffect.EVENT_REMOVED)
-            RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.LOOKS_FOR, RelationKind.CHECKS_STATE_OF -> conditionUsage(relation.place, relation.subject, ::usage)
+            RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.LOOKS_FOR, RelationKind.CHECKS_STATE_OF, RelationKind.CHECKS_MEMBER -> conditionUsage(relation.place, relation.subject, ::usage)
+            RelationKind.IS_CAST_AS -> usage(UsageEffect.CAST_MEMBER_WITHOUT_TYPE)
+            RelationKind.HAS_VALUE_FOR -> usage(UsageEffect.CAST_VALUE_DROPPED)
+            RelationKind.SHOWN_AS -> usage(UsageEffect.PORTRAIT_CLEARED)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)
@@ -173,7 +176,7 @@ internal class ProjectReferences(
         return when (place) {
             is RelationPlace.Type -> if (isLeftOf((blockAt(place) as ConditionBlock).condition, place.name)) usage(UsageEffect.CONDITION_DROPPED, 0) else usage(UsageEffect.SECTION_REMOVED, sectionOf(place).count() - 1)
             is RelationPlace.Text -> usage(if (isLeftOf(checkNotNull(textAt(place).shownWhen), place.manager)) UsageEffect.CONDITION_DROPPED else UsageEffect.TEXT_REMOVED, 0)
-            is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent -> error("$place checks no condition.")
+            is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent, is RelationPlace.CastMember -> error("$place checks no condition.")
         }
     }
 
@@ -181,11 +184,13 @@ internal class ProjectReferences(
 
     private fun fileNaming(subject: RelationSubject): (String) -> Boolean = when (subject) {
         is RelationSubject.Type -> { text -> text.hasWord(subject.name) }
-        is RelationSubject.Scene -> quoted(subject.name).let { quoted -> { text -> quoted in text } }
+        is RelationSubject.Scene, is RelationSubject.CastMember -> quoted(checkNotNull(quotedNameOf(subject))).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
         is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { text -> names.any { name -> text.hasWord(name) } } }
         is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
+
+    private fun quotedNameOf(subject: RelationSubject) = (subject as? RelationSubject.Scene)?.name ?: (subject as? RelationSubject.CastMember)?.name
 
     private fun blockAt(place: RelationPlace) = (place as? RelationPlace.Type)?.let { type ->
         types.firstOrNull { it.name == type.name }?.events?.getOrNull(type.eventIndex ?: return@let null)?.blocks?.getOrNull(type.blockIndex ?: return@let null)
@@ -208,10 +213,10 @@ internal class ProjectReferences(
 
         /**
          * Whether hand-written Kotlin can name [subject], so that its usages need [kotlinFiles]: a type's class, a
-         * Scene's name in a string, a sprite, sound, or music file ([resourceNaming]), or what is generated for a custom
+         * Scene's or a member of the cast's name in a string, a sprite, sound, or music file ([resourceNaming]), or what is generated for a custom
          * Event, but not a Property, whose name is an ordinary word, nor a page or an image, which the game's code doesn't
          * name.
          */
-        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.Resource || subject is RelationSubject.CustomEvent
+        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.CastMember || subject is RelationSubject.Resource || subject is RelationSubject.CustomEvent
     }
 }

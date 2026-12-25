@@ -72,7 +72,7 @@ internal fun SendEventParameters(
         onSelected = { to -> onBlockChange(block.copy(to = to, actorType = if (to == EventReceivers.ACTORS_OF_TYPE) block.actorType else null)) },
     )
     if (block.to == EventReceivers.ACTORS_OF_TYPE) {
-        ActorTypeChoice(block.actorType.orEmpty(), scope.actorTypeNames) { onBlockChange(block.copy(actorType = it)) }
+        ActorTypeChoice(block.actorType.orEmpty(), scope.actorNames) { onBlockChange(block.copy(actorType = it)) }
     }
     chosen?.parameters?.forEach { parameter ->
         key(parameter.name) {

@@ -17,12 +17,12 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
  */
 internal object PropertyRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> {
-        val actorTypeNames = project.model.actorTypes.map { it.name }
+        val actorNames = project.model.actorNames
         val managerTypeNames = project.model.types.filterIsInstance<ManagerTypeDefinition>().map { it.name }
         val audioFiles = project.surroundings.audioFiles
         return project.types.asSequence().flatMap { type ->
             type.properties.mapIndexedNotNull { index, property ->
-                val rejection = validateProperty(property, type.properties.take(index), type.kind, actorTypeNames, managerTypeNames, audioFiles = audioFiles)
+                val rejection = validateProperty(property, type.properties.take(index), type.kind, actorNames, managerTypeNames, audioFiles = audioFiles)
                 project.broken(type, " properties[$index]", rejection)
             }
         }

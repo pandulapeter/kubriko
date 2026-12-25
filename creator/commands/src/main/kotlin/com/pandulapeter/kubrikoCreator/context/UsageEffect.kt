@@ -45,6 +45,17 @@ public enum class UsageEffect(
     CARRIED_ACTOR_DROPPED("the state carries no Actor"),
 
     /**
+     * A member of the cast of a deleted Actor type, which isn't in the game until it is given another one.
+     */
+    CAST_MEMBER_WITHOUT_TYPE("the member of the cast is left without a type, so it isn't in the game until it is given one"),
+
+    /**
+     * A member of the cast with its own value for a deleted Property.
+     */
+    CAST_VALUE_DROPPED("the member of the cast has no value for it"),
+    PORTRAIT_CLEARED("the member of the cast has no portrait"),
+
+    /**
      * A Scene's saved reference value naming a deleted Actor type, sound, or music, which then names none.
      */
     SAVED_REFERENCE_CLEARED("the saved reference names none"),

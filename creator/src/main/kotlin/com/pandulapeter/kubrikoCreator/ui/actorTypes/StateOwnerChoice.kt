@@ -42,10 +42,11 @@ internal fun StateOwnerChoice(
 
 /**
  * Whose states a Block of [scope] can check: the Actor's own (null) in an Actor type, then those of each Actor type the
- * other Actor can be here that has any.
+ * other Actor can be here that has any, and those of the members of the cast, wherever they are.
  */
 internal fun stateOwnersOf(scope: BlockScope): List<String?> =
-    (if (scope.kind == BlockTypeKind.ACTOR) listOf(null) else emptyList()) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() }
+    (if (scope.kind == BlockTypeKind.ACTOR) listOf(null) else emptyList()) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() } +
+        scope.cast.keys.sorted().filter { scope.statesOfNamed(it).isNotEmpty() }
 
 /**
  * Whose time in its state a number of [scope] can read: those whose states it can check ([stateOwnersOf]), the Actor's own
@@ -56,8 +57,10 @@ internal fun timeOwnersOf(scope: BlockScope): List<String?> = stateOwnersOf(scop
 /**
  * The states an inState condition of [scope] checking [actorType]'s (the Actor's own, for null) offers.
  */
-internal fun statesOfOwner(actorType: String?, scope: BlockScope): List<String> = if (actorType == null) scope.stateNames else scope.family?.statesOf(actorType).orEmpty()
+internal fun statesOfOwner(actorType: String?, scope: BlockScope): List<String> = if (actorType == null) scope.stateNames else scope.statesOfNamed(actorType)
+
+private fun BlockScope.statesOfNamed(name: String): List<String> = actorTypeOf(name)?.let { family?.statesOf(it) }.orEmpty()
 
 @Composable
 private fun ownerText(actorType: String?, scope: BlockScope) =
-    actorType?.let { stringResource(Res.string.condition_state_of_other, otherActorText(scope), it) } ?: stringResource(Res.string.block_on_this)
+    actorType?.let { if (it in scope.cast) it else stringResource(Res.string.condition_state_of_other, otherActorText(scope), it) } ?: stringResource(Res.string.block_on_this)

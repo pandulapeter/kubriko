@@ -17,7 +17,8 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NameRole
@@ -65,11 +66,14 @@ internal class ReferenceCleanup(
         }
     }
 
-    fun customEventsAfter(usages: List<Usage>): List<CustomEventDefinition> {
-        val deleted = deletedBy(usages)
-        return relations.customEvents.mapNotNull { event ->
-            event.withNames(unchoosing(typeName = "", deleted)).takeIf { it != event }
-        }
+    /**
+     * The custom Events and members of the cast as deleting leaves them, only those it changes.
+     */
+    fun definitionsAfter(usages: List<Usage>): DefinitionSets {
+        val unchoosing = unchoosing(typeName = "", deletedBy(usages))
+        return DefinitionSets.EMPTY
+            .with(DefinitionKinds.CUSTOM_EVENTS, relations.customEvents.mapNotNull { event -> event.withNames(unchoosing).takeIf { it != event } })
+            .with(DefinitionKinds.CAST, relations.cast.mapNotNull { member -> member.withNames(unchoosing).takeIf { it != member } })
     }
 
     /**
@@ -130,7 +134,7 @@ internal class ReferenceCleanup(
                             val condition = relations.conditionWithout(block.condition, place.name, deleted)
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.ROUTINE_UNCHOSEN, UsageEffect.PLACE_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.ROUTINE_UNCHOSEN, UsageEffect.PLACE_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.CAST_MEMBER_WITHOUT_TYPE, UsageEffect.CAST_VALUE_DROPPED, UsageEffect.PORTRAIT_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -146,7 +150,7 @@ internal class ReferenceCleanup(
                     }
                     else -> Unit
                 }
-                is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent -> Unit
+                is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent, is RelationPlace.CastMember -> Unit
             }
         }
         return removals
@@ -279,7 +283,7 @@ internal class ReferenceCleanup(
 
     private fun deletedBy(usages: List<Usage>): Set<RelationSubject> = usages.mapTo(HashSet()) { it.subject }
 
-    private fun Set<RelationSubject>.isDeleted(type: String?) = type != null && RelationSubject.Type(type) in this
+    private fun Set<RelationSubject>.isDeleted(type: String?) = type != null && (RelationSubject.Type(type) in this || RelationSubject.CastMember(type) in this)
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {
         val blocks = types.first { it.name == typeName }.events[eventIndex].blocks

@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
@@ -32,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
@@ -182,6 +184,7 @@ class DeletingEveryThingTest {
         }
     }
 
+    @OptIn(EditorMutation::class)
     @Test
     fun noStateIsUsedOnceDeleted() = runTest {
         val types = EveryBlockTypes.all
@@ -190,6 +193,7 @@ class DeletingEveryThingTest {
         assertTrue(states.isNotEmpty(), "EveryBlockTypes has states.")
         states.forEach { (typeName, state) ->
             val context = commandContext(*types.toTypedArray())
+            context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = EveryBlockTypes.cast)
             val invocation = Invocation(DeleteState, DeleteState.Input(typeName, state))
             val next = family.statesOf(typeName).getOrNull(1)
             if (state == family.statesOf(typeName).first() && next != null && next in family.carriedActorsOf(typeName)) {

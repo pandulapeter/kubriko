@@ -144,7 +144,7 @@ public sealed interface ConditionDefinition {
     @SerialName("distance")
     @Description("Compares the distance between the positions of the Actor and the nearest other Actor of an Actor type (inheriting types included, removed ones not) with a value; with none, it is endlessly far. Only Actor types have it.")
     public data class Distance(
-        @Description("The Actor type whose nearest Actor it measures the distance to.")
+        @Description("The Actor type whose nearest Actor it measures the distance to, or a member of the cast.")
         @SerialName("actorType") val actorType: ActorTypeValue = ActorTypeValue.Fixed(""),
         @Description("How the distance is compared with the value.")
         @SerialName("comparison") val comparison: Comparison = Comparison.LESS,
@@ -168,7 +168,7 @@ public sealed interface ConditionDefinition {
     @SerialName("canSee")
     @Description("True while the Actor can see an Actor of an Actor type (inheriting types included, removed ones not): one within a distance and an angle around the direction it faces, between their positions, with no Actor of the types in blockedBy in between. Only Actor types have it.")
     public data class CanSee(
-        @Description("The name of the Actor type whose Actors it looks for. Always give one: left out or empty, it sees none.")
+        @Description("The name of the Actor type whose Actors it looks for, or of a member of the cast to look for that one. Always give one: left out or empty, it sees none.")
         @SerialName("actorType") val actorType: String = "",
         @Description("How far it sees, in scene units. Not an edge.")
         @SerialName("distance") val distance: NumberValue = NumberValue.Fixed(300f),
@@ -241,7 +241,19 @@ public sealed interface ConditionDefinition {
         @SerialName("state") val state: String = "",
         @Description("True to check that the Actor is in it, false to check that it isn't.")
         @SerialName("isIn") val isIn: Boolean = true,
-        @Description("Leave out to check the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose state it checks; it isn't in any while it is of another.")
+        @Description("Leave out to check the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose state it checks, which isn't in any while it is of another; or a member of the cast, wherever it is, false either way while it isn't here.")
         @SerialName("actorType") val actorType: String? = null,
+    ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("castMember")
+    @Description("Checks something about a member of the cast.")
+    public data class CastMember(
+        @Description("The member's name.")
+        @SerialName("member") val member: String = "",
+        @Description("What is checked.")
+        @SerialName("check") val check: CastCheck = CastCheck.HERE,
+        @Description("True to check that it is so, false that it isn't.")
+        @SerialName("isSo") val isSo: Boolean = true,
     ) : ConditionDefinition
 }

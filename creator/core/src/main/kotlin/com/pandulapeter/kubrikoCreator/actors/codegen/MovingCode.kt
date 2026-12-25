@@ -300,7 +300,7 @@ internal object MovingCode {
         place == PlaceValue.Other -> scope.otherActor?.actorType
         place is PlaceValue.Nearest -> place.actorType
         else -> null
-    }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf) ?: SceneMarkerCode.NAME.takeIf {
+    }?.takeIf { scope.actorTypeOf(it) != null }?.let(scope::classOf) ?: SceneMarkerCode.NAME.takeIf {
         scope.kind == BlockTypeKind.ACTOR && place is PlaceValue.Marker && place.name != TextValue.Fixed("")
     }
 

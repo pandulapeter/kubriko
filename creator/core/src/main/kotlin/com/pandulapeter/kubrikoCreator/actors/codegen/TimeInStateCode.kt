@@ -40,7 +40,7 @@ internal object TimeInStateCode {
                 event.blocks.forEach { block ->
                     block.numberValues.forEach { value ->
                         if (value is NumberValue.TimeInState) {
-                            (value.actorType ?: type.name.takeIf { type is ActorTypeDefinition })?.takeIf { family.definitionOf(it) != null }?.let { add(family.rootOf(it)) }
+                            (value.actorType ?: type.name.takeIf { type is ActorTypeDefinition })?.let(family::actorTypeOf)?.let { add(family.rootOf(it)) }
                         }
                     }
                 }
@@ -61,12 +61,16 @@ internal object TimeInStateCode {
     }
 
     /**
-     * [value] in seconds as one operand: 0 for an Actor type without states, and for another Actor that isn't of the type
+     * [value] in seconds as one operand: 0 for an Actor type without states, for a member of the cast that isn't here, and for another Actor that isn't of the type
      * the value names, or can't be here.
      */
     fun float(value: NumberValue.TimeInState, scope: BlockScope): String {
         val actorType = value.actorType ?: return if (scope.stateNames.isEmpty()) "0f" else "($FIELD / 1000f)"
         val family = scope.family
+        if (family != null && CastCode.isMember(actorType, scope)) {
+            if (family.familyStatesOf(checkNotNull(scope.actorTypeOf(actorType))).none(StateNaming::isValid)) return "0f"
+            return "(${CastCode.readingMember(actorType, scope, absent = "0f", "it[0].$FIELD / 1000f")})"
+        }
         if (family == null || !scope.canOtherBe(actorType) || family.familyStatesOf(actorType).none(StateNaming::isValid)) return "0f"
         val time = "${OtherActorCode.OTHER}.$FIELD / 1000f"
         return if (scope.isOtherAlways(actorType)) "($time)" else "(if (${OtherActorCode.OTHER} is ${scope.classOf(actorType)}) $time else 0f)"

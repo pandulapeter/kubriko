@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -55,6 +56,12 @@ class QuickOpenItemsTest {
     fun customEventsComeLastInOrderOfTheirNames() = assertEquals(
         listOf(QuickOpenItem("Hit", null, QuickOpenTarget.CustomEvent("Hit")), QuickOpenItem("LevelUp", null, QuickOpenTarget.CustomEvent("LevelUp"))),
         quickOpenItemsOf(types, resources, listOf("story"), listOf(CustomEventDefinition("LevelUp"), CustomEventDefinition("Hit"))).takeLast(2),
+    )
+
+    @Test
+    fun membersOfTheCastAreFoundByTheirNames() = assertEquals(
+        listOf(QuickOpenTarget.CastMember("Baker"), QuickOpenTarget.CastMember("Smith")),
+        quickOpenItemsOf(types, resources, listOf("story"), cast = listOf(CastMemberDefinition("Smith", "Brick"), CastMemberDefinition("Baker", "Brick"))).map { it.target }.filterIsInstance<QuickOpenTarget.CastMember>(),
     )
 
     @Test

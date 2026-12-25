@@ -10,8 +10,10 @@
 package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
+import com.pandulapeter.kubrikoCreator.commands.scenes.validateMemberInScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.validateNewActorId
 import com.pandulapeter.kubrikoCreator.commands.scenes.validateNotOnlyParent
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 
 /**
@@ -29,9 +31,11 @@ internal object SceneRules : ProjectRule {
         val path = project.surroundings.pathOfScene(scene)
         val settingsIndex = SceneSettingsState.indexIn(actors)
         val typesSaid = HashSet<String>()
+        val membersSaid = HashSet<String>()
         return actors.mapIndexedNotNull { index, actor ->
             val rejection = validateNewActorId(actor.id) { false }
                 ?: project.model.family.definitionOf(actor.typeId)?.let(::validateNotOnlyParent)?.takeIf { typesSaid.add(actor.typeId) }
+                ?: SceneDocument.castMemberOf(actor.state)?.let { project.model.validateMemberInScene(it, actor.typeId, isTaken = !membersSaid.add(it)) }
                 ?: if (index == settingsIndex) SceneSettingsState.read(actor.state).let { validateSize(it.width, it.height) } else null
             rejection?.let { Broken(path, " [$index]", it) }
         }
