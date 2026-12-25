@@ -133,6 +133,12 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.AddToMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.CallMyBlock
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.ChangeMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.RemoveFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UpdateFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UseMyBlock
 import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -194,6 +200,8 @@ import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatFacts
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatPage
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlock
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -252,6 +260,10 @@ class EveryWriteCommandTest {
     )
     private val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening", blocks = listOf(StoryBlock.GoToBeat("Closing"))), EventDefinition(EventType.BEAT, name = "Closing")))
     private val smith = CastMemberDefinition("Smith", "Enemy", title = "The old smith", portrait = SPRITE, values = listOf(PropertyDefinition.Number("speed", 9f)))
+    private val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble", blocks = listOf(BlockDefinition.Log("Wobbling")))
+    private val sway = EventDefinition(EventType.CUSTOM_BLOCK, name = "sway", blocks = listOf(BlockDefinition.Log("Swaying")))
+    private val dance = EventDefinition(EventType.CUSTOM_BLOCK, name = "dance", blocks = listOf(BlockDefinition.CallBlock("sway"), BlockDefinition.CallBlock("wobble")))
+    private val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", blocks = listOf(BlockDefinition.CallBlock("wobble"), BlockDefinition.Log("Spinning")))
     private val greeting = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Enemy", blocks = listOf(ConversationBlock.Say(Speaker.Member("Smith"), "Good day"), ConversationBlock.StartConversation("Greeting", ConversationPartner.OTHER)))
     private val sceneActors = listOf(
         SceneActorEntry("Enemy", """{"body":{"position":{"x":1.0,"y":2.0}},"speed":4.0,"label":"Boo"}""", "a"),
@@ -292,6 +304,10 @@ class EveryWriteCommandTest {
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"))))
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win", folder = "combat"))
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
+            context.myBlocks.apply(MyBlocksLibrary.Change(put = listOf(wobble, sway, dance, spin).map { MyBlock.of(it) }))
+            context.blockTypes.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "hop", origin = MyBlock.of(dance).origin))
+            context.blockTypes.putProjectBlock(wobble.copy(description = "Wobbles more.", origin = MyBlock.of(wobble).origin))
+            context.blockTypes.putProjectBlock(sway.copy(description = "Swayed less.", origin = MyBlock.of(sway.copy(description = "Swayed less.")).origin))
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith))
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting))
             context.scenes.write("main", sceneActors)
@@ -355,6 +371,15 @@ class EveryWriteCommandTest {
         ),
         Invocation(TurnIntoBlock, TurnIntoBlock.Input("Enemy", 0, 0, 2, "prepare")),
         Invocation(TurnIntoBlock, TurnIntoBlock.Input("Enemy", 0, 0, 1, "begin", replacesElsewhere = true)),
+        Invocation(AddToMyBlocks, AddToMyBlocks.Input("shake")),
+        Invocation(AddToMyBlocks, AddToMyBlocks.Input("wobble", replacing = mapOf("wobble" to AddToMyBlocks.Replacement(there = MyBlock.of(wobble).version, here = MyBlock.of(wobble.copy(description = "Wobbles more.")).version)))),
+        Invocation(AddToMyBlocks, AddToMyBlocks.Input("hop", isNew = true)),
+        Invocation(UseMyBlock, UseMyBlock.Input("spin")),
+        Invocation(CallMyBlock, CallMyBlock.Input("Enemy", 0, "spin", index = 1)),
+        Invocation(CallMyBlock, CallMyBlock.Input("Enemy", eventIndex = null, "dance")),
+        Invocation(UpdateFromMyBlocks, UpdateFromMyBlocks.Input("sway", MyBlock.of(sway).version, replaced = MyBlock.of(sway.copy(description = "Swayed less.")).version)),
+        Invocation(RemoveFromMyBlocks, RemoveFromMyBlocks.Input("dance")),
+        Invocation(ChangeMyBlocks, MyBlocksLibrary.Change(put = listOf(MyBlock.of(dance.copy(description = "Dances."))), expected = mapOf("dance" to MyBlock.of(dance).version))),
         Invocation(PutBlocksBack, PutBlocksBack.Input("Enemy", 0, 2)),
         Invocation(PutBlocksBack, PutBlocksBack.Input("Enemy", 0, 2, everywhere = true)),
         Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 3)),
@@ -478,6 +503,7 @@ class EveryWriteCommandTest {
         "the cast" to blockTypes!!.cast.value,
         "shared custom Blocks" to blockTypes!!.projectBlocks.value,
         "conversations" to blockTypes!!.model.value.conversations,
+        "My Blocks" to myBlocks.refresh(),
         "folders" to FolderGroup.entries.associateWith { foldersOf(it) },
     ) + project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readBytes().toList() }
 

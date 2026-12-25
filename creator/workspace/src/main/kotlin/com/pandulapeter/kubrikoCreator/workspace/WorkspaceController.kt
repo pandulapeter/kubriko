@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.ProjectBuildFiles
+import com.pandulapeter.kubrikoCreator.commands.ProjectConsole
 import com.pandulapeter.kubrikoCreator.commands.ScannedFiles
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
@@ -21,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.foundation.ConflatedRefresh
 import com.pandulapeter.kubrikoCreator.foundation.unexpectedProblemHandler
 import com.pandulapeter.kubrikoCreator.git.GitController
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.ExpectDeclarations
 import com.pandulapeter.kubrikoCreator.project.ProjectChange
@@ -294,7 +296,7 @@ public class WorkspaceController(
     public val commands: CommandExecutor = CommandExecutor(
         context = CommandContext(
             project = project,
-            console = console,
+            console = ProjectConsole(console, ::appendToConsole),
             blockTypes = blockTypes,
             git = git,
             scenes = scenes,
@@ -308,7 +310,6 @@ public class WorkspaceController(
             ),
             ioDispatcher = ioDispatcher,
             scannedFiles = ScannedFiles.of(_resources::value, rescan = changes::rescanResources),
-            report = ::appendToConsole,
             buildFiles = object : ProjectBuildFiles {
                 override fun current() = _projectUpgrade.value
 
@@ -323,6 +324,7 @@ public class WorkspaceController(
             },
             rejectChanges = { folder.rejection() ?: (format.status.value as? ProjectFormatStatus.ReadOnly)?.toRejection() },
             handWrittenActorTypes = sceneEditing.actorTypes,
+            myBlocks = blockTypeSetup?.myBlocks ?: MyBlocksLibrary.default(),
         ),
         scope = scope,
         onRejected = { appendToConsole(ConsoleEntry.Status(it.reason, isError = true, arguments = it.arguments)) },

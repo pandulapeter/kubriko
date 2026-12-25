@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.CreatorLibraries
 import com.pandulapeter.kubrikoCreator.gradle.EntryPointFinder
 import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.InterruptedWrites
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
@@ -50,12 +51,14 @@ import java.io.IOException
  *
  * @param configuration The Kubriko version and repositories Creator bundles.
  * @param loadCreatorLibraries The libraries Creator runs with, which the app bundles into its resources.
+ * @param myBlocks The user's own Blocks, which every workspace shares.
  * @param formatOf The format of the project in a folder, which is brought up to date before it opens.
  */
 public class GradleWorkspaceOpener(
     private val configuration: CreatorConfiguration,
     private val loadCreatorLibraries: () -> Map<String, String> = CreatorLibraries::load,
     private val isKubrikoAvailable: (String) -> Boolean = KubrikoAvailability.of(configuration),
+    private val myBlocks: MyBlocksLibrary = MyBlocksLibrary.default(),
     private val formatOf: (File) -> ProjectFormat = { ProjectFormat(it, configuration.kubrikoVersion) },
 ) : WorkspaceOpener {
 
@@ -115,6 +118,7 @@ public class GradleWorkspaceOpener(
                         generatedPath = store.generatedPath,
                         scenePath = store.scenePath,
                         syncBuildFiles = KubrikoBuildFiles(directory, configuration.kubrikoVersion, configuration.useMavenLocal, store.codeLocation.sourceDirectory, isKubrikoAvailable, ownWrites)::sync,
+                        myBlocks = myBlocks,
                         writeDelayInMilliseconds = WRITE_DELAY_IN_MILLISECONDS,
                     )
                 },

@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.ProjectBuildFiles
+import com.pandulapeter.kubrikoCreator.commands.ProjectConsole
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.assertWritesAreItsOwn
@@ -268,7 +269,7 @@ class ProjectSettingsCommandsTest {
                     return null
                 }
         }
-        val context = commandContext(rootDirectory = root).run { CommandContext(project, console, blockTypes, git, scenes, runner, ioDispatcher, buildFiles = buildFiles) }
+        val context = commandContext(rootDirectory = root).run { CommandContext(project, ProjectConsole(console), blockTypes, git, scenes, runner, ioDispatcher, buildFiles = buildFiles) }
         val executor = CommandExecutor(context, testScope())
         assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetProjectSettings, SetProjectSettings.Input(applicationId = "com.example.other"))))
         applicationIdWritten = "com.example.byhand"

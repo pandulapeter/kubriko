@@ -13,8 +13,10 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 
 - **Resources changed while playing:** decide what a Scene, sprite, or sound changed during a play session does (Hot Reload's copy
   holds the resources too, so a reload may not bring them), then make it do that.
-- **A shared collection of custom Blocks** beyond the user's own My Blocks (`01-reuse-and-traits.md`): bundled with Creator, or
-  published by others, once enough users ask; decide first how a shared one's Kotlin body is trusted.
+- **A shared collection of custom Blocks** beyond the user's own My Blocks: bundled with Creator, or published by others, once
+  enough users ask; decide first how the Kotlin Blocks of one somebody else made are trusted.
+- **A sprite parameter of custom Blocks,** once a Block changes an Actor's sprite, which none does yet; a parameter may be every
+  other kind.
 - **More of the sprite editor:** layers per frame (flattened into the sheet when saved), color replacement, and outline and
   shading helpers, once people draw enough in it to ask.
 - **A second language:** a game's texts are string resources, so translating one is a matter of files; a view of every

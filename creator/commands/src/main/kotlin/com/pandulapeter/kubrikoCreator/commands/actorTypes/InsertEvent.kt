@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -76,6 +77,8 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
                 base = event.name?.takeIf { CustomBlockNaming.validate(it, emptyList()) == null } ?: CustomBlockNaming.DEFAULT_NAME,
                 takenNames = familyCustomBlockNames(definition.name),
             ),
+            // A second copy of one of the user's own Blocks is made to become another Block.
+            origin = event.origin?.takeIf { origin -> definition.name == ProjectCustomBlocks.TYPE_NAME && definition.events.none { it.origin?.name == origin.name } },
         )
         EventType.CONVERSATION -> event.copy(
             name = ConversationNaming.freeName(base = event.name?.takeIf(ConversationNaming::isValid) ?: ConversationNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)),

@@ -97,6 +97,11 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.AddToMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.CallMyBlock
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.RemoveFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UpdateFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UseMyBlock
 import com.pandulapeter.kubrikoCreator.commands.names.Delete
 import com.pandulapeter.kubrikoCreator.commands.names.FindUsages
 import com.pandulapeter.kubrikoCreator.commands.names.Rename
@@ -165,8 +170,10 @@ import kubriko.creator.generated.resources.command_add_property
 import kubriko.creator.generated.resources.command_add_resource
 import kubriko.creator.generated.resources.command_add_state
 import kubriko.creator.generated.resources.command_add_text
+import kubriko.creator.generated.resources.command_add_to_my_blocks
 import kubriko.creator.generated.resources.command_ask_user
 import kubriko.creator.generated.resources.command_build
+import kubriko.creator.generated.resources.command_call_my_block
 import kubriko.creator.generated.resources.command_check_project
 import kubriko.creator.generated.resources.command_commit
 import kubriko.creator.generated.resources.command_convert_to_code
@@ -240,6 +247,7 @@ import kubriko.creator.generated.resources.command_remove_actors
 import kubriko.creator.generated.resources.command_remove_block
 import kubriko.creator.generated.resources.command_remove_custom_event_parameter
 import kubriko.creator.generated.resources.command_remove_event
+import kubriko.creator.generated.resources.command_remove_from_my_blocks
 import kubriko.creator.generated.resources.command_remove_parameter
 import kubriko.creator.generated.resources.command_remove_property
 import kubriko.creator.generated.resources.command_remove_state
@@ -295,7 +303,9 @@ import kubriko.creator.generated.resources.command_start_version_control
 import kubriko.creator.generated.resources.command_stop_game
 import kubriko.creator.generated.resources.command_take_screenshot
 import kubriko.creator.generated.resources.command_turn_into_block
+import kubriko.creator.generated.resources.command_update_from_my_blocks
 import kubriko.creator.generated.resources.command_upgrade_project
+import kubriko.creator.generated.resources.command_use_my_block
 import kubriko.creator.generated.resources.command_wait
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -327,6 +337,11 @@ private val commandTitles = mapOf(
     InsertEvent.name to Res.string.command_add_event,
     InsertWritten.name to Res.string.command_insert_written,
     TurnIntoBlock.name to Res.string.command_turn_into_block,
+    AddToMyBlocks.name to Res.string.command_add_to_my_blocks,
+    CallMyBlock.name to Res.string.command_call_my_block,
+    UseMyBlock.name to Res.string.command_use_my_block,
+    UpdateFromMyBlocks.name to Res.string.command_update_from_my_blocks,
+    RemoveFromMyBlocks.name to Res.string.command_remove_from_my_blocks,
     PutBlocksBack.name to Res.string.command_put_blocks_back,
     AssistantTurns.EDIT_FILES to Res.string.command_edit_files,
     AddProperty.name to Res.string.command_add_property,

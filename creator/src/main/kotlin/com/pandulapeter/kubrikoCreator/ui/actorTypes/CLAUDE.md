@@ -73,6 +73,10 @@ The editor of Actor types and Manager types.
   drown them in variants.
 - Its search also offers what the Event shown can't have but the type can (`blocksElsewhere`), named by where it works and added
   there with a click; what the type can't have at all is never shown.
+- The user's own Blocks (`LocalMyBlocks`) are offered as calls of a stand-in owner no Manager type can be called
+  (`isOfMyBlock`), so clicking, dragging, and searching them works as for any call, and `BlockTypeEditorActions` (`addBlock`,
+  `addEventWith`) turns such a call into the command copying it in (`CallMyBlock`). None may reach a definition. Their tab is
+  there whenever there are any, so that none seem lost where none can go.
 - The editor's scope holds no custom Block calls, which would go stale with the Blocks; only commands validate them.
 - A kind of value that is fixed or a Property's is edited through `FixedOrPropertyField`.
 - The Rules section offers only the places `RuleList.moved` accepts (`RuleDrops`), and its Move up and down go to the

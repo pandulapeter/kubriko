@@ -20,9 +20,11 @@ import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalBlockTurning
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalMyBlocks
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalRefusedEdits
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.RefusedEdits
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.rememberBlockTurning
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.rememberMyBlocksAccess
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalRunApprovals
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
@@ -82,6 +84,7 @@ internal fun WorkspaceLocals(
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, commands),
         LocalBeatsOfPages provides remember(types) { beatsOfPages(types) },
         LocalBlockTurning provides rememberBlockTurning(commands.context),
+        LocalMyBlocks provides rememberMyBlocksAccess(commands),
         LocalBeatPlaying provides uiState::startFromBeat,
         LocalUsageFinder provides uiState::findUsages,
         LocalGameSettings provides gameSettings,

@@ -201,7 +201,7 @@ Village's storyline.
 
 ## Custom Blocks' tests
 
-Custom Blocks (`01-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
+Custom Blocks are where a project's reusable logic lives, so each can have rehearsals of its own, shown
 on its editor's header as a type's are.
 
 - **A Kotlin body comes with a test:** its creation command writes a test file beside it (`src/desktopTest/kotlin/<package>/blocks/

@@ -14,7 +14,7 @@ edit the project's files instead, and exactly the commands with a `description` 
 `CommandRegistry.editor`.
 
 - **What is a tool:** what runs or reads the game, what needs Creator's knowledge (the checks, the Kubriko API, usages),
-  what talks to the user, what changes files that aren't text (sprites), and a change that follows names across files,
+  what talks to the user, what changes files that aren't text (sprites) or reaches outside the project (My Blocks), and a change that follows names across files,
   one tool per verb for every kind (`names/CLAUDE.md`). Everything else is the files, described where they are defined
   (`@Description`), and copying a Block, an Event, a type, or a Scene is editing files too. A new tool is filed under one
   of these in `CommandRegistryTest`, and takes its share of `TokenBudgetTest`'s budget.

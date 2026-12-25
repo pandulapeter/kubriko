@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.sentences.ValuePhrase
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.MyBlockProblem
 import com.pandulapeter.kubrikoCreator.commands.resources.SpriteProblem
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
@@ -71,6 +72,7 @@ class DomainTextsTest {
         LookupProblem::class to LookupProblem.entries,
         PlacementProblem::class to PlacementProblem.entries,
         SpriteSheetProblem::class to SpriteSheetProblem.entries,
+        MyBlockProblem::class to MyBlockProblem.entries,
         SpriteProblem::class to SpriteProblem.entries,
         WorkspaceStatus::class to WorkspaceStatus.entries,
         ScreenplayStyle.Rule::class to ScreenplayStyle.Rule.entries,

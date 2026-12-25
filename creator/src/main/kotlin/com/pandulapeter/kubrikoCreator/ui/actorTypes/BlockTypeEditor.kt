@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
@@ -362,9 +363,11 @@ private fun rememberBlockEventDrop(
     val currentEventKeys by rememberUpdatedState(eventKeys)
     val currentActions by rememberUpdatedState(actions)
     val currentOnBlockAdded by rememberUpdatedState(onBlockAdded)
+    val currentMyBlocks by rememberUpdatedState(LocalMyBlocks.current?.library ?: MyBlocks())
     return remember(identity) {
         BlockEventDrop(
             scope = { currentScope },
+            myBlocks = { currentMyBlocks },
             events = { currentDefinition.events },
             shownEventIndex = { currentEventIndex },
             eventIndexOf = { key -> currentEventKeys.indexOf(key).takeIf { it >= 0 } },
@@ -379,7 +382,7 @@ private fun rememberBlockEventDrop(
                 }
             },
             onDropInto = { block, targetIndex, droppedAt, onSuccess ->
-                val gap = droppedAt ?: currentDefinition.events.getOrNull(targetIndex)?.let { currentScope.gapFor(block.block, it) }
+                val gap = droppedAt ?: currentDefinition.events.getOrNull(targetIndex)?.let { currentScope.gapFor(block.block, it, currentMyBlocks) }
                 when (block) {
                     is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.block, gap, onSuccess)
                     is DraggedBlock.Existing -> currentEventIndex?.let { currentActions.moveBlockToEvent(it, block.index, targetIndex, gap, onSuccess) }

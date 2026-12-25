@@ -15,9 +15,9 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 /**
  * Properties written as short lines, as [EventNotation] writes Events.
  */
-internal object TypeNotation {
+public object TypeNotation {
 
-    fun of(property: PropertyDefinition) = when (property) {
+    public fun of(property: PropertyDefinition): String = when (property) {
         is PropertyDefinition.Number -> "${property.name}: number = ${EventNotation.number(property.initialValue)}"
         is PropertyDefinition.Text -> "${property.name}: text = \"${property.initialValue}\""
         is PropertyDefinition.Toggle -> "${property.name}: toggle = ${if (property.initialValue) "on" else "off"}"

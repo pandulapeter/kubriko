@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.git.GitController
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -98,16 +99,16 @@ public fun TestScope.commandContext(
     sceneResources: () -> List<ProjectResource> = { emptyList() },
     handWrittenActorTypes: HandWrittenActorTypes = HandWrittenActorTypes.None,
     ownWrites: OwnWrites = OwnWrites(),
+    myBlocks: MyBlocksLibrary = MyBlocksLibrary(File(testDirectory(), "blocks")),
 ) = CommandContext(
     project = CreatorProject(rootDirectory = rootDirectory, name = "game"),
-    console = MutableStateFlow(ConsoleLines(entries = console)),
+    console = ProjectConsole(MutableStateFlow(ConsoleLines(entries = console)), report),
     blockTypes = blockTypes,
     git = git,
     scenes = SceneStore(rootDirectory, ownWrites = ownWrites, writeText = sceneWriteText, readText = sceneReadText, homeDirectory = sceneHomeDirectory, sceneResources = sceneResources),
     runner = runner,
     ioDispatcher = ioDispatcher,
     scannedFiles = ScannedFiles(audioFiles = scannedAudioFiles, spriteFiles = scannedSpriteFiles, fontFiles = { fontFiles }, resources = { resources }, rescan = rescan),
-    report = report,
     buildFiles = object : ProjectBuildFiles {
         override fun current() = projectUpgrade()
 
@@ -119,6 +120,7 @@ public fun TestScope.commandContext(
     },
     rejectChanges = rejectChanges,
     handWrittenActorTypes = handWrittenActorTypes,
+    myBlocks = myBlocks,
 ).also { it.documents.refresh(documents) }
 
 /**

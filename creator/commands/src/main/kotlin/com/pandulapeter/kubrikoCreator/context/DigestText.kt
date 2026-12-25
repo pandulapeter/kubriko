@@ -24,6 +24,8 @@ internal object DigestText {
      */
     const val BUDGET = 8_000
 
+    private const val MY_BLOCKS_BUDGET = 1_000
+
     private enum class Level { FULL, DESCRIBED, NAMES, NAMES_WITHOUT_REFERENCES }
 
     fun of(digest: ProjectDigest, budget: Int = BUDGET): String {
@@ -46,6 +48,7 @@ internal object DigestText {
                 append("- ").append(digest.sharedCustomBlocks.joinToString(", ") { it.name }).append('\n')
             }
         }
+        myBlocks(digest.myBlocks)
         if (digest.words.isNotEmpty()) {
             append("\nThe project's own Kotlin functions that Blocks call by these names, as they call custom Blocks:\n")
             if (level == Level.FULL) {
@@ -115,6 +118,16 @@ internal object DigestText {
                 append(".\n")
             }
         }
+    }
+
+    /**
+     * In full only while few, since they are not the project's and would otherwise crowd out what is.
+     */
+    private fun StringBuilder.myBlocks(blocks: List<ProjectDigest.SharedCustomBlock>) {
+        if (blocks.isEmpty()) return
+        append("\nThe user's My Blocks, kept outside the project, which it can call once use_my_block copied them in:\n")
+        val notations = blocks.joinToString("") { "- ${it.notation}\n" }
+        append(if (notations.length <= MY_BLOCKS_BUDGET) notations else "- ${blocks.joinToString(", ") { it.name }}\n")
     }
 
     private fun StringBuilder.types(title: String, types: List<ProjectDigest.Type>, level: Level) {

@@ -104,6 +104,11 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.AddToMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.CallMyBlock
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.RemoveFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UpdateFromMyBlocks
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.UseMyBlock
 import com.pandulapeter.kubrikoCreator.commands.names.Delete
 import com.pandulapeter.kubrikoCreator.commands.names.FindUsages
 import com.pandulapeter.kubrikoCreator.commands.names.Rename
@@ -274,6 +279,11 @@ public class CommandRegistry(
                 InsertEvent,
                 InsertWritten,
                 TurnIntoBlock,
+                AddToMyBlocks,
+                UseMyBlock,
+                CallMyBlock,
+                UpdateFromMyBlocks,
+                RemoveFromMyBlocks,
                 PutBlocksBack,
                 RemoveEvent,
                 MoveEvent,

@@ -34,21 +34,29 @@ internal sealed interface PaletteTab {
         override val key: String get() = "$OWN_PREFIX$name"
     }
 
+    /**
+     * The user's own Blocks, which every project of theirs shares.
+     */
+    data object MyBlocks : PaletteTab {
+        override val key: String get() = "my"
+    }
+
     companion object {
         private const val OWN_PREFIX = "own:"
 
         /**
          * The tabs an Event of [eventType] of a type of [typeKind] shows: each category with a Block for it or a custom
          * Block of [customBlocks] in it, and after the Custom Blocks one, those of the project's own, by name; the Timers
-         * one only where Blocks [takesTimers], and those with nothing but Blocks about the other Actor only if a place in the Event [hasOther].
+         * one only where Blocks [takesTimers], the user's own Blocks last if there are any ([hasMyBlocks]), and those with nothing but Blocks about the other Actor only if a place in the Event [hasOther].
          */
-        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>, takesTimers: Boolean = true, hasOther: Boolean = false): List<PaletteTab> {
+        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>, takesTimers: Boolean = true, hasOther: Boolean = false, hasMyBlocks: Boolean = false): List<PaletteTab> {
             val available = BlockCategory.availableIn(eventType, typeKind, hasOther).toSet()
-            val withCustomBlocks = customBlocks.mapNotNullTo(HashSet()) { it.signature.paletteCategory?.let(BlockCategory::of) }
-            val own = customBlocks.mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::Own)
+            val ofProject = customBlocks.filterNot { it.isMyBlock }
+            val withCustomBlocks = ofProject.mapNotNullTo(HashSet()) { it.signature.paletteCategory?.let(BlockCategory::of) }
+            val own = ofProject.mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::Own)
             return BlockCategory.entries.filter { (it in available || it in withCustomBlocks) && (takesTimers || it != BlockCategory.TIMERS) }.flatMap { category ->
                 if (category == BlockCategory.CUSTOM) listOf(BuiltIn(category)) + own else listOf(BuiltIn(category))
-            }
+            } + listOfNotNull(MyBlocks.takeIf { hasMyBlocks })
         }
     }
 }
@@ -62,7 +70,7 @@ internal val CallableCustomBlock.ownCategory: String? get() = signature.category
  * The tab this custom Block is in, besides the Custom Blocks one, which lists every one.
  */
 internal val CallableCustomBlock.tab: PaletteTab
-    get() = ownCategory?.let(PaletteTab::Own) ?: PaletteTab.BuiltIn(signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM)
+    get() = if (isMyBlock) PaletteTab.MyBlocks else ownCategory?.let(PaletteTab::Own) ?: PaletteTab.BuiltIn(signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM)
 
 /**
  * The two letters each of [tabs] is known by: the initials of a name of several words, otherwise its first two, and the
@@ -96,13 +104,15 @@ internal fun paletteEntriesOf(
     hasOther: Boolean = false,
     canWait: Boolean = true,
 ): List<BlockDefinition> = when (tab) {
+    PaletteTab.MyBlocks -> customBlocks.filter { it.isMyBlock }.map(CallableCustomBlock::toCall)
     is PaletteTab.BuiltIn -> {
+        val ofProject = customBlocks.filterNot { it.isMyBlock }
         val isStoryOfBeat = eventType == EventType.BEAT && tab.category == BlockCategory.STORY
         val kinds = (if (isStoryOfBeat) KINDS_A_BEAT_LASTS_BY else emptyList()).plus(tab.category.kinds).filter { it != BlockKind.CALL_BLOCK && it.isOfferedIn(eventType, typeKind, result, hasOther, canWait) }
-        val calls = if (tab.category == BlockCategory.CUSTOM) customBlocks else customBlocks.filter { it.signature.paletteCategory == tab.category.id }
+        val calls = if (tab.category == BlockCategory.CUSTOM) ofProject else ofProject.filter { it.signature.paletteCategory == tab.category.id }
         kinds.map { it.createDefaultIn(typeKind) } + calls.map(CallableCustomBlock::toCall)
     }
-    is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)
+    is PaletteTab.Own -> customBlocks.filter { !it.isMyBlock && it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)
 }
 
 /**

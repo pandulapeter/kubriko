@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 
 /**
  * What [event], the one at [eventIndex], holds besides its Blocks.
@@ -29,6 +30,7 @@ internal fun EventSection(
     nameState: RenamableNameState,
 ) {
     if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
+    if (scope.typeName == ProjectCustomBlocks.TYPE_NAME) MyBlockSection(event, actions.events)
     if (event.type == EventType.CONVERSATION) ConversationSection(event, scope, actions, nameState = nameState) { actions.setEventOtherActorType(eventIndex, it) }
     if (event.type == EventType.BEAT) BeatSection(event, scope, actions, nameState = nameState)
     if (event.type == EventType.DECIDE_STATE) RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(eventIndex, group) })

@@ -134,7 +134,7 @@ internal fun blockIcon(block: BlockDefinition, customBlocks: List<CallableCustom
 internal fun readingOf(callable: CallableCustomBlock): AnnotatedString {
     val sentence = callable.signature.sentence ?: return AnnotatedString(nameOf(callable))
     val parameterStyle = SpanStyle(fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val owner = callable.manager?.let { stringResource(Res.string.custom_block_of_manager, it) }
+    val owner = callable.manager?.takeUnless { callable.isMyBlock }?.let { stringResource(Res.string.custom_block_of_manager, it) }
     return buildAnnotatedString {
         CustomBlockSentence.partsOf(sentence, callable.signature.parameters).forEach { part ->
             when (part) {
@@ -148,7 +148,7 @@ internal fun readingOf(callable: CallableCustomBlock): AnnotatedString {
 
 @Composable
 private fun nameOf(callable: CallableCustomBlock) =
-    callable.manager?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) }
+    callable.manager?.takeUnless { callable.isMyBlock }?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) }
         ?: callable.signature.word?.functionName
         ?: callable.signature.name
 

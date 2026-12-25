@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 
 /**
@@ -18,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
  * @param generatedPath Where their code is generated, which version control groups with its types.
  * @param scenePath The Scenes folder the generated code loads Scenes from, where new Scenes go.
  * @param syncBuildFiles Brings the project's Kubriko dependencies in line with the code after each batch of writes.
+ * @param myBlocks The user's own Blocks, one library for every project.
  * @param writeDelayInMilliseconds How long changes wait to be written together with the next ones.
  */
 public class BlockTypesSetup(
@@ -25,5 +27,6 @@ public class BlockTypesSetup(
     internal val generatedPath: String? = null,
     internal val scenePath: String? = null,
     internal val syncBuildFiles: () -> KubrikoBuildFileChanges? = { null },
+    internal val myBlocks: MyBlocksLibrary = MyBlocksLibrary.default(),
     internal val writeDelayInMilliseconds: Long = 0,
 )

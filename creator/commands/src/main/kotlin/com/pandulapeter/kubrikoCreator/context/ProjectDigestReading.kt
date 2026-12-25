@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.refreshMyBlocks
 import kotlinx.coroutines.withContext
 
 /**
@@ -20,4 +21,4 @@ public suspend fun CommandContext.projectDigest(): ProjectDigest = ProjectDigest
     project = model,
     sceneCounts = sceneTypeCounts(),
     sceneDescriptions = withContext(ioDispatcher) { scenes.descriptions.all() },
-)
+).withMyBlocks(refreshMyBlocks(), model)

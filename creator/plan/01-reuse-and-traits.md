@@ -32,10 +32,3 @@ What custom Blocks are today (parameters, results, categories, local values, Kot
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Tested:** it lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
-
-**Sharing between projects:** "Add to my Blocks" copies a project custom Block into a library in Creator's
-settings folder, which every project's Palette offers in a My Blocks category; using one copies it into the project, so a project
-never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
-(no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
-version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
-user's own (bundled with Creator, or from others) waits for demand (`13-later.md`).

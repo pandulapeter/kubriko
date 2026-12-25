@@ -127,11 +127,16 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, declarer, checkNotNull(current).kind.serialName) }
     declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnsFromFunction(block.code, target.name) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_RETURNED_IN_KOTLIN, declarer, target.name) }
-    target.callerTypes.firstOrNull { caller ->
-        requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
-    }?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
+    resultReaderOf(target)?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
     if (current == null) return null
     return kotlinCallerOf(target)?.let { Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, it, target.name) }
+}
+
+/**
+ * The first type with a value or a condition reading what [target] works out, or null if none does.
+ */
+internal fun CommandContext.resultReaderOf(target: CustomBlockTarget): String? = target.callerTypes.firstOrNull { caller ->
+    requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
 }
 
 /**

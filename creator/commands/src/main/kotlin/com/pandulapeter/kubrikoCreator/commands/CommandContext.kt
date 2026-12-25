@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.KeyedCache
 import com.pandulapeter.kubrikoCreator.context.ScreenplayTexts
 import com.pandulapeter.kubrikoCreator.git.GitController
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoints
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
@@ -55,28 +56,38 @@ import java.io.IOException
  *
  * @param blockTypes The project's block-built types, or null if the project hasn't opted in to them.
  * @param scannedFiles What the last resource scan found of the files commands check against.
- * @param report Adds an entry to the console, for what the user should know after a command.
  * @param buildFiles The project's build files that came from its template: the upgrade they need, as last checked in the
  *   background, so that validating reads no files, who to tell once a command changed them, and the game's targets.
  * @param rejectChanges Why no change may be made to the project at all right now (it was saved by a newer Kubriko
  *   Creator), or null if changes may be made.
  * @param handWrittenActorTypes The Actor types of the project's loaded classes, which Actors of types written by hand are
  *   placed from.
+ * @param myBlocks The user's own Blocks, which every project shares.
  */
 public class CommandContext(
     public val project: CreatorProject,
-    public val console: StateFlow<ConsoleLines>,
+    console: ProjectConsole,
     public val blockTypes: BlockTypes?,
     public val git: GitController,
     public val scenes: SceneStore,
     public val runner: ProjectRunner,
     public val ioDispatcher: CoroutineDispatcher,
     scannedFiles: ScannedFiles = ScannedFiles(),
-    public val report: (ConsoleEntry) -> Unit = {},
     public val buildFiles: ProjectBuildFiles = ProjectBuildFiles.UpToDate,
     public val rejectChanges: () -> Rejection? = { null },
     public val handWrittenActorTypes: HandWrittenActorTypes = HandWrittenActorTypes.None,
+    public val myBlocks: MyBlocksLibrary = MyBlocksLibrary.default(),
 ) {
+    /**
+     * The lines of the console.
+     */
+    public val console: StateFlow<ConsoleLines> = console.lines
+
+    /**
+     * Adds an entry to the console, for what the user should know after a command.
+     */
+    public val report: (ConsoleEntry) -> Unit = console.report
+
     /**
      * The types and what they share as they are now, empty for a project without block-built types.
      */

@@ -44,6 +44,7 @@ import kotlinx.serialization.Transient
  * @param result What a [EventType.CUSTOM_BLOCK] works out for its callers, ended by a Result Block; null for none.
  * @param kotlinBody Whether a [EventType.CUSTOM_BLOCK] is written in Kotlin instead of Blocks
  *   ([com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies]).
+ * @param origin Which of the user's own Blocks a project custom Block was copied from, or added as; null for none.
  * @param customEvent The name of the project's custom Event a [EventType.CUSTOM_EVENT] Event reacts to ([CustomEvents]); null
  *   for every other type, and until one is chosen.
  * @param group The group of rules a [EventType.DECIDE_STATE] Event holds ([RuleGroupNaming]), which a child's Event of the
@@ -107,6 +108,9 @@ public data class EventDefinition(
     )
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
+    @Description("Which of My Blocks a customBlock is a copy of. Kubriko Creator writes it: keep it as it is, and never give a new one any.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("origin") val origin: MyBlockOrigin? = null,
     @Description("The custom Event a customEvent Event reacts to, or the full name of a function with an @EventSentence of the type's Kotlin parent. Only those have one.")
     @SerialName("customEvent") val customEvent: String? = null,
     @Description("Local values only its Blocks use.")

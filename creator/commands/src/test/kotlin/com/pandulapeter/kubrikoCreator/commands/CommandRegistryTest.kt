@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.folders.RemoveEmptyFolders
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.ChangeMyBlocks
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
@@ -44,7 +45,7 @@ class CommandRegistryTest {
     fun everyCommandClassIsRegistered() {
         val commandClasses = commandClasses()
             // Internal, not tools.
-            .filter { it != CompositeCommand::class.java && it != RenameInSavedGames::class.java && it != DeleteInSavedGames::class.java && it != ReplaceTypes::class.java && it != ReplaceScenes::class.java && it != MovePageToDocument::class.java && it != RestoreMarkdown::class.java && it != ReplaceFiles::class.java && it != RemoveCreatedFile::class.java && it != RestoreCreatedFile::class.java && it != RemovePage::class.java && it != RestorePage::class.java && it != RestoreDocument::class.java && it != UnlinkMentions::class.java && it != KeepPageImages::class.java && it != SaveSprite::class.java && it != SetActorStateValue::class.java && it != ReplaceDefinitions::class.java && it != RemoveEmptyFolders::class.java && it != RescanFiles::class.java && it != UndoRename::class.java && it != FollowNames::class.java && it != RestoreProjectSettings::class.java && it != RestoreType::class.java }
+            .filter { it != CompositeCommand::class.java && it != RenameInSavedGames::class.java && it != DeleteInSavedGames::class.java && it != ReplaceTypes::class.java && it != ReplaceScenes::class.java && it != MovePageToDocument::class.java && it != RestoreMarkdown::class.java && it != ReplaceFiles::class.java && it != RemoveCreatedFile::class.java && it != RestoreCreatedFile::class.java && it != RemovePage::class.java && it != RestorePage::class.java && it != RestoreDocument::class.java && it != UnlinkMentions::class.java && it != KeepPageImages::class.java && it != SaveSprite::class.java && it != SetActorStateValue::class.java && it != ReplaceDefinitions::class.java && it != RemoveEmptyFolders::class.java && it != RescanFiles::class.java && it != UndoRename::class.java && it != FollowNames::class.java && it != RestoreProjectSettings::class.java && it != RestoreType::class.java && it != ChangeMyBlocks::class.java }
             .toSet()
         assertTrue(commandClasses.isNotEmpty())
         assertEquals(commandClasses.map { it.name }.sorted(), registry.commands.map { it.javaClass.name }.sorted())
@@ -69,6 +70,7 @@ class CommandRegistryTest {
             "needs what Kubriko Creator knows" to setOf("check_project", "find_usages", "get_kubriko_api"),
             "talks to the user, or to the next conversation" to setOf("ask_user", "set_plan", "remember_for_next_time"),
             "works on files that aren't text" to setOf("read_sprite", "create_sprite", "draw_pixels", "set_sprite_sheet", "add_page_image"),
+            "reaches outside the project" to setOf("use_my_block"),
             "follows names across files" to setOf("rename", "delete"),
         )
         assertEquals(registry.tools.map { it.name }.sorted(), reasons.values.flatten().sorted())

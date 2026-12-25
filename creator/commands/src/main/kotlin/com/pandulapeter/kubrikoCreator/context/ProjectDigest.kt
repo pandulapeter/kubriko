@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
 
 /**
  * A map of the game that Kubriko Creator computes from its model, not the AI: its types by folder, each with what it is
@@ -42,7 +43,16 @@ public data class ProjectDigest(
     val kotlinEvents: List<Word> = emptyList(),
     val kotlinParents: List<String> = emptyList(),
     val kotlinManagerParents: List<String> = emptyList(),
+    val myBlocks: List<SharedCustomBlock> = emptyList(),
 ) {
+    /**
+     * This digest with those of the user's own Blocks in [library] that the project has no copy of, which only a tool can bring into it.
+     */
+    internal fun withMyBlocks(library: MyBlocks, project: ProjectModel): ProjectDigest {
+        val copied = project.projectBlocks.mapNotNullTo(HashSet()) { it.origin?.name }
+        return copy(myBlocks = library.blocks.filter { it.name !in copied }.map { SharedCustomBlock(it.name, EventNotation.of(it.definition)) })
+    }
+
     /**
      * A hand-written function the Blocks can call, with what its call reads and gives as [notation].
      */

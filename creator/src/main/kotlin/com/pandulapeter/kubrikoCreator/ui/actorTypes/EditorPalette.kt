@@ -16,12 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.indexWhere
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.actors.waitProblem
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
 
 /**
  * The palette of the Blocks the one of [events] at [eventIndex] (none while no Event is shown) can use, offering every custom
@@ -55,16 +57,20 @@ internal fun EditorPalette(
     }
     val hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null }
     val canWait = remember(scope, event) { event != null && scope.forEvent(event).waitProblem == null }
+    val library = LocalMyBlocks.current?.library
     fun addTo(index: Int, block: BlockDefinition) {
-        val gap = scope.gapFor(block, events[index])
+        val gap = scope.gapFor(block, events[index], library ?: MyBlocks())
         actions.addBlock(index, block, gap) { onBlockAdded(index, gap ?: events[index].blocks.size) }
+    }
+    val (myBlocks, waitedForMyBlocks) = remember(scope, event, library) {
+        if (event == null || library == null) emptyList<CallableCustomBlock>() to emptyList() else library.callableFrom(event, scope) to library.waitedForBy(event, scope)
     }
     BlockPalette(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
         eventType = event?.type,
         result = event?.result,
         typeKind = scope.kind,
-        customBlocks = customBlocks,
+        customBlocks = remember(customBlocks, myBlocks) { customBlocks + myBlocks },
         dragState = dragState,
         onBlockSelected = { block -> if (eventIndex != null) addTo(eventIndex, block) },
         state = state,
@@ -72,10 +78,12 @@ internal fun EditorPalette(
         hasOther = hasOther,
         canWait = canWait,
         sentences = event?.let { rememberTypedSentences(scope, it) },
+        hasMyBlocks = scope.kind == BlockTypeKind.ACTOR && !library?.blocks.isNullOrEmpty(),
+        unreadableMyBlocks = library?.unreadable.orEmpty().takeIf { scope.kind == BlockTypeKind.ACTOR }.orEmpty(),
         hintFlashKey = eventKey.takeIf { event?.blocks?.isEmpty() == true },
         elsewhere = {
-            remember(scope, event, addableEventTypes) {
-                event?.let { blocksElsewhere(it.type, scope.kind, addableEventTypes, waitedFor, it.result, hasOther, canWait, areThereActorTypes = scope.actorTypeNames.isNotEmpty()) } ?: BlocksElsewhere()
+            remember(scope, event, addableEventTypes, waitedForMyBlocks) {
+                event?.let { blocksElsewhere(it.type, scope.kind, addableEventTypes, waitedFor + waitedForMyBlocks, it.result, hasOther, canWait, areThereActorTypes = scope.actorTypeNames.isNotEmpty()) } ?: BlocksElsewhere()
             }
         },
         onElsewhereSelected = { (found, place) ->

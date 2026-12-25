@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordOpener
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -67,6 +68,7 @@ import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_open_in_system_editor
+import kubriko.creator.generated.resources.block_category_my_blocks
 import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.block_palette_custom_blocks_none
 import kubriko.creator.generated.resources.block_palette_drag_hint
@@ -79,9 +81,12 @@ import kubriko.creator.generated.resources.block_palette_works_in_event
 import kubriko.creator.generated.resources.block_palette_works_in_routine
 import kubriko.creator.generated.resources.block_palette_works_with_other
 import kubriko.creator.generated.resources.ic_block
+import kubriko.creator.generated.resources.ic_my_blocks
 import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.kotlin_word_actions
+import kubriko.creator.generated.resources.my_block_actions
+import kubriko.creator.generated.resources.my_blocks_none_here
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -95,6 +100,8 @@ import org.jetbrains.compose.resources.stringResource
  * [canWait] for them. A tab shows one category at a time, the one last chosen in [state], and the search finds Blocks in all
  * of them, and, after those, what the type has only [elsewhere], each saying where it works, which [onElsewhereSelected] adds there.
  * What no title matches is read as a sentence, whose Blocks [sentences] finds, with the values typed.
+ * The user's own Blocks have a tab whenever there are any ([hasMyBlocks]), even if none can go into the Event, and
+ * [unreadableMyBlocks] are named there, since they aren't offered.
  * How a Block gets into the Event lights up once for each new [hintFlashKey].
  */
 @Composable
@@ -114,6 +121,8 @@ internal fun BlockPalette(
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
     hintFlashKey: Any? = null,
     sentences: TypedSentences? = null,
+    hasMyBlocks: Boolean = false,
+    unreadableMyBlocks: List<MyBlocks.Unreadable> = emptyList(),
 ) = Column(
     modifier = modifier,
 ) {
@@ -130,7 +139,8 @@ internal fun BlockPalette(
         )
         return@Column
     }
-    val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther) }
+    val isMyBlocksShown = hasMyBlocks || unreadableMyBlocks.isNotEmpty()
+    val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) }
     val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
     PaletteSearchField(state.query, onQueryChange = { state.query = it })
     if (state.query.isBlank()) {
@@ -146,11 +156,12 @@ internal fun BlockPalette(
             style = MaterialTheme.typography.labelLarge,
             color = tab.accent.color,
         )
+        if (tab == PaletteTab.MyBlocks) MyBlocksUnreadable(unreadableMyBlocks)
         PaletteEntries(
             blocks = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { entriesOf(tab).map { PaletteBlock(it, tab) } },
             shownKey = tab,
             isCategoryShown = false,
-            noneText = Res.string.block_palette_custom_blocks_none,
+            noneText = if (tab == PaletteTab.MyBlocks) Res.string.my_blocks_none_here else Res.string.block_palette_custom_blocks_none,
             customBlocks = customBlocks,
             dragState = dragState,
             onBlockSelected = onBlockSelected,
@@ -297,6 +308,7 @@ private fun CategoryTabs(
         val tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.85f)
         when (tab) {
             is PaletteTab.BuiltIn -> IconActionButton(modifier = tabModifier, icon = tab.category.icon, label = tab.title(), onClick = { onSelected(tab) }, tint = tint)
+            PaletteTab.MyBlocks -> IconActionButton(modifier = tabModifier, icon = Res.drawable.ic_my_blocks, label = tab.title(), onClick = { onSelected(tab) }, tint = tint)
             is PaletteTab.Own -> OwnCategoryTab(modifier = tabModifier, name = tab.name, face = faces.getValue(tab), tint = tint, onClick = { onSelected(tab) })
         }
     }
@@ -331,13 +343,14 @@ private fun OwnCategoryTab(
 private val PaletteTab.accent
     get() = when (this) {
         is PaletteTab.BuiltIn -> category.accent
-        is PaletteTab.Own -> BlockCategory.CUSTOM.accent
+        is PaletteTab.Own, PaletteTab.MyBlocks -> BlockCategory.CUSTOM.accent
     }
 
 @Composable
 private fun PaletteTab.title() = when (this) {
     is PaletteTab.BuiltIn -> stringResource(category.title)
     is PaletteTab.Own -> name
+    PaletteTab.MyBlocks -> stringResource(Res.string.block_category_my_blocks)
 }
 
 /**
@@ -355,7 +368,7 @@ private fun PaletteEntry(
     onClick: () -> Unit,
 ) {
     val callable = (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }
-    val actions = callable?.signature?.word?.let { kotlinWordActions(it) }.orEmpty()
+    val actions = if (callable?.isMyBlock == true) myBlockActions(callable.signature.name) else callable?.signature?.word?.let { kotlinWordActions(it) }.orEmpty()
     val accentAlpha = if (dragState == null) ELSEWHERE_ALPHA else 1f
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -397,7 +410,7 @@ private fun PaletteEntry(
                 )
             }
         }
-        if (actions.isNotEmpty()) RowActionsButton(menu, actions, Res.string.kotlin_word_actions, Modifier.revealedWhen(hover.isActive))
+        if (actions.isNotEmpty()) RowActionsButton(menu, actions, if (callable?.isMyBlock == true) Res.string.my_block_actions else Res.string.kotlin_word_actions, Modifier.revealedWhen(hover.isActive))
     }
 }
 

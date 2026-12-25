@@ -92,6 +92,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
+import com.pandulapeter.kubrikoCreator.commands.myBlocks.CallMyBlock
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
@@ -116,6 +117,8 @@ internal class BlockTypeEditorActions(
     val refusedEdits: RefusedEdits = RefusedEdits(),
 ) {
     val name get() = definition.name
+
+    val events get() = definition.events
 
     private fun dispatch(invocation: Invocation<*>, onSuccess: () -> Unit = {}) = onCommand(invocation, onSuccess)
 
@@ -230,10 +233,14 @@ internal class BlockTypeEditorActions(
 
     /**
      * Adds an Event of [type], a custom Block's giving back [result], with [blocks] in it, as one step. If it takes the place
-     * of one of the parent's, it runs that one before them.
+     * of one of the parent's, it runs that one before them. One of the user's own Blocks, which only a routine is added for, is
+     * copied into the project with it.
      */
-    fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) =
-        dispatch(Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks, runsParentEvent = true)).askedIn(EditorArea.EVENTS), onAdded)
+    fun addEventWith(type: EventType, result: CustomBlockResult?, blocks: List<BlockDefinition>, onAdded: () -> Unit) {
+        val myBlock = (blocks.singleOrNull() as? BlockDefinition.CallBlock)?.takeIf { it.isOfMyBlock }
+        val adding = if (myBlock == null) Invocation(AddEvent, AddEvent.Input(name, type, result = result, blocks = blocks, runsParentEvent = true)) else Invocation(CallMyBlock, CallMyBlock.Input(name, eventIndex = null, myBlock.block))
+        dispatch(adding.askedIn(EditorArea.EVENTS), onAdded)
+    }
 
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
         Invocation(
@@ -398,11 +405,13 @@ internal class BlockTypeEditorActions(
 
     /**
      * Adds [block] at [gap], or last; a Block that opens a section comes with its end Block, as one step, so what is
-     * added after it goes inside its section.
+     * added after it goes inside its section. One of the user's own Blocks is copied into the project with it.
      */
     fun addBlock(eventIndex: Int, block: BlockDefinition, gap: Int? = null, onSuccess: () -> Unit = {}) {
         if (definition.events.getOrNull(eventIndex) != null && block.opensSection) {
             addBlocks(eventIndex, block.withItsEnd(), gap, onSuccess)
+        } else if (block is BlockDefinition.CallBlock && block.isOfMyBlock) {
+            dispatch(Invocation(CallMyBlock, CallMyBlock.Input(name, eventIndex, block.block, index = gap)).askedIn(EditorArea.BLOCKS), onSuccess)
         } else {
             dispatch(Invocation(AddBlock, AddBlock.Input(name, eventIndex, block, index = gap)).askedIn(EditorArea.BLOCKS), onSuccess)
         }
