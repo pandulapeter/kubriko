@@ -49,6 +49,54 @@ class FileCheckpointsTest {
     }
 
     @Test
+    fun whatIntelliJsRunConfigurationsHoldIsComparedButNeverPutBack() {
+        fun workspace(value: String, rest: String) = write(
+            ".idea/workspace.xml",
+            """<project><component name="Tabs">$rest</component><component name="RunManager">
+                <configuration name="Clicked" temporary="true"><option value="$rest" /></configuration>
+                <configuration name="Cheats" type="GradleRunConfiguration"><option value="-Pcheats=$value" /></configuration>
+            </component></project>""",
+        )
+        workspace("false", rest = "1")
+        write(".idea/runConfigurations/Game.xml", "<component />")
+        write(".idea/misc.xml", "<project />")
+        val before = checkpoints.take()
+        workspace("false", rest = "2")
+        write(".idea/misc.xml", "<project></project>")
+        assertEquals(emptyList(), before.runConfigurationChangesUntil(checkpoints.takeForComparing()))
+        workspace("true", rest = "2")
+        file(".idea/runConfigurations/Game.xml").delete()
+        write(".idea/runConfigurations/Other.xml", "<component />")
+        val after = checkpoints.take()
+        listOf(before, before.forComparing(), checkpoints.keepOnly(before, emptySet())).forEach { from ->
+            assertEquals(listOf(".idea/runConfigurations/Game.xml", ".idea/runConfigurations/Other.xml", ".idea/workspace.xml"), from.runConfigurationChangesUntil(after))
+        }
+        assertEquals(emptyList(), before.changesUntil(after))
+        assertEquals(emptyList(), checkpoints.restore(before, after))
+        assertTrue(file(".idea/runConfigurations/Other.xml").exists())
+    }
+
+    @Test
+    fun aConfigurationThatCantBeToldFromTheRestOfTheWorkspaceCountsAsAWhole() {
+        write(".idea/workspace.xml", "<project><configuration name=\"a\"><option value=\"1\" /></project>")
+        val before = checkpoints.takeForComparing()
+        write(".idea/workspace.xml", "<project><configuration name=\"a\"><option value=\"2\" /></project>")
+        assertEquals(listOf(".idea/workspace.xml"), before.runConfigurationChangesUntil(checkpoints.takeForComparing()))
+    }
+
+    @Test
+    fun aConfigurationHiddenBehindACommentStillCounts() {
+        val before = checkpoints.takeForComparing()
+        write(".idea/workspace.xml", "<project><component name=\"RunManager\"></component></project>")
+        val without = checkpoints.takeForComparing()
+        write(
+            ".idea/workspace.xml",
+            """<?xml version="1.0"?><project><component name="RunManager"><!-- <configuration temporary="true"> --><configuration name="Cheats"><option value="1" /></configuration></component></project>""",
+        )
+        listOf(before, without).forEach { assertEquals(listOf(".idea/workspace.xml"), it.runConfigurationChangesUntil(checkpoints.takeForComparing())) }
+    }
+
+    @Test
     fun whatChangedIsPutBackByteForByte() {
         write("src/Game.kt", "a\r\nb")
         write("deleted.txt", "gone")

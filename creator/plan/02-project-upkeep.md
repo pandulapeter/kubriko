@@ -70,12 +70,9 @@ lands with `10-export.md` → Editions; until then a project has one.
   only when the game has several desktop entry points, which is rare once tools are told apart.
 - **From IntelliJ.** Shared run configurations (`.run/*.run.xml` and `.idea/runConfigurations/*.xml`) and this computer's own (the
   `RunManager` of `.idea/workspace.xml`, read only, since IntelliJ writes that file whenever it likes) are entry points too, named as
-  IntelliJ names them. One that starts what Creator found as it is already gives it its name (`RunConfigurationNames`). Left are
-  those that start something else, or with settings of their own:
-  - Gradle ones (`GradleRunConfiguration`) by their task: a `run`, `wasmJsBrowser…Run`, or `install…` task is the entry point of the
-    module it names, played with the configuration's script parameters (its `-P` and `-D` values join Creator's build arguments), VM
-    options, and environment. The web's dev server task plays the way `WebPlayer` plays, from the distribution. Several tasks, or
-    tasks that start nothing, can't play.
+  IntelliJ names them. A Gradle one that starts what Creator found gives it its name, or, with `-P` and `-D` values of its own, is an
+  entry point beside it (`RunConfigurations`). Left are those that start something else, or with other settings:
+  - Gradle ones with a program's arguments (`--args`), VM options, or an environment, which reach the game rather than the build.
   - Application and Kotlin ones (`Application`, `JetRunConfigurationType`) by main class and module (IntelliJ's module name, such as
     `Tesselar.app.desktop.desktopMain`, mapped back to its Gradle project), with VM options, program arguments, environment, and the
     working directory; Creator starts them as it starts the game now, with the module's launch classpath and the session. A second
@@ -83,7 +80,7 @@ lands with `10-export.md` → Editions; until then a project has one.
   - Android app ones by module and launch activity; the build variant isn't part of the configuration but IntelliJ's choice on each
     computer, so the flavor comes from Creator's own choice (`10-export.md` → Editions).
   - Kotlin Multiplatform's iOS ones by Xcode project, scheme, and configuration.
-  - `$PROJECT_DIR$`, `$MODULE_DIR$`, `$USER_HOME$`, and environment variables written as IntelliJ writes them are expanded. Anything
+  - `$MODULE_DIR$`, `$USER_HOME$`, and environment variables written as IntelliJ writes them are expanded. Anything
     else (another macro, a before-launch step that isn't a Gradle task, a compound, a test, a remote debugger) is listed with why it
     can't play from Creator, never hidden or half run, and a configuration that maps onto a found entry point takes its place rather
     than showing it twice.

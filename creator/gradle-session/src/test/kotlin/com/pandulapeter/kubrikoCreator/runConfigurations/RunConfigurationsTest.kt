@@ -15,7 +15,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class RunConfigurationNamesTest {
+class RunConfigurationsTest {
     private val root = testDirectory()
     private val desktop = EntryPoint(EntryPoint.Kind.DESKTOP, ":app:desktop", File(root, "app/desktop"))
     private val editor = EntryPoint(EntryPoint.Kind.DESKTOP, ":editor:model", File(root, "editor/model"), isTool = true)
@@ -94,21 +94,40 @@ class RunConfigurationNamesTest {
                 android.id to "[Android] Showcase",
                 ios.id to "[iOS] Showcase (Debug)",
             ),
-            RunConfigurationNames.read(root, all),
+            RunConfigurations.read(root, all).names,
         )
     }
 
     @Test
     fun aConfigurationStartingSomethingElseNamesNothing() {
-        file(".run/1.xml", shared(gradle("With cheats", ":app:desktop:run", parameters = "-Pcheats=true")))
+        file(".run/1.xml", shared(gradle("Tested first", ":app:desktop:run", parameters = "check -Pcheats=true")))
         file(".run/2.xml", shared(gradle("Release", ":app:desktop:runReleaseDistributable")))
         file(".run/3.xml", shared(gradle("Main.kt", ":app:desktop:run", attributes = " temporary=\"true\"")))
         file(".run/4.xml", shared(gradle("Elsewhere", "run", folder = "/elsewhere/app/desktop")))
         file(".run/5.xml", shared(gradle("Default", ":app:desktop:run").replace("default=\"false\"", "default=\"true\"")))
-        file(".run/6.xml", shared("""<configuration default="false" name="Everything" type="CompoundRunConfigurationType"><toRun name="With cheats" type="GradleRunConfiguration" /></configuration>"""))
+        file(".run/6.xml", shared("""<configuration default="false" name="Everything" type="CompoundRunConfigurationType"><toRun name="Tested first" type="GradleRunConfiguration" /></configuration>"""))
         file(".run/7.xml", shared("""<configuration default="false" name="Android" type="AndroidRunConfigurationType"><module name="Game.wearapp.android" /></configuration>"""))
         file(".run/8.txt", shared(gradle("Text", ":app:desktop:run")))
-        assertEquals(emptyMap(), RunConfigurationNames.read(root, all))
+        assertEquals(emptyMap(), RunConfigurations.read(root, all).names)
+    }
+
+    @Test
+    fun oneWithPropertiesOfItsOwnIsAnotherWayToStartTheSame() {
+        file(".run/Game.xml", shared(gradle("Game", ":app:desktop:run", parameters = "--stacktrace")))
+        file(".run/Cheats.xml", shared(gradle("With cheats", ":app:desktop:run", parameters = "-Pcheats=true &quot;-Ptitle=Two words&quot;")))
+        file(".run/Web.xml", shared(gradle("Web, German", ":app:web:wasmJsBrowserDevelopmentRun", parameters = "-Dlanguage=de")))
+        file(".idea/runConfigurations/Cheats.xml", shared(gradle("With cheats", ":app:desktop:run", parameters = "-Pcheats=other")))
+        val found = RunConfigurations.read(root, all)
+        assertEquals(mapOf(desktop.id to "Game"), found.names)
+        assertEquals(
+            listOf(
+                desktop.copy(name = "With cheats", setup = EntryPoint.Setup("With cheats", listOf("-Pcheats=true", "-Ptitle=Two words"))),
+                web.copy(name = "Web, German", setup = EntryPoint.Setup("Web, German", listOf("-Dlanguage=de"))),
+            ),
+            found.setups,
+        )
+        assertEquals(listOf("desktop:app:desktop@With cheats", "web:app:web@Web, German"), found.setups.map { it.id })
+        assertEquals(listOf(desktop.id, web.id), found.setups.map { it.plainId })
     }
 
     @Test
@@ -116,7 +135,7 @@ class RunConfigurationNamesTest {
         file(".run/A.xml", shared(gradle("Game", ":app:desktop:run")))
         file(".run/B.xml", shared(gradle("Also the game", ":app:desktop:run")))
         file(".run/C.xml", shared(gradle("Game", ":app:web:wasmJsBrowserDevelopmentRun")))
-        assertEquals(mapOf(desktop.id to "Game"), RunConfigurationNames.read(root, all))
+        assertEquals(mapOf(desktop.id to "Game"), RunConfigurations.read(root, all).names)
     }
 
     @Test
@@ -125,7 +144,7 @@ class RunConfigurationNamesTest {
         val full = android.copy(variant = "full")
         file(".run/A.xml", shared("""<configuration default="false" name="App" type="AndroidRunConfigurationType"><module name="Game.app.android" /></configuration>"""))
         file(".run/B.xml", shared(gradle("The demo", ":app:android:installDemoDebug")))
-        assertEquals(mapOf(demo.id to "The demo"), RunConfigurationNames.read(root, listOf(demo, full)))
+        assertEquals(mapOf(demo.id to "The demo"), RunConfigurations.read(root, listOf(demo, full)).names)
     }
 
     @Test
@@ -134,14 +153,14 @@ class RunConfigurationNamesTest {
         file(".run/A.xml", "<component name=\"Project")
         file(".run/B.xml", "")
         file(".run/C.xml", "<!DOCTYPE component [<!ENTITY secret SYSTEM \"${secret.toURI()}\">]>\n" + shared(gradle("&secret;", ":app:desktop:run")))
-        assertEquals(emptyMap(), RunConfigurationNames.read(root, all))
-        assertEquals(emptyMap(), RunConfigurationNames.read(File(root, "missing"), all))
+        assertEquals(emptyMap(), RunConfigurations.read(root, all).names)
+        assertEquals(emptyMap(), RunConfigurations.read(File(root, "missing"), all).names)
     }
 
     @Test
     fun theRootModulesTasksAreItsOwn() {
         val game = EntryPoint(EntryPoint.Kind.DESKTOP, ":", root)
         file(".run/A.xml", shared(gradle("Game", "run")))
-        assertEquals(mapOf(game.id to "Game"), RunConfigurationNames.read(root, listOf(game, desktop)))
+        assertEquals(mapOf(game.id to "Game"), RunConfigurations.read(root, listOf(game, desktop)).names)
     }
 }

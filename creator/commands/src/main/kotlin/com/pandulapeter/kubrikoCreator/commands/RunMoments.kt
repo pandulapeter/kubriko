@@ -160,7 +160,8 @@ internal class RunMoments(
                 else -> context.agentChangesBetween(codeFrom, files).filter { it !in buildFiles }
             }
             val unread = buildFrom.unreadChangesUntil(files) + codeFrom.unreadChangesUntil(files) + if (isAllowedAsSuch) emptySet<String>() else files.unknownPaths
-            Changes(changedBuild + changedCode, uncoveredSince(edit), unread.distinct().filter { PageNaming.nameOf(it) == null })
+            val configurations = buildFrom.runConfigurationChangesUntil(files)
+            Changes(changedBuild + configurations + changedCode, uncoveredSince(edit) - configurations.toSet(), unread.distinct().filter { PageNaming.nameOf(it) == null })
         }
     }
 

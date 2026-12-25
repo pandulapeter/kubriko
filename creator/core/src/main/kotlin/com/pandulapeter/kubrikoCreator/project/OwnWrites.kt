@@ -120,7 +120,7 @@ public class OwnWrites {
         val stamp = FileStamp.of(file)
         if (stamp == FileStamp.MISSING || left[key] == stamp) return
         val hash = try {
-            contentHashOf(file.readBytes())
+            file.contentHash()
         } catch (_: IOException) {
             UNREADABLE
         }

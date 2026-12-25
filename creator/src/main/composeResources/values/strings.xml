@@ -2194,6 +2194,7 @@
     <string name="project_settings_entry_points_tools">Tools</string>
     <string name="entry_point_default">Default</string>
     <string name="entry_point_chosen_here">%1$s, played on this computer</string>
+    <string name="entry_point_with_arguments">%1$s, with %2$s</string>
     <string name="action_make_default_entry_point">Make default</string>
     <string name="action_entry_point_is_tool">It's a tool</string>
     <string name="action_entry_point_is_game">It's the game</string>

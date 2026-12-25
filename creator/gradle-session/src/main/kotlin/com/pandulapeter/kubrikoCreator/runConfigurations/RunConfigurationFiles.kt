@@ -27,9 +27,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 internal class RunConfigurationFiles(private val rootDirectory: File) {
 
     /**
-     * Those that start one entry point as the build has it, the shared ones first, by their files' names. One that asks for more
-     * (other tasks, arguments, or JVM options) isn't how the entry point starts by itself, so it is left out, and so is one IntelliJ
-     * made by itself for a click beside the code. Reads the disk.
+     * Those that start one entry point, as the build has it or with properties of their own, the shared ones first, by their files'
+     * names. One that asks for more (other tasks, options, or a JVM of Gradle's own) is left out, and so is one IntelliJ made by
+     * itself for a click beside the code. Reads the disk.
      */
     fun read(): List<RunConfiguration> {
         val shared = SHARED_FOLDERS.flatMap { folder -> File(rootDirectory, folder).listFiles { file -> file.isFile && file.extension == "xml" }.orEmpty().sortedBy { it.name } }
@@ -66,12 +66,13 @@ internal class RunConfigurationFiles(private val rootDirectory: File) {
 
     private fun gradleOf(name: String, settings: Element): RunConfiguration? {
         val options = settings.children("option").associateBy { it.getAttribute("name") }
-        val asksForMore = listOf("scriptParameters", "vmOptions").any { !options[it]?.getAttribute("value").isNullOrBlank() }
+        val arguments = GradleParameters.propertiesIn(options["scriptParameters"]?.getAttribute("value").orEmpty(), rootDirectory.absolutePath)
+        val asksForMore = arguments == null || !options["vmOptions"]?.getAttribute("value").isNullOrBlank()
         val task = options["taskNames"]?.children("list")?.firstOrNull()?.children("option")?.map { it.getAttribute("value").trim() }?.singleOrNull()
         val module = modulePathOf(options["externalProjectPath"]?.getAttribute("value").orEmpty())
         if (asksForMore || task.isNullOrEmpty() || ' ' in task || module == null) return null
         // A task written without its module is looked for from the folder the configuration runs in.
-        return RunConfiguration.Gradle(name, if (task.startsWith(':')) task else "$module:$task")
+        return RunConfiguration.Gradle(name, if (task.startsWith(':')) task else "$module:$task", arguments)
     }
 
     /**
@@ -103,6 +104,6 @@ internal class RunConfigurationFiles(private val rootDirectory: File) {
         const val WORKSPACE_FILE = ".idea/workspace.xml"
         val SHARED_FOLDERS = listOf(".run", ".idea/runConfigurations")
         const val COMPONENT = "component"
-        const val PROJECT_FOLDER = "\$PROJECT_DIR\$"
+        const val PROJECT_FOLDER = GradleParameters.PROJECT_FOLDER
     }
 }

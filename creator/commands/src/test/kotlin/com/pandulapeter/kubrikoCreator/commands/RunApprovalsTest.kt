@@ -112,6 +112,16 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aRunAfterAnAgentChangedWhatARunConfigurationPassesIsAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            File(root, ".idea/workspace.xml").apply { parentFile.mkdirs() }
+                .writeText("""<project><component name="RunManager"><configuration name="Cheats"><option value="-Pcheats=true" /></configuration></component></project>""")
+        }
+        executor.assertAsks()
+    }
+
+    @Test
     fun aRunAfterAnAgentChangedCodeIsAskedOnce() = runTest {
         val executor = executor()
         executor.turn { code.writeText("fun main() = println()\n") }

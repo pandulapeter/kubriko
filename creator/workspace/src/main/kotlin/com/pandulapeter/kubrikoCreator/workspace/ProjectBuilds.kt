@@ -37,9 +37,9 @@ internal interface BuildHold {
     suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint? = null): Boolean
 
     /**
-     * Runs the task at [taskPath] (in any of the project's modules), as [runTask] does.
+     * Runs the task [taskName] of the module of [entryPoint], which isn't one of the init script's, as [runTask] does.
      */
-    suspend fun runTaskAt(taskPath: String): Boolean
+    suspend fun runOwnTask(taskName: String, entryPoint: EntryPoint): Boolean
 
     /**
      * The entry point of [kind] the project's build has now, or null once the console says why there is none.

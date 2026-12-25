@@ -33,6 +33,7 @@ class BuildFilesTest {
     @Test
     fun scriptsPropertiesAndGradlesOwnFoldersAre() {
         assertHolds("build.gradle.kts", "app/build.gradle", "settings.gradle.kts", "gradle/libs.versions.toml", "app/tools.versions.toml", "buildSrc/src/main/kotlin/Plugin.kt", "gradlew.bat", "app/gradle.properties", "local.properties")
+        assertHolds(".run/Game.run.xml", ".idea/runConfigurations/Game.xml", ".idea/workspace.xml")
         assertLeavesOut("src/Game.kt", "app/src/gradle/Game.kt", "screenplay/README.md")
     }
 

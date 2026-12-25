@@ -16,7 +16,7 @@ import com.pandulapeter.kubrikoCreator.project.EntryPointSettings
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
-import com.pandulapeter.kubrikoCreator.runConfigurations.RunConfigurationNames
+import com.pandulapeter.kubrikoCreator.runConfigurations.RunConfigurations
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -112,16 +112,23 @@ public class EntryPointChoice internal constructor(
     private suspend fun followSettings() {
         withContext(ioDispatcher) { readKept(_entryPoints.value?.suggested.orEmpty()) }
         val previous = _entryPoints.getAndUpdate { shown -> shown?.let { entryPointsOf(it.suggested) } } ?: return
-        if (_entryPoints.value?.chosenDesktop?.id != previous.chosenDesktop?.id) onDesktopChosen()
+        if (!isSameDesktop(previous, _entryPoints.value)) onDesktopChosen()
     }
 
-    private suspend fun readKept(found: List<EntryPoint>) = reading.withLock { kept = Kept(EntryPointSettings.read(rootDirectory), store.read()?.chosen.orEmpty(), RunConfigurationNames.read(rootDirectory, found)) }
+    /**
+     * Whether [first] and [second] build the same classes for the desktop, whatever they are called.
+     */
+    private fun isSameDesktop(first: EntryPoints?, second: EntryPoints?) =
+        first?.chosenDesktop?.id == second?.chosenDesktop?.id && first?.chosenDesktop?.setup == second?.chosenDesktop?.setup
+
+    private suspend fun readKept(found: List<EntryPoint>) = reading.withLock { kept = Kept(EntryPointSettings.read(rootDirectory), store.read()?.chosen.orEmpty(), RunConfigurations.read(rootDirectory, found)) }
 
     /**
      * The [found] ones as they are used, keeping to those [inUse] where nothing says otherwise.
      */
     private fun entryPointsOf(found: List<EntryPoint>, inUse: EntryPoints? = null) = EntryPoints.of(
-        found = found.map { it.copy(name = kept.names[it.id]) },
+        found = found.map { it.copy(name = kept.configurations.names[it.id]) },
+        setups = kept.configurations.setups,
         chosenIds = chosenNow.values.map { it.id } + kept.chosenBefore,
         settings = kept.settings,
         idsInUse = inUse?.chosen?.values.orEmpty().map { it.id },
@@ -133,7 +140,7 @@ public class EntryPointChoice internal constructor(
         // A lookup replaced while it ran read the build files as they were before, so only the latest one is shown.
         if (lookup.get() === coroutineContext.job) {
             val previous = _entryPoints.getAndUpdate { entryPointsOf(available, inUse = it) }
-            if (previous != null && _entryPoints.value?.chosenDesktop?.id != previous.chosenDesktop?.id) scope.launch { onDesktopChosen() }
+            if (previous != null && !isSameDesktop(previous, _entryPoints.value)) scope.launch { onDesktopChosen() }
         }
         entryPointsOf(available, inUse = _entryPoints.value)
     }
@@ -206,13 +213,13 @@ public class EntryPointChoice internal constructor(
     }
 
     /**
-     * What the project says about its entry points, what was chosen on this computer before the workspace opened, and what IntelliJ
-     * calls them, by their IDs.
+     * What the project says about its entry points, what was chosen on this computer before the workspace opened, and what IntelliJ's
+     * run configurations tell of them.
      */
     private class Kept(
         val settings: EntryPointSettings = EntryPointSettings(),
         val chosenBefore: List<String> = emptyList(),
-        val names: Map<String, String> = emptyMap(),
+        val configurations: RunConfigurations = RunConfigurations(),
     )
 
     internal companion object {

@@ -46,7 +46,7 @@ internal class FakeProjectBuilds(
         override suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint?) =
             this@FakeProjectBuilds.runTask(entryPoint?.taskPathOf(taskName) ?: taskName, properties)
 
-        override suspend fun runTaskAt(taskPath: String) = this@FakeProjectBuilds.runTask(taskPath, emptyMap())
+        override suspend fun runOwnTask(taskName: String, entryPoint: EntryPoint) = this@FakeProjectBuilds.runTask(entryPoint.taskPathOf(taskName), emptyMap())
 
         override suspend fun entryPoint(kind: EntryPoint.Kind) = entryPoints.firstOrNull { it.kind == kind }
 

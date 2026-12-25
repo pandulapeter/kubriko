@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -252,7 +253,8 @@ class ProjectSettingsDialogTest {
 
     @Test
     fun theEntryPointsPageChoosesWhatEveryonePlaysAndTellsTheToolsFromTheGame() = uiTest(width = 960, height = 640) {
-        val available = desktopEntryPoints(":app:desktop", ":editor:model") + entryPoint(EntryPoint.Kind.WEB, ":app:web") + entryPoint(EntryPoint.Kind.WEB, ":demo:web") + entryPoint(EntryPoint.Kind.ANDROID, ":app:android")
+        val available = desktopEntryPoints(":app:desktop", ":editor:model") + entryPoint(EntryPoint.Kind.WEB, ":app:web") + entryPoint(EntryPoint.Kind.WEB, ":demo:web") + entryPoint(EntryPoint.Kind.ANDROID, ":app:android") +
+            entryPoint(EntryPoint.Kind.ANDROID, ":app:android").copy(name = "With cheats", setup = EntryPoint.Setup("With cheats", listOf("-Pcheats=true")))
         val changes = mutableListOf<String>()
         showing {
             ProjectSettingsDialog(
@@ -267,8 +269,9 @@ class ProjectSettingsDialogTest {
             )
         }
         onNodeWithText("Tools").assertExists()
+        onNodeWithText("Android, with -Pcheats=true").assertExists()
         saveSnapshot("project-settings-entry-points")
-        onNodeWithText("Make default").performClick()
+        onAllNodesWithText("Make default").onFirst().performClick()
         onNodeWithText("It's a tool").performClick()
         onNodeWithText("It's the game").performClick()
         assertEquals(listOf("default :demo:web", ":app:desktop is a tool: true", ":editor:model is a tool: false"), changes)

@@ -19,9 +19,11 @@ internal sealed interface RunConfiguration {
     val name: String
 
     /**
-     * Runs the Gradle task at [taskPath] with nothing else asked of it.
+     * Runs the Gradle task at [taskPath].
+     *
+     * @param arguments The properties it is given ([GradleParameters]).
      */
-    data class Gradle(override val name: String, val taskPath: String) : RunConfiguration
+    data class Gradle(override val name: String, val taskPath: String, val arguments: List<String> = emptyList()) : RunConfiguration
 
     /**
      * Runs an Android app.

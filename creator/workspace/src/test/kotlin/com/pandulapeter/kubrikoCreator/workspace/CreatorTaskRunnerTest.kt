@@ -301,13 +301,24 @@ class CreatorTaskRunnerTest {
     fun aTaskOfAnotherModuleRunsByItsPathAfterTheClasspathBuildAndFailsLikeAnyOther() = runTest {
         val runner = createRunner(findDesktopModulePath = { ":game" })
         start(runner)
-        val android = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.runTaskAt(":androidApp:assembleDebug") } }
+        val android = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.runOwnTask("assembleDebug", entryPoint(EntryPoint.Kind.ANDROID, ":androidApp")) } }
         assertEquals(1, build.runs.size, "the task waits for the classpath build")
         build.currentRun.finish(isSuccessful = true)
         assertEquals(":androidApp:assembleDebug", build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = false)
         assertFalse(android.await())
         assertEquals(WorkspaceStatus.BUILD_FAILED, statuses.last())
+    }
+
+    @Test
+    fun theUsersOwnPropertiesComeBeforeKubrikoCreatorsWhichTheyDoNotReplace() = runTest {
+        val runner = createRunner()
+        val own = listOf("-Pcheats=true", "-PkubrikoCreatorMode=other")
+        val setup = entryPoint(EntryPoint.Kind.DESKTOP, ":game").copy(setup = EntryPoint.Setup("With cheats", own))
+        backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.runTask("classes", mapOf("kubrikoCreatorMode" to "play"), setup) } }
+        assertEquals(":game:classes", build.currentRun.taskPath)
+        assertEquals(own, build.currentRun.arguments.take(2))
+        assertTrue(build.currentRun.arguments.lastIndexOf("-PkubrikoCreatorMode=play") > 1)
     }
 
     @Test

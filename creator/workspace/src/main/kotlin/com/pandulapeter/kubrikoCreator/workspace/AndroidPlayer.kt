@@ -65,7 +65,7 @@ internal class AndroidPlayer(
             return false
         }
         val (app, serial) = builtAlongside(
-            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.ANDROID)?.let { if (hold.runTaskAt(AndroidApp.buildTaskPathOf(it))) builtApp(it) else null } }) { _, app -> app } },
+            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.ANDROID)?.let { if (hold.runOwnTask(AndroidApp.buildTaskNameOf(it), it)) builtApp(it) else null } }) { _, app -> app } },
             ready = { AndroidDeviceStart(devices, tools, console, phases, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
         ) ?: return false
         val shell = listOf(devices.adb, "-s", serial)

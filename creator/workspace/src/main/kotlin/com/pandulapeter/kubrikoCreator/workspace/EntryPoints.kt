@@ -40,20 +40,32 @@ public data class EntryPoints(
     /** The desktop entry points that can be the game: all but the [tools]. */
     public val games: List<EntryPoint> get() = desktop - tools.toSet()
 
-    /** Whether [entryPoint] is a tool as long as the project doesn't say: the build suggests it, and it isn't what everyone plays. */
-    public fun isSuggestedAsTool(entryPoint: EntryPoint): Boolean = suggested.any { it.id == entryPoint.id && it.isTool } && entryPoint.id !in namedDefaults
+    /**
+     * Whether [entryPoint] is a tool as long as the project doesn't say: the build suggests it, or for one
+     * with a setup, the one it starts is a tool, and it isn't what everyone plays.
+     */
+    public fun isSuggestedAsTool(entryPoint: EntryPoint): Boolean =
+        (if (entryPoint.setup == null) suggested else available).any { it.id == entryPoint.plainId && it.isTool } && entryPoint.id !in namedDefaults
 
     /** These entry points with [entryPoint] used among those of its kind, if it is still there. */
     internal fun choosing(entryPoint: EntryPoint) = available.firstOrNull { it.id == entryPoint.id }?.let { copy(chosen = chosen + (it.kind to it)) } ?: this
 
     internal companion object {
         /**
-         * The [found] ones as [settings] tell the tools from the game, with the entry point of each kind whose ID comes first in
-         * [chosenIds] used, or without one, the project's default, one of [idsInUse], or else the game's first. A tool is used
+         * The [found] ones and the [setups] of them, as [settings] tell the tools from the game, with the entry point of each kind
+         * whose ID comes first in [chosenIds] used, or without one, the project's default, one of [idsInUse], or else the game's first. A tool is used
          * only where it was chosen, or where there is nothing else, and the project's default is none unless the project says so.
          */
-        fun of(found: List<EntryPoint>, chosenIds: List<String>, settings: EntryPointSettings = EntryPointSettings(), idsInUse: List<String> = emptyList()): EntryPoints {
-            val available = found.map { entryPoint -> entryPoint.copy(isTool = entryPoint.kind == EntryPoint.Kind.DESKTOP && (settings.tools[entryPoint.id] ?: (entryPoint.isTool && entryPoint.id !in settings.defaults))) }
+        fun of(
+            found: List<EntryPoint>,
+            chosenIds: List<String>,
+            settings: EntryPointSettings = EntryPointSettings(),
+            idsInUse: List<String> = emptyList(),
+            setups: List<EntryPoint> = emptyList(),
+        ): EntryPoints {
+            fun isTool(entryPoint: EntryPoint) = settings.tools[entryPoint.id]
+                ?: if (entryPoint.id in settings.defaults) false else settings.tools[entryPoint.plainId] ?: (entryPoint.isTool && entryPoint.plainId !in settings.defaults)
+            val available = (found + setups).map { it.copy(isTool = it.kind == EntryPoint.Kind.DESKTOP && isTool(it)) }
             fun firstOf(ids: List<String>, chosenIds: List<String> = emptyList()) = available.groupBy { it.kind }.mapValues { (_, ofKind) ->
                 val games = ofKind.filter { !it.isTool }
                 chosenIds.firstNotNullOfOrNull { id -> ofKind.firstOrNull { it.id == id } } ?: ids.firstNotNullOfOrNull { id -> games.firstOrNull { it.id == id } } ?: games.firstOrNull() ?: ofKind.first()

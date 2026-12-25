@@ -322,6 +322,59 @@ class EntryPointChoiceTest {
         assertEquals(1, lookups)
     }
 
+    private fun writeCheats(parameters: String) = File(directory, ".run/With cheats.run.xml").apply { parentFile.mkdirs() }.writeText(
+        """
+            |<component name="ProjectRunConfigurationManager">
+            |  <configuration default="false" name="With cheats" type="GradleRunConfiguration" factoryName="Gradle">
+            |    <ExternalSystemSettings>
+            |      <option name="externalProjectPath" value="${'$'}PROJECT_DIR${'$'}" />
+            |      <option name="scriptParameters" value="$parameters" />
+            |      <option name="taskNames">
+            |        <list>
+            |          <option value=":editor:model:run" />
+            |        </list>
+            |      </option>
+            |    </ExternalSystemSettings>
+            |  </configuration>
+            |</component>
+        """.trimMargin(),
+    )
+
+    @Test
+    fun anotherWayToStartOneIsChosenKeptAndBuiltAgainOnceItsPropertiesChange() = runTest {
+        writeCheats("-Pcheats=true")
+        val choice = choice()
+        choice.awaitPath()
+        val cheats = checkNotNull(choice.entryPoints.value).available.last()
+        assertEquals("desktop:editor:model@With cheats", cheats.id)
+        assertEquals(":app:desktop", choice.awaitPath(), "It is offered, not chosen.")
+        choice.choose(cheats)
+        assertEquals(1, chosenCount)
+        assertEquals(cheats.id, choice().awaitDesktop().id)
+        choice.onSettingsChanged()
+        assertEquals(1, chosenCount)
+        writeCheats("-Pcheats=false")
+        choice.onSettingsChanged()
+        assertEquals(listOf("-Pcheats=false"), choice.awaitDesktop().setup?.gradleArguments)
+        assertEquals(2, chosenCount, "Its classes are built with other properties now.")
+        File(directory, ".run/With cheats.run.xml").delete()
+        choice.onSettingsChanged()
+        assertEquals(":app:desktop", choice.awaitPath())
+    }
+
+    @Test
+    fun anotherWayToStartOneIsAToolAsThatOneIsUnlessTheProjectSays() = runTest {
+        writeCheats("-Pcheats=true")
+        val asSuggested = choice().await()
+        val cheats = asSuggested.available.last()
+        assertTrue(cheats.isTool && asSuggested.isSuggestedAsTool(cheats))
+        writeSettings(EntryPointSettings(tools = mapOf(cheats.plainId to false)))
+        val withTheGame = choice().await()
+        assertFalse(withTheGame.available.last().isTool || withTheGame.isSuggestedAsTool(cheats))
+        writeSettings(EntryPointSettings(tools = mapOf(cheats.plainId to false, cheats.id to true)))
+        assertTrue(choice().await().available.last().isTool)
+    }
+
     @Test
     fun entryPointsTakeTheNamesIntelliJHasForThemAsTheyChange() = runTest {
         val choice = choice()
@@ -368,6 +421,16 @@ class EntryPointChoiceTest {
         choice.onBuildFilesChanged()
         assertEquals(":aaa", choice.awaitPath())
         assertEquals(1, chosenCount)
+    }
+
+    @Test
+    fun aDefaultWithASetupStaysTheGameWhenWhatItStartsIsMadeATool() {
+        val (app, editor) = found()
+        val cheats = editor.copy(name = "Cheats", setup = EntryPoint.Setup("Cheats", listOf("-Pcheats=true")))
+        val other = editor.copy(name = "Other", setup = EntryPoint.Setup("Other", listOf("-Pcheats=false")))
+        val points = EntryPoints.of(listOf(app, editor), chosenIds = emptyList(), EntryPointSettings(defaults = listOf(cheats.id), tools = mapOf(editor.id to true)), setups = listOf(cheats, other))
+        assertEquals(cheats.id, points.chosenDesktop?.id)
+        assertEquals(listOf(editor.id, other.id), points.tools.map { it.id })
     }
 
     @Test

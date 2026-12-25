@@ -15,7 +15,7 @@ import java.io.IOException
 /**
  * Tells which files of the project at [rootDirectory] decide how it is built, so that changing one is running code with
  * the user's rights the next time Gradle starts: its build scripts and their settings, its version catalogs, `gradle` and
- * `buildSrc`, and every included build, which is where projects keep plugins of their own. An included build is a folder a settings file
+ * `buildSrc`, IntelliJ's run configurations, whose properties builds are given, and every included build, which is where projects keep plugins of their own. An included build is a folder a settings file
  * includes, or one holding a settings file itself. Reads the project's settings files when it is made; blocks.
  */
 public class BuildFiles(rootDirectory: File) {
@@ -27,7 +27,7 @@ public class BuildFiles(rootDirectory: File) {
      */
     public operator fun contains(path: String): Boolean {
         val names = path.lowercase().split('/')
-        return names.first() in buildFolders || isBuildFileName(names.last()) || includedBuilds.any { path.startsWith("$it/", ignoreCase = true) } || isInNestedBuild(path)
+        return names.first() in buildFolders || runConfigurationFiles.any(path.lowercase()::startsWith) || isBuildFileName(names.last()) || includedBuilds.any { path.startsWith("$it/", ignoreCase = true) } || isInNestedBuild(path)
     }
 
     /**
@@ -89,6 +89,7 @@ public class BuildFiles(rootDirectory: File) {
 
     private companion object {
         val buildFolders = setOf("gradle", "buildsrc")
+        val runConfigurationFiles = listOf(".run/", ".idea/runconfigurations/", ".idea/workspace.xml")
         val scriptSuffixes = listOf(".gradle", ".gradle.kts")
         val buildSuffixes = scriptSuffixes + ".versions.toml"
         val pluginCodeSuffixes = listOf(".kt", ".kts", ".java", ".groovy")

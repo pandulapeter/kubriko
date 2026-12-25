@@ -51,10 +51,9 @@ internal data class AndroidApp(
         private const val VARIANT_DEPTH = 3
 
         /**
-         * The path of the task that builds the debug app of [entryPoint].
+         * The name of the task that builds the debug app of [entryPoint].
          */
-        fun buildTaskPathOf(entryPoint: EntryPoint): String =
-            entryPoint.taskPathOf("assemble${entryPoint.variant.orEmpty().replaceFirstChar(Char::uppercaseChar)}Debug")
+        fun buildTaskNameOf(entryPoint: EntryPoint): String = "assemble${entryPoint.variant.orEmpty().replaceFirstChar(Char::uppercaseChar)}Debug"
 
         private const val METADATA_FILE = "output-metadata.json"
 

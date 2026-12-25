@@ -131,7 +131,7 @@ public class ProjectWatcher(
         private val XCODE_FILES = listOf(".xcodeproj/project.pbxproj", ".xcscheme")
 
         /**
-         * Where IntelliJ shares run configurations, whose names the entry points take. Those in `.idea/` aren't watched, as IntelliJ
+         * Where IntelliJ shares run configurations, which name the entry points and start them in other ways. Those in `.idea/` aren't watched, as IntelliJ
          * writes there all the time.
          */
         private const val RUN_CONFIGURATIONS_FOLDER = ".run/"

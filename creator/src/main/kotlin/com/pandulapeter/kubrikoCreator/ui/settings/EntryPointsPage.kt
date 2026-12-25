@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.action_entry_point_is_tool
 import kubriko.creator.generated.resources.action_make_default_entry_point
 import kubriko.creator.generated.resources.entry_point_chosen_here
 import kubriko.creator.generated.resources.entry_point_default
+import kubriko.creator.generated.resources.entry_point_with_arguments
 import kubriko.creator.generated.resources.project_settings_entry_points_game
 import kubriko.creator.generated.resources.project_settings_entry_points_tools
 import org.jetbrains.compose.resources.stringResource
@@ -87,9 +88,10 @@ private fun EntryPointRow(
     val ofKind = entryPoints.available.filter { it.kind == entryPoint.kind }
     val isDefault = entryPoints.defaults[entryPoint.kind]?.id == entryPoint.id
     val platform = kindText(entryPoint.kind.playedOn)
+    val start = entryPoint.setup?.let { stringResource(Res.string.entry_point_with_arguments, platform, it.gradleArguments.joinToString(" ")) } ?: platform
     SettingsRow(
         label = entryPointName(entryPoint, ofKind),
-        description = if (!isDefault && entryPoints.chosen[entryPoint.kind]?.id == entryPoint.id) stringResource(Res.string.entry_point_chosen_here, platform) else platform,
+        description = if (!isDefault && entryPoints.chosen[entryPoint.kind]?.id == entryPoint.id) stringResource(Res.string.entry_point_chosen_here, start) else start,
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),

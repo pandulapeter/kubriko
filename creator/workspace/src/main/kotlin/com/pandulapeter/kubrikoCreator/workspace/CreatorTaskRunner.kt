@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
 import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.GradleBuildEvent
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
@@ -77,10 +78,10 @@ internal class CreatorTaskRunner(
 
         override suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint?): Boolean {
             val desktop = entryPoint ?: findOrReport { awaitDesktop() } ?: return false
-            return runBuild(desktop.taskPathOf(taskName), properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME)
+            return runBuild(desktop, taskName, properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME)
         }
 
-        override suspend fun runTaskAt(taskPath: String) = runBuild(taskPath, properties = emptyMap(), reportsTime = false)
+        override suspend fun runOwnTask(taskName: String, entryPoint: EntryPoint) = runBuild(entryPoint, taskName, properties = emptyMap(), reportsTime = false)
 
         override suspend fun entryPoint(kind: EntryPoint.Kind): EntryPoint? {
             val found = findOrReport { await(kind) } ?: return null
@@ -121,15 +122,15 @@ internal class CreatorTaskRunner(
         }
     }
 
-    private suspend fun runBuild(taskPath: String, properties: Map<String, String>, reportsTime: Boolean): Boolean {
+    private suspend fun runBuild(entryPoint: EntryPoint, taskName: String, properties: Map<String, String>, reportsTime: Boolean): Boolean {
         var startTime = 0L
         val outputTail = OutputTail()
         val hasReportedProblems = AtomicBoolean(false)
         val isSuccessful = incrementalCompilation.build { mode ->
             startTime = currentTimeMillis()
             build.run(
-                taskPath = taskPath,
-                arguments = SessionInitScript.gradleArguments(properties, mode),
+                taskPath = entryPoint.taskPathOf(taskName),
+                arguments = argumentsOf(entryPoint, properties, mode),
                 onEvent = { event ->
                     when (event) {
                         is GradleBuildEvent.Output -> outputTail.add(event.line)
@@ -194,11 +195,17 @@ internal class CreatorTaskRunner(
             }
             build.run(
                 taskPath = desktop.taskPathOf(SessionInitScript.WARM_UP_TASK_NAME),
-                arguments = SessionInitScript.gradleArguments(mapOf("kubrikoCreatorMode" to "warmUp"), incrementalCompilation.incrementalMode()),
+                arguments = argumentsOf(desktop, mapOf("kubrikoCreatorMode" to "warmUp"), incrementalCompilation.incrementalMode()),
                 onEvent = {},
             )
         }
     }
+
+    /**
+     * What Gradle builds [entryPoint] with: the user's own arguments first, so that none of them replaces one of Kubriko Creator's.
+     */
+    private fun argumentsOf(entryPoint: EntryPoint, properties: Map<String, String>, mode: CompilationMode) =
+        entryPoint.setup?.gradleArguments.orEmpty() + SessionInitScript.gradleArguments(properties, mode)
 
     private fun GradleBuildEvent.Problem.toConsoleEntry(): ConsoleEntry.Problem {
         val path = file?.let { file ->

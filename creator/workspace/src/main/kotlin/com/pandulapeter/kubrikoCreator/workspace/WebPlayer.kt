@@ -108,7 +108,7 @@ internal class WebPlayer(
      */
     private class Played(val entryPoint: EntryPoint, val copies: WebGameCopies)
 
-    private suspend fun isBuilt(hold: BuildHold, entryPoint: EntryPoint) = hold.runTaskAt(entryPoint.taskPathOf(EntryPointFinder.WEB_TASK_NAME))
+    private suspend fun isBuilt(hold: BuildHold, entryPoint: EntryPoint) = hold.runOwnTask(EntryPointFinder.WEB_TASK_NAME, entryPoint)
 
     private suspend fun copyInto(copies: WebGameCopies): File = withContext(ioDispatcher) { copies.copy() }
 

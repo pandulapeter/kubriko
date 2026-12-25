@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param isForComparing Whether it holds no contents ([forComparing]).
  * @param unread The files and folders that were there but couldn't be read, by path, with the size and time of each file
  *   where those could: what they held isn't known, so nothing there counts as changed, and nothing there is put back.
+ * @param runConfigurations What IntelliJ's run configurations held that no other parameter knows of ([RunConfigurationHashes]).
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
@@ -36,6 +37,7 @@ public class FileCheckpoint internal constructor(
     public val ownWritesGeneration: Long,
     internal val isForComparing: Boolean = false,
     internal val unread: Map<String, FileStamp?> = emptyMap(),
+    internal val runConfigurations: Map<String, String> = emptyMap(),
 ) {
     internal val isReleased = AtomicBoolean(false)
 
@@ -43,7 +45,7 @@ public class FileCheckpoint internal constructor(
      * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
      * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
      */
-    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread)
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, order, ownWritesGeneration, isForComparing = true, unread = unread, runConfigurations = runConfigurations)
 
     /**
      * The files and folders that were there but couldn't be read, by their paths from the project's root, which [paths]
@@ -64,6 +66,13 @@ public class FileCheckpoint internal constructor(
      */
     public fun unreadChangesUntil(later: FileCheckpoint): List<String> =
         (unread.keys + later.unread.keys).filter { it !in unread || it !in later.unread || unread[it] != later.unread[it] }.sorted()
+
+    /**
+     * The files in IntelliJ's own folder whose run configurations differ between this moment and [later], by path. Only what a
+     * build runs with is compared, so these are never put back, and [changesUntil] leaves them out.
+     */
+    public fun runConfigurationChangesUntil(later: FileCheckpoint): List<String> =
+        (runConfigurations.keys + later.runConfigurations.keys).filter { runConfigurations[it] != later.runConfigurations[it] }.sorted()
 
     private fun isUnread(path: String) = unread.keys.any { path == it || path.startsWith("$it/") }
 
@@ -168,7 +177,7 @@ public class FileCheckpoints(
             holderCounts[hash] = (holderCounts[hash] ?: 0) + 1
             unheld -= hash
         }
-        return FileCheckpoint(hashes, order = ++takenCount, generation, unread = walk.unread)
+        return FileCheckpoint(hashes, order = ++takenCount, generation, unread = walk.unread, runConfigurations = RunConfigurationHashes.of(rootDirectory))
     }
 
     /**
@@ -189,7 +198,7 @@ public class FileCheckpoints(
         }
         ProjectRoot.requirePresent(rootDirectory)
         compared.keys.retainAll(walk.hashes.keys)
-        return FileCheckpoint(walk.hashes, order = ++takenCount, generation, isForComparing = true, unread = walk.unread)
+        return FileCheckpoint(walk.hashes, order = ++takenCount, generation, isForComparing = true, unread = walk.unread, runConfigurations = RunConfigurationHashes.of(rootDirectory))
     }
 
     /**
