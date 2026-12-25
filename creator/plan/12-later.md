@@ -47,7 +47,7 @@ Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBui
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
   warm compile after one type change growing with the number of types.
-- Rehearsing on every change, as a Creator setting, off by default (`04-rehearsals.md`), once runs are fast enough not to compete
+- Rehearsing on every change, as a Creator setting, off by default (`03-rehearsals.md`), once runs are fast enough not to compete
   with the Scene editor's builds.
 - Fingerprinting per folder in `ProjectWatcher` (a folder's modification time and entry count), if a watcher pass over thousands of
   files costs too much.

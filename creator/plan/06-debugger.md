@@ -52,7 +52,7 @@ platform it reached before it is retired. Tested with the session's unit tests p
 ## IntelliJ users
 
 A debug run configuration that puts `tool-creator-session` on a game's desktop classpath, written as a `.run` file
-(`02-project-upkeep.md` → From IntelliJ), and Creator attaching to a session port the game prints at start.
+(`01-project-upkeep.md` → From IntelliJ), and Creator attaching to a session port the game prints at start.
 
 ## Retiring the debug menu
 

@@ -34,7 +34,7 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-1. `01-reuse-and-traits.md` in its Order.
+1. `01-project-upkeep.md` in its Order.
 
 - A game that places its own Actors tells the registry which one is which member where it creates them
   (`GeneratedActorTypes.create`, `ActorCreationCode`).

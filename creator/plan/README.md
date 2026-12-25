@@ -40,31 +40,30 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks shared between projects, and custom Event folders.
-2. [Project upkeep](02-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
+1. [Project upkeep](01-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
    point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
-3. [Kotlin in Creator](03-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, and tuning values
+2. [Kotlin in Creator](02-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, and tuning values
    while the game plays.
-4. [Rehearsals](04-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,
+3. [Rehearsals](03-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,
    the project's own rehearsals on the game test kit, and the AI writing and keeping them.
-5. [Tesselar's gameplay in Creator](05-tesselar-gameplay.md) - Tesselar opened as a Creator project, its Kotlin mechanics
+4. [Tesselar's gameplay in Creator](04-tesselar-gameplay.md) - Tesselar opened as a Creator project, its Kotlin mechanics
    given sentences, its characters, animals, and enemies moved onto states, rules, and routines one species at a time, and
    its first storyline.
-6. [Version control](06-git.md) - change markers, restoring, checkpoints, nested repositories, branches, remotes, cloning, and
+5. [Version control](05-git.md) - change markers, restoring, checkpoints, nested repositories, branches, remotes, cloning, and
    conflicts.
-7. [Debugger](07-debugger.md) - pausing, stepping, and slowing the game for the user and the AI, the debug agent and its panels, other
+6. [Debugger](06-debugger.md) - pausing, stepping, and slowing the game for the user and the AI, the debug agent and its panels, other
    targets, and retiring the debug menu.
-8. [Tesselar in Creator](08-tesselar.md) - every target played, its model and region editors hosted through the asset editor
+7. [Tesselar in Creator](07-tesselar.md) - every target played, its model and region editors hosted through the asset editor
     extension point, and its rendering on the engine's batched looks.
-9. [Installing Creator](09-installing-creator.md) - first-run setup that downloads the JDK, Gradle, and the Android SDK with progress,
+8. [Installing Creator](08-installing-creator.md) - first-run setup that downloads the JDK, Gradle, and the Android SDK with progress,
     a new Android emulator from Play's menu, installers, and updates.
-10. [Export](10-export.md) - release builds stripped of Creator, editions, Release, Icons, and Signing settings, exports for every
+9. [Export](09-export.md) - release builds stripped of Creator, editions, Release, Icons, and Signing settings, exports for every
     target, Play on an iOS device, and the check that all of Tesselar's development is done in Creator.
-11. [Traits and templates](11-traits-and-templates.md) - Kubriko's Traits as settings of an Actor type, and the platformer,
+10. [Traits and templates](10-traits-and-templates.md) - Kubriko's Traits as settings of an Actor type, and the platformer,
     top-down, and village templates.
-12. [Demo games](12-demo-games.md) - five bundled games of increasing complexity, each built entirely in Creator, improving Creator
+11. [Demo games](11-demo-games.md) - five bundled games of increasing complexity, each built entirely in Creator, improving Creator
     wherever it falls short.
-13. [Later](13-later.md) - what waits for demand, a decision, or the benchmarks.
+12. [Later](12-later.md) - what waits for demand, a decision, or the benchmarks.
 
 ## Waiting
 
@@ -96,7 +95,7 @@ compatibility or a copy of its look, icons, or action set; running Creator itsel
 
 **Three reference projects keep the design honest:** a beginner game built only from Blocks (the Getting started paddle game, and the
 Breakout in `~/Projects/breakout`), the Village fixture, a small game with characters and a story made from the template
-(`VillageFixture`), and Tesselar (`05-tesselar-gameplay.md`, `08-tesselar.md`). The principles every plan keeps are in
+(`VillageFixture`), and Tesselar (`04-tesselar-gameplay.md`, `07-tesselar.md`). The principles every plan keeps are in
 `../CLAUDE.md`, and who owns which project file in `../core/.../project/CLAUDE.md`.
 
 ## Terminology
@@ -144,6 +143,6 @@ Our own names, icons, and wording throughout; "inspired by GameMaker" is a factu
    itself. The terms now allow users to sign in to a hosted, unmodified Claude Code with their own subscription, so this is asked before
    release, not before building: ask Anthropic (Claude Code's Legal and compliance page points to sales), naming Android Studio, Zed,
    and JetBrains IDEs, which host the same adapter, as the precedent.
-5. What story Tesselar tells: its first storyline (`05-tesselar-gameplay.md`) only proves the tools, and the rest is the
+5. What story Tesselar tells: its first storyline (`04-tesselar-gameplay.md`) only proves the tools, and the rest is the
    user's to write in its screenplay.
 6. Whether the Kubriko library's own documentation should recommend the `screenplay/` folder to games written without Creator.

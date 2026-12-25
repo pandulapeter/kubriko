@@ -30,7 +30,7 @@ Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings
 `TickSource.manual()` and what `:tools:test-fixtures` already does for this repository's own tests (a manual-tick instance,
 `awaitProcessed`).
 
-It comes before Tesselar's gameplay moves into Creator (`05-tesselar-gameplay.md`), since each behavior moved is pinned by a
+It comes before Tesselar's gameplay moves into Creator (`04-tesselar-gameplay.md`), since each behavior moved is pinned by a
 rehearsal first.
 
 ## Finding the tests a project has
@@ -96,7 +96,7 @@ yet, and come later (below).
   what a beginner needs first: the failure in plain words ("Expected 3, but it was 2"), expected and actual side by side when the
   failure has them, the rehearsal's own lines around the failing one, highlighted, and the stack trace shortened to the project's
   frames, each a link to its file and line. What the rehearsal printed is a fold away.
-- **A test file in the center** opens in the code editor (`03-kotlin-in-creator.md`) with its rehearsals' results in the gutter.
+- **A test file in the center** opens in the code editor (`02-kotlin-in-creator.md`) with its rehearsals' results in the gutter.
 - **Next to what they rehearse:** an Actor type's, Manager type's, or Scene's header lists the rehearsals that touch it and their state,
   and its right-click menu offers "Write a rehearsal with the assistant".
 - **Committing** (`ui/git`): when rehearsals are failing, or game code changed since the last run, the commit form says so with

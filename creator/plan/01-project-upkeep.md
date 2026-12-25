@@ -12,7 +12,7 @@
 ## Kubriko versions
 
 Opted-in projects follow Creator's own Kubriko version. Left: a link to the release notes of the versions a raise skipped, and the
-status line for a project on a newer Kubriko than Creator's offering `09-installing-creator.md`'s update once Creator updates itself.
+status line for a project on a newer Kubriko than Creator's offering `08-installing-creator.md`'s update once Creator updates itself.
 
 ## Incremental builds
 
@@ -63,9 +63,9 @@ kind chosen on this computer (`EntryPointFinder`, `EntryPointChoice`), telling a
 everyone, with the one of each kind everyone plays (`EntryPointSettings`). Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
 now; someone who wants a demo adds an edition from Project settings without touching Gradle; and a project laid out by hand in
 IntelliJ is read as it is, its run configurations included, without Creator changing its build. Whatever below names an edition
-lands with `10-export.md` → Editions; until then a project has one.
+lands with `09-export.md` → Editions; until then a project has one.
 
-- **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `10-export.md` adds editions), never a tool's, so running a tool or
+- **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `09-export.md` adds editions), never a tool's, so running a tool or
   playing on another target never builds its classes again. Today's toolbar choice of the game's module becomes this, and is offered
   only when the game has several desktop entry points, which is rare once tools are told apart.
 - **From IntelliJ.** Shared run configurations (`.run/*.run.xml` and `.idea/runConfigurations/*.xml`) and this computer's own (the
@@ -78,7 +78,7 @@ lands with `10-export.md` → Editions; until then a project has one.
     working directory; Creator starts them as it starts the game now, with the module's launch classpath and the session. A second
     `main` in a module is a second desktop entry point of it.
   - Android app ones by module and launch activity; the build variant isn't part of the configuration but IntelliJ's choice on each
-    computer, so the flavor comes from Creator's own choice (`10-export.md` → Editions).
+    computer, so the flavor comes from Creator's own choice (`09-export.md` → Editions).
   - Kotlin Multiplatform's iOS ones by Xcode project, scheme, and configuration.
   - `$MODULE_DIR$`, `$USER_HOME$`, and environment variables written as IntelliJ writes them are expanded. Anything
     else (another macro, a before-launch step that isn't a Gradle task, a compound, a test, a remote debugger) is listed with why it
@@ -108,7 +108,7 @@ lands with `10-export.md` → Editions; until then a project has one.
   - **A variation:** an existing entry point under a name of its own with other arguments ("Desktop, starting in Scene `boss`",
     "Desktop with cheats", a Gradle property the build reads), so trying a setup is one Play instead of a code change. Only a run
     configuration is written; the build is untouched.
-  - **An edition** (`10-export.md` → Editions), once editions exist: the whole game again, on every target it has.
+  - **An edition** (`09-export.md` → Editions), once editions exist: the whole game again, on every target it has.
   - **A tool:** a new desktop module (`tools/<name>`, a template of its own: a `main` opening a window with a Kubriko viewport and
     the game's code module as a dependency) for a level editor or a generator, as a confirmed diff of `settings.gradle.kts` and the
     new files. Its module shows in the sidebar like Tesselar's editors do, and it is a tool from the start. For a project not on the
@@ -124,5 +124,5 @@ lands with `10-export.md` → Editions; until then a project has one.
 
 ## Order
 
-Entry points first, then types and Scenes in every module, every resource, another instance's Managers, and Kubriko versions, which together are what `05-tesselar-gameplay.md` opens Tesselar with, then incremental
+Entry points first, then types and Scenes in every module, every resource, another instance's Managers, and Kubriko versions, which together are what `04-tesselar-gameplay.md` opens Tesselar with, then incremental
 builds.
