@@ -255,7 +255,7 @@ class CodeCenterTest {
         write(GAME, read(GAME).replace("speed: Int = 3", "speed: Int = 4"))
         waitUntil { state().theirs != null }
         waitForIdle()
-        onNodeWithText("This file changed elsewhere").assertExists()
+        onNodeWithText("This was changed elsewhere").assertExists()
         saveSnapshot("code-editor-conflict")
         onNodeWithText("Load that change").performClick()
         waitForIdle()

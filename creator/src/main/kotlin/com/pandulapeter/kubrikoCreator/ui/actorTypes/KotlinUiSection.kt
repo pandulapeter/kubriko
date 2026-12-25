@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
+import com.pandulapeter.kubrikoCreator.ui.code.KotlinCodeDialog
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
@@ -35,10 +36,12 @@ import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.manager_type_kotlin_ui
 import kubriko.creator.generated.resources.manager_type_kotlin_ui_empty
+import kubriko.creator.generated.resources.manager_type_kotlin_ui_hint
+import kubriko.creator.generated.resources.manager_type_kotlin_ui_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A Manager type's Kotlin UI: the start of its code, which opens [KotlinUiDialog] to edit it.
+ * A Manager type's Kotlin UI: the start of its code, which opens [KotlinCodeDialog] to edit it.
  */
 @Composable
 internal fun KotlinUiSection(
@@ -85,8 +88,9 @@ internal fun KotlinUiSection(
         )
     }
     if (isEditing) {
-        KotlinUiDialog(
-            managerTypeName = managerTypeName,
+        KotlinCodeDialog(
+            title = stringResource(Res.string.manager_type_kotlin_ui_title, managerTypeName),
+            hint = stringResource(Res.string.manager_type_kotlin_ui_hint),
             code = code.orEmpty(),
             onCodeChange = onCodeChange,
             onDismiss = { isEditing = false },

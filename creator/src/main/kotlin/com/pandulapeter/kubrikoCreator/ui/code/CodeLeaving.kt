@@ -21,9 +21,11 @@ import com.pandulapeter.kubrikoCreator.workspace.OpenEdit
 /**
  * Saves what is typed into the file called [name] before it is left or the game is built, and asks what becomes of it when that
  * can't be done.
+ *
+ * @param savesWhenGone Whether what is typed is saved as well once this leaves the composition.
  */
 @Composable
-internal fun CodeLeaving(state: CodeEditorState, name: String) {
+internal fun CodeLeaving(state: CodeEditorState, name: String, savesWhenGone: Boolean = true) {
     var pendingLeave by remember(state) { mutableStateOf<(() -> Unit)?>(null) }
     val edit: OpenEdit = remember(state) {
         object : OpenEdit {
@@ -36,7 +38,7 @@ internal fun CodeLeaving(state: CodeEditorState, name: String) {
             override fun leave(proceed: () -> Unit) = state.save { isSaved -> if (isSaved) proceed() else pendingLeave = proceed }
         }
     }
-    CommittingOpenEdit(edit)
+    CommittingOpenEdit(edit, commitsWhenGone = savesWhenGone)
     pendingLeave?.let { proceed ->
         fun retry(isSaved: Boolean) = if (isSaved) proceed() else pendingLeave = proceed
         if (state.theirs != null || state.isUneditable) {

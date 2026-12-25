@@ -27,5 +27,7 @@ The code editor: a text file of the project in the center, among the tabs of tho
 - A function Blocks can call has a mark in the gutter that finds them (`CodeWords`), and what uses hand-written Kotlin, a Block or a
   type, opens it where it is declared (`LocalKotlinCodeOpener`).
 - A file renamed from the sidebar, or by an undo, keeps its tab and what is typed into it (`FollowingMovedFiles`).
+- Kotlin that is no file, a Kotlin Block's or a Manager type's Kotlin UI, opens in the same editor in a dialog
+  (`KotlinCodeDialog`), which lists what a Block's code can name (`KotlinBlockNames`).
 - Kubriko Creator edits any file that `CodeLanguage` knows to be text. Everything that leads to one goes through `openInCode`,
   and only what it doesn't know opens in the system's app.

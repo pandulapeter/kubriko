@@ -25,13 +25,13 @@ internal val LocalOpenEdits = compositionLocalOf<OpenEdits?> { null }
  * is too late once the project is closing.
  */
 @Composable
-internal fun CommittingOpenEdit(edit: OpenEdit) {
+internal fun CommittingOpenEdit(edit: OpenEdit, commitsWhenGone: Boolean = true) {
     val openEdits = LocalOpenEdits.current
     DisposableEffect(openEdits, edit) {
         val registration = openEdits?.register(edit)
         onDispose {
             registration?.close()
-            edit.commit()
+            if (commitsWhenGone) edit.commit()
         }
     }
 }

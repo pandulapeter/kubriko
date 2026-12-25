@@ -869,6 +869,9 @@
     <string name="block_parameter_x">X</string>
     <string name="block_parameter_y">Y</string>
     <string name="block_parameter_code">Kotlin code</string>
+    <string name="action_edit_kotlin_block">Edit in the code editor</string>
+    <string name="kotlin_block_title">Kotlin Block of %1$s</string>
+    <string name="kotlin_block_hint">Runs where the Block is, each time its Event does. Start with import lines for what isn't listed here. Click a name to put it at the caret.</string>
     <string name="block_parameter_message">Message</string>
     <string name="block_velocity_unit">units per second</string>
     <string name="key_left">Left arrow</string>
@@ -3147,7 +3150,7 @@
     <string name="code_caret">Line %1$d, column %2$d</string>
     <string name="code_close_tab">Close %1$s</string>
     <string name="code_conflict_note">It was changed elsewhere while what you typed wasn't saved yet, so one of the two has to go.</string>
-    <string name="code_conflict_title">This file changed elsewhere</string>
+    <string name="code_conflict_title">This was changed elsewhere</string>
     <string name="code_find">Find</string>
     <string name="code_find_case">Match case</string>
     <string name="code_find_count">%1$d of %2$d</string>

@@ -86,7 +86,6 @@ import kubriko.creator.generated.resources.block_parameter_zoom
 import kubriko.creator.generated.resources.block_velocity_unit
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_drag_handle
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -168,6 +167,7 @@ internal fun BlockRow(
                     label = Res.string.action_more_options,
                 )
             }
+            if (block is BlockDefinition.Kotlin) KotlinBlockButton(block, scope, onBlockChange)
             IconActionButton(
                 modifier = Modifier.revealedWhen(isPointedAt),
                 icon = Res.drawable.ic_close,

@@ -26,7 +26,6 @@ game takes.
 
 ## Between Blocks and Kotlin
 
-- A Kotlin Block opens in the code editor with the Event's values in scope.
 - **"Make this a word":** on a function in the editor, add its sentence and see the Block it makes before saving.
 - **From a Kotlin Block to a word:** a Kotlin Block used more than once is offered as a function with a sentence in the
   project's own sources, replacing each use, in one undo step.

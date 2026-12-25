@@ -460,6 +460,8 @@ internal class BlockTypeEditorActions(
         Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block, isTyped = TypedEdits.isTyping)).askedIn(
             area = EditorArea.BLOCKS,
             thing = blockAt(eventIndex, blockIndex),
+            // Its dialog is closed by the time it is refused.
+            typed = (block as? BlockDefinition.Kotlin)?.code ?: TypedEdits.current?.text,
         ),
     )
 

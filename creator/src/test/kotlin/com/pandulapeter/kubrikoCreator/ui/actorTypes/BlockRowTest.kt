@@ -24,6 +24,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -73,6 +74,29 @@ class BlockRowTest {
         onNodeWithText("Repeating").performClick()
         waitForIdle()
         assertEquals(false, block.isRepeating)
+    }
+
+    @Test
+    fun aKotlinBlockOpensInTheCodeEditorWithWhatItCanName() = uiTest(width = 760, height = 620) {
+        val fast = ball.copy(properties = listOf(PropertyDefinition.Number("speed")))
+        var block by mutableStateOf<BlockDefinition>(BlockDefinition.Kotlin("speed"))
+        showing {
+            BlockRow(
+                block = block,
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = BlockScope.of(fast, listOf(fast)),
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = { block = it },
+                onRemove = {},
+            )
+        }
+        onNodeWithContentDescription("Edit in the code editor").performClick()
+        waitForIdle()
+        onNodeWithText("velocity: SceneOffset").performClick()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+        assertEquals<BlockDefinition>(BlockDefinition.Kotlin("velocityspeed"), block)
     }
 
     @Test

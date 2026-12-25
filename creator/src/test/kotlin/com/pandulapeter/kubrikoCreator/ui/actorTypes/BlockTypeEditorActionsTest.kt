@@ -29,7 +29,10 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.Asked
+import com.pandulapeter.kubrikoCreator.commands.AskedAndRefused
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
@@ -346,6 +349,19 @@ class BlockTypeEditorActionsTest {
             validDispatches,
         )
         assertEquals(emptyList<Invocation<*>>(), dispatched)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theCodeOfARefusedKotlinBlockIsKept() = uiTest {
+        val type = ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("a()")))))
+        val refusedEdits = RefusedEdits()
+        lateinit var actions: BlockTypeEditorActions
+        showing { actions = rememberBlockTypeEditorActions(type, onCommand = { invocation, _ -> asked += invocation.asked }, onCommandIfValid = { null }, refusedEdits) }
+        waitForIdle()
+        actions.editBlock(0, 0, BlockDefinition.Kotlin("b()"))
+        checkNotNull(asked.single()).onRefused(AskedAndRefused("edit_block", Rejection(CommandProblem.PROJECT_CLOSED), changedBy = null))
+        assertEquals("b()", refusedEdits.of(type, EditorArea.BLOCKS).single().typed)
     }
 
     @OptIn(ExperimentalTestApi::class)

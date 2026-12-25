@@ -202,6 +202,15 @@ internal class CodeEditorState(
         history.endStep()
     }
 
+    /**
+     * Puts [text] in place of what is selected, or at the caret, and shows it.
+     */
+    fun insert(text: String) {
+        val end = draft.selection.min + text.length
+        apply(CodeChange(draft.selection.min, draft.selection.max, text, end, end))
+        isRevealing = true
+    }
+
     fun undo() {
         history.undo()?.let(::step)
     }
