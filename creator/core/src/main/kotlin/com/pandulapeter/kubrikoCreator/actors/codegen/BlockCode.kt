@@ -75,9 +75,6 @@ internal enum class BlockNeed {
     /** The function that bounces the Actor off another one. */
     BOUNCE_OFF,
 
-    /** The edges the Actor's last move reached past ([SceneBoundsCode]), for Blocks outside its edge Event, which is handed them. */
-    TOUCHED_EDGES,
-
     /** The function that turns a direction and a speed into a velocity. */
     DIRECTION,
 

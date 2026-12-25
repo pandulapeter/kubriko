@@ -44,8 +44,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   dispatchers of what comes from outside the update ask first; only a custom Event reaches one asleep. Collision branches put descendants first.
 - Staying inside the Scene is the type's setting (`staysInsideScene`), not what the edge Event does: that runs when an
   edge starts being reached past, and every frame only for one pushed back. The leaving Event runs once the Actor is
-  wholly outside after having been inside, never for one that stays inside. Outside the edge Event, Bounce off the edge reads
-  the edges the last move reached past from fields, so a custom Block with it needs nothing of its callers.
+  wholly outside after having been inside, never for one that stays inside. Outside the edge Event, Bounce off the edge looks
+  which edges the Actor is at then, so one that something put elsewhere since its last move doesn't turn back.
 - Animations and a sprite's frames step before the Events, so what an Event starts or sets shows on that frame.
 - Timers all count down first in a frame, before anything on it can start one, and finish after that, so one started by
   another Timer's Event (or a Manager type's added Event) takes its whole time whatever their names, and one an Event stops

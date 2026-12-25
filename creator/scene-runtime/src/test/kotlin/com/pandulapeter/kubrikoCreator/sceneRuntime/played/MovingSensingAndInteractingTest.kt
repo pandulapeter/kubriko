@@ -63,6 +63,21 @@ class MovingSensingAndInteractingTest {
         assertNoFrameAllocates()
     }
 
+    @Test
+    fun anActorPutElsewhereForgetsTheEdgeItWasAt() = playableGameTest {
+        val pacer = place(Pacer.metadata, x = 0f)
+        pacer.pushX = SPEED
+        pacer.order = 1f
+        advanceFrames()
+        pacer.order = 0f
+        pacer.body.position = SceneOffset(919f.sceneUnit, 0f.sceneUnit)
+        advanceFrames()
+        assertTrue(pacer.body.position.x.raw > 920f, "Its last move reached past the edge.")
+        pacer.body.position = SceneOffset.Zero
+        advanceFrames(20)
+        assertEquals(SPEED, pacer.velocity.x.raw, "It keeps moving towards the edge it is far from.")
+    }
+
     /**
      * Pushes [pacer] over the edge of the screen at its [side], 960 away, which its own half, 40, reaches first.
      */

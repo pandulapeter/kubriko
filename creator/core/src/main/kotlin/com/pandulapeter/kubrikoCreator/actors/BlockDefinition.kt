@@ -95,7 +95,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("bounceOffEdge")
-    @Description("Turns the velocity of the Actor away from each edge of the Scene (or of the screen, when the Scene has no bounds) its last move reached past, if it still moves towards it: in an edgeTouched Event, or anywhere else, where it does nothing away from the edges.")
+    @Description("Turns the velocity of the Actor away from each edge of the Scene (or of the screen, when the Scene has no bounds) it is at, if it still moves towards it: in an edgeTouched Event, or anywhere else, where it does nothing away from the edges.")
     public data object BounceOffEdge : BlockDefinition
 
     @Serializable
