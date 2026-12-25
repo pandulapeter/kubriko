@@ -144,6 +144,8 @@ internal fun ConditionParameters(
             StateChoice(condition.state, statesOfOwner(condition.actorType, scope), { onConditionChange(condition.copy(state = it)) })
         }
         is ConditionDefinition.CastMember -> CastConditionParameters(condition, scope, onConditionChange)
+        is ConditionDefinition.Beat -> BeatConditionParameters(condition, scope, onConditionChange)
+        is ConditionDefinition.Conversation -> ConversationConditionParameters(condition, scope, onConditionChange)
         is ConditionDefinition.LostActor -> YesNoChoice(condition.isLost, Res.string.condition_was_gone, Res.string.condition_was_not_gone) { onConditionChange(condition.copy(isLost = it)) }
         is ConditionDefinition.Paused -> YesNoChoice(condition.isPaused, Res.string.condition_is_paused, Res.string.condition_is_not_paused) { onConditionChange(condition.copy(isPaused = it)) }
     }

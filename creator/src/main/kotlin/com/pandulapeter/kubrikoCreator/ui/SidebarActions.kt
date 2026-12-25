@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -105,6 +106,7 @@ internal fun rememberFolderTreeActions(
                 SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> selection.selectType(ProjectCustomBlocks.TYPE_NAME)
                 SidebarFixedRow.CUSTOM_EVENTS -> selection.openCustomEvents()
                 SidebarFixedRow.CAST -> selection.openCast()
+                SidebarFixedRow.CONVERSATIONS -> selection.selectType(Conversations.TYPE_NAME)
             }
         },
         onNewSharedCustomBlock = {

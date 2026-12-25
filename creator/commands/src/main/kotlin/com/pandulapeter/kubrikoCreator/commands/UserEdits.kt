@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.isStandIn
 
 /**
  * The edits the user asked for in the types' editors and that were made, for the next one asked for before they showed: it is
@@ -63,9 +63,9 @@ internal class UserEdits {
     }
 
     /**
-     * What is the same instance for as long as nothing changes it: the project's own custom Blocks get a new stand-in each time.
+     * What is the same instance for as long as nothing changes it: a stand-in is a new one each time.
      */
-    private val BlockTypeDefinition.state: Any get() = if (name == ProjectCustomBlocks.TYPE_NAME) events else this
+    private val BlockTypeDefinition.state: Any get() = if (isStandIn) events else this
 
     private class Shown(val state: Any, val madeBefore: Int)
 

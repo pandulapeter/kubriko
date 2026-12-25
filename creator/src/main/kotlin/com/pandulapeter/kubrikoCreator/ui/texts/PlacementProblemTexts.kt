@@ -39,9 +39,6 @@ import kubriko.creator.generated.resources.error_placement_block_takes_time_amon
 import kubriko.creator.generated.resources.error_placement_block_takes_time_in_custom_block_with_result
 import kubriko.creator.generated.resources.error_placement_block_takes_time_in_project_block
 import kubriko.creator.generated.resources.error_placement_block_takes_time_outside_routine
-import kubriko.creator.generated.resources.error_placement_cast_member_not_counted
-import kubriko.creator.generated.resources.error_placement_cast_other_without_other
-import kubriko.creator.generated.resources.error_placement_cast_this_in_manager_type
 import kubriko.creator.generated.resources.error_placement_color_property_missing
 import kubriko.creator.generated.resources.error_placement_color_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
@@ -221,12 +218,14 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.OTHER_STATE_OF_OTHER_TYPE -> Res.string.error_placement_other_state_of_other_type
     PlacementProblem.SENSING_IN_MANAGER_TYPE -> Res.string.error_placement_sensing_in_manager_type
     PlacementProblem.SENSING_OTHER_WITHOUT_OTHER -> Res.string.error_placement_sensing_other_without_other
-    PlacementProblem.CAST_THIS_IN_MANAGER_TYPE -> Res.string.error_placement_cast_this_in_manager_type
-    PlacementProblem.CAST_OTHER_WITHOUT_OTHER -> Res.string.error_placement_cast_other_without_other
-    PlacementProblem.CAST_MEMBER_NOT_COUNTED -> Res.string.error_placement_cast_member_not_counted
     PlacementProblem.PLACE_OTHER_WITHOUT_OTHER -> Res.string.error_placement_place_other_without_other
     PlacementProblem.PLACE_IN_MANAGER_TYPE -> Res.string.error_placement_place_in_manager_type
     PlacementProblem.TIME_IN_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_time_in_state_in_manager_type
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
+    PlacementProblem.EVENT_CONVERSATION_STARTED_IN_MANAGER_TYPE, PlacementProblem.EVENT_CONVERSATION_ENDED_IN_MANAGER_TYPE, PlacementProblem.EVENT_BEAT_IN_ACTOR_TYPE, PlacementProblem.BLOCK_OUTSIDE_BEAT,
+    PlacementProblem.BEAT_OF_ANOTHER_STORYLINE, PlacementProblem.JOURNAL_NOT_ALLOWED, PlacementProblem.EVENT_CONVERSATION_IN_TYPE, PlacementProblem.BLOCK_SAY_ALOUD_IN_MANAGER_TYPE,
+    PlacementProblem.BLOCK_OUTSIDE_CONVERSATION, PlacementProblem.BLOCK_WAIT_FOR_EVENT_IN_CONVERSATION, PlacementProblem.SECTION_INSIDE_BLOCK, PlacementProblem.CONVERSATION_OTHER_WITHOUT_OTHER, PlacementProblem.CONVERSATION_WITH_THIS_IN_MANAGER_TYPE,
+    PlacementProblem.CONVERSATION_WITH_OTHER_WITHOUT_OTHER, PlacementProblem.CAST_MEMBER_NOT_COUNTED, PlacementProblem.CAST_THIS_IN_MANAGER_TYPE, PlacementProblem.CAST_OTHER_WITHOUT_OTHER,
+    -> storyResource()
 }

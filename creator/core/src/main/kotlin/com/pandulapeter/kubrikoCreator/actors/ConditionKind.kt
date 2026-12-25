@@ -36,6 +36,8 @@ public enum class ConditionKind(
     RESULT({ ConditionDefinition.Result() }),
     IN_STATE({ ConditionDefinition.InState() }, needsActor = true),
     CAST_MEMBER({ ConditionDefinition.CastMember() }),
+    CONVERSATION({ ConditionDefinition.Conversation() }),
+    BEAT({ ConditionDefinition.Beat() }),
     COMBINED({ ConditionDefinition.Combined() }, isAvailableForTexts = true);
 
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = !needsActor || kind == BlockTypeKind.ACTOR
@@ -61,6 +63,8 @@ public enum class ConditionKind(
             is ConditionDefinition.Result -> RESULT
             is ConditionDefinition.InState -> IN_STATE
             is ConditionDefinition.CastMember -> CAST_MEMBER
+            is ConditionDefinition.Conversation -> CONVERSATION
+            is ConditionDefinition.Beat -> BEAT
             is ConditionDefinition.Combined -> COMBINED
         }
     }

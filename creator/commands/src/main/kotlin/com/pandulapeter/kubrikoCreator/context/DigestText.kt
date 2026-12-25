@@ -80,6 +80,16 @@ internal object DigestText {
                 append('\n')
             }
         }
+        if (digest.conversations.isNotEmpty()) {
+            append("\nConversations, which startConversation Blocks start (${DefinitionPaths.CONVERSATIONS_DIRECTORY}):\n")
+            digest.conversations.forEach { conversation ->
+                append("- ").append(conversation.name)
+                conversation.with?.let { append(", with an Actor of ").append(it) }
+                if (level < Level.NAMES && conversation.speakers.isNotEmpty()) append(", said by ").append(conversation.speakers.joinToString(", "))
+                if (level < Level.NAMES) conversation.description?.let { append(": ").append(it) }
+                append('\n')
+            }
+        }
         // Asked for a Scene to start with other values, agents reached for an Actor setting them rather than look this up.
         if (level < Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
         if (digest.scenes.isNotEmpty()) {

@@ -288,4 +288,6 @@ private fun subjectText(subject: RelationSubject) = when (subject) {
     is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) subject.name else stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
     is RelationSubject.CustomEvent -> subject.name
     is RelationSubject.CastMember -> subject.name
+    is RelationSubject.Beat -> subject.name
+    is RelationSubject.Conversation -> subject.name
 }

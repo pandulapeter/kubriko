@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.withEventMoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -33,8 +33,8 @@ public object MoveEvent : WriteCommand<MoveEvent.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.targetIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
-        // The shared custom Blocks' order isn't saved: their files load sorted by name.
-        ?: Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }
+        // The order of what a stand-in holds isn't saved: its files load sorted by name.
+        ?: Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED).takeIf { StandIn.called(input.actorType) != null }
         ?: validateIndex(input.targetIndex, context.requireType(input.actorType).events.lastIndex)
 
     override fun followed(input: Input, type: FollowedType): Input? {

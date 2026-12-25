@@ -117,7 +117,29 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("When the Actor that interacts presses its key or gamepad button while this Actor is the one it is offered. The Actor that interacts is its other Actor. Only Actor types have it.")
     @SerialName("interactedWith")
-    INTERACTED_WITH(PlacementProblem.EVENT_INTERACTED_WITH_IN_MANAGER_TYPE);
+    INTERACTED_WITH(PlacementProblem.EVENT_INTERACTED_WITH_IN_MANAGER_TYPE),
+
+    @Description("When a conversation this Actor is in starts: one held with it, or one a line of which the member of the cast it is says. Its Blocks run before the first line. Only Actor types have it.")
+    @SerialName("conversationStarted")
+    CONVERSATION_STARTED(PlacementProblem.EVENT_CONVERSATION_STARTED_IN_MANAGER_TYPE),
+
+    @Description("When a conversation this Actor is in ends, unless the Actor is what was removed. A conversation condition tells whether it was interrupted. Only Actor types have it.")
+    @SerialName("conversationEnded")
+    CONVERSATION_ENDED(PlacementProblem.EVENT_CONVERSATION_ENDED_IN_MANAGER_TYPE),
+
+    @Description("Not something that happens: a conversation of the project, in a file of its own, never in a type. Its Blocks run one after another as a routine's do, once a startConversation Block starts it: say Blocks are its lines, choice Blocks what the player can answer, and any other Block does its thing between them, so if Blocks around lines and choices are their conditions. It stands still while the game is paused. It has a name, and an otherActorType if it is held with an Actor, which is its other Actor.")
+    @SerialName("conversation")
+    CONVERSATION(PlacementProblem.EVENT_CONVERSATION_IN_TYPE),
+
+    @Description("A step of a story. A Manager type's beats, in their order, are a storyline: the first starts with the game, and a beat is over once its Blocks, which run one after another as a routine's do, have all run, when the one after it starts, unless a goToBeat or endStory Block chose otherwise. So what it waits for (a waitUntil or waitForEvent Block) is what finishes it, the Blocks before that run as it starts, and those after it as it finishes. The story stays where it is when the Scene changes. A game may have several storylines, each a Manager type, whose Properties are what its story remembers. It has a name of its own in the whole project, and may have a journal text. Only Manager types have it.")
+    @SerialName("beat")
+    BEAT(PlacementProblem.EVENT_BEAT_IN_ACTOR_TYPE);
+
+    /**
+     * Whether the Event is about a conversation the Actor is in.
+     */
+    public val isAboutConversation: Boolean
+        get() = this == CONVERSATION_STARTED || this == CONVERSATION_ENDED
 
     /**
      * Whether the Event is about interacting, so the Actor that interacts is its other Actor.
@@ -135,7 +157,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      * Whether the Event is a routine, whose Blocks may take time ([TimeBlock]).
      */
     public val isRoutine: Boolean
-        get() = this == STATE_ROUTINE || this == ROUTINE
+        get() = this == STATE_ROUTINE || this == ROUTINE || this == CONVERSATION || this == BEAT
 
     /**
      * Whether the Event can be limited to a state, which it names in `state`: what happens while an Actor is in a scene,
@@ -143,8 +165,8 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      */
     public val canBeLimitedToState: Boolean
         get() = when (this) {
-            EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED, IN_REACH, OUT_OF_REACH, INTERACTED_WITH -> true
-            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE, ROUTINE, OFFER_INTERACTION -> false
+            EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED, IN_REACH, OUT_OF_REACH, INTERACTED_WITH, CONVERSATION_STARTED, CONVERSATION_ENDED -> true
+            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE, ROUTINE, OFFER_INTERACTION, CONVERSATION, BEAT -> false
         }
 
     /**
@@ -175,18 +197,20 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      * Whether the Event reacts to Actors of another Actor type, which it names in `otherActorType`.
      */
     public val takesActorType: Boolean
-        get() = this == COLLISION || this == ACTOR_ADDED || this == ACTOR_REMOVED
+        get() = this == COLLISION || this == ACTOR_ADDED || this == ACTOR_REMOVED || this == CONVERSATION
 
     /**
-     * Whether a type of [kind] can react to this Event. Managers aren't in the Scene, so they have no position, edges, or
+     * Whether a type of [kind] can react to this Event, which none does to a conversation, only what stands in for them all
+     * ([Conversations.standIn]). Managers aren't in the Scene, so they have no position, edges, or
      * collisions, and they start with the game and outlive every Scene, so they are the ones to hear about Actors coming
      * and going.
      */
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
-        GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
+        GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED, BEAT -> kind == BlockTypeKind.MANAGER
         ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE,
-        OFFER_INTERACTION, IN_REACH, OUT_OF_REACH, INTERACTED_WITH,
+        OFFER_INTERACTION, IN_REACH, OUT_OF_REACH, INTERACTED_WITH, CONVERSATION_STARTED, CONVERSATION_ENDED,
         -> kind == BlockTypeKind.ACTOR
+        CONVERSATION -> false
         EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT, ROUTINE -> true
     }
 }

@@ -210,6 +210,31 @@ public data class HealthFinding(
         CAST_MEMBER_NEVER_THERE,
 
         /**
+         * A conversation no Block or Kotlin starts.
+         */
+        CONVERSATION_NEVER_STARTED,
+
+        /**
+         * A member of the cast, [detail], saying a line of a conversation, [usage], though they are never in the game.
+         */
+        SPEAKER_NEVER_THERE,
+
+        /**
+         * A question of a conversation with a single choice, at the place in [detail], where the player has nothing to choose.
+         */
+        SINGLE_CHOICE,
+
+        /**
+         * A Block of a conversation, at the place in [detail], after one that always goes elsewhere, so it is never reached.
+         */
+        UNREACHED_LINE,
+
+        /**
+         * A beat no other goes on with, so its storyline never gets there.
+         */
+        BEAT_NEVER_REACHED,
+
+        /**
          * An Actor type ([subject]) whose Actors start in a state ([detail]) that carries an Actor, which they start
          * carrying nothing, so its Events wait until a Switch to Block hands it one: only a file edited by hand can make
          * one, since the commands refuse it.
@@ -254,6 +279,11 @@ public data class HealthFinding(
             Kind.UNRECEIVED_CUSTOM_EVENT,
             Kind.UNSENT_CUSTOM_EVENT,
             Kind.CAST_MEMBER_NEVER_THERE,
+            Kind.CONVERSATION_NEVER_STARTED,
+            Kind.BEAT_NEVER_REACHED,
+            Kind.SPEAKER_NEVER_THERE,
+            Kind.SINGLE_CHOICE,
+            Kind.UNREACHED_LINE,
             Kind.CARRIED_BY_FIRST_STATE,
             Kind.TIMER_NEVER_STARTED,
             Kind.ROUTINE_NEVER_STARTED,
@@ -293,6 +323,11 @@ public data class HealthFinding(
         Kind.UNRECEIVED_CUSTOM_EVENT -> "$subject: no customEvent Event receives it, so sending it does nothing."
         Kind.UNSENT_CUSTOM_EVENT -> "$subject: no sendEvent Block sends it, so the Events receiving it never run."
         Kind.CAST_MEMBER_NEVER_THERE -> "$subject: no Scene places it and no Block adds it, so what the Blocks say of it never happens."
+        Kind.CONVERSATION_NEVER_STARTED -> "$subject: no startConversation Block starts it, so it is never held."
+        Kind.SPEAKER_NEVER_THERE -> "$subject: $detail has lines in it, but no Scene places $detail and no Block adds it."
+        Kind.SINGLE_CHOICE -> "$detail: the only choice there, so the player has nothing to choose; add another choice after its end, or make it a line."
+        Kind.UNREACHED_LINE -> "$detail: never reached, since the Block before it always goes elsewhere; put a section Block before it that something goes to, or remove it."
+        Kind.BEAT_NEVER_REACHED -> "$subject: its storyline never gets there, since the beat before it always goes elsewhere and no goToBeat Block leads to it."
         Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
         Kind.CARRIED_BY_FIRST_STATE -> "$subject: its Actors start in $detail, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first."
         Kind.STATES_SWITCH_ENDLESSLY -> "$subject: its states switch to each other as they start, which never ends ($detail); put a switchState Block of theirs in an if, or in another Event."

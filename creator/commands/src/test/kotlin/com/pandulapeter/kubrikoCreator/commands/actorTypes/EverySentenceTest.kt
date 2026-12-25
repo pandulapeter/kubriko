@@ -34,7 +34,7 @@ class EverySentenceTest {
         val misread = sortedSetOf<String>()
         val alike = sortedSetOf<String>()
         var count = 0
-        project.types.forEach { type ->
+        project.typesWithStandIns.forEach { type ->
             val scope = project.scopeOf(type, sceneNames = null, audioFiles = null)
             val seen = HashSet<Any>()
             type.events.forEach { event ->

@@ -19,7 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventTrigger
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 
 /**
@@ -74,8 +74,8 @@ internal val LocalPlaceTypes = staticCompositionLocalOf { PlaceTypes() }
 @Composable
 internal fun rememberPlaceTypes(blockTypes: BlockTypes?): PlaceTypes {
     val types = blockTypes?.types?.collectAsState()
-    val projectBlocks = blockTypes?.projectBlocks?.collectAsState()
-    return remember(types, projectBlocks) { PlaceTypes { ProjectCustomBlocks.withStandIn(types?.value.orEmpty(), projectBlocks?.value.orEmpty()) } }
+    val standIns = StandIn.entries.map { it to blockTypes?.definitions(it.kind)?.collectAsState() }
+    return remember(types, standIns.map { it.second }) { PlaceTypes { types?.value.orEmpty() + standIns.map { (standIn, definitions) -> standIn.of(definitions?.value.orEmpty()) } } }
 }
 
 /**

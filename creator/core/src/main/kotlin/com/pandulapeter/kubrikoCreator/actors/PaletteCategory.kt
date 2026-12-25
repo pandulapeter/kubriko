@@ -18,6 +18,7 @@ public enum class PaletteCategory(public val id: String) {
     PROPERTIES("properties"),
     FLOW("flow"),
     TIMERS("timers"),
+    STORY("story"),
     SCENES("scenes"),
     AUDIO("audio"),
     CAMERA("camera"),

@@ -39,7 +39,7 @@ internal class ConditionForms(
     val condition: SentenceRule<ConditionDefinition> = later { conditions }
 
     private val conditions: SentenceRule<ConditionDefinition> by lazy {
-        val single = anyOf(anyOf(comparisons()), anyOf(properties()), anyOf(others()), anyOf(cast()), sight(), form(ConditionPhrase.GROUPED, condition or ConditionDefinition.Combined()) { it })
+        val single = anyOf(anyOf(comparisons()), anyOf(properties()), anyOf(others()), anyOf(cast()), StoryForms(scope).conditions, ConversationForms(scope, values).conditions, sight(), form(ConditionPhrase.GROUPED, condition or ConditionDefinition.Combined()) { it })
         anyOf(
             single,
             ListRule(single, isAll = true, minimum = 2).map { ConditionDefinition.Combined(it, isAll = true) },

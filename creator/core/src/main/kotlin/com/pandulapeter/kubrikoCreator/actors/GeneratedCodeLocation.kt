@@ -26,4 +26,26 @@ public data class GeneratedCodeLocation(
      * The folder of [subpackage] of the project's package (`generated`, `ui`), relative to the project root.
      */
     public fun directoryOf(subpackage: String): String = "$packageDirectory/$subpackage"
+
+    /**
+     * The path of the generated file called [name], relative to the project root.
+     */
+    public fun generatedPathOf(name: String): String = if (name == GeneratedNames.TEXTS) textsPath else "$generatedDirectory/${fileNameOf(name)}"
+
+    /**
+     * Whether the file at [path], relative to the project root, is one Kubriko Creator generates.
+     */
+    public fun isGenerated(path: String): Boolean = path.startsWith("$generatedDirectory/") || path == textsPath
+
+    private val generatedDirectory get() = directoryOf("generated")
+    private val textsPath get() = "${sourceDirectory.substringBeforeLast('/', missingDelimiterValue = "").let { if (it.isEmpty()) "" else "$it/" }}composeResources/values/$TEXTS_FILE"
+
+    public companion object {
+        private const val TEXTS_FILE = "generated_texts.xml"
+
+        /**
+         * What the file of the generated file called [name] is called.
+         */
+        public fun fileNameOf(name: String): String = if (name == GeneratedNames.TEXTS) TEXTS_FILE else "$name.kt"
+    }
 }

@@ -26,7 +26,7 @@ internal fun NameUse.relationKind(eventType: EventType?): RelationKind? = when (
     NameRole.HAS_VALUE_FOR -> RelationKind.HAS_VALUE_FOR
     NameRole.SHOWN_AS -> RelationKind.SHOWN_AS
     NameRole.CARRIES -> null
-    NameRole.DECLARES -> RelationKind.DECLARES.takeIf { kind == NamedKind.CUSTOM_BLOCK || kind == NamedKind.ROUTINE }
+    NameRole.DECLARES -> RelationKind.DECLARES.takeIf { kind == NamedKind.CUSTOM_BLOCK || kind == NamedKind.ROUTINE || kind == NamedKind.CONVERSATION || kind == NamedKind.BEAT }
     NameRole.TRIGGERS -> when (kind) {
         NamedKind.TIMER -> RelationKind.USES_TIMER
         NamedKind.STATE -> RelationKind.USES_STATE
@@ -46,6 +46,13 @@ internal fun NameUse.relationKind(eventType: EventType?): RelationKind? = when (
     NameRole.CHECKS_STATE -> if (kind == NamedKind.STATE) RelationKind.USES_STATE else RelationKind.CHECKS_STATE_OF
     NameRole.CHANGES -> RelationKind.CHANGES
     NameRole.CHECKS_MEMBER -> RelationKind.CHECKS_MEMBER
+    NameRole.HELD_WITH -> RelationKind.HELD_WITH
+    NameRole.SAYS -> RelationKind.SAID_BY
+    NameRole.STARTS -> RelationKind.STARTS_CONVERSATION
+    NameRole.GOES_ON_WITH -> RelationKind.GOES_ON_WITH
+    NameRole.CHECKS_BEAT -> RelationKind.CHECKS_BEAT
+    NameRole.WAITS_FOR -> RelationKind.WAITS_FOR
+    NameRole.CHECKS_CONVERSATION -> RelationKind.CHECKS_CONVERSATION
     NameRole.CHECKS, NameRole.SHOWS -> RelationKind.READS
     NameRole.READS_VALUE -> RelationKind.READS_VALUE
     NameRole.GIVES -> when {
@@ -71,7 +78,7 @@ internal fun NameUse.relationKind(eventType: EventType?): RelationKind? = when (
  */
 internal val NameUse.isChecked: Boolean
     get() = when (role) {
-        NameRole.COUNTS, NameRole.MEASURES, NameRole.LOOKS_FOR, NameRole.CHECKS_STATE, NameRole.CHECKS_MEMBER, NameRole.CHECKS, NameRole.CHECKS_RESULT -> true
+        NameRole.COUNTS, NameRole.MEASURES, NameRole.LOOKS_FOR, NameRole.CHECKS_STATE, NameRole.CHECKS_MEMBER, NameRole.CHECKS_CONVERSATION, NameRole.CHECKS_BEAT, NameRole.CHECKS, NameRole.CHECKS_RESULT -> true
         else -> false
     }
 
@@ -80,7 +87,7 @@ internal val NameUse.isChecked: Boolean
  */
 internal val NameUse.isUnchosenWhenGone: Boolean
     get() = when (role) {
-        NameRole.SENSES, NameRole.HEADS_FOR, NameRole.LOOKS_PAST, NameRole.IS_STARTING_VALUE, NameRole.IS_CAST_AS, NameRole.HAS_VALUE_FOR, NameRole.SHOWN_AS -> true
+        NameRole.SENSES, NameRole.HEADS_FOR, NameRole.LOOKS_PAST, NameRole.IS_STARTING_VALUE, NameRole.IS_CAST_AS, NameRole.HAS_VALUE_FOR, NameRole.SHOWN_AS, NameRole.HELD_WITH, NameRole.SAYS -> true
         NameRole.GIVES -> kind != NamedKind.PROPERTY && kind != NamedKind.PARAMETER
         else -> false
     }

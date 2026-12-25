@@ -21,8 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -207,7 +207,7 @@ internal fun WorkspaceCenter(
 }
 
 private fun selectedBlockTypeOf(selection: WorkspaceSelection, blockTypes: List<BlockTypeDefinition>, vocabulary: ProjectVocabulary) = (selection as? WorkspaceSelection.BlockType)?.let { selected ->
-    if (selected.name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(vocabulary.projectBlocks) else blockTypes.firstOrNull { it.name == selected.name }
+    StandIn.called(selected.name)?.of(vocabulary.definitions) ?: blockTypes.firstOrNull { it.name == selected.name }
 }
 
 /**
@@ -380,7 +380,7 @@ private fun TypeEditorOf(
 ) = key(definition.kind, identity) {
     val typeEditorContexts = remember { TypeEditorContextCache() }
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
-        typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words, vocabulary.cast)
+        typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.definitions, vocabulary.words)
     }
     val kotlinParent = remember(definition, context.scope, vocabulary.kotlinParents) { context.scope.family?.let { KotlinParent.of(definition, it, vocabulary.kotlinParents) } }
     ProjectBoundFields {

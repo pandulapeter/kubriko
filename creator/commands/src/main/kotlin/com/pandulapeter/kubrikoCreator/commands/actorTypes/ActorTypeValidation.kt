@@ -23,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
@@ -36,10 +35,9 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
-import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
-import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.becomesTrueProblem
@@ -66,11 +64,15 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateConversationName
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateConversationNames
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateConversationPart
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateCallAgainstLoops
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateReceivingEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSend
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSendsOffTheFrame
-import com.pandulapeter.kubrikoCreator.commands.resources.gameResourcePaths
+import com.pandulapeter.kubrikoCreator.commands.storylines.validateBeatName
+import com.pandulapeter.kubrikoCreator.commands.storylines.validateStoryNames
 import com.pandulapeter.kubrikoCreator.context.rules.ProjectRules
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 
@@ -89,13 +91,13 @@ internal fun CommandContext.requireActorType(name: String) = checkNotNull(model.
 internal fun CommandContext.requireManagerType(name: String) = checkNotNull(model.managerType(name))
 
 /**
- * Why there is no Actor type or Manager type called [name] to change; the stand-in of the project custom Blocks
- * ([ProjectCustomBlocks.TYPE_NAME]) is one only for a command changing Events and Blocks, which [allowsProject].
+ * Why there is no Actor type or Manager type called [name] to change; a stand-in ([StandIn]) is one only for a command changing
+ * Events and Blocks, which [allowsProject].
  */
 internal fun CommandContext.validateType(name: String, allowsProject: Boolean = false): Rejection? = when {
     blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
-    name == ProjectCustomBlocks.TYPE_NAME && allowsProject -> null
-    name == ProjectCustomBlocks.TYPE_NAME || model[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, model.types.map { it.name }, name)
+    StandIn.called(name) != null && allowsProject -> null
+    StandIn.called(name) != null || model[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, model.types.map { it.name }, name)
     else -> null
 }
 
@@ -177,7 +179,7 @@ internal fun CommandContext.validateEvent(typeName: String, eventIndex: Int): Re
  * Whether [this] Event has what only a custom Block has, which a file edited by hand may give another Event.
  */
 private val EventDefinition.hasCustomBlockFields
-    get() = name != null || description != null || parameters.isNotEmpty() || sentence != null || category != null || icon != null || result != null || kotlinBody
+    get() = (type != EventType.CONVERSATION && type != EventType.BEAT && (name != null || description != null)) || parameters.isNotEmpty() || sentence != null || category != null || icon != null || result != null || kotlinBody
 
 internal fun CommandContext.validateBlock(typeName: String, eventIndex: Int, blockIndex: Int): Rejection? = validateEvent(typeName, eventIndex) ?: run {
     val blocks = requireType(typeName).events[eventIndex].blocks
@@ -214,7 +216,7 @@ internal fun validateEvent(
     val timer = event.timer
     val otherActorType = event.otherActorType
     val state = event.state
-    event.type.problemIn(scope.kind)?.let { return Rejection(it) }
+    event.type.problemIn(scope.kind)?.takeIf { StandIn.called(scope.typeName)?.eventType != event.type }?.let { return Rejection(it) }
     validateRoutineName(event)?.let { return it }
     return when {
         key != null && !event.type.takesKey -> Rejection(PlacementProblem.KEY_NOT_ALLOWED)
@@ -225,9 +227,12 @@ internal fun validateEvent(
         state == null && event.type.isAboutState -> Rejection(PlacementProblem.STATE_MISSING)
         state != null && state !in scope.stateNames -> unknownState(state, scope)
         event.group != null && event.type != EventType.DECIDE_STATE -> Rejection(PlacementProblem.RULE_GROUP_NOT_ALLOWED)
+        event.type != EventType.BEAT && event.journal != null -> Rejection(PlacementProblem.JOURNAL_NOT_ALLOWED)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
         else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: event.group?.let(RuleGroupNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope, previousLocals) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
+            event.type == EventType.BEAT -> validateBeatName(event, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
+            event.type == EventType.CONVERSATION -> validateConversationName(event, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
             event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
             else -> validateBlocks(event, event.blocks.indices, scope)
         }
@@ -239,13 +244,13 @@ internal fun validateEvent(
  * what they name may have gone missing long ago.
  */
 internal fun validateBlocks(event: EventDefinition, indexes: Iterable<Int>, scope: BlockScope): Rejection? =
-    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> indexes.firstNotNullOfOrNull { validateBlock(event.blocks[it], event, scopes[it]) } }
+    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> indexes.firstNotNullOfOrNull { validateBlock(event.blocks[it], event, scopes[it]) ?: validateConversationPart(event, it) } }
 
 /**
  * What [validateBlocks] says of each of [event]'s Blocks alone.
  */
 internal fun validateEachBlock(event: EventDefinition, scope: BlockScope): List<Rejection?> =
-    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> event.blocks.mapIndexed { index, block -> validateBlock(block, event, scopes[index]) } }
+    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> event.blocks.mapIndexed { index, block -> validateBlock(block, event, scopes[index]) ?: validateConversationPart(event, index) } }
 
 /**
  * Why [block] can't be in [event], where its [scope] is its own ([scopesOf]). A Block may leave its Property or Actor type
@@ -258,6 +263,8 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: validateTakingTime(block, event, scope)
     ?: scope.becomesTrueProblem?.takeIf { (block as? BlockDefinition.If)?.whenBecomesTrue == true }?.let(::Rejection)
     ?: validateRoutineBlock(block, scope)
+    ?: validateConversationNames(block, scope)
+    ?: validateStoryNames(block, scope)
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }
     ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }
@@ -321,20 +328,6 @@ private val BlockDefinition.resultGiven: CustomBlockResult?
         is BlockDefinition.ResultToggle -> CustomBlockResult.TOGGLE
         else -> null
     }
-
-/**
- * Why a Block can't play the sound at [path], if this project has none there.
- */
-internal fun AudioFiles.missingSound(path: String) = path.takeIf { it !in sounds }?.let {
-    SimilarNames.rejection(LookupProblem.SOUND_MISSING, LookupProblem.SOUND_MISSING_SIMILAR, it, sounds, it)
-}
-
-/**
- * Why a Block can't play the music at [path], if this project has none there.
- */
-internal fun AudioFiles.missingMusic(path: String) = path.takeIf { it !in music }?.let {
-    SimilarNames.rejection(LookupProblem.MUSIC_MISSING, LookupProblem.MUSIC_MISSING_SIMILAR, it, music, it)
-}
 
 private fun validatePropertyReference(reference: PropertyReference, scope: BlockScope): Rejection? {
     val manager = reference.manager
@@ -439,41 +432,6 @@ internal fun ProjectModel.validateNewParent(typeName: String, parent: String, re
             }?.let { Rejection(CommandProblem.PARENT_PROPERTY_KIND, it.name, parent) } ?: kotlinParentOf(parent)?.let { validateKotlinParent(it.qualifiedName, relatives, sharedNames) }
         }
     }
-}
-
-/**
- * Why an Actor type can't be drawn as [sprite]: it isn't an image of the game's own resources, where the generated code
- * looks it up.
- */
-internal fun CommandContext.validateSprite(sprite: String): Rejection? = validateSpriteAmong(sprite, drawableSprites())
-
-/**
- * The images Actor types can be drawn as, or null if they aren't known.
- */
-internal fun CommandContext.drawableSprites(): List<String>? = gameResourcePaths(ResourceKind.SPRITE)?.filter { SpriteFiles.accessorOf(it) != null }
-
-/**
- * [validateSprite] with the images there are, [sprites], given.
- */
-internal fun validateSpriteAmong(sprite: String, sprites: List<String>?): Rejection? = if (SpriteFiles.accessorOf(sprite) == null || sprites?.contains(sprite) == false) {
-    SimilarNames.rejection(LookupProblem.SPRITE_MISSING, LookupProblem.SPRITE_MISSING_SIMILAR, sprite, sprites.orEmpty(), sprite)
-} else {
-    null
-}
-
-/**
- * Why a text can't be drawn in [font]: it isn't a font file of the game's own resources, where the generated code looks
- * it up.
- */
-internal fun CommandContext.validateFont(font: String): Rejection? = validateFontAmong(font, gameResourcePaths(ResourceKind.FONT))
-
-/**
- * [validateFont] with the font files there are, [fonts], given.
- */
-internal fun validateFontAmong(font: String, fonts: List<String>?): Rejection? = if (FontFiles.accessorOf(font) == null || fonts?.contains(font) == false) {
-    SimilarNames.rejection(LookupProblem.FONT_MISSING, LookupProblem.FONT_MISSING_SIMILAR, font, fonts.orEmpty(), font)
-} else {
-    null
 }
 
 /**

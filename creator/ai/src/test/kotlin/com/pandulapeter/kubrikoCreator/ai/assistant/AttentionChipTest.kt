@@ -110,5 +110,8 @@ class AttentionChipTest {
         assertContains(type.description.orEmpty(), DefinitionPaths.PROJECT_BLOCKS_DIRECTORY)
         val event = AttentionChip.Event("project", isManager = false, index = 0, type = EventType.CUSTOM_BLOCK).toContent() as ContentBlock.ResourceLink
         assertTrue(event.name.endsWith("of the shared custom Blocks"), event.name)
+        val conversations = AttentionChip.BlockType("conversations", isManager = true).toContent() as ContentBlock.ResourceLink
+        assertEquals("The conversations", conversations.name)
+        assertContains(conversations.description.orEmpty(), ".kubriko/conversations")
     }
 }

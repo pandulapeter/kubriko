@@ -75,6 +75,7 @@ class ProjectMistakesTest {
     fun theVillageHasNoMistakes() = runTest {
         val context = commandContext(*VillageFixture.types.toTypedArray())
         context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker))
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(VillageFixture.bread))
         assertEquals(emptyList(), context.projectMistakes())
     }
 
@@ -215,5 +216,12 @@ class ProjectMistakesTest {
     private suspend fun TestScope.mistakesWith(vararg types: BlockTypeDefinition, customEvent: CustomEventDefinition): List<ProjectMistake> {
         val repository = FakeBlockTypeRepository(types.toList()).apply { storedCustomEvents[customEvent.name] = customEvent }
         return commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() }).projectMistakes()
+    }
+
+    @Test
+    fun aBeatOfTwoStorylinesIsAMistakeOfBoth() = runTest {
+        fun storyline(name: String) = ManagerTypeDefinition(name, events = listOf(EventDefinition(EventType.BEAT, name = "Opening")))
+        val mistakes = commandContext(storyline("Story"), storyline("SideStory")).projectMistakes()
+        assertEquals(setOf("Story", "SideStory"), mistakes.filter { it.problem == NameProblem.BEAT_TAKEN }.map { it.path.substringAfterLast('/').removeSuffix(".json") }.toSet())
     }
 }

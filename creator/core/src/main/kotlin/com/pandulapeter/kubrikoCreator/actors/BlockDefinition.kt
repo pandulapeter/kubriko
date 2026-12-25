@@ -487,7 +487,7 @@ public sealed interface BlockDefinition {
     public data class Log(
         @Description("The text of the line. {name} is replaced by the value of the Property called name, and {Other.name} by a Property of the Manager type Other, as in \"Score: {Game.score}\".")
         @SerialName("message") val message: String = "",
-    ) : BlockDefinition
+    ) : TemplateBlock
 
     @Serializable
     @SerialName("kotlin")

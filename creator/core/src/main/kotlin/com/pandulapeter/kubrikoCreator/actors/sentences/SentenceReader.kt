@@ -47,7 +47,7 @@ public class SentenceReader(
     public fun matching(line: String): List<BlockDefinition> = readingsOf(line, isTyped = true, block).map { it.value }
 
     private fun <T> readingsOf(line: String, isTyped: Boolean, rule: SentenceRule<T>): List<Reading<T>> {
-        val read = SentenceLine(if (isTyped) line.trimStart() else line.trim().removeSuffix("."), isTyped)
+        val read = if (isTyped) SentenceLine(line.trimStart(), isTyped = true) else SentenceLine(line.trim().removeSuffix("."), isTyped = false, wholeText = line.trim())
         if (read.tokens.isEmpty()) return emptyList()
         return read.read(rule, 0).filter { read.isAtEnd(it.end) }.sortedBy { it.cost }.distinctBy { it.value }
     }

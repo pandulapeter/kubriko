@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
@@ -68,11 +69,12 @@ internal fun CommandContext.isUndone(target: CommandTarget?, putBack: Set<String
 
 /**
  * What the commands name the definition of [kind] called [name] as. The project custom Blocks are all one target, the type
- * standing in for them, and a kind without an answer here fails `DefinitionKindsTest`.
+ * standing in for them, as the conversations are, and a kind without an answer here fails `DefinitionKindsTest`.
  */
 public fun targetOf(kind: DefinitionKind<*>, name: String): CommandTarget = when (kind) {
     DefinitionKinds.PROJECT_BLOCKS -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
     DefinitionKinds.CUSTOM_EVENTS -> CommandTarget.CustomEvent(name)
+    DefinitionKinds.CONVERSATIONS -> CommandTarget.BlockType(Conversations.TYPE_NAME)
     DefinitionKinds.CAST -> CommandTarget.CastMember(name)
     else -> error("No command target for a definition of the kind $kind.")
 }

@@ -18,6 +18,9 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationPartner
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -35,7 +38,9 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
@@ -91,6 +96,9 @@ import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
+import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.SetConversationDescription
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -175,6 +183,9 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.RestoreMarkdown
 import com.pandulapeter.kubrikoCreator.commands.screenplay.RestorePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
 import com.pandulapeter.kubrikoCreator.commands.screenplay.UnlinkMentions
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
@@ -232,7 +243,9 @@ class EveryWriteCommandTest {
         events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "half", result = CustomBlockResult.NUMBER)),
         texts = listOf(ScreenTextDefinition("Score: {score}"), ScreenTextDefinition("Two", fontFile = FONT)),
     )
+    private val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening", blocks = listOf(StoryBlock.GoToBeat("Closing"))), EventDefinition(EventType.BEAT, name = "Closing")))
     private val smith = CastMemberDefinition("Smith", "Enemy", title = "The old smith", portrait = SPRITE, values = listOf(PropertyDefinition.Number("speed", 9f)))
+    private val greeting = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Enemy", blocks = listOf(ConversationBlock.Say(Speaker.Member("Smith"), "Good day"), ConversationBlock.StartConversation("Greeting", ConversationPartner.OTHER)))
     private val sceneActors = listOf(
         SceneActorEntry("Enemy", """{"body":{"position":{"x":1.0,"y":2.0}},"speed":4.0,"label":"Boo"}""", "a"),
         SceneActorEntry("Brick", """{"body":{"position":{"x":1.0,"y":2.0}}}""", "b"),
@@ -262,7 +275,7 @@ class EveryWriteCommandTest {
         file("notes.md").writeText("# Notes\n\n[Bats](.kubriko/actors/Bat.json).\n")
         fun existing(vararg paths: String) = paths.filter { File(root, "src/commonMain/composeResources/$it").exists() }
         return commandContext(
-            blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(enemy, bat, brick, loner, game), codeLocation = GeneratedCodeLocation("src/commonMain/kotlin", "com.example"))),
+            blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(enemy, bat, brick, loner, game, story), codeLocation = GeneratedCodeLocation("src/commonMain/kotlin", "com.example"))),
             rootDirectory = root,
             scannedAudioFiles = { AudioFiles(sounds = existing(SOUND, "files/all/other.wav"), music = existing(MUSIC)) },
             spriteFiles = SpriteFiles(mapOf(SPRITE to resource(SPRITE))),
@@ -273,6 +286,7 @@ class EveryWriteCommandTest {
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win"))
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith))
+            context.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting))
             context.scenes.write("main", sceneActors)
             context.scenes.write("other", "[ ]")
             context.scenes.write("worlds/ice", "[ ]")
@@ -367,6 +381,12 @@ class EveryWriteCommandTest {
         Invocation(SetCastMemberDetails, SetCastMemberDetails.Input("Smith", actorType = "Bat", description = "Old.")),
         Invocation(SetCastMemberValue, SetCastMemberValue.Input("Smith", "speed", PropertyDefinition.Number("speed", 1f))),
         Invocation(DeleteCastMember, DeleteCastMember.Input("Smith")),
+        Invocation(RenameBeat, RenameBeat.Input("Closing", "Epilogue")),
+        Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", "It begins", "Get ready.")),
+        Invocation(DeleteBeat, DeleteBeat.Input("Closing")),
+        Invocation(RenameConversation, RenameConversation.Input("Greeting", "Welcome")),
+        Invocation(SetConversationDescription, SetConversationDescription.Input("Greeting", "The first one.")),
+        Invocation(DeleteConversation, DeleteConversation.Input("Greeting")),
         Invocation(SetLocalValue, SetLocalValue.Input("Enemy", 0, "steps", PropertyDefinition.Number("paces"))),
         Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", true)),
         Invocation(SetEventOtherActorType, SetEventOtherActorType.Input("Enemy", 1, "Enemy")),
@@ -441,6 +461,7 @@ class EveryWriteCommandTest {
         "custom Events" to blockTypes!!.customEvents.value,
         "the cast" to blockTypes!!.cast.value,
         "shared custom Blocks" to blockTypes!!.projectBlocks.value,
+        "conversations" to blockTypes!!.model.value.conversations,
         "folders" to FolderGroup.entries.associateWith { foldersOf(it) },
     ) + project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readBytes().toList() }
 
@@ -498,6 +519,7 @@ class EveryWriteCommandTest {
         context.blockTypes!!.types.value.forEach { context.blockTypes.put(it.withDescription(LONG_TEXT)) }
         context.blockTypes.customEvents.value.forEach { context.blockTypes.putCustomEvent(it.copy(description = LONG_TEXT)) }
         context.blockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith.copy(description = LONG_TEXT)))
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting.copy(description = LONG_TEXT)))
         context.scenes.write("main", sceneActors.map { it.copy(state = it.state.dropLast(1) + ""","note":"$LONG_TEXT"}""") })
         listOf(CAVE_PAGE, "notes.md").forEach { File(context.project.rootDirectory, it).appendText("\n$LONG_TEXT\n") }
         context.screenplay.refresh()
@@ -607,6 +629,7 @@ class EveryWriteCommandTest {
     private fun CommandContext.contents(): Map<CommandTarget, Any?> = buildMap {
         blockTypes!!.types.value.forEach { put(CommandTarget.BlockType(it.name), it) }
         put(CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME), blockTypes.projectBlocks.value)
+        put(CommandTarget.BlockType(Conversations.TYPE_NAME), blockTypes.model.value.conversations)
         blockTypes.customEvents.value.forEach { put(CommandTarget.CustomEvent(it.name), it) }
         blockTypes.cast.value.forEach { put(CommandTarget.CastMember(it.name), it) }
         project.rootDirectory.walkTopDown().filter { it.isFile }.forEach { file ->

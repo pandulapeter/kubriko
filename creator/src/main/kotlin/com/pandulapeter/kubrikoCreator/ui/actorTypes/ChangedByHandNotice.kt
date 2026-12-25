@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.ui.DiscardEditsConfirmation
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_convert_to_code
@@ -91,7 +92,7 @@ internal fun ChangedByHandNotice(
         }
         if (isConfirming) {
             DiscardEditsConfirmation(
-                fileName = actorTypeName,
+                fileName = GeneratedCodeLocation.fileNameOf(actorTypeName),
                 message = stringResource(Res.string.discard_changes_made_by_hand_message),
                 onConfirm = {
                     isConfirming = false

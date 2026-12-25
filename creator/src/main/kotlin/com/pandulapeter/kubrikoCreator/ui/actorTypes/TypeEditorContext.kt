@@ -16,8 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import java.util.IdentityHashMap
@@ -61,13 +61,16 @@ internal class TypeEditorContextCache {
         types: List<BlockTypeDefinition>,
         sceneNames: List<String>,
         audioFiles: AudioFiles?,
-        projectBlocks: List<EventDefinition> = emptyList(),
-        customEvents: List<CustomEventDefinition> = emptyList(),
+        definitions: DefinitionSets = DefinitionSets.EMPTY,
         words: List<KotlinWord> = emptyList(),
-        cast: List<CastMemberDefinition> = emptyList(),
     ): TypeEditorContext {
+        val cast = definitions[DefinitionKinds.CAST]
+        val projectBlocks = definitions[DefinitionKinds.PROJECT_BLOCKS]
+        val customEvents = definitions[DefinitionKinds.CUSTOM_EVENTS]
+        // Nothing here reads what is said in them, which a keystroke changes.
+        val conversations = definitions[DefinitionKinds.CONVERSATIONS].mapNotNull { event -> event.name?.let { it to event.otherActorType } }.toMap()
         val family = familyOf(types, cast)
-        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents, words)
+        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents, conversations, words)
         val scope = scope?.takeIf { scopeKey == this.scopeKey } ?: BlockScope.of(
             definition = definition,
             types = types,
@@ -77,7 +80,7 @@ internal class TypeEditorContextCache {
             projectBlocks = projectBlocks,
             customEvents = customEvents,
             words = words,
-        ).copy(managerTypes = managerTypes, customBlockCalls = null, customEventGraph = null).also {
+        ).copy(managerTypes = managerTypes, conversations = conversations, customBlockCalls = null, customEventGraph = null).also {
             this.scopeKey = scopeKey
             this.scope = it
         }

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.screenplay.unusedImagesOf
@@ -345,6 +346,7 @@ private fun WorkspaceDialogsOf(
     blockTypes = controller.blockTypes?.types,
     customEvents = controller.blockTypes?.customEvents,
     cast = controller.blockTypes?.cast,
+    conversations = controller.blockTypes?.definitions(DefinitionKinds.CONVERSATIONS),
     words = controller.blockTypes?.words,
     resources = controller.resources,
     pageNames = controller.commands.context.screenplay.current,

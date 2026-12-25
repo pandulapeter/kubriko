@@ -194,6 +194,7 @@ class DeletingEveryThingTest {
         states.forEach { (typeName, state) ->
             val context = commandContext(*types.toTypedArray())
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = EveryBlockTypes.cast)
+            context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = EveryBlockTypes.conversations)
             val invocation = Invocation(DeleteState, DeleteState.Input(typeName, state))
             val next = family.statesOf(typeName).getOrNull(1)
             if (state == family.statesOf(typeName).first() && next != null && next in family.carriedActorsOf(typeName)) {

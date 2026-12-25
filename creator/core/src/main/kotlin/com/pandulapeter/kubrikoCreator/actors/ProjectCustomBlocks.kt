@@ -34,12 +34,6 @@ public object ProjectCustomBlocks {
     public fun standIn(blocks: List<EventDefinition>): ActorTypeDefinition = ActorTypeDefinition(name = TYPE_NAME, events = blocks)
 
     /**
-     * [types] with the stand-in of [blocks] ([standIn]) among them when there are any, for what follows references
-     * across the project (relations, usages, and cleanup), which then reach the project custom Blocks and their calls.
-     */
-    public fun withStandIn(types: List<BlockTypeDefinition>, blocks: List<EventDefinition>): List<BlockTypeDefinition> = if (blocks.isEmpty()) types else types + standIn(blocks)
-
-    /**
      * The signatures of the custom Blocks of [blocks] an Actor type whose own and inherited ones are [declared] calls: those
      * of a name it doesn't declare or inherit.
      */

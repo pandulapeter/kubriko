@@ -84,7 +84,7 @@ internal data class FollowedPlaces(
  * The project's types, the shared custom Blocks among them, that [change] changes, as it makes them.
  */
 internal fun CommandContext.typesChangedBy(change: (BlockTypeDefinition) -> BlockTypeDefinition): List<BlockTypeDefinition> =
-    model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
+    model.typesWithStandIns.mapNotNull { type -> change(type).takeIf { it != type } }
 
 /**
  * The project-wide definitions beside the types that naming what [renaming] says changes, as it makes them.

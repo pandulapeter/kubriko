@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.EventTrigger
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.text
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.title
 import kubriko.creator.generated.resources.Res
@@ -24,7 +23,6 @@ import kubriko.creator.generated.resources.place_event_block
 import kubriko.creator.generated.resources.place_event_detail
 import kubriko.creator.generated.resources.place_type_event
 import kubriko.creator.generated.resources.place_type_event_block
-import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.state_choose
 import kubriko.creator.generated.resources.usage_place_block
 import kubriko.creator.generated.resources.usage_place_event
@@ -37,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun typePlaceText(typeName: String, eventIndex: Int? = null, blockIndex: Int? = null): String {
-    val name = if (typeName == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.project_custom_blocks) else typeName
+    val name = shownTypeName(typeName)
     if (eventIndex == null) return name
     val parts = rememberTypePlaceParts(typeName, eventIndex, blockIndex)
     return when {
@@ -68,7 +66,7 @@ internal fun eventPlaceText(typeName: String, eventIndex: Int, blockIndex: Int?)
  */
 @Composable
 private fun EventTrigger.placeTitle(): String {
-    val title = customBlock ?: stringResource(type.title)
+    val title = customBlock ?: conversation ?: beat ?: stringResource(type.title)
     val limit = state?.takeIf { type.canBeLimitedToState }?.let { stringResource(Res.string.event_detail_while_state, it) }
     val detail = listOfNotNull(placeSubject(), limit).joinToString(" ")
     return if (detail.isEmpty()) title else stringResource(Res.string.place_event_detail, title, detail)

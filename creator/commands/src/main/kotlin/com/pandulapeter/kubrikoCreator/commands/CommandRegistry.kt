@@ -64,6 +64,9 @@ import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
+import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.SetConversationDescription
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -152,6 +155,9 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -294,6 +300,12 @@ public class CommandRegistry(
                 SetCastMemberDetails,
                 SetCastMemberValue,
                 DeleteCastMember,
+                RenameBeat,
+                SetBeatTexts,
+                DeleteBeat,
+                RenameConversation,
+                SetConversationDescription,
+                DeleteConversation,
                 SetLocalValue,
                 SetCustomBlockKotlinBody,
                 SetEventOtherActorType,

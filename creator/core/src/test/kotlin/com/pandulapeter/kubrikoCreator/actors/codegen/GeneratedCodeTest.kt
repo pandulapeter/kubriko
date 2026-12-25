@@ -36,8 +36,8 @@ class GeneratedCodeTest {
     fun aBlockIsGeneratedExactlyWhereItsCodeIsntAComment() = BlockTypeKind.entries.forEach { kind ->
         val scope = BlockScope("Type", kind, otherActor = OtherActor())
         BlockKind.entries.forEach { blockKind ->
-            // A routine generates the Blocks that take time itself (RoutineCode), around the code of the others.
-            EventType.entries.filterNot { it.isRoutine && blockKind.routines == RoutinePlacement.ONLY_IN_ROUTINES }.forEach { eventType ->
+            // A routine generates the Blocks that take time itself (RoutineCode), around the code of the others, and a conversation and a beat what they are made of.
+            EventType.entries.filterNot { it.isRoutine && (blockKind.routines == RoutinePlacement.ONLY_IN_ROUTINES || blockKind.onlyIn == EventType.CONVERSATION || blockKind.onlyIn == EventType.BEAT) }.forEach { eventType ->
                 val block = blockKind.createDefault()
                 val lines = BlockCodeGenerator.blockCode(block, eventType, scope).lines
                 val isLeftOut = lines == listOf("// This Block only works in an Actor type.") || blockKind.misplacedComment?.let { lines == listOf(it) || lines == listOf(it, "run {") } == true
@@ -70,6 +70,9 @@ class GeneratedCodeTest {
         // A state where an Event can't be limited to one is ignored, as a file edited by hand may have it.
         assertTrue(actor(EventDefinition(EventType.ADDED_TO_SCENE, state = "missing")))
         assertTrue(manager(EventDefinition(EventType.EVERY_FRAME)))
+        // What stands in for the conversations is a Manager type.
+        assertTrue(manager(EventDefinition(EventType.CONVERSATION, name = "Greeting")))
+        assertFalse(actor(EventDefinition(EventType.CONVERSATION, name = "Greeting")))
     }
 
     @Test

@@ -44,7 +44,8 @@ internal fun CommandContext.mentionedPathOf(subject: RelationSubject, model: Pro
     is RelationSubject.Page -> PageNaming.pathOf(subject.name)
     is RelationSubject.Resource -> resourceFilesAt(subject.path).minByOrNull { !it.startsWith(scenes.resourcesDirectory) }?.let(::projectPathOf)
     is RelationSubject.CastMember -> DefinitionKinds.CAST.pathOf(subject.name)
-    is RelationSubject.Property, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.Folder -> null
+    is RelationSubject.Conversation -> DefinitionKinds.CONVERSATIONS.pathOf(subject.name)
+    is RelationSubject.Property, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.Beat, is RelationSubject.Folder -> null
 }
 
 /**

@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -32,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -344,5 +346,17 @@ class DeletingWithUsagesTest {
             context.usagesOf(RelationSubject.Scene("cave")),
         )
         assertEquals(1, context.usagesOf(RelationSubject.Property("Door", "hp")).size)
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun kotlinNamingAConversationOrABeatIsListed() = runTest {
+        val code = listOf("generatedConversations.start(\"Greeting\")", "storyManager.storyline.isAt(Story.Beats.Opening)", "println(Opening)").map { BlockDefinition.Kotlin(it) }
+        val door = ActorTypeDefinition("Door", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = code)))
+        val context = commandContext(door, ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening"))))
+        context.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting")))
+        suspend fun placesOf(subject: RelationSubject) = context.usagesOf(subject).filter { it.kind == RelationKind.NAMES_IN_KOTLIN }.map { it.place }
+        assertEquals(listOf<UsagePlace>(UsagePlace.InModel(RelationPlace.Type("Door", 0, 0))), placesOf(RelationSubject.Conversation("Greeting")))
+        assertEquals(listOf<UsagePlace>(UsagePlace.InModel(RelationPlace.Type("Door", 0, 1))), placesOf(RelationSubject.Beat("Opening")))
     }
 }

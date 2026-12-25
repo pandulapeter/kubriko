@@ -37,8 +37,8 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -52,8 +52,6 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.MentionedInRow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.assistant_prompt_describe_actor_type
 import kubriko.creator.generated.resources.assistant_prompt_describe_manager_type
-import kubriko.creator.generated.resources.project_custom_blocks
-import kubriko.creator.generated.resources.project_custom_blocks_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -105,12 +103,12 @@ internal fun BlockTypeEditor(
     val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions) { addedBlock = it }
     val paletteState = remember { PaletteState() }
     val lists = rememberEditorLists()
-    // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
-    val isProject = definition.name == ProjectCustomBlocks.TYPE_NAME
-    val addableEventTypes = remember(isProject, definition.kind, scope.stateNames) { addableEventTypesOf(isProject, definition, scope) }
-    val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
+    // A stand-in is no type: it has no name, appearance, or Properties, and only Events of one kind.
+    val standIn = StandIn.called(definition.name)
+    val addableEventTypes = remember(standIn, definition.kind, scope.stateNames) { addableEventTypesOf(standIn, definition, scope) }
+    val eventListLabels = EventListLabels.of(standIn)
     Column {
-        EditedTypeHeader(isProject, definition, inheritance, isChangedByHand, highlight, onTypeSelected, actions)
+        EditedTypeHeader(standIn, definition, inheritance, isChangedByHand, highlight, onTypeSelected, actions)
         HorizontalDivider()
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -122,7 +120,7 @@ internal fun BlockTypeEditor(
                 identity = identity,
                 eventsTitle = eventListLabels.title,
                 highlight = highlight,
-                details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, ShownEvent(eventIndex) { eventSelection.select(eventKeys[it]) }) },
+                details = if (standIn != null) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, ShownEvent(eventIndex) { eventSelection.select(eventKeys[it]) }) },
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
@@ -140,8 +138,8 @@ internal fun BlockTypeEditor(
                         selectedIndex = eventIndex,
                         onSelected = { eventSelection.select(eventKeys[it]) },
                         onAdded = { added -> actions.addEvent(added.type, added.customEvent, selectAddedEvent) },
-                        // The shared custom Blocks' order isn't saved: their files load sorted by name.
-                        onMoved = if (isProject) null else actions::moveEvent,
+                        // The order of what a stand-in holds isn't saved: its files load sorted by name.
+                        onMoved = if (standIn != null) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
                         onInserted = { copied, index -> actions.insertAndSelect(copied, index, eventSelection, eventKeys) },
                         notes = { RefusedEditNotes(actions.refusedIn(EditorArea.EVENTS), actions.name, actions.refusedEdits::dismiss) },
@@ -220,12 +218,12 @@ private fun ReportShownEvent(typeName: String, index: Int?, type: EventType?, on
 }
 
 /**
- * The Events [definition] can have at all: only custom Blocks in the project's own, and those about states only with states.
+ * The Events [definition] can have at all: only those of its kind in a [standIn], and those about states only with states.
  */
-private fun addableEventTypesOf(isProject: Boolean, definition: BlockTypeDefinition, scope: BlockScope) = if (isProject) {
-    listOf(EventType.CUSTOM_BLOCK)
+private fun addableEventTypesOf(standIn: StandIn?, definition: BlockTypeDefinition, scope: BlockScope) = if (standIn != null) {
+    listOf(standIn.eventType)
 } else {
-    EventType.entries.filter { it.isAvailableIn(definition.kind) && (!it.isAboutState || scope.stateNames.isNotEmpty()) }
+    EventType.entries.filter { it != EventType.CONVERSATION && it.isAvailableIn(definition.kind) && (!it.isAboutState || scope.stateNames.isNotEmpty()) }
 }
 
 /**
@@ -234,19 +232,19 @@ private fun addableEventTypesOf(isProject: Boolean, definition: BlockTypeDefinit
 private class ShownBlocks(val event: EventDefinition, val index: Int, val key: Long)
 
 /**
- * What is edited: the type's own details, or if it [isProject], what the shared custom Blocks are for.
+ * What is edited: the type's own details, or what those a [standIn] stands in for are.
  */
 @Composable
 private fun EditedTypeHeader(
-    isProject: Boolean,
+    standIn: StandIn?,
     definition: BlockTypeDefinition,
     inheritance: Inheritance,
     isChangedByHand: Boolean,
     highlight: ActorTypeHighlight?,
     onTypeSelected: (String) -> Unit,
     actions: BlockTypeEditorActions,
-) = if (isProject) {
-    ProjectCustomBlocksHeader()
+) = if (standIn != null) {
+    StandInHeader(standIn)
 } else {
     TypeDetails(definition, inheritance, isChangedByHand, highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null }, onTypeSelected, actions)
 }
@@ -337,6 +335,8 @@ private fun ShownEventBlocks(
 @Composable
 private fun EventSection(event: EventDefinition, eventIndex: Int, scope: BlockScope, ownCategories: List<String>, actions: BlockTypeEditorActions) {
     if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
+    if (event.type == EventType.CONVERSATION) ConversationSection(event, scope, actions) { actions.setEventOtherActorType(eventIndex, it) }
+    if (event.type == EventType.BEAT) BeatSection(event, actions)
     if (event.type == EventType.DECIDE_STATE) RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(eventIndex, group) })
     LocalValuesSection(event, eventIndex, scope, actions)
 }
@@ -453,32 +453,5 @@ private fun DragPreview(dragState: BlockDragState) {
         icon = dragged.kind.icon,
         tint = dragged.kind.category.accent.color,
         text = stringResource(dragged.kind.title),
-    )
-}
-
-/**
- * What the project's own custom Blocks are, shown where a type shows its name and appearance.
- */
-@Composable
-private fun ProjectCustomBlocksHeader() = Row(
-    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    ProjectCustomBlocksTitle(Modifier.weight(1f))
-    PageViewButton()
-}
-
-@Composable
-private fun ProjectCustomBlocksTitle(modifier: Modifier = Modifier) = Column(
-    modifier = modifier,
-) {
-    Text(
-        text = stringResource(Res.string.project_custom_blocks),
-        style = MaterialTheme.typography.titleSmall,
-    )
-    Text(
-        text = stringResource(Res.string.project_custom_blocks_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

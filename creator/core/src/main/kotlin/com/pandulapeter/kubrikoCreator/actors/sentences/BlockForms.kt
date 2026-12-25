@@ -57,7 +57,7 @@ internal class BlockForms(
     private val aMember = values.castName.map { ActorTypeValue.Fixed(it) } or ActorTypeValue.Fixed("")
     private val anActorType = values.actorType or ActorTypeValue.Fixed("")
 
-    val block: SentenceRule<BlockDefinition> = anyOf(actingBlocks(), anyOf(properties()), anyOf(movements()), anyOf(actors()), anyOf(time()), anyOf(game()), anyOf(looks()), anyOf(flow()), anyOf(words()), values.callBlock)
+    val block: SentenceRule<BlockDefinition> = anyOf(actingBlocks(), anyOf(properties()), anyOf(movements()), anyOf(actors()), anyOf(time()), anyOf(game()), anyOf(looks()), anyOf(flow()), anyOf(words()), values.callBlock, StoryForms(scope).blocks, ConversationForms(scope, values).blocks)
 
     private fun fixed(value: Float): NumberValue = NumberValue.Fixed(value)
 

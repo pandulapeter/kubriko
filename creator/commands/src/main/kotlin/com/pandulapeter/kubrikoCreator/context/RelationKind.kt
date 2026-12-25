@@ -49,6 +49,33 @@ public enum class RelationKind(
     CHECKS_MEMBER("checks on"),
 
     /**
+     * A conversation being held with an Actor of a type.
+     */
+    HELD_WITH("is held with an Actor of"),
+
+    /**
+     * A member of the cast saying a line of a conversation, naming it.
+     */
+    SAID_BY("has a line said by"),
+
+    /**
+     * A Block starting a conversation, and a condition checking whether it is held.
+     */
+    STARTS_CONVERSATION("starts"),
+    CHECKS_CONVERSATION("checks on"),
+
+    /**
+     * A Block having a storyline go on with a beat, and a condition checking whether it got there.
+     */
+    GOES_ON_WITH("goes on with"),
+    CHECKS_BEAT("depends on"),
+
+    /**
+     * A Block waiting for a custom Event.
+     */
+    WAITS_FOR("waits for"),
+
+    /**
      * An Actor type's state carrying an Actor of a type, and each of its Events reaching that Actor as their other Actor.
      */
     CARRIES("has a state carrying an Actor of"),

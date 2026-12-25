@@ -53,6 +53,8 @@ public enum class NamedKind {
     ROUTINE,
     CUSTOM_BLOCK,
     CUSTOM_EVENT,
+    CONVERSATION,
+    BEAT,
     SCENE,
 
     /**
@@ -130,6 +132,33 @@ public enum class NameRole {
     CHECKS_MEMBER,
 
     /**
+     * A conversation being held with an Actor of an Actor type.
+     */
+    HELD_WITH,
+
+    /**
+     * A member of the cast saying a line of a conversation.
+     */
+    SAYS,
+
+    /**
+     * A Block starting a conversation, and a condition checking whether one is held.
+     */
+    STARTS,
+    CHECKS_CONVERSATION,
+
+    /**
+     * A Block having a storyline go on with a beat, and a condition checking whether it got there.
+     */
+    GOES_ON_WITH,
+    CHECKS_BEAT,
+
+    /**
+     * A Block waiting for a custom Event.
+     */
+    WAITS_FOR,
+
+    /**
      * A value reading a Property.
      */
     READS_VALUE,
@@ -161,7 +190,7 @@ public enum class NameRole {
      */
     internal val takesCastMember: Boolean
         get() = when (this) {
-            IS_STARTING_VALUE, ADDS, MOVES_TOWARDS, HEADS_FOR, RUNS_FOR, MEASURES, LOOKS_FOR, READS_TIME_IN_STATE_OF, SENSES, CHECKS_STATE, CHECKS_MEMBER, READS_VALUE, GIVES, SENDS_TO -> true
+            IS_STARTING_VALUE, ADDS, MOVES_TOWARDS, HEADS_FOR, RUNS_FOR, MEASURES, LOOKS_FOR, READS_TIME_IN_STATE_OF, SENSES, CHECKS_STATE, CHECKS_MEMBER, SAYS, READS_VALUE, GIVES, SENDS_TO -> true
             else -> false
         }
 }

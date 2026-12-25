@@ -29,7 +29,7 @@ internal suspend fun CommandContext.changeCustomEvent(
     replacedName: String = customEvent.name,
     change: (BlockTypeDefinition) -> BlockTypeDefinition = { it },
 ): Applied {
-    val changed = model.typesWithProjectBlocks.mapNotNull { type -> change(type).takeIf { it != type } }
+    val changed = model.typesWithStandIns.mapNotNull { type -> change(type).takeIf { it != type } }
     val parts = listOfNotNull(
         Invocation(
             ReplaceDefinitions,

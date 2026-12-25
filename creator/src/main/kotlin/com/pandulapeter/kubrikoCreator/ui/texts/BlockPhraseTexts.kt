@@ -16,6 +16,7 @@ import kubriko.creator.generated.resources.block_phrase_add_actor_relative
 import kubriko.creator.generated.resources.block_phrase_add_member
 import kubriko.creator.generated.resources.block_phrase_add_member_relative
 import kubriko.creator.generated.resources.block_phrase_add_to_velocity
+import kubriko.creator.generated.resources.block_phrase_advance_conversation
 import kubriko.creator.generated.resources.block_phrase_animate
 import kubriko.creator.generated.resources.block_phrase_animate_removing
 import kubriko.creator.generated.resources.block_phrase_at_volume
@@ -26,11 +27,17 @@ import kubriko.creator.generated.resources.block_phrase_change_number
 import kubriko.creator.generated.resources.block_phrase_change_opacity
 import kubriko.creator.generated.resources.block_phrase_change_scale
 import kubriko.creator.generated.resources.block_phrase_checked_every
+import kubriko.creator.generated.resources.block_phrase_choice
 import kubriko.creator.generated.resources.block_phrase_else
 import kubriko.creator.generated.resources.block_phrase_end
+import kubriko.creator.generated.resources.block_phrase_end_conversation
+import kubriko.creator.generated.resources.block_phrase_end_story
 import kubriko.creator.generated.resources.block_phrase_follow
 import kubriko.creator.generated.resources.block_phrase_follow_with_camera
+import kubriko.creator.generated.resources.block_phrase_go_to_beat
 import kubriko.creator.generated.resources.block_phrase_go_to_scene
+import kubriko.creator.generated.resources.block_phrase_go_to_section
+import kubriko.creator.generated.resources.block_phrase_highlight_choice
 import kubriko.creator.generated.resources.block_phrase_if
 import kubriko.creator.generated.resources.block_phrase_jump_to
 import kubriko.creator.generated.resources.block_phrase_keep_away
@@ -48,15 +55,18 @@ import kubriko.creator.generated.resources.block_phrase_move_towards_nearest
 import kubriko.creator.generated.resources.block_phrase_move_towards_other
 import kubriko.creator.generated.resources.block_phrase_move_with_keys
 import kubriko.creator.generated.resources.block_phrase_move_with_keys_diagonally
+import kubriko.creator.generated.resources.block_phrase_narrator
 import kubriko.creator.generated.resources.block_phrase_note
 import kubriko.creator.generated.resources.block_phrase_offer_interaction
 import kubriko.creator.generated.resources.block_phrase_on_other
+import kubriko.creator.generated.resources.block_phrase_other_speaker
 import kubriko.creator.generated.resources.block_phrase_patrol
 import kubriko.creator.generated.resources.block_phrase_pause_game
 import kubriko.creator.generated.resources.block_phrase_pause_or_resume_game
 import kubriko.creator.generated.resources.block_phrase_play_music
 import kubriko.creator.generated.resources.block_phrase_play_music_once
 import kubriko.creator.generated.resources.block_phrase_play_sound
+import kubriko.creator.generated.resources.block_phrase_player
 import kubriko.creator.generated.resources.block_phrase_remove_other
 import kubriko.creator.generated.resources.block_phrase_remove_self
 import kubriko.creator.generated.resources.block_phrase_repeat
@@ -64,6 +74,10 @@ import kubriko.creator.generated.resources.block_phrase_repeat_forever
 import kubriko.creator.generated.resources.block_phrase_restart_scene
 import kubriko.creator.generated.resources.block_phrase_resume_game
 import kubriko.creator.generated.resources.block_phrase_run_parent_event
+import kubriko.creator.generated.resources.block_phrase_say
+import kubriko.creator.generated.resources.block_phrase_say_aloud
+import kubriko.creator.generated.resources.block_phrase_say_for
+import kubriko.creator.generated.resources.block_phrase_section
 import kubriko.creator.generated.resources.block_phrase_send_to_everyone
 import kubriko.creator.generated.resources.block_phrase_send_to_member
 import kubriko.creator.generated.resources.block_phrase_send_to_other
@@ -80,6 +94,9 @@ import kubriko.creator.generated.resources.block_phrase_set_size
 import kubriko.creator.generated.resources.block_phrase_set_velocity
 import kubriko.creator.generated.resources.block_phrase_shake_camera
 import kubriko.creator.generated.resources.block_phrase_slow_to_stop
+import kubriko.creator.generated.resources.block_phrase_start_conversation
+import kubriko.creator.generated.resources.block_phrase_start_conversation_with_other
+import kubriko.creator.generated.resources.block_phrase_start_conversation_with_this
 import kubriko.creator.generated.resources.block_phrase_start_routine
 import kubriko.creator.generated.resources.block_phrase_start_routine_again
 import kubriko.creator.generated.resources.block_phrase_start_timer
@@ -95,6 +112,7 @@ import kubriko.creator.generated.resources.block_phrase_turn_off
 import kubriko.creator.generated.resources.block_phrase_turn_on
 import kubriko.creator.generated.resources.block_phrase_turn_towards
 import kubriko.creator.generated.resources.block_phrase_wait
+import kubriko.creator.generated.resources.block_phrase_wait_for_event
 import kubriko.creator.generated.resources.block_phrase_wait_until
 import kubriko.creator.generated.resources.block_phrase_walk_to
 import kubriko.creator.generated.resources.block_phrase_wander
@@ -209,4 +227,22 @@ internal fun BlockPhrase.toResource(): StringResource = when (this) {
     BlockPhrase.KOTLIN -> Res.string.block_phrase_kotlin
     BlockPhrase.WITH_ARGUMENTS -> Res.string.block_phrase_with_arguments
     BlockPhrase.ON_OTHER -> Res.string.block_phrase_on_other
+    BlockPhrase.SAY -> Res.string.block_phrase_say
+    BlockPhrase.SAY_FOR -> Res.string.block_phrase_say_for
+    BlockPhrase.NARRATOR -> Res.string.block_phrase_narrator
+    BlockPhrase.PLAYER -> Res.string.block_phrase_player
+    BlockPhrase.OTHER_SPEAKER -> Res.string.block_phrase_other_speaker
+    BlockPhrase.CHOICE -> Res.string.block_phrase_choice
+    BlockPhrase.SECTION -> Res.string.block_phrase_section
+    BlockPhrase.GO_TO_SECTION -> Res.string.block_phrase_go_to_section
+    BlockPhrase.WAIT_FOR_EVENT -> Res.string.block_phrase_wait_for_event
+    BlockPhrase.GO_TO_BEAT -> Res.string.block_phrase_go_to_beat
+    BlockPhrase.END_STORY -> Res.string.block_phrase_end_story
+    BlockPhrase.START_CONVERSATION -> Res.string.block_phrase_start_conversation
+    BlockPhrase.START_CONVERSATION_WITH_THIS -> Res.string.block_phrase_start_conversation_with_this
+    BlockPhrase.START_CONVERSATION_WITH_OTHER -> Res.string.block_phrase_start_conversation_with_other
+    BlockPhrase.END_CONVERSATION -> Res.string.block_phrase_end_conversation
+    BlockPhrase.ADVANCE_CONVERSATION -> Res.string.block_phrase_advance_conversation
+    BlockPhrase.SAY_ALOUD -> Res.string.block_phrase_say_aloud
+    BlockPhrase.HIGHLIGHT_CHOICE -> Res.string.block_phrase_highlight_choice
 }

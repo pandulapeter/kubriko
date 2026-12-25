@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
@@ -85,9 +85,9 @@ internal suspend fun <T> CommandContext.withKotlinFilesHeld(block: suspend () ->
  */
 internal fun CommandContext.generatedKotlinChangedByHand(): Map<String, String> {
     val blockTypes = blockTypes ?: return emptyMap()
-    val directory = blockTypes.codeLocation?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) ?: return emptyMap()
-    return (blockTypes.changedByHand.value + blockTypes.supportFilesChangedByHand.value).mapNotNull { name ->
-        val path = "$directory/$name.kt"
+    val location = blockTypes.codeLocation ?: return emptyMap()
+    return (blockTypes.changedByHand.value + blockTypes.supportFilesChangedByHand.value - GeneratedNames.TEXTS).mapNotNull { name ->
+        val path = location.generatedPathOf(name)
         try {
             path to File(project.rootDirectory, path).readText()
         } catch (_: IOException) {

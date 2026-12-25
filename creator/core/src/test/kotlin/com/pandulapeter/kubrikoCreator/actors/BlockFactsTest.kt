@@ -64,6 +64,13 @@ class BlockFactsTest {
         BlockKind.WAIT to setOf(Fact.TAKES_TIME),
         BlockKind.WAIT_UNTIL to setOf(Fact.TAKES_TIME),
         BlockKind.REPEAT_FOREVER to setOf(Fact.TAKES_TIME),
+        BlockKind.WAIT_FOR_EVENT to setOf(Fact.TAKES_TIME),
+        BlockKind.GO_TO_BEAT to setOf(Fact.TAKES_TIME),
+        BlockKind.END_STORY to setOf(Fact.TAKES_TIME),
+        BlockKind.SAY to setOf(Fact.TAKES_TIME),
+        BlockKind.CHOICE to setOf(Fact.TAKES_TIME),
+        BlockKind.SECTION to setOf(Fact.TAKES_TIME),
+        BlockKind.GO_TO_SECTION to setOf(Fact.TAKES_TIME),
         BlockKind.ANIMATE to setOf(Fact.MOVES),
         BlockKind.KOTLIN to setOf(Fact.MOVES),
         BlockKind.PLAY_SOUND to setOf(Fact.USES_AUDIO),
@@ -82,7 +89,8 @@ class BlockFactsTest {
         BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.IF, BlockKind.ELSE,
         BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.END, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT,
-        BlockKind.RESULT_TOGGLE, BlockKind.NOTE, BlockKind.LOG,
+        BlockKind.RESULT_TOGGLE, BlockKind.NOTE, BlockKind.LOG, BlockKind.START_CONVERSATION, BlockKind.END_CONVERSATION, BlockKind.ADVANCE_CONVERSATION,
+        BlockKind.HIGHLIGHT_CHOICE, BlockKind.SAY_ALOUD,
     )
 
     @Test
@@ -121,6 +129,6 @@ class BlockFactsTest {
     }
 
     private fun kindOfEventFor(block: BlockDefinition) = BlockKind.of(block).let { kind ->
-        EventType.entries.first { it.isAvailableIn(BlockTypeKind.ACTOR) && kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true) }
+        EventType.entries.firstOrNull { it.isAvailableIn(BlockTypeKind.ACTOR) && kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true) } ?: checkNotNull(kind.onlyIn)
     }
 }

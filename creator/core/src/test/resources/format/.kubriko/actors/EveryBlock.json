@@ -1018,6 +1018,9 @@
     {"type": "inReach", "blocks": []},
     {"type": "outOfReach", "blocks": []},
     {"type": "interactedWith", "blocks": []},
+    {"type": "conversationStarted", "blocks": []},
+    {"type": "conversationEnded", "blocks": []},
+    {"type": "conversation", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "com.example.integration.words.Creature.onStruck",
@@ -1580,6 +1583,84 @@
       ]
     },
     {"type": "addedToScene", "blocks": [{"type": "startRoutine", "routine": "visit", "restarts": false}]},
-    {"type": "removedFromScene", "blocks": [{"type": "log", "message": "Gone"}]}
+    {"type": "removedFromScene", "blocks": [{"type": "log", "message": "Gone"}]},
+    {
+      "type": "conversationStarted",
+      "blocks": [
+        {"type": "startConversation", "conversation": "Meeting", "with": "none"},
+        {"type": "startConversation", "conversation": "Meeting", "with": "this"},
+        {"type": "startConversation", "conversation": "Meeting", "with": "other"},
+        {"type": "startConversation", "conversation": "Parting", "with": "none"},
+        {"type": "startConversation", "conversation": "Parting", "with": "this"},
+        {"type": "startConversation", "conversation": "Parting", "with": "other"},
+        {"type": "startConversation", "conversation": "FamilyMatter", "with": "none"},
+        {"type": "startConversation", "conversation": "FamilyMatter", "with": "this"},
+        {"type": "startConversation", "conversation": "FamilyMatter", "with": "other"},
+        {"type": "startConversation", "conversation": "Nobody", "with": "none"},
+        {"type": "startConversation", "conversation": "Nobody", "with": "this"},
+        {"type": "startConversation", "conversation": "Nobody", "with": "other"},
+        {"type": "startConversation", "conversation": "", "with": "none"},
+        {"type": "startConversation", "conversation": "", "with": "this"},
+        {"type": "startConversation", "conversation": "", "with": "other"},
+        {"type": "endConversation"},
+        {"type": "advanceConversation"},
+        {"type": "highlightChoice", "by": 1.0},
+        {"type": "highlightChoice", "by": -1.0},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "isSo": true}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "isSo": false}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "Meeting", "isSo": true}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "Meeting", "isSo": false}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "Nobody", "isSo": true}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "Nobody", "isSo": false}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "", "isSo": true}},
+        {"type": "if", "condition": {"type": "conversation", "check": "held", "conversation": "", "isSo": false}},
+        {"type": "if", "condition": {"type": "conversation", "check": "interrupted", "isSo": true}},
+        {"type": "if", "condition": {"type": "conversation", "check": "interrupted", "isSo": false}},
+        {"type": "sayAloud", "text": "Mine: {count}, 50% \"off\"", "seconds": 2.0},
+        {"type": "sayAloud", "text": "", "seconds": {"type": "property", "property": "count"}}
+      ]
+    },
+    {"type": "conversationEnded", "blocks": [{"type": "log", "message": "Bye"}]},
+    {"type": "collision", "otherActorType": "EveryParent", "blocks": []},
+    {"type": "routine", "routine": "talk", "blocks": []},
+    {
+      "type": "everyFrame",
+      "blocks": [
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "at", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "at", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "reached", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "reached", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "finished", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "Opening", "check": "finished", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "at", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "at", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "reached", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "reached", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "finished", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "FindTheCat", "check": "finished", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "at", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "at", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "reached", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "reached", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "finished", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "NoSuchBeat", "check": "finished", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "at", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "at", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "reached", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "reached", "isSo": false}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "finished", "isSo": true}},
+        {"type": "if", "condition": {"type": "beat", "beat": "", "check": "finished", "isSo": false}}
+      ]
+    },
+    {
+      "type": "routine",
+      "routine": "listen",
+      "blocks": [
+        {"type": "waitForEvent", "event": "Hit"},
+        {"type": "waitForEvent", "event": "Unheard"},
+        {"type": "waitForEvent", "event": "NoSuchEvent"},
+        {"type": "waitForEvent", "event": ""}
+      ]
+    }
   ]
 }

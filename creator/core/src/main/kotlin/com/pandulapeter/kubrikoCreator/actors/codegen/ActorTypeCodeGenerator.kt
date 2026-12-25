@@ -95,6 +95,7 @@ public object ActorTypeCodeGenerator {
             stateNames = BlockScope.stateNamesOf(definition, family),
             routineNames = definition.routineNames,
             carriedActors = BlockScope.carriedActorsOf(definition, family, knownActorTypeNames),
+            conversations = families.conversations,
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(

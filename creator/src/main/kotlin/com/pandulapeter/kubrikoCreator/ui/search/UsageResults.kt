@@ -149,6 +149,8 @@ internal val RelationSubject.shownName: String
         is RelationSubject.CustomBlock -> name
         is RelationSubject.CustomEvent -> name
         is RelationSubject.CastMember -> name
+        is RelationSubject.Beat -> name
+        is RelationSubject.Conversation -> name
         is RelationSubject.Resource -> path
         is RelationSubject.Image -> path
         is RelationSubject.Folder -> path

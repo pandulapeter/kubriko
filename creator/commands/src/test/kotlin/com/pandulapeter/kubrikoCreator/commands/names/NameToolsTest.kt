@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -66,7 +68,7 @@ class NameToolsTest {
                 blocks = listOf(
                     BlockDefinition.SwitchState("angry"), BlockDefinition.StartTimer("spawn"), RoutineBlock.StartRoutine("patrol"), BlockDefinition.CallBlock("explode"),
                     BlockDefinition.GoToScene("other"), BlockDefinition.PlaySound(SoundValue.Fixed(SOUND)), BlockDefinition.SendEvent("Hit"), BlockDefinition.ChangeNumber("speed"),
-                    BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Smith")),
+                    BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Smith")), ConversationBlock.StartConversation("Greeting"), BlockDefinition.If(ConditionDefinition.Beat("Opening")), BlockDefinition.End,
                 ),
             ),
             EventDefinition(EventType.ROUTINE, routine = "patrol"),
@@ -80,9 +82,10 @@ class NameToolsTest {
         fun sounds() = File(root, "src/commonMain/composeResources/files").walkTopDown().filter { it.isFile && it.extension == "wav" }.map { "files/" + it.relativeTo(File(root, "src/commonMain/composeResources/files")).invariantSeparatorsPath }.toList()
         File(root, "src/commonMain/composeResources/$SOUND").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(1))
         File(root, "screenplay/levels/cave.md").apply { parentFile.mkdirs() }.writeText("# Cave\n")
-        val context = commandContext(enemy, bat, ManagerTypeDefinition("Game"), rootDirectory = root, scannedAudioFiles = { AudioFiles(sounds = sounds()) }, spriteFiles = SpriteFiles(), fontFiles = FontFiles())
+        val context = commandContext(enemy, bat, ManagerTypeDefinition("Game"), ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening"))), rootDirectory = root, scannedAudioFiles = { AudioFiles(sounds = sounds()) }, spriteFiles = SpriteFiles(), fontFiles = FontFiles())
         context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit"))
         context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Smith", "Enemy")))
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting")))
         listOf("main", "other", "caves/first").forEach { context.scenes.write(it, "[]") }
         context.screenplay.refresh()
         return CommandExecutor(context, testScope())
@@ -106,6 +109,8 @@ class NameToolsTest {
         Case("customBlock", "explode", "burst", "rename_custom_block", "delete_custom_block", "of" to "Enemy"),
         Case("customEvent", "Hit", "Strike", "rename_custom_event", "delete_custom_event"),
         Case("castMember", "Smith", "Farrier", "rename_cast_member", "delete_cast_member"),
+        Case("conversation", "Greeting", "Welcome", "rename_conversation", "delete_conversation"),
+        Case("beat", "Opening", "Dawn", "rename_beat", "delete_beat"),
         Case("scene", "other", "caves/other", "rename_scene", "delete_scene"),
         Case("page", "levels/cave", "levels/den", "move_page", "delete_page"),
         Case("resource", SOUND, "files/sounds/bang.wav", "rename_resource", "delete_resource"),

@@ -30,6 +30,7 @@ class FieldsTogetherTest {
     private val standingAlone = setOf(
         "switchState.minimumSeconds",
         "if.checkedEvery",
+        "say.seconds",
         "ScreenTextDefinition.shownWhen",
     )
 

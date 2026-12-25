@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationPartner
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
@@ -27,7 +29,9 @@ import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -60,11 +64,15 @@ internal class BlockWording(
         is BlockDefinition.MoveTowardsOther -> Phrase.Of(BlockPhrase.MOVE_TOWARDS_OTHER, values.of(block.speed))
         is TimeBlock.Wait -> Phrase.Of(BlockPhrase.WAIT, values.seconds(block.seconds))
         is TimeBlock.WaitUntil -> Phrase.Of(BlockPhrase.WAIT_UNTIL, conditions.of(block.condition))
+        is TimeBlock.WaitForEvent -> Phrase.Of(BlockPhrase.WAIT_FOR_EVENT, values.named(block.event))
+        is StoryBlock.GoToBeat -> Phrase.Of(BlockPhrase.GO_TO_BEAT, values.named(block.beat))
+        StoryBlock.EndStory -> Phrase.Of(BlockPhrase.END_STORY)
         is BlockDefinition.StartTimer -> Phrase.Of(if (block.isRepeating) BlockPhrase.START_TIMER_REPEATING else BlockPhrase.START_TIMER, values.named(block.timer), values.seconds(block.seconds))
         is BlockDefinition.StopTimer -> Phrase.Of(BlockPhrase.STOP_TIMER, values.named(block.timer))
         is BlockDefinition.SwitchState -> block.minimumSeconds?.let { Phrase.Of(BlockPhrase.SWITCH_STATE_KEPT, values.named(block.state), values.seconds(it)) } ?: Phrase.Of(BlockPhrase.SWITCH_STATE, values.named(block.state))
         is RoutineBlock.StartRoutine -> Phrase.Of(if (block.restarts) BlockPhrase.START_ROUTINE_AGAIN else BlockPhrase.START_ROUTINE, values.named(block.routine))
         is RoutineBlock.StopRoutine -> Phrase.Of(BlockPhrase.STOP_ROUTINE, values.named(block.routine))
+        is ConversationBlock -> conversation(block)
         is OfferInteraction -> Phrase.Of(BlockPhrase.OFFER_INTERACTION, values.of(block.prompt), values.units(block.reach))
         is BlockDefinition.GoToScene -> Phrase.Of(BlockPhrase.GO_TO_SCENE, values.of(block.scene))
         BlockDefinition.RestartScene -> Phrase.Of(BlockPhrase.RESTART_SCENE)
@@ -106,6 +114,33 @@ internal class BlockWording(
         is NoteBlock -> Phrase.Of(BlockPhrase.NOTE, values.quoted(block.text))
         is BlockDefinition.Log -> Phrase.Of(BlockPhrase.LOG, values.quoted(block.message))
         is BlockDefinition.Kotlin -> Phrase.Of(BlockPhrase.KOTLIN, values.quoted(block.code))
+    }
+
+    private fun conversation(block: ConversationBlock): Phrase = when (block) {
+        is ConversationBlock.Say -> block.speaker.let { speaker ->
+            val name = when (speaker) {
+                Speaker.Narrator -> Phrase.Of(BlockPhrase.NARRATOR)
+                Speaker.Player -> Phrase.Of(BlockPhrase.PLAYER)
+                Speaker.Other -> Phrase.Of(BlockPhrase.OTHER_SPEAKER)
+                is Speaker.Member -> values.named(speaker.name)
+            }
+            block.seconds?.let { Phrase.Of(BlockPhrase.SAY_FOR, name, values.quoted(block.text), values.seconds(it)) } ?: Phrase.Of(BlockPhrase.SAY, name, values.quoted(block.text))
+        }
+        is ConversationBlock.Choice -> Phrase.Of(BlockPhrase.CHOICE, values.quoted(block.text))
+        is ConversationBlock.Section -> Phrase.Of(BlockPhrase.SECTION, values.quoted(block.name))
+        is ConversationBlock.GoToSection -> Phrase.Of(BlockPhrase.GO_TO_SECTION, values.quoted(block.name))
+        is ConversationBlock.SayAloud -> Phrase.Of(BlockPhrase.SAY_ALOUD, values.quoted(block.text), values.seconds(block.seconds))
+        is ConversationBlock.StartConversation -> Phrase.Of(
+            when (block.with) {
+                ConversationPartner.NONE -> BlockPhrase.START_CONVERSATION
+                ConversationPartner.THIS -> BlockPhrase.START_CONVERSATION_WITH_THIS
+                ConversationPartner.OTHER -> BlockPhrase.START_CONVERSATION_WITH_OTHER
+            },
+            values.named(block.conversation),
+        )
+        ConversationBlock.EndConversation -> Phrase.Of(BlockPhrase.END_CONVERSATION)
+        ConversationBlock.AdvanceConversation -> Phrase.Of(BlockPhrase.ADVANCE_CONVERSATION)
+        is ConversationBlock.HighlightChoice -> Phrase.Of(BlockPhrase.HIGHLIGHT_CHOICE, values.of(block.by))
     }
 
     private fun acting(block: ActingBlock): Phrase = when (block) {

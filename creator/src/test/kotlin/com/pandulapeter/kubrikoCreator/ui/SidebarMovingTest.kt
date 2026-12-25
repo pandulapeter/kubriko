@@ -97,7 +97,7 @@ class SidebarMovingTest {
     }
 
     @Test
-    fun theKeyboardMovesTheRowItIsAtToAFolderSearchedFor() = uiTest(width = 300, height = 640) {
+    fun theKeyboardMovesTheRowItIsAtToAFolderSearchedFor() = uiTest(width = 300, height = 680) {
         showSidebar((1..12).mapTo(HashSet()) { "room $it" })
         fun press(keys: List<Key>) = keys.forEach { key ->
             onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }

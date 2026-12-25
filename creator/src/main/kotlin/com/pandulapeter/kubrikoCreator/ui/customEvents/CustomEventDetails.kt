@@ -30,7 +30,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -56,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
+import com.pandulapeter.kubrikoCreator.ui.shownTypeName
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_parameter
@@ -72,7 +72,6 @@ import kubriko.creator.generated.resources.custom_event_sent_by
 import kubriko.creator.generated.resources.custom_event_sent_by_none
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.project_custom_blocks
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -194,5 +193,5 @@ private fun TypesUsingIt(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    types.forEach { type -> TypeLink(name = if (type.name == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.project_custom_blocks) else type.name, kind = type.kind, onClick = { onTypeSelected(type.name) }) }
+    types.forEach { type -> TypeLink(name = shownTypeName(type.name), kind = type.kind, onClick = { onTypeSelected(type.name) }) }
 }

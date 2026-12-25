@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
@@ -24,8 +25,10 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TextFont
 import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
@@ -228,6 +231,27 @@ public object EvalSet {
             assertTrue(switchesTo("normal").isNotEmpty(), "The Paddle never thaws: ${paddle.events}")
             val moving = paddle.events.filter { event -> event.key in setOf(KeyChoice.LEFT, KeyChoice.RIGHT) || event.blocks.any { it is BlockDefinition.MoveWithKeys } }
             assertTrue(moving.isNotEmpty() && moving.all { it.state == "normal" }, "The Paddle moves in more than its normal state: $moving")
+        },
+        Request(
+            id = "baker-asks-for-apples",
+            text = "The baker asks the player for three apples, and says thanks once the player brought them. Apples lie around, and the player walks over them to pick them up.",
+            isBlank = true,
+        ) { context ->
+            val members = context.blockTypes!!.cast.value.map { it.name }
+            val said = context.blockTypes.conversations.value.flatMap { it.blocks }.filterIsInstance<ConversationBlock.Say>()
+            assertTrue(said.any { (it.speaker as? Speaker.Member)?.name in members && "apple" in it.text.lowercase() }, "No member of the cast ($members) asks for apples in a conversation: $said")
+            assertTrue(said.any { it.speaker is Speaker.Member && "thank" in it.text.lowercase() }, "Nobody says thanks: $said")
+            val started = context.blocks().filterIsInstance<ConversationBlock.StartConversation>().map { it.conversation }
+            assertTrue(started.any { name -> context.blockTypes.conversations.value.any { it.name == name } }, "Nothing starts a conversation: $started")
+        },
+        Request(
+            id = "lost-sheep-story",
+            text = "Tell a story in this game: first the player looks for the farmer's lost sheep by walking up to it, and then has to reach the barn with it. The farmer thanks the player at the end. Show nothing new on the screen yet.",
+            isBlank = true,
+        ) { context ->
+            val beats = context.blockTypes!!.types.value.flatMap { type -> type.events.filter { it.type == EventType.BEAT } }
+            assertTrue(beats.size >= 2, "The story isn't told in beats: ${beats.map { it.name }}")
+            assertTrue(beats.any { beat -> beat.blocks.any { it is TimeBlock.WaitUntil || it is TimeBlock.WaitForEvent } }, "No beat waits for anything: $beats")
         },
         Request(
             id = "shooter",

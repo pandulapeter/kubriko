@@ -141,6 +141,9 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.If -> copy(condition = condition.withValues(transform), checkedEvery = checkedEvery?.let { transform.numberOf(it, NumberRole.TIME) })
     is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.let { transform.numberOf(it, NumberRole.TIME) })
     is OfferInteraction -> copy(prompt = transform.textOf(prompt), reach = transform.numberOf(reach, NumberRole.DISTANCE))
+    is ConversationBlock.Say -> copy(seconds = seconds?.let { transform.numberOf(it, NumberRole.TIME) })
+    is ConversationBlock.SayAloud -> copy(seconds = transform.numberOf(seconds, NumberRole.TIME))
+    is ConversationBlock.HighlightChoice -> copy(by = transform.numberOf(by, NumberRole.COUNT))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value, NumberRole.VALUE))
@@ -149,7 +152,8 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is RoutineBlock, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
-    BlockDefinition.End, is NoteBlock, is BlockDefinition.Log, is BlockDefinition.Kotlin, TimeBlock.RepeatForever,
+    BlockDefinition.End, is NoteBlock, is BlockDefinition.Log, is BlockDefinition.Kotlin, TimeBlock.RepeatForever, is TimeBlock.WaitForEvent, is StoryBlock, is ConversationBlock.Choice, is ConversationBlock.Section, is ConversationBlock.GoToSection,
+    is ConversationBlock.StartConversation, ConversationBlock.EndConversation, ConversationBlock.AdvanceConversation,
     -> this
 }
 
@@ -174,7 +178,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
     is ConditionDefinition.KeyHeld -> copy(key = transform.key(key))
-    is ConditionDefinition.Paused, is ConditionDefinition.LostActor, is ConditionDefinition.InState, is ConditionDefinition.CastMember -> this
+    is ConditionDefinition.Paused, is ConditionDefinition.LostActor, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Beat, is ConditionDefinition.Conversation -> this
     },
 )
 
@@ -271,13 +275,13 @@ public val BlockDefinition.fixedKeys: List<KeyChoice>
     get() = values.keys.mapNotNull { it.fixedKey }
 
 /**
- * The texts written in [this] Block: the fixed ones among its values, those it gives a custom Block too, a note, a Log message, and
- * Kotlin code. The name a with-actors Block keeps while it doesn't look for one isn't among them, since it isn't shown.
+ * The texts written in [this] Block: the fixed ones among its values, those it gives a custom Block too, a note, what a Log Block
+ * writes or a conversation says, and Kotlin code. The name a with-actors Block keeps while it doesn't look for one isn't among them, since it isn't shown.
  */
 public val BlockDefinition.fixedTexts: List<String>
     get() = when {
         this is NoteBlock -> listOf(text)
-        this is BlockDefinition.Log -> listOf(message)
+        this is TemplateBlock -> listOf(template)
         this is BlockDefinition.Kotlin -> listOf(code)
         this is BlockDefinition.WithActors && which != WhichActors.NAMED -> emptyList()
         else -> values.texts.mapNotNull { (it as? TextValue.Fixed)?.text }

@@ -27,3 +27,5 @@ What Events, Blocks, conditions, and values read as. The model knows nothing of 
   `form` beside the sentence's.
 - Rules remember what they read at each word (`SentenceLine.read`), by the rule itself, so a rule is made once and kept,
   never while a line is read.
+- A conversation also reads what scripts written elsewhere have, without quotes and with speakers by their titles
+  (`ScriptSpeakers`), always further from the line than the sentence itself, so that a copied page is read back as it was.

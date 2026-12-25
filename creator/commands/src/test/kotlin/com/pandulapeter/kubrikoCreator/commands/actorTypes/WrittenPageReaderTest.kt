@@ -258,7 +258,10 @@ class WrittenPageReaderTest {
     @Test
     fun aRealGamesPagesAreReadBackAndCanBeAdded() = runTest {
         val types = VillageFixture.types
-        fun context(types: List<BlockTypeDefinition>) = commandContext(*types.toTypedArray()).also { it.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker)) }
+        fun context(types: List<BlockTypeDefinition>) = commandContext(*types.toTypedArray()).also {
+            it.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker))
+            it.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(VillageFixture.bread))
+        }
         val context = context(types)
         types.filter { it.events.isNotEmpty() }.forEach { type ->
             val scope = context.scopeOf(type)

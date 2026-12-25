@@ -200,3 +200,13 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **Who of the cast is here** is read only from `GeneratedCast`, which a project without a cast doesn't get, so its other code stays
   as it was. Only a Block's removal or `setGone` makes a member gone for good; leaving with its Scene doesn't. A new way to
   add or remove Actors has to go through `bring` and `onRemovedByBlock`, or a member would be there twice or never gone.
+- **A conversation** is a routine of `GeneratedConversations`: its lines, choices, and sections are steps, and everything it doesn't
+  name of the project lives in `GeneratedDialogue`, which scene-runtime's tests run. Actors are told of it only through
+  `GeneratedSpeaker`. What is asked of it from a UI or a Block waits for the next frame under its lock.
+- **What the player reads in one** is a string resource whose key is made of the text with its values as `%1$s`
+  (`ConversationTexts`), so nothing but editing the text itself may change the key, or its translations are lost. The code keeps the
+  text too, for a resource that is missing. A game shows it through `textOf` and `nameOf`, or by leaving `showsTextBox` on.
+- **A storyline**'s beats are routines sharing one step, as a type's states do, and `GeneratedStoryline`, which scene-runtime's tests
+  run, keeps where the story is. Other classes read it only through its functions and the numbers in the type's `Beats`.
+- **Waiting for a custom Event** counts how often it came in the function that receives it (`WaitingForEventCode`), so what came before
+  the Block began isn't waited for, and what comes while the game loads or a frame runs isn't missed.

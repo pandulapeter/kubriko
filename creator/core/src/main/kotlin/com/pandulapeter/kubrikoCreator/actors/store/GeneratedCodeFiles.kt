@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -24,6 +25,7 @@ import java.io.File
 internal class GeneratedCodeFiles(
     private val rootDirectory: File,
     private val directory: File,
+    private val location: GeneratedCodeLocation,
     private val record: (File) -> Unit = {},
 ) {
     /**
@@ -51,7 +53,7 @@ internal class GeneratedCodeFiles(
     var leftoversChangedByHand = emptySet<String>()
         private set
 
-    fun fileOf(name: String) = File(directory, "$name.kt")
+    fun fileOf(name: String) = File(rootDirectory, location.generatedPathOf(name))
 
     /**
      * Forgets what is known of the generated file [name].
@@ -124,6 +126,7 @@ internal class GeneratedCodeFiles(
             generatedTexts.remove(name)
         } else {
             if (current?.replace("\r\n", "\n") != text) {
+                file.parentFile.mkdirs()
                 file.writeTextAtomically(current?.let(text::withLineBreaksOf) ?: text)
                 record(file)
             }

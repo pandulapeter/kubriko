@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -24,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -145,6 +147,16 @@ class DigestTextTest {
         val text = DigestText.of(ProjectDigest.of("game", projectWith(villager).with(DefinitionKinds.CAST, smith), sceneCounts = mapOf("main" to mapOf("Villager" to 3, "Smith" to 1)), sceneDescriptions = emptyMap()))
         assertContains(text, "The cast, one particular Actor each, named like an Actor type (.kubriko/cast):\n- Smith, a Villager: Shoes the horses. Its own hp: number = 9\n")
         assertFalse("The cast" in DigestText.of(ProjectDigest.of("game", projectWith(villager), emptyMap(), emptyMap())))
+    }
+
+    @Test
+    fun theConversationsAreListedWithWhoIsInThem() {
+        val smith = CastMemberDefinition("Smith", "Villager")
+        val greeting = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Villager", description = "Asks for work", blocks = listOf(ConversationBlock.Say(Speaker.Member("Smith"), "What do you want?")))
+        val project = projectWith(ActorTypeDefinition(name = "Villager")).with(DefinitionKinds.CAST, smith).with(DefinitionKinds.CONVERSATIONS, greeting)
+        val text = DigestText.of(ProjectDigest.of("game", project, sceneCounts = emptyMap(), sceneDescriptions = emptyMap()))
+        assertContains(text, "Conversations, which startConversation Blocks start (.kubriko/conversations):\n- Greeting, with an Actor of Villager, said by Smith: Asks for work\n")
+        assertFalse("Conversations" in DigestText.of(ProjectDigest.of("game", projectWith(ActorTypeDefinition(name = "Villager")), emptyMap(), emptyMap())))
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
@@ -77,6 +78,7 @@ internal class PlaceOpening(
         is HealthFindingPlace.Page -> open(CommandTarget.Page(place.name))
         is HealthFindingPlace.CustomEvent -> open(CommandTarget.CustomEvent(place.name))
         is HealthFindingPlace.CastMember -> open(CommandTarget.CastMember(place.name))
+        is HealthFindingPlace.Conversation -> open(CommandTarget.BlockType(Conversations.TYPE_NAME))
         HealthFindingPlace.GameSettings -> (selection != null).also { if (it) onOpenGameSettings() }
     }
 
@@ -91,7 +93,7 @@ internal class PlaceOpening(
 
     /**
      * Opens what the file at [path], a path from the project's root, holds: a type (by its definition or its generated
-     * code), a Scene, a page, a document, a sprite, a custom Event, a member of the cast, or a custom Block the project's types share.
+     * code), a Scene, a page, a document, a sprite, a custom Event, a member of the cast, or a conversation or custom Block the project's types share.
      */
     fun openPath(path: String): Boolean {
         val sprite = editableSpriteAt(path) ?: return targetAt(path)?.let { open(it) } == true

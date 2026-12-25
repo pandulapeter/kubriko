@@ -369,10 +369,7 @@ public class AssistantTurns internal constructor(
         return path in ownWrites.foundSince(before, root) || !ownWrites.isAsLastWritten(File(root, path))
     }
 
-    private fun isGenerated(path: String): Boolean {
-        val generated = context.blockTypes?.codeLocation?.directoryOf(GENERATED_PACKAGE) ?: return false
-        return path.startsWith("$generated/")
-    }
+    private fun isGenerated(path: String): Boolean = context.blockTypes?.codeLocation?.isGenerated(path) == true
 
     private fun AssistantTurn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { it.toProjectPaths() }
 

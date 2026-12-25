@@ -21,6 +21,7 @@ public object DefinitionKindSamples {
         DefinitionKinds.PROJECT_BLOCKS -> "wobble"
         DefinitionKinds.CUSTOM_EVENTS -> "Hit"
         DefinitionKinds.CAST -> "Smith"
+        DefinitionKinds.CONVERSATIONS -> "Greeting"
         else -> error("No sample of the kind $kind.")
     }
 
@@ -32,6 +33,7 @@ public object DefinitionKindSamples {
         DefinitionKinds.PROJECT_BLOCKS -> EventDefinition(EventType.CUSTOM_BLOCK, name = name, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed(actorType))))
         DefinitionKinds.CUSTOM_EVENTS -> CustomEventDefinition(name, parameters = listOf(PropertyDefinition.ActorType("hitter", actorType)))
         DefinitionKinds.CAST -> CastMemberDefinition(name, actorType = actorType)
+        DefinitionKinds.CONVERSATIONS -> EventDefinition(EventType.CONVERSATION, name = name, otherActorType = actorType, blocks = listOf(ConversationBlock.Say(Speaker.Player, "Hello")))
         else -> error("No sample of the kind $kind.")
     } as T
 }

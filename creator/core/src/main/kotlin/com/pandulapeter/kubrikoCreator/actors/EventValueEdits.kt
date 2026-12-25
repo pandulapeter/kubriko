@@ -26,8 +26,8 @@ internal fun EventDefinition.withOwnValueRemoved(removed: PropertyDefinition): E
     val fixed = startingValueOf(removed)
     val isSetting = blocks.map { block -> block !is ConditionBlock && block.propertyReference?.let { it.manager == null && it.name == removed.name } == true }
     return withBlocksKept(isKept = { !isSetting[it] }) { _, block ->
-        if (block is BlockDefinition.Log) {
-            block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message) { it.manager == null && it.name == removed.name })
+        if (block is TemplateBlock) {
+            block.withTemplate(PropertyPlaceholders.withPlaceholdersAsText(block.template) { it.manager == null && it.name == removed.name }).withValues(fixed)
         } else {
             block.withValues(fixed)
         }

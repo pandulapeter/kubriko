@@ -35,8 +35,9 @@ internal fun interface SentenceRule<out T> {
  *
  * @param isTyped Whether it is being typed, so that it may stop anywhere, leave words out, and leave quotes out, rather than
  *   a whole sentence.
+ * @param wholeText The line with the period it ends in, which a sentence has no part in.
  */
-internal class SentenceLine(val text: String, val isTyped: Boolean) {
+internal class SentenceLine(val text: String, val isTyped: Boolean, val wholeText: String = text) {
     val tokens = SentenceToken.of(text)
     private val readings = LinkedHashMap<Pair<SentenceRule<*>, Int>, List<Reading<*>>>()
 
@@ -244,9 +245,14 @@ internal fun <T : Any> formOf(pieces: List<String>, slots: List<SentenceSlot<*>>
 internal fun <A, B : Any> SentenceRule<A>.map(change: (A) -> B?): SentenceRule<B> = SentenceRule { line, at -> line.read(this, at).mapNotNull { reading -> change(reading.value)?.let { Reading(it, reading.end, reading.cost) } } }
 
 /**
+ * What [this] reads, [cost] further from it.
+ */
+internal fun <T> SentenceRule<T>.costing(cost: Int): SentenceRule<T> = SentenceRule { line, at -> line.read(this, at).map { it.copy(cost = it.cost + cost) } }
+
+/**
  * What [this] reads while a line is typed, [cost] further from it than what is written the way it would be.
  */
-internal fun <T> SentenceRule<T>.whileTyping(cost: Int): SentenceRule<T> = SentenceRule { line, at -> if (line.isTyped) line.read(this, at).map { it.copy(cost = it.cost + cost) } else emptyList() }
+internal fun <T> SentenceRule<T>.whileTyping(cost: Int): SentenceRule<T> = costing(cost).let { rule -> SentenceRule { line, at -> if (line.isTyped) line.read(rule, at) else emptyList() } }
 
 internal fun <T> anyOf(rules: List<SentenceRule<T>>) = SentenceRule { line, at -> rules.flatMap { line.read(it, at) } }
 

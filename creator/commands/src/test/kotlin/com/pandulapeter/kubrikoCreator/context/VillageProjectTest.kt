@@ -38,6 +38,7 @@ class VillageProjectTest {
         val executor = build(directory)
         assertEquals(VillageFixture.types.sortedBy { it.name }, storedTypes())
         assertEquals(listOf(VillageFixture.baker), storedCast())
+        assertEquals(listOf(VillageFixture.bread), storedConversations())
         // It has no screenplay, which is all there is to say about it.
         assertEquals(emptyList(), executor.context.healthFindings().filter { it.kind != HealthFinding.Kind.UNMENTIONED })
     }
@@ -60,6 +61,8 @@ class VillageProjectTest {
     private fun storedTypes() = checkNotNull(BlockTypeStore.open(directory)).load().types.sortedBy { it.name }
 
     private fun storedCast() = checkNotNull(BlockTypeStore.open(directory)).load().definitions[DefinitionKinds.CAST]
+
+    private fun storedConversations() = checkNotNull(BlockTypeStore.open(directory)).load().definitions[DefinitionKinds.CONVERSATIONS]
 
     private fun projectFiles() = directory.walk().filter { it.isFile }.associate { it.relativeTo(directory).invariantSeparatorsPath to it.readText() }
 

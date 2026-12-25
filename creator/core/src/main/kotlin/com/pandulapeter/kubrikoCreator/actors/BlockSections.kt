@@ -13,7 +13,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * Whether [this] Block starts a section, which runs up to its end Block.
  */
 public val BlockDefinition.opensSection: Boolean
-    get() = this is BlockDefinition.If || this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever
+    get() = this is BlockDefinition.If || this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever || this is ConversationBlock.Choice
 
 /**
  * The scope each of [blocks] runs in, all of them one Event's, whose scope is [this] one ([BlockScope.forEvent]): those in a
@@ -51,7 +51,7 @@ private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, 
  */
 public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, family: ActorTypeFamily, typeName: String): List<String?> {
     val outside = when (event.type) {
-        EventType.COLLISION -> event.otherActorType
+        EventType.COLLISION, EventType.CONVERSATION -> event.otherActorType
         EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH -> family.interactorType
         EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
         else -> event.trigger.state?.let { family.carriedActorsOf(typeName)[it] }?.actorType
@@ -72,7 +72,8 @@ public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinitio
 public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = needsOther ||
     (this is BlockDefinition.SendEvent && to == EventReceivers.OTHER) ||
     (listOfNotNull(propertyReference) + checkedCondition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
-    (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
+    (this is ConversationBlock.StartConversation && with == ConversationPartner.OTHER) ||
+    (this is TemplateBlock && PropertyPlaceholders.find(template).any { it.manager in actorTypeNames })
 
 /**
  * Whether [this] Event's Blocks reach its own other Actor rather than a With Actors section's: with a Block

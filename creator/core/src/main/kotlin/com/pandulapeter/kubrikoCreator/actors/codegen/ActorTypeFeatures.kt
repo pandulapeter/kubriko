@@ -89,6 +89,7 @@ internal class ActorTypeFeatures(
     val decideStateEvents = events.filter { it.type == EventType.DECIDE_STATE && isGenerated(it) }
     val stateEvents = events.filter { it.type.isAboutState && isGenerated(it) }
     val routineEvents = events.filter { it.type == EventType.ROUTINE && isGenerated(it) }
+    val conversationEvents = events.filter { it.type.isAboutConversation && isGenerated(it) }
     val interactionEvents = events.filter { it.type.isAboutInteraction && isGenerated(it) }
 
     /**
@@ -155,7 +156,7 @@ internal class ActorTypeFeatures(
      */
     val firesRemovedEvent = removedEvents.any { isFamily || it.blocks.isNotEmpty() }
     val customBlockEvents = events.filter { (it.type.isCustomBlock || it.type.isCustomEvent) && isGenerated(it) }
-    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + interactionEvents + customBlockEvents
+    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + interactionEvents + conversationEvents + customBlockEvents
 
     /**
      * The custom Blocks of their family that take time, one Event of each, whose members the class declares
@@ -329,6 +330,7 @@ internal class ActorTypeFeatures(
             BlockNeed.SCENES -> "$SCENES_FIELD: ${ScenesCodeGenerator.SCENES_NAME}"
             BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD}: ${ActorListsCode.NAME}"
             BlockNeed.CAST -> "${CastCode.FIELD}: ${CastCode.NAME}"
+            BlockNeed.CONVERSATIONS -> "${ConversationsCode.FIELD}: ${ConversationsCode.NAME}"
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
@@ -341,7 +343,7 @@ internal class ActorTypeFeatures(
             BlockNeed.VIEWPORT_MANAGER -> "com.pandulapeter.kubriko.manager.ViewportManager"
             BlockNeed.KEYBOARD_INPUT_MANAGER -> "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager"
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
-            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
             -> null

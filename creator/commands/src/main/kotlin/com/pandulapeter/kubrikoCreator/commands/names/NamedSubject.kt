@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
+import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -28,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
 
 /**
  * What an agent named: a thing of [kind] called [name], of the type [of], or a folder of [group].
@@ -79,6 +81,8 @@ internal class NamedSubject(
         NamedSubjectKind.CUSTOM_BLOCK -> Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(owner, name))
         NamedSubjectKind.CUSTOM_EVENT -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))
         NamedSubjectKind.CAST_MEMBER -> Invocation(DeleteCastMember, DeleteCastMember.Input(name))
+        NamedSubjectKind.BEAT -> Invocation(DeleteBeat, DeleteBeat.Input(name))
+        NamedSubjectKind.CONVERSATION -> Invocation(DeleteConversation, DeleteConversation.Input(name))
         NamedSubjectKind.SCENE -> Invocation(DeleteScene, DeleteScene.Input(name))
         NamedSubjectKind.PAGE -> Invocation(DeletePage, DeletePage.Input(name))
         NamedSubjectKind.RESOURCE -> Invocation(DeleteResource, DeleteResource.Input(name))

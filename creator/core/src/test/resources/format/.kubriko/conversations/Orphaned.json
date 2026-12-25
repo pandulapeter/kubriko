@@ -1,0 +1,23 @@
+{
+  "type": "conversation",
+  "otherActorType": "Missing",
+  "name": "Orphaned",
+  "blocks": [
+    {"type": "say", "speaker": "narrator", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "narrator", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "player", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "player", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "other", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "other", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "Smith", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "Smith", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "Elder", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "Elder", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "Ghost", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "Ghost", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "Nobody", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "Nobody", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}},
+    {"type": "say", "speaker": "", "text": "Say \"$hi\" to {EveryManager.title}, {EveryManager.score} times"},
+    {"type": "say", "speaker": "", "text": "", "seconds": {"type": "property", "property": "score", "manager": "EveryManager"}}
+  ]
+}

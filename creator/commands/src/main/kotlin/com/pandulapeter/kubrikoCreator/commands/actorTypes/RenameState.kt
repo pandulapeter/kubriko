@@ -76,7 +76,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
     private fun renamedOf(context: CommandContext, input: Input): List<Pair<BlockTypeDefinition, BlockTypeDefinition>> {
         val family = context.model.family
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
-        return context.model.typesWithProjectBlocks.mapNotNull { definition ->
+        return context.model.typesWithStandIns.mapNotNull { definition ->
             val renamed = definition.withStateRenamed(input.oldName, input.newName, members, family.namesOfActorsOf(members))
             if (renamed == definition) null else definition to renamed
         }

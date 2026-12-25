@@ -9,18 +9,26 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
@@ -113,6 +121,32 @@ class EvalSetTest {
         )
         context.blockTypes!!.put(paddle.copy(states = listOf("normal", "frozen"), events = events))
         check("paddle-freezes", context)
+    }
+
+    @Test
+    fun aBakerWhoAsksInAConversationPasses() = runTest {
+        val context = project(isBlank = true)
+        val baker = ActorTypeDefinition("Villager", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(ConversationBlock.StartConversation("Apples")))))
+        val apples = EventDefinition(
+            EventType.CONVERSATION,
+            name = "Apples",
+            blocks = listOf(ConversationBlock.Say(Speaker.Member("Baker"), "Bring me three apples."), ConversationBlock.Say(Speaker.Member("Baker"), "Thanks!")),
+        )
+        context.blockTypes!!.put(baker)
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Baker", "Villager")))
+        context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(apples))
+        check("baker-asks-for-apples", context)
+    }
+
+    @Test
+    fun aStoryToldInBeatsPasses() = runTest {
+        val context = project(isBlank = true)
+        val beats = listOf(EventDefinition(EventType.BEAT, name = "FindTheSheep", blocks = listOf(TimeBlock.WaitForEvent("SheepFound"))), EventDefinition(EventType.BEAT, name = "ReachTheBarn"))
+        val sheep = ActorTypeDefinition("Sheep", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("SheepFound")))))
+        context.blockTypes!!.replaceDefinitions(DefinitionKinds.CUSTOM_EVENTS, put = listOf(CustomEventDefinition("SheepFound")))
+        context.blockTypes.put(sheep)
+        context.blockTypes.put(ManagerTypeDefinition("Story", events = beats))
+        check("lost-sheep-story", context)
     }
 
     private suspend fun check(id: String, context: CommandContext) {

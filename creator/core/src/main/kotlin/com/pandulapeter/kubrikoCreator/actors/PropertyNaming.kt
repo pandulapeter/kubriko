@@ -41,10 +41,10 @@ public object PropertyNaming {
     ) + AnimationNaming.reservedNames
 
     /**
-     * The names only the generated Manager classes use (the counters of the actorAdded and actorRemoved Events, and the
+     * The names only the generated Manager classes use (the counters of the actorAdded and actorRemoved Events, where its story is, and the
      * package their class is named in full from): an Actor type's Property may have them.
      */
-    private val managerMemberNames = setOf("actorsAdded", "actorsRemoved", "kotlin")
+    private val managerMemberNames = setOf("actorsAdded", "actorsRemoved", "kotlin", "storyline")
 
     internal fun isDeclaredByGeneratedClasses(name: String) = name in reservedNames || name in actorMemberNames
 

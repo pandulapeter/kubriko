@@ -24,16 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.AskedAndRefused
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.ui.LocalTextClipboard
 import com.pandulapeter.kubrikoCreator.ui.commandTitleText
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.shownTypeName
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_copy
-import kubriko.creator.generated.resources.block_category_custom
 import kubriko.creator.generated.resources.edit_refused
 import kubriko.creator.generated.resources.edit_refused_after_ai
 import kubriko.creator.generated.resources.edit_refused_after_undo
@@ -70,7 +69,7 @@ internal fun RefusedEditNotes(edits: List<RefusedEdit>, typeName: String, onDism
 @Composable
 private fun RefusedEdit.text(typeName: String): String {
     val command = commandTitleText(refused.commandName)
-    val place = if (typeName == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.block_category_custom) else typeName
+    val place = shownTypeName(typeName)
     val name = when (thing) {
         is EditedThing.Named -> thing.name.let { if (it.length > MAXIMUM_NAME_LENGTH) it.take(MAXIMUM_NAME_LENGTH) + "\u2026" else it }
         is EditedThing.Titled -> stringResource(thing.title)

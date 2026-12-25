@@ -27,9 +27,10 @@ internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>, time
 
 /**
  * Whether [this] Block waits ([TimeBlock]) in a type of [kind]: one moving the Actor only in an Actor type, being a comment
- * elsewhere.
+ * elsewhere. What a conversation is made of counts too, since its lines and choices wait for the player and its sections end a
+ * step.
  */
-internal fun BlockDefinition.waitsIn(kind: BlockTypeKind) = this is TimeBlock && (this !is MovingBlock || kind == BlockTypeKind.ACTOR)
+internal fun BlockDefinition.waitsIn(kind: BlockTypeKind) = (this is TimeBlock && (this !is MovingBlock || kind == BlockTypeKind.ACTOR)) || (this is ConversationBlock && isPartOfConversation) || this is StoryBlock
 
 /**
  * Whether [this] call is of a custom Block of [definition], whose Blocks it is among: one naming no Manager type, or, in

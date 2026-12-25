@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val project = model.withWordsFollowed()
-    val types = project.typesWithProjectBlocks
+    val types = project.typesWithStandIns
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(this@healthFindings.project.rootDirectory)?.firstScene to screenplayFindings(project) }
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin() }
@@ -34,7 +34,7 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
  */
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
     val project = model.withWordsFollowed()
-    val types = project.typesWithProjectBlocks
+    val types = project.typesWithStandIns
     val sceneCounts = sceneCounts(types, withMusic = true)
     return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations.of(project, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio, spriteAndFontPaths()) }
 }

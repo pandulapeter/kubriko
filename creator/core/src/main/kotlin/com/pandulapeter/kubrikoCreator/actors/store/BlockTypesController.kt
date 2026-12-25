@@ -21,8 +21,9 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.StandIn
+import com.pandulapeter.kubrikoCreator.actors.isStandIn
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.typesFollowing
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
@@ -235,11 +236,7 @@ public class BlockTypesController(
 
     override val takenNames: List<String> get() = (_types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.namesSharedWithTypes).distinct()
 
-    override operator fun get(name: String): BlockTypeDefinition? = if (name == ProjectCustomBlocks.TYPE_NAME) {
-        ProjectCustomBlocks.standIn(projectBlocks.value)
-    } else {
-        _types.value.firstOrNull { it.name == name }
-    }
+    override operator fun get(name: String): BlockTypeDefinition? = StandIn.called(name)?.let { it.of(definitions[it.kind].all.value) } ?: _types.value.firstOrNull { it.name == name }
 
     override fun actorType(name: String): ActorTypeDefinition? = _types.value.firstOrNull { it.name == name } as? ActorTypeDefinition
 
@@ -255,8 +252,8 @@ public class BlockTypesController(
 
     @EditorMutation
     override fun putAll(types: Collection<BlockTypeDefinition>): Unit = changing {
-        types.lastOrNull { it.name == ProjectCustomBlocks.TYPE_NAME }?.let { definitions[DefinitionKinds.PROJECT_BLOCKS].setAll(it.events) }
-        val byName = types.filter { it.name != ProjectCustomBlocks.TYPE_NAME }.associateBy { it.name }
+        StandIn.entries.forEach { standIn -> types.lastOrNull { it.name == standIn.typeName }?.let { definitions[standIn.kind].setAll(it.events) } }
+        val byName = types.filterNot { it.isStandIn }.associateBy { it.name }
         if (byName.isEmpty()) return@changing
         byName.values.filter { it.folder.isNotEmpty() }.forEach { knownFolders = knownFolders.withFolder(it.kind, it.folder) }
         setTypes(_types.value.filter { it.name !in byName } + byName.values)
@@ -303,9 +300,9 @@ public class BlockTypesController(
         setTypes(_types.value.filter { definition -> definition.name != oldName && renamed.none { it.name == definition.name } } + renamed)
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
-        // Through the stand-in, since the Kotlin of a custom Block names types too.
-        definitions[DefinitionKinds.PROJECT_BLOCKS].setAll(withReferencesRenamed(ProjectCustomBlocks.standIn(projectBlocks.value)).events)
-        if (!isManagerType) (DefinitionKinds.all - DefinitionKinds.PROJECT_BLOCKS).forEach { definitions[it].mapNames(renaming(NamedKind.TYPE, oldName, newName)) }
+        // Through the stand-ins, since the Kotlin among their Blocks names types too.
+        StandIn.entries.forEach { definitions[it.kind].run { setAll(withReferencesRenamed(it.of(all.value)).events) } }
+        if (!isManagerType) (DefinitionKinds.all - StandIn.entries.mapTo(HashSet()) { it.kind }).forEach { definitions[it].mapNames(renaming(NamedKind.TYPE, oldName, newName)) }
         if (!isCaseOnly) queue(PendingWrite.Delete(oldName, newNames = setOf(newName)))
     }
 
@@ -378,7 +375,7 @@ public class BlockTypesController(
                 setTypes(loaded.types)
             }
             refused = emptyMap()
-            if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
+            if (_selectedName.value.let { (it == null || StandIn.called(it) == null) && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
             queue(PendingWrite.Regenerate)
         }
         // Even for a caller that gave up: memory holds what was read by now.

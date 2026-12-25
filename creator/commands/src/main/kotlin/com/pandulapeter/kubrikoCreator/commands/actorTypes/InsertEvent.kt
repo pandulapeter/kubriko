@@ -10,12 +10,13 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -24,6 +25,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.conversations.takenEventNames
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateFitting
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -33,7 +36,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * An Event copied with everything in it, into its own type or another. What only one Event of the type can be about is
- * another one's: a custom Block or a routine gets a free name where its own is taken, and the routine of a state goes to a
+ * another one's: a custom Block, a conversation, or a routine gets a free name where its own is taken, and the routine of a state goes to a
  * state without one. It has no description, since an agent copies an Event in the type's file.
  */
 @OptIn(EditorMutation::class)
@@ -44,7 +47,7 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.index)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
-        ?: Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME && !input.event.type.isCustomBlock }
+        ?: validateFitting(input.actorType, listOf(input.event.type))
         ?: Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, input.event.name.orEmpty()).takeIf { input.event.kotlinBody }
         ?: context.requireType(input.actorType).let { definition ->
             val event = context.copyIn(definition, input.event)
@@ -73,6 +76,10 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
                 takenNames = familyCustomBlockNames(definition.name),
             ),
         )
+        EventType.CONVERSATION -> event.copy(
+            name = ConversationNaming.freeName(base = event.name?.takeIf(ConversationNaming::isValid) ?: ConversationNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)),
+        )
+        EventType.BEAT -> event.copy(name = BeatNaming.freeName(base = event.name?.takeIf(BeatNaming::isValid) ?: BeatNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)))
         EventType.ROUTINE -> event.copy(routine = RoutineNaming.freeName(scopeOf(definition).routineNames, base = event.routine ?: RoutineNaming.DEFAULT_NAME))
         EventType.STATE_ROUTINE -> if (definition.events.any { it.type == event.type && it.state == event.state }) {
             event.copy(state = stateWithoutRoutine(model.family.statesOf(definition.name), definition.events) ?: event.state)

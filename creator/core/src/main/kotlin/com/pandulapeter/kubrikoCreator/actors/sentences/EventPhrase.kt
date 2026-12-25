@@ -40,5 +40,10 @@ public enum class EventPhrase(override val english: String) : DomainText {
     IN_REACH("When it comes into reach"),
     OUT_OF_REACH("When it leaves reach"),
     INTERACTED_WITH("When it is interacted with"),
+    CONVERSATION_STARTED("When a conversation with it starts"),
+    CONVERSATION_ENDED("When a conversation with it ends"),
+    BEAT("Beat %1\$s"),
+    CONVERSATION("Conversation %1\$s"),
+    CONVERSATION_WITH("Conversation %1\$s, with an Actor of %2\$s"),
     WHILE_IN_STATE("%1\$s, while %2\$s"),
 }

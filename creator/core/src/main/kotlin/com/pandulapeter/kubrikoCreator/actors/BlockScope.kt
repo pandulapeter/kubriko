@@ -49,6 +49,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param isAmongActors Whether the Blocks are in a With Actors section, which goes through its Actors in one frame, so no
  *   Block that takes time ([takesTime]) works there.
  * @param timeWords The full names of the project's hand-written functions whose Blocks take time ([KotlinWord.takingTime]).
+ * @param conversations The project's conversations ([Conversations.partnersOf]).
  */
 public data class BlockScope(
     val typeName: String,
@@ -83,6 +84,7 @@ public data class BlockScope(
     val isRepeated: Boolean = false,
     val isAmongActors: Boolean = false,
     val timeWords: Set<String> = emptySet(),
+    val conversations: Map<String, String?> = emptyMap(),
 ) {
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.
@@ -112,6 +114,7 @@ public data class BlockScope(
     public fun forEvent(event: EventDefinition): BlockScope = withEventsValues(event).let { scope -> if (scope.eventType == event.type) scope else scope.copy(eventType = event.type) }
 
     private fun withEventsValues(event: EventDefinition): BlockScope = when {
+        event.type == EventType.CONVERSATION -> copy(properties = event.locals + properties, otherActor = event.otherActorType?.let(::OtherActor))
         event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor(event.otherActorType))
         event.type.isCustomEvent -> customEventOf(event).let { received ->
             copy(
@@ -333,7 +336,7 @@ public data class BlockScope(
          * [family] (passed in when many scopes of one project are made, since building it costs more than the scope, as are
          * [customBlockCalls] and [customEventGraph], which are of the types with the stand-in of [projectBlocks]), offering an
          * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
-         * type the project's [customEvents] and those of its [words] that fit it.
+         * type the project's [conversations], its [customEvents], and those of its [words] that fit it.
          */
         public fun of(
             definition: BlockTypeDefinition,
@@ -342,6 +345,7 @@ public data class BlockScope(
             audioFiles: AudioFiles? = null,
             family: ActorTypeFamily = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()),
             projectBlocks: List<EventDefinition> = emptyList(),
+            conversations: List<EventDefinition> = emptyList(),
             customEvents: List<CustomEventDefinition> = emptyList(),
             words: List<KotlinWord> = emptyList(),
             customBlockCalls: CustomBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
@@ -352,13 +356,14 @@ public data class BlockScope(
             return scopeOf(definition, NameList(actorTypes.map { it.name }), types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, sharers)
                 .copy(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
-                        if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
+                        if (definition is ActorTypeDefinition && !definition.isStandIn) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
                     } + KotlinWord.signaturesCalledBy(definition, family, words),
                     customBlockCalls = customBlockCalls,
                     customEventGraph = customEventGraph,
                     customEvents = customEvents.associateBy { it.name },
                     kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
                     timeWords = KotlinWord.takingTime(words),
+                    conversations = Conversations.partnersOf(conversations),
                 )
         }
 
@@ -372,6 +377,7 @@ public data class BlockScope(
             family: ActorTypeFamily,
             customEvents: List<CustomEventDefinition> = emptyList(),
             words: List<KotlinWord> = emptyList(),
+            conversations: Map<String, String?> = emptyMap(),
         ): Map<String, BlockScope> {
             val customEventsByName = customEvents.associateBy { it.name }
             val actorTypeNames = NameList(types.filterIsInstance<ActorTypeDefinition>().map { it.name })
@@ -383,6 +389,7 @@ public data class BlockScope(
                     customEvents = customEventsByName,
                     kotlinEvents = KotlinWord.eventsReceivedBy(it, family, words),
                     timeWords = timeWords,
+                    conversations = conversations,
                 )
             }
         }

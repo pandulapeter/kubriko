@@ -38,9 +38,11 @@ internal fun BlockDefinition.problemIn(eventType: EventType, kind: BlockTypeKind
     isAvailableIn(eventType, kind, hasOther) -> null
     this is ActingBlock && onOther -> PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER
     else -> BlockKind.of(this).let { blockKind ->
-        checkNotNull(blockKind.managerTypeProblem.takeIf { kind == BlockTypeKind.MANAGER } ?: blockKind.otherEventProblem) { "$this has no reason for not being in a $eventType Event of a $kind type." }
+        checkNotNull(blockKind.managerTypeProblem.takeIf { kind == BlockTypeKind.MANAGER } ?: blockKind.exceptedProblemIn(eventType) ?: blockKind.otherEventProblem) { "$this has no reason for not being in a $eventType Event of a $kind type." }
     }
 }
+
+private fun BlockKind.exceptedProblemIn(eventType: EventType) = PlacementProblem.BLOCK_WAIT_FOR_EVENT_IN_CONVERSATION.takeIf { eventType == exceptIn }
 
 /**
  * Why a Block can't name a Property of this kind that its type (or the Manager type it names) doesn't have.

@@ -93,7 +93,7 @@ internal object ProjectSearch {
  * Reads the pages and documents, so it runs off the main thread.
  */
 internal suspend fun CommandContext.searchProject(query: String, limit: Int): SearchResults {
-    val types = model.typesWithProjectBlocks
+    val types = model.typesWithStandIns
     return withContext(ioDispatcher) {
         ProjectSearch.search(query, types, screenplayTexts().markdown, limit)
     }

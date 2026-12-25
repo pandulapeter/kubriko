@@ -23,11 +23,11 @@ import kotlin.test.assertTrue
 class ProjectInPiecesTest {
 
     /**
-     * The files that may make each call, by the call: `PluginUse` looks at types as their code is generated, and the type editor
-     * keeps what it reads for as long as the types' outlines stay the same.
+     * The files that may make each call, by the call: `PluginUse` and `ConversationsCode` look at types as their code is generated, and the type
+     * editor keeps what it reads for as long as the types' outlines stay the same.
      */
     private val callers = mapOf(
-        "BlockScope.of(" to setOf("actors/ProjectModel.kt", "actors/codegen/PluginUse.kt", "ui/actorTypes/TypeEditorContext.kt"),
+        "BlockScope.of(" to setOf("actors/ProjectModel.kt", "actors/codegen/ConversationsCode.kt", "actors/codegen/PluginUse.kt", "ui/actorTypes/TypeEditorContext.kt"),
         "ProjectRelations(" to setOf("context/ProjectRelations.kt"),
         "HealthChecks.of(" to setOf("context/HealthFindings.kt"),
     )

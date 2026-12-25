@@ -14,10 +14,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
@@ -377,6 +379,16 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aWiringChangedByHandHasToCreateTheConversationsWhatIsSaidInPassingNeeds() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ManagerTypeDefinition(name = "Level"))
+        File(generated, "KubrikoWiring.kt").appendText("// mine\n")
+        store.save(ActorTypeDefinition("Crier", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(ConversationBlock.SayAloud("Hear!"))))))
+        assertEquals(setOf("GeneratedCast", "GeneratedConversations"), store.regenerateAll().managersNotCreated)
+    }
+
+    @Test
     fun theGeneratedCodeOfADeletedTypeChangedByHandIsKeptAndReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!
@@ -470,6 +482,28 @@ class BlockTypeStoreTest {
         val regenerated = store.regenerateAll()
         assertEquals(setOf(ScenesCodeGenerator.SCENES_NAME), regenerated.supportFilesChangedByHand)
         assertEquals(emptySet(), regenerated.changedByHand)
+    }
+
+    @Test
+    fun whatConversationsSayIsAResourceKeptOnceItIsChangedByHand() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val texts = File(root, store.codeLocation.generatedPathOf(GeneratedNames.TEXTS))
+        assertFalse(texts.exists(), "Nobody says anything.")
+        fun say(text: String) = store.saveDefinition(DefinitionKinds.CONVERSATIONS, EventDefinition(EventType.CONVERSATION, name = "Greeting", blocks = listOf(ConversationBlock.Say(text = text))))
+        say("Hello")
+        store.regenerateAll()
+        assertContains(texts.readText(), ">Hello</string>")
+        texts.writeText(texts.readText().replace("Hello", "Hi").replace("\n", "\r\n"))
+        say("Good morning")
+        assertEquals(setOf(GeneratedNames.TEXTS), store.regenerateAll().supportFilesChangedByHand)
+        assertContains(texts.readText(), ">Hi</string>")
+        store.regenerateAll(overwriting = setOf(GeneratedNames.TEXTS))
+        assertContains(texts.readText(), ">Good morning</string>")
+        store.deleteDefinition(DefinitionKinds.CONVERSATIONS, "Greeting")
+        store.regenerateAll()
+        assertFalse(texts.exists())
     }
 
     @Test

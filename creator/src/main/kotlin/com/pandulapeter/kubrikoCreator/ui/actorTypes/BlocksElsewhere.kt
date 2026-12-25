@@ -100,7 +100,7 @@ private fun BlockKind.placeIn(typeKind: BlockTypeKind, eventTypes: Collection<Ev
  */
 internal fun BlockPlace.Event.indexIn(events: List<EventDefinition>, scope: BlockScope, blocks: List<BlockDefinition>): Int? = events
     .indexOfFirst { event ->
-        (if (type.isRoutine) event.type.isRoutine else event.type == type && !event.isLimitedToState) && (result == null || event.result == result) && !event.kotlinBody && scope.allows(blocks, event)
+        (if (type.isRoutine && type != EventType.BEAT) event.type.isRoutine else event.type == type && !event.isLimitedToState) && (result == null || event.result == result) && !event.kotlinBody && scope.allows(blocks, event)
     }
     .takeIf { it >= 0 }
 

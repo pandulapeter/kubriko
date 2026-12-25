@@ -50,11 +50,11 @@ class BlockKindTest {
     @Test
     fun theBlocksThatTakeTimeAreOfferedOnlyInRoutinesAndCustomBlocksAndRunningTheParentsEventOnlyOutsideRoutines() {
         val routines = EventType.entries.filter { it.isRoutine }
-        assertEquals(listOf(EventType.STATE_ROUTINE, EventType.ROUTINE), routines)
-        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL, BlockKind.SLOW_TO_STOP), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
+        assertEquals(listOf(EventType.STATE_ROUTINE, EventType.ROUTINE, EventType.CONVERSATION, EventType.BEAT), routines)
+        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WAIT_FOR_EVENT, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL, BlockKind.SLOW_TO_STOP), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
         assertEquals(setOf(BlockKind.RUN_PARENT_EVENT), BlockKind.entries.filter { it.routines == RoutinePlacement.OUTSIDE_ROUTINES }.toSet())
         EventType.entries.forEach { type ->
-            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL, BlockKind.SLOW_TO_STOP).forEach { assertEquals(type.isRoutine || type.isCustomBlock, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
+            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WAIT_FOR_EVENT, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL, BlockKind.SLOW_TO_STOP).forEach { assertEquals((type.isRoutine || type.isCustomBlock) && !(it == BlockKind.WAIT_FOR_EVENT && type == EventType.CONVERSATION), it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
             assertEquals(!type.isRoutine, BlockKind.RUN_PARENT_EVENT.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "RUN_PARENT_EVENT in $type")
         }
     }
@@ -73,6 +73,9 @@ class BlockKindTest {
             BlockKind.RUN_PARENT_EVENT to (null to "// A child's routine replaces its parent's, so Run the parent's Event doesn't work in one."),
             BlockKind.WAIT to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.WAIT_UNTIL to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.WAIT_FOR_EVENT to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.GO_TO_BEAT to (EventType.BEAT to "// This Block only works in a beat of a storyline."),
+            BlockKind.END_STORY to (EventType.BEAT to "// This Block only works in a beat of a storyline."),
             BlockKind.REPEAT_FOREVER to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.WALK_TO to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.FOLLOW to (null to "// This Block takes time, so it only works in a routine."),
@@ -81,6 +84,10 @@ class BlockKindTest {
             BlockKind.TURN_TOWARDS to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.PATROL to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.SLOW_TO_STOP to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.SAY to (EventType.CONVERSATION to "// This Block only works in a conversation."),
+            BlockKind.CHOICE to (EventType.CONVERSATION to "// This Block only works in a conversation."),
+            BlockKind.SECTION to (EventType.CONVERSATION to "// This Block only works in a conversation."),
+            BlockKind.GO_TO_SECTION to (EventType.CONVERSATION to "// This Block only works in a conversation."),
             BlockKind.OFFER_INTERACTION to (EventType.OFFER_INTERACTION to "// Offer only works in an Offer an interaction Event."),
         )
         BlockKind.entries.forEach { kind ->
@@ -126,12 +133,12 @@ class BlockKindTest {
 
     @Test
     fun managersAndActorsHaveTheirOwnStartEvents() {
-        val managerOnly = listOf(EventType.GAME_STARTED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED)
+        val managerOnly = listOf(EventType.GAME_STARTED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.BEAT)
         assertEquals(
-            listOf(EventType.GAME_STARTED, EventType.EVERY_FRAME, EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD, EventType.TIMER_FINISHED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.CUSTOM_BLOCK, EventType.CUSTOM_EVENT, EventType.ROUTINE),
+            listOf(EventType.GAME_STARTED, EventType.EVERY_FRAME, EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD, EventType.TIMER_FINISHED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.CUSTOM_BLOCK, EventType.CUSTOM_EVENT, EventType.ROUTINE, EventType.BEAT),
             EventType.entries.filter { it.isAvailableIn(BlockTypeKind.MANAGER) },
         )
-        assertEquals(EventType.entries - managerOnly.toSet(), EventType.entries.filter { it.isAvailableIn(BlockTypeKind.ACTOR) })
+        assertEquals(EventType.entries - managerOnly.toSet() - EventType.CONVERSATION, EventType.entries.filter { it.isAvailableIn(BlockTypeKind.ACTOR) })
     }
 
     @Test

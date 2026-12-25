@@ -71,11 +71,15 @@ public class SentenceWriter(
         EventType.STATE_ENDED -> Phrase.Of(EventPhrase.STATE_ENDED, values.named(event.state.orEmpty()))
         EventType.DECIDE_STATE -> event.trigger.group?.let { Phrase.Of(EventPhrase.DECIDE_STATE_IN_GROUP, Phrase.Name(it)) } ?: Phrase.Of(EventPhrase.DECIDE_STATE)
         EventType.STATE_ROUTINE -> Phrase.Of(EventPhrase.STATE_ROUTINE, values.named(event.state.orEmpty()))
+        EventType.BEAT -> Phrase.Of(EventPhrase.BEAT, values.named(event.name.orEmpty()))
         EventType.ROUTINE -> Phrase.Of(EventPhrase.ROUTINE, values.named(event.routine.orEmpty()))
         EventType.OFFER_INTERACTION -> Phrase.Of(EventPhrase.OFFER_INTERACTION)
         EventType.IN_REACH -> Phrase.Of(EventPhrase.IN_REACH)
         EventType.OUT_OF_REACH -> Phrase.Of(EventPhrase.OUT_OF_REACH)
         EventType.INTERACTED_WITH -> Phrase.Of(EventPhrase.INTERACTED_WITH)
+        EventType.CONVERSATION_STARTED -> Phrase.Of(EventPhrase.CONVERSATION_STARTED)
+        EventType.CONVERSATION_ENDED -> Phrase.Of(EventPhrase.CONVERSATION_ENDED)
+        EventType.CONVERSATION -> values.named(event.name.orEmpty()).let { name -> event.otherActorType?.let { Phrase.Of(EventPhrase.CONVERSATION_WITH, name, values.named(it)) } ?: Phrase.Of(EventPhrase.CONVERSATION, name) }
     }
 
     private fun key(event: EventDefinition) = event.key?.let(values::of) ?: values.named("")

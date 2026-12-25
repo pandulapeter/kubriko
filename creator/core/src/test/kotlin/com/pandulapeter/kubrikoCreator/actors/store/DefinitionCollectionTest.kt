@@ -111,7 +111,7 @@ class DefinitionCollectionTest {
         val block = DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS)
         val collection = collectionOf(DefinitionKinds.PROJECT_BLOCKS, listOf(block), mutableListOf())
         val shown = ProjectCustomBlocks.standIn(collection.all.value)
-        fun now() = checkNotNull(FollowedType.of(shown, types = emptyList(), projectBlocks = collection.all.value)).event(0)
+        fun now() = checkNotNull(FollowedType.of(shown, types = emptyList(), definitions = DefinitionSets.EMPTY.with(DefinitionKinds.PROJECT_BLOCKS, collection.all.value))).event(0)
         val first = DefinitionKindSamples.of(DefinitionKinds.PROJECT_BLOCKS, "another")
         collection.setAll(listOf(first, collection.all.value.single().copy(name = "renamed")))
         assertEquals(1, now())

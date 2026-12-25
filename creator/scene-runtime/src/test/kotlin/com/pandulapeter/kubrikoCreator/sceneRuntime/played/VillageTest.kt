@@ -13,18 +13,24 @@ import androidx.compose.ui.input.key.Key
 import com.example.village.generated.Cat
 import com.example.village.generated.Door
 import com.example.village.generated.GeneratedActorTypes
+import com.example.village.generated.GeneratedConversations
 import com.example.village.generated.Guard
 import com.example.village.generated.House
 import com.example.village.generated.Player
 import com.example.village.generated.SceneMarker
 import com.example.village.generated.Sheep
+import com.example.village.generated.Story
 import com.example.village.generated.Village
 import com.example.village.generated.Villager
+import com.example.village.resources.Res
+import com.example.village.resources.allStringResources
 import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.types.SceneOffset
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.test.Test
@@ -157,6 +163,52 @@ class VillageTest {
         val place = cat.body.position
         advanceFrames(30)
         assertEquals(place, cat.body.position)
+    }
+
+    @Test
+    fun theBakerTalksWithThePlayerWhoGetsALoaf() = villageGameTest {
+        val village = manager<Village>()
+        val conversations = manager<GeneratedConversations>()
+        val baker = actors<Villager>().single { it.castMember == "Baker" }
+        fun goOn() = repeat(2) { hold(Key.Spacebar, milliseconds = 32) }
+        advanceUntil { baker.distanceTo(marker("well")) <= WORK_DISTANCE }
+        actor<Player>().body.position = baker.body.position + SceneOffset(60f.sceneUnit, 0f.sceneUnit)
+        advanceFrames(2)
+        assertEquals("Talk to the baker", village.prompt)
+        hold(Key.E, milliseconds = 32)
+        assertEquals("Bread", conversations.conversation)
+        assertEquals("The baker" to "Fresh bread! You have 0 already.", conversations.line?.let { it.speaker?.name to it.text })
+        conversations.line!!.let { line -> assertEquals(line.text, runBlocking { getString(Res.allStringResources.getValue(line.key!!), *line.values.toTypedArray()) }, "A translator is given what is said.") }
+        advanceFrames(2)
+        assertEquals("", village.prompt, "They are talking already.")
+        goOn()
+        hold(Key.Spacebar, milliseconds = 32)
+        assertEquals("Would you like one?" to 1f, conversations.line?.text to conversations.saidPart)
+        advanceFrames(2)
+        assertEquals(listOf("Yes, please", "Not today"), conversations.choices.map { it.text })
+        conversations.choose(0)
+        advanceFrames(2)
+        assertEquals("You" to 1f, conversations.line?.speaker?.name to village.loaves)
+        goOn()
+        assertEquals("The baker" to "I close at night.", conversations.line?.let { it.speaker?.name to it.text })
+        advanceUntil { conversations.conversation.isEmpty() }
+    }
+
+    @Test
+    fun theStoryAsksForBreadAndForBeingHomeByNight() = villageGameTest {
+        val storyline = manager<Story>().storyline
+        advanceFrames(2)
+        assertTrue(storyline.isAt(Story.Beats.GetBread))
+        assertEquals("Ask the baker for a loaf of bread.", storyline.journal.last().text)
+        manager<Village>().loaves = 1f
+        advanceFrames(3)
+        assertTrue(storyline.isAt(Story.Beats.BeHomeByNight))
+        assertEquals("It is 8 o'clock. Be home before the night.", storyline.journal.last().text)
+        assertNoFrameAllocates()
+        advanceUntil { manager<Village>().isNight }
+        advanceFrames(2)
+        assertTrue(storyline.isOver)
+        assertEquals(2, storyline.journal.size)
     }
 
     @Test

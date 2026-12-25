@@ -24,10 +24,16 @@ import kotlin.test.assertEquals
 class SentenceWriterTest {
     private val writer = SentenceWriter(WordedBlocks.scope)
 
+    /**
+     * The kinds only a conversation has, which [ConversationSentenceTest] reads.
+     */
+    private val saidInStorylines = setOf(BlockKind.GO_TO_BEAT, BlockKind.END_STORY)
+    private val saidInConversations = setOf(BlockKind.SAY, BlockKind.CHOICE, BlockKind.SECTION, BlockKind.GO_TO_SECTION)
+
     @Test
     fun everyKindOfBlockReadsAsASentence() {
         WordedBlocks.sentences.forEach { (block, sentence) -> assertEquals(sentence, writer.sentenceOf(block).english) }
-        assertEquals(BlockKind.entries.toSet(), WordedBlocks.sentences.map { BlockKind.of(it.first) }.toSet())
+        assertEquals(BlockKind.entries.toSet(), WordedBlocks.sentences.map { BlockKind.of(it.first) }.toSet() + saidInConversations + saidInStorylines)
     }
 
     @Test
@@ -63,6 +69,11 @@ class SentenceWriterTest {
             EventDefinition(EventType.IN_REACH) to "When it comes into reach",
             EventDefinition(EventType.OUT_OF_REACH) to "When it leaves reach",
             EventDefinition(EventType.INTERACTED_WITH) to "When it is interacted with",
+            EventDefinition(EventType.CONVERSATION_STARTED) to "When a conversation with it starts",
+            EventDefinition(EventType.CONVERSATION_ENDED) to "When a conversation with it ends",
+            EventDefinition(EventType.BEAT, name = "Opening") to "Beat Opening",
+            EventDefinition(EventType.CONVERSATION, name = "Greeting") to "Conversation Greeting",
+            EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Goblin") to "Conversation Greeting, with an Actor of Goblin",
         )
         headings.forEach { (event, heading) -> assertEquals(heading, writer.headingOf(event).english) }
         val reader = SentenceReader(WordedBlocks.scope)

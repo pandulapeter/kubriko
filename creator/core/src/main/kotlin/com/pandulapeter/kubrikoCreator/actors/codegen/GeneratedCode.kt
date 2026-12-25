@@ -11,10 +11,12 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
@@ -38,22 +40,30 @@ internal object GeneratedCode {
     /**
      * Whether the code of [event] of a type of [kind] is generated: an Event the type can't have, or with what doesn't
      * exist (a key, the other Actor type among [actorTypeNames], a Timer or routine name, a state among [stateNames],
-     * those of the type's family, or a group of rules a function can be named after), is left out, so the code compiles.
+     * those of the type's family, or a group of rules a function can be named after), or a conversation's name, is left out, so the code compiles.
      */
     fun isGenerated(event: EventDefinition, kind: BlockTypeKind, actorTypeNames: Collection<String>, stateNames: Collection<String>) =
-        event.type.isAvailableIn(kind) && isStateGenerated(event, kind, stateNames) && when (event.type) {
+        hasCodeIn(event.type, kind) && isStateGenerated(event, kind, stateNames) && when (event.type) {
             EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> event.trigger.key?.isKnown == true
             EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> event.trigger.otherActorType in actorTypeNames
             EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
             EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED,
-            EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH,
+            EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH, EventType.CONVERSATION_STARTED, EventType.CONVERSATION_ENDED,
             -> true
             EventType.DECIDE_STATE -> event.trigger.group?.let(RuleGroupNaming::isValid) != false
             EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
             EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
             EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> event.trigger.state != null
             EventType.ROUTINE -> event.trigger.routine?.let(RoutineNaming::isValid) == true
+            EventType.BEAT -> event.trigger.beat?.let(BeatNaming::isValid) == true
+            EventType.CONVERSATION -> event.name?.let(ConversationNaming::isValid) == true && event.otherActorType.let { it == null || it in actorTypeNames }
         }
+
+    /**
+     * Whether a class made of a type of [kind] can hold the code of an Event of [eventType]: a conversation's is in that of the
+     * Manager type standing in for them all, though no type of the project's can have one.
+     */
+    fun hasCodeIn(eventType: EventType, kind: BlockTypeKind) = eventType.isAvailableIn(kind) || (eventType == EventType.CONVERSATION && kind == BlockTypeKind.MANAGER)
 
     /**
      * Whether the state [event] is about or limited to, if any, is one of [stateNames], which only Actor types have.

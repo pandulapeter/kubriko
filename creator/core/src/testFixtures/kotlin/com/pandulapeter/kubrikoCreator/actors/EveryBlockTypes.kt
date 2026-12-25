@@ -638,6 +638,8 @@ public object EveryBlockTypes {
             EventType.CUSTOM_BLOCK -> customBlocks(blocks)
             // Format version 35's are in customEventEvents, which the types that receive them add.
             EventType.CUSTOM_EVENT -> emptyList()
+            // A storyline is a type of its own (EveryStorylineUse).
+            EventType.BEAT -> emptyList()
             EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, locals = localValues, blocks = blocks + localValueBlocks))
             // One waiting for a custom Block, then running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
             EventType.ROUTINE -> listOf(
@@ -710,6 +712,7 @@ public object EveryBlockTypes {
     )
 
     val cast: List<CastMemberDefinition> = EveryCastUse.cast
+    val conversations: List<EventDefinition> = EveryConversationUse.conversations
 
     /**
      * The Events sending and receiving [customEvents], by the type they are in: sends to everyone (one
@@ -898,7 +901,7 @@ public object EveryBlockTypes {
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
         events = everyEvent(everyBlock, routineState = "isAsleep2") + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
-            EveryStateUse.events + EveryCastUse.events,
+            EveryStateUse.events + EveryCastUse.events + EveryConversationUse.events + EveryStorylineUse.events,
     )
 
     /**
@@ -971,7 +974,7 @@ public object EveryBlockTypes {
         name = "EveryManager",
         properties = properties + EveryListUse.properties,
         events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager") + EveryListUse.events.getValue("EveryManager") +
-            EveryStateUse.managerEvents + EveryCastUse.managerEvents,
+            EveryStateUse.managerEvents + EveryCastUse.managerEvents + EveryConversationUse.managerEvents + EveryStorylineUse.managerEvents,
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 
@@ -1022,5 +1025,5 @@ public object EveryBlockTypes {
      * Every type above, as a project has them.
      */
     val all: List<BlockTypeDefinition> = listOf(everyBlockInEveryEvent, everyManager, hud) + family + EveryKotlinWord.drawnByParent + EveryKotlinWord.hearingInput + EveryKotlinWord.managersWithParent +
-        EveryChangeOfAnother.types + EveryLoneUse.types + EveryLoneUse.manager
+        EveryChangeOfAnother.types + EveryLoneUse.types + EveryLoneUse.manager + EveryStorylineUse.types
 }

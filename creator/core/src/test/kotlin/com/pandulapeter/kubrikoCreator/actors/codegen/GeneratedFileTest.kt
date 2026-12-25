@@ -44,6 +44,15 @@ class GeneratedFileTest {
     }
 
     @Test
+    fun anXmlFileKeepsItsChecksumInAComment() {
+        val texts = GeneratedFile.withXmlHeader("<resources>\n</resources>\n")
+        assertTrue(texts.startsWith("<!--") && texts.lines().first().endsWith("-->"))
+        assertTrue(GeneratedFile.isUnchanged(texts))
+        assertTrue(GeneratedFile.isUnchanged(texts.replace("\n", "\r\n")))
+        assertFalse(GeneratedFile.isUnchanged(texts.replace("<resources>", "<resources><!-- mine -->")))
+    }
+
+    @Test
     fun aFileWithoutTheHeaderIsNotCreatorsAnyMore() {
         assertFalse(GeneratedFile.isUnchanged("package game\n\nclass Ball\n"))
     }

@@ -10,13 +10,13 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
@@ -41,6 +41,9 @@ import com.pandulapeter.kubrikoCreator.actors.waitsIn
  * function that takes time, the next, from the following frame on, calling its step until that says it is done
  * ([CustomBlockCallCode.stepConditionOf]).
  *
+ * A conversation ([EventType.CONVERSATION]) is one too, sharing its step with the others: saying a line and asking a question
+ * each end a step, and each of its sections starts one that Go to section jumps to ([ConversationBlockCode]).
+ *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */
 internal class RoutineCode(
@@ -49,23 +52,9 @@ internal class RoutineCode(
     private val scope: BlockScope,
     private val prefix: String,
 ) {
-    private sealed interface Node {
-        val first: Int
-        val last: Int
-
-        data class Plain(val index: Int) : Node {
-            override val first get() = index
-            override val last get() = index
-        }
-
-        data class Section(val opening: Int, val body: List<Node>, val elseBody: List<Node>?, override val last: Int) : Node {
-            override val first get() = opening
-        }
-    }
-
-    private val stepField = if (eventType == EventType.STATE_ROUTINE) STEP_FIELD else prefix + RoutineNaming.STEP_SUFFIX
+    private val stepField = if (eventType.sharesSteps) STEP_FIELD else prefix + RoutineNaming.STEP_SUFFIX
     private val runField = runFieldOf(eventType, prefix)
-    private val nodes: List<Node> = parse()
+    private val nodes: List<RoutineNode> = RoutineNode.of(blocks)
     private val steps = mutableListOf<MutableList<String>>()
     private var current = newStep().let { steps[it] }
     private var code = BlockCode.NONE
@@ -76,15 +65,29 @@ internal class RoutineCode(
     private var hasWaitStep = false
     private val awaitedField = "${prefix}Awaited"
     private var awaitsCustomBlock = false
+    private val conversationField = "${prefix}Conversation"
+    private var awaitsConversation = false
+    private val eventField = "${prefix}Event"
+    private var awaitsEvent = false
+
+    /**
+     * The step each section of a conversation starts at, by the index of its Block: the first of each name, outside other sections,
+     * since nothing goes to any other.
+     */
+    private val sectionSteps: Map<Int, Int> = if (eventType == EventType.CONVERSATION) {
+        nodes.filterIsInstance<RoutineNode.Plain>().map { it.index }.filter { !sectionNameAt(it).isNullOrEmpty() }.distinctBy(::sectionNameAt).associateWith { newStep() }
+    } else {
+        emptyMap()
+    }
 
     /**
      * The fields the function keeps between frames: how long the wait has left, how often the custom Block it waits for had
-     * ended as it called it, how many rounds each Repeat section
+     * ended as it called it, which conversation it waits for, how many rounds each Repeat section
      * that takes time has left, and where each moving Block goes.
      */
     val fields: List<String> by lazy {
         lines
-        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }, "private var $awaitedField = 0".takeIf { awaitsCustomBlock }) + repeatFields.map { "private var $it = 0" } + movingFields
+        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }, "private var $awaitedField = 0".takeIf { awaitsCustomBlock }, "private var $conversationField = 0".takeIf { awaitsConversation }, "private var $eventField = 0".takeIf { awaitsEvent }) + repeatFields.map { "private var $it = 0" } + movingFields
     }
 
     /**
@@ -122,13 +125,15 @@ internal class RoutineCode(
         current += if (yields) "return" else "continue"
     }
 
-    private fun emit(nodes: List<Node>) {
-        var plain = mutableListOf<Node>()
-        nodes.forEach { node ->
+    private fun emit(nodes: List<RoutineNode>) {
+        var plain = mutableListOf<RoutineNode>()
+        val sequence = if (eventType == EventType.CONVERSATION) RoutineNode.withQuestions(nodes, blocks) else nodes
+        sequence.forEachIndexed { index, node ->
             if (takesTime(node)) {
                 emitPlain(plain)
                 plain = mutableListOf()
-                emitTimed(node)
+                val isBeforeChoices = sequence.subList(index + 1, sequence.size).firstOrNull { !it.isNote(blocks) } is RoutineNode.Question
+                emitTimed(node, isBeforeChoices)
             } else {
                 plain += node
             }
@@ -140,7 +145,7 @@ internal class RoutineCode(
      * The Blocks of [nodes], which take no time, as an Event's are. A run with a Kotlin Block goes round a loop once, so a
      * `break` or `continue` of its own, outside a loop it writes, ends the run rather than reaching the steps' loop.
      */
-    private fun emitPlain(nodes: List<Node>) {
+    private fun emitPlain(nodes: List<RoutineNode>) {
         if (nodes.isEmpty()) return
         val run = blocks.subList(nodes.first().first, nodes.last().last + 1)
         val generated = BlockCodeGenerator.sectionsCode(run, eventType, scope)
@@ -148,9 +153,9 @@ internal class RoutineCode(
         current += if (run.any { it is BlockDefinition.Kotlin }) listOf("do {") + generated.lines.map { if (it.isEmpty()) it else INDENT + it } + "} while (false)" else generated.lines
     }
 
-    private fun emitTimed(node: Node) {
+    private fun emitTimed(node: RoutineNode, isBeforeChoices: Boolean) {
         when (node) {
-            is Node.Plain -> when (val block = blocks[node.index]) {
+            is RoutineNode.Plain -> when (val block = blocks[node.index]) {
                 is BlockDefinition.CallBlock -> {
                     val call = BlockCodeGenerator.blockCode(block, eventType, scope)
                     code += call.copy(lines = emptyList())
@@ -209,14 +214,132 @@ internal class RoutineCode(
                     // One that never ends returns on every frame, so the Blocks after it go into a step nothing reaches.
                     if (!MovingCode.endsOf(block)) start(newStep())
                 }
+                is TimeBlock.WaitForEvent -> emitWaitForEvent(block)
+                is ConversationBlock -> emitConversationBlock(block, node.index, isBeforeChoices)
+                is StoryBlock -> StorylineCode.followingOf(block, scope)?.let {
+                    current += it
+                    leaveTo(ENDED)
+                } ?: run { current += StorylineCode.missingCommentOf(block as StoryBlock.GoToBeat) }
                 TimeBlock.RepeatForever -> Unit
                 else -> error("${block::class.simpleName} doesn't take time.")
             }
-            is Node.Section -> emitSection(node)
+            is RoutineNode.Section -> emitSection(node)
+            is RoutineNode.Question -> emitQuestion(node)
         }
     }
 
-    private fun emitSection(section: Node.Section) {
+    private fun emitWaitForEvent(block: TimeBlock.WaitForEvent) {
+        if (eventType == EventType.CONVERSATION) {
+            current += "// A conversation receives no custom Event, so it can't wait for one."
+            return
+        }
+        if (block.event !in scope.customEvents) {
+            current += if (block.event.isEmpty()) "// Choose the custom Event this Block waits for." else "// There is no custom Event called ${block.event} to wait for."
+            return
+        }
+        awaitsEvent = true
+        current += "$eventField = ${WaitingForEventCode.fieldOf(block.event)}"
+        goOnTo(newStep())
+        current += "if (${WaitingForEventCode.fieldOf(block.event)} == $eventField) return"
+    }
+
+    private fun emitConversationBlock(block: ConversationBlock, index: Int, isBeforeChoices: Boolean) {
+        when (block) {
+            is ConversationBlock.Say -> {
+                add(ConversationBlockCode.sayingOf(block, scope, isBeforeChoices))
+                goOnTo(newStep())
+                current += "if (!_isSaid()) return"
+                goOnTo(newStep())
+            }
+            is ConversationBlock.Section -> goOnTo(sectionSteps.getValue(index))
+            is ConversationBlock.GoToSection -> leaveTo(checkNotNull(stepOfSection(block.name)))
+            ConversationBlock.EndConversation -> leaveTo(ENDED)
+            is ConversationBlock.StartConversation -> if (eventType == EventType.CONVERSATION) {
+                current += checkNotNull(ConversationBlockCode.followingOf(block, scope))
+                leaveTo(ENDED)
+            } else {
+                val starting = checkNotNull(ConversationBlockCode.startingOf(block, scope))
+                code += starting.copy(lines = emptyList())
+                awaitsConversation = true
+                goOnTo(newStep())
+                current += "$conversationField = ${starting.lines.single()}"
+                current += "if ($conversationField < 0) return"
+                goOnTo(newStep())
+                current += "if (!${ConversationsCode.receiverIn(scope)}isOver($conversationField)) return"
+                goOnTo(newStep())
+            }
+            is ConversationBlock.Choice, ConversationBlock.AdvanceConversation, is ConversationBlock.HighlightChoice, is ConversationBlock.SayAloud -> error("${block::class.simpleName} is no step of its own.")
+        }
+    }
+
+    private fun add(line: BlockCode) {
+        code += line.copy(lines = emptyList())
+        current += line.lines
+    }
+
+    private fun goOnTo(step: Int) {
+        jump(step.toString())
+        start(step)
+    }
+
+    /**
+     * Goes on at [step] from the next frame on, so going round never keeps a frame from ending. The Blocks after it go into a step
+     * nothing reaches.
+     */
+    private fun leaveTo(step: Int) {
+        jump(step.toString(), yields = true)
+        start(newStep())
+    }
+
+    /**
+     * Offers the choices of [question], and goes on with the Blocks of the one chosen, then with those after them all.
+     */
+    private fun emitQuestion(question: RoutineNode.Question) {
+        val choices = mutableListOf<RoutineNode.Section>()
+        question.nodes.forEach { emitOffer(it, choices, depth = 0) }
+        current += "_offer()"
+        goOnTo(newStep())
+        current += "val $CHOSEN_LOCAL = _chosen()"
+        current += "if ($CHOSEN_LOCAL == -1) return"
+        val bodies = choices.map { newStep() }
+        val after = newStep()
+        jump("when ($CHOSEN_LOCAL) { ${choices.zip(bodies).joinToString("") { (choice, step) -> "${choice.opening} -> $step; " }}else -> $after }")
+        choices.zip(bodies).forEach { (choice, step) ->
+            start(step)
+            emit(choice.body)
+            jump(after.toString())
+        }
+        start(after)
+    }
+
+    private fun emitOffer(node: RoutineNode, choices: MutableList<RoutineNode.Section>, depth: Int) {
+        fun write(line: String) {
+            current += INDENT.repeat(depth) + line
+        }
+        if (node !is RoutineNode.Section) return
+        when (val opening = blocks[node.opening]) {
+            is ConversationBlock.Choice -> {
+                choices += node
+                val offering = ConversationBlockCode.offeringOf(opening, node.opening, scope)
+                code += offering.copy(lines = emptyList())
+                write(offering.lines.single())
+            }
+            is BlockDefinition.If -> {
+                val condition = ConditionCode.of(opening.condition, scope)
+                code += condition.copy(lines = emptyList())
+                write("if (${condition.lines.single()}) {")
+                node.body.forEach { emitOffer(it, choices, depth + 1) }
+                node.elseBody?.let { otherwise ->
+                    write("} else {")
+                    otherwise.forEach { emitOffer(it, choices, depth + 1) }
+                }
+                write("}")
+            }
+            else -> Unit
+        }
+    }
+
+    private fun emitSection(section: RoutineNode.Section) {
         when (val opening = blocks[section.opening]) {
             is BlockDefinition.If -> {
                 val condition = ConditionCode.of(opening.condition, scope)
@@ -272,45 +395,43 @@ internal class RoutineCode(
     /**
      * Whether [node] takes time: a Block that does (one moving the Actor only in an Actor type, the comment it is
      * elsewhere taking none), a call of the type's own custom Block that does (another type's is a
-     * comment), a Repeat forever, or an if or repeat section holding one, never a With Actors section, which goes through
-     * its Actors in one frame, so one that takes time there is a comment.
+     * comment), a Repeat forever, a choice of a conversation, or an if or repeat section holding one, never a With Actors section, which goes through
+     * its Actors in one frame, so one that takes time there is a comment. In a conversation so do the Blocks it is made of,
+     * wherever they are not a comment, and in any routine starting a conversation.
      */
-    private fun takesTime(node: Node): Boolean = when (node) {
-        is Node.Plain -> blocks[node.index].let { it.waitsIn(scope.kind) || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
-        is Node.Section -> when (blocks[node.opening]) {
+    private fun takesTime(node: RoutineNode): Boolean = when (node) {
+        is RoutineNode.Question -> true
+        is RoutineNode.Plain -> blocks[node.index].let { when (it) {
+            is ConversationBlock -> isStep(it, node.index)
+            is StoryBlock -> eventType == EventType.BEAT
+            else -> it.waitsIn(scope.kind)
+        } || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
+        is RoutineNode.Section -> when (blocks[node.opening]) {
             TimeBlock.RepeatForever -> true
             is BlockDefinition.WithActors -> false
+            is ConversationBlock.Choice -> eventType == EventType.CONVERSATION
             else -> (node.body + node.elseBody.orEmpty()).any(::takesTime)
         }
     }
 
-    private fun parse(): List<Node> {
-        val (nesting, _) = BlockNesting.of(blocks)
-        var index = 0
-        fun parseLevel(): List<Node> = buildList {
-            while (index < blocks.size) {
-                when (nesting[index].role) {
-                    BlockNesting.Role.CLOSES, BlockNesting.Role.ELSE -> return@buildList
-                    BlockNesting.Role.OPENS -> {
-                        val opening = index++
-                        val body = parseLevel()
-                        val elseBody = if (index < blocks.size && nesting[index].role == BlockNesting.Role.ELSE) {
-                            index++
-                            parseLevel()
-                        } else {
-                            null
-                        }
-                        val last = if (index < blocks.size && nesting[index].role == BlockNesting.Role.CLOSES) index++ else blocks.lastIndex
-                        add(Node.Section(opening, body, elseBody, last))
-                    }
-                    BlockNesting.Role.PLAIN, BlockNesting.Role.STRAY -> add(Node.Plain(index++))
-                }
-            }
-        }
-        return parseLevel()
+    private fun isStep(block: ConversationBlock, index: Int): Boolean = when (block) {
+        is ConversationBlock.StartConversation -> ConversationBlockCode.startingOf(block, scope) != null
+        is ConversationBlock.Say, ConversationBlock.EndConversation -> eventType == EventType.CONVERSATION
+        is ConversationBlock.Section -> index in sectionSteps
+        is ConversationBlock.GoToSection -> stepOfSection(block.name) != null
+        is ConversationBlock.Choice, ConversationBlock.AdvanceConversation, is ConversationBlock.HighlightChoice, is ConversationBlock.SayAloud -> false
     }
 
+    private fun sectionNameAt(index: Int) = (blocks[index] as? ConversationBlock.Section)?.name
+
+    private fun stepOfSection(name: String): Int? = sectionSteps.entries.firstOrNull { sectionNameAt(it.key) == name }?.value
+
     companion object {
+        /**
+         * Whether the routines of this type share where they have got to, only one of which runs at a time.
+         */
+        private val EventType.sharesSteps get() = this == EventType.STATE_ROUTINE || this == EventType.CONVERSATION || this == EventType.BEAT
+
         const val PREFIX = "_routine"
         const val STEP_FIELD = "_routineStep"
         const val RUN_FIELD = "_routineRun"
@@ -319,72 +440,15 @@ internal class RoutineCode(
         /**
          * The field counting the runs of the routine of [eventType] whose function [prefix] names.
          */
-        fun runFieldOf(eventType: EventType, prefix: String) = if (eventType == EventType.STATE_ROUTINE) RUN_FIELD else prefix + RoutineNaming.RUN_SUFFIX
+        fun runFieldOf(eventType: EventType, prefix: String) = if (eventType.sharesSteps) RUN_FIELD else prefix + RoutineNaming.RUN_SUFFIX
 
         /**
          * What starts the routine of the state the Actor switched to from its first Block.
          */
         val RESTART_LINES = listOf("$STEP_FIELD = 0", "$RUN_FIELD++")
 
-        /**
-         * Declares the fields of [routines] ([RoutineNaming.stepFieldOf]), none of which runs yet.
-         */
-        fun StringBuilder.appendFields(routines: List<String>, visibility: String) = routines.forEach { routine ->
-            appendLine()
-            appendLine("    /**")
-            appendLine("     * Where $routine has got to, $ENDED while it doesn't run, and how many times it was started or stopped.")
-            appendLine("     */")
-            appendLine("    $visibility var ${RoutineNaming.stepFieldOf(routine)} = $ENDED")
-            appendLine("    $visibility var ${RoutineNaming.runFieldOf(routine)} = 0")
-        }
-
-        /**
-         * The lines of the update noting the run of each of [routines] before any routine runs (the state's too), which
-         * [appendCalls] then checks, so one that a routine starts, stops, or starts again begins on the next frame,
-         * whatever their names' order.
-         */
-        fun StringBuilder.appendNotes(routines: List<String>) {
-            routines.forEach { routine -> appendLine("        val ${runBeforeOf(routine)} = ${RoutineNaming.runFieldOf(routine)}") }
-        }
-
-        /**
-         * The lines of the update running each of [routines] that runs, through its function's call, unless an earlier
-         * one removed the Actor (where there is one: [isActor]), and its run is still the one [appendNotes] noted.
-         */
-        fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) {
-            routines.forEach { (routine, call) ->
-                val isRunning = "${RoutineNaming.stepFieldOf(routine)} != $ENDED && ${RoutineNaming.runFieldOf(routine)} == ${runBeforeOf(routine)}"
-                appendLine("        if ($isRunning${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
-            }
-        }
-
-        /**
-         * [appendNotes] then [appendCalls], where no other routine runs in between (a Manager type's update).
-         */
-        fun StringBuilder.appendNotesAndCalls(routines: List<Pair<String, String>>) {
-            appendNotes(routines.map { it.first })
-            appendCalls(routines, isActor = false)
-        }
-
-        private fun runBeforeOf(routine: String) = "${RoutineNaming.runFieldOf(routine)}Before"
-
-        /**
-         * The code of [block], which starts or stops one of the type's routines, or a comment while it names none of
-         * [BlockScope.routineNames].
-         */
-        fun codeOf(block: RoutineBlock, scope: BlockScope): BlockCode {
-            val step = RoutineNaming.stepFieldOf(block.routine)
-            val run = RoutineNaming.runFieldOf(block.routine)
-            return BlockCode(
-                when {
-                    block.routine !in scope.routineNames -> listOf("// Choose one of the routines of ${scope.typeName} for this Block.")
-                    block is RoutineBlock.StopRoutine -> listOf("$step = $ENDED", "$run++")
-                    block is RoutineBlock.StartRoutine && block.restarts -> listOf("$step = 0", "$run++")
-                    else -> listOf("if ($step == $ENDED) {", "$INDENT$step = 0", "$INDENT$run++", "}")
-                },
-            )
-        }
         private const val RUN_LOCAL = "_run"
+        private const val CHOSEN_LOCAL = "_choice"
         private const val ROUND_LOCAL = "_hasGoneRound"
 
         /**

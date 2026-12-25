@@ -58,7 +58,7 @@ public data class Invocation<I>(
     internal fun followed(context: CommandContext): Followed<I> {
         val asked = asked?.takeIf { !isRestoring } ?: return Followed.To(this)
         val blockTypes = context.blockTypes ?: return Followed.To(this)
-        val type = FollowedType.of(asked.shown, blockTypes.types.value, blockTypes.projectBlocks.value) ?: return Followed.To(this)
+        val type = FollowedType.of(asked.shown, blockTypes.types.value, blockTypes.model.value.definitions) ?: return Followed.To(this)
         val found = followed(type) ?: return Followed.Refused(Rejection(CommandProblem.CHANGED_MEANWHILE, asked.shown.name))
         val edit = command.edit(input, found.input, type) ?: return Followed.To(found)
         return merged(context.userEdits.rebased(edit, asked), asked)

@@ -28,9 +28,10 @@ public object CustomEvents {
     public const val FOLDER: String = "events"
 
     /**
-     * The names of the custom Events [type]'s own Events receive, without one left unchosen.
+     * The names of the custom Events [type]'s own Events receive or its Blocks wait for, without one left unchosen.
      */
-    public fun receivedBy(type: BlockTypeDefinition): Set<String> = type.events.mapNotNullTo(LinkedHashSet()) { it.trigger.customEvent }
+    public fun receivedBy(type: BlockTypeDefinition): Set<String> = type.events.mapNotNullTo(LinkedHashSet()) { it.trigger.customEvent } +
+        type.events.flatMap { it.blocks }.filterIsInstance<TimeBlock.WaitForEvent>().mapNotNull { block -> block.event.ifEmpty { null } }
 
     /**
      * The types among [types] with an Event receiving the custom Event [name].

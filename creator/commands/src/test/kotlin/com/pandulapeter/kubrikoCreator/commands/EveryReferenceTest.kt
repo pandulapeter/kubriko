@@ -41,6 +41,8 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -49,6 +51,8 @@ import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
 import com.pandulapeter.kubrikoCreator.context.MissingReferenceChecks
 import com.pandulapeter.kubrikoCreator.context.ProjectRelations
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
@@ -124,6 +128,7 @@ class EveryReferenceTest {
                 EveryBlockTypes.all.forEach { save(it) }
                 EveryBlockTypes.customEvents.forEach { saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
                 EveryBlockTypes.cast.forEach { saveDefinition(DefinitionKinds.CAST, it) }
+                EveryBlockTypes.conversations.forEach { saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
                 EveryBlockTypes.projectBlocks.forEach { saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
                 regenerateAll()
             }
@@ -131,6 +136,7 @@ class EveryReferenceTest {
             FakeBlockTypeRepository(EveryBlockTypes.all).apply {
                 EveryBlockTypes.customEvents.forEach { saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
                 EveryBlockTypes.cast.forEach { saveDefinition(DefinitionKinds.CAST, it) }
+                EveryBlockTypes.conversations.forEach { saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
                 EveryBlockTypes.projectBlocks.forEach { saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
             }
         }
@@ -178,6 +184,7 @@ class EveryReferenceTest {
         blockTypes!!.customEvents.value,
         blockTypes!!.cast.value,
         blockTypes!!.projectBlocks.value,
+        blockTypes!!.model.value.conversations,
         project.rootDirectory.walkTopDown().filter { it.isFile }.associate { it.relativeTo(project.rootDirectory).invariantSeparatorsPath to it.readBytes().toList() },
     )
 
@@ -190,6 +197,8 @@ class EveryReferenceTest {
         is RelationSubject.CustomBlock -> Invocation(RenameCustomBlock, RenameCustomBlock.Input(subject.owner, subject.name, "renamed")) to subject.copy(name = "renamed")
         is RelationSubject.CustomEvent -> Invocation(RenameCustomEvent, RenameCustomEvent.Input(subject.name, "RenamedEvent")) to RelationSubject.CustomEvent("RenamedEvent")
         is RelationSubject.CastMember -> Invocation(RenameCastMember, RenameCastMember.Input(subject.name, "RenamedMember")) to RelationSubject.CastMember("RenamedMember")
+        is RelationSubject.Beat -> Invocation(RenameBeat, RenameBeat.Input(subject.name, "RenamedBeat")) to RelationSubject.Beat("RenamedBeat")
+        is RelationSubject.Conversation -> Invocation(RenameConversation, RenameConversation.Input(subject.name, "RenamedConversation")) to RelationSubject.Conversation("RenamedConversation")
         is RelationSubject.Scene -> Invocation(RenameScene, RenameScene.Input(subject.name, "renamed")) to RelationSubject.Scene("renamed")
         is RelationSubject.Resource -> "${subject.path.substringBeforeLast('/')}/renamed.${subject.path.substringAfterLast('.')}".let { path -> Invocation(RenameResource, RenameResource.Input(subject.path, path)) to RelationSubject.Resource(path) }
         is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
@@ -203,6 +212,8 @@ class EveryReferenceTest {
         is RelationSubject.CustomBlock -> Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(subject.owner, subject.name))
         is RelationSubject.CustomEvent -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(subject.name))
         is RelationSubject.CastMember -> Invocation(DeleteCastMember, DeleteCastMember.Input(subject.name))
+        is RelationSubject.Beat -> Invocation(DeleteBeat, DeleteBeat.Input(subject.name))
+        is RelationSubject.Conversation -> Invocation(DeleteConversation, DeleteConversation.Input(subject.name))
         is RelationSubject.Scene -> Invocation(DeleteScene, DeleteScene.Input(subject.name))
         is RelationSubject.Resource -> Invocation(DeleteResource, DeleteResource.Input(subject.path))
         is RelationSubject.Routine -> Invocation(DeleteRoutine, DeleteRoutine.Input(subject.owner, subject.name))
@@ -419,7 +430,7 @@ class EveryReferenceTest {
     @Test
     fun theHealthChecksReportEveryPlaceNamingWhatIsGone() = runTest(timeout = TIMEOUT) {
         val context = everything()
-        val types = context.model.typesWithProjectBlocks
+        val types = context.model.typesWithStandIns
         val relations = context.relations()
         val problems = context.subjects().flatMap { subject ->
             val left = types.without(subject) ?: return@flatMap emptyList()
@@ -448,6 +459,8 @@ class EveryReferenceTest {
         is RelationSubject.State -> map { if (it is ActorTypeDefinition) it.copy(states = it.states - subject.name) else it }
         is RelationSubject.Routine -> withoutEvents { it.type == EventType.ROUTINE && it.routine == subject.name }
         is RelationSubject.CustomBlock -> withoutEvents { it.type.isCustomBlock && it.name == subject.name }
+        is RelationSubject.Beat -> withoutEvents { it.trigger.beat == subject.name }
+        is RelationSubject.Conversation -> withoutEvents { it.type == EventType.CONVERSATION && it.name == subject.name }
         is RelationSubject.Scene, is RelationSubject.Resource -> this
         is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Timer, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Folder -> null
     }
@@ -460,7 +473,7 @@ class EveryReferenceTest {
         /**
          * What a snapshot of the project holds, in its order.
          */
-        val SNAPSHOT_PARTS = listOf("types", "custom Events", "the cast", "shared custom Blocks", "files")
+        val SNAPSHOT_PARTS = listOf("types", "custom Events", "the cast", "shared custom Blocks", "conversations", "files")
 
         /**
          * A parent whose Events its children run, and the state before one that carries an Actor, are there to stay.

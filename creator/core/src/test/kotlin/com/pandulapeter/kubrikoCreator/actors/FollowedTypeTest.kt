@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
 import kotlin.test.Test
@@ -32,7 +33,7 @@ class FollowedTypeTest {
 
     private fun ballOf(vararg events: EventDefinition) = inMemory(ActorTypeDefinition("Ball", events = events.toList()))
 
-    private fun BlockTypeDefinition.followedTo(now: BlockTypeDefinition) = assertNotNull(FollowedType.of(this, listOf(now), projectBlocks = emptyList()))
+    private fun BlockTypeDefinition.followedTo(now: BlockTypeDefinition) = assertNotNull(FollowedType.of(this, listOf(now), DefinitionSets.EMPTY))
 
     /**
      * A type with a number for each of its Events and Blocks, which every change made to both keeps with what it is of.
@@ -170,7 +171,7 @@ class FollowedTypeTest {
         assertEquals(1, shown.followedTo(twice).event(0))
         assertEquals(FollowedType.BlockPlace(1, 0), shown.followedTo(twice).block(0, 0))
         val copy = inMemory((shown.asNew() as ActorTypeDefinition).copy(name = "BallCopy"))
-        assertNull(FollowedType.of(shown, listOf(copy), projectBlocks = emptyList()), "the type is gone, whatever its copy holds")
+        assertNull(FollowedType.of(shown, listOf(copy), DefinitionSets.EMPTY), "the type is gone, whatever its copy holds")
     }
 
     @Test
@@ -249,12 +250,12 @@ class FollowedTypeTest {
         val shown = ballOf(everyFrame(a))
         val copy = (shown as ActorTypeDefinition).copy(name = "Aardvark")
         val types = listOf(copy, shown).typesFollowing(listOf(shown))
-        assertEquals("Ball", assertNotNull(FollowedType.of(shown, types, projectBlocks = emptyList())).now.name)
+        assertEquals("Ball", assertNotNull(FollowedType.of(shown, types, DefinitionSets.EMPTY)).now.name)
         assertEquals(shown.eventKey(0), types.last().eventKey(0))
         assertNotEquals(shown.eventKey(0), types.first().eventKey(0))
         val renamed = listOf(shown.copy(name = "Puck")).typesFollowing(listOf(shown))
         val replaced = (listOf(ActorTypeDefinition("Ball", events = listOf(everyFrame(b)))) + renamed).typesFollowing(renamed)
-        assertEquals("Puck", assertNotNull(FollowedType.of(shown, replaced, projectBlocks = emptyList())).now.name, "a new type took its name")
+        assertEquals("Puck", assertNotNull(FollowedType.of(shown, replaced, DefinitionSets.EMPTY)).now.name, "a new type took its name")
     }
 
     @Test

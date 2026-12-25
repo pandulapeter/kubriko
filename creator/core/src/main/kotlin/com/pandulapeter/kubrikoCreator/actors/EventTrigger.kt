@@ -15,7 +15,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * which run in order. A custom Block's trigger is its name, so a child's custom Block of that name replaces its parent's,
  * and a custom Event's receiving Event's is the custom Event's name. The state an Event is limited to is part of it, so
  * Events that differ only in theirs never replace each other, and so is the group of rules of a Decide the state Event
- * and the name of a routine.
+ * and the name of a routine, a conversation, or a beat.
  */
 public data class EventTrigger(
     val type: EventType,
@@ -27,4 +27,6 @@ public data class EventTrigger(
     val state: String? = null,
     val group: String? = null,
     val routine: String? = null,
+    val conversation: String? = null,
+    val beat: String? = null,
 )

@@ -79,7 +79,7 @@ internal class WrittenOutline private constructor(private val hasEnd: BooleanArr
         /**
          * Whether an else as far in as the lines after it can't be for it, which only a line holding none tells.
          */
-        private val WrittenSourceLine.refusesElse get() = !holdsLines && firstWord in SECTION_STARTS && firstWord !in CONDITION_STARTS
+        private val WrittenSourceLine.refusesElse get() = isChoice || (!holdsLines && firstWord in SECTION_STARTS && firstWord !in CONDITION_STARTS)
 
         /**
          * How unlikely it is that [line] has no end, or 0 if it can't have one.

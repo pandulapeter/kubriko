@@ -83,7 +83,7 @@ private suspend fun CommandContext.renameTypeFollowed(oldName: String, newName: 
         is KotlinBodyFiles.Changed -> outcome.contents
     }
     val moves = typeMoves(oldName, newName = newName)
-    val types = model.typesWithProjectBlocks
+    val types = model.typesWithStandIns
     val definitions = model.definitionsBesideTypes
     requireBlockTypes.rename(oldName, newName)
     fun undoInTypes() {
@@ -115,7 +115,7 @@ private suspend fun CommandContext.renameTypeFollowed(oldName: String, newName: 
  */
 @EditorMutation
 internal fun CommandContext.moveType(oldName: String, newName: String) {
-    val types = model.typesWithProjectBlocks.map { if (it.name == oldName) it.withName(newName) else it }
+    val types = model.typesWithStandIns.map { if (it.name == oldName) it.withName(newName) else it }
     val definitions = model.definitionsBesideTypes
     requireBlockTypes.rename(oldName, newName)
     putBack(types, definitions)

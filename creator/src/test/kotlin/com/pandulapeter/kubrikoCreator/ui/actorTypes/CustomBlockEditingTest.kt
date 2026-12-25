@@ -339,7 +339,7 @@ class CustomBlockEditingTest {
         onNodeWithText("Blow up with {strength}").assertExists()
         onNodeWithText("Combat").assertExists()
         saveSnapshot("custom-block-section-reading")
-        assertEquals(listOf("movement", "actors", "properties", "flow", "timers", "scenes", "audio", "camera", "custom", "code", "Combat", null), categoryChoicesOf(listOf("Combat")))
+        assertEquals(listOf("movement", "actors", "properties", "flow", "timers", "story", "scenes", "audio", "camera", "custom", "code", "Combat", null), categoryChoicesOf(listOf("Combat")))
     }
 
     @Test

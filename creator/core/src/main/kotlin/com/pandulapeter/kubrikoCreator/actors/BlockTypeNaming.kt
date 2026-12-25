@@ -19,7 +19,7 @@ public object BlockTypeNaming {
      * What the base class of an Actor type with children is named after it (`EnemyBase`), so no type can end with it.
      */
     internal const val BASE_SUFFIX = "Base"
-    private val reservedNames = GeneratedNames.ALL + GeneratedNames.SOLID_GRID + GeneratedNames.CAST_MEMBER + setOf(
+    private val reservedNames = GeneratedNames.ALL + GeneratedNames.SOLID_GRID + GeneratedNames.CAST_MEMBER + GeneratedNames.SPEAKER + GeneratedNames.LINE_SPEAKER + GeneratedNames.BEATS + GeneratedNames.REMARK + GeneratedNames.REMARKS + setOf(
         "MusicManager", "SoundManager", "SpriteManager", "AnimatedSprite", "Res", "IntSize", "FilterQuality",
         "State", "Color", "Key", "Kubriko", "SceneOffset", "SceneSize", "Manager", "ActorManager", "ViewportManager", "StateManager", "Logger", "Random",
         "Box", "BasicText", "Composable", "Modifier", "Alignment", "TextStyle", "WindowInsets",
@@ -27,6 +27,7 @@ public object BlockTypeNaming {
         "BoxCollisionMask", "CircleCollisionMask", "CollisionMask", "KeyboardInputAware", "KeyboardInputManager", "GamepadInputAware", "Editable", "EditableMetadata", "Exposed",
         "Serializable", "SerializationManager", "SerializableBoxBody", "SerializablePointBody", "SerializableColor", "SerializableSceneOffset", "SerialName", "Json",
         "KClass", "Volatile", "Job", "CancellationException",
+        "AnnotatedString", "Arrangement", "Column", "FontWeight", "Image", "Offset", "Positionable", "Role", "RoundedCornerShape", "Row", "SpanStyle", "StateFlow",
         "Any", "Nothing", "Unit", "Boolean", "Byte", "Short", "Int", "Long", "Float", "Double", "Char", "String", "Array", "List", "Map",
         "Set", "Pair", "Exception",
     )

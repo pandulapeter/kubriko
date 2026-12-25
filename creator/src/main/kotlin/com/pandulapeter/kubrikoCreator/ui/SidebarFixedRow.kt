@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.cast
+import kubriko.creator.generated.resources.conversations
 import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.game_map_title
 import kubriko.creator.generated.resources.project_custom_blocks
@@ -42,6 +43,11 @@ internal enum class SidebarFixedRow(val title: StringResource, val isOfGame: Boo
      */
     CUSTOM_EVENTS(Res.string.custom_events, isOfGame = true),
     CAST(Res.string.cast, isOfGame = true),
+
+    /**
+     * The conversations of the game, edited as one type's Events are.
+     */
+    CONVERSATIONS(Res.string.conversations, isOfGame = true),
 }
 
 /**

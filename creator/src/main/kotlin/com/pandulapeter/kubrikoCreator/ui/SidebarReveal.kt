@@ -14,7 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.node.Ref
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
@@ -50,12 +50,12 @@ internal fun sidebarRevealOf(selection: WorkspaceSelection, modules: List<Sideba
     }
     return when (selection) {
         WorkspaceSelection.None -> null
-        is WorkspaceSelection.BlockType -> if (selection.name == ProjectCustomBlocks.TYPE_NAME) {
-            modules.firstOrNull { SidebarFixedRow.SHARED_CUSTOM_BLOCKS in it.fixedRows }?.let { module ->
+        is WorkspaceSelection.BlockType -> when (StandIn.called(selection.name)) {
+            StandIn.PROJECT_BLOCKS -> modules.firstOrNull { SidebarFixedRow.SHARED_CUSTOM_BLOCKS in it.fixedRows }?.let { module ->
                 revealIn(module, SidebarKeys.sharedCustomBlocksRow(SidebarKeys.folderGroup(module.path, FolderGroup.ACTOR_TYPES)))
             }
-        } else {
-            itemIn(TYPE_GROUPS, selection.name)
+            StandIn.CONVERSATIONS -> gameRow(SidebarFixedRow.CONVERSATIONS)
+            null -> itemIn(TYPE_GROUPS, selection.name)
         }
         is WorkspaceSelection.Scene -> itemIn(listOf(FolderGroup.SCENES), selection.name)
         is WorkspaceSelection.Page -> itemIn(listOf(FolderGroup.PAGES), selection.name)

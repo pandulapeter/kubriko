@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_discard_changes_made_by_hand
 import kubriko.creator.generated.resources.action_not_now
@@ -81,7 +82,7 @@ internal fun GeneratedCodeNotice(
     }
     confirming?.let { file ->
         DiscardEditsConfirmation(
-            fileName = file,
+            fileName = GeneratedCodeLocation.fileNameOf(file),
             message = stringResource(Res.string.generated_file_discard_message),
             onConfirm = {
                 confirming = null
@@ -102,7 +103,7 @@ private fun ChangedFileRow(
 ) {
     Text(
         modifier = Modifier.weight(1f),
-        text = stringResource(Res.string.generated_file_changed_by_hand, file),
+        text = stringResource(Res.string.generated_file_changed_by_hand, GeneratedCodeLocation.fileNameOf(file)),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onTertiaryContainer,
     )

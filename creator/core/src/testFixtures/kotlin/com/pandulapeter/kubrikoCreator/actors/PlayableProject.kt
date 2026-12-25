@@ -35,7 +35,8 @@ object PlayableProject {
         PlayableTypes.all.forEach(store::save)
         PlayableTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         CastTypes.cast.forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
-        store.regenerateAll()
+        ConversationTypes.conversations.forEach { store.saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
+        FixtureProjectWriter.generate(store)
         return store
     }
 }

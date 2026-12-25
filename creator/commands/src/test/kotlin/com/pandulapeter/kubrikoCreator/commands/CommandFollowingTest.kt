@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
@@ -106,7 +107,7 @@ class CommandFollowingTest {
             Invocation(RenameActorType, RenameActorType.Input("Ball", "Sphere")),
             Invocation(RenameManagerType, RenameManagerType.Input("Hud", "Screen")),
         ).forEach { assertIs<CommandOutcome.Success>(executor.execute(it), it.commandName) }
-        val (actorType, managerType) = shown.map { assertNotNull(FollowedType.of(it, types.types.value, projectBlocks = emptyList())) }
+        val (actorType, managerType) = shown.map { assertNotNull(FollowedType.of(it, types.types.value, DefinitionSets.EMPTY)) }
         check(shown.first() as ActorTypeDefinition, actorType, managerType)
     }
 
@@ -177,7 +178,7 @@ class CommandFollowingTest {
         val step = asOneStep(listOf(Invocation(RemoveBlock, RemoveBlock.Input("Ball", 1, 1)), Invocation(SetDescription, SetDescription.Input(type = "Ball", description = "Round."))))
         val parts = (assertNotNull(step.followed(actorType)).input as CompositeCommand.Input).parts
         assertEquals(listOf<Any?>(RemoveBlock.Input("Sphere", 2, 2), SetDescription.Input(type = "Sphere", description = "Round.")), parts.map { it.input })
-        val removed = FollowedType.of(shown, listOf(shown.copy(events = emptyList())), projectBlocks = emptyList())
+        val removed = FollowedType.of(shown, listOf(shown.copy(events = emptyList())), DefinitionSets.EMPTY)
         assertNull(step.followed(assertNotNull(removed)), "none of it is made once what one part is about is gone")
     }
 

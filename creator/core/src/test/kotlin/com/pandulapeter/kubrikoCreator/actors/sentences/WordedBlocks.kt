@@ -22,6 +22,9 @@ import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationCheck
+import com.pandulapeter.kubrikoCreator.actors.ConversationPartner
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -95,6 +98,7 @@ internal object WordedBlocks {
             CustomBlockSignature("Villager", "isNight", emptyList(), null, sentence = "It is night", result = CustomBlockResult.TOGGLE),
             CustomBlockSignature("Villager", "isSafe", emptyList(), null, result = CustomBlockResult.TOGGLE),
         ),
+        conversations = mapOf("Greeting" to "Villager", "Farewell" to null),
         audioFiles = AudioFiles(sounds = listOf("files/sounds/pop.wav", "files/a/hit.wav", "files/b/hit.wav"), music = listOf("files/music/theme.mp3")),
     )
 
@@ -146,6 +150,7 @@ internal object WordedBlocks {
         TimeBlock.Wait(two) to "Wait 2 seconds",
         TimeBlock.Wait(NumberValue.Fixed(1f)) to "Wait 1 second",
         TimeBlock.WaitUntil(ConditionDefinition.Paused()) to "Wait until the game is paused",
+        TimeBlock.WaitForEvent("Hit") to "Wait for the custom event Hit",
         BlockDefinition.StartTimer("spawn", two) to "Start the Timer spawn for 2 seconds",
         BlockDefinition.StartTimer("spawn", two, isRepeating = true) to "Start the Timer spawn every 2 seconds",
         BlockDefinition.StopTimer("spawn") to "Stop the Timer spawn",
@@ -205,6 +210,19 @@ internal object WordedBlocks {
         BlockDefinition.ResultNumber(two) to "Work out 2",
         BlockDefinition.ResultText(TextValue.Fixed("a")) to "Work out “a”",
         BlockDefinition.ResultToggle(ToggleValue.Fixed(false)) to "Work out off",
+        ConversationBlock.StartConversation("Farewell") to "Start the conversation Farewell",
+        ConversationBlock.StartConversation("Greeting", ConversationPartner.THIS) to "Start the conversation Greeting with this Actor",
+        ConversationBlock.StartConversation("Greeting", ConversationPartner.OTHER) to "Start the conversation Greeting with the other Actor",
+        ConversationBlock.EndConversation to "End the conversation",
+        ConversationBlock.AdvanceConversation to "Go on with the conversation",
+        ConversationBlock.SayAloud("Hello, {hp}", two) to "Say “Hello, {hp}” for 2 seconds",
+        ConversationBlock.HighlightChoice() to "Highlight the choice 1 further down",
+        BlockDefinition.If(ConditionDefinition.Conversation()) to "If a conversation is being held",
+        BlockDefinition.If(ConditionDefinition.Conversation(isSo = false)) to "If no conversation is being held",
+        BlockDefinition.If(ConditionDefinition.Conversation(conversation = "Greeting")) to "If the conversation Greeting is being held",
+        BlockDefinition.If(ConditionDefinition.Conversation(conversation = "Greeting", isSo = false)) to "If the conversation Greeting isn't being held",
+        BlockDefinition.If(ConditionDefinition.Conversation(ConversationCheck.INTERRUPTED)) to "If the last conversation was interrupted",
+        BlockDefinition.If(ConditionDefinition.Conversation(ConversationCheck.INTERRUPTED, isSo = false)) to "If the last conversation wasn't interrupted",
         NoteBlock("Greet the player") to "Note: “Greet the player”",
         BlockDefinition.Log("hp: {hp}") to "Write “hp: {hp}” to the console",
         BlockDefinition.Kotlin("a()\nb()") to "Run the Kotlin code “a()\\nb()”",

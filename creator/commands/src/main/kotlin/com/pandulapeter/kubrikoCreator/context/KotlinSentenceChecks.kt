@@ -21,7 +21,7 @@ internal object KotlinSentenceChecks {
     fun of(project: ProjectModel): List<HealthFinding> =
         project.words.groupBy { it.isEvent to it.sentence.replace(placeholder, "{}").trim().lowercase() }.values.filter { it.size > 1 }.flatMap { alike ->
             alike.mapIndexedNotNull { index, word ->
-                val other = alike.take(index).firstOrNull { other -> !isOverride(word, other) && areChosenTogether(word, other) && project.typesWithProjectBlocks.any { word.fits(it, project.family) && other.fits(it, project.family) } }
+                val other = alike.take(index).firstOrNull { other -> !isOverride(word, other) && areChosenTogether(word, other) && project.typesWithStandIns.any { word.fits(it, project.family) && other.fits(it, project.family) } }
                 other?.let { HealthFinding(HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN, RelationSubject.CustomBlock(KotlinWord.OWNER, word.qualifiedName), word.path, it.qualifiedName) }
             }
         }

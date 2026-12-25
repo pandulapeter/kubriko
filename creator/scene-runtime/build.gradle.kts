@@ -37,11 +37,14 @@ dependencies {
     implementation(projects.plugins.sprites)
     api(projects.tools.creatorApi)
     testImplementation(testFixtures(projects.creator.foundation))
+    // How the text box of the conversations is looked at offscreen.
+    testImplementation(testFixtures(projects.creator.uiComponents))
     testImplementation(projects.tools.testFixtures)
     // The games generated for the playable fixture and the Village, which the tests in the played package tick.
     testImplementation(projects.creator.fixturePlayable)
     testImplementation(projects.creator.fixtureVillage)
     testImplementation(projects.tools.gameTesting)
+    testImplementation(libs.compose.foundation)
     // Skia's native library, which decoding a sprite needs; the app brings its own through compose.desktop.currentOs.
     testRuntimeOnly(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
     testRuntimeOnly(files(appearingResources))

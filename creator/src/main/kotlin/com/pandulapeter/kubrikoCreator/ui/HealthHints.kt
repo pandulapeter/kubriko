@@ -115,7 +115,7 @@ private fun HealthFinding.rowIn(types: Map<String, HintedType>): Pair<FolderGrou
     is HealthFindingPlace.Type -> (if (types[owner.name]?.isManager == true) FolderGroup.MANAGER_TYPES else FolderGroup.ACTOR_TYPES) to owner.name
     is HealthFindingPlace.Scene -> FolderGroup.SCENES to owner.name
     is HealthFindingPlace.Page -> FolderGroup.PAGES to owner.name
-    is HealthFindingPlace.CustomEvent, is HealthFindingPlace.CastMember, HealthFindingPlace.GameSettings, null -> null
+    is HealthFindingPlace.CustomEvent, is HealthFindingPlace.CastMember, is HealthFindingPlace.Conversation, HealthFindingPlace.GameSettings, null -> null
 }
 
 /**

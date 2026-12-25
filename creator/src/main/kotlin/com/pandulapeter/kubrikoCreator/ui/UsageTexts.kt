@@ -18,7 +18,9 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.ui.gameMap.label
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.delete_confirmation_title_beat
 import kubriko.creator.generated.resources.delete_confirmation_title_cast_member
+import kubriko.creator.generated.resources.delete_confirmation_title_conversation
 import kubriko.creator.generated.resources.delete_confirmation_title_custom_block
 import kubriko.creator.generated.resources.delete_confirmation_title_custom_event
 import kubriko.creator.generated.resources.delete_confirmation_title_folder
@@ -37,6 +39,7 @@ import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
 import kubriko.creator.generated.resources.usage_effect_cast_member_without_type
 import kubriko.creator.generated.resources.usage_effect_cast_value_dropped
 import kubriko.creator.generated.resources.usage_effect_condition_dropped
+import kubriko.creator.generated.resources.usage_effect_conversation_with_nobody
 import kubriko.creator.generated.resources.usage_effect_deleted_with_folder
 import kubriko.creator.generated.resources.usage_effect_event_removed
 import kubriko.creator.generated.resources.usage_effect_font_cleared
@@ -56,6 +59,7 @@ import kubriko.creator.generated.resources.usage_effect_scene_values_removed
 import kubriko.creator.generated.resources.usage_effect_section_removed
 import kubriko.creator.generated.resources.usage_effect_sensed_type_unchosen
 import kubriko.creator.generated.resources.usage_effect_sight_blocker_dropped
+import kubriko.creator.generated.resources.usage_effect_speaker_unchosen
 import kubriko.creator.generated.resources.usage_effect_sprite_cleared
 import kubriko.creator.generated.resources.usage_effect_starting_value_cleared
 import kubriko.creator.generated.resources.usage_effect_text_removed
@@ -89,6 +93,8 @@ internal fun RelationSubject.deleteConfirmationTitle() = when (this) {
     is RelationSubject.Folder -> stringResource(Res.string.delete_confirmation_title_folder, path)
     is RelationSubject.CustomEvent -> stringResource(Res.string.delete_confirmation_title_custom_event, name)
     is RelationSubject.CastMember -> stringResource(Res.string.delete_confirmation_title_cast_member, name)
+    is RelationSubject.Beat -> stringResource(Res.string.delete_confirmation_title_beat, name)
+    is RelationSubject.Conversation -> stringResource(Res.string.delete_confirmation_title_conversation, name)
 }
 
 /**
@@ -141,6 +147,8 @@ internal fun TypePlaceParts.names(subject: RelationSubject): Boolean = block == 
     is RelationSubject.Timer -> trigger.timer == subject.name
     is RelationSubject.Routine -> trigger.routine == subject.name
     is RelationSubject.State -> trigger.state == subject.name
+    is RelationSubject.Beat -> trigger.beat == subject.name
+    is RelationSubject.Conversation -> trigger.conversation == subject.name
     is RelationSubject.CustomEvent -> trigger.customEvent == subject.name
     is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource,
     is RelationSubject.CustomBlock, is RelationSubject.Folder, is RelationSubject.CastMember,
@@ -156,6 +164,8 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.EVENT_REMOVED -> Res.string.usage_effect_event_removed
         UsageEffect.CAST_MEMBER_WITHOUT_TYPE -> Res.string.usage_effect_cast_member_without_type
         UsageEffect.CAST_VALUE_DROPPED -> Res.string.usage_effect_cast_value_dropped
+        UsageEffect.CONVERSATION_WITH_NOBODY -> Res.string.usage_effect_conversation_with_nobody
+        UsageEffect.SPEAKER_UNCHOSEN -> Res.string.usage_effect_speaker_unchosen
         UsageEffect.PORTRAIT_CLEARED -> Res.string.usage_effect_portrait_cleared
         UsageEffect.TEXT_REMOVED -> Res.string.usage_effect_text_removed
         UsageEffect.SCENE_VALUES_REMOVED -> Res.string.usage_effect_scene_values_removed

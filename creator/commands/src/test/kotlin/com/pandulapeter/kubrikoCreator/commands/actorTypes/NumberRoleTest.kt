@@ -69,7 +69,7 @@ class NumberRoleTest {
      * the Block changed into another.
      */
     private fun forEveryNumber(action: (block: BlockDefinition, index: Int, role: NumberRole, problemOf: (BlockDefinition) -> Rejection?) -> Unit) = EveryBlockTypes.all.forEach { type ->
-        val scope = BlockScope.of(type, EveryBlockTypes.all, projectBlocks = EveryBlockTypes.projectBlocks, customEvents = EveryBlockTypes.customEvents)
+        val scope = BlockScope.of(type, EveryBlockTypes.all, projectBlocks = EveryBlockTypes.projectBlocks, customEvents = EveryBlockTypes.customEvents, conversations = EveryBlockTypes.conversations)
         type.events.forEach { event ->
             event.blocks.forEachIndexed { blockIndex, block ->
                 fun problemOf(changed: BlockDefinition) = validateBlocks(event.copy(blocks = event.blocks.toMutableList().also { it[blockIndex] = changed }), listOf(blockIndex), scope)

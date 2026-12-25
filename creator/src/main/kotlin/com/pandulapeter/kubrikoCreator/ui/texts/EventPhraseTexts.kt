@@ -14,7 +14,12 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.event_phrase_actor_added
 import kubriko.creator.generated.resources.event_phrase_actor_removed
 import kubriko.creator.generated.resources.event_phrase_added_to_scene
+import kubriko.creator.generated.resources.event_phrase_beat
 import kubriko.creator.generated.resources.event_phrase_collision
+import kubriko.creator.generated.resources.event_phrase_conversation
+import kubriko.creator.generated.resources.event_phrase_conversation_ended
+import kubriko.creator.generated.resources.event_phrase_conversation_started
+import kubriko.creator.generated.resources.event_phrase_conversation_with
 import kubriko.creator.generated.resources.event_phrase_custom_block
 import kubriko.creator.generated.resources.event_phrase_custom_event
 import kubriko.creator.generated.resources.event_phrase_decide_state
@@ -69,4 +74,9 @@ internal fun EventPhrase.toResource(): StringResource = when (this) {
     EventPhrase.OUT_OF_REACH -> Res.string.event_phrase_out_of_reach
     EventPhrase.INTERACTED_WITH -> Res.string.event_phrase_interacted_with
     EventPhrase.WHILE_IN_STATE -> Res.string.event_phrase_while_in_state
+    EventPhrase.CONVERSATION_STARTED -> Res.string.event_phrase_conversation_started
+    EventPhrase.CONVERSATION_ENDED -> Res.string.event_phrase_conversation_ended
+    EventPhrase.BEAT -> Res.string.event_phrase_beat
+    EventPhrase.CONVERSATION -> Res.string.event_phrase_conversation
+    EventPhrase.CONVERSATION_WITH -> Res.string.event_phrase_conversation_with
 }

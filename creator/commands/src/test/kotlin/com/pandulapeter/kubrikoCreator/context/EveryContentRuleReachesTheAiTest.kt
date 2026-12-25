@@ -203,9 +203,10 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, CommandProblem.ARGUMENT_OF_OTHER_KIND,
         CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED,
         CommandProblem.ARGUMENT_REPEATED, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_TIMER,
+        CommandProblem.CONVERSATION_TIMER, CommandProblem.CONVERSATION_PARTNER_NOT_FITTING, CommandProblem.SECTION_NAME_TAKEN,
         CommandProblem.BLOCK_IN_KOTLIN_BODY, CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED,
         CommandProblem.RESULT_NOT_GIVEN -> InABlock
-        CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID -> ReadingTheFile
+        CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.CONVERSATIONS_ONLY, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID -> ReadingTheFile
         CommandProblem.WRITTEN_HEADING_UNKNOWN,
         CommandProblem.CAST_MEMBER_VALUE, CommandProblem.CAST_MEMBER_TYPE_NOT_FITTING, CommandProblem.TURN_CANCELLED, CommandProblem.RUN_DECLINED, CommandProblem.RUN_WAITS_FOR_USER, CommandProblem.ACTOR_ID_EMPTY,
         CommandProblem.ACTOR_ID_REPEATED, CommandProblem.ACTOR_ID_TAKEN, CommandProblem.ACTOR_TYPE_HAS_CHILDREN,

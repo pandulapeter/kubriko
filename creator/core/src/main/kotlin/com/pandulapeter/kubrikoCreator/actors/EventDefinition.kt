@@ -21,9 +21,13 @@ import kotlinx.serialization.Transient
  *
  * @param key The key of an Event that reacts to one ([EventType.takesKey]); null for every other type.
  * @param otherActorType The Actor type a [EventType.COLLISION], [EventType.ACTOR_ADDED], or [EventType.ACTOR_REMOVED]
- *   Event reacts to ([EventType.takesActorType]); null for every other type, and until one is chosen.
+ *   Event reacts to, or the one of the Actor a [EventType.CONVERSATION] is held with ([EventType.takesActorType]); null for every other type, and until one is chosen.
  * @param timer The name of the Timer a [EventType.TIMER_FINISHED] Event reacts to ([TimerNaming]); null for every other type.
- * @param name The name of a [EventType.CUSTOM_BLOCK] ([CustomBlockNaming]); null for every other type.
+ * @param name The name of a [EventType.CUSTOM_BLOCK] ([CustomBlockNaming]) or a [EventType.CONVERSATION]
+ *   ([ConversationNaming]); null for every other type.
+ *   A [EventType.BEAT] has one too ([BeatNaming]).
+ * @param journal What the player's journal says from when a [EventType.BEAT] starts, showing Properties as a text does; null for
+ *   nothing, and for every other type.
  * @param parameters The values a [EventType.CUSTOM_BLOCK] takes, each with the value it has when a call leaves it out;
  *   its Blocks read them as they read the type's Properties. Empty for every other type, and left out of the file while
  *   empty, so the files of Events written before custom Blocks don't change.
@@ -53,7 +57,7 @@ public data class EventDefinition(
     @SerialName("type") val type: EventType,
     @Description("The key a keyPressed, keyReleased, or keyHeld Event reacts to, " + KeyChoice.DESCRIPTION + ". Only those have one.")
     @SerialName("key") val key: KeyChoice? = null,
-    @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to. Only those have one.")
+    @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to, or the one of the Actor a conversation is held with. Only those have one.")
     @SerialName("otherActorType") val otherActorType: String? = null,
     @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase. Only timerFinished Events have one.")
     @Serializable(with = TimerNameSerializer::class)
@@ -64,10 +68,13 @@ public data class EventDefinition(
     @SerialName("group") val group: String? = null,
     @Description("A routine's name, like patrol, which startRoutine and stopRoutine Blocks name: a letter, then letters and digits, starting lowercase. A child's routine of a name takes the place of its parent's. Only routine Events have one.")
     @SerialName("routine") val routine: String? = null,
-    @Description("A customBlock's name, like explode, which callBlock Blocks call it by.")
+    @Description("A customBlock's name, like explode, which callBlock Blocks call it by, or a conversation's, like AskingTheSmith, which startConversation Blocks start it by, or a beat's, like TheSmithNeedsOre, which goToBeat Blocks and beat conditions name.")
     @SerialName("name") val name: String? = null,
-    @Description("What a customBlock does, in one short line.")
+    @Description("What a customBlock does, or a conversation or a beat is about, in one short line.")
     @SerialName("description") val description: String? = null,
+    @Description("What the player's journal says once a beat starts, showing Properties as {name} or {Type.name}. Only beats have one.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("journal") val journal: String? = null,
     @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, music, scene, or key, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
@@ -101,6 +108,8 @@ public data class EventDefinition(
             otherActorType = otherActorType.takeIf { type.takesActorType },
             timer = timer.takeIf { type == EventType.TIMER_FINISHED },
             customBlock = name.takeIf { type.isCustomBlock },
+            conversation = name.takeIf { type == EventType.CONVERSATION },
+            beat = name.takeIf { type == EventType.BEAT },
             customEvent = customEvent.takeIf { type.isCustomEvent },
             state = state.takeIf { type.takesState },
             group = group.takeIf { type == EventType.DECIDE_STATE },

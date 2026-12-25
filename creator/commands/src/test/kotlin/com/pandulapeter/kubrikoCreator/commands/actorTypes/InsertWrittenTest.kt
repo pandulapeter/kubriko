@@ -13,20 +13,26 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -101,5 +107,24 @@ class InsertWrittenTest {
         assertEquals(Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, "greet"), context.rejectionOf(events = listOf(greet.copy(kotlinBody = true))))
         assertEquals(Rejection(PlacementProblem.EVENT_GAME_STARTED_IN_ACTOR_TYPE), context.rejectionOf(events = listOf(EventDefinition(EventType.GAME_STARTED))))
         assertEquals(Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS), context.rejectionOf(events = listOf(EventDefinition(EventType.EVERY_FRAME)), eventIndex = null, type = ProjectCustomBlocks.TYPE_NAME))
+    }
+
+    @Test
+    fun aTakenBeatIsReplacedInWhatGoesOnWithItAndAsksAboutIt() = runTest {
+        val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening")))
+        val side = ManagerTypeDefinition("SideStory")
+        val written = EventDefinition(EventType.BEAT, name = "Opening", blocks = listOf(BlockDefinition.If(ConditionDefinition.Beat("Opening")), StoryBlock.GoToBeat("Opening"), BlockDefinition.End))
+        val events = commandContext(story, side).written(InsertWritten.Input("SideStory", events = listOf(written)))
+        assertEquals(listOf(written.copy(name = "Opening2", blocks = listOf(BlockDefinition.If(ConditionDefinition.Beat("Opening2")), StoryBlock.GoToBeat("Opening2"), BlockDefinition.End))), events)
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aTakenConversationIsReplacedInWhatGoesOnWithIt() = runTest {
+        val greeting = EventDefinition(EventType.CONVERSATION, name = "Greeting")
+        val context = commandContext(ball).also { it.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting)) }
+        val written = listOf(greeting, EventDefinition(EventType.CONVERSATION, name = "Farewell", blocks = listOf(ConversationBlock.StartConversation("Greeting"))))
+        val conversations = context.assertRoundTrip(Invocation(InsertWritten, InsertWritten.Input(Conversations.TYPE_NAME, events = written))) { context.model.conversations }
+        assertEquals(setOf(greeting, greeting.copy(name = "Greeting2"), written[1].copy(blocks = listOf(ConversationBlock.StartConversation("Greeting2")))), conversations.toSet())
     }
 }

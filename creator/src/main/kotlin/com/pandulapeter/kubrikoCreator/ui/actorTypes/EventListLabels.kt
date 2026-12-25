@@ -9,12 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_add_conversation
 import kubriko.creator.generated.resources.action_add_event
 import kubriko.creator.generated.resources.action_new_shared_custom_block
 import kubriko.creator.generated.resources.actor_type_events
 import kubriko.creator.generated.resources.actor_type_events_empty
 import kubriko.creator.generated.resources.block_category_custom
+import kubriko.creator.generated.resources.conversations
+import kubriko.creator.generated.resources.conversations_empty
 import kubriko.creator.generated.resources.project_custom_blocks_empty
 import org.jetbrains.compose.resources.StringResource
 
@@ -29,4 +33,14 @@ internal enum class EventListLabels(
 ) {
     TYPE(Res.string.actor_type_events, Res.string.actor_type_events_empty, Res.string.action_add_event),
     SHARED_CUSTOM_BLOCKS(Res.string.block_category_custom, Res.string.project_custom_blocks_empty, Res.string.action_new_shared_custom_block),
+    CONVERSATIONS(Res.string.conversations, Res.string.conversations_empty, Res.string.action_add_conversation),
+    ;
+
+    companion object {
+        fun of(standIn: StandIn?) = when (standIn) {
+            StandIn.PROJECT_BLOCKS -> SHARED_CUSTOM_BLOCKS
+            StandIn.CONVERSATIONS -> CONVERSATIONS
+            null -> TYPE
+        }
+    }
 }

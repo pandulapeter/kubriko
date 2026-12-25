@@ -83,7 +83,8 @@ internal object CustomEventCode {
 
     /**
      * [types] with every customEvent Event naming no custom Event of [customEvents] whose code is generated, nor an Event
-     * among [words] that the type has, left unchosen, so that no code is generated for it and no class receives what nothing sends.
+     * among [words] that the type has, left unchosen, so that no code is generated for it and no class receives what nothing sends,
+     * and with what its routines wait for received too ([WaitingForEventCode]).
      */
     fun withReceivable(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, words: List<KotlinWord> = emptyList()): List<BlockTypeDefinition> {
         val names = customEvents.filter(GeneratedCode::isCustomEventGenerated).mapTo(HashSet()) { it.name }
@@ -91,7 +92,8 @@ internal object CustomEventCode {
         return types.map { type ->
             fun isUnknown(event: EventDefinition) = event.type.isCustomEvent && event.customEvent != null && event.customEvent !in names &&
                 words.none { it.isEvent && it.qualifiedName == event.customEvent && it.fits(type, family) }
-            if (type.events.none(::isUnknown)) type else type.withEvents(type.events.map { if (isUnknown(it)) it.copy(customEvent = null) else it })
+            val known = if (type.events.none(::isUnknown)) type else type.withEvents(type.events.map { if (isUnknown(it)) it.copy(customEvent = null) else it })
+            with(WaitingForEventCode) { known.receivingAwaited(names, family) }
         }
     }
 

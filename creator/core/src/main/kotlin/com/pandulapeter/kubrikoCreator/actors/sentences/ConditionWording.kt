@@ -10,9 +10,11 @@
 package com.pandulapeter.kubrikoCreator.actors.sentences
 
 import com.pandulapeter.kubrikoCreator.actors.Axis
+import com.pandulapeter.kubrikoCreator.actors.BeatCheck
 import com.pandulapeter.kubrikoCreator.actors.CastCheck
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationCheck
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.foundation.Phrase
@@ -45,6 +47,8 @@ internal class ConditionWording(private val values: ValueWording) {
             is ConditionDefinition.Result -> result(this)
             is ConditionDefinition.InState -> inState(this)
             is ConditionDefinition.CastMember -> Phrase.Of(check.wording(isSo), values.named(member))
+            is ConditionDefinition.Conversation -> conversation(this)
+            is ConditionDefinition.Beat -> beat(this)
             is ConditionDefinition.Combined -> joined(conditions.map(::combined), isAll)
         }
     }
@@ -61,6 +65,23 @@ internal class ConditionWording(private val values: ValueWording) {
             sentence == null -> Phrase.Of(if (condition.isOn) ConditionPhrase.ON else ConditionPhrase.OFF, Phrase.Of(ValuePhrase.RESULT, values.nameOf(condition)))
             condition.isOn -> sentence
             else -> Phrase.Of(ConditionPhrase.NOT_SO, sentence)
+        }
+    }
+
+    private fun beat(condition: ConditionDefinition.Beat): Phrase = with(condition) {
+        val phrase = when (check) {
+            BeatCheck.AT -> if (isSo) ConditionPhrase.AT_BEAT else ConditionPhrase.NOT_AT_BEAT
+            BeatCheck.REACHED -> if (isSo) ConditionPhrase.BEAT_REACHED else ConditionPhrase.BEAT_NOT_REACHED
+            BeatCheck.FINISHED -> if (isSo) ConditionPhrase.BEAT_FINISHED else ConditionPhrase.BEAT_NOT_FINISHED
+        }
+        Phrase.Of(phrase, values.named(beat))
+    }
+
+    private fun conversation(condition: ConditionDefinition.Conversation): Phrase = with(condition) {
+        when (check) {
+            ConversationCheck.HELD -> conversation?.let { Phrase.Of(if (isSo) ConditionPhrase.THIS_CONVERSATION_HELD else ConditionPhrase.THIS_CONVERSATION_NOT_HELD, values.named(it)) }
+                ?: Phrase.Of(if (isSo) ConditionPhrase.CONVERSATION_HELD else ConditionPhrase.NO_CONVERSATION_HELD)
+            ConversationCheck.INTERRUPTED -> Phrase.Of(if (isSo) ConditionPhrase.CONVERSATION_INTERRUPTED else ConditionPhrase.CONVERSATION_NOT_INTERRUPTED)
         }
     }
 

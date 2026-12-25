@@ -136,6 +136,8 @@ internal object ConditionCode {
             is ConditionDefinition.Chance -> BlockCode(listOf("${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RANDOM_FIELD}.nextFloat() * 100f < ${NumberValueCode.float(condition.percent, scope)}"))
             is ConditionDefinition.Paused -> BlockCode(listOf((if (condition.isPaused) "!" else "") + "$STATE_MANAGER_FIELD.isRunning.value"), needs = setOf(BlockNeed.STATE_MANAGER))
             is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)), needs = setOfNotNull(BlockNeed.CAST.takeIf { CastCode.isMember(condition.actorType, scope) }))
+            is ConditionDefinition.Conversation -> ConversationBlockCode.condition(condition, scope)
+            is ConditionDefinition.Beat -> StorylineCode.condition(condition, scope)
             is ConditionDefinition.CastMember -> CastCode.condition(condition, scope)
             is ConditionDefinition.LostActor -> MovingCode.lostActorConditionOf(condition)
             is ConditionDefinition.Combined -> combinedOf(condition, scope)

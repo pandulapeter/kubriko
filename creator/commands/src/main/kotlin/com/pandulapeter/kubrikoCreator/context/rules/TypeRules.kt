@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context.rules
 
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.isStandIn
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
@@ -22,7 +23,7 @@ import com.pandulapeter.kubrikoCreator.commands.project.validateDescription
  */
 internal object TypeRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> = project.types.asSequence().flatMap { type ->
-        val actorType = (type as? ActorTypeDefinition)?.takeUnless(project::isStandIn)
+        val actorType = (type as? ActorTypeDefinition)?.takeUnless { it.isStandIn }
         listOfNotNull(
             actorType?.let { project.broken(it, "", validateSize(it.width ?: ActorAppearance().width, it.height ?: ActorAppearance().height)) },
             type.parent?.let { parent ->

@@ -27,6 +27,11 @@ internal class WrittenSourceLine(val number: Int, val indent: Int, val text: Str
     val firstWord = wordStarting(text)
 
     /**
+     * Whether it starts as a choice of a conversation does, which nothing else reads.
+     */
+    val isChoice = firstWord == CHOICE || text.startsWith('>')
+
+    /**
      * What it can be, with or without the colon it ends in.
      */
     fun readBy(reader: SentenceReader): List<BlockDefinition> = reader.read(text).ifEmpty { if (text.endsWith(':')) reader.read(text.trimEnd(':')) else emptyList() }
@@ -34,12 +39,13 @@ internal class WrittenSourceLine(val number: Int, val indent: Int, val text: Str
     /**
      * Whether it can be a Block opening a section.
      */
-    fun opensSectionReadBy(reader: SentenceReader): Boolean = firstWord in SECTION_STARTS && readBy(reader).any { it.opensSection }
+    fun opensSectionReadBy(reader: SentenceReader): Boolean = (firstWord in SECTION_STARTS || isChoice) && readBy(reader).any { it.opensSection }
 
     companion object {
         private val END = BlockPhrase.END.english
         val ELSES = setOf(BlockPhrase.ELSE.english.lowercase(), "else")
         val IF = wordStarting(BlockPhrase.IF.english)
+        private val CHOICE = wordStarting(BlockPhrase.CHOICE.english)
 
         /**
          * What the sentences of the Blocks opening a section start with, and those of them a remark hardly does.

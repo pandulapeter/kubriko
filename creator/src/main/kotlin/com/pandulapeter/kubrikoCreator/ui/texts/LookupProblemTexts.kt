@@ -16,6 +16,8 @@ import kubriko.creator.generated.resources.error_command_actor_property_missing_
 import kubriko.creator.generated.resources.error_command_actor_type_is_manager_type
 import kubriko.creator.generated.resources.error_command_actor_type_missing
 import kubriko.creator.generated.resources.error_command_actor_type_missing_similar
+import kubriko.creator.generated.resources.error_command_beat_unknown
+import kubriko.creator.generated.resources.error_command_beat_unknown_similar
 import kubriko.creator.generated.resources.error_command_block_insertion_index_invalid
 import kubriko.creator.generated.resources.error_command_block_missing
 import kubriko.creator.generated.resources.error_command_block_missing_none
@@ -23,6 +25,8 @@ import kubriko.creator.generated.resources.error_command_blocks_count_too_large
 import kubriko.creator.generated.resources.error_command_blocks_none_to_remove
 import kubriko.creator.generated.resources.error_command_cast_member_unknown
 import kubriko.creator.generated.resources.error_command_cast_member_unknown_similar
+import kubriko.creator.generated.resources.error_command_conversation_unknown
+import kubriko.creator.generated.resources.error_command_conversation_unknown_similar
 import kubriko.creator.generated.resources.error_command_custom_block_unknown
 import kubriko.creator.generated.resources.error_command_custom_block_unknown_similar
 import kubriko.creator.generated.resources.error_command_custom_event_parameter_unknown
@@ -62,6 +66,8 @@ import kubriko.creator.generated.resources.error_command_scene_actor_missing
 import kubriko.creator.generated.resources.error_command_scene_actor_missing_similar
 import kubriko.creator.generated.resources.error_command_scene_missing
 import kubriko.creator.generated.resources.error_command_scene_missing_similar
+import kubriko.creator.generated.resources.error_command_section_unknown
+import kubriko.creator.generated.resources.error_command_section_unknown_similar
 import kubriko.creator.generated.resources.error_command_sound_missing
 import kubriko.creator.generated.resources.error_command_sound_missing_similar
 import kubriko.creator.generated.resources.error_command_sprite_missing
@@ -147,6 +153,12 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.PARAMETER_UNKNOWN_SIMILAR -> Res.string.error_command_parameter_unknown_similar
     LookupProblem.CUSTOM_EVENT_UNKNOWN -> Res.string.error_command_custom_event_unknown
     LookupProblem.CUSTOM_EVENT_UNKNOWN_SIMILAR -> Res.string.error_command_custom_event_unknown_similar
+    LookupProblem.BEAT_UNKNOWN -> Res.string.error_command_beat_unknown
+    LookupProblem.BEAT_UNKNOWN_SIMILAR -> Res.string.error_command_beat_unknown_similar
+    LookupProblem.CONVERSATION_UNKNOWN -> Res.string.error_command_conversation_unknown
+    LookupProblem.CONVERSATION_UNKNOWN_SIMILAR -> Res.string.error_command_conversation_unknown_similar
+    LookupProblem.SECTION_UNKNOWN -> Res.string.error_command_section_unknown
+    LookupProblem.SECTION_UNKNOWN_SIMILAR -> Res.string.error_command_section_unknown_similar
     LookupProblem.CAST_MEMBER_UNKNOWN -> Res.string.error_command_cast_member_unknown
     LookupProblem.CAST_MEMBER_UNKNOWN_SIMILAR -> Res.string.error_command_cast_member_unknown_similar
     LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN -> Res.string.error_command_custom_event_parameter_unknown

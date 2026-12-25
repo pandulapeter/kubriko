@@ -141,7 +141,7 @@ internal class ProjectRelations(
         addAll(
             everyRelation.filter {
                 it.kind != RelationKind.DECLARES && when (it.subject) {
-                    is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.CastMember -> true
+                    is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Conversation, is RelationSubject.Beat -> true
                     is RelationSubject.Page, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> false
                 }
             },
@@ -252,6 +252,8 @@ internal class ProjectRelations(
             NamedKind.TIMER -> subjectOf(RelationSubject.Timer(owner, use.name))
             NamedKind.CUSTOM_BLOCK -> subjectOf(RelationSubject.CustomBlock(owner, use.name))
             NamedKind.CUSTOM_EVENT -> RelationSubject.CustomEvent(use.name)
+            NamedKind.BEAT -> RelationSubject.Beat(use.name)
+            NamedKind.CONVERSATION -> RelationSubject.Conversation(use.name)
             NamedKind.SCENE -> RelationSubject.Scene(use.name)
             NamedKind.SPRITE, NamedKind.FONT, NamedKind.SOUND, NamedKind.MUSIC -> RelationSubject.Resource(use.name)
         }
@@ -270,7 +272,7 @@ internal class ProjectRelations(
         is RelationSubject.Timer -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.Routine -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
         is RelationSubject.State -> if (subject.owner in actorTypeNames) subject.copy(owner = family.rootOf(subject.owner)) else subject
-        is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> subject
+        is RelationSubject.Type, is RelationSubject.Property, is RelationSubject.Scene, is RelationSubject.Page, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Conversation, is RelationSubject.Beat, is RelationSubject.Resource, is RelationSubject.Image, is RelationSubject.Folder -> subject
     }
 
     /**
@@ -320,6 +322,6 @@ internal class ProjectRelations(
          * What refers to what in [project] and the [scenes] placing its types.
          */
         fun of(project: ProjectModel, scenes: Map<String, Map<String, Int>>) =
-            ProjectRelations(project.typesWithProjectBlocks, scenes, project.customEvents, project.words, project.kotlinParents, project.cast, project.wordHistory)
+            ProjectRelations(project.typesWithStandIns, scenes, project.customEvents, project.words, project.kotlinParents, project.cast, project.wordHistory)
     }
 }

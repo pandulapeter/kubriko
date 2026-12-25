@@ -53,6 +53,8 @@ public enum class UsageEffect(
      * A member of the cast with its own value for a deleted Property.
      */
     CAST_VALUE_DROPPED("the member of the cast has no value for it"),
+    CONVERSATION_WITH_NOBODY("the conversation is held with nobody in particular"),
+    SPEAKER_UNCHOSEN("the line is said by nobody until someone is chosen"),
     PORTRAIT_CLEARED("the member of the cast has no portrait"),
 
     /**

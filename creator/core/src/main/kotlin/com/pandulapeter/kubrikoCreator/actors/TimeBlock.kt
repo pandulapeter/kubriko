@@ -37,6 +37,14 @@ public sealed interface TimeBlock : BlockDefinition {
     ) : TimeBlock, ConditionBlock
 
     @Serializable
+    @SerialName("waitForEvent")
+    @Description("Takes time until a custom Event is sent to the type, as one of its customEvent Events would receive it: only one sent after the routine reached the Block counts. Only in a routine (stateRoutine, routine, or beat) or a customBlock without a result, outside withActors sections.")
+    public data class WaitForEvent(
+        @Description("The custom Event's name.")
+        @SerialName("event") val event: String = "",
+    ) : TimeBlock
+
+    @Serializable
     @SerialName("repeatForever")
     @Description("Runs the Blocks after it, up to the matching end Block, again and again until the routine ends, going round at most once a frame, so it never keeps a frame from ending. Only in a routine (stateRoutine or routine) or a customBlock without a result, outside withActors sections.")
     public data object RepeatForever : TimeBlock

@@ -25,7 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
@@ -119,7 +119,7 @@ internal fun CustomEventsEditor(
             CustomEventDetails(
                 modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 customEvent = shown,
-                use = remember(shown, types, vocabulary.projectBlocks) { useOf(shown, ProjectCustomBlocks.withStandIn(types, vocabulary.projectBlocks)) },
+                use = remember(shown, types, vocabulary.definitions) { useOf(shown, StandIn.addedTo(types, vocabulary.definitions)) },
                 onCommand = onCommand,
                 onCommandIfValid = onCommandIfValid,
                 onRename = { onRename(shown.name, it) },

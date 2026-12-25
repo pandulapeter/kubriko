@@ -153,13 +153,13 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         }
         change(definition) { it.withPropertyReplaced(input.property, input.newProperty) }
         val sceneTypes = if (definition is ManagerTypeDefinition) {
-            context.model.typesWithProjectBlocks.forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
+            context.model.typesWithStandIns.forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
             setOf(definition.name)
         } else {
             renameInDescendants(context, input, ::change).also { members ->
                 val words = context.requireBlockTypes.words.value
                 val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it }, context.model.cast)
-                context.model.typesWithProjectBlocks.forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
+                context.model.typesWithStandIns.forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
             }
         }
         val definitions = context.model.definitionsBesideTypes

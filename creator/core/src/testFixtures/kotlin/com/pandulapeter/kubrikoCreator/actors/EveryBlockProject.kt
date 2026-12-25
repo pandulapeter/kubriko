@@ -39,7 +39,7 @@ object EveryBlockProject {
         val store = FixtureProjectWriter.openProject(directory, PACKAGE_NAME)
         writeHandWrittenFiles(directory, store.codeLocation)
         save(directory, store)
-        store.regenerateAll()
+        FixtureProjectWriter.generate(store)
         return store
     }
 
@@ -84,6 +84,7 @@ object EveryBlockProject {
         EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
         EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         EveryBlockTypes.cast.forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
+        EveryBlockTypes.conversations.forEach { store.saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
     }
 
     private const val HUD = "Hud"

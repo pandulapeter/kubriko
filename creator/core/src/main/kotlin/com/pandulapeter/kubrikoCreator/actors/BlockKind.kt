@@ -15,6 +15,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param managerTypeProblem Why a Manager type can't have the Block, if it moves or removes the Actor (or runs its parent's
  *   Event), which a Manager type doesn't have; set exactly when the Block [needsActor].
  * @param onlyIn The only Event the Block works in, if it needs what only that Event knows: which edge was touched.
+ * @param exceptIn The only Event the Block doesn't work in, though [routines] would let it.
  * @param routines Whether the Block works only in routines, which can wait for one that takes time, or only outside them.
  * @param needsOther Whether the Block works only where there is another Actor ([BlockScope.otherActor]), which the Event or
  *   a With Actors section around the Block gives it.
@@ -26,6 +27,7 @@ public enum class BlockKind(
     public val createDefault: () -> BlockDefinition,
     public val managerTypeProblem: PlacementProblem? = null,
     public val onlyIn: EventType? = null,
+    public val exceptIn: EventType? = null,
     public val routines: RoutinePlacement = RoutinePlacement.ANYWHERE,
     public val needsOther: Boolean = false,
     internal val misplacedComment: String? = null,
@@ -110,6 +112,7 @@ public enum class BlockKind(
     ),
     WAIT({ TimeBlock.Wait() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     WAIT_UNTIL({ TimeBlock.WaitUntil() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
+    WAIT_FOR_EVENT({ TimeBlock.WaitForEvent() }, exceptIn = EventType.CONVERSATION, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     START_TIMER({ BlockDefinition.StartTimer() }),
     STOP_TIMER({ BlockDefinition.StopTimer() }),
     SWITCH_STATE({ BlockDefinition.SwitchState() }, managerTypeProblem = PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE),
@@ -121,6 +124,17 @@ public enum class BlockKind(
         otherEventProblem = PlacementProblem.BLOCK_OFFER_INTERACTION_OUTSIDE_OFFER,
     ),
     STOP_ROUTINE({ RoutineBlock.StopRoutine() }),
+    SAY({ ConversationBlock.Say() }, onlyIn = EventType.CONVERSATION, misplacedComment = OUTSIDE_CONVERSATION, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_CONVERSATION),
+    CHOICE({ ConversationBlock.Choice() }, onlyIn = EventType.CONVERSATION, misplacedComment = OUTSIDE_CONVERSATION, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_CONVERSATION),
+    SECTION({ ConversationBlock.Section() }, onlyIn = EventType.CONVERSATION, misplacedComment = OUTSIDE_CONVERSATION, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_CONVERSATION),
+    GO_TO_SECTION({ ConversationBlock.GoToSection() }, onlyIn = EventType.CONVERSATION, misplacedComment = OUTSIDE_CONVERSATION, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_CONVERSATION),
+    GO_TO_BEAT({ StoryBlock.GoToBeat() }, onlyIn = EventType.BEAT, misplacedComment = OUTSIDE_BEAT, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_BEAT),
+    END_STORY({ StoryBlock.EndStory }, onlyIn = EventType.BEAT, misplacedComment = OUTSIDE_BEAT, otherEventProblem = PlacementProblem.BLOCK_OUTSIDE_BEAT),
+    SAY_ALOUD({ ConversationBlock.SayAloud() }, managerTypeProblem = PlacementProblem.BLOCK_SAY_ALOUD_IN_MANAGER_TYPE),
+    START_CONVERSATION({ ConversationBlock.StartConversation() }),
+    END_CONVERSATION({ ConversationBlock.EndConversation }),
+    ADVANCE_CONVERSATION({ ConversationBlock.AdvanceConversation }),
+    HIGHLIGHT_CHOICE({ ConversationBlock.HighlightChoice() }),
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
     RESTART_SCENE({ BlockDefinition.RestartScene }),
     PAUSE_GAME({ BlockDefinition.PauseGame() }),
@@ -180,7 +194,7 @@ public enum class BlockKind(
      * has only those that [canActOnOther], where there is one.
      */
     public fun isAvailableIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): Boolean =
-        (!needsActor || kind == BlockTypeKind.ACTOR || (canActOnOther && hasOther)) && (onlyIn == null || onlyIn == eventType) && routines.allows(eventType) && (!needsOther || hasOther)
+        (!needsActor || kind == BlockTypeKind.ACTOR || (canActOnOther && hasOther)) && (onlyIn == null || onlyIn == eventType) && eventType != exceptIn && routines.allows(eventType) && (!needsOther || hasOther)
 
     /**
      * A new Block of this kind for a type of [kind]: one that only [canActOnOther] there does.
@@ -218,6 +232,15 @@ public enum class BlockKind(
             is RoutineBlock.StartRoutine -> START_ROUTINE
             is OfferInteraction -> OFFER_INTERACTION
             is RoutineBlock.StopRoutine -> STOP_ROUTINE
+            is ConversationBlock.Say -> SAY
+            is ConversationBlock.Choice -> CHOICE
+            is ConversationBlock.Section -> SECTION
+            is ConversationBlock.GoToSection -> GO_TO_SECTION
+            is ConversationBlock.SayAloud -> SAY_ALOUD
+            is ConversationBlock.StartConversation -> START_CONVERSATION
+            ConversationBlock.EndConversation -> END_CONVERSATION
+            ConversationBlock.AdvanceConversation -> ADVANCE_CONVERSATION
+            is ConversationBlock.HighlightChoice -> HIGHLIGHT_CHOICE
             is BlockDefinition.GoToScene -> GO_TO_SCENE
             BlockDefinition.RestartScene -> RESTART_SCENE
             is BlockDefinition.PauseGame -> PAUSE_GAME
@@ -250,6 +273,9 @@ public enum class BlockKind(
             is MovingBlock.TurnTowards -> TURN_TOWARDS
             is MovingBlock.SlowToStop -> SLOW_TO_STOP
             is TimeBlock.WaitUntil -> WAIT_UNTIL
+            is TimeBlock.WaitForEvent -> WAIT_FOR_EVENT
+            is StoryBlock.GoToBeat -> GO_TO_BEAT
+            StoryBlock.EndStory -> END_STORY
             is BlockDefinition.WithActors -> WITH_ACTORS
             BlockDefinition.End -> END
             is BlockDefinition.CallBlock -> CALL_BLOCK
@@ -265,5 +291,8 @@ public enum class BlockKind(
 }
 
 private const val TAKES_TIME_OUTSIDE_ROUTINE = "// This Block takes time, so it only works in a routine."
+
+private const val OUTSIDE_BEAT = "// This Block only works in a beat of a storyline."
+private const val OUTSIDE_CONVERSATION = "// This Block only works in a conversation."
 
 private const val RESULT_OUTSIDE_CUSTOM_BLOCK = "// A Result Block only works in a custom Block with a result of its kind."

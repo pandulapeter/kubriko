@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.foundation.NameMatch
 import com.pandulapeter.kubrikoCreator.foundation.NameMatching
@@ -65,6 +66,13 @@ internal sealed interface QuickOpenTarget {
     ) : QuickOpenTarget
 
     /**
+     * A conversation, by its index among them.
+     */
+    data class Conversation(
+        val index: Int,
+    ) : QuickOpenTarget
+
+    /**
      * A custom Block, by the type declaring it and its Event's index there.
      */
     data class CustomBlock(
@@ -84,8 +92,8 @@ internal data class QuickOpenMatch(
 
 /**
  * Everything quick open offers, in the order the sidebar shows it: the types, the Scenes, the pages, the documents, the
- * files, and then every type's own Properties, then its own custom Blocks, and last the project's custom Events and
- * the members of its cast.
+ * files, and then every type's own Properties, then its own custom Blocks, and last the project's custom Events, the
+ * members of its cast, and its conversations.
  */
 internal fun quickOpenItemsOf(
     blockTypes: List<BlockTypeDefinition>,
@@ -93,6 +101,7 @@ internal fun quickOpenItemsOf(
     pageNames: List<String>,
     customEvents: List<CustomEventDefinition> = emptyList(),
     cast: List<CastMemberDefinition> = emptyList(),
+    conversations: List<EventDefinition> = emptyList(),
 ): List<QuickOpenItem> = mentionCandidatesOf(blockTypes, resources, pageNames, pagePath = "").map { candidate ->
     QuickOpenItem(candidate.title, candidate.detail, QuickOpenTarget.File(candidate.mention))
 } + blockTypes.sortedBy { it.name.lowercase() }.flatMap { type ->
@@ -102,7 +111,8 @@ internal fun quickOpenItemsOf(
         event.name?.takeIf { event.type.isCustomBlock }?.let { name -> QuickOpenItem(name, type.name, QuickOpenTarget.CustomBlock(type.name, type is ManagerTypeDefinition, index)) }
     }
 } + customEvents.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CustomEvent(it.name)) } +
-    cast.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CastMember(it.name)) }
+    cast.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CastMember(it.name)) } +
+    conversations.withIndex().sortedBy { it.value.name.orEmpty().lowercase() }.map { (index, conversation) -> QuickOpenItem(conversation.name.orEmpty(), null, QuickOpenTarget.Conversation(index)) }
 
 /**
  * The [items] matching [query], at most [limit] of them: those whose title matches ([NameMatching]) the closest first,

@@ -122,7 +122,7 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
  */
 internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, model: ProjectModel = this.model): List<ProjectReferences> {
     if (subjects.isEmpty()) return emptyList()
-    val types = model.typesWithProjectBlocks
+    val types = model.typesWithStandIns
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it is RelationSubject.CastMember || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     // The files that are there, whatever [model] leaves of them.

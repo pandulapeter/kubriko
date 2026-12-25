@@ -14,8 +14,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * nothing reads the types of one moment with the custom Events of another. It never changes: a change makes another one. What
  * is worked out from it is worked out once, when it is first asked for, on whichever thread that is.
  *
- * @param types Every Actor type and Manager type, sorted by name, without the stand-in of the project custom Blocks
- *   ([ProjectCustomBlocks.standIn]).
+ * @param types Every Actor type and Manager type, sorted by name, without the types standing in for project-wide definitions
+ *   ([StandIn]).
  * @param definitions The project-wide definitions of every kind.
  * @param words The hand-written functions the Blocks can call.
  * @param wordHistory What [words] were before.
@@ -31,12 +31,13 @@ public data class ProjectModel(
     public val projectBlocks: List<EventDefinition> get() = definitions[DefinitionKinds.PROJECT_BLOCKS]
     public val customEvents: List<CustomEventDefinition> get() = definitions[DefinitionKinds.CUSTOM_EVENTS]
     public val cast: List<CastMemberDefinition> get() = definitions[DefinitionKinds.CAST]
+    public val conversations: List<EventDefinition> get() = definitions[DefinitionKinds.CONVERSATIONS]
 
     public val actorTypes: List<ActorTypeDefinition> by lazy { types.filterIsInstance<ActorTypeDefinition>() }
     public val managerTypes: List<ManagerTypeDefinition> by lazy { types.filterIsInstance<ManagerTypeDefinition>() }
 
     /**
-     * How the Actor types inherit, the stand-in left out, and who of the cast is of them.
+     * How the Actor types inherit, the stand-ins left out, and who of the cast is of them.
      */
     public val family: ActorTypeFamily by lazy { ActorTypeFamily(actorTypes, cast) }
 
@@ -46,16 +47,16 @@ public data class ProjectModel(
     public val actorNames: List<String> by lazy { actorTypes.map { it.name } + family.cast.keys.sorted() }
 
     /**
-     * [types] with the stand-in among them when there are project custom Blocks ([ProjectCustomBlocks.withStandIn]): for what
-     * follows references across the project.
+     * [types] with the stand-ins of the definitions the project has among them ([StandIn.addedTo]): for what follows references
+     * across the project.
      */
-    public val typesWithProjectBlocks: List<BlockTypeDefinition> by lazy { ProjectCustomBlocks.withStandIn(types, projectBlocks) }
+    public val typesWithStandIns: List<BlockTypeDefinition> by lazy { StandIn.addedTo(types, definitions) }
 
     /**
-     * The definitions of every kind but the project custom Blocks, which [typesWithProjectBlocks] holds: together they are
-     * all that can name something of the project.
+     * The definitions of every kind but those made of Blocks, which [typesWithStandIns] holds: together they are all that can
+     * name something of the project.
      */
-    public val definitionsBesideTypes: DefinitionSets get() = definitions.with(DefinitionKinds.PROJECT_BLOCKS, emptyList())
+    public val definitionsBesideTypes: DefinitionSets get() = StandIn.entries.fold(definitions) { sets, standIn -> sets.with(standIn.kind, emptyList()) }
 
     /**
      * [types] as their code is generated: each Actor type declaring the project custom Blocks it calls ([ProjectCustomBlocks.mergedInto]).
@@ -67,15 +68,14 @@ public data class ProjectModel(
      */
     public val receivableEvents: List<CustomEventDefinition> by lazy { KotlinWord.withEventsOf(words, customEvents) }
 
-    private val customBlockCalls by lazy { CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family) }
-    private val customEventGraph by lazy { CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), customBlockCalls) }
+    private val customBlockCalls by lazy { CustomBlockCalls(types + StandIn.entries.map { it.of(definitions) }, family) }
+    private val customEventGraph by lazy { CustomEventGraph(types + StandIn.entries.map { it.of(definitions) }, customBlockCalls) }
 
     /**
-     * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project
-     * custom Blocks.
+     * The Actor type or Manager type called [name], or the stand-in called it ([StandIn.typeName]).
      */
     public operator fun get(name: String): BlockTypeDefinition? =
-        if (name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(projectBlocks) else types.firstOrNull { it.name == name }
+        StandIn.called(name)?.of(definitions) ?: types.firstOrNull { it.name == name }
 
     public fun actorType(name: String): ActorTypeDefinition? = family.definitionOf(name)
 
@@ -95,6 +95,7 @@ public data class ProjectModel(
         audioFiles = audioFiles,
         family = family,
         projectBlocks = projectBlocks,
+        conversations = conversations,
         customEvents = customEvents,
         words = words,
         customBlockCalls = customBlockCalls,
@@ -102,20 +103,18 @@ public data class ProjectModel(
     )
 
     /**
-     * The project with [definition] in place of the type of its name, or added to it; the stand-in's custom Blocks become the
-     * project's.
+     * The project with [definition] in place of the type of its name, or added to it; a stand-in's Events become the
+     * definitions it stands in for.
      */
     public fun withType(definition: BlockTypeDefinition): ProjectModel =
-        if (definition.name == ProjectCustomBlocks.TYPE_NAME) withTypes(types + definition) else withTypes((types.filter { it.name != definition.name } + definition).sortedBy { it.name })
+        if (definition.isStandIn) withTypes(types + definition) else withTypes((types.filter { it.name != definition.name } + definition).sortedBy { it.name })
 
     /**
-     * The project with [types] as all its types, in their order. When the stand-in is among them, its custom Blocks become the
-     * project's, which stay as they are otherwise.
+     * The project with [types] as all its types, in their order. The Events of a stand-in among them become the
+     * definitions it stands in for, which stay as they are otherwise.
      */
-    public fun withTypes(types: List<BlockTypeDefinition>): ProjectModel {
-        val standIn = types.firstOrNull { it.name == ProjectCustomBlocks.TYPE_NAME } ?: return copy(types = types)
-        return copy(types = types.filter { it !== standIn }, definitions = definitions.with(DefinitionKinds.PROJECT_BLOCKS, standIn.events))
-    }
+    public fun withTypes(types: List<BlockTypeDefinition>): ProjectModel =
+        if (types.none { it.isStandIn }) copy(types = types) else copy(types = types.filterNot { it.isStandIn }, definitions = StandIn.takenFrom(types, definitions))
 
     /**
      * The project once its Blocks call the hand-written functions, and their parameters, what they are called now: this one when
@@ -123,11 +122,11 @@ public data class ProjectModel(
      */
     public fun withWordsFollowed(): ProjectModel {
         if (wordHistory.renames.isEmpty() && wordHistory.parameterRenames.isEmpty()) return this
-        val followed = typesWithProjectBlocks.map { type ->
+        val followed = typesWithStandIns.map { type ->
             val properties = if (type is ActorTypeDefinition) family.propertiesOf(type.name) else type.properties
             wordHistory.followedIn(type, words, properties.mapTo(HashSet()) { it.name })
         }
-        return if (followed == typesWithProjectBlocks) this else withTypes(followed)
+        return if (followed == typesWithStandIns) this else withTypes(followed)
     }
 
     public companion object {

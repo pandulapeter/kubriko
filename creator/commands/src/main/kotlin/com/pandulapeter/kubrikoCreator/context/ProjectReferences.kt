@@ -15,9 +15,11 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.TemplateBlock
 import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.nameUses
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
@@ -130,15 +132,17 @@ internal class ProjectReferences(
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
             RelationKind.CARRIES -> usage(if ((relation.place as? RelationPlace.Type)?.eventIndex == null) UsageEffect.CARRIED_ACTOR_DROPPED else UsageEffect.EVENT_REMOVED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES, RelationKind.DECLARES -> usage(UsageEffect.EVENT_REMOVED)
-            RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.LOOKS_FOR, RelationKind.CHECKS_STATE_OF, RelationKind.CHECKS_MEMBER -> conditionUsage(relation.place, relation.subject, ::usage)
+            RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.LOOKS_FOR, RelationKind.CHECKS_STATE_OF, RelationKind.CHECKS_MEMBER, RelationKind.CHECKS_CONVERSATION, RelationKind.CHECKS_BEAT -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.IS_CAST_AS -> usage(UsageEffect.CAST_MEMBER_WITHOUT_TYPE)
             RelationKind.HAS_VALUE_FOR -> usage(UsageEffect.CAST_VALUE_DROPPED)
             RelationKind.SHOWN_AS -> usage(UsageEffect.PORTRAIT_CLEARED)
+            RelationKind.HELD_WITH -> usage(UsageEffect.CONVERSATION_WITH_NOBODY)
+            RelationKind.SAID_BY -> usage(UsageEffect.SPEAKER_UNCHOSEN)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)
             RelationKind.RUNS_FOR -> usage(UsageEffect.SECTION_REMOVED, sectionOf(relation.place as RelationPlace.Type).count() - 1)
-            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO -> usage(UsageEffect.BLOCK_REMOVED)
+            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO, RelationKind.STARTS_CONVERSATION, RelationKind.GOES_ON_WITH, RelationKind.WAITS_FOR -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
             RelationKind.USES_TIMER -> usage(if (blockAt(relation.place) == null) UsageEffect.EVENT_REMOVED else UsageEffect.BLOCK_REMOVED)
@@ -154,7 +158,7 @@ internal class ProjectReferences(
             RelationKind.SHOWS, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
             RelationKind.READS -> when (val block = blockAt(relation.place)) {
                 is ConditionBlock -> conditionUsage(relation.place, relation.subject, ::usage)
-                null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
+                null, is TemplateBlock -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
                 else -> error("${block::class.simpleName} doesn't read a Property.")
             }
             RelationKind.READS_VALUE, RelationKind.READS_RESULT, RelationKind.HANDS_ON, RelationKind.READS_TIME_IN_STATE_OF -> usage(UsageEffect.VALUE_TO_FIXED)
@@ -184,13 +188,19 @@ internal class ProjectReferences(
 
     private fun fileNaming(subject: RelationSubject): (String) -> Boolean = when (subject) {
         is RelationSubject.Type -> { text -> text.hasWord(subject.name) }
-        is RelationSubject.Scene, is RelationSubject.CastMember -> quoted(checkNotNull(quotedNameOf(subject))).let { quoted -> { text -> quoted in text } }
+        is RelationSubject.Scene, is RelationSubject.CastMember, is RelationSubject.Conversation -> quoted(checkNotNull(quotedNameOf(subject))).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
         is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { text -> names.any { name -> text.hasWord(name) } } }
         is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
+        is RelationSubject.Beat -> { text -> text.hasWord("${GeneratedNames.BEATS}.${subject.name}") }
     }
 
-    private fun quotedNameOf(subject: RelationSubject) = (subject as? RelationSubject.Scene)?.name ?: (subject as? RelationSubject.CastMember)?.name
+    private fun quotedNameOf(subject: RelationSubject) = when (subject) {
+        is RelationSubject.Scene -> subject.name
+        is RelationSubject.CastMember -> subject.name
+        is RelationSubject.Conversation -> subject.name
+        else -> null
+    }
 
     private fun blockAt(place: RelationPlace) = (place as? RelationPlace.Type)?.let { type ->
         types.firstOrNull { it.name == type.name }?.events?.getOrNull(type.eventIndex ?: return@let null)?.blocks?.getOrNull(type.blockIndex ?: return@let null)
@@ -217,6 +227,6 @@ internal class ProjectReferences(
          * Event, but not a Property, whose name is an ordinary word, nor a page or an image, which the game's code doesn't
          * name.
          */
-        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.CastMember || subject is RelationSubject.Resource || subject is RelationSubject.CustomEvent
+        fun readsKotlinFiles(subject: RelationSubject) = subject is RelationSubject.Type || subject is RelationSubject.Scene || subject is RelationSubject.CastMember || subject is RelationSubject.Resource || subject is RelationSubject.CustomEvent || subject is RelationSubject.Conversation || subject is RelationSubject.Beat
     }
 }

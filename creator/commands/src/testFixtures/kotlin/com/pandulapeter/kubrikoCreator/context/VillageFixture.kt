@@ -12,16 +12,22 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BeatCheck
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.CastCheck
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationPartner
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.Interactor
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -30,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -50,11 +57,12 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 
 /**
  * A small top-down game that uses what gameplay in words has together: villagers working by day and sleeping at home by
  * night, around the houses in between, a guard on patrol chasing the player it sees, a sheep keeping its distance, a cat at the heels of the baker, who is
- * one of the villagers and has a name of its own in the cast, a door to open and close, and the time of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
+ * one of the villagers, has a name of its own in the cast, and talks with the player, a door to open and close, and the time of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
  */
 public object VillageFixture {
 
@@ -73,6 +81,7 @@ public object VillageFixture {
                 EventType.EVERY_FRAME,
                 blocks = listOf(BlockDefinition.MoveWithKeys(speed = NumberValue.Fixed(300f)), BlockDefinition.SetText("prompt", TextValue.Offered, manager = "Village")),
             ),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(ConversationBlock.AdvanceConversation)),
         ),
     )
 
@@ -116,6 +125,20 @@ public object VillageFixture {
                 state = "goingHome",
                 blocks = listOf(MovingBlock.WalkTo(PlaceValue.Start, NumberValue.Fixed(400f)), BlockDefinition.SwitchState("sleeping")),
             ),
+            EventDefinition(
+                EventType.OFFER_INTERACTION,
+                blocks = listOf(
+                    BlockDefinition.If(
+                        ConditionDefinition.Combined(
+                            listOf(ConditionDefinition.CastMember("Baker", CastCheck.THIS_ACTOR), ConditionDefinition.InState("working"), ConditionDefinition.Conversation(isSo = false)),
+                            isAll = true,
+                        ),
+                    ),
+                    OfferInteraction(TextValue.Fixed("Talk to the baker"), NumberValue.Fixed(80f)),
+                    BlockDefinition.End,
+                ),
+            ),
+            EventDefinition(EventType.INTERACTED_WITH, blocks = listOf(ConversationBlock.StartConversation("Bread", ConversationPartner.THIS))),
             EventDefinition(EventType.STATE_STARTED, state = "sleeping", blocks = listOf(BlockDefinition.SetOpacity(NumberValue.Fixed(50f)))),
             EventDefinition(EventType.STATE_ENDED, state = "sleeping", blocks = listOf(BlockDefinition.SetOpacity(NumberValue.Fixed(100f)))),
         ),
@@ -244,7 +267,7 @@ public object VillageFixture {
     val village = ManagerTypeDefinition(
         name = "Village",
         description = "the time of day, and what the player can do",
-        properties = listOf(PropertyDefinition.Number("hour", initialValue = 8f), PropertyDefinition.Toggle("isNight"), PropertyDefinition.Number("nights"), PropertyDefinition.Text("prompt")),
+        properties = listOf(PropertyDefinition.Number("hour", initialValue = 8f), PropertyDefinition.Toggle("isNight"), PropertyDefinition.Number("nights"), PropertyDefinition.Number("loaves"), PropertyDefinition.Text("prompt")),
         events = listOf(
             EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.StartTimer("nextHour", NumberValue.Fixed(HOUR_SECONDS), isRepeating = true))),
             EventDefinition(
@@ -278,19 +301,65 @@ public object VillageFixture {
         texts = listOf(
             ScreenTextDefinition("{hour}:00", color = TEXT_COLOR),
             ScreenTextDefinition("Night {nights}", position = ScreenPosition.TOP_RIGHT, color = TEXT_COLOR, shownWhen = ConditionDefinition.Toggle("isNight")),
+            ScreenTextDefinition("Loaves: {loaves}", position = ScreenPosition.BOTTOM_RIGHT, color = TEXT_COLOR, shownWhen = ConditionDefinition.Number("loaves")),
             ScreenTextDefinition("{prompt}", position = ScreenPosition.BOTTOM, color = TEXT_COLOR),
         ),
     )
 
-    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, cat, door, wall, house, village)
+    /**
+     * What the player is about: a loaf from the baker, and to be home with it by night.
+     */
+    val story = ManagerTypeDefinition(
+        name = "Story",
+        description = "what the player is about",
+        events = listOf(
+            EventDefinition(
+                EventType.BEAT,
+                name = "GetBread",
+                description = "The baker gives the player a loaf",
+                journal = "Ask the baker for a loaf of bread.",
+                blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Number("loaves", Comparison.GREATER, manager = "Village"))),
+            ),
+            EventDefinition(
+                EventType.BEAT,
+                name = "BeHomeByNight",
+                journal = "It is {Village.hour} o'clock. Be home before the night.",
+                blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Toggle("isNight", manager = "Village"))),
+            ),
+        ),
+    )
+
+    val types: List<BlockTypeDefinition> = listOf(player, villager, guard, sheep, cat, door, wall, house, village, story)
 
     val baker = CastMemberDefinition("Baker", "Villager", title = "The baker", description = "bakes by the well, with a cat in tow", values = listOf(PropertyDefinition.Text("workplace", "well")))
 
+    val bread = EventDefinition(
+        EventType.CONVERSATION,
+        name = "Bread",
+        otherActorType = "Villager",
+        description = "The baker offers a loaf",
+        blocks = listOf(
+            BlockDefinition.If(ConditionDefinition.Beat("GetBread", BeatCheck.FINISHED)),
+            ConversationBlock.Say(Speaker.Member("Baker"), "Back so soon?"),
+            BlockDefinition.End,
+            ConversationBlock.Say(Speaker.Member("Baker"), "Fresh bread! You have {Village.loaves} already."),
+            ConversationBlock.Say(Speaker.Member("Baker"), "Would you like one?"),
+            ConversationBlock.Choice("Yes, please"),
+            BlockDefinition.ChangeNumber("loaves", manager = "Village"),
+            ConversationBlock.Say(Speaker.Player, "It smells wonderful."),
+            BlockDefinition.End,
+            ConversationBlock.Choice("Not today"),
+            ConversationBlock.Say(Speaker.Player, "I had breakfast."),
+            BlockDefinition.End,
+            ConversationBlock.Say(Speaker.Other, "I close at night.", seconds = NumberValue.Fixed(1f)),
+        ),
+    )
+
     /**
-     * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, the baker, then their Events, which
+     * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, the baker, the story and what is said in it, then their Events, which
      * name all of them, and at last the Scene the project already has.
      */
-    fun changes(): List<Invocation<*>> = types.map(::creating) + types.flatMap(::describing) + casting + types.flatMap(::behaving) + placing
+    fun changes(): List<Invocation<*>> = types.map(::creating) + types.flatMap(::describing) + casting + behaving(story) + talking + (types - story).flatMap(::behaving) + placing
 
     /**
      * Makes [type] with its name and look alone.
@@ -319,8 +388,14 @@ public object VillageFixture {
         get() = listOf(Invocation(CreateCastMember, CreateCastMember.Input(baker.name, baker.actorType, baker.title, baker.description))) +
             baker.values.map { Invocation(SetCastMemberValue, SetCastMemberValue.Input(baker.name, it.name, it)) }
 
-    private fun behaving(type: BlockTypeDefinition): List<Invocation<*>> = type.events.map { event ->
-        Invocation(AddEvent, AddEvent.Input(type.name, event.type, timer = event.timer, state = event.state, blocks = event.blocks))
+    private val talking: Invocation<*>
+        get() = Invocation(AddEvent, AddEvent.Input(Conversations.TYPE_NAME, bread.type, name = bread.name, otherActorType = bread.otherActorType, description = bread.description, blocks = bread.blocks))
+
+    private fun behaving(type: BlockTypeDefinition): List<Invocation<*>> = type.events.flatMap { event ->
+        listOfNotNull(
+            Invocation(AddEvent, AddEvent.Input(type.name, event.type, key = event.key, timer = event.timer, state = event.state, name = event.name, blocks = event.blocks)),
+            event.journal?.let { Invocation(SetBeatTexts, SetBeatTexts.Input(event.name.orEmpty(), event.description.orEmpty(), it)) },
+        )
     } + (type as? ManagerTypeDefinition)?.texts.orEmpty().map { Invocation(AddText, AddText.Input(type.name, it)) }
 
     private val placing: List<Invocation<*>>

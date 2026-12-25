@@ -1,0 +1,12 @@
+{
+  "name": "EverySideStory",
+  "properties": [],
+  "events": [
+    {
+      "type": "beat",
+      "name": "FindTheCat",
+      "blocks": [{"type": "waitUntil", "condition": {"type": "beat", "beat": "Epilogue", "check": "reached", "isSo": true}}]
+    }
+  ],
+  "texts": []
+}

@@ -1,0 +1,25 @@
+{
+  "name": "EveryStory",
+  "properties": [{"type": "number", "name": "ore", "initialValue": 0.0}, {"type": "toggle", "name": "isForged", "initialValue": false}],
+  "events": [
+    {
+      "type": "beat",
+      "name": "Opening",
+      "description": "It begins",
+      "journal": "Bring {ore} \"ore\" to {EveryManager.title}, 100%",
+      "locals": [{"type": "number", "name": "rounds", "initialValue": 0.0}],
+      "blocks": [
+        {"type": "goToBeat", "beat": "Epilogue"},
+        {"type": "endStory"},
+        {"type": "goToBeat", "beat": "FindTheCat"},
+        {"type": "goToBeat", "beat": "NoSuchBeat"},
+        {"type": "goToBeat", "beat": ""}
+      ]
+    },
+    {"type": "beat", "name": "Empty", "blocks": []},
+    {"type": "beat", "name": "Endless", "journal": "Wait", "blocks": []},
+    {"type": "beat", "name": "Epilogue", "journal": " ", "blocks": [{"type": "setToggle", "property": "isForged", "value": true}]},
+    {"type": "everyFrame", "blocks": []}
+  ],
+  "texts": []
+}

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_add_actor
 import kubriko.creator.generated.resources.block_add_to_velocity
+import kubriko.creator.generated.resources.block_advance_conversation
 import kubriko.creator.generated.resources.block_animate
 import kubriko.creator.generated.resources.block_bounce_off_edge
 import kubriko.creator.generated.resources.block_bounce_off_other
@@ -24,11 +25,17 @@ import kubriko.creator.generated.resources.block_change_number_list
 import kubriko.creator.generated.resources.block_change_opacity
 import kubriko.creator.generated.resources.block_change_scale
 import kubriko.creator.generated.resources.block_change_text_list
+import kubriko.creator.generated.resources.block_choice
 import kubriko.creator.generated.resources.block_else
 import kubriko.creator.generated.resources.block_end
+import kubriko.creator.generated.resources.block_end_conversation
+import kubriko.creator.generated.resources.block_end_story
 import kubriko.creator.generated.resources.block_follow
 import kubriko.creator.generated.resources.block_follow_with_camera
+import kubriko.creator.generated.resources.block_go_to_beat
 import kubriko.creator.generated.resources.block_go_to_scene
+import kubriko.creator.generated.resources.block_go_to_section
+import kubriko.creator.generated.resources.block_highlight_choice
 import kubriko.creator.generated.resources.block_if
 import kubriko.creator.generated.resources.block_jump_to
 import kubriko.creator.generated.resources.block_keep_away
@@ -54,6 +61,9 @@ import kubriko.creator.generated.resources.block_result_number
 import kubriko.creator.generated.resources.block_result_text
 import kubriko.creator.generated.resources.block_result_toggle
 import kubriko.creator.generated.resources.block_run_parent_event
+import kubriko.creator.generated.resources.block_say
+import kubriko.creator.generated.resources.block_say_aloud
+import kubriko.creator.generated.resources.block_section
 import kubriko.creator.generated.resources.block_send_event
 import kubriko.creator.generated.resources.block_set_animation
 import kubriko.creator.generated.resources.block_set_color
@@ -68,6 +78,7 @@ import kubriko.creator.generated.resources.block_set_toggle
 import kubriko.creator.generated.resources.block_set_velocity
 import kubriko.creator.generated.resources.block_shake_camera
 import kubriko.creator.generated.resources.block_slow_to_stop
+import kubriko.creator.generated.resources.block_start_conversation
 import kubriko.creator.generated.resources.block_start_routine
 import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
@@ -77,17 +88,20 @@ import kubriko.creator.generated.resources.block_stop_timer
 import kubriko.creator.generated.resources.block_switch_state
 import kubriko.creator.generated.resources.block_turn_towards
 import kubriko.creator.generated.resources.block_wait
+import kubriko.creator.generated.resources.block_wait_for_event
 import kubriko.creator.generated.resources.block_wait_until
 import kubriko.creator.generated.resources.block_walk_to
 import kubriko.creator.generated.resources.block_wander
 import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
+import kubriko.creator.generated.resources.condition_beat
 import kubriko.creator.generated.resources.condition_can_see
 import kubriko.creator.generated.resources.condition_cast_member
 import kubriko.creator.generated.resources.condition_chance
 import kubriko.creator.generated.resources.condition_combined
 import kubriko.creator.generated.resources.condition_compare
+import kubriko.creator.generated.resources.condition_conversation
 import kubriko.creator.generated.resources.condition_distance
 import kubriko.creator.generated.resources.condition_in_state
 import kubriko.creator.generated.resources.condition_key_held
@@ -177,6 +191,9 @@ internal val BlockKind.title: StringResource
         BlockKind.SLOW_TO_STOP -> Res.string.block_slow_to_stop
         BlockKind.TURN_TOWARDS -> Res.string.block_turn_towards
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
+        BlockKind.WAIT_FOR_EVENT -> Res.string.block_wait_for_event
+        BlockKind.GO_TO_BEAT -> Res.string.block_go_to_beat
+        BlockKind.END_STORY -> Res.string.block_end_story
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end
         BlockKind.CALL_BLOCK -> Res.string.block_call_block
@@ -184,6 +201,15 @@ internal val BlockKind.title: StringResource
         BlockKind.RESULT_NUMBER -> Res.string.block_result_number
         BlockKind.RESULT_TEXT -> Res.string.block_result_text
         BlockKind.RESULT_TOGGLE -> Res.string.block_result_toggle
+        BlockKind.SAY -> Res.string.block_say
+        BlockKind.CHOICE -> Res.string.block_choice
+        BlockKind.SECTION -> Res.string.block_section
+        BlockKind.GO_TO_SECTION -> Res.string.block_go_to_section
+        BlockKind.SAY_ALOUD -> Res.string.block_say_aloud
+        BlockKind.START_CONVERSATION -> Res.string.block_start_conversation
+        BlockKind.END_CONVERSATION -> Res.string.block_end_conversation
+        BlockKind.ADVANCE_CONVERSATION -> Res.string.block_advance_conversation
+        BlockKind.HIGHLIGHT_CHOICE -> Res.string.block_highlight_choice
         BlockKind.NOTE -> Res.string.block_note
         BlockKind.LOG -> Res.string.block_log
         BlockKind.KOTLIN -> Res.string.block_kotlin
@@ -209,6 +235,8 @@ internal val ConditionKind.title: StringResource
         ConditionKind.IN_STATE -> Res.string.condition_in_state
         ConditionKind.RESULT -> Res.string.condition_result
         ConditionKind.CAST_MEMBER -> Res.string.condition_cast_member
+        ConditionKind.CONVERSATION -> Res.string.condition_conversation
+        ConditionKind.BEAT -> Res.string.condition_beat
         ConditionKind.COMBINED -> Res.string.condition_combined
     }
 

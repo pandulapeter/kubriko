@@ -11,8 +11,10 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily.Companion.replaces
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -31,6 +33,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.conversations.takenEventNames
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateFitting
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -45,12 +49,14 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.index ?: context.blockTypes?.get(input.actorType)?.events?.lastIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
-        ?: Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME && !input.type.isCustomBlock }
+        ?: validateFitting(input.actorType, listOf(input.type))
         // A project custom Block may not share a name with any Actor type's, which the type's scope can't tell.
         ?: input.name?.takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }?.let { CustomBlockNaming.validate(it, context.familyCustomBlockNames(ProjectCustomBlocks.TYPE_NAME))?.let(::Rejection) }
         ?: context.requireType(input.actorType).let { definition ->
             val event = context.newEventOf(definition, input)
-            validateEvent(event, context.scopeOf(definition))
+            val scope = context.scopeOf(definition)
+            // A custom Block taking its family's name is for validateFamilyWith to judge.
+            (if (event.type.isCustomBlock) validateEvent(event, scope) else validateEvent(event, scope, context.takenEventNames(definition.name, event.type)))
                 ?: validateOneRoutinePerState(event, definition.events, definition.name)
                 ?: (if (event.type.isCustomBlock) validateCustomBlockDetails(event) else null)
                 ?: (definition as? ActorTypeDefinition)?.let { context.validateFamilyWith(listOf(it.copy(events = it.events + event)), it.name) }
@@ -74,7 +80,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
      * ([Input.runsParentEvent]).
      */
     private fun CommandContext.newEventOf(definition: BlockTypeDefinition, input: Input): EventDefinition {
-        val event = input.eventIn(familyCustomBlockNames(definition.name), startingStateOf(definition, input.type), scopeOf(definition).routineNames)
+        val event = input.eventIn(takenEventNames(definition.name, input.type), startingStateOf(definition, input.type), scopeOf(definition).routineNames)
         val isParentEventMissing = input.runsParentEvent && BlockDefinition.RunParentEvent !in event.blocks && takesPlaceOfParentEvent(definition, event)
         return if (isParentEventMissing) event.copy(blocks = listOf(BlockDefinition.RunParentEvent) + event.blocks) else event
     }
@@ -92,11 +98,11 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     }
 
     /**
-     * The Event the input describes, a custom Block named after none of [customBlockNames] (its family's) unless it is
+     * The Event the input describes, a custom Block or conversation named after none of [takenNames] ([takenEventNames]) unless it is
      * given a name, one about a state about [startingState] unless it names another, and a routine named after none of
      * [routineNames] (its family's) unless it is given a name.
      */
-    private fun Input.eventIn(customBlockNames: List<String>, startingState: String?, routineNames: List<String>) = EventDefinition(
+    private fun Input.eventIn(takenNames: List<String>, startingState: String?, routineNames: List<String>) = EventDefinition(
         type = type,
         key = key ?: KeyChoice.SPACE.takeIf { type.takesKey },
         otherActorType = otherActorType,
@@ -105,8 +111,13 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         state = state ?: startingState.takeIf { type.isAboutState },
         group = group,
         routine = routine ?: RoutineNaming.freeName(routineNames).takeIf { type == EventType.ROUTINE },
-        name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
-        description = customBlockDescription,
+        name = name ?: when {
+            type.isCustomBlock -> CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, takenNames)
+            type == EventType.BEAT -> BeatNaming.freeName(BeatNaming.DEFAULT_NAME, takenNames)
+            type == EventType.CONVERSATION -> ConversationNaming.freeName(ConversationNaming.DEFAULT_NAME, takenNames)
+            else -> null
+        },
+        description = description,
         parameters = parameters,
         result = result,
         blocks = blocks,
@@ -139,7 +150,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("group") val group: String? = null,
         @SerialName("routine") val routine: String? = null,
         @SerialName("name") val name: String? = null,
-        @SerialName("description") val customBlockDescription: String? = null,
+        @SerialName("description") val description: String? = null,
         @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
         @SerialName("result") val result: CustomBlockResult? = null,
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),

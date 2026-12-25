@@ -51,6 +51,6 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
      */
     private fun outdated(context: CommandContext): List<BlockTypeDefinition> {
         val project = context.model
-        return project.typesWithProjectBlocks.zip(project.withWordsFollowed().typesWithProjectBlocks).filter { (type, followed) -> type != followed }.map { it.second }
+        return project.typesWithStandIns.zip(project.withWordsFollowed().typesWithStandIns).filter { (type, followed) -> type != followed }.map { it.second }
     }
 }

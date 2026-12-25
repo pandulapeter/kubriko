@@ -142,8 +142,13 @@ public interface BlockTypes {
     public val cast: StateFlow<List<CastMemberDefinition>> get() = definitions(DefinitionKinds.CAST)
 
     /**
-     * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project
-     * custom Blocks ([ProjectCustomBlocks.standIn]), which [put] writes back.
+     * The project's conversations ([com.pandulapeter.kubrikoCreator.actors.Conversations]), in the order [projectBlocks] keeps its.
+     */
+    public val conversations: StateFlow<List<EventDefinition>> get() = definitions(DefinitionKinds.CONVERSATIONS)
+
+    /**
+     * The Actor type or Manager type called [name], or the type standing in for project-wide definitions called it
+     * ([com.pandulapeter.kubrikoCreator.actors.StandIn]), which [put] writes back.
      */
     public operator fun get(name: String): BlockTypeDefinition?
 
@@ -152,8 +157,8 @@ public interface BlockTypes {
     public fun managerType(name: String): ManagerTypeDefinition?
 
     /**
-     * Adds [definition], or replaces the type of the same name; for the stand-in of [ProjectCustomBlocks.TYPE_NAME], makes
-     * its custom Blocks the project's.
+     * Adds [definition], or replaces the type of the same name; for a stand-in, makes its Events the
+     * definitions it stands in for.
      */
     @EditorMutation
     public fun put(definition: BlockTypeDefinition)

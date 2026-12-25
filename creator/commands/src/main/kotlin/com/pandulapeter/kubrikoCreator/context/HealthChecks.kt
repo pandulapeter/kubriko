@@ -21,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
@@ -29,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.isStandIn
 import com.pandulapeter.kubrikoCreator.actors.placeValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.routineNames
@@ -54,7 +54,7 @@ internal object HealthChecks {
         spriteAndFontPaths: Collection<String>? = null,
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
-        val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
+        val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { !it.isStandIn }
         val family = ActorTypeFamily(actorTypes, relations.cast)
         // A type or Scene a custom Block or Event is given, or one of its parameters starts as, may be added or gone to through it.
         val handedOn = setOf(RelationKind.HANDS_ON, RelationKind.STARTS_AS)
@@ -121,6 +121,8 @@ internal object HealthChecks {
                     if (text.shownWhen?.let(::isNeverTrue) == true) add(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type(type.name), (index + 1).toString(), place = RelationPlace.Text(type.name, index, isCondition = true)))
                 }
             }
+            addAll(ConversationChecks.of(types, relations, kotlin + handWrittenKotlin) { it in instantiated })
+            addAll(StorylineChecks.of(types))
             addAll(KotlinBlockScopeChecks.of(types, family))
             // Kotlin may name any Actor while the game runs.
             if (kotlin.none { ActorNames.PROPERTY in it }) {

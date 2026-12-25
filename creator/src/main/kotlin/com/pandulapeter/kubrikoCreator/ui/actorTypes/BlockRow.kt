@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NoteBlock
@@ -49,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -286,6 +288,8 @@ private fun InlineParameters(
     is MovingBlock.SlowToStop -> SlowToStopParameters(block, scope, onBlockChange)
     is OfferInteraction -> OfferInteractionParameters(block, scope, onBlockChange)
     is MovingBlock.ToPlace -> MovingBlockParameters(block, scope, onBlockChange)
+    is TimeBlock.WaitForEvent -> AwaitedEventChoice(block.event, scope) { onBlockChange(block.copy(event = it)) }
+    is StoryBlock.GoToBeat -> OwnBeatChoice(block.beat, scope) { onBlockChange(block.copy(beat = it)) }
     is TimeBlock.WaitUntil -> ConditionParameters(block.condition, scope) { onBlockChange(block.copy(condition = it)) }
     is BlockDefinition.SetVelocity -> OffsetParameters(block.x, block.y, scope, isVelocity = true) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
     is BlockDefinition.AddToVelocity -> OffsetParameters(block.x, block.y, scope, isVelocity = true) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
@@ -305,23 +309,12 @@ private fun InlineParameters(
     is BlockDefinition.SendEvent -> SendEventParameters(block, scope, onBlockChange)
     is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> ResultBlockParameters(block, scope, onBlockChange)
     is NoteBlock -> WordsField(block.text, Res.string.block_parameter_note, isSingleLine = false) { onBlockChange(block.copy(text = it)) }
+    is ConversationBlock -> ConversationBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.Log -> WordsField(block.message, Res.string.block_parameter_message, isSingleLine = true) { onBlockChange(block.copy(message = it)) }
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
-    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, TimeBlock.RepeatForever,
+    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, TimeBlock.RepeatForever, StoryBlock.EndStory,
     -> Unit
 }
-
-/**
- * What the Block is made of, in the user's own words, as wide as the row.
- */
-@Composable
-private fun WordsField(words: String, placeholder: StringResource, isSingleLine: Boolean, onWordsChange: (String) -> Unit) = BufferedTextField(
-    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-    value = words,
-    onValueChange = onWordsChange,
-    placeholder = stringResource(placeholder),
-    isSingleLine = isSingleLine,
-)
 
 /**
  * A speed of the Actor and its unit.
@@ -349,12 +342,13 @@ private const val NESTING_INDENT = 20
 private val BlockKind.hasInlineParameters
     get() = when (this) {
         BlockKind.STOP, BlockKind.RUN_PARENT_EVENT, BlockKind.BOUNCE_OFF_EDGE, BlockKind.REMOVE_SELF, BlockKind.BOUNCE_OFF_OTHER,
-        BlockKind.REMOVE_OTHER, BlockKind.ELSE, BlockKind.END, BlockKind.KOTLIN, BlockKind.RESTART_SCENE, BlockKind.STOP_MUSIC, BlockKind.FOLLOW_WITH_CAMERA, BlockKind.REPEAT_FOREVER,
+        BlockKind.REMOVE_OTHER, BlockKind.ELSE, BlockKind.END, BlockKind.KOTLIN, BlockKind.RESTART_SCENE, BlockKind.STOP_MUSIC, BlockKind.FOLLOW_WITH_CAMERA, BlockKind.REPEAT_FOREVER, BlockKind.END_CONVERSATION, BlockKind.ADVANCE_CONVERSATION, BlockKind.END_STORY,
         -> false
         BlockKind.SET_VELOCITY, BlockKind.ADD_TO_VELOCITY, BlockKind.MOVE_IN_DIRECTION, BlockKind.MOVE_WITH_KEYS, BlockKind.JUMP_TO, BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER,
         BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.CHANGE_NUMBER_LIST, BlockKind.CHANGE_TEXT_LIST, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.START_TIMER,
         BlockKind.STOP_TIMER, BlockKind.START_ROUTINE, BlockKind.OFFER_INTERACTION, BlockKind.STOP_ROUTINE, BlockKind.SWITCH_STATE, BlockKind.GO_TO_SCENE, BlockKind.PAUSE_GAME, BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC,
         BlockKind.NOTE, BlockKind.IF, BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.PATROL, BlockKind.TURN_TOWARDS, BlockKind.SLOW_TO_STOP, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA,
+        BlockKind.SAY, BlockKind.CHOICE, BlockKind.SECTION, BlockKind.GO_TO_SECTION, BlockKind.SAY_ALOUD, BlockKind.START_CONVERSATION, BlockKind.HIGHLIGHT_CHOICE, BlockKind.WAIT_FOR_EVENT, BlockKind.GO_TO_BEAT,
         -> true
     }

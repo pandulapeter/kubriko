@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.StandIn
+import com.pandulapeter.kubrikoCreator.actors.isStandIn
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
 import com.pandulapeter.kubrikoCreator.commands.customEvents.scopeOfParameters
@@ -23,12 +25,12 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.scopeOfParameters
  * The project the rules read, as it is or as a change would leave it. It can be read on any thread once its
  * [surroundings] are taken ([ProjectSurroundings.taken]).
  *
- * @param types Those of [model]'s types the rules are about, the stand-in of the project custom Blocks among them when it is one.
+ * @param types Those of [model]'s types the rules are about, the stand-ins ([StandIn]) among them when it is any of theirs.
  */
 internal class RuleProject(
     val model: ProjectModel,
     val surroundings: ProjectSurroundings,
-    val types: List<BlockTypeDefinition> = model.typesWithProjectBlocks,
+    val types: List<BlockTypeDefinition> = model.typesWithStandIns,
 ) {
     /**
      * The names only the shared custom Blocks may have ([sharedCustomBlockNames]).
@@ -36,9 +38,9 @@ internal class RuleProject(
     val sharedNames: List<String> by lazy { sharedCustomBlockNames(model, surroundings.unreadableFiles) }
 
     /**
-     * The Actor types among [types], without the stand-in, which only holds custom Blocks.
+     * The Actor types among [types], without the stand-in of the shared custom Blocks, which holds only those.
      */
-    val actorTypes: List<ActorTypeDefinition> = types.filterIsInstance<ActorTypeDefinition>().filterNot(::isStandIn)
+    val actorTypes: List<ActorTypeDefinition> = types.filterIsInstance<ActorTypeDefinition>().filterNot { it.isStandIn }
 
     /**
      * The topmost type of each family the [actorTypes] are in, for the rules a family has to keep together.
@@ -52,11 +54,9 @@ internal class RuleProject(
      */
     fun scopeOfCustomEvent(event: String): BlockScope = scopeOfParameters(event, model.actorNames, surroundings.sceneNames, surroundings.audioFiles)
 
-    fun isStandIn(type: BlockTypeDefinition): Boolean = type.name == ProjectCustomBlocks.TYPE_NAME
-
     /**
      * That [type] breaks a rule at [place] of its file, or nothing if [rejection] is null.
      */
     fun broken(type: BlockTypeDefinition, place: String, rejection: Rejection?): Broken? =
-        rejection?.let { Broken(if (isStandIn(type)) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type), place, it) }
+        rejection?.let { Broken(StandIn.called(type.name)?.kind?.directory ?: DefinitionPaths.definitionPath(type), place, it) }
 }

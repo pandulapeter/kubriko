@@ -38,6 +38,11 @@ public object DefinitionPaths {
     public const val CAST_DIRECTORY: String = "$CREATOR_DIRECTORY/${CastMembers.FOLDER}"
 
     /**
+     * Where the project's conversations ([Conversations]) are kept, one file each, relative to the project's folder.
+     */
+    public const val CONVERSATIONS_DIRECTORY: String = "$CREATOR_DIRECTORY/${Conversations.FOLDER}"
+
+    /**
      * Where the custom Event [name] is saved, relative to the project's folder.
      */
     public fun customEventPath(name: String): String = DefinitionKinds.CUSTOM_EVENTS.pathOf(name)

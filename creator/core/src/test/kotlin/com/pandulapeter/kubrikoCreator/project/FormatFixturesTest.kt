@@ -65,6 +65,7 @@ class FormatFixturesTest {
         assertEquals(EveryBlockTypes.projectBlocks, loaded.projectBlocks)
         assertEquals(EveryBlockTypes.customEvents.sortedBy { it.name }, loaded.customEvents)
         assertEquals(EveryBlockTypes.cast.sortedBy { it.name }, loaded.definitions[DefinitionKinds.CAST])
+        assertEquals(EveryBlockTypes.conversations.sortedBy { it.name }, loaded.definitions[DefinitionKinds.CONVERSATIONS])
         val textsBefore = textsOf(project)
         assertEquals(ProjectFormatStatus.Writable, ProjectFormat(project, "test").prepare())
         assertEquals(textsBefore, textsOf(project))
@@ -79,10 +80,12 @@ class FormatFixturesTest {
         EveryBlockTypes.projectBlocks.forEach { store.saveDefinition(DefinitionKinds.PROJECT_BLOCKS, it) }
         EveryBlockTypes.customEvents.forEach { store.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, it) }
         EveryBlockTypes.cast.forEach { store.saveDefinition(DefinitionKinds.CAST, it) }
+        EveryBlockTypes.conversations.forEach { store.saveDefinition(DefinitionKinds.CONVERSATIONS, it) }
         val paths = knownTypes.map(DefinitionPaths::definitionPath) +
             EveryBlockTypes.projectBlocks.map { DefinitionKinds.PROJECT_BLOCKS.pathOf(checkNotNull(it.name)) } +
             EveryBlockTypes.customEvents.map { DefinitionPaths.customEventPath(it.name) } +
-            EveryBlockTypes.cast.map { DefinitionKinds.CAST.pathOf(it.name) }
+            EveryBlockTypes.cast.map { DefinitionKinds.CAST.pathOf(it.name) } +
+            EveryBlockTypes.conversations.map { DefinitionKinds.CONVERSATIONS.pathOf(checkNotNull(it.name)) }
         if (System.getenv("KUBRIKO_CREATOR_UPDATE_GOLDEN") == "true") {
             paths.forEach { File(project, it).copyTo(File(fixture, it), overwrite = true) }
             fail("The format fixture is written; review the diff.")

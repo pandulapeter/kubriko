@@ -42,12 +42,13 @@ class CustomBlockSentenceTest {
         assertNull(CustomBlockCategories.canonicalOf("Custom", emptyList()))
         assertEquals("camera", CustomBlockCategories.canonicalOf("Camera", emptyList()))
         assertEquals("Combat", CustomBlockCategories.canonicalOf(" combat ", listOf("Combat")))
-        assertEquals("Story", CustomBlockCategories.canonicalOf("Story", listOf("Combat")))
+        assertEquals("Weather", CustomBlockCategories.canonicalOf("Weather", listOf("Combat")))
+        assertEquals("story", CustomBlockCategories.canonicalOf("Story", listOf("Combat")))
         val types = listOf(
-            ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "a", category = "Story"), EventDefinition(EventType.CUSTOM_BLOCK, name = "b", category = "flow"))),
+            ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "a", category = "Weather"), EventDefinition(EventType.CUSTOM_BLOCK, name = "b", category = "flow"))),
             ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "c", category = "combat"), EventDefinition(EventType.EVERY_FRAME, category = "Ignored"))),
         )
-        assertEquals(listOf("combat", "Story"), CustomBlockCategories.ownCategoriesOf(types))
+        assertEquals(listOf("combat", "Weather"), CustomBlockCategories.ownCategoriesOf(types))
     }
 
     @Test

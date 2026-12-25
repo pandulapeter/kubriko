@@ -28,8 +28,8 @@ class ProjectModelTest {
     @Test
     fun theProjectBlocksAreAmongTheTypesOnlyForWhatFollowsReferences() {
         assertEquals(listOf(ball, game, wall), model.types)
-        assertEquals(listOf(ball, game, wall, standIn), model.typesWithProjectBlocks)
-        assertEquals(listOf(ball, game, wall), model.copy(definitions = DefinitionSets.EMPTY).typesWithProjectBlocks)
+        assertEquals(listOf(ball, game, wall, standIn), model.typesWithStandIns)
+        assertEquals(listOf(ball, game, wall), model.copy(definitions = DefinitionSets.EMPTY).typesWithStandIns)
     }
 
     @Test
@@ -64,7 +64,7 @@ class ProjectModelTest {
 
     @Test
     fun theStandInGivesItsCustomBlocksToTheProject() {
-        assertEquals(model, model.withTypes(model.typesWithProjectBlocks))
+        assertEquals(model, model.withTypes(model.typesWithStandIns))
         val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin")
         val changed = model.withType(standIn.copy(events = listOf(wobble, spin)))
         assertEquals(model.types, changed.types)

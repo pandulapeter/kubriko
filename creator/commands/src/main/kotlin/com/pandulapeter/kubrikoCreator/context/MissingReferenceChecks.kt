@@ -12,9 +12,11 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.NameRole
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.routinesReachedBy
 
@@ -46,6 +48,8 @@ internal object MissingReferenceChecks {
         val typeNames = types.mapTo(HashSet()) { it.name }
         val declared = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
         val customBlocks = types.associate { type -> type.name to type.customBlocks.mapNotNullTo(HashSet()) { it.name } }
+        val conversations = types.filter { it.name == Conversations.TYPE_NAME }.flatMapTo(HashSet()) { type -> type.events.mapNotNull { it.name } }
+        val beats = Storylines.beatNamesOf(types).toHashSet()
         val scenes = sceneNames.toHashSet()
         val routines = routinesReachedBy(types, relations.family)
         val missingRelations = relations.all.filter { relation ->
@@ -55,6 +59,8 @@ internal object MissingReferenceChecks {
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) !relations.canCallWord(relation.place, subject.name) else customBlocks[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomEvent -> !relations.canReceive(relation.place, subject.name)
+                is RelationSubject.Beat -> subject.name !in beats
+                is RelationSubject.Conversation -> subject.name !in conversations
                 is RelationSubject.CastMember, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, relations.missingNameOf(it.subject)) }

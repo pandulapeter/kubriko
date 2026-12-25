@@ -9,10 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -125,7 +127,7 @@ internal object EventFunctions {
      */
     fun dispatcherOf(unlimited: Function): Function = unlimited.copy(signature = "_${unlimited.signature}", call = "_${unlimited.call}")
 
-    private fun functionOf(event: EventDefinition, scope: BlockScope): Function? = if (!event.type.isAvailableIn(scope.kind)) null else when (event.type) {
+    private fun functionOf(event: EventDefinition, scope: BlockScope): Function? = if (!GeneratedCode.hasCodeIn(event.type, scope.kind)) null else when (event.type) {
         EventType.ADDED_TO_SCENE -> Function("$ADDED($KUBRIKO_PARAMETER)", "$ADDED(kubriko)", setOf(KUBRIKO_IMPORT))
         EventType.GAME_STARTED -> Function("$GAME_STARTED($KUBRIKO_PARAMETER)", "$GAME_STARTED(kubriko)", setOf(KUBRIKO_IMPORT))
         EventType.EVERY_FRAME -> Function("$EVERY_FRAME($DELTA_TIME_PARAMETER)", "$EVERY_FRAME($DELTA_TIME)")
@@ -153,6 +155,9 @@ internal object EventFunctions {
         EventType.STATE_ROUTINE -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.routineOf(it)}($DELTA_TIME_PARAMETER)", "${StateNaming.routineOf(it)}($DELTA_TIME)") }
         EventType.ROUTINE -> event.trigger.routine?.takeIf(RoutineNaming::isValid)?.let { Function("${RoutineNaming.functionOf(it)}($DELTA_TIME_PARAMETER)", "${RoutineNaming.functionOf(it)}($DELTA_TIME)") }
         EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH -> InteractionCode.functionOf(event.type, scope)
+        EventType.CONVERSATION_STARTED, EventType.CONVERSATION_ENDED -> SpeakerCode.functionOf(event.type)
+        EventType.CONVERSATION -> event.name?.takeIf { scope.typeName == Conversations.TYPE_NAME }?.let { Function("${ConversationsCode.functionOf(it)}($DELTA_TIME_PARAMETER)", "${ConversationsCode.functionOf(it)}($DELTA_TIME)") }
+        EventType.BEAT -> event.trigger.beat?.takeIf(BeatNaming::isValid)?.let { Function("${StorylineCode.functionOf(it)}($DELTA_TIME_PARAMETER)", "${StorylineCode.functionOf(it)}($DELTA_TIME)") }
         EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { KotlinEventCode.functionOf(it, scope) } ?: scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 
@@ -206,6 +211,7 @@ internal object EventFunctions {
             appendLine()
             fields.forEach { appendLine("    $it") }
         }
+        WaitingForEventCode.fieldsOf(generated, scope).forEach { appendLine("    $it") }
         val steps = function.customBlockTakingTime
         appendLine()
         // Its Blocks may leave some of the parameters it reads out of its fields unread.
@@ -218,6 +224,7 @@ internal object EventFunctions {
             }
         }
         with(OtherActorCode) { appendEventOther(generated, scope) }
+        generated.firstOrNull()?.takeIf { it.type == EventType.CONVERSATION }?.let { appendPartner(it, scope) }
         var firstRule = 0
         generated.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
@@ -232,6 +239,19 @@ internal object EventFunctions {
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
         }
         appendLine("    }")
+    }
+
+    /**
+     * The lines naming the Actor the conversation [event] is held with, which ends at once with anyone but an Actor of the type
+     * it is held with.
+     */
+    private fun StringBuilder.appendPartner(event: EventDefinition, scope: BlockScope) {
+        val actorType = event.otherActorType ?: return
+        appendLine("        val ${OtherActor.NAME} = _partner as? ${scope.classOf(actorType)}")
+        appendLine("        if (${OtherActor.NAME} == null) {")
+        appendLine("            ${RoutineCode.STEP_FIELD} = ${RoutineCode.ENDED}")
+        appendLine("            return")
+        appendLine("        }")
     }
 
     /**

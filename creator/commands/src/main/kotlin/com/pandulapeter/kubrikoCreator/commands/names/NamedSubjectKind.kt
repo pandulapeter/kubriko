@@ -48,6 +48,12 @@ public enum class NamedSubjectKind(
     @SerialName("castMember")
     CAST_MEMBER,
 
+    @SerialName("conversation")
+    CONVERSATION,
+
+    @SerialName("beat")
+    BEAT,
+
     @SerialName("scene")
     SCENE,
 

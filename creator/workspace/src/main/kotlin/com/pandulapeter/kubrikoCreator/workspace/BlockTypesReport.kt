@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesListener
 import com.pandulapeter.kubrikoCreator.actors.store.FailedWrite
 import com.pandulapeter.kubrikoCreator.actors.store.OverwrittenDefinition
@@ -60,7 +61,7 @@ internal class BlockTypesReport(
         console.append(ConsoleEntry.Status(WorkspaceStatus.MANAGERS_NOT_CREATED, isError = true, arguments = listOf(names.sorted().joinToString())))
 
     override fun onSupportFileChangedByHand(name: String) =
-        console.append(ConsoleEntry.Status(WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND, isError = true, arguments = listOf(name)))
+        console.append(ConsoleEntry.Status(WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND, isError = true, arguments = listOf(GeneratedCodeLocation.fileNameOf(name))))
 
     /**
      * Names, once per type, the types whose Kotlin Blocks rely on what changed when each kind of Event got a function of

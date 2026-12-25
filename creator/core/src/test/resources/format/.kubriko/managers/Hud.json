@@ -387,6 +387,9 @@
     {"type": "inReach", "blocks": []},
     {"type": "outOfReach", "blocks": []},
     {"type": "interactedWith", "blocks": []},
+    {"type": "conversationStarted", "blocks": []},
+    {"type": "conversationEnded", "blocks": []},
+    {"type": "conversation", "blocks": []},
     {
       "type": "customBlock",
       "name": "shout",

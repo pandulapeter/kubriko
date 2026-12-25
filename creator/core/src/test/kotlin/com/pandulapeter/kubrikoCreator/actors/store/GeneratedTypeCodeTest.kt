@@ -117,5 +117,6 @@ class GeneratedTypeCodeTest {
         watches = emptyList(),
         actedOn = emptyMap(),
         navigatingActorTypeNames = emptySet(),
+        conversations = emptyMap(),
     )
 }

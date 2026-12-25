@@ -256,4 +256,29 @@ public sealed interface ConditionDefinition {
         @Description("True to check that it is so, false that it isn't.")
         @SerialName("isSo") val isSo: Boolean = true,
     ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("conversation")
+    @FieldsTogether("check conversation")
+    @Description("Checks whether a conversation is being held, or how the last one ended.")
+    public data class Conversation(
+        @Description("What is checked.")
+        @SerialName("check") val check: ConversationCheck = ConversationCheck.HELD,
+        @Description("The conversation held is about, by its name, or null for any. Only for held.")
+        @SerialName("conversation") val conversation: String? = null,
+        @Description("True to check that it is so, false that it isn't.")
+        @SerialName("isSo") val isSo: Boolean = true,
+    ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("beat")
+    @Description("Checks how far a storyline is, by one of its beats.")
+    public data class Beat(
+        @Description("The beat, by its name.")
+        @SerialName("beat") val beat: String = "",
+        @Description("What is checked.")
+        @SerialName("check") val check: BeatCheck = BeatCheck.AT,
+        @Description("True to check that it is so, false that it isn't.")
+        @SerialName("isSo") val isSo: Boolean = true,
+    ) : ConditionDefinition
 }

@@ -79,6 +79,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.asOneStep
+import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
+import com.pandulapeter.kubrikoCreator.commands.conversations.SetConversationDescription
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -89,6 +92,9 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 
@@ -238,7 +244,7 @@ internal class BlockTypeEditorActions(
                 group = event.group,
                 routine = event.routine,
                 name = event.name,
-                customBlockDescription = event.description,
+                description = event.description,
                 parameters = event.parameters,
                 result = event.result,
                 blocks = listOf(BlockDefinition.RunParentEvent),
@@ -258,19 +264,37 @@ internal class BlockTypeEditorActions(
 
     /**
      * Removes the Event at [index]; a custom Block that is the type's own (not replacing an inherited one, which then
-     * comes back) is deleted with its calls instead, after the confirmation every delete waits for.
+     * comes back) a conversation, and a beat are deleted with what calls, starts, or goes on with them instead, after the confirmation every delete waits for.
      */
     fun removeEvent(index: Int, scope: BlockScope) {
         val customBlock = definition.events.getOrNull(index)?.takeIf { it.type.isCustomBlock }?.name
+        val conversation = definition.events.getOrNull(index)?.takeIf { it.type == EventType.CONVERSATION }?.name
+        val beat = definition.events.getOrNull(index)?.trigger?.beat
         val signature = customBlock?.let { name -> scope.customBlocks.firstOrNull { it.name == name } }
         if (signature != null && signature.owner == name && !signature.replacesInherited && definition.customBlocks.count { it.name == customBlock } == 1) {
             dispatch(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(name, customBlock)).askedIn(EditorArea.EVENTS, EditedThing.Named(customBlock)))
+        } else if (conversation != null) {
+            dispatch(Invocation(DeleteConversation, DeleteConversation.Input(conversation)).askedIn(EditorArea.EVENTS, EditedThing.Named(conversation)))
+        } else if (beat != null) {
+            dispatch(Invocation(DeleteBeat, DeleteBeat.Input(beat)).askedIn(EditorArea.EVENTS, EditedThing.Named(beat)))
         } else {
             dispatch(Invocation(RemoveEvent, RemoveEvent.Input(name, index)).askedIn(EditorArea.EVENTS, eventAt(index)))
         }
     }
 
     fun renameCustomBlock(oldName: String, newName: String): Rejection? = onCommandIfValid(Invocation(RenameCustomBlock, RenameCustomBlock.Input(name, oldName, newName)).askedIn(EditorArea.BLOCKS, EditedThing.Named(oldName), typed = newName))
+
+    fun renameConversation(oldName: String, newName: String): Rejection? =
+        onCommandIfValid(Invocation(RenameConversation, RenameConversation.Input(oldName, newName)).askedIn(EditorArea.BLOCKS, EditedThing.Named(oldName), typed = newName))
+
+    fun renameBeat(oldName: String, newName: String): Rejection? =
+        onCommandIfValid(Invocation(RenameBeat, RenameBeat.Input(oldName, newName)).askedIn(EditorArea.BLOCKS, EditedThing.Named(oldName), typed = newName))
+
+    fun setBeatTexts(beat: String, description: String, journal: String) =
+        dispatch(Invocation(SetBeatTexts, SetBeatTexts.Input(beat, description, journal)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat), typed = "$description\n$journal".trim()))
+
+    fun setConversationDescription(conversation: String, description: String) =
+        dispatch(Invocation(SetConversationDescription, SetConversationDescription.Input(conversation, description)).askedIn(EditorArea.BLOCKS, EditedThing.Named(conversation), typed = description))
 
     fun setCustomBlockDescription(customBlock: String, description: String) =
         dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, description = description)).askedIn(EditorArea.BLOCKS, EditedThing.Named(customBlock), typed = description))
@@ -328,7 +352,7 @@ internal class BlockTypeEditorActions(
 
     fun setEventTimer(eventIndex: Int, timer: String) = dispatch(Invocation(SetEventTimer, SetEventTimer.Input(name, eventIndex, timer)).askedIn(EditorArea.BLOCKS, eventAt(eventIndex)))
 
-    fun setEventOtherActorType(eventIndex: Int, other: String) = dispatch(
+    fun setEventOtherActorType(eventIndex: Int, other: String?) = dispatch(
         Invocation(SetEventOtherActorType, SetEventOtherActorType.Input(name, eventIndex, other)).askedIn(EditorArea.BLOCKS, eventAt(eventIndex)),
     )
 

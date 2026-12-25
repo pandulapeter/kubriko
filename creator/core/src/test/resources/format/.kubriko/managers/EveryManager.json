@@ -392,6 +392,9 @@
     {"type": "inReach", "blocks": []},
     {"type": "outOfReach", "blocks": []},
     {"type": "interactedWith", "blocks": []},
+    {"type": "conversationStarted", "blocks": []},
+    {"type": "conversationEnded", "blocks": []},
+    {"type": "conversation", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "LevelUp",
@@ -425,7 +428,11 @@
       "type": "everyFrame",
       "blocks": [{"type": "repeat", "times": {"type": "timeInState", "actorType": "EveryBlock"}}, {"type": "log", "message": "A second of the Actor"}]
     },
-    {"type": "everyFrame", "blocks": []}
+    {"type": "everyFrame", "blocks": []},
+    {"type": "everyFrame", "blocks": []},
+    {"type": "routine", "routine": "talk", "blocks": []},
+    {"type": "everyFrame", "blocks": []},
+    {"type": "routine", "routine": "listen", "blocks": []}
   ],
   "texts": [
     {

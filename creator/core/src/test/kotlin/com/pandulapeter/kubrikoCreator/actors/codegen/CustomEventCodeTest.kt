@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -141,5 +142,19 @@ class CustomEventCodeTest {
         assertContains(drain, "_queuedHit._read = _index + 1\n")
         assertFalse("var _index" in drain, drain)
         listOf("listOf(", "mutableListOf(", "ArrayList(", "forEach {", ".filter").forEach { assertFalse(it in send, "$it allocates in sendHit.") }
+    }
+
+    @Test
+    fun whatARoutineWaitsForIsCountedWhereverItIsReceived() {
+        val waiting = EventDefinition(EventType.ROUTINE, routine = "listen", blocks = listOf(TimeBlock.WaitForEvent("LevelUp")))
+        val received = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp")
+        val types = listOf(
+            ActorTypeDefinition("Parent", events = listOf(waiting)),
+            ActorTypeDefinition("Silent", parent = "Parent"),
+            ActorTypeDefinition("Hearing", parent = "Parent", events = listOf(received)),
+        )
+        val counting = BlockDefinition.Kotlin("_timesLevelUp++")
+        val events = CustomEventCode.withReceivable(types, listOf(levelUp)).associate { type -> type.name to type.events.filter { it.type.isCustomEvent }.map { it.blocks } }
+        assertEquals(mapOf("Parent" to listOf(listOf(counting)), "Silent" to emptyList(), "Hearing" to listOf(emptyList(), listOf(counting))), events)
     }
 }

@@ -108,7 +108,7 @@ internal fun paletteEntriesOf(
  * describes.
  */
 internal fun BlockKind.isOfferedIn(eventType: EventType, typeKind: BlockTypeKind, result: CustomBlockResult?, hasOther: Boolean, canWait: Boolean) =
-    isAvailableIn(eventType, typeKind, hasOther) && (givenResult == null || givenResult == result) && (canWait || routines != RoutinePlacement.ONLY_IN_ROUTINES)
+    isAvailableIn(eventType, typeKind, hasOther) && (eventType != EventType.CONVERSATION || this !in KINDS_OF_A_TYPE) && (givenResult == null || givenResult == result) && (canWait || routines != RoutinePlacement.ONLY_IN_ROUTINES)
 
 /**
  * The result a Block of this kind works out, which only a custom Block with that result can have, or null for any other Block.
@@ -120,3 +120,8 @@ internal val BlockKind.givenResult
         BlockKind.RESULT_TOGGLE -> CustomBlockResult.TOGGLE
         else -> null
     }
+
+/**
+ * The Blocks about what a type has of its own (Timers, routines, and states), which a conversation, being of none, isn't offered.
+ */
+private val KINDS_OF_A_TYPE = setOf(BlockKind.START_TIMER, BlockKind.STOP_TIMER, BlockKind.START_ROUTINE, BlockKind.STOP_ROUTINE, BlockKind.SWITCH_STATE)

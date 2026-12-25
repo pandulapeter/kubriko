@@ -166,17 +166,13 @@ public class FollowedType private constructor(
     public companion object {
 
         /**
-         * Follows [shown] to the one of [types], and [projectBlocks] of its stand-in ([ProjectCustomBlocks]), it is now: the
+         * Follows [shown] to the one of [types], or of the stand-ins of [definitions] ([StandIn]), it is now: the
          * one its Events or texts are in, whatever it is called by then, or the type of its name if none are in any. Null when it
          * is gone.
          */
-        public fun of(shown: BlockTypeDefinition, types: List<BlockTypeDefinition>, projectBlocks: List<EventDefinition>): FollowedType? {
-            val now = if (shown.name == ProjectCustomBlocks.TYPE_NAME) {
-                ProjectCustomBlocks.standIn(projectBlocks)
-            } else {
-                val named = types.firstOrNull { it.name == shown.name }
-                named?.takeIf { it === shown || it.sharesPlacesWith(shown) } ?: types.firstOrNull { it.sharesPlacesWith(shown) } ?: named
-            }
+        public fun of(shown: BlockTypeDefinition, types: List<BlockTypeDefinition>, definitions: DefinitionSets): FollowedType? {
+            val named = types.firstOrNull { it.name == shown.name }
+            val now = StandIn.called(shown.name)?.of(definitions) ?: named?.takeIf { it === shown || it.sharesPlacesWith(shown) } ?: types.firstOrNull { it.sharesPlacesWith(shown) } ?: named
             return now?.let { FollowedType(shown, it) }
         }
 

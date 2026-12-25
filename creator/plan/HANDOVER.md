@@ -32,7 +32,7 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-story.md` in its Order, starting with the cast.
+`01-story.md` in its Order.
 
 - A cast member is a definition of its own file, as a custom Event is: a new kind in `DefinitionKinds`, which has to say each of
   `DefinitionKind`'s facts, with the commands of `commands/customEvents` as the pattern. The name an Actor has in a Scene

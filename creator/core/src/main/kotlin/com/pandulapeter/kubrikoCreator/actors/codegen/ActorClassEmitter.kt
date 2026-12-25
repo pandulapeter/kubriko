@@ -71,6 +71,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoun
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendScaleFunctions
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendSizeFunction
+import com.pandulapeter.kubrikoCreator.actors.codegen.SpeakerCode.appendSpeakerMembers
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 
 /**
@@ -179,7 +180,7 @@ internal class ActorClassEmitter(
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
-        with(RoutineCode) { appendFields(features.routines, visibility) }
+        with(NamedRoutineCode) { appendFields(features.routines, visibility) }
         with(CustomBlockRoutineCode) { appendMembers(features.customBlocksTakingTime, visibility) }
         stateCode?.run {
             if (carries) imports += CustomEventCode.ACTOR_IMPORT
@@ -191,6 +192,7 @@ internal class ActorClassEmitter(
         appendFields(features.animatedTargets, visibility)
         if (features.checksRarely) appendClockMembers(visibility, scope.kind)
         if (features.offersInteraction) appendInteractableMembers(features.interactionEvents, scope, ::callOf, if (role.isFamily) "final override " else "override ", visibility, imports, asksWhetherAwake = features.asksWhetherAwake)
+        if (features.conversationEvents.isNotEmpty()) appendSpeakerMembers(features.conversationEvents, ::callOf, if (role.isFamily) "final override " else "override ")
         if (features.interactor != null) appendInteractorField(visibility)
         with(lifecycle) {
             appendOnAdded(definition.name)
@@ -264,7 +266,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SolidCode.INTERFACE.takeIf { features.isSolid })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SpeakerCode.INTERFACE.takeIf { features.conversationEvents.isNotEmpty() }, SolidCode.INTERFACE.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -358,9 +360,9 @@ internal class ActorClassEmitter(
         val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
         if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
         val routineCalls = features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }
-        with(RoutineCode) { appendNotes(routineCalls.map { it.first }) }
+        with(NamedRoutineCode) { appendNotes(routineCalls.map { it.first }) }
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
-        with(RoutineCode) { appendCalls(routineCalls, isActor = true) }
+        with(NamedRoutineCode) { appendCalls(routineCalls, isActor = true) }
         if (features.walks || features.keepsDistance) MovingCode.UPDATE_LINES.forEach(::appendLine)
         if (features.interactor != null) {
             // An earlier Event of this frame may have removed the Actor, which then interacts no more.

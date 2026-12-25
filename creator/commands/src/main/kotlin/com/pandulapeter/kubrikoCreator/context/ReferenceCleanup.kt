@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.TemplateBlock
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.ValueTransform
@@ -35,10 +36,12 @@ import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.template
 import com.pandulapeter.kubrikoCreator.actors.withBlocksKept
 import com.pandulapeter.kubrikoCreator.actors.withCondition
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
 import com.pandulapeter.kubrikoCreator.actors.withNames
+import com.pandulapeter.kubrikoCreator.actors.withTemplate
 import com.pandulapeter.kubrikoCreator.actors.withValues
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 
@@ -134,7 +137,7 @@ internal class ReferenceCleanup(
                             val condition = relations.conditionWithout(block.condition, place.name, deleted)
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.ROUTINE_UNCHOSEN, UsageEffect.PLACE_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.CAST_MEMBER_WITHOUT_TYPE, UsageEffect.CAST_VALUE_DROPPED, UsageEffect.PORTRAIT_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.ROUTINE_UNCHOSEN, UsageEffect.PLACE_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.CAST_MEMBER_WITHOUT_TYPE, UsageEffect.CAST_VALUE_DROPPED, UsageEffect.PORTRAIT_CLEARED, UsageEffect.CONVERSATION_WITH_NOBODY, UsageEffect.SPEAKER_UNCHOSEN, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -163,11 +166,12 @@ internal class ReferenceCleanup(
         val events = type.events.mapIndexedNotNull { eventIndex, event ->
             if (eventIndex in removal.events) return@mapIndexedNotNull null
             val removed = removal.blocks[eventIndex].orEmpty()
-            event.withBlocksKept(isKept = { it !in removed }) { blockIndex, block ->
+            val journal = event.journal?.let { PropertyPlaceholders.withPlaceholdersAsText(it, ::isDeleted) }
+            event.copy(journal = journal).withBlocksKept(isKept = { it !in removed }) { blockIndex, block ->
                 when {
                     block is ConditionBlock && (eventIndex to blockIndex) in removal.conditions ->
                         block.withCondition(removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
-                    block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
+                    block is TemplateBlock -> block.withTemplate(PropertyPlaceholders.withPlaceholdersAsText(block.template, ::isDeleted)).withValues(fixing).withFixedNumbersWithinLimits()
                     else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
                 }
             }

@@ -12,7 +12,9 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -34,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param customEvents The project's custom Events, which the Blocks may send and the Actor types may receive.
  * @param words The project's hand-written functions its Blocks may call.
  * @param kotlinParents The project's hand-written classes its Actor types may extend.
+ * @param conversations The project's conversations, whose Blocks reach the Actor types as a Manager type's do.
  * @param rootsNotingNoRule The topmost types whose class, changed by hand, has nothing to note the deciding rule in.
  */
 internal class GeneratedFamilies(
@@ -48,14 +51,20 @@ internal class GeneratedFamilies(
     private val kotlinParents: List<KotlinParent> = emptyList(),
     val navigatingActorTypeNames: Set<String> = emptySet(),
     private val rootsNotingNoRule: Set<String> = emptySet(),
+    conversations: List<EventDefinition> = emptyList(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
-    private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
+    private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes + Conversations.standIn(conversations) }
+
+    /**
+     * What Blocks starting a conversation go by ([BlockScope.conversations]).
+     */
+    val conversations = Conversations.partnersOf(conversations)
 
     /**
      * The types the Blocks may name: those converted to code have no generated class, and aren't in [family].
      */
-    private val nameableTypes by lazy(LazyThreadSafetyMode.NONE) { types.filter { it !is ActorTypeDefinition || family.definitionOf(it.name) != null } }
+    private val nameableTypes by lazy(LazyThreadSafetyMode.NONE) { (actorTypes + managerTypes).filter { it !is ActorTypeDefinition || family.definitionOf(it.name) != null } }
     private val generated = HashMap<String, GeneratedFamily>()
 
     /**
@@ -96,7 +105,7 @@ internal class GeneratedFamilies(
         val members = family.familyOf(root).mapNotNull(byName::get)
         val appearances = members.map { family.appearanceOf(it.name) }
         val isAnimated = appearances.any { spriteSheets.sheetOf(it) != null }
-        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words)
+        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words, conversations)
             .mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated, goesAround = members.any { it.name in navigatingActorTypeNames }, notesDecidingRule = root !in rootsNotingNoRule) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(

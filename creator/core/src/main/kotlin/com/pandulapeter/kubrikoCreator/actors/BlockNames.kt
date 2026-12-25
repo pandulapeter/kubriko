@@ -57,11 +57,16 @@ private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinit
         )
     }
     is BlockDefinition.CallBlock -> transform.callOf(call, NameRole.CALLS).let { copy(block = it.block, manager = it.manager, arguments = it.arguments) }
-    is BlockDefinition.Log -> copy(message = transform.placeholdersOf(message))
+    is ConversationBlock.Say -> copy(speaker = (speaker as? Speaker.Member)?.let { Speaker.Member(transform.name(NamedKind.TYPE, it.name, NameRole.SAYS)) } ?: speaker, text = transform.placeholdersOf(text))
+    is StoryBlock.GoToBeat -> copy(beat = transform.name(NamedKind.BEAT, beat, NameRole.GOES_ON_WITH))
+    is TimeBlock.WaitForEvent -> copy(event = transform.name(NamedKind.CUSTOM_EVENT, event, NameRole.WAITS_FOR))
+    is TemplateBlock -> withTemplate(transform.placeholdersOf(template))
+    is ConversationBlock.StartConversation -> copy(conversation = transform.name(NamedKind.CONVERSATION, conversation, NameRole.STARTS))
     is ConditionBlock, is ActingBlock, is MovingBlock, is TimeBlock, is CameraBlock, is OfferInteraction, is NoteBlock, is BlockDefinition.MoveWithKeys, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge,
     BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.MoveTowardsOther, is BlockDefinition.GoToScene,
     BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation,
     is BlockDefinition.Animate, BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Kotlin,
+    StoryBlock.EndStory, is ConversationBlock.Section, is ConversationBlock.GoToSection, ConversationBlock.EndConversation, ConversationBlock.AdvanceConversation, is ConversationBlock.HighlightChoice,
     -> this
 }
 
@@ -119,6 +124,8 @@ private class NamesOfValues(private val transform: NameTransform) : ValueTransfo
             state = transform.name(NameUse(NamedKind.STATE, condition.state, NameRole.CHECKS_STATE, owner = condition.actorType)),
             actorType = condition.actorType?.let { transform.name(NamedKind.TYPE, it, NameRole.CHECKS_STATE) },
         )
+        is ConditionDefinition.Conversation -> condition.copy(conversation = condition.conversation?.let { transform.name(NamedKind.CONVERSATION, it, NameRole.CHECKS_CONVERSATION) })
+        is ConditionDefinition.Beat -> condition.copy(beat = transform.name(NamedKind.BEAT, condition.beat, NameRole.CHECKS_BEAT))
         is ConditionDefinition.CastMember -> condition.copy(member = transform.name(NamedKind.TYPE, condition.member, NameRole.CHECKS_MEMBER))
         is ConditionDefinition.Number, is ConditionDefinition.Text, is ConditionDefinition.Toggle, is ConditionDefinition.NumberList, is ConditionDefinition.TextList, is ConditionDefinition.ListCount ->
             condition.propertyReference?.let { condition.withPropertyReference(transform.ownerOf(it.manager, it.name, NameRole.CHECKS), transform.propertyOf(it.manager, it.name, NameRole.CHECKS)) } ?: condition

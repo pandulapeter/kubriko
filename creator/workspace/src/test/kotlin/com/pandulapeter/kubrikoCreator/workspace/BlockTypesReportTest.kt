@@ -84,7 +84,7 @@ class BlockTypesReportTest {
                 ConsoleEntry.Status(WorkspaceStatus.GENERATED_LEFTOVERS_REMOVED, arguments = listOf("a.kt, b.kt")),
                 ConsoleEntry.Status(WorkspaceStatus.GENERATED_LEFTOVER_CHANGED_BY_HAND, isError = true, arguments = listOf("c.kt")),
                 ConsoleEntry.Status(WorkspaceStatus.MANAGERS_NOT_CREATED, isError = true, arguments = listOf("a.Squads, b.Weather")),
-                ConsoleEntry.Status(WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND, isError = true, arguments = listOf("GeneratedScenes")),
+                ConsoleEntry.Status(WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND, isError = true, arguments = listOf("GeneratedScenes.kt")),
             ),
             console.lines.value.entries,
         )

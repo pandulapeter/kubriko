@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
  * generated from, so that what is added compiles in a game too.
  */
 class EveryBlockTypesTest {
-    private val events = EveryBlockTypes.all.flatMap { it.events }
+    private val events = EveryBlockTypes.all.flatMap { it.events } + EveryBlockTypes.conversations
     private val blocks = events.flatMap { it.blocks }
     private val conditions = blocks.filterIsInstance<BlockDefinition.If>().map { it.condition } + blocks.filterIsInstance<TimeBlock.WaitUntil>().map { it.condition }
 

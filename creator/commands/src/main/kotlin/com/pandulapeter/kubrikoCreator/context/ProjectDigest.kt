@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -36,6 +37,7 @@ public data class ProjectDigest(
     val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
     val customEvents: List<CustomEvent> = emptyList(),
     val cast: List<CastMember> = emptyList(),
+    val conversations: List<Conversation> = emptyList(),
     val words: List<Word> = emptyList(),
     val kotlinEvents: List<Word> = emptyList(),
     val kotlinParents: List<String> = emptyList(),
@@ -55,6 +57,16 @@ public data class ProjectDigest(
     public data class CustomEvent(
         val name: String,
         val notation: String,
+    )
+
+    /**
+     * A conversation, with the Actor type of whom it is held with, if any, and the members of the cast who say something in it.
+     */
+    public data class Conversation(
+        val name: String,
+        val with: String?,
+        val speakers: List<String>,
+        val description: String?,
     )
 
     /**
@@ -140,6 +152,7 @@ public data class ProjectDigest(
                 relations = linesOf(ProjectRelations.of(project, sceneCounts).all),
                 sharedCustomBlocks = project.projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
                 customEvents = project.customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
+                conversations = project.conversations.map { Conversation(it.name.orEmpty(), it.otherActorType, Conversations.speakersOf(it.blocks), it.description) },
                 cast = project.cast.map { CastMember(it.name, it.actorType, it.description, it.values.map(TypeNotation::of)) },
                 kotlinEvents = project.words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
                 words = project.words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },

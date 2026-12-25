@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -25,11 +26,12 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameList
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorListsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.CastCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.ConversationsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
@@ -71,7 +73,7 @@ public class BlockTypeStore private constructor(
      */
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
-    private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory) { ownWrites.record(it) }
+    private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory, codeLocation) { ownWrites.record(it) }
     private val supportFiles = GeneratedSupportFiles(generatedCode)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val overwritten = OverwrittenDefinitions(rootDirectory)
@@ -97,7 +99,7 @@ public class BlockTypeStore private constructor(
         fun <T : Any> DefinitionSets.withReadOf(files: NamedDefinitionFiles<T>) = with(files.kind, files.read(unreadable, texts))
         val definitions = definitionFiles.values.fold(DefinitionSets.EMPTY) { sets, files -> sets.withReadOf(files) }
         val kotlin = wordFiles.read()
-        val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, definitions[DefinitionKinds.PROJECT_BLOCKS]), kotlin.words)
+        val words = KotlinWord.withCategoriesOf(StandIn.addedTo(types, definitions), kotlin.words)
         overwritten.onRead(texts)
         return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, definitions, words, kotlin.parents, kotlin.managers, kotlin.history, kotlin.typeIds)
     }
@@ -293,7 +295,7 @@ public class BlockTypeStore private constructor(
         val managerTypes = receivable.filterIsInstance<ManagerTypeDefinition>()
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.
-        val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted
+        val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted + Conversations.standIn(project.conversations)
         val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted, project.cast), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
             .copy(createdByGame = generation.kotlin.createdPluginManagers)
             .let { if (NavigationCode.isIn(generation.kubrikoVersion)) it else it.copy(navigatingActorTypeNames = emptySet()) }
@@ -308,6 +310,7 @@ public class BlockTypeStore private constructor(
             words = generation.kotlin.words,
             kotlinParents = generation.kotlin.parents,
             navigatingActorTypeNames = pluginManagers.navigatingActorTypeNames,
+            conversations = project.conversations,
             rootsNotingNoRule = family.namesWithChildren.filterTo(HashSet()) { it !in overwriting && generatedCode.isKeptWithout(it, RuleCode.DECIDED_BY_FIELD) },
         )
         generatedDirectory.mkdirs()
@@ -329,7 +332,7 @@ public class BlockTypeStore private constructor(
                             spriteSheets = generation.spriteSheets,
                             families = families,
                         )
-                        is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents)
+                        is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents, families.conversations)
                     }
                 },
             )
@@ -343,11 +346,13 @@ public class BlockTypeStore private constructor(
             family = family,
             families = families,
             customEvents = customEvents,
+            conversations = project.conversations,
             pluginManagers = pluginManagers,
             kubrikoVersion = generation.kubrikoVersion,
             kotlin = generation.kotlin,
         )
-        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { family.cast.isNotEmpty() })
+        val hasConversations = GeneratedSupportFiles.needsConversations(project.conversations, receivable, generation.kotlin)
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { GeneratedSupportFiles.needsCast(family, hasConversations, generation.kotlin) }, ConversationsCode.NAME.takeIf { hasConversations })
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)

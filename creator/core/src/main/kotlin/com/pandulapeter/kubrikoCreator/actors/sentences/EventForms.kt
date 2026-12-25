@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.sentences
 
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -40,6 +42,11 @@ internal class EventForms(private val scope: BlockScope, private val values: Val
         plain(EventPhrase.IN_REACH, EventType.IN_REACH),
         plain(EventPhrase.OUT_OF_REACH, EventType.OUT_OF_REACH),
         plain(EventPhrase.INTERACTED_WITH, EventType.INTERACTED_WITH),
+        plain(EventPhrase.CONVERSATION_STARTED, EventType.CONVERSATION_STARTED),
+        plain(EventPhrase.CONVERSATION_ENDED, EventType.CONVERSATION_ENDED),
+        form(EventPhrase.BEAT, name(BeatNaming::isValid)) { EventDefinition(EventType.BEAT, name = it) },
+        form(EventPhrase.CONVERSATION, name(ConversationNaming::isValid)) { EventDefinition(EventType.CONVERSATION, name = it) },
+        form(EventPhrase.CONVERSATION_WITH, name(ConversationNaming::isValid), typeName) { name, type -> EventDefinition(EventType.CONVERSATION, name = name, otherActorType = type) },
         form(EventPhrase.KEY_PRESSED, key) { EventDefinition(EventType.KEY_PRESSED, key = it) },
         form(EventPhrase.KEY_RELEASED, key) { EventDefinition(EventType.KEY_RELEASED, key = it) },
         form(EventPhrase.KEY_HELD, key) { EventDefinition(EventType.KEY_HELD, key = it) },

@@ -1,0 +1,6 @@
+{
+  "type": "conversation",
+  "otherActorType": "EveryParent",
+  "name": "FamilyMatter",
+  "blocks": [{"type": "say", "speaker": "other", "text": "I"}, {"type": "removeOther"}]
+}

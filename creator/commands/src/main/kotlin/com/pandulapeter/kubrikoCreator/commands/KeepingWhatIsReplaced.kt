@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.NameTransform
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
@@ -26,8 +26,8 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
  * worked out by hand can lose what its command didn't think of. Only a change made while typing works its own out.
  */
 internal suspend fun CommandContext.keepingTypes(change: suspend () -> Unit): Applied {
-    // The stand-in of the shared custom Blocks is there before the first of them is.
-    val before = requireBlockTypes.types.value + requireType(ProjectCustomBlocks.TYPE_NAME)
+    // The stand-ins are there before the first of what they hold is.
+    val before = requireBlockTypes.types.value + StandIn.entries.map { requireType(it.typeName) }
     val definitions = model.definitionsBesideTypes
     change()
     val replaced = before.filter { type -> requireType(type.name).let { it !== type && it != type } }
@@ -63,7 +63,7 @@ internal suspend fun keepingScenes(change: suspend (replaced: MutableMap<String,
 @EditorMutation
 internal fun CommandContext.followInTypes(renaming: NameTransform): List<Invocation<*>> {
     val blockTypes = blockTypes ?: return emptyList()
-    val previous = model.typesWithProjectBlocks.filter { definition ->
+    val previous = model.typesWithStandIns.filter { definition ->
         val renamed = definition.withNames(renaming)
         (renamed != definition).also { hasChanged -> if (hasChanged) blockTypes.put(renamed) }
     }

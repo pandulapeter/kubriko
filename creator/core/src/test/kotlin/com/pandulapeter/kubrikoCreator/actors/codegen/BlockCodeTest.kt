@@ -138,11 +138,24 @@ class BlockCodeTest {
             BlockKind.RESULT_TEXT to Expected(),
             BlockKind.RESULT_TOGGLE to Expected(),
             BlockKind.NOTE to Expected(),
+            BlockKind.WAIT_FOR_EVENT to Expected(),
+            BlockKind.GO_TO_BEAT to Expected(),
+            BlockKind.END_STORY to Expected(),
+            BlockKind.SAY to Expected(),
+            BlockKind.CHOICE to Expected(),
+            BlockKind.SECTION to Expected(),
+            BlockKind.GO_TO_SECTION to Expected(),
+            BlockKind.SAY_ALOUD to Expected(needs = setOf(BlockNeed.CONVERSATIONS)),
+            BlockKind.START_CONVERSATION to Expected(),
+            BlockKind.END_CONVERSATION to Expected(),
+            BlockKind.ADVANCE_CONVERSATION to Expected(),
+            BlockKind.HIGHLIGHT_CHOICE to Expected(),
             BlockKind.LOG to Expected(imports = setOf(logger)),
             BlockKind.KOTLIN to Expected(),
         )
         assertEquals(BlockKind.entries.toSet(), defaults.keys)
-        defaults.forEach { (kind, expected) ->
+        // What a conversation is made of, and what a beat goes on with, are steps of their own code (RoutineCode).
+        defaults.filterKeys { it.onlyIn != EventType.CONVERSATION && it.onlyIn != EventType.BEAT }.forEach { (kind, expected) ->
             assertEquals(expected, codeOf(kind.createDefault(), kind.onlyIn ?: EventType.EVERY_FRAME, actorScope.copy(otherActor = OtherActor("Ball").takeIf { kind.needsOther })), kind.name)
         }
         val variants = listOf(

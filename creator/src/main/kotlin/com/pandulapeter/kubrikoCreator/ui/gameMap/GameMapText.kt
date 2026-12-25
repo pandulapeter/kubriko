@@ -17,6 +17,8 @@ import kubriko.creator.generated.resources.game_map_adds
 import kubriko.creator.generated.resources.game_map_calls
 import kubriko.creator.generated.resources.game_map_carries
 import kubriko.creator.generated.resources.game_map_changes
+import kubriko.creator.generated.resources.game_map_checks_beat
+import kubriko.creator.generated.resources.game_map_checks_conversation
 import kubriko.creator.generated.resources.game_map_checks_member
 import kubriko.creator.generated.resources.game_map_checks_result
 import kubriko.creator.generated.resources.game_map_checks_state_of
@@ -26,10 +28,12 @@ import kubriko.creator.generated.resources.game_map_declares
 import kubriko.creator.generated.resources.game_map_drawn_as
 import kubriko.creator.generated.resources.game_map_gives_new_actor
 import kubriko.creator.generated.resources.game_map_gives_values_to
+import kubriko.creator.generated.resources.game_map_goes_on_with
 import kubriko.creator.generated.resources.game_map_goes_to
 import kubriko.creator.generated.resources.game_map_hands_on
 import kubriko.creator.generated.resources.game_map_has_value_for
 import kubriko.creator.generated.resources.game_map_heads_for
+import kubriko.creator.generated.resources.game_map_held_with
 import kubriko.creator.generated.resources.game_map_inherits_from
 import kubriko.creator.generated.resources.game_map_is_cast_as
 import kubriko.creator.generated.resources.game_map_is_in
@@ -48,6 +52,7 @@ import kubriko.creator.generated.resources.game_map_reads_time_in_state_of
 import kubriko.creator.generated.resources.game_map_reads_value
 import kubriko.creator.generated.resources.game_map_receives
 import kubriko.creator.generated.resources.game_map_runs_for
+import kubriko.creator.generated.resources.game_map_said_by
 import kubriko.creator.generated.resources.game_map_saves_reference_to
 import kubriko.creator.generated.resources.game_map_sends
 import kubriko.creator.generated.resources.game_map_sends_to
@@ -55,10 +60,12 @@ import kubriko.creator.generated.resources.game_map_senses
 import kubriko.creator.generated.resources.game_map_shown_as
 import kubriko.creator.generated.resources.game_map_shows
 import kubriko.creator.generated.resources.game_map_starts_as
+import kubriko.creator.generated.resources.game_map_starts_conversation
 import kubriko.creator.generated.resources.game_map_starts_with
 import kubriko.creator.generated.resources.game_map_uses_routine
 import kubriko.creator.generated.resources.game_map_uses_state
 import kubriko.creator.generated.resources.game_map_uses_timer
+import kubriko.creator.generated.resources.game_map_waits_for
 import kubriko.creator.generated.resources.game_map_writes_in
 
 /**
@@ -82,6 +89,13 @@ internal val RelationKind.label
         RelationKind.CHECKS_STATE_OF -> Res.string.game_map_checks_state_of
         RelationKind.CHECKS_MEMBER -> Res.string.game_map_checks_member
         RelationKind.IS_CAST_AS -> Res.string.game_map_is_cast_as
+        RelationKind.HELD_WITH -> Res.string.game_map_held_with
+        RelationKind.SAID_BY -> Res.string.game_map_said_by
+        RelationKind.GOES_ON_WITH -> Res.string.game_map_goes_on_with
+        RelationKind.CHECKS_BEAT -> Res.string.game_map_checks_beat
+        RelationKind.WAITS_FOR -> Res.string.game_map_waits_for
+        RelationKind.STARTS_CONVERSATION -> Res.string.game_map_starts_conversation
+        RelationKind.CHECKS_CONVERSATION -> Res.string.game_map_checks_conversation
         RelationKind.HAS_VALUE_FOR -> Res.string.game_map_has_value_for
         RelationKind.SHOWN_AS -> Res.string.game_map_shown_as
         RelationKind.READS_TIME_IN_STATE_OF -> Res.string.game_map_reads_time_in_state_of

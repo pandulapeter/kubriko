@@ -10,25 +10,32 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.asNewWith
+import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withBlocksReplaced
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.conversations.takenEventNames
+import com.pandulapeter.kubrikoCreator.commands.conversations.validateFitting
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -38,7 +45,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * What was written on a type's page, added in one undo step: Blocks at a place of an Event, and whole Events after the others,
- * such as the custom Block those Blocks call. A custom Block or a routine whose name is taken gets a free one, which what is
+ * such as the custom Block those Blocks call. A custom Block, a routine, a beat, or a conversation whose name is taken gets a free one, which what is
  * added with it names it by. It has no description, since an agent writes in the type's file.
  */
 @OptIn(EditorMutation::class)
@@ -50,7 +57,7 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex ?: context.blockTypes?.get(input.actorType)?.events?.size, blockIndex = input.index.takeIf { input.eventIndex != null })
 
     override fun validate(context: CommandContext, input: Input): Rejection? = validatePlace(context, input)
-        ?: Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME && input.events.any { !it.type.isCustomBlock } }
+        ?: validateFitting(input.actorType, input.events.map { it.type })
         ?: input.events.firstOrNull { it.kotlinBody }?.let { Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, it.name.orEmpty()) }
         ?: validateWritten(context, input)
 
@@ -67,10 +74,9 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         val written = context.withFreeNames(input)
         val changed = type.withWritten(written)
         val scope = context.scopeOf(changed, context.model.withType(changed))
-        val takenNames = context.familyCustomBlockNames(type.name)
         return written.events.withIndex().firstNotNullOfOrNull { (index, event) ->
             val before = written.events.take(index)
-            validateEvent(event, scope, takenNames + before.mapNotNull { it.name })
+            validateEvent(event, scope, context.takenEventNames(type.name, event.type) + before.filter { it.type == event.type }.mapNotNull { it.name })
                 ?: context.validateLocalValuesIn(type, event)
                 ?: validateOneRoutinePerState(event, type.events + before, type.name)
                 ?: if (event.type.isCustomBlock) validateCustomBlockDetails(event) else null
@@ -99,43 +105,50 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
     }
 
     /**
-     * [input] with each of its custom Blocks named after none its type's family has, nor one written before it, which is the one
-     * what is written calls when two are written with one name.
+     * [input] with each of its custom Blocks, routines, beats, and conversations named as nothing it would clash with is, nor one
+     * written before it, which is the one what is written names when two are written with one name.
      */
     private fun CommandContext.withFreeNames(input: Input): Input {
-        val taken = familyCustomBlockNames(input.actorType).toMutableList()
-        val names = HashMap<String, String>()
-        val takenRoutines = scopeOf(requireType(input.actorType)).routineNames.toMutableList()
-        val routines = HashMap<String, String>()
+        fun taken(type: EventType) = takenEventNames(input.actorType, type)
+        val customBlocks = FreeNames(taken(EventType.CUSTOM_BLOCK), { CustomBlockNaming.validate(it, emptyList()) }, CustomBlockNaming::freeName)
+        val routines = FreeNames(scopeOf(requireType(input.actorType)).routineNames, RoutineNaming::validate) { wanted, taken -> RoutineNaming.freeName(taken, base = wanted) }
+        val beats = FreeNames(taken(EventType.BEAT), { BeatNaming.validate(it, emptyList()) }, BeatNaming::freeName)
+        val conversations = FreeNames(taken(EventType.CONVERSATION), { ConversationNaming.validate(it, emptyList()) }, ConversationNaming::freeName)
         val events = input.events.map { event ->
-            val routine = event.routine
-            if (event.type == EventType.ROUTINE && routine != null) return@map event.copy(routine = freeRoutineName(routine, takenRoutines, routines))
-            if (event.type != EventType.CUSTOM_BLOCK) return@map event
-            val wanted = event.name ?: CustomBlockNaming.DEFAULT_NAME
-            // One that can't be a name at all is left as it is, for the validation to say why.
-            if (CustomBlockNaming.validate(wanted, emptyList()) != null) return@map event
-            val free = CustomBlockNaming.freeName(wanted, taken)
-            taken += free
-            names.putIfAbsent(wanted, free)
-            event.copy(name = free)
+            when (event.type) {
+                EventType.ROUTINE -> event.copy(routine = event.routine?.let(routines::of))
+                EventType.CUSTOM_BLOCK -> event.copy(name = customBlocks.of(event.name ?: CustomBlockNaming.DEFAULT_NAME))
+                EventType.BEAT -> event.copy(name = beats.of(event.name ?: BeatNaming.DEFAULT_NAME))
+                EventType.CONVERSATION -> event.copy(name = conversations.of(event.name ?: ConversationNaming.DEFAULT_NAME))
+                else -> event
+            }
         }
-        fun BlockDefinition.renamed() = when (this) {
-            is RoutineBlock.StartRoutine -> copy(routine = routines[routine] ?: routine)
-            is RoutineBlock.StopRoutine -> copy(routine = routines[routine] ?: routine)
-            else -> withCustomBlockCalls { call, _ -> if (call.manager == null) call.copy(block = names[call.block] ?: call.block) else call }
-        }
+        fun BlockDefinition.renamed() = withNames(renaming(NamedKind.ROUTINE, routines.given)).withNames(renaming(NamedKind.BEAT, beats.given)).withNames(renaming(NamedKind.CONVERSATION, conversations.given))
+            .withCustomBlockCalls { call, _ -> if (call.manager == null) call.copy(block = customBlocks.given[call.block] ?: call.block) else call }
         return Input(input.actorType, input.eventIndex, input.index, input.blocks.map { it.renamed() }, events.map { event -> event.asNewWith(event.blocks.map { it.renamed() }) })
     }
 
     /**
-     * [wanted], or a name none of the routines [taken] has, noted among [names].
+     * Names what is written, none after another of its kind.
      */
-    private fun freeRoutineName(wanted: String, taken: MutableList<String>, names: HashMap<String, String>): String {
-        if (RoutineNaming.validate(wanted) != null) return wanted
-        val free = RoutineNaming.freeName(taken, base = wanted)
-        taken += free
-        names.putIfAbsent(wanted, free)
-        return free
+    private class FreeNames(taken: List<String>, private val validate: (String) -> NameProblem?, private val freeName: (wanted: String, taken: List<String>) -> String) {
+        private val taken = taken.toMutableList()
+
+        /**
+         * What the first written with each name is called.
+         */
+        val given = HashMap<String, String>()
+
+        /**
+         * [wanted], or a name like it nothing has. One that can't be a name at all is left as it is, for the validation to say why.
+         */
+        fun of(wanted: String): String {
+            if (validate(wanted) != null) return wanted
+            val free = freeName(wanted, taken)
+            taken += free
+            given.putIfAbsent(wanted, free)
+            return free
+        }
     }
 
     private const val NO_EVENT = -1

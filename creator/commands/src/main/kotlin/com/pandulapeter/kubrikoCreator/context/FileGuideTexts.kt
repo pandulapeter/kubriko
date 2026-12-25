@@ -62,6 +62,17 @@ internal object FileGuideTexts {
           and folders only group them. types.md has their fields.
         - `.kubriko/blocks/<name>.json`: the custom Blocks every Actor type can call, each an EventDefinition (values.md) of the type
           `customBlock`.
+        - `.kubriko/conversations/<Name>.json`: what characters say to each other and to the player, each an EventDefinition of the type
+          `conversation`, named as its `name` says: `say` Blocks are its lines, `choice` Blocks what the player picks from, and a
+          `startConversation` Block starts it. Anything a character says to the player is one, never a text or a `log` Block.
+          Every game with one shows it in a text box; one showing it itself reads `GeneratedConversations`, and sets its `showsTextBox` to
+          false.
+        - A storyline is a Manager type (often called Story) with an Event of the type `beat` per step of the story, in order, whose
+          Properties are the facts the story remembers. A beat's Blocks run as a routine's do, and the story goes on once they have all
+          run, so what a beat waits for is its `waitUntil` or `waitForEvent` Block. `goToBeat` branches, `endStory` ends it, a `beat`
+          condition reads where it is from any type, and `journal` is what the player's journal says of the beat.
+        - `composeResources/values/generated_texts.xml`: what conversations and journals say, made from them like the `generated` package. To translate
+          a game, write the same keys into a file of `composeResources/values-<language>/`, keeping each `%1${'$'}s`.
         - `composeResources/files/scenes/**/<name>.json`: the Scenes (scenes.md). `.kubriko/scenes.json` has their descriptions.
         - The `generated` package is Kotlin made from these files. Never edit it: Kubriko Creator writes it again after every change.
 

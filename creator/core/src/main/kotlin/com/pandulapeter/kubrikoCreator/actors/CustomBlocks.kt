@@ -86,7 +86,7 @@ public fun haveSameSignature(parameters: List<PropertyDefinition>, other: List<P
 /**
  * The type that owns the custom Block [name] that [typeName] calls as its own: a Manager type itself, or the topmost type
  * of an Actor type's ancestors (or itself) declaring it, whose children's replace it; for an Actor type none of which
- * does, the stand-in of the project custom Blocks when [types] hold one declaring it ([ProjectCustomBlocks.withStandIn]);
+ * does, the stand-in of the project custom Blocks when [types] hold one declaring it ([StandIn.addedTo]);
  * [typeName] otherwise. A hand-written function's is [KotlinWord.OWNER].
  */
 public fun customBlockOwnerOf(typeName: String, name: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): String =

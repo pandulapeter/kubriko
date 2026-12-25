@@ -25,7 +25,11 @@ import kubriko.creator.generated.resources.block_pause_action_toggle
 import kubriko.creator.generated.resources.event_actor_added
 import kubriko.creator.generated.resources.event_actor_removed
 import kubriko.creator.generated.resources.event_added_to_scene
+import kubriko.creator.generated.resources.event_beat
 import kubriko.creator.generated.resources.event_collision
+import kubriko.creator.generated.resources.event_conversation
+import kubriko.creator.generated.resources.event_conversation_ended
+import kubriko.creator.generated.resources.event_conversation_started
 import kubriko.creator.generated.resources.event_custom_block
 import kubriko.creator.generated.resources.event_custom_event
 import kubriko.creator.generated.resources.event_decide_state
@@ -51,12 +55,14 @@ import kubriko.creator.generated.resources.ic_add_actor
 import kubriko.creator.generated.resources.ic_animation
 import kubriko.creator.generated.resources.ic_aspect_ratio
 import kubriko.creator.generated.resources.ic_bounce
+import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_camera
 import kubriko.creator.generated.resources.ic_camera_follow
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_collision
 import kubriko.creator.generated.resources.ic_condition
 import kubriko.creator.generated.resources.ic_console
+import kubriko.creator.generated.resources.ic_conversation
 import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_direction
@@ -145,6 +151,10 @@ internal val EventType.title: StringResource
         EventType.IN_REACH -> Res.string.event_in_reach
         EventType.OUT_OF_REACH -> Res.string.event_out_of_reach
         EventType.INTERACTED_WITH -> Res.string.event_interacted_with
+        EventType.CONVERSATION_STARTED -> Res.string.event_conversation_started
+        EventType.CONVERSATION_ENDED -> Res.string.event_conversation_ended
+        EventType.CONVERSATION -> Res.string.event_conversation
+        EventType.BEAT -> Res.string.event_beat
     }
 
 internal val EventType.icon: DrawableResource
@@ -170,6 +180,8 @@ internal val EventType.icon: DrawableResource
         EventType.IN_REACH -> Res.drawable.ic_move_towards
         EventType.OUT_OF_REACH -> Res.drawable.ic_leave
         EventType.INTERACTED_WITH -> Res.drawable.ic_select
+        EventType.CONVERSATION_STARTED, EventType.CONVERSATION_ENDED, EventType.CONVERSATION -> Res.drawable.ic_conversation
+        EventType.BEAT -> Res.drawable.ic_branch
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -217,13 +229,20 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_ANIMATION -> Res.drawable.ic_play
         BlockKind.IF, BlockKind.ELSE -> Res.drawable.ic_condition
         BlockKind.REPEAT, BlockKind.REPEAT_FOREVER -> Res.drawable.ic_loop
-        BlockKind.WAIT, BlockKind.WAIT_UNTIL -> Res.drawable.ic_timer
+        BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WAIT_FOR_EVENT -> Res.drawable.ic_timer
         BlockKind.WITH_ACTORS -> Res.drawable.ic_actor_type
         BlockKind.END -> Res.drawable.ic_end
         BlockKind.RUN_PARENT_EVENT -> Res.drawable.ic_actor_type
         BlockKind.CALL_BLOCK -> Res.drawable.ic_custom_block
         BlockKind.SEND_EVENT -> Res.drawable.ic_send
         BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE -> Res.drawable.ic_send
+        BlockKind.SAY, BlockKind.SAY_ALOUD, BlockKind.START_CONVERSATION -> Res.drawable.ic_conversation
+        BlockKind.CHOICE, BlockKind.HIGHLIGHT_CHOICE -> Res.drawable.ic_select
+        BlockKind.SECTION -> Res.drawable.ic_list
+        BlockKind.GO_TO_SECTION -> Res.drawable.ic_enter
+        BlockKind.GO_TO_BEAT -> Res.drawable.ic_branch
+        BlockKind.END_CONVERSATION, BlockKind.END_STORY -> Res.drawable.ic_stop
+        BlockKind.ADVANCE_CONVERSATION -> Res.drawable.ic_play
         BlockKind.NOTE -> Res.drawable.ic_edit
         BlockKind.LOG -> Res.drawable.ic_console
         BlockKind.KOTLIN -> Res.drawable.ic_code

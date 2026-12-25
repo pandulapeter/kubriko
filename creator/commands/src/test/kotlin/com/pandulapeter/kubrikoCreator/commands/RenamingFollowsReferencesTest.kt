@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
@@ -30,6 +31,9 @@ import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.Speaker
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
@@ -38,12 +42,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -90,6 +96,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.HANDS_ON,
         RelationKind.CARRIES,
         RelationKind.IS_CAST_AS,
+        RelationKind.HELD_WITH,
     )
 
     /**
@@ -101,6 +108,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.MEASURES,
         RelationKind.CHECKS_STATE_OF,
         RelationKind.CHECKS_MEMBER,
+        RelationKind.SAID_BY,
         RelationKind.READS_TIME_IN_STATE_OF,
         RelationKind.SENSES,
         RelationKind.LOOKS_FOR,
@@ -139,11 +147,13 @@ class RenamingFollowsReferencesTest {
      * (`FolderCommandsTest`).
      */
     private val folderKinds = setOf(RelationKind.IS_IN)
-    private val customEventKinds = setOf(RelationKind.SENDS, RelationKind.RECEIVES, RelationKind.NAMES_IN_KOTLIN)
+    private val beatKinds = setOf(RelationKind.DECLARES, RelationKind.GOES_ON_WITH, RelationKind.CHECKS_BEAT, RelationKind.NAMES_IN_KOTLIN)
+    private val conversationKinds = setOf(RelationKind.DECLARES, RelationKind.STARTS_CONVERSATION, RelationKind.CHECKS_CONVERSATION, RelationKind.NAMES_IN_KOTLIN)
+    private val customEventKinds = setOf(RelationKind.SENDS, RelationKind.RECEIVES, RelationKind.WAITS_FOR, RelationKind.NAMES_IN_KOTLIN)
 
     @Test
     fun everyKindOfReferenceIsCoveredByARename() {
-        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + castMemberKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + routineKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
+        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + castMemberKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + routineKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds + conversationKinds + beatKinds)
     }
 
     private fun CommandContext.writeFile(path: String, text: String) = File(project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text)
@@ -208,6 +218,7 @@ class RenamingFollowsReferencesTest {
         val context = commandContext(ball, brick, bigBrick, game, spawner)
         context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by", "Brick"))))
         context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Cornerstone", "Brick")))
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Laying", otherActorType = "Brick")))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Brick","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Brick\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Brick()")
@@ -507,11 +518,46 @@ class RenamingFollowsReferencesTest {
         val context = commandContext(villager, crier)
         context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by"))))
         context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CAST, put = listOf(CastMemberDefinition("Smith", "Villager")))
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting", blocks = listOf(ConversationBlock.Say(Speaker.Member("Smith"), "Hello")))))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Villager","state":"{\"castMember\":\"Smith\"}"},{"typeId":"Crier","state":"{\"friend\":\"Smith\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = \"Smith\"")
         context.assertFollowed(RelationSubject.CastMember("Smith"), RelationSubject.CastMember("Ironsmith"), castMemberKinds) {
             RenameCastMember.apply(context, RenameCastMember.Input("Smith", "Ironsmith"))
+        }
+    }
+
+    @Test
+    fun renamingAConversationFollowsEveryReferenceToIt() = runTest {
+        val greeter = ActorTypeDefinition(
+            name = "Greeter",
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        ConversationBlock.StartConversation("Greeting"),
+                        BlockDefinition.If(ConditionDefinition.Conversation(conversation = "Greeting")),
+                        BlockDefinition.End,
+                    ),
+                ),
+            ),
+        )
+        val context = commandContext(greeter)
+        context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting", blocks = listOf(ConversationBlock.StartConversation("Greeting")))))
+        context.writeFile("src/commonMain/kotlin/Game.kt", "val first = \"Greeting\"")
+        context.assertFollowed(RelationSubject.Conversation("Greeting"), RelationSubject.Conversation("Welcome"), conversationKinds) {
+            RenameConversation.apply(context, RenameConversation.Input("Greeting", "Welcome"))
+        }
+    }
+
+    @Test
+    fun renamingABeatFollowsEveryReferenceToIt() = runTest {
+        val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening", blocks = listOf(BlockDefinition.If(ConditionDefinition.Beat("Opening")), StoryBlock.GoToBeat("Opening"), BlockDefinition.End))))
+        val listener = ActorTypeDefinition("Listener", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.Beat("Opening")), BlockDefinition.End))))
+        val context = commandContext(story, listener)
+        context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Story.Beats.Opening")
+        context.assertFollowed(RelationSubject.Beat("Opening"), RelationSubject.Beat("Dawn"), beatKinds) {
+            RenameBeat.apply(context, RenameBeat.Input("Opening", "Dawn"))
         }
     }
 
@@ -524,6 +570,7 @@ class RenamingFollowsReferencesTest {
                 EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.ChangeNumber("damage", NumberValue.Fixed(1f)))),
                 EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER, arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(2f)))))),
                 EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("onHitReceived(null, 3f)"))),
+                EventDefinition(EventType.ROUTINE, routine = "wince", blocks = listOf(TimeBlock.WaitForEvent("Hit"))),
             ),
         )
         val context = commandContext(enemy)

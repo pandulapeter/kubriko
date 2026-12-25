@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
@@ -33,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
@@ -205,7 +207,9 @@ public object BlockCodeGenerator {
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
         is BlockDefinition.SwitchState -> StateCode.switchOf(block, scope)
-        is RoutineBlock -> RoutineCode.codeOf(block, scope)
+        is RoutineBlock -> NamedRoutineCode.codeOf(block, scope)
+        is ConversationBlock -> ConversationBlockCode.of(block, scope)
+        is StoryBlock -> error("A beat generates ${block::class.simpleName} itself (RoutineCode).")
         is OfferInteraction -> InteractionCode.offerOf(block, scope)
         is BlockDefinition.GoToScene -> KeyValueCode.scene(block.scene, scope)?.let { scene ->
             // A Scene value may name none while the game runs, which goes nowhere rather than to a Scene with no name.
@@ -389,11 +393,15 @@ public object BlockCodeGenerator {
      *
      * @param usesNumberText Whether it shows a number through [NUMBER_TEXT_FUNCTION].
      * @param managers The other Manager types whose Properties it shows.
+     * @param values The expressions of what its placeholders show, in their order.
+     * @param resourceText The text as a string resource has it, with `%1$s` for the first of [values].
      */
     internal data class TemplateLiteral(
         val code: String,
         val usesNumberText: Boolean,
         val managers: Set<String>,
+        val values: List<String>,
+        val resourceText: String,
     )
 
     /**
@@ -404,19 +412,22 @@ public object BlockCodeGenerator {
         var end = 0
         var usesNumberText = false
         val managers = mutableSetOf<String>()
+        val values = mutableListOf<String>()
+        val resourceText = StringBuilder()
         val code = buildString {
             append('"')
             PropertyPlaceholders.find(text).forEach { placeholder ->
                 // A color has no words to show, so its placeholder stays as it is written, as an unknown name's does.
                 val property = scope.propertyOf(placeholder)?.takeUnless { it is PropertyDefinition.Color } ?: return@forEach
                 appendEscaped(text.substring(end, placeholder.range.first))
-                append("\${").append(propertyExpression(PropertyReference(placeholder.name, PropertyKind.of(property), placeholder.manager), scope))
-                when (property) {
-                    is PropertyDefinition.Number -> append(".$NUMBER_TEXT_FUNCTION()")
-                    is PropertyDefinition.NumberList -> append(".joinToString { it.$NUMBER_TEXT_FUNCTION() }")
-                    is PropertyDefinition.TextList -> append(".joinToString()")
-                    else -> Unit
+                values += propertyExpression(PropertyReference(placeholder.name, PropertyKind.of(property), placeholder.manager), scope) + when (property) {
+                    is PropertyDefinition.Number -> ".$NUMBER_TEXT_FUNCTION()"
+                    is PropertyDefinition.NumberList -> ".joinToString { it.$NUMBER_TEXT_FUNCTION() }"
+                    is PropertyDefinition.TextList -> ".joinToString()"
+                    else -> ""
                 }
+                append("\${").append(values.last())
+                resourceText.append(text, end, placeholder.range.first).append("%${values.size}\$s")
                 if (property is PropertyDefinition.Number || property is PropertyDefinition.NumberList) usesNumberText = true
                 append('}')
                 managers += managersReachedBy(placeholder.manager, scope)
@@ -425,7 +436,7 @@ public object BlockCodeGenerator {
             appendEscaped(text.substring(end))
             append('"')
         }
-        return TemplateLiteral(code, usesNumberText, managers)
+        return TemplateLiteral(code, usesNumberText, managers, values, resourceText.append(text, end, text.length).toString())
     }
 
     public fun stringLiteral(text: String): String = buildString {

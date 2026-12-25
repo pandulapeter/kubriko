@@ -42,6 +42,15 @@ object FixtureProjectWriter {
         return checkNotNull(BlockTypeStore.open(directory)) { "No project in ${directory.absolutePath}." }
     }
 
+    /**
+     * Generates the code of the project of [store], which generates none while one of its files can't be read.
+     */
+    fun generate(store: BlockTypeStore) {
+        val unreadable = store.load().unreadableFiles
+        check(unreadable.isEmpty()) { "The fixture can't be read back: $unreadable" }
+        store.regenerateAll()
+    }
+
     const val EVERY_BLOCK = "every-block"
     const val PLAYABLE = "playable"
 }

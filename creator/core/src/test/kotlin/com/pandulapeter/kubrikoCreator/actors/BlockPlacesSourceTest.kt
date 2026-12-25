@@ -25,6 +25,7 @@ class BlockPlacesSourceTest {
         "BlockSections.kt: reaching" to "The Event is only asked about.",
         "AddEvent.kt: listOf" to "The Event is new.",
         "AddEvent.kt: blocks" to "The Event is new.",
+        "WaitingForEventCode.kt: listOfNotNull" to "The Event is new.",
         "TypeOutline.kt: blocks.mapNotNull" to "They are an outline.",
     )
 

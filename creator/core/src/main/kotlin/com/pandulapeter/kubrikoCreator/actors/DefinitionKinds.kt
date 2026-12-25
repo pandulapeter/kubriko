@@ -71,9 +71,29 @@ public object DefinitionKinds {
     )
 
     /**
+     * The project's conversations ([Conversations]), each the Event of one.
+     */
+    public val CONVERSATIONS: DefinitionKind<EventDefinition> = DefinitionKind(
+        id = "conversation",
+        directory = DefinitionPaths.CONVERSATIONS_DIRECTORY,
+        serializer = EventDefinition.serializer(),
+        nameOf = { conversation -> conversation.name?.takeIf { conversation.type == EventType.CONVERSATION } },
+        isValidName = ConversationNaming::isValid,
+        notOfKind = "It isn't a conversation.",
+        namedAs = NamedKind.CONVERSATION,
+        withNames = { conversation, transform -> conversation.withNames(transform) },
+        standInOf = { conversation -> Conversations.standIn(listOf(conversation)) },
+        // Event indices address them, as they do the project custom Blocks.
+        followed = List<EventDefinition>::eventsFollowing,
+        sharesNamesWithTypes = false,
+        // Only their names and who they are held with ([Conversations.partnersOf]).
+        isReadByTypeCode = false,
+    )
+
+    /**
      * All of them, in the order their files are read. Below the kinds, which have to be set before it.
      */
-    public val all: List<DefinitionKind<*>> = listOf(PROJECT_BLOCKS, CUSTOM_EVENTS, CAST)
+    public val all: List<DefinitionKind<*>> = listOf(PROJECT_BLOCKS, CUSTOM_EVENTS, CAST, CONVERSATIONS)
 
     /**
      * Those whose definitions no type, and none of each other, can be called as.
