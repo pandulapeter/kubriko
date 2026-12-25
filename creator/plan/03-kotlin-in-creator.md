@@ -43,23 +43,7 @@ game takes.
   its line when kept. This is how the graphics stay Kotlin and are still edited without typing. Tested with the session's
   unit tests and a round trip of the written-back line.
 
-## The AI and hand-written Kotlin
-
-Agents already read and edit every file with their own tools, under the turn's Keep and Undo. What a project with Kotlin of
-its own still needs from them:
-
-- **After a change** to Kotlin the assistant builds and reads the compiler's errors (the system prompt and `check_project`
-  say so) before it says it is done.
-- **The project's rules:** for agents that don't load them themselves (`AgentProfile`; Claude Agent does), every
-  `CLAUDE.md` and `AGENTS.md` on the way from a file to the project's root is given to the assistant with that file, tested
-  over `FakeAgent`, so a module's own rules (Tesselar's renderer and gameplay notes) reach it when it works there,
-  and it is told to keep them in step with what it changes.
-- **The ladder:** the system prompt keeps Blocks first for what a type does, a word for mechanics Blocks call, and Kotlin
-  for drawing, UI, and performance-critical code, and says that Kotlin called every frame follows the engine's
-  no-allocation rules. `EvalSet` gains requests on a fixture with Kotlin of its own ("make the water darker at night",
-  "the guard's new behavior needs to know whether the road is blocked").
-
 ## Order
 
-The other text files in the sidebar first, then the AI's rules, then the links between Blocks and Kotlin, the
-language server, formatting, and tuning values.
+Files changed from the sidebar first, then the rest of the links between Blocks and Kotlin, the language server, formatting,
+and tuning values.

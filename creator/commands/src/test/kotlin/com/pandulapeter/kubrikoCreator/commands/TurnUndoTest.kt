@@ -366,6 +366,20 @@ class TurnUndoTest {
     }
 
     @Test
+    fun whatAnAgentPromptedAgainChangesIsTheTurnsToo() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        val theme = File(root, "Theme.kt").apply { writeText("first") }
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision, goesOn = true))
+        val menu = File(root, "Menu.kt").apply { writeText("second") }
+        theme.writeText("corrected")
+        executor.turns.end("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertEquals(listOf(false, false), listOf(theme.exists(), menu.exists()))
+    }
+
+    @Test
     fun onlyMistakesTheTurnMadeAreItsOwn() = runTest {
         val executor = executor()
         File(root, ".kubriko/actors/Old.json").writeText("{")

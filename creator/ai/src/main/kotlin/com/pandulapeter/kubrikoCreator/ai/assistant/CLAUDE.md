@@ -88,6 +88,9 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   keeps the first announcement.
 - Downloads are checked against the published SHA-256 where there is one, and refuse archive entries outside their
   folder.
+- **The project's folder rules** (`context/FolderRules`): Claude Agent reads each `CLAUDE.md` on its way by itself, and no other agent
+  any. An agent hears where those it doesn't read are when its conversation starts, and once a turn changed a file, which of that
+  file's no tool call of its read, together with the turn's mistakes. They are named rather than sent, since a project's can be longer than the change.
 - When a turn ends as the agent meant it to, the mistakes it left in the project's files go back to the agent once, as
   part of the turn, so one Undo covers the fixes too.
 - Undo after a turn (`TurnReview`) puts the files it changed back, however the agent changed them (`AssistantTurns`),

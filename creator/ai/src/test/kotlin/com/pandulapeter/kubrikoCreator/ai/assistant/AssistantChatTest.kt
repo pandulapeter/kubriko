@@ -87,8 +87,9 @@ class AssistantChatTest {
                 endedPlans += turn.planAwaitingApproval
             },
             continued = continued,
+            readsClaudeFiles = readsClaudeFiles,
             project = object : OpenProjectAccess {
-                override suspend fun digest(): String? = null
+                override suspend fun digest(readsClaudeFiles: Boolean): String? = null
 
                 override fun changeLog(): ChangeLog? = changeLog
 
@@ -104,7 +105,9 @@ class AssistantChatTest {
                     lateWork += Triple(callId, paths, isOver)
                 }
 
-                override suspend fun newMistakes(toolsId: String, revision: Int): List<String> {
+                override suspend fun rulesUnreadFor(edited: Collection<String>, known: Collection<String>, readsClaudeFiles: Boolean) = if (FakeAgent.WRITTEN_FILE in edited && !readsClaudeFiles) rules - known.toSet() else emptyList()
+
+                override suspend fun newMistakes(toolsId: String, revision: Int, goesOn: Boolean): List<String> {
                     mistakesChecked?.let {
                         isChecking.complete(Unit)
                         it.await()
@@ -141,6 +144,8 @@ class AssistantChatTest {
     }
 
     private var mistakes = emptyList<String>()
+    private var rules = emptyList<String>()
+    private var readsClaudeFiles = false
     private var turnEdits = emptyList<CommandTarget>()
     private var turnsForgotten = emptyList<Int>()
     private var turnBeginning: CompletableDeferred<Unit>? = null
@@ -810,6 +815,41 @@ class AssistantChatTest {
         assertEquals(2, prompts.size)
         assertTrue(prompts.last().endsWith("Ball.json: no\nBat.json: no"))
         assertEquals(listOf(2), endedTurnPrompts)
+    }
+
+    @Test
+    fun theRulesOfAFolderTheAgentChangedAFileInAreHandedToItOnce() = blockingTest {
+        rules = listOf("ui/CLAUDE.md")
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        assertEquals(1, launcher.agents.single().prompts.size)
+        mistakes = listOf("Ball.json: no")
+        chat.sendAndWait("write")
+        val told = launcher.agents.single().prompts.last()
+        assertContains(told, "Ball.json: no\n\n")
+        assertTrue(told.endsWith("\nui/CLAUDE.md"), told)
+        mistakes = emptyList()
+        chat.sendAndWait("write")
+        assertEquals("write", launcher.agents.single().prompts.last(), "It knows them now.")
+    }
+
+    @Test
+    fun anEditThatFailedHasNoRulesToFollow() = blockingTest {
+        rules = listOf("ui/CLAUDE.md")
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("fail to write")
+        assertEquals(listOf("fail to write"), launcher.agents.single().prompts)
+        chat.sendAndWait("write")
+        assertTrue(launcher.agents.single().prompts.last().endsWith("\nui/CLAUDE.md"))
+    }
+
+    @Test
+    fun anAgentThatReadsTheRulesByItselfIsntHandedThem() = blockingTest {
+        rules = listOf("ui/CLAUDE.md")
+        readsClaudeFiles = true
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("write")
+        assertEquals(listOf("write"), launcher.agents.single().prompts)
     }
 
     @Test

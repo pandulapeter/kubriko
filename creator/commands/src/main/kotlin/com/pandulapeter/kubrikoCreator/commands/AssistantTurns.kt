@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.screenplay.newStyleMistakes
+import com.pandulapeter.kubrikoCreator.context.FolderRules
 import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
@@ -89,22 +90,35 @@ public class AssistantTurns internal constructor(
     }
 
     /**
+     * The rules ([FolderRules]) of the folders of the files at [edited] that aren't among those at [known], as the agent wrote
+     * both.
+     *
+     * @param readsClaudeFiles Whether the agent reads every `CLAUDE.md` by itself.
+     */
+    public suspend fun rulesUnreadFor(edited: Collection<String>, known: Collection<String>, readsClaudeFiles: Boolean): List<String> = withContext(context.ioDispatcher) {
+        FolderRules.above(context.project.rootDirectory, context.projectPathsOf(edited), context.projectPathsOf(known), readsClaudeFiles)
+    }
+
+    /**
      * The mistakes in the project's files that weren't there when the turn began, each on a line, but in files the user
      * changed through Kubriko Creator since, whose mistakes may be theirs (put back with an older turn, say), and where the
      * pages the turn changed newly break the screenplay's writing rules: the other pages are the user's own. A mistake whose
      * place changed (an Event was added above it, or its type was renamed) was there before.
+     *
+     * @param goesOn Whether the agent is prompted again whatever this finds, so that these aren't the files the turn leaves.
      */
-    public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
+    public suspend fun newMistakes(conversationId: String, revision: Int, goesOn: Boolean = false): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
         val look = lookChecked()
         val mistakes = look.checkpoint.releasedOnFailure {
             turn.newFileMistakes(look.mistakes).asLines() + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
         }
         turn.lastLook?.let(context.checkpoints::release)
+        val isLast = mistakes.isEmpty() && !goesOn
         // Mistakes found are sent back, and the agent's own edits that follow raise neither number `end` compares.
-        turn.lastLook = look.checkpoint.takeIf { mistakes.isEmpty() }
+        turn.lastLook = look.checkpoint.takeIf { isLast }
         turn.lastLookRevision = look.revision
-        if (mistakes.isNotEmpty()) look.checkpoint?.let(context.checkpoints::release)
+        if (!isLast) look.checkpoint?.let(context.checkpoints::release)
         if (turns[conversationId to revision] !== turn) turn.release()
         return mistakes
     }
@@ -203,7 +217,7 @@ public class AssistantTurns internal constructor(
         turn.keepOnlyChanged(changed.toSet(), context.checkpoints)
         val known = withContext(context.ioDispatcher) {
             turn.othersFiles = turn.filesOthersChanged(conversationId)
-            turn.writersSinceBegun().filterNot { (path, writers) -> turn.isEditedToo(path, writers) }.keys + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
+            turn.writersSinceBegun().filterNot { (path, writers) -> turn.isEditedToo(path, writers) }.keys + (turn.filesOtherTurnsEdited() - context.projectPathsOf(turn.editedPaths).toSet())
         }
         changed.filter { it !in known && !isGenerated(it) }.map(context::targetOfPath).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
@@ -370,19 +384,7 @@ public class AssistantTurns internal constructor(
 
     private fun isGenerated(path: String): Boolean = context.blockTypes?.codeLocation?.isGenerated(path) == true
 
-    private fun AssistantTurn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { it.toProjectPaths() }
-
-    private fun Collection<String>.toProjectPaths(): List<String> {
-        if (isEmpty()) return emptyList()
-        val root = context.project.rootDirectory.canonicalFile
-        return mapNotNull { path ->
-            try {
-                File(path).let { if (it.isAbsolute) it else File(root, path) }.canonicalFile.takeIf { it.startsWith(root) }?.relativeTo(root)?.invariantSeparatorsPath
-            } catch (_: IOException) {
-                null
-            }
-        }
-    }
+    private fun AssistantTurn.filesOtherTurnsEdited() = editedMeanwhile.flatMapTo(HashSet()) { context.projectPathsOf(it) }
 
     /**
      * The files as a turn begins, and the mistakes in them, checked only when they changed since [lastChecked], in one hold

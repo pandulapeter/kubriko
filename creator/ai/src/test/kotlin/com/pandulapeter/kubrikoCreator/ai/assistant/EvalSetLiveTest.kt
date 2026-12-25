@@ -35,7 +35,7 @@ class EvalSetLiveTest {
     @Test
     fun theRealAgentDoesWhatEveryRequestAsks() = liveTest(timeout = (REQUEST_TIMEOUT * 2 + SESSION_TIMEOUT) * requests.size) {
         val failures = requests.mapNotNull { request ->
-            withLiveSession(isBlank = request.isBlank) { session ->
+            withLiveSession(isBlank = request.isBlank, files = request.files) { session ->
                 val outcome = try {
                     answer(request.text, session)
                     Result.success(request.check(session.context))

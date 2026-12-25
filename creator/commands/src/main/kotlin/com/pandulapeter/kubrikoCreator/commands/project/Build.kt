@@ -22,7 +22,8 @@ import kotlinx.serialization.json.put
 public object Build : ActionCommand<NoInput> {
     override val name: String = "build"
     override val description: String = "Compiles the project, and returns whether it succeeded with the compiler problems it reported. " +
-        "Changes to Actor types reach the game only through a build, which play does on its own."
+        "Changes to Actor types reach the game only through a build, which play does on its own. " +
+        "Call it after changing Kotlin yourself, and fix what the compiler reports before saying the change is done."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
     override val runsBuildFiles: Boolean = true
 

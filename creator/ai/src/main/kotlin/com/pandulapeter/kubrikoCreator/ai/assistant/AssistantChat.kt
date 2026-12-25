@@ -60,6 +60,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param onTurnEnded Called after each turn with what keeping the conversation needs, so that it can be continued later.
  * @param continued What was kept of the conversation when it is an earlier one, or null for a new one. A plan that waited
  *   to be approved then ([EndedTurn.planAwaitingApproval]) is offered again once it is loaded.
+ * @param readsClaudeFiles Whether the agent reads the `CLAUDE.md` of the folders it works in by itself ([AgentProfile.readsClaudeFiles]).
  * @param clock The time, in milliseconds since the epoch.
  * @param firstPrompt What is sent as soon as the conversation is ready, for one started with a request, such as the
  *   writers' room's.
@@ -72,6 +73,7 @@ public class AssistantChat(
     private val onTurnEnded: suspend (EndedTurn) -> Unit = {},
     private val project: OpenProjectAccess = OpenProjectAccess.None,
     private val continued: SavedConversation? = null,
+    readsClaudeFiles: Boolean = true,
     private val clock: () -> Long = System::currentTimeMillis,
     firstPrompt: String? = null,
 ) {
@@ -162,7 +164,7 @@ public class AssistantChat(
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
-    private val turns = ProjectTurns(project, _transcript, toolsId) { isStopRequested }
+    private val turns = ProjectTurns(project, _transcript, toolsId, readsClaudeFiles) { isStopRequested }
     private val reviews = TurnReviews(scope, project, _transcript, toolsId, isBusy)
 
     init {

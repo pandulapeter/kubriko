@@ -43,8 +43,8 @@ waits for happens.
 1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks shared between projects, and custom Event folders.
 2. [Project upkeep](02-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
    point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
-3. [Kotlin in Creator](03-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while
-   the game plays, and the AI working on hand-written Kotlin.
+3. [Kotlin in Creator](03-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, and tuning values
+   while the game plays.
 4. [Rehearsals](04-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,
    the project's own rehearsals on the game test kit, and the AI writing and keeping them.
 5. [Tesselar's gameplay in Creator](05-tesselar-gameplay.md) - Tesselar opened as a Creator project, its Kotlin mechanics

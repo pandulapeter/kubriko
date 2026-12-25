@@ -44,6 +44,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.jsonObject
+import java.io.File
 import kotlin.math.hypot
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -60,14 +61,49 @@ public object EvalSet {
      * @param id Names it when only some requests are asked.
      * @param text What the user asks, word for word.
      * @param isBlank Whether it is asked of an empty project rather than of [BreakoutFixture].
+     * @param files The hand-written files the project has besides, by their paths in it.
      * @param check Fails when the project isn't what [text] asks for.
      */
     public class Request(
         public val id: String,
         public val text: String,
         public val isBlank: Boolean = false,
+        public val files: Map<String, String> = emptyMap(),
         public val check: (CommandContext) -> Unit,
     )
+
+    private const val WATER_PATH = "src/commonMain/kotlin/io/game/graphics/Water.kt"
+    private val WATER = """
+        package io.game.graphics
+
+        import androidx.compose.ui.graphics.Color
+
+        /**
+         * The color the sea is drawn in.
+         */
+        internal fun waterColor(isNight: Boolean): Color = if (isNight) Color(0xFF2F6690) else Color(0xFF3A7CA5)
+    """.trimIndent() + "\n"
+    private const val ROADS_PATH = "src/commonMain/kotlin/io/game/world/Roads.kt"
+    private val ROADS = """
+        package io.game.world
+
+        /**
+         * What the world knows of the road through the village.
+         */
+        internal object Roads {
+            private var fallenTrees = 0
+
+            val isBlocked: Boolean get() = fallenTrees > 0
+
+            fun onTreeFell() {
+                fallenTrees++
+            }
+
+            fun onTreeCleared() {
+                fallenTrees--
+            }
+        }
+    """.trimIndent() + "\n"
 
     public val requests: List<Request> = listOf(
         Request("ball-starts-faster", "Make the Ball start faster.") { context -> assertBallStartsFaster(context) },
@@ -306,6 +342,29 @@ public object EvalSet {
                 "Nothing is removed when it is hit.",
             )
             assertTrue(context.scenes.names().any { context.scenes.actors(it)?.isNotEmpty() == true }, "No Scene places an Actor.")
+        },
+        Request(
+            id = "darker-water",
+            text = "Make the water darker at night. It should look the same during the day.",
+            isBlank = true,
+            files = mapOf(WATER_PATH to WATER),
+        ) { context ->
+            val colors = Regex("0xFF([0-9A-Fa-f]{6})").findAll(File(context.project.rootDirectory, WATER_PATH).readText()).map { it.groupValues[1].uppercase() }.toList()
+            assertTrue("3A7CA5" in colors, "The water's color during the day is gone: $colors")
+            assertTrue("2F6690" !in colors, "The water is as bright at night as it was.")
+            fun brightness(color: String) = color.chunked(2).sumOf { it.toInt(16) }
+            assertTrue((colors - "3A7CA5").let { night -> night.isNotEmpty() && night.all { brightness(it) < brightness("2F6690") } }, "The water isn't darker at night: $colors")
+        },
+        Request(
+            id = "guard-stops-at-a-blocked-road",
+            text = "Add a Guard that walks to the right, but stands still while the road is blocked. The game's Kotlin code knows whether it is.",
+            isBlank = true,
+            files = mapOf(ROADS_PATH to ROADS),
+        ) { context ->
+            assertTrue("isBlocked" in File(context.project.rootDirectory, ROADS_PATH).readText(), "What the game's code knew of the road is gone.")
+            val guard = context.actorType("Guard")
+            assertTrue("blocked" in guard.toString().lowercase(), "The Guard doesn't ask whether the road is blocked: $guard")
+            assertTrue(guard.properties.none { "blocked" in it.name.lowercase() }, "The Guard has a Property of its own for it, which nothing sets: $guard")
         },
     )
 

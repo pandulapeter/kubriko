@@ -19,12 +19,15 @@ import kotlinx.serialization.json.JsonElement
  *   system prompt as it advertises taking it ([AntigravityMeta]), or else as its first prompt's leading text.
  * @param alwaysUsesHttpTools Whether the agent reaches Kubriko Creator's tools over HTTP even without advertising it.
  * @param usesAnthropicApiKey Whether the agent can sign in with the user's Anthropic API key ([ClaudeApiKey]).
+ * @param readsClaudeFiles Whether the agent reads the `CLAUDE.md` of every folder it works in by itself. It is told where
+ *   the other rules of folders are ([com.pandulapeter.kubrikoCreator.context.FolderRules]), and which it missed once it changed a file.
  * @param environment Variables the agent is started with, under any the user's own configuration sets.
  */
 public data class AgentProfile(
     val sessionMeta: ((systemPrompt: String) -> JsonElement)?,
     val alwaysUsesHttpTools: Boolean,
     val usesAnthropicApiKey: Boolean,
+    val readsClaudeFiles: Boolean = false,
     val environment: Map<String, String> = emptyMap(),
 ) {
     internal companion object {
@@ -32,6 +35,7 @@ public data class AgentProfile(
             sessionMeta = ClaudeAgentOptions::sessionMeta,
             alwaysUsesHttpTools = true,
             usesAnthropicApiKey = true,
+            readsClaudeFiles = true,
             // Claude Code gives up on a tool call after a minute, and ask_user waits for as long as the user takes.
             // What a task left in the background changes once its turn is over would be in no turn's Undo.
             environment = mapOf(

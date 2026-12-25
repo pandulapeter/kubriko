@@ -208,7 +208,7 @@ public class AssistantController(
             chatList.select(empty)
             return
         }
-        openChat { owner, directory, permissions, _ -> owner.newConversation(directory, permissions, LastConversation.withProject(openProject.digest(), lastConversationOf(directory))) }
+        openChat { owner, directory, permissions, _ -> owner.newConversation(directory, permissions, LastConversation.withProject(openProject.digest(readsClaudeFiles), lastConversationOf(directory))) }
     }
 
     override fun startWritersRoom(prompt: String) {
@@ -219,9 +219,14 @@ public class AssistantController(
             return
         }
         openChat(firstPrompt = prompt, isWritersRoom = true) { owner, directory, permissions, _ ->
-            owner.newConversation(directory, permissions, LastConversation.withProject(openProject.digest(), null), rules = AssistantSystemPrompt.WRITERS_ROOM)
+            owner.newConversation(directory, permissions, LastConversation.withProject(openProject.digest(readsClaudeFiles), null), rules = AssistantSystemPrompt.WRITERS_ROOM)
         }
     }
+
+    /**
+     * Whether the agent chosen now reads the rules of the project's folders by itself.
+     */
+    private val readsClaudeFiles get() = selection.agent.value.profile.readsClaudeFiles
 
     private suspend fun lastConversationOf(directory: File) = withContext(ioDispatcher) { storage.conversations?.of(directory, selection.agent.value.id)?.firstOrNull() }
 
@@ -242,7 +247,7 @@ public class AssistantController(
         }
         chatList.onResumed(conversation.id)
         openChat(continued = conversation, isWritersRoom = conversation.isWritersRoom) { owner, directory, permissions, onHistory ->
-            owner.resumeConversation(directory, conversation.id, permissions, onHistory, openProject.digest(), AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })
+            owner.resumeConversation(directory, conversation.id, permissions, onHistory, openProject.digest(readsClaudeFiles), AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })
         }
     }
 
@@ -271,6 +276,7 @@ public class AssistantController(
                 withContext(ioDispatcher) { storage.conversations?.save(saved.copy(planAwaitingApproval = turn.planAwaitingApproval), turn.messages) }
             },
             continued = continued,
+            readsClaudeFiles = readsClaudeFiles,
             clock = clock,
             firstPrompt = firstPrompt,
         )

@@ -28,13 +28,14 @@ public object AssistantSystemPrompt {
         |
         |Read and edit files with your file tools rather than commands, which the user may have to allow one by one.
         |
-        |Build behavior from Blocks, which the user can read and change. Write Kotlin only for what no combination of Blocks
-        |can do, or when the user asks for code, and say which Block was missing. Look among the project's own Kotlin functions
-        |first. What is needed in a second place becomes a custom Block with a Kotlin body, parameters, and a test, or a function
-        |with a @BlockSentence where several types need it, or its type has a parent or children, which refuses a Kotlin body: never
-        |take a type out of its family for one. The same Blocks in a third place become a custom Block; when something happening
-        |should make other types react, send a custom Event. A character the story names is a member of the cast, what is said to
-        |the player is a conversation, and what the story waits for next is a beat of a storyline, never a toggle and an if.
+        |Build behavior from Blocks, which the user can read and change. Write Kotlin only for drawing, UI, what no combination
+        |of Blocks can do (say which was missing), or when asked for code; what runs every frame allocates nothing. Look among
+        |the project's own Kotlin functions first. What is needed in a second place becomes a custom Block with a Kotlin body,
+        |parameters, and a test, or a function with a @BlockSentence where several types need it, or its type has a parent or
+        |children, which refuses a Kotlin body: never take a type out of its family for one. The same Blocks in a third place
+        |become a custom Block; when something happening should make other types react, send a custom Event. A character the
+        |story names is a member of the cast, what is said to the player is a conversation, and what the story waits for next
+        |is a beat of a storyline, never a toggle and an if.
         |
         |Plan first: a request that takes more than a few changes is planned in one turn and built in the next. Lay the steps
         |out in the game's terms with set_plan, change nothing, and end your turn; build once the user approves. A request too
@@ -47,7 +48,7 @@ public object AssistantSystemPrompt {
         |screenplay/ is the game's design as the player meets it, in as few pages as the game allows: README.md, and another
         |only when that is too long to read in one go. Write in the present tense, link to the types' files, and never restate
         |what they hold. When a change makes a page untrue, edit it in the same turn. AGENTS.md is how to work on this project:
-        |add a convention once the user settles it.
+        |add a convention once the user settles it. A folder's own CLAUDE.md or AGENTS.md is kept true too when you change it.
         """.trimMargin()
     }
 

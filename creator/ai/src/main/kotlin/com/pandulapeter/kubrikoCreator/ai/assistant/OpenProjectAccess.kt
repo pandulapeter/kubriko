@@ -26,8 +26,13 @@ import kotlinx.coroutines.flow.emptyFlow
  */
 public interface OpenProjectAccess {
 
-    /** The digest of the open project, which a conversation starts or is continued with, or null when none is open. */
-    public suspend fun digest(): String?
+    /**
+     * The digest of the open project, which a conversation starts or is continued with, or null when none is open.
+     *
+     * @param readsClaudeFiles Whether the agent reads the `CLAUDE.md` of the folders it works in by itself
+     *   ([AgentProfile.readsClaudeFiles]), rather than being told where they are.
+     */
+    public suspend fun digest(readsClaudeFiles: Boolean): String?
 
     /** The open project's changes, which a prompt sums up for the agent when the user made some since its last turn. */
     public fun changeLog(): ChangeLog?
@@ -47,8 +52,18 @@ public interface OpenProjectAccess {
      */
     public fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean)
 
-    /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
-    public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
+    /**
+     * The files with the rules of the folders whose files at [edited] an agent changed, but for those at [known], which it
+     * already knows of or reads by itself ([AgentProfile.readsClaudeFiles]).
+     */
+    public suspend fun rulesUnreadFor(edited: Collection<String>, known: Collection<String>, readsClaudeFiles: Boolean): List<String>
+
+    /**
+     * The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line.
+     *
+     * @param goesOn Whether the agent is prompted again in the turn even without any.
+     */
+    public suspend fun newMistakes(toolsId: String, revision: Int, goesOn: Boolean): List<String>
 
     /**
      * Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog], and returns the
@@ -77,7 +92,7 @@ public interface OpenProjectAccess {
     public companion object {
         /** No project, ever. */
         public val None: OpenProjectAccess = object : OpenProjectAccess {
-            override suspend fun digest(): String? = null
+            override suspend fun digest(readsClaudeFiles: Boolean): String? = null
 
             override fun changeLog(): ChangeLog? = null
 
@@ -87,7 +102,9 @@ public interface OpenProjectAccess {
 
             override fun noteLateWork(toolsId: String, callId: String, paths: List<String>, isOver: Boolean) = Unit
 
-            override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
+            override suspend fun rulesUnreadFor(edited: Collection<String>, known: Collection<String>, readsClaudeFiles: Boolean): List<String> = emptyList()
+
+            override suspend fun newMistakes(toolsId: String, revision: Int, goesOn: Boolean): List<String> = emptyList()
 
             override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = emptyList()
 
@@ -104,7 +121,7 @@ public interface OpenProjectAccess {
 
         /** The project whose commands [executor] gives, if one is open. */
         public fun of(executor: () -> CommandExecutor?): OpenProjectAccess = object : OpenProjectAccess {
-            override suspend fun digest(): String? = executor()?.context?.let { ConversationStart.of(it) }
+            override suspend fun digest(readsClaudeFiles: Boolean): String? = executor()?.context?.let { ConversationStart.of(it, readsClaudeFiles) }
 
             override fun changeLog(): ChangeLog? = executor()?.changeLog
 
@@ -120,7 +137,9 @@ public interface OpenProjectAccess {
                 executor()?.turns?.noteLateWork(toolsId, callId, paths, isOver)
             }
 
-            override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = executor()?.turns?.newMistakes(toolsId, revision).orEmpty()
+            override suspend fun rulesUnreadFor(edited: Collection<String>, known: Collection<String>, readsClaudeFiles: Boolean): List<String> = executor()?.turns?.rulesUnreadFor(edited, known, readsClaudeFiles).orEmpty()
+
+            override suspend fun newMistakes(toolsId: String, revision: Int, goesOn: Boolean): List<String> = executor()?.turns?.newMistakes(toolsId, revision, goesOn).orEmpty()
 
             override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = executor()?.turns?.end(toolsId, revision).orEmpty()
 

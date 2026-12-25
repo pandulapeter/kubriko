@@ -32,9 +32,10 @@ public object ProjectTree {
     internal val ignoredDirectoryNames = setOf("build", ".gradle", ".git", ".idea", ".kotlin", "kotlin-js-store", "node_modules")
 
     /**
-     * The folders IDEs and native builds keep their own files in, which a package or a resource folder may be called too.
+     * The folders IDEs, native builds, and coding agents (whole checkouts of other branches, in `.claude/worktrees`) keep their
+     * own files in, which a package or a resource folder may be called too.
      */
-    private val toolDirectoryNames = setOf("out", ".fleet", ".vscode", ".cxx", "Pods", "DerivedData", "xcuserdata")
+    private val toolDirectoryNames = setOf("out", ".fleet", ".vscode", ".cxx", "Pods", "DerivedData", "xcuserdata", "worktrees")
 
     /**
      * Every file and folder under [root], top down. Build, tool, and version control folders ([ignoredDirectoryNames] and

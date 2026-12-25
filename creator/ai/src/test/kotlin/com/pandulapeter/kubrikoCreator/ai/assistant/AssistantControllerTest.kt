@@ -619,7 +619,7 @@ class AssistantControllerTest {
     fun aContinuedConversationIsToldTheProjectsDigestAsItIsNow() = blockingTest {
         val digest = AtomicReference("One Scene.")
         val openProject = object : OpenProjectAccess by OpenProjectAccess.None {
-            override suspend fun digest() = digest.get()
+            override suspend fun digest(readsClaudeFiles: Boolean) = digest.get()
         }
         val earlier = controller(openProject = openProject)
         val chat = earlier.startChat()

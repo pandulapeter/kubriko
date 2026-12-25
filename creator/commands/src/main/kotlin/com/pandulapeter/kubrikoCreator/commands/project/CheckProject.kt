@@ -20,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 public object CheckProject : ReadCommand<NoInput> {
     override val name: String = "check_project"
-    override val description: String = "Reads the files in .kubriko/ and the Scenes again and lists every mistake in them, by file and place. Use it after editing them."
+    override val description: String = "Reads the files in .kubriko/ and the Scenes again and lists every mistake in them, by file and place. Use it after editing them; Kotlin is checked by build instead."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
     override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome = CommandOutcome.Success(JsonPrimitive(context.projectMistakes().asLines().joinToString("\n").ifEmpty { "No mistakes." }))

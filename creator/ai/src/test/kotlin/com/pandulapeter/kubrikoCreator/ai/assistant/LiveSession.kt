@@ -51,8 +51,8 @@ internal fun liveTest(timeout: Duration, block: suspend TestScope.() -> Unit) {
 /**
  * Runs [block] with a [LiveSession] on a fresh Breakout fixture, or on an empty project when [isBlank], closing it after.
  */
-internal suspend fun <T> TestScope.withLiveSession(isBlank: Boolean = false, block: suspend (LiveSession) -> T): T {
-    val session = LiveSession().apply { prepare(isBlank) }
+internal suspend fun <T> TestScope.withLiveSession(isBlank: Boolean = false, files: Map<String, String> = emptyMap(), block: suspend (LiveSession) -> T): T {
+    val session = LiveSession().apply { prepare(isBlank, files) }
     return try {
         block(session)
     } finally {
@@ -110,7 +110,7 @@ internal class LiveSession {
     )
 
     @OptIn(EditorMutation::class)
-    fun TestScope.prepare(isBlank: Boolean) {
+    fun TestScope.prepare(isBlank: Boolean, files: Map<String, String>) {
         File(projectDirectory, ".kubriko").mkdirs()
         File(projectDirectory, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
         val types = assertNotNull(BlockTypeStore.open(projectDirectory))
@@ -118,6 +118,7 @@ internal class LiveSession {
         context = commandContext(blockTypes = blockTypesController(repository = types), rootDirectory = projectDirectory, runner = unplayable)
         if (!isBlank) context.scenes.write("level-1", BreakoutFixture.level)
         executor = CommandExecutor(context, testScope())
+        files.forEach { (path, text) -> File(projectDirectory, path).apply { parentFile.mkdirs() }.writeText(text) }
         preparedFiles = projectFiles()
     }
 

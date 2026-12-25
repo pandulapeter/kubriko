@@ -47,6 +47,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -60,7 +61,7 @@ class EvalSetTest {
 
     @Test
     fun noRequestIsAlreadyDone() = runTest {
-        EvalSet.requests.forEach { request -> assertFailsWith<Throwable>("\"${request.id}\" passes on a project nothing was done to.") { request.check(project(request.isBlank)) } }
+        EvalSet.requests.forEach { request -> assertFailsWith<Throwable>("\"${request.id}\" passes on a project nothing was done to.") { request.check(project(request.isBlank, request.files)) } }
     }
 
     @Test
@@ -182,6 +183,27 @@ class EvalSetTest {
         check("saved-score", context)
     }
 
+    @Test
+    fun waterThatIsDarkerOnlyAtNightPasses() = runTest {
+        val context = projectOf("darker-water")
+        val water = File(context.project.rootDirectory, "src/commonMain/kotlin/io/game/graphics/Water.kt")
+        val before = water.readText()
+        water.writeText(before.replace("0xFF2F6690", "0xFF163147"))
+        check("darker-water", context)
+        water.writeText(before.replace("0xFF2F6690", "0xFF5F96C0"))
+        assertFailsWith<AssertionError> { check("darker-water", context) }
+        water.writeText(before.replace("0xFF2F6690", "0xFF163147").replace("0xFF3A7CA5", "0xFF102030"))
+        assertFailsWith<AssertionError> { check("darker-water", context) }
+    }
+
+    @Test
+    fun aGuardAskingTheGamesOwnCodePasses() = runTest {
+        val context = projectOf("guard-stops-at-a-blocked-road")
+        val asking = BlockDefinition.Kotlin("body.position += SceneOffset((if (io.game.world.Roads.isBlocked) 0f else 2f).sceneUnit, 0f.sceneUnit)")
+        context.blockTypes!!.put(ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(asking)))))
+        check("guard-stops-at-a-blocked-road", context)
+    }
+
     private suspend fun check(id: String, context: CommandContext) {
         val mistakes = context.projectMistakes().filterNot { "sounds/" in it.reason }
         assertEquals(emptyList(), mistakes, "What passes has no mistakes.")
@@ -197,11 +219,15 @@ class EvalSetTest {
         blockTypes!!.put(ball.copy(events = ball.events.map { if (it.otherActorType == "Brick") it.copy(blocks = change(it.blocks)) else it }))
     }
 
-    private fun TestScope.project(isBlank: Boolean = false): CommandContext {
-        if (isBlank) return commandContext()
-        return commandContext(*BreakoutFixture.types.toTypedArray()).also {
-            it.scenes.write("level-1", BreakoutFixture.level)
-            it.scenes.write("game-over", emptyList())
+    private fun TestScope.project(isBlank: Boolean = false, files: Map<String, String> = emptyMap()): CommandContext {
+        val context = if (isBlank) commandContext() else commandContext(*BreakoutFixture.types.toTypedArray())
+        if (!isBlank) {
+            context.scenes.write("level-1", BreakoutFixture.level)
+            context.scenes.write("game-over", emptyList())
         }
+        files.forEach { (path, text) -> File(context.project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text) }
+        return context
     }
+
+    private fun TestScope.projectOf(id: String) = EvalSet.requests.single { it.id == id }.let { project(it.isBlank, it.files) }
 }

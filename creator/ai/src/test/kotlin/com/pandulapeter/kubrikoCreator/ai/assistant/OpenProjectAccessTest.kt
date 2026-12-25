@@ -22,8 +22,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
@@ -33,7 +36,7 @@ class OpenProjectAccessTest {
     fun withoutAnOpenProjectNothingIsReadOrUndone() = runTest {
         val access = OpenProjectAccess.of { null }
 
-        assertNull(access.digest())
+        assertNull(access.digest(readsClaudeFiles = true))
         assertNull(access.changeLog())
         assertNull(access.undoTurn("conversation", sinceRevision = 0))
         assertNull(access.takeSummary("conversation"))
@@ -45,7 +48,21 @@ class OpenProjectAccessTest {
         val access = OpenProjectAccess.of { executor }
 
         assertSame(executor.changeLog, access.changeLog())
-        assertEquals(ConversationStart.of(executor.context), access.digest())
+        assertEquals(ConversationStart.of(executor.context), access.digest(readsClaudeFiles = true))
+    }
+
+    @Test
+    fun onlyAnAgentThatDoesntReadTheFoldersRulesIsToldOfThem() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val root = executor.context.project.rootDirectory
+        File(root, "ui/CLAUDE.md").apply { parentFile.mkdirs() }.writeText("No shadows.")
+        val access = OpenProjectAccess.of { executor }
+        assertFalse("ui/CLAUDE.md" in access.digest(readsClaudeFiles = true)!!)
+        assertContains(access.digest(readsClaudeFiles = false)!!, "ui/CLAUDE.md")
+        val menu = File(root, "ui/Menu.kt").path
+        assertEquals(listOf("ui/CLAUDE.md"), access.rulesUnreadFor(listOf(menu), known = emptyList(), readsClaudeFiles = false))
+        assertEquals(emptyList(), access.rulesUnreadFor(listOf("ui/Menu.kt"), known = listOf(menu, File(root, "ui/CLAUDE.md").path), readsClaudeFiles = false))
+        assertEquals(emptyList(), access.rulesUnreadFor(listOf(File(root.parentFile, "elsewhere/Menu.kt").path), known = emptyList(), readsClaudeFiles = false))
     }
 
     @Test
