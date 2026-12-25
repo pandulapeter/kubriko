@@ -1013,7 +1013,7 @@ class BlockTypeStoreTest {
         store.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
         store.renameDefinitionCase(DefinitionKinds.CUSTOM_EVENTS, "Hit", "HIT")
         val reopened = BlockTypeStore.open(root)!!
-        reopened.undoInterruptedRenames()
+        reopened.cleanUpInterruptedChanges()
         val loaded = reopened.load()
         assertEquals(listOf(ball.withFolder("toys")), loaded.types)
         assertEquals(listOf(hit), loaded.customEvents)
