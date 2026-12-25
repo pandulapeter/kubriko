@@ -32,16 +32,17 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-1. **Land the rest of the story**, which is in the working tree, uncommitted, and also kept as `refs/wip/creator-story`: saved games,
-   starting from a beat, the story panel, and the beats of a page. It compiles, its golden files and API dumps are written and read, and
-   it was reviewed, but the whole suite has not run on it yet. Run `./gradlew spotlessApply :creator:allTests
-   :tools:creator-session:desktopTest --continue`, fix what fails, and commit it with its plan file's deletion, which is in the tree too.
-2. **Land the reuse features**, in `refs/wip/creator` on top of that commit, never compiled but read through twice: Turn into a
-   Block and its reverse, Actors that stay when the Scene changes, custom Blocks given another Actor, and Kotlin bodies for the AI.
-   Apply them with `git diff refs/wip/creator-story refs/wip/creator | git apply -3`, compile, write the golden files again
-   (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`, `GeneratedCodeGoldenTest` and `FormatFixturesTest`, which fail that once), review their
-   diffs, and commit. Then delete both refs (`git update-ref -d`), and the worktree `git worktree list` still shows for them, if any.
-3. Then `01-reuse-and-traits.md` in its Order.
+1. **Land the reuse features** kept in `refs/wip/creator`, commits on top of `b59c665c4` that are in no branch: turning Blocks into a
+   custom Block and back, Actors that stay when the Scene changes, custom Blocks given another Actor, and a Kotlin body rather than a
+   Kotlin Block from the AI. They have their tests and were read through twice for errors, but nothing of them was ever compiled or run.
+   - `git diff b59c665c4 refs/wip/creator | git apply -3`, then compile every module's tests while writing the golden files again
+     (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`, `GeneratedCodeGoldenTest` and `FormatFixturesTest`, which fail that once), and read their diffs.
+   - Run the whole suite, fix what fails, and commit, a feature a commit where they come apart. Their parts of
+     `01-reuse-and-traits.md` are deleted by the diff already.
+   - `git update-ref -d refs/wip/creator` once they are in.
+2. Then `01-reuse-and-traits.md` in its Order.
+3. The next session on Linux or in CI runs the end-to-end checks (`VillageTest`), the template builds, and the web game: the story changed
+   the Village, the entry files, and the templates (versions 17 and 18), which only unit tests have checked.
 
 - A game that places its own Actors tells the registry which one is which member where it creates them
   (`GeneratedActorTypes.create`, `ActorCreationCode`).
