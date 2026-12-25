@@ -41,7 +41,7 @@ loses its number and moves to Waiting below, and the rest are numbered again, si
 waits for happens.
 
 1. [Project upkeep](01-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
-   point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
+   point (IntelliJ's run configurations included), opting existing projects in, and incremental builds.
 2. [Kotlin in Creator](02-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, and tuning values
    while the game plays.
 3. [Rehearsals](03-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,

@@ -23,6 +23,7 @@ console.
 - **The format freezes with the first release** (`../core/.../project/CLAUDE.md`): from then on a change that an older Creator would
   misread raises the format version with a migration.
 - **Updates:** Creator checks for a new release and offers it, never installing silently; whether it checks is a Creator setting.
+  The console's line saying a project is on a newer Kubriko than Creator's offers the update too.
 
 ## First-run setup
 

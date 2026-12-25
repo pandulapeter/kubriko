@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,8 +24,12 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
+import com.pandulapeter.kubrikoCreator.ui.components.SystemOpening
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -54,6 +59,37 @@ class WorkspaceConsoleTest {
         waitForIdle()
         onNodeWithText("Run the changed code").performClick()
         assertEquals(1, runs)
+    }
+
+    @Test
+    fun theLineSayingTheProjectUsesAnotherKubrikoOpensItsReleaseNotes() = uiTest(width = 1000) {
+        val opened = mutableListOf<String>()
+        val system = object : SystemOpening {
+            override fun openAddress(address: String) {
+                opened += address
+            }
+
+            override fun openFile(file: File) = Unit
+
+            override fun tellUnopened(target: String) = Unit
+        }
+        val raised = ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_CHANGED, arguments = listOf("0.10.0", "0.9.0"))
+        val other = ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_VERSION_NEWER, arguments = listOf("0.11.0"))
+        showing {
+            CompositionLocalProvider(LocalSystemOpening provides system) {
+                Column {
+                    WorkspaceConsole(
+                        lines = remember { MutableStateFlow(ConsoleLines(revision = 1, entries = listOf(raised, other), firstNumber = 0)) },
+                        onClear = {},
+                        panelLayout = remember { PanelLayout(emptyMap(), { _, _ -> }, {}) },
+                        availableHeight = 600.dp,
+                        expansion = remember { mutableStateOf(true) },
+                    )
+                }
+            }
+        }
+        onNodeWithText("What changed").performClick()
+        assertEquals(listOf("https://github.com/pandulapeter/kubriko/releases"), opened)
     }
 
     @Test

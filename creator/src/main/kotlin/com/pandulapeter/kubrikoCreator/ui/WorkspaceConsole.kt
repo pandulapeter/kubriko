@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
@@ -27,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelHeight
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_read_release_notes
 import kubriko.creator.generated.resources.action_run_waiting_game
 
 /**
@@ -59,6 +61,7 @@ internal fun WorkspaceConsole(
         if (opening.opensFor(console)) isExpanded = true
     }
     val height = rememberPanelHeight(Panel.CONSOLE, panelLayout)
+    val systemOpening = LocalSystemOpening.current
     PanelSplitter(
         state = height,
         availableHeight = availableHeight,
@@ -70,7 +73,11 @@ internal fun WorkspaceConsole(
         onExpandedChange = { isExpanded = it },
         onClear = onClear,
         listHeight = height.heightIn(availableHeight),
-        actionOf = remember(isGameWaiting, onRunWaitingGame) { waitingGameActionOf(isGameWaiting, onRunWaitingGame) },
+        actionOf = remember(isGameWaiting, onRunWaitingGame, systemOpening) {
+            val waitingActionOf = waitingGameActionOf(isGameWaiting, onRunWaitingGame)
+            val releaseNotesActionOf = releaseNotesActionOf { systemOpening.openAddress(KUBRIKO_RELEASES_URL) }
+            return@remember { entry -> waitingActionOf(entry) ?: releaseNotesActionOf(entry) }
+        },
         problemActions = problemActions,
         onRunChangedCode = onRunWaitingGame.takeIf { isGameWaiting },
         story = story,
@@ -84,6 +91,17 @@ internal fun waitingGameActionOf(isGameWaiting: Boolean, onRun: () -> Unit): (Co
     val runIt = ConsoleLineAction(Res.string.action_run_waiting_game, onRun)
     return { entry -> runIt.takeIf { isGameWaiting && (entry as? ConsoleEntry.Status)?.text in waitingGameStatuses } }
 }
+
+/**
+ * What the line saying the project was taken to another version of Kubriko offers: to read what changed in it, and in the
+ * versions between.
+ */
+internal fun releaseNotesActionOf(onOpen: () -> Unit): (ConsoleEntry) -> ConsoleLineAction? {
+    val readIt = ConsoleLineAction(Res.string.action_read_release_notes, onOpen)
+    return { entry -> readIt.takeIf { (entry as? ConsoleEntry.Status)?.text == WorkspaceStatus.KUBRIKO_VERSION_CHANGED } }
+}
+
+private const val KUBRIKO_RELEASES_URL = "https://github.com/pandulapeter/kubriko/releases"
 
 private val waitingGameStatuses = setOf(
     WorkspaceStatus.GAME_START_WAITING,

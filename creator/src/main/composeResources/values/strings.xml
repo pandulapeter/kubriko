@@ -242,6 +242,7 @@
     <string name="status_web_game_missing">The web build finished, but there's no game at %1$s to play.</string>
     <string name="status_web_game_reloaded">Built again, so the game's page loads again.</string>
     <string name="status_web_game_waiting_for_approval">The game's code changed since you last ran it, so its page is built again once you allow it to run.</string>
+    <string name="action_read_release_notes">What changed</string>
     <string name="action_run_waiting_game">Run it</string>
     <string name="game_start_waiting_notice">The game's code changed before it could start.</string>
     <string name="game_start_waiting_uncompared_notice">Some of the project can't be read, so the game's code may have changed before it could start.</string>

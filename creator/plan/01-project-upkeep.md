@@ -9,11 +9,6 @@
 -->
 # Project upkeep
 
-## Kubriko versions
-
-Opted-in projects follow Creator's own Kubriko version. Left: a link to the release notes of the versions a raise skipped, and the
-status line for a project on a newer Kubriko than Creator's offering `08-installing-creator.md`'s update once Creator updates itself.
-
 ## Incremental builds
 
 Creator's builds turn on Kotlin's internal incremental compilation of common code (`IncrementalCompilationPolicy`, around KT-62686).
@@ -124,5 +119,5 @@ lands with `09-export.md` → Editions; until then a project has one.
 
 ## Order
 
-Entry points first, then types and Scenes in every module, every resource, another instance's Managers, and Kubriko versions, which together are what `04-tesselar-gameplay.md` opens Tesselar with, then incremental
-builds.
+Entry points first, then types and Scenes in every module, every resource, and another instance's Managers, which together are
+what `04-tesselar-gameplay.md` opens Tesselar with, then incremental builds.
