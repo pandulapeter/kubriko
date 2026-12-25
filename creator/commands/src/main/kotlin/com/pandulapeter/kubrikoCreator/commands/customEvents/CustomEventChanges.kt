@@ -42,3 +42,8 @@ internal suspend fun CommandContext.changeCustomEvent(
     )
     return parts.singleOrNull()?.apply(this) ?: CompositeCommand.apply(this, CompositeCommand.Input(parts))
 }
+
+/**
+ * What takes the custom Event [name] away, leaving what refers to it.
+ */
+internal fun customEventDelete(name: String): Invocation<*> = Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(delete = mapOf(DefinitionKinds.CUSTOM_EVENTS to listOf(name))))

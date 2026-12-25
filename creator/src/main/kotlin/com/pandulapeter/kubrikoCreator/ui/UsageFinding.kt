@@ -28,4 +28,5 @@ internal fun usageSubjectOf(group: FolderGroup, name: String): RelationSubject =
     FolderGroup.SCENES -> RelationSubject.Scene(name)
     FolderGroup.PAGES -> RelationSubject.Page(name)
     FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> RelationSubject.Resource(name)
+    FolderGroup.CUSTOM_EVENTS -> RelationSubject.CustomEvent(name)
 }

@@ -14,6 +14,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * One of the project's custom Events ([CustomEvents]): something a Send Block tells every type that reacts to it with a
@@ -25,6 +26,8 @@ import kotlinx.serialization.Serializable
  *   Blocks read them as they read the type's Properties. Left out of the file while empty.
  * @param hasSender Whether only an Actor sends it, which its receiving Events then reach as the other Actor. Left out of
  *   the file while false.
+ * @param folder The folder it is in, as a path of folder names (`combat/bosses`), empty for none. Kept as where its file is,
+ *   not in the file.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -40,4 +43,5 @@ public data class CustomEventDefinition(
     @Description("Whether only an Actor type sends it, whose Actor the receiving Events then reach as the other Actor.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("hasSender") val hasSender: Boolean = false,
+    @Transient val folder: String = "",
 )

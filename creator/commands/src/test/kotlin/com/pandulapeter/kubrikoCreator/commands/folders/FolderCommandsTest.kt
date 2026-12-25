@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.commands.folders
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -26,7 +28,11 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
@@ -138,5 +144,54 @@ class FolderCommandsTest {
             ),
             told,
         )
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun customEventsMoveBetweenFoldersWhichAreMadeRenamedMovedAndDeletedLikeThoseOfTypes() = runTest {
+        val context = commandContext(bat)
+        val hit = CustomEventDefinition("Hit", folder = "combat/melee")
+        listOf(hit, CustomEventDefinition("Won")).forEach { context.blockTypes!!.putCustomEvent(it) }
+        fun state() = context.blockTypes!!.folders.value[DefinitionKinds.CUSTOM_EVENTS] to context.blockTypes.customEvents.value.map { it.name to it.folder }
+        val group = FolderGroup.CUSTOM_EVENTS
+        assertEquals(
+            setOf("combat", "combat/melee", "story") to listOf("Hit" to "combat/melee", "Won" to ""),
+            context.assertRoundTrip(Invocation(CreateFolder, CreateFolder.Input(group, "story"))) { state() },
+        )
+        assertEquals(
+            setOf("combat", "combat/melee", "story") to listOf("Hit" to "combat/melee", "Won" to "story"),
+            context.assertRoundTrip(Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input("Won", "story"))) { state() },
+        )
+        assertEquals(
+            setOf("fights", "fights/melee", "story") to listOf("Hit" to "fights/melee", "Won" to "story"),
+            context.assertRoundTrip(Invocation(RenameFolder, RenameFolder.Input(group, "combat", "fights"))) { state() },
+        )
+        assertEquals(
+            setOf("fights", "story", "story/melee") to listOf("Hit" to "story/melee", "Won" to "story"),
+            context.assertRoundTrip(Invocation(MoveFolder, MoveFolder.Input(group, "fights/melee", "story"))) { state() },
+        )
+        assertEquals(setOf("fights") to emptyList(), context.assertRoundTrip(Invocation(DeleteFolder, DeleteFolder.Input(group, "story"))) { state() })
+        assertEquals(setOf("enemies", "enemies/flying"), context.actorFolders())
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aCustomEventMovesOnlyWhereThereIsAFolder() = runTest {
+        val context = commandContext(bat)
+        context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", folder = "combat"))
+        assertEquals(Rejection(LookupProblem.FOLDER_MISSING, "enemies"), context.rejection(MoveCustomEventToFolder, MoveCustomEventToFolder.Input("Hit", "enemies")))
+        assertEquals(Rejection(LookupProblem.CUSTOM_EVENT_UNKNOWN, "Nope"), context.rejection(MoveCustomEventToFolder, MoveCustomEventToFolder.Input("Nope", "combat")))
+        assertNull(context.rejection(MoveCustomEventToFolder, MoveCustomEventToFolder.Input("Hit", "")))
+        assertEquals(Rejection(CommandProblem.NO_ACTOR_TYPES), commandContext(blockTypes = null).rejection(CreateFolder, CreateFolder.Input(FolderGroup.CUSTOM_EVENTS, "x")))
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aCustomEventKeepsItsFolderWhenItIsRenamedOrChanged() = runTest {
+        val context = commandContext(bat)
+        context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", folder = "combat"))
+        SetCustomEventDetails.apply(context, SetCustomEventDetails.Input("Hit", description = "Ouch."))
+        RenameCustomEvent.apply(context, RenameCustomEvent.Input("Hit", "Strike"))
+        assertEquals(listOf(CustomEventDefinition("Strike", description = "Ouch.", folder = "combat")), context.blockTypes.customEvents.value)
     }
 }

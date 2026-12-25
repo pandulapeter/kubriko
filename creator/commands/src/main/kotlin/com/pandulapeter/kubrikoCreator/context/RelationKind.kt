@@ -252,7 +252,7 @@ public enum class RelationKind(
     SHOWS("shows"),
 
     /**
-     * A type, Scene, or page in a folder, which only deleting the folder reports.
+     * A type, custom Event, Scene, or page in a folder, which only deleting the folder reports.
      */
     IS_IN("is in"),
 }

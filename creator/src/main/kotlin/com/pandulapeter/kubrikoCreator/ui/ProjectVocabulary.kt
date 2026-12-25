@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
  *
  * @param projectBlocks The project's own custom Blocks, which every Actor type can call and the `project` selection edits.
  * @param customEvents The project's custom Events, which every type's Blocks send and receive.
+ * @param customEventFolders Every folder of the custom Events, empty ones too.
  * @param conversations The conversations, which every type's Blocks start and the `conversations` selection edits.
  * @param cast The members of the cast, which every type's Blocks name like a type.
  * @param words The project's hand-written functions its Blocks can call.
@@ -33,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 internal data class ProjectVocabulary(
     val projectBlocks: List<EventDefinition> = emptyList(),
     val customEvents: List<CustomEventDefinition> = emptyList(),
+    val customEventFolders: Set<String> = emptySet(),
     val cast: List<CastMemberDefinition> = emptyList(),
     val conversations: List<EventDefinition> = emptyList(),
     val words: List<KotlinWord> = emptyList(),
@@ -60,6 +62,7 @@ internal fun vocabularyOf(blockTypes: BlockTypes?) = if (blockTypes == null) {
     ProjectVocabulary(
         projectBlocks = blockTypes.projectBlocks.collectAsState().value,
         customEvents = blockTypes.customEvents.collectAsState().value,
+        customEventFolders = blockTypes.folders.collectAsState().value[DefinitionKinds.CUSTOM_EVENTS].orEmpty(),
         cast = blockTypes.cast.collectAsState().value,
         conversations = blockTypes.definitions(DefinitionKinds.CONVERSATIONS).collectAsState().value,
         words = blockTypes.words.collectAsState().value,

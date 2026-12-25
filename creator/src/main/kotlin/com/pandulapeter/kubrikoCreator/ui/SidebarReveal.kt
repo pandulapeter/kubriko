@@ -39,8 +39,8 @@ internal fun sidebarRevealOf(selection: WorkspaceSelection, modules: List<Sideba
     fun itemIn(groups: List<FolderGroup>, name: String): SidebarReveal? = modules.firstNotNullOfOrNull { module ->
         groups.firstNotNullOfOrNull { group ->
             module.folderGroups[group]?.items?.firstOrNull { it.first == name }?.let { (_, folder) ->
-                val groupKey = SidebarKeys.folderGroup(module.path, group)
-                revealIn(module, SidebarKeys.itemRow(groupKey, name), folderKeys(groupKey, folder))
+                val (rowKey, openedKeys) = groupItemRevealOf(module.path, group, name, folder)
+                revealIn(module, rowKey, openedKeys)
             }
         }
     }
@@ -74,6 +74,14 @@ internal fun sidebarRevealOf(selection: WorkspaceSelection, modules: List<Sideba
         WorkspaceSelection.Story -> gameRow(SidebarFixedRow.STORY)
         WorkspaceSelection.GameMap -> gameRow(SidebarFixedRow.GAME_MAP)
     }
+}
+
+/**
+ * Where the item [name] in [folder] of [group] is in the list of [module], which has no band over it.
+ */
+internal fun groupItemRevealOf(module: String, group: FolderGroup, name: String, folder: String): SidebarReveal {
+    val groupKey = SidebarKeys.folderGroup(module, group)
+    return SidebarReveal(SidebarKeys.itemRow(groupKey, name), folderKeys(groupKey, folder))
 }
 
 /**

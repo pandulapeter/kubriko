@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
@@ -121,6 +122,21 @@ class BlockTypeStoreTest {
         store.deleteAndRegenerate("Ball")
         store.deleteFolder(BlockTypeKind.ACTOR, "toys")
         assertEquals(emptySet(), store.folders(BlockTypeKind.ACTOR))
+    }
+
+    @Test
+    fun theCodeGeneratedForACustomEventIsTheSameInAnyFolder() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val hit = CustomEventDefinition("Hit", description = "Something hit it.")
+        val receiver = ball.copy(events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        fun generatedWith(event: CustomEventDefinition): Map<String, String> {
+            store.regenerate(ProjectModel.EMPTY.copy(types = listOf(receiver), definitions = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, listOf(event))))
+            return generated.walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
+        }
+        val inNoFolder = generatedWith(hit)
+        assertTrue("Hit.kt" in inNoFolder || inNoFolder.values.any { "Hit" in it })
+        assertEquals(inNoFolder, generatedWith(hit.copy(folder = "combat/melee")))
     }
 
     @Test
@@ -988,7 +1004,7 @@ class BlockTypeStoreTest {
     @Test
     fun whatWasBeingRenamedOnlyInCaseGetsTheNameItHoldsBackOnceTheProjectOpensAgain() {
         optIn()
-        val hit = CustomEventDefinition("Hit")
+        val hit = CustomEventDefinition("Hit", folder = "combat")
         val store = BlockTypeStore.open(root)!!
         store.load()
         store.saveAndRegenerate(ball.withFolder("toys"))

@@ -31,11 +31,15 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
-import com.pandulapeter.kubrikoCreator.ui.NamedItem
-import com.pandulapeter.kubrikoCreator.ui.NamedItemList
-import com.pandulapeter.kubrikoCreator.ui.NamedItemTexts
+import com.pandulapeter.kubrikoCreator.ui.FolderGroupList
+import com.pandulapeter.kubrikoCreator.ui.FolderTreeActions
+import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import com.pandulapeter.kubrikoCreator.ui.ProjectVocabulary
+import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
@@ -43,21 +47,20 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
+import com.pandulapeter.kubrikoCreator.ui.folderDeleteOf
 import com.pandulapeter.kubrikoCreator.ui.freeNameAmong
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
+import com.pandulapeter.kubrikoCreator.ui.usageSubjectOf
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
+import com.pandulapeter.kubrikoCreator.workspace.SidebarFolderExpansion
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_delete_custom_event
 import kubriko.creator.generated.resources.action_new_custom_event
-import kubriko.creator.generated.resources.custom_event_name_placeholder
-import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.custom_events_none
 import kubriko.creator.generated.resources.ic_add
-import kubriko.creator.generated.resources.ic_send
 
 /**
- * The project's custom Events, master and detail: their names on the left, the one chosen on the right
+ * The project's custom Events, master and detail: their names in their folders on the left, the one chosen on the right
  * ([CustomEventDetails]).
  *
  * @param vocabulary The custom Events, and the shared custom Blocks, which send them too.
@@ -66,6 +69,8 @@ import kubriko.creator.generated.resources.ic_send
  * @param onCommandIfValid Applies a command unless it is rejected, returning why it was.
  * @param panelLayout The list's width, which the user drags at its edge.
  * @param onTypeSelected Opens the editor of the type of the given name.
+ * @param dragState Where custom Events and their folders are dragged to a folder.
+ * @param folderExpansion Where the folders left open are kept, if anywhere.
  * @param revealed The place the user or the AI went to, which chooses the custom Event shown when it names one.
  */
 @Composable
@@ -76,8 +81,10 @@ internal fun CustomEventsEditor(
     onCommandIfValid: (Invocation<*>) -> Rejection?,
     panelLayout: PanelLayout,
     onTypeSelected: (String) -> Unit,
+    dragState: SidebarDragState,
     modifier: Modifier = Modifier,
     revealed: Reveal? = null,
+    folderExpansion: SidebarFolderExpansion? = null,
 ) = BoxWithConstraints(modifier) {
     val customEvents = vocabulary.customEvents
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,25 +92,31 @@ internal fun CustomEventsEditor(
         (revealed?.place as? RevealedPlace.CustomEvent)?.let { selected = it.name }
     }
     val shown = shownCustomEvent(customEvents, selected)
-    val onRename = { name: String, newName: String ->
-        val rejection = onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName)))
+    val rename = { name: String, newName: String ->
+        val rejection = if (newName == name) null else onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName)))
         // The one shown stays so, also when it was only the first by name and the new name comes before it.
         if (rejection == null) selected = if (shown?.name == name) newName else shown?.name
-        rejection?.toFieldError()
+        rejection
     }
     val listWidth = rememberPanelWidth(Panel.CUSTOM_EVENTS, panelLayout)
     val row = PanelRow(maxWidth, panelsInRow = 1)
     Row(Modifier.fillMaxSize()) {
-        NamedItemList(
+        FolderGroupList(
             modifier = Modifier.sidePanel(listWidth.widthIn(row)),
-            items = remember(customEvents) { customEvents.sortedBy { it.name }.map { NamedItem(it.name, it.description) } },
-            icon = Res.drawable.ic_send,
-            texts = LIST_TEXTS,
-            subjectOf = RelationSubject::CustomEvent,
-            selected = shown?.name,
-            onSelected = { selected = it },
-            onRename = onRename,
-            onDelete = { onCommand(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(it))) {} },
+            group = FolderGroup.CUSTOM_EVENTS,
+            state = remember(customEvents, vocabulary.customEventFolders, shown?.name) { customEventGroupState(customEvents, vocabulary.customEventFolders, shown?.name) },
+            pinnedName = selected,
+            none = Res.string.custom_events_none,
+            actions = customEventActions(
+                shown = shown?.name,
+                onSelected = { selected = it },
+                onRename = rename,
+                onFindUsages = LocalUsageFinder.current ?: {},
+                onCommand = onCommand,
+                onCommandIfValid = onCommandIfValid,
+            ),
+            dragState = dragState,
+            folderExpansion = folderExpansion,
         ) { onMade ->
             IconActionButton(
                 icon = Res.drawable.ic_add,
@@ -125,16 +138,35 @@ internal fun CustomEventsEditor(
                 use = remember(shown, types, vocabulary.definitions) { useOf(shown, StandIn.addedTo(types, vocabulary.definitions)) },
                 onCommand = onCommand,
                 onCommandIfValid = onCommandIfValid,
-                onRename = { onRename(shown.name, it) },
+                onRename = { rename(shown.name, it)?.toFieldError() },
                 onTypeSelected = onTypeSelected,
             )
         }
     }
 }
 
-private val LIST_TEXTS = NamedItemTexts(
-    title = Res.string.custom_events,
-    none = Res.string.custom_events_none,
-    namePlaceholder = Res.string.custom_event_name_placeholder,
-    delete = Res.string.action_delete_custom_event,
+/**
+ * What the list does, each through the command for it: a folder with something in it, as a custom Event, is deleted once
+ * that is confirmed, and an empty one at once. A click on the [shown] one leaves it shown.
+ */
+private fun customEventActions(
+    shown: String?,
+    onSelected: (String) -> Unit,
+    onRename: (name: String, newName: String) -> Rejection?,
+    onFindUsages: (RelationSubject) -> Unit,
+    onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+    onCommandIfValid: (Invocation<*>) -> Rejection?,
+) = FolderTreeActions(
+    onSelected = { _, name -> onSelected(name) },
+    onSelectionCleared = { shown?.let(onSelected) },
+    onCreateItem = { _, name -> onCommandIfValid(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name))) },
+    onCreateFolder = { group, path -> onCommandIfValid(Invocation(CreateFolder, CreateFolder.Input(group, path))) },
+    onRenameFolder = { group, path, newName -> onCommandIfValid(Invocation(RenameFolder, RenameFolder.Input(group, path, newName))) },
+    onDeleteFolder = { group, path, isEmpty ->
+        val invocation = folderDeleteOf(group, path, isEmpty)
+        if (invocation.input.keepsContents) onCommandIfValid(invocation) else onCommand(invocation) {}
+    },
+    onRenameItem = { _, name, newName -> onRename(name, newName) },
+    onDeleteItem = { _, name -> onCommand(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))) {} },
+    onFindUsages = { group, name -> onFindUsages(usageSubjectOf(group, name)) },
 )

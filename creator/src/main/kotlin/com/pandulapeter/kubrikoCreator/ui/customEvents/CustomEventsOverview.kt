@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.customEvents
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEvents
+import com.pandulapeter.kubrikoCreator.ui.FolderTreeGroupState
 
 /**
  * What the custom Events editor shows of one custom Event besides its own fields: the types sending it and those
@@ -35,3 +36,14 @@ internal fun useOf(customEvent: CustomEventDefinition, types: List<BlockTypeDefi
  */
 internal fun shownCustomEvent(customEvents: List<CustomEventDefinition>, selected: String?) =
     customEvents.firstOrNull { it.name == selected } ?: customEvents.minByOrNull { it.name }
+
+/**
+ * What the list of the custom Events shows: [customEvents] in their [folders], each with what it means, and the [shown] one
+ * lit up.
+ */
+internal fun customEventGroupState(customEvents: List<CustomEventDefinition>, folders: Set<String>, shown: String?) = FolderTreeGroupState(
+    items = customEvents.map { it.name to it.folder },
+    folders = folders,
+    selectedName = shown,
+    descriptions = customEvents.mapNotNull { customEvent -> customEvent.description?.let { customEvent.name to it } }.toMap(),
+)

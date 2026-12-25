@@ -111,6 +111,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetai
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveCustomEventToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
@@ -288,7 +289,7 @@ class EveryWriteCommandTest {
             documents = listOf("notes.md"),
         ).also { context ->
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"))))
-            context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win"))
+            context.blockTypes!!.putCustomEvent(CustomEventDefinition("Win", folder = "combat"))
             context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake"))
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith))
             context.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting))
@@ -422,10 +423,12 @@ class EveryWriteCommandTest {
         Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.PAGES, "levels")),
         Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SPRITES, "ships", "boats")),
         Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.SPRITES, "ships")),
+        Invocation(DeleteFolder, DeleteFolder.Input(FolderGroup.CUSTOM_EVENTS, "combat")),
         Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SCENES, "worlds", "lands")),
         Invocation(MoveToFolder, MoveToFolder.Input("Enemy", "cast")),
         Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(SPRITE, "ships")),
         Invocation(MoveFontToFolder, MoveFontToFolder.Input(FONT, "small")),
+        Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input("Hit", "combat")),
         Invocation(CreateScene, CreateScene.Input("third")),
         Invocation(CreateScene, CreateScene.Input("far/third")),
         Invocation(DuplicateScene, DuplicateScene.Input("other", "far/third")),

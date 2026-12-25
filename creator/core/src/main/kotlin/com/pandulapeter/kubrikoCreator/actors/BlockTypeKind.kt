@@ -13,7 +13,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * What a block-built type becomes: an Actor type, whose Actors are placed in Scenes, or a Manager type, one instance
  * of which holds game-wide state (like the score) for the whole game.
  */
-public enum class BlockTypeKind {
+public enum class BlockTypeKind : FolderedKind {
     ACTOR,
     MANAGER,
+    ;
+
+    override val directory: String get() = "${DefinitionPaths.CREATOR_DIRECTORY}/${DefinitionPaths.definitionsFolder(this)}"
 }

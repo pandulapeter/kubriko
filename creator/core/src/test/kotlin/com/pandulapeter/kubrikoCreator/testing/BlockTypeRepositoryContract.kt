@@ -178,4 +178,30 @@ internal abstract class BlockTypeRepositoryContract {
         repository.save(ball, isReplacing = true)
         assertEquals(listOf(ball), repository.load().types)
     }
+
+    @Test
+    fun aDefinitionMovesBetweenTheFoldersOfItsKindWhichStayOnceItLeaves() = DefinitionKinds.all.filter { it.hasFolders }.forEach { assertMovesBetweenFolders(it) }
+
+    private fun <T : Any> assertMovesBetweenFolders(kind: DefinitionKind<T>) {
+        val repository = repository()
+        val sample = DefinitionKindSamples.of(kind)
+        val name = DefinitionKindSamples.nameOf(kind)
+        repository.saveDefinition(kind, kind.withFolder(sample, "combat/melee"))
+        assertEquals(setOf("combat", "combat/melee"), repository.folders(kind), "$kind")
+        assertEquals(emptySet(), repository.folders(BlockTypeKind.ACTOR), "$kind")
+        repository.saveDefinition(kind, kind.withFolder(sample, "combat"))
+        assertEquals(DefinitionSets.EMPTY.with(kind, listOf(kind.withFolder(sample, "combat"))), repository.load().definitions, "$kind")
+        repository.deleteFolder(kind, "combat")
+        assertEquals(setOf("combat", "combat/melee"), repository.folders(kind), "$kind")
+        val newName = name.dropLast(1) + name.last().uppercase()
+        repository.renameDefinitionCase(kind, name, newName)
+        val renamed = kind.withFolder(DefinitionKindSamples.of(kind, newName), "combat")
+        repository.saveDefinition(kind, renamed)
+        assertEquals(DefinitionSets.EMPTY.with(kind, listOf(renamed)), repository.load().definitions, "$kind")
+        repository.deleteDefinition(kind, newName)
+        repository.deleteFolder(kind, "combat")
+        assertEquals(emptySet(), repository.folders(kind), "$kind")
+        repository.createFolder(kind, "story")
+        assertEquals(setOf("story"), repository.folders(kind), "$kind")
+    }
 }

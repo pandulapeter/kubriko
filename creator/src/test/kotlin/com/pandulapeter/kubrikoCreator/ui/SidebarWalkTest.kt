@@ -342,6 +342,17 @@ class SidebarWalkTest {
         assertEquals(listOf("Ball", "Bat", "Paddle"), types.map { it.name })
     }
 
+    @Test
+    fun theKeysWalkOnOnceWhatIsBeingRenamedIsGone() = showingTheSidebar {
+        walkTo("Ball")
+        press(Key.F2)
+        types = types.filterNot { it.name == "Ball" }
+        waitForIdle()
+        walkTo("Bat")
+        press(Key.Delete)
+        assertEquals(listOf("Paddle"), types.map { it.name })
+    }
+
     private fun ComposeUiTest.pressWithPrimary(key: Key) {
         onAllNodes(isRoot()).onFirst().performKeyInput { withKeyDown(if (isRunningOnMacOs) Key.MetaLeft else Key.CtrlLeft) { pressKey(key) } }
         waitForIdle()

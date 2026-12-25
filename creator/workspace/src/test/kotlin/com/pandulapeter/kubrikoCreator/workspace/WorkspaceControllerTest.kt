@@ -690,11 +690,13 @@ class WorkspaceControllerTest {
         runCurrent()
         controller.playing.playTargets.choose(PlayTarget.DESKTOP)
         controller.sidebarExpansion.save(mapOf("module:game" to false))
+        controller.customEventsExpansion.save(mapOf("|folders:CUSTOM_EVENTS|combat" to false))
         controller.close()
         runCurrent()
         val local = File(root, LocalProjectStore.FOLDER)
         assertTrue(File(local, PlayTargetChoice.FILE_NAME).isFile)
         assertEquals("""{"choices":{"module:game":false}}""", File(local, SidebarFolderExpansion.FILE_NAME).readText().filterNot { it.isWhitespace() })
+        assertEquals("""{"choices":{"|folders:CUSTOM_EVENTS|combat":false}}""", File(local, SidebarFolderExpansion.CUSTOM_EVENTS_FILE_NAME).readText().filterNot { it.isWhitespace() })
     }
 
     /**

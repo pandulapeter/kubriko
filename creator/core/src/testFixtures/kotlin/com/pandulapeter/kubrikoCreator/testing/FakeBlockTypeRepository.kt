@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -115,7 +116,7 @@ public class FakeBlockTypeRepository(
             kind,
             storedDefinitions(kind).toSortedMap().mapNotNull { (name, definition) ->
                 val held = checkNotNull(kind.nameOf(definition))
-                if (held != name) misnamed += UnreadableBlockTypeFile(kind.pathOf(name), BlockTypeFileProblem.NameMismatch(held))
+                if (held != name) misnamed += UnreadableBlockTypeFile(kind.pathOf(name, kind.folderOf(definition)), BlockTypeFileProblem.NameMismatch(held))
                 definition.takeIf { held == name }
             },
         )
@@ -184,23 +185,29 @@ public class FakeBlockTypeRepository(
         return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated, supportFilesChangedByHand - overwriting)
     }
 
-    val folders = mutableMapOf<BlockTypeKind, MutableSet<String>>()
+    val folders = mutableMapOf<FolderedKind, MutableSet<String>>()
 
-    override fun folders(kind: BlockTypeKind): Set<String> = (folders[kind].orEmpty() + stored.values.filter { it.kind == kind }.map { it.folder })
-        .flatMapTo(sortedSetOf(), ::withParents)
+    override fun folders(kind: FolderedKind): Set<String> = (folders[kind].orEmpty() + foldersInUse(kind)).flatMapTo(sortedSetOf(), ::withParents)
 
-    override fun createFolder(kind: BlockTypeKind, path: String) {
+    private fun foldersInUse(kind: FolderedKind): List<String> = when (kind) {
+        is BlockTypeKind -> stored.values.filter { it.kind == kind }.map { it.folder }
+        is DefinitionKind<*> -> storedFoldersOf(kind)
+    }
+
+    private fun <T : Any> storedFoldersOf(kind: DefinitionKind<T>) = storedDefinitions(kind).values.map(kind::folderOf)
+
+    override fun createFolder(kind: FolderedKind, path: String) {
         if (path in failingNames) throw IOException("Locked.")
         writes += "create folder $path"
         folders.getOrPut(kind) { mutableSetOf() } += path
     }
 
-    override fun deleteFolder(kind: BlockTypeKind, path: String) {
+    override fun deleteFolder(kind: FolderedKind, path: String) {
         if (path in failingNames) throw IOException("Locked.")
         writes += "delete folder $path"
         val explicit = folders.getOrPut(kind) { mutableSetOf() }
         explicit += withParents(path) - path
-        if (stored.values.none { it.kind == kind && (it.folder == path || it.folder.startsWith("$path/")) }) {
+        if (foldersInUse(kind).none { it == path || it.startsWith("$path/") }) {
             explicit.removeAll { it == path || it.startsWith("$path/") }
         }
     }
@@ -232,16 +239,25 @@ public class FakeBlockTypeRepository(
         if (isFailing) throw IOException("Disk full.")
         val name = checkNotNull(kind.nameOf(definition))
         if (name in failingNames) throw IOException("Locked.")
-        requireReadable(kind.pathOf(name))
+        requireReadable(kind.locationOf(definition))
         writes += "save $kind $name"
-        storedDefinitions(kind)[name] = definition
+        keepFolderOf(kind, storedDefinitions(kind).put(name, definition))
     }
 
     override fun deleteDefinition(kind: DefinitionKind<*>, name: String) {
         if (isFailing) throw IOException("Disk full.")
         if (name in failingNames) throw IOException("Locked.")
         writes += "delete $kind $name"
-        definitionsByKind[kind]?.remove(name)
+        removeDefinition(kind, name)
+    }
+
+    private fun <T : Any> removeDefinition(kind: DefinitionKind<T>, name: String) = keepFolderOf(kind, storedDefinitions(kind).remove(name))
+
+    /**
+     * Keeps the folder [previous] was in, as [keepFolderOf] does a type's.
+     */
+    private fun <T : Any> keepFolderOf(kind: DefinitionKind<T>, previous: T?) {
+        if (previous != null && kind.folderOf(previous).isNotEmpty()) folders.getOrPut(kind) { mutableSetOf() } += withParents(kind.folderOf(previous))
     }
 
     override fun renameDefinitionCase(kind: DefinitionKind<*>, oldName: String, newName: String) {

@@ -113,10 +113,10 @@ internal class WriteQueue {
     /**
      * The types, and the paths of the project-wide definitions, whose changes aren't on disk yet, sorted.
      */
-    fun unsavedNames() = (inFlight + pending).mapNotNull { write ->
-        when (val subject = write.subject) {
+    fun unsavedNames() = (inFlight + pending).groupBy { it.subject }.mapNotNull { (subject, writes) ->
+        when (subject) {
             is FailedWrite.Subject.Type -> subject.name
-            is FailedWrite.Subject.Definition -> subject.kind.pathOf(subject.name)
+            is FailedWrite.Subject.Definition -> writes.firstNotNullOfOrNull { it.definitionPath } ?: subject.kind.pathOf(subject.name)
             else -> null
         }
     }.distinct().sorted()

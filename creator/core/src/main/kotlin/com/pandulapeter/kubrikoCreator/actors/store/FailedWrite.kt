@@ -34,7 +34,7 @@ public data class FailedWrite(
         public data class Definition(val kind: DefinitionKind<*>, val name: String) : Subject
 
         /**
-         * The type folder at [path].
+         * The folder of definitions at [path].
          */
         public data class Folder(val path: String) : Subject
 

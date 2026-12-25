@@ -86,7 +86,7 @@ private suspend fun CommandContext.placesNamingFolder(group: FolderGroup, from: 
     FolderGroup.SCENES -> placesNamingScenes(
         withContext(ioDispatcher) { scenes.scanNames() }.filter { FolderPaths.isWithin(FolderPaths.parentOf(it), to) }.associateBy { from + it.removePrefix(to) },
     )
-    FolderGroup.SPRITES, FolderGroup.FONTS -> FollowedPlaces()
+    FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.CUSTOM_EVENTS -> FollowedPlaces()
     FolderGroup.SOUNDS, FolderGroup.MUSIC -> {
         val (renames, moves) = withContext(ioDispatcher) {
             audioFilesMovedWith(resourceFilesOnDisk().map { it.path }.distinct(), to, from) to audioFolderMoves(to, from)
@@ -131,7 +131,7 @@ private suspend fun CommandContext.relocate(
         FolderGroup.SCENES -> withContext(ioDispatcher) {
             sceneFiles.map { (scene, file) -> PathMove(file, projectPathOf(scenes.fileOf(sceneRenames.getValue(scene)))) }
         }
-        FolderGroup.SPRITES, FolderGroup.FONTS -> emptyList()
+        FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.CUSTOM_EVENTS -> emptyList()
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> audioMoves
     }
     return withMentionsFollowed(moves, Applied(inverse = movingBack.thenRestoring(restoring)))

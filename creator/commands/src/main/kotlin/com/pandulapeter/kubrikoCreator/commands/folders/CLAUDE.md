@@ -15,6 +15,9 @@
   then deletes each thing (`contentDeletesOf`: an Actor type's descendants first, the pages' own images last), then its
   folders deepest first, as one step; its confirmation and the AI's result list the contents (a page's images too) and
   only the usages outside the folder (`RelationSubject.Folder`), and a type in it with a child outside refuses it.
+- **Custom Events' folders** are real ones of `.kubriko/events`, as a type's are of its kind's, and only a filing: no code and
+  no reference names them, so nothing follows a move. What has such folders is a `FolderedKind`, so another kind of project-wide
+  definition gets them by its arrangement (`DefinitionArrangement.InFolders`) and a `FolderGroup`.
 - A folder the sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in
   it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
   keeps its directory.

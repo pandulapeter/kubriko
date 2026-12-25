@@ -28,7 +28,7 @@ public object DefinitionKinds {
         withNames = { block, transform -> block.withNames(transform) },
         standInOf = { block -> ProjectCustomBlocks.standIn(listOf(block)) },
         // Event indices address them, in the editor and in the undo history.
-        followed = List<EventDefinition>::eventsFollowing,
+        arrangement = DefinitionArrangement.InShownOrder(List<EventDefinition>::eventsFollowing),
         sharesNamesWithTypes = false,
         isReadByTypeCode = false,
     )
@@ -46,7 +46,7 @@ public object DefinitionKinds {
         namedAs = NamedKind.CUSTOM_EVENT,
         withNames = { event, transform -> event.withNames(transform) },
         standInOf = { null },
-        followed = null,
+        arrangement = DefinitionArrangement.InFolders(folderOf = CustomEventDefinition::folder, withFolder = { event, folder -> event.copy(folder = folder) }),
         sharesNamesWithTypes = true,
         isReadByTypeCode = true,
     )
@@ -65,7 +65,7 @@ public object DefinitionKinds {
         namedAs = NamedKind.TYPE,
         withNames = { member, transform -> member.withNames(transform) },
         standInOf = { null },
-        followed = null,
+        arrangement = DefinitionArrangement.ByName(),
         sharesNamesWithTypes = true,
         isReadByTypeCode = true,
     )
@@ -84,7 +84,7 @@ public object DefinitionKinds {
         withNames = { conversation, transform -> conversation.withNames(transform) },
         standInOf = { conversation -> Conversations.standIn(listOf(conversation)) },
         // Event indices address them, as they do the project custom Blocks.
-        followed = List<EventDefinition>::eventsFollowing,
+        arrangement = DefinitionArrangement.InShownOrder(List<EventDefinition>::eventsFollowing),
         sharesNamesWithTypes = false,
         // Only their names and who they are held with ([Conversations.partnersOf]).
         isReadByTypeCode = false,

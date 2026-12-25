@@ -86,7 +86,7 @@ class HandWrittenNamesTest {
             context.fontFolders.move("pixel (1)", INNER)
             context.screenplay.refresh()
             context.blockTypes!!.putCustomEvent(CustomEventDefinition("CollisionWithWall", parameters = listOf(PropertyDefinition.Number("class"))))
-            context.blockTypes.putCustomEvent(CustomEventDefinition("EnemyBase"))
+            context.blockTypes.putCustomEvent(CustomEventDefinition("EnemyBase", folder = INNER))
         }
     }
 

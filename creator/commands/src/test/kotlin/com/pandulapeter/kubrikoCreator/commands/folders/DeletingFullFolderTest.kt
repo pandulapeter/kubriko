@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.Interactor
@@ -30,6 +32,8 @@ import com.pandulapeter.kubrikoCreator.commands.usagesOf
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -251,5 +255,27 @@ class DeletingFullFolderTest {
         CreateFolder.apply(context, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "props/walls"))
         val after = context.assertRoundTrip(deleting(FolderGroup.ACTOR_TYPES, "props")) { context.blockTypes!!.folders.value[BlockTypeKind.ACTOR].orEmpty() }
         assertEquals(emptySet(), after)
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aFolderOfCustomEventsGoesWithWhatSendsAndReceivesThem() = runTest {
+        val alarm = ActorTypeDefinition(
+            name = "Alarm",
+            events = listOf(
+                EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit"),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Won"), BlockDefinition.Stop())),
+            ),
+        )
+        val context = commandContext(alarm)
+        listOf(CustomEventDefinition("Hit", folder = "combat"), CustomEventDefinition("Won", folder = "combat/end"), CustomEventDefinition("Lost")).forEach { context.blockTypes!!.putCustomEvent(it) }
+        assertEquals(
+            listOf("Hit is in folder combat: it is deleted with the folder.", "Won is in folder combat: it is deleted with the folder."),
+            context.usagesOf(RelationSubject.Folder(FolderGroup.CUSTOM_EVENTS, "combat")).map { it.toString().removePrefix("custom Event ").removePrefix("Custom Event ") }.filter { "is in" in it },
+        )
+        val after = context.assertRoundTrip(deleting(FolderGroup.CUSTOM_EVENTS, "combat")) {
+            Triple(context.blockTypes!!.customEvents.value.map { it.name }, context.blockTypes["Alarm"]!!.events, context.blockTypes.folders.value[DefinitionKinds.CUSTOM_EVENTS])
+        }
+        assertEquals(Triple(listOf("Lost"), listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))), emptySet()), after)
     }
 }

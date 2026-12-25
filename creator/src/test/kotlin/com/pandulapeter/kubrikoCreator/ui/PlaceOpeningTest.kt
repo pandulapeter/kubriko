@@ -207,6 +207,7 @@ class PlaceOpeningTest {
         assertOpens(DefinitionPaths.definitionPath(ManagerTypeDefinition(name = "Score")), WorkspaceSelection.BlockType("Score"))
         assertOpens(DefinitionKinds.PROJECT_BLOCKS.pathOf("bounce"), WorkspaceSelection.BlockType(ProjectCustomBlocks.TYPE_NAME))
         assertOpens(DefinitionPaths.customEventPath("Hit"), WorkspaceSelection.CustomEvents)
+        assertOpens(DefinitionPaths.customEventPath("Hit", "combat/melee"), WorkspaceSelection.CustomEvents)
         assertEquals(RevealedPlace.CustomEvent("Hit"), selection.revealed.value?.place)
         assertOpens(scenePath, WorkspaceSelection.Scene("level"))
         assertOpens("screenplay/hero.md", WorkspaceSelection.Page("hero"))

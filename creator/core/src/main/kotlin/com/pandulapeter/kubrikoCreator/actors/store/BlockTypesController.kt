@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -28,7 +29,6 @@ import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.typesFollowing
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
-import com.pandulapeter.kubrikoCreator.actors.withParents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import kotlinx.coroutines.CancellationException
@@ -114,13 +114,8 @@ public class BlockTypesController(
     private val _unreadableFiles = MutableStateFlow(emptyList<UnreadableBlockTypeFile>())
     override val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>> = _unreadableFiles.asStateFlow()
 
-    /**
-     * The folders on disk, by the kind of type they hold, with a type in them or not: as the last load found them and
-     * this controller's changes left them since, so that a reload finds them the same.
-     */
-    private var knownFolders = emptyMap<BlockTypeKind, Set<String>>()
-    private val _folders = MutableStateFlow(emptyMap<BlockTypeKind, Set<String>>())
-    override val folders: StateFlow<Map<BlockTypeKind, Set<String>>> = _folders.asStateFlow()
+    private val definitionFolders = DefinitionFolders()
+    override val folders: StateFlow<Map<FolderedKind, Set<String>>> = definitionFolders.all
     private val _isLoaded = MutableStateFlow(false)
 
     /**
@@ -167,7 +162,7 @@ public class BlockTypesController(
             try {
                 writing.withLock {
                     val (loaded, storedFolders) = readRepository()
-                    knownFolders = storedFolders
+                    definitionFolders.setStored(storedFolders)
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
                     changing {
@@ -245,7 +240,11 @@ public class BlockTypesController(
     override fun <T : Any> definitions(kind: DefinitionKind<T>): StateFlow<List<T>> = definitions[kind].all
 
     @EditorMutation
-    override fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String>): Unit = changing { definitions[kind].replace(put, delete) }
+    override fun <T : Any> replaceDefinitions(kind: DefinitionKind<T>, put: List<T>, delete: List<String>): Unit = changing {
+        put.forEach { definitionFolders.add(kind, kind.folderOf(it)) }
+        definitions[kind].replace(put, delete)
+        showFolders()
+    }
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition): Unit = putAll(listOf(definition))
@@ -255,29 +254,29 @@ public class BlockTypesController(
         StandIn.entries.forEach { standIn -> types.lastOrNull { it.name == standIn.typeName }?.let { definitions[standIn.kind].setAll(it.events) } }
         val byName = types.filterNot { it.isStandIn }.associateBy { it.name }
         if (byName.isEmpty()) return@changing
-        byName.values.filter { it.folder.isNotEmpty() }.forEach { knownFolders = knownFolders.withFolder(it.kind, it.folder) }
+        byName.values.forEach { definitionFolders.add(it.kind, it.folder) }
         setTypes(_types.value.filter { it.name !in byName } + byName.values)
         byName.values.forEach { queue(PendingWrite.Save(it)) }
     }
 
     @EditorMutation
-    override fun createFolder(kind: BlockTypeKind, path: String) {
-        knownFolders = knownFolders.withFolder(kind, path)
-        updateFolders()
+    override fun createFolder(kind: FolderedKind, path: String) {
+        definitionFolders.add(kind, path)
+        showFolders()
         queue(PendingWrite.CreateFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
-    override fun deleteFolder(kind: BlockTypeKind, path: String) {
-        knownFolders = knownFolders + (kind to knownFolders[kind].orEmpty().filterTo(mutableSetOf()) { it != path && !it.startsWith("$path/") })
-        updateFolders()
+    override fun deleteFolder(kind: FolderedKind, path: String) {
+        definitionFolders.remove(kind, path)
+        showFolders()
         queue(PendingWrite.DeleteFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
     override fun delete(name: String): Unit = changing {
         // A deleted type leaves its folder behind, as a type moved out of it does.
-        get(name)?.takeIf { it.folder.isNotEmpty() }?.let { deleted -> knownFolders = knownFolders.withFolder(deleted.kind, deleted.folder) }
+        get(name)?.let { definitionFolders.add(it.kind, it.folder) }
         setTypes(_types.value.filter { it.name != name })
         if (_selectedName.value == name) _selectedName.value = null
         queue(PendingWrite.Delete(name))
@@ -366,8 +365,8 @@ public class BlockTypesController(
             isReloadRequested = true
             return false
         }
-        if (refused.isNotEmpty() || loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
-            knownFolders = storedFolders
+        if (refused.isNotEmpty() || loaded.types != _types.value || definitionFolders.differFrom(storedFolders) || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
+            definitionFolders.setStored(storedFolders)
             setUnreadableFiles(loaded.unreadableFiles)
             _convertedNames.value = loaded.convertedNames
             changing {
@@ -386,7 +385,7 @@ public class BlockTypesController(
 
     private fun readAgainIfUnopened(loaded: LoadedBlockTypes) = if (loaded.unreadableFiles.any { it.problem is BlockTypeFileProblem.Unopened }) readRetries.onFailed() else readRetries.onSucceeded()
 
-    private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() to BlockTypeKind.entries.associateWith(repository::folders) }
+    private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() to FolderedKind.all.associateWith(repository::folders) }
 
     private fun setUnreadableFiles(files: List<UnreadableBlockTypeFile>) {
         val previous = _unreadableFiles.value
@@ -420,16 +419,15 @@ public class BlockTypesController(
         _types.value = sorted
         _actorTypes.value = sorted.filterIsInstance<ActorTypeDefinition>()
         _managerTypes.value = sorted.filterIsInstance<ManagerTypeDefinition>()
-        updateFolders()
+        showFolders()
     }
 
-    private fun updateFolders() {
-        _folders.value = BlockTypeKind.entries.associateWith { kind ->
-            _types.value.filter { it.kind == kind && it.folder.isNotEmpty() }.fold(knownFolders[kind].orEmpty().withParents()) { folders, type -> folders + setOf(type.folder).withParents() }
+    private fun showFolders() = definitionFolders.show { kind ->
+        when (kind) {
+            is BlockTypeKind -> _types.value.filter { it.kind == kind }.map { it.folder }
+            is DefinitionKind<*> -> definitions.foldersInUse(kind)
         }
     }
-
-    private fun Map<BlockTypeKind, Set<String>>.withFolder(kind: BlockTypeKind, path: String) = this + (kind to (get(kind).orEmpty() + path).withParents())
 
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
         writes.add(write.writtenBy(repository.currentWriters()), haveTypesChanged)

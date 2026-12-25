@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +50,7 @@ import org.jetbrains.compose.resources.painterResource
  * selected, take the [accent] of what the row is, and its name highlights what the sidebar's filter matches in it
  * ([LocalSidebarFilter]). Its [actions] are offered by a ⋮ button that shows while it is
  * pointed at, and by its right-click menu, its Rename by [RENAME_SHORTCUT] too, with moving it to another folder when it is
- * something that can be [moved].
+ * something that can be [moved]. A [description] is a second line under the name.
  */
 @Composable
 internal fun SidebarItem(
@@ -58,6 +59,7 @@ internal fun SidebarItem(
     onClick: (() -> Unit)?,
     isSelected: Boolean = false,
     detail: String? = null,
+    description: String? = null,
     flashKey: Any? = null,
     depth: Int = 0,
     accent: Accent? = null,
@@ -78,7 +80,7 @@ internal fun SidebarItem(
         modifier = modifier
             .then(folderChooserAnchor.modifier)
             .fillMaxWidth()
-            .height(32.dp)
+            .then(if (description == null) Modifier.height(32.dp) else Modifier)
             .then(if (isSelected) Modifier.background(accent?.container ?: MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .flashBackground(flashKey)
             .sidebarRow(onClick = onClick, actions = offeredActions, menu = menu, isSelected = isSelected)
@@ -106,14 +108,27 @@ internal fun SidebarItem(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                modifier = Modifier.weight(1f, fill = false),
-                text = rememberFilterHighlighted(text),
-                style = MaterialTheme.typography.bodyMedium,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(
+                modifier = Modifier.weight(1f, fill = false).then(if (description == null) Modifier else Modifier.padding(vertical = 6.dp)),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = rememberFilterHighlighted(text),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (description != null) {
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (detail != null) {
                 Text(
                     text = detail,

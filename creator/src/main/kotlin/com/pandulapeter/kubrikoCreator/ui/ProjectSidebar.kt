@@ -17,14 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,15 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -135,10 +130,8 @@ internal fun ProjectSidebar(
     val listState = rememberLazyListState()
     val walk = rememberSidebarWalk(listState)
     val naming = walk.naming
-    val previousRows = remember { arrayOfNulls<SidebarRows>(1) }
-    val rows by remember(shownModules, isGrouped, tree) {
-        derivedStateOf { SidebarRows.of(shownModules, isGrouped, tree, previousRows[0]).also { previousRows[0] = it } }
-    }
+    val rows by rememberSidebarRows(shownModules, isGrouped, tree)
+    EndingLostNaming(naming, modules)
     val currentFlash by rememberUpdatedState(SidebarFlash(flashedName, flashKey))
     val flash = remember { { currentFlash } }
     var revealedKey by remember { mutableStateOf<String?>(null) }
@@ -214,17 +207,6 @@ internal fun ProjectSidebar(
             )
         }
     }
-}
-
-/**
- * Scrolls the sidebar's list while something is held near its top or bottom edge, so that it can be dropped in a folder out
- * of view.
- */
-@Composable
-private fun Modifier.scrolledWhileDraggedOver(listState: LazyListState, dragState: SidebarDragState): Modifier {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
-    ScrollingAtEdges(listState, isDragging = dragState.dragged != null, maximumStep = 24.dp) { edge, maximumStep -> edgeScrollStep(bounds, dragState.pointer, edge, maximumStep) }
-    return onGloballyPositioned { bounds = it.boundsInRoot() }
 }
 
 /**

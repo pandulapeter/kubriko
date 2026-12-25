@@ -147,7 +147,7 @@ public sealed interface RelationSubject {
     }
 
     /**
-     * A folder of the sidebar, by its path (`enemies/flying`), with everything in it.
+     * A folder of the sidebar or of the custom Events, by its path (`enemies/flying`), with everything in it.
      */
     public data class Folder(
         val group: FolderGroup,

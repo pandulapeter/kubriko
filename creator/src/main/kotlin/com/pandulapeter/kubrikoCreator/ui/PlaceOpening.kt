@@ -130,7 +130,7 @@ internal class PlaceOpening(
     private fun targetAt(path: String): CommandTarget? {
         codeLocation?.typeGeneratedInto(path)?.let { type -> return CommandTarget.BlockType(type) }
         val name = path.substringAfterLast('/').substringBeforeLast('.')
-        DefinitionKinds.all.firstOrNull { it.pathOf(name) == path }?.let { kind -> return targetOf(kind, name) }
+        DefinitionKinds.all.firstOrNull { if (it.hasFolders) it.holds(path) && path.endsWith(".json") else it.pathOf(name) == path }?.let { kind -> return targetOf(kind, name) }
         return when (val mention = Mention.of(path)) {
             is Mention.ActorType -> CommandTarget.BlockType(mention.name)
             is Mention.ManagerType -> CommandTarget.BlockType(mention.name)

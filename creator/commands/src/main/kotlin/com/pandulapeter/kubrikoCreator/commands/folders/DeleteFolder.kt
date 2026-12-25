@@ -46,7 +46,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.keepsContents -> when {
-            input.group.kind != null && context.blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
+            input.group.folderedKind != null && context.blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
             !input.group.isAudio && context.itemsOf(input.group).any { (_, folder) -> FolderPaths.isWithin(folder, input.path) } ->
                 Rejection(CommandProblem.FOLDER_NOT_EMPTY, input.path)
             else -> null

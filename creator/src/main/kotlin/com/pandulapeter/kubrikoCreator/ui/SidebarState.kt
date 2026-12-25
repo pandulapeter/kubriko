@@ -13,8 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -54,7 +54,7 @@ internal fun rememberFolderTreeGroupsOf(
 @Composable
 internal fun rememberFolderTreeGroups(
     types: List<BlockTypeDefinition>?,
-    typeFolders: Map<BlockTypeKind, Set<String>>,
+    typeFolders: Map<FolderedKind, Set<String>>,
     selectedTypeName: String?,
     sceneNames: List<String>,
     sceneFolders: Set<String>,
@@ -76,7 +76,7 @@ internal fun rememberFolderTreeGroups(
  */
 internal fun folderTreeGroups(
     types: List<SidebarType>?,
-    typeFolders: Map<BlockTypeKind, Set<String>>,
+    typeFolders: Map<FolderedKind, Set<String>>,
     selectedTypeName: String?,
     sceneNames: List<String>,
     sceneFolders: Set<String>,
@@ -85,7 +85,7 @@ internal fun folderTreeGroups(
 ): Map<FolderGroup, FolderTreeGroupState> = buildMap {
     put(FolderGroup.PAGES, pages)
     if (types != null) {
-        listOf(FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES).forEach { group -> put(group, typeGroupState(types.filter { it.kind == group.kind }, typeFolders[group.kind].orEmpty(), selectedTypeName)) }
+        listOf(FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES).forEach { group -> put(group, typeGroupState(types.filter { it.kind == group.kind }, group.kind?.let(typeFolders::get).orEmpty(), selectedTypeName)) }
     }
     put(FolderGroup.SCENES, FolderTreeGroupState(sceneNames.map { it to FolderPaths.parentOf(it) }, sceneFolders, openSceneName))
 }

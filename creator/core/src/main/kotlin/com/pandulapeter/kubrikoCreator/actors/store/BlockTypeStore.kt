@@ -18,8 +18,10 @@ import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -47,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetFiles
@@ -136,7 +139,7 @@ public class BlockTypeStore private constructor(
         requireRoot()
         @Suppress("UNCHECKED_CAST")
         val files = definitionFiles.getValue(kind) as NamedDefinitionFiles<T>
-        files.write(checkNotNull(kind.nameOf(definition)), definition)
+        files.write(definition)
     }
 
     @Synchronized
@@ -151,16 +154,19 @@ public class BlockTypeStore private constructor(
         definitionFiles.getValue(kind).renameCase(oldName, newName)
     }
 
-    override fun folders(kind: BlockTypeKind): Set<String> = typeFiles.folders(kind)
-
-    override fun createFolder(kind: BlockTypeKind, path: String) {
-        requireRoot()
-        File(typeFiles.directory(kind), path).mkdirs()
+    override fun folders(kind: FolderedKind): Set<String> {
+        val directory = File(rootDirectory, kind.directory)
+        return ProjectTree.walkListable(directory).filter { it.isDirectory && it != directory }.mapTo(sortedSetOf()) { it.relativeTo(directory).invariantSeparatorsPath }
     }
 
-    override fun deleteFolder(kind: BlockTypeKind, path: String) {
+    override fun createFolder(kind: FolderedKind, path: String) {
         requireRoot()
-        val folder = File(typeFiles.directory(kind), path)
+        File(rootDirectory, DefinitionPaths.folderPath(kind, path)).mkdirs()
+    }
+
+    override fun deleteFolder(kind: FolderedKind, path: String) {
+        requireRoot()
+        val folder = File(rootDirectory, DefinitionPaths.folderPath(kind, path))
         if (folder.walkTopDown().none { it.isFile }) folder.deleteRecursively()
     }
 

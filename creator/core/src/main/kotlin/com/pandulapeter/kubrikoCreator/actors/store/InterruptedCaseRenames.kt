@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import kotlinx.serialization.SerializationException
@@ -32,7 +31,7 @@ internal object InterruptedCaseRenames {
      * generated class of a type with it, noting both through [record]. One that can't be read or moved stays. Blocks.
      */
     fun undo(rootDirectory: File, generatedDirectory: File, record: (File) -> Unit) {
-        BlockTypeKind.entries.flatMap { kind -> filesIn(File(rootDirectory, "${DefinitionPaths.CREATOR_DIRECTORY}/${DefinitionPaths.definitionsFolder(kind)}")) }.forEach { file ->
+        BlockTypeKind.entries.flatMap { kind -> filesIn(File(rootDirectory, kind.directory)) }.forEach { file ->
             val name = nameToGiveBack(file) ?: return@forEach
             val generated = File(generatedDirectory, "${file.nameWithoutExtension}.kt")
             if (move(file, name, record) && generated.isFile) move(generated, name, record)

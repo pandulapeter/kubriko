@@ -19,7 +19,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The files of the project-wide definitions of [kind], one each, named after the one it holds.
+ * The files of the project-wide definitions of [kind], one each, named after the one it holds, in the folders the user files
+ * them in when the kind has folders.
  */
 internal class NamedDefinitionFiles<T : Any>(
     val kind: DefinitionKind<T>,
@@ -27,7 +28,7 @@ internal class NamedDefinitionFiles<T : Any>(
     private val ownWrites: OwnWrites,
     private val overwritten: OverwrittenDefinitions,
 ) {
-    private val directory get() = File(rootDirectory, kind.directory)
+    private val directory = File(rootDirectory, kind.directory)
     private val serializer get() = kind.serializer
     private val nameOf get() = kind.nameOf
 
@@ -43,9 +44,17 @@ internal class NamedDefinitionFiles<T : Any>(
     private class Index<T>(val unreadableFiles: MutableSet<File>, val definitions: MutableMap<File, T>)
 
     /**
-     * Where the definition called [name] is kept.
+     * Where [definition] is kept.
      */
-    private fun fileOf(name: String) = File(directory, "$name.json")
+    private fun fileOf(definition: T) = File(rootDirectory, kind.locationOf(definition))
+
+    private fun files() = (if (kind.hasFolders) ProjectTree.walkListable(directory).filter { it.isFile }.toList() else ProjectTree.filesIn(directory))
+        .filter { it.extension == "json" }
+
+    /**
+     * The files of the definition called [name], in whichever folders, which can be read.
+     */
+    private fun named(name: String) = (known.current?.definitions?.keys ?: files()).filter { it.nameWithoutExtension == name && it.exists() && !isUnreadable(it) }
 
     /**
      * Every definition that can be read, sorted by name, adding the files that can't to [unreadable]: one that isn't of
@@ -65,7 +74,7 @@ internal class NamedDefinitionFiles<T : Any>(
         }
         val index = Index(
             unreadableFiles = found.mapTo(HashSet()) { File(rootDirectory, it.path) },
-            definitions = definitions.associateByTo(HashMap()) { fileOf(checkNotNull(nameOf(it))) },
+            definitions = definitions.associateByTo(HashMap(), ::fileOf),
         )
         known.onRead(index)
         unreadable += found
@@ -90,7 +99,7 @@ internal class NamedDefinitionFiles<T : Any>(
         onText: (File, String) -> Unit = { _, _ -> },
         onUnopened: (File, IOException) -> T? = { _, exception -> throw exception },
     ): List<T> {
-        val readable = ProjectTree.filesIn(directory).filter { it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+        val readable = files().sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val text = try {
                 file.readText().also { onText(file, it) }
@@ -98,7 +107,7 @@ internal class NamedDefinitionFiles<T : Any>(
                 return@mapNotNull if (file.exists()) onUnopened(file, exception)?.let { path to it } else null
             }
             val definition = try {
-                DefinitionJson.decode(serializer, text)
+                kind.withFolder(DefinitionJson.decode(serializer, text), folder = file.parentFile.relativeTo(directory).invariantSeparatorsPath)
             } catch (exception: Exception) {
                 unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(reasonOf(exception)))
                 return@mapNotNull null
@@ -129,11 +138,14 @@ internal class NamedDefinitionFiles<T : Any>(
     private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 
     /**
-     * @throws UnreadableDefinitionException If what the file of [definition], called [name], holds can't be read, now either.
-     * @throws IOException If it can't be opened or written.
+     * Writes [definition], then deletes the other files of its name, those it had in another folder, only once it is written, so
+     * a failed write leaves it where it was.
+     *
+     * @throws UnreadableDefinitionException If what its file holds can't be read, now either.
+     * @throws IOException If its file can't be opened or written, or another one can't be deleted.
      */
-    fun write(name: String, definition: T) {
-        val file = fileOf(name)
+    fun write(definition: T) {
+        val file = fileOf(definition)
         requireReadable(file)
         val encoded = DefinitionJson.encode(serializer, definition)
         overwritten.keepIfChanged(file, replacement = encoded)
@@ -143,6 +155,7 @@ internal class NamedDefinitionFiles<T : Any>(
         ownWrites.record(file)
         overwritten.onWritten(file, encoded)
         known.current?.definitions?.put(file, definition)
+        delete(checkNotNull(nameOf(definition)), except = file)
     }
 
     /**
@@ -162,28 +175,28 @@ internal class NamedDefinitionFiles<T : Any>(
     private fun isUnreadable(file: File) = known.current?.unreadableFiles.orEmpty().any { it.isSameFileAs(file) }
 
     /**
-     * Moves the file of [oldName] to [newName], which differs from it only in capital letters, unless it is gone or can't be
-     * read.
+     * Moves the file of [oldName] to [newName], which differs from it only in capital letters, in its folder, unless it is gone
+     * or can't be read.
      *
      * @throws IOException If it can't be moved.
      */
     fun renameCase(oldName: String, newName: String) {
-        val file = fileOf(oldName)
-        if (!file.exists() || isUnreadable(file)) return
-        ownWrites.noteFound(file)
-        CaseRenames.move(listOf(file to fileOf(newName))) { ownWrites.record(it) }
-        overwritten.onMoved(file, fileOf(newName))
-        known.current?.definitions?.run { remove(file)?.let { put(fileOf(newName), it) } }
+        val moves = named(oldName).map { it to File(it.parentFile, "$newName.json") }
+        moves.forEach { (file, _) -> ownWrites.noteFound(file) }
+        CaseRenames.move(moves) { ownWrites.record(it) }
+        moves.forEach { (file, newFile) ->
+            overwritten.onMoved(file, newFile)
+            known.current?.definitions?.run { remove(file)?.let { put(newFile, it) } }
+        }
     }
 
     /**
-     * Deletes the file of [name], if there is one, unless it can't be read.
+     * Deletes the file of [name], if there is one, unless it can't be read or is [except] (also when that one names it in
+     * another case, as on a file system that ignores case).
      *
      * @throws IOException If it can't be deleted.
      */
-    fun delete(name: String) {
-        val file = fileOf(name)
-        if (!file.exists() || isUnreadable(file)) return
+    fun delete(name: String, except: File? = null) = named(name).filterNot { it.isSameFileAs(except) }.forEach { file ->
         overwritten.keepIfChanged(file, replacement = null)
         ownWrites.noteFound(file)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")

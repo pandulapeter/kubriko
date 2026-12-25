@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 
@@ -163,14 +164,14 @@ public interface BlockTypeRepository {
     }
 
     /**
-     * Every folder that holds types of [kind], or held them, as paths (`enemies/flying`), parents included.
+     * Every folder that holds definitions of [kind], or held them, as paths (`enemies/flying`), parents included.
      */
-    public fun folders(kind: BlockTypeKind): Set<String>
+    public fun folders(kind: FolderedKind): Set<String>
 
-    public fun createFolder(kind: BlockTypeKind, path: String)
+    public fun createFolder(kind: FolderedKind, path: String)
 
     /**
      * Deletes the folder at [path] if nothing is in it any more.
      */
-    public fun deleteFolder(kind: BlockTypeKind, path: String)
+    public fun deleteFolder(kind: FolderedKind, path: String)
 }

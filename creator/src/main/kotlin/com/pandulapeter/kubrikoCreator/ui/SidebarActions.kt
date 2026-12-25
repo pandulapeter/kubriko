@@ -22,9 +22,13 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveCustomEventToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
@@ -71,6 +75,7 @@ internal fun rememberSidebarDragState(commands: CommandExecutor, creation: Works
                 FolderGroup.SPRITES -> commands.dispatch(Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(name, folder)))
                 FolderGroup.FONTS -> commands.dispatch(Invocation(MoveFontToFolder, MoveFontToFolder.Input(name, folder)))
                 FolderGroup.SOUNDS, FolderGroup.MUSIC -> commands.dispatch(Invocation(RenameResource, RenameResource.Input(name, ResourceKind.inAudioFolder(name, folder))))
+                FolderGroup.CUSTOM_EVENTS -> commands.dispatch(Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input(name, folder)))
                 null -> creation.moveDocument(name, DocumentNaming.pathOf(folder, name.substringAfterLast('/')))
             }
         }
@@ -97,6 +102,7 @@ internal fun rememberFolderTreeActions(
                 FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> selection.selectType(name)
                 FolderGroup.SPRITES -> if (ResourceKind.of(name) == ResourceKind.SPRITE) selection.openSprite(name)
                 FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Unit
+                FolderGroup.CUSTOM_EVENTS -> selection.openCustomEvents(name)
             }
         },
         onSelectionCleared = selection::clear,
@@ -120,6 +126,7 @@ internal fun rememberFolderTreeActions(
                 FolderGroup.SCENES -> creation.createScene(name)
                 FolderGroup.PAGES -> creation.createPage(name)
                 FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> null
+                FolderGroup.CUSTOM_EVENTS -> commands.dispatchIfValid(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name)))
             }
         },
         onCreateFolder = { group, path -> commands.dispatchIfValid(Invocation(CreateFolder, CreateFolder.Input(group, path))) },
@@ -135,6 +142,7 @@ internal fun rememberFolderTreeActions(
                 FolderGroup.SCENES -> Invocation(RenameScene, RenameScene.Input(name, FolderPaths.child(FolderPaths.parentOf(name), newName)))
                 FolderGroup.PAGES -> Invocation(MovePage, MovePage.Input(name, FolderPaths.child(FolderPaths.parentOf(name), newName)))
                 FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> resourceRenameOf(name, newName)
+                FolderGroup.CUSTOM_EVENTS -> Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName))
             }?.let(commands::dispatchIfValid)
         },
         onDeleteItem = { group, name ->
@@ -145,6 +153,7 @@ internal fun rememberFolderTreeActions(
                     FolderGroup.SCENES -> Invocation(DeleteScene, DeleteScene.Input(name))
                     FolderGroup.PAGES -> Invocation(DeletePage, DeletePage.Input(name))
                     FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Invocation(DeleteResource, DeleteResource.Input(name))
+                    FolderGroup.CUSTOM_EVENTS -> Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))
                 },
                 onSuccess = {},
                 dispatch = commands::dispatch,

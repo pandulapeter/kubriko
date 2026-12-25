@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.folders
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -28,7 +29,7 @@ internal suspend fun CommandContext.createFolder(group: FolderGroup, path: Strin
     when (group) {
         FolderGroup.SCENES -> withContext(ioDispatcher) { scenes.createFolder(path) }
         FolderGroup.PAGES -> withContext(ioDispatcher) { screenplay.createFolder(path) }
-        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> requireBlockTypes.createFolder(checkNotNull(group.kind), path)
+        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS -> requireBlockTypes.createFolder(checkNotNull(group.folderedKind), path)
         FolderGroup.SPRITES, FolderGroup.FONTS -> withContext(ioDispatcher) { virtualFoldersOf(group).createFolder(path) }
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> withContext(ioDispatcher) { createAudioFolder(path) }
     }
@@ -39,7 +40,7 @@ internal suspend fun CommandContext.deleteFolder(group: FolderGroup, path: Strin
     when (group) {
         FolderGroup.SCENES -> withContext(ioDispatcher) { scenes.deleteFolder(path) }
         FolderGroup.PAGES -> withContext(ioDispatcher) { screenplay.deleteFolder(path) }
-        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> requireBlockTypes.deleteFolder(checkNotNull(group.kind), path)
+        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS -> requireBlockTypes.deleteFolder(checkNotNull(group.folderedKind), path)
         FolderGroup.SPRITES, FolderGroup.FONTS -> withContext(ioDispatcher) { virtualFoldersOf(group).deleteFolder(path) }
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> withContext(ioDispatcher) { deleteAudioFolder(path) }
     }
@@ -87,6 +88,10 @@ internal suspend fun CommandContext.moveFolder(group: FolderGroup, path: String,
         FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> requireBlockTypes.types.value
             .filter { it.kind == group.kind && FolderPaths.isWithin(it.folder, path) }
             .forEach { requireBlockTypes.put(it.withFolder(moved(it.folder))) }
+        FolderGroup.CUSTOM_EVENTS -> requireBlockTypes.replaceDefinitions(
+            DefinitionKinds.CUSTOM_EVENTS,
+            put = model.customEvents.filter { FolderPaths.isWithin(it.folder, path) }.map { it.copy(folder = moved(it.folder)) },
+        )
         FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Unit
     }
     deleteFolder(group, path)

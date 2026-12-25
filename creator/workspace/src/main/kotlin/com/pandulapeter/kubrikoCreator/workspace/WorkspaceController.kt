@@ -346,6 +346,16 @@ public class WorkspaceController(
         folderMoves = commands.context.folderMoves,
         isProjectRead = isProjectRead,
     )
+
+    /** Which folders of the custom Events' own list are open, as the user left them on this computer. */
+    public val customEventsExpansion: SidebarFolderExpansion = SidebarFolderExpansion(
+        rootDirectory = project.rootDirectory,
+        scope = scope,
+        ioDispatcher = ioDispatcher,
+        folderMoves = commands.context.folderMoves,
+        isProjectRead = isProjectRead,
+        fileName = SidebarFolderExpansion.CUSTOM_EVENTS_FILE_NAME,
+    )
     private val lastPlace = LastPlace(project.rootDirectory, selection, sceneEditing, isProjectRead, ::hasFileOf, scope, ioDispatcher)
 
     /** The side panel the project was left with on this computer. */
@@ -451,6 +461,6 @@ public class WorkspaceController(
         lastPlace.stopFollowing()
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, lastPlace::flush, lastPanel::flush), scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, customEventsExpansion::flush, lastPlace::flush, lastPanel::flush), scope, processes, ioDispatcher) }
     }
 }

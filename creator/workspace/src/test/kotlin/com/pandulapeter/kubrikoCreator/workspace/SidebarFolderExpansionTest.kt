@@ -88,4 +88,12 @@ class SidebarFolderExpansionTest {
         scope.cancel()
         assertEquals(mapOf("module:game" to false), memory().also { testScheduler.runCurrent() }.saved.value)
     }
+
+    @Test
+    fun whatIsShownAgainInTheSameSessionStartsAsItWasLeft() = runTest {
+        val memory = memory()
+        testScheduler.runCurrent()
+        memory.save(mapOf("module:game" to false))
+        assertEquals(mapOf("module:game" to false), memory.saved.value)
+    }
 }

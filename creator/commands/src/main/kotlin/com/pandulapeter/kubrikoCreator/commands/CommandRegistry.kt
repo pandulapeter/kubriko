@@ -78,6 +78,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveCustomEventToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFontToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveSpriteToFolder
@@ -339,6 +340,7 @@ public class CommandRegistry(
                 MoveToFolder,
                 MoveSpriteToFolder,
                 MoveFontToFolder,
+                MoveCustomEventToFolder,
                 CreateScene,
                 DuplicateScene,
                 DeleteScene,

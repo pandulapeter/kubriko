@@ -91,7 +91,7 @@ internal class NamedSubject(
 
     companion object {
         const val KIND_DESCRIPTION = "What it is. A resource is a sprite, font, sound, or music file."
-        const val NAME_DESCRIPTION = "Its name; for a Scene, page, or folder its path, like levels/cave, and for a resource its path from composeResources, like drawable/ball.png."
+        const val NAME_DESCRIPTION = "Its name: the path of a Scene, page, or folder (levels/cave), and a resource's from composeResources (drawable/ball.png)."
         const val OF_DESCRIPTION = "The type a property, state, timer, routine, or customBlock belongs to."
         const val GROUP_DESCRIPTION = "What a folder holds."
     }

@@ -23,6 +23,7 @@ import kotlin.test.assertFailsWith
  * What the files of every [DefinitionKind] are held to.
  */
 class DefinitionKindFilesTest {
+    private val foldered = DefinitionKinds.all.filter { it.hasFolders }
 
     @Test
     fun aWrittenDefinitionReadsBackAndADeletedOneIsGone() = DefinitionKinds.all.forEach { assertReadsBack(it) }
@@ -32,7 +33,7 @@ class DefinitionKindFilesTest {
         val files = filesOf(kind, root)
         val name = DefinitionKindSamples.nameOf(kind)
         val sample = DefinitionKindSamples.of(kind)
-        files.write(name, sample)
+        files.write(sample)
         assertEquals(listOf(sample), files.read(mutableListOf(), HashMap()), "$kind")
         files.delete(name)
         assertEquals(emptyList(), files.read(mutableListOf(), HashMap()), "$kind")
@@ -60,7 +61,7 @@ class DefinitionKindFilesTest {
         assertEquals(BlockTypeFileProblem.NameMismatch(name), problems["other"], "$kind")
         assertEquals(BlockTypeFileProblem.InvalidName("not a name"), problems["not a name"], "$kind")
         unusable.forEach { (fileName, text) ->
-            assertFailsWith<UnreadableDefinitionException>("$kind") { files.write(fileName, DefinitionKindSamples.of(kind, fileName)) }
+            assertFailsWith<UnreadableDefinitionException>("$kind") { files.write(DefinitionKindSamples.of(kind, fileName)) }
             files.delete(fileName)
             assertEquals(text, File(root, kind.pathOf(fileName)).readText(), "$kind")
         }
@@ -82,4 +83,64 @@ class DefinitionKindFilesTest {
     }
 
     private fun <T : Any> filesOf(kind: DefinitionKind<T>, root: File) = NamedDefinitionFiles(kind, root, OwnWrites(), OverwrittenDefinitions(root))
+
+    @Test
+    fun onlyTheFoldersOfAKindThatHasThemAreRead() = DefinitionKinds.all.forEach { assertFoldersRead(it) }
+
+    private fun <T : Any> assertFoldersRead(kind: DefinitionKind<T>) {
+        val root = testDirectory()
+        val sample = DefinitionKindSamples.of(kind)
+        File(root, "${kind.directory}/combat/melee/${DefinitionKindSamples.nameOf(kind)}.json").apply { parentFile.mkdirs() }.writeText(DefinitionJson.encode(kind.serializer, sample))
+        assertEquals(if (kind.hasFolders) listOf(kind.withFolder(sample, "combat/melee")) else emptyList(), filesOf(kind, root).read(mutableListOf(), HashMap()), "$kind")
+    }
+
+    @Test
+    fun aDefinitionMovedToAnotherFolderLeavesNoCopyNorNamesItsFolder() = foldered.forEach { assertMoved(it) }
+
+    private fun <T : Any> assertMoved(kind: DefinitionKind<T>) = listOf(true, false).forEach { isRead ->
+        val root = testDirectory()
+        val files = filesOf(kind, root)
+        val name = DefinitionKindSamples.nameOf(kind)
+        val sample = DefinitionKindSamples.of(kind)
+        files.write(sample)
+        if (isRead) {
+            files.read(mutableListOf(), HashMap())
+            files.onReadTaken()
+        }
+        files.write(kind.withFolder(sample, "combat/melee"))
+        val directory = File(root, kind.directory)
+        fun written() = directory.walkTopDown().filter { it.isFile }.map { it.relativeTo(directory).invariantSeparatorsPath }.toList()
+        assertEquals(listOf("combat/melee/$name.json"), written(), "$kind")
+        assertEquals(DefinitionJson.encode(kind.serializer, sample), File(directory, written().single()).readText(), "$kind")
+        files.write(kind.withFolder(sample, "combat"))
+        assertEquals(listOf("combat/$name.json"), written(), "$kind")
+        files.delete(name)
+        assertEquals(emptyList(), written(), "$kind")
+    }
+
+    @Test
+    fun oneNameInTwoFoldersIsReportedAndNeitherFileIsTouched() = foldered.forEach { assertHeldTwice(it) }
+
+    private fun <T : Any> assertHeldTwice(kind: DefinitionKind<T>) {
+        val root = testDirectory()
+        val name = DefinitionKindSamples.nameOf(kind)
+        val sample = DefinitionKindSamples.of(kind)
+        val copies = listOf("combat", "story").map { File(root, kind.pathOf(name, it)) }
+        copies.forEach { it.apply { parentFile.mkdirs() }.writeText(DefinitionJson.encode(kind.serializer, sample)) }
+        val files = filesOf(kind, root)
+        val unreadable = mutableListOf<UnreadableBlockTypeFile>()
+        assertEquals(emptyList(), files.read(unreadable, HashMap()), "$kind")
+        files.onReadTaken()
+        assertEquals(
+            mapOf(
+                kind.pathOf(name, "combat") to BlockTypeFileProblem.DuplicateName(listOf(kind.pathOf(name, "story"))),
+                kind.pathOf(name, "story") to BlockTypeFileProblem.DuplicateName(listOf(kind.pathOf(name, "combat"))),
+            ),
+            unreadable.associate { it.path to it.problem },
+            "$kind",
+        )
+        assertFailsWith<UnreadableDefinitionException>("$kind") { files.write(kind.withFolder(sample, "story")) }
+        files.delete(name)
+        assertEquals(listOf(true, true), copies.map { it.isFile }, "$kind")
+    }
 }

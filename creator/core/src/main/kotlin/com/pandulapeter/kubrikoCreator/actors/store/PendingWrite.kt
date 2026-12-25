@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.NameTransform
 
 /**
@@ -98,7 +99,7 @@ internal sealed interface PendingWrite {
     data class SaveDefinition<T : Any>(val kind: DefinitionKind<T>, val definition: T, override val writers: Set<String> = emptySet()) : PendingWrite {
         private val name get() = checkNotNull(kind.nameOf(definition))
         override val subject get() = FailedWrite.Subject.Definition(kind, name)
-        override val definitionPath get() = kind.pathOf(name)
+        override val definitionPath get() = kind.locationOf(definition)
 
         /**
          * The type standing in for [definition] while what it names is looked for, if its kind has one.
@@ -137,13 +138,13 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class CreateFolder(val kind: BlockTypeKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+    data class CreateFolder(val kind: FolderedKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Folder(path)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteFolder(val kind: BlockTypeKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+    data class DeleteFolder(val kind: FolderedKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Folder(path)
 
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)

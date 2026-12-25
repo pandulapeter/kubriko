@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.customEvents.customEventDelete
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
@@ -49,6 +50,7 @@ internal fun CommandContext.contentsOf(folder: RelationSubject.Folder, model: Pr
             model.actorTypes.filter { isIn(it.folder) }.sortedByDescending { family.ancestorsOf(it.name).size }.map { RelationSubject.Type(it.name) }
         }
         FolderGroup.MANAGER_TYPES -> model.managerTypes.filter { isIn(it.folder) }.map { RelationSubject.Type(it.name) }
+        FolderGroup.CUSTOM_EVENTS -> model.customEvents.filter { isIn(it.folder) }.map { RelationSubject.CustomEvent(it.name) }
         FolderGroup.SPRITES, FolderGroup.FONTS -> itemsOf(folder.group).filter { (_, itemFolder) -> isIn(itemFolder) }.map { (path, _) -> RelationSubject.Resource(path) }
         FolderGroup.SOUNDS, FolderGroup.MUSIC -> knownAudioFilesWithin(folder.path).map(RelationSubject::Resource)
     }
@@ -68,6 +70,7 @@ internal suspend fun CommandContext.contentDeletesOf(folder: RelationSubject.Fol
             }
             is RelationSubject.Scene -> Invocation(DeleteScene, DeleteScene.Input(subject.name, keepsUsages = true))
             is RelationSubject.Page -> Invocation(RemovePage, DeletePage.Input(subject.name))
+            is RelationSubject.CustomEvent -> customEventDelete(subject.name)
             is RelationSubject.Resource -> Invocation(DeleteResource, DeleteResource.Input(subject.path, keepsUsages = true))
             else -> inNoFolder(subject)
         }
@@ -127,7 +130,8 @@ private fun placeOf(subject: RelationSubject): UsagePlace = when (subject) {
     is RelationSubject.Scene -> UsagePlace.InModel(RelationPlace.Scene(subject.name))
     is RelationSubject.Page -> UsagePlace.Markdown(PageNaming.pathOf(subject.name))
     is RelationSubject.Resource -> UsagePlace.ResourceFile(subject.path)
-    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent, is RelationSubject.CastMember, is RelationSubject.Conversation, is RelationSubject.Beat, is RelationSubject.Image, is RelationSubject.Folder ->
+    is RelationSubject.CustomEvent -> UsagePlace.InModel(RelationPlace.CustomEvent(subject.name))
+    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Routine, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CastMember, is RelationSubject.Conversation, is RelationSubject.Beat, is RelationSubject.Image, is RelationSubject.Folder ->
         inNoFolder(subject)
 }
 

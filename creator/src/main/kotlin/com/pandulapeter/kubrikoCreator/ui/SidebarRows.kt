@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import com.pandulapeter.kubrikoCreator.actors.withParents
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -118,5 +122,16 @@ internal class SidebarRows private constructor(
             val inputs = listOf(resources, module.kotlinRootPackage, toggled, tree.isFiltering)
             return reused(previous, inputs) { Tree(inputs, kotlinTreeRows(resources, module.kotlinRootPackage, toggled, isEverythingOpen = tree.isFiltering)) }
         }
+    }
+}
+
+/**
+ * The [SidebarRows] of [modules] as [tree] opens their folders, each tree's worked out again only when it changes.
+ */
+@Composable
+internal fun rememberSidebarRows(modules: List<SidebarModule>, isGrouped: Boolean, tree: SidebarTree): State<SidebarRows> {
+    val previousRows = remember { arrayOfNulls<SidebarRows>(1) }
+    return remember(modules, isGrouped, tree) {
+        derivedStateOf { SidebarRows.of(modules, isGrouped, tree, previousRows[0]).also { previousRows[0] = it } }
     }
 }

@@ -321,10 +321,10 @@ public class McpToolServer(
             editing them, call check_project and fix what it lists. Rename and delete whatever has a name with the rename and delete
             tools rather than in the files, since they change everything that names it too, and ask find_usages what does. Try changes in the game with start_game, press_keys, take_screenshot, and stop_game, with
             several moves in one press_keys. Keep the project organized as part of every change, never as something to be asked
-            for: Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, and music go in folders named for what they
-            are for in the game (enemies, levels/world-1) once a group holds more than a handful, and are named like their
+            for: Actor types, Manager types, custom Events, Scenes, pages, sprites, fonts, sounds, and music go in folders named
+            for what they are for in the game (enemies, levels/world-1) once a group holds more than a handful, and are named like their
             neighbors. File each new thing in its folder, split a folder that grows past a dozen or so, and move what is
-            misplaced (a type by moving its file, and a Scene, a page, a file, or a whole folder with rename). When a group you work in is cluttered, tidy it in the same plan, saying what
+            misplaced (a type or custom Event by moving its file, and a Scene, a page, a file, or a whole folder with rename). When a group you work in is cluttered, tidy it in the same plan, saying what
             moves where.
         """.trimIndent().replace("\n", " ")
     }

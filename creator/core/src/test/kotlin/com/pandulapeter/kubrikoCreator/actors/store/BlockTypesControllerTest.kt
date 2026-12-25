@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -519,7 +520,7 @@ class BlockTypesControllerTest {
         controller.delete("Ball")
         controller.reloadFromDisk()
         assertEquals(listOf("regenerate", "save Ball", "regenerate", "delete Ball", "regenerate"), repository.writes)
-        assertEquals(mapOf(BlockTypeKind.ACTOR to setOf("toys"), BlockTypeKind.MANAGER to emptySet()), controller.folders.value)
+        assertEquals(mapOf<FolderedKind, Set<String>>(BlockTypeKind.ACTOR to setOf("toys")), controller.folders.value.filterValues { it.isNotEmpty() })
     }
 
     @Test
@@ -1019,6 +1020,28 @@ class BlockTypesControllerTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun theFoldersOfCustomEventsFollowThemAndStayOnceTheyAreEmpty() = runTest {
+        val repository = FakeBlockTypeRepository().apply { storedCustomEvents["Hit"] = CustomEventDefinition("Hit", folder = "combat") }
+        val controller = createController(repository)
+        fun folders() = controller.folders.value[DefinitionKinds.CUSTOM_EVENTS]
+        assertEquals(setOf("combat"), folders())
+        controller.createFolder(DefinitionKinds.CUSTOM_EVENTS, "story")
+        controller.putCustomEvent(CustomEventDefinition("Hit", folder = "combat/melee"))
+        assertEquals(setOf("combat", "combat/melee", "story"), folders())
+        controller.putCustomEvent(CustomEventDefinition("Hit"))
+        controller.deleteFolder(DefinitionKinds.CUSTOM_EVENTS, "combat/melee")
+        assertEquals(setOf("combat", "story"), folders())
+        assertEquals(emptySet(), controller.folders.value[BlockTypeKind.ACTOR])
+        repository.writes.clear()
+        controller.reload()
+        assertEquals(emptyList(), repository.writes, "a reload finds the folders as they were left")
+        repository.storedCustomEvents["Hit"] = CustomEventDefinition("Hit", folder = "outside")
+        controller.reload()
+        assertEquals(CustomEventDefinition("Hit", folder = "outside"), controller.customEvents.value.single())
+        assertEquals(setOf("combat", "outside", "story"), folders())
     }
 
     @Test

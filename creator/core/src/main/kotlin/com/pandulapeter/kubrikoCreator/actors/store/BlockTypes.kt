@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -71,9 +72,10 @@ public interface BlockTypes {
     public val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>>
 
     /**
-     * Every folder of each kind of type, as paths (`enemies/flying`), parents included: those types are in, and empty ones.
+     * Every folder of each kind that has them, as paths (`enemies/flying`), parents included: those definitions are in, and
+     * empty ones.
      */
-    public val folders: StateFlow<Map<BlockTypeKind, Set<String>>>
+    public val folders: StateFlow<Map<FolderedKind, Set<String>>>
 
     /**
      * The Actor types converted to code ([convertToCode]), which are no longer here but whose names stay taken, since the
@@ -170,13 +172,13 @@ public interface BlockTypes {
     public fun putAll(types: Collection<BlockTypeDefinition>): Unit = types.forEach(::put)
 
     @EditorMutation
-    public fun createFolder(kind: BlockTypeKind, path: String)
+    public fun createFolder(kind: FolderedKind, path: String)
 
     /**
-     * Deletes the folder at [path], which must hold no types (in it or in its folders).
+     * Deletes the folder at [path], which must hold no definitions (in it or in its folders).
      */
     @EditorMutation
-    public fun deleteFolder(kind: BlockTypeKind, path: String)
+    public fun deleteFolder(kind: FolderedKind, path: String)
 
     @EditorMutation
     public fun delete(name: String)

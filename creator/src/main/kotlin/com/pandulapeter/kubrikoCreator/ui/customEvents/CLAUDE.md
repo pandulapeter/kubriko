@@ -12,4 +12,7 @@
 The project's custom Events, shown in the center as a selection of their own (`WorkspaceSelection.CustomEvents`).
 
 - The one shown is the one chosen or else the first by name, so a rename of either the one shown or another pins it
-  (`selected`): a new name sorting first must not change what the details show.
+  (`selected`): a new name sorting first must not change what the details show. Only a chosen one opens the folders it is in,
+  so that a folder left closed stays closed over the first by name.
+- The list is the sidebar's tree for one group (`FolderGroupList`), so what the sidebar learns, the list knows. Its open folders
+  are kept in a file of their own, since the sidebar forgets every key it doesn't show.

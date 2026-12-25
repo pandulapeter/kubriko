@@ -74,6 +74,11 @@ internal class ProjectDefinitions(queue: (PendingWrite) -> Unit) {
     val namesSharedWithTypes: List<String> get() = DefinitionKinds.all.filter { it.sharesNamesWithTypes }.flatMap { get(it).names }
 
     /**
+     * The folders the definitions of [kind] are in.
+     */
+    fun <T : Any> foldersInUse(kind: DefinitionKind<T>): List<String> = get(kind).all.value.map(kind::folderOf)
+
+    /**
      * Takes what [loaded] holds as it is, for the first load.
      */
     fun setLoaded(loaded: LoadedBlockTypes) {

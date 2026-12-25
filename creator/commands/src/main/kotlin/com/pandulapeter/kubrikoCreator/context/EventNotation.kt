@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
@@ -40,9 +41,9 @@ internal object EventNotation {
             (customBlock.sentence?.let { ", reading ${text(it)}" } ?: "")
 
     /**
-     * A custom Event: `Custom Event Hit, reaching its sender as other, taking damage (number, 1 if left out)`.
+     * A custom Event, with its folder: `Custom Event combat/Hit, reaching its sender as other, taking damage (number, 1 if left out)`.
      */
-    fun of(event: CustomEventDefinition): String = "Custom Event ${event.name}" +
+    fun of(event: CustomEventDefinition): String = "Custom Event ${FolderPaths.child(event.folder, event.name)}" +
         (if (event.hasSender) ", reaching its sender as other" else "") +
         (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = ", taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" }) +
         (event.description?.let { ": $it" } ?: "")

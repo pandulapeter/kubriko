@@ -57,6 +57,7 @@ public data class ProjectDigest(
     public data class CustomEvent(
         val name: String,
         val notation: String,
+        val folder: String = "",
     )
 
     /**
@@ -153,7 +154,7 @@ public data class ProjectDigest(
                 },
                 relations = linesOf(ProjectRelations.of(project, sceneCounts).all),
                 sharedCustomBlocks = project.projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
-                customEvents = project.customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
+                customEvents = project.customEvents.sortedWith(compareBy({ it.folder }, { it.name })).map { CustomEvent(it.name, EventNotation.of(it), it.folder) },
                 conversations = project.conversations.map { Conversation(it.name.orEmpty(), it.otherActorType, Conversations.speakersOf(it.blocks), it.description) },
                 cast = project.cast.map { CastMember(it.name, it.actorType, it.description, it.values.map(TypeNotation::of)) },
                 kotlinEvents = project.words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },

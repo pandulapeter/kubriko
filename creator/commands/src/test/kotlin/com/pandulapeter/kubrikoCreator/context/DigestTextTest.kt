@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -183,4 +184,13 @@ class DigestTextTest {
     private fun projectWith(vararg types: BlockTypeDefinition) = ProjectModel.EMPTY.copy(types = types.toList())
 
     private fun <T : Any> ProjectModel.with(kind: DefinitionKind<T>, definition: T) = copy(definitions = definitions.with(kind, listOf(definition)))
+
+    @Test
+    fun customEventsAreListedWithTheirFolders() {
+        fun digestOf(events: List<CustomEventDefinition>) = DigestText.of(ProjectDigest.of("maze", ProjectModel.EMPTY.copy(definitions = DefinitionSets.EMPTY.with(DefinitionKinds.CUSTOM_EVENTS, events)), emptyMap(), emptyMap()))
+        val won = CustomEventDefinition("Won")
+        assertContains(digestOf(listOf(CustomEventDefinition("Hit", folder = "combat"), won)), "- Custom Event Won\n- Custom Event combat/Hit\n")
+        val many = (1..300).map { CustomEventDefinition("Hit$it", description = "Something hit it, and what it hit is told about it at once.", folder = "combat") }
+        assertContains(digestOf(listOf(won) + many), "- Won\n- combat/: Hit1, Hit10, ")
+    }
 }

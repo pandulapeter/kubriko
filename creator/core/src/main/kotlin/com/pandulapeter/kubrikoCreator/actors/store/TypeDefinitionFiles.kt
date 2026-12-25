@@ -13,9 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -61,14 +59,7 @@ internal class TypeDefinitionFiles(
 
     private val unreadableFiles: Set<File> get() = known.current?.unreadableFiles.orEmpty()
 
-    fun directory(kind: BlockTypeKind) = File(rootDirectory, "$CREATOR_DIRECTORY/${definitionsFolder(kind)}")
-
-    /**
-     * Every folder in the [directory] of [kind], by its path in it.
-     */
-    fun folders(kind: BlockTypeKind): Set<String> = ProjectTree.walkListable(directory(kind))
-        .filter { it.isDirectory && it != directory(kind) }
-        .mapTo(sortedSetOf()) { it.relativeTo(directory(kind)).invariantSeparatorsPath }
+    private fun directory(kind: BlockTypeKind) = File(rootDirectory, kind.directory)
 
     /**
      * Every type that can be read, adding the files that can't, or that share their name with another, to [unreadable]. A

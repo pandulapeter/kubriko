@@ -245,4 +245,16 @@ class NameToolsTest {
     private companion object {
         const val SOUND = "files/sounds/hit.wav"
     }
+
+    @Test
+    fun aFolderOfCustomEventsIsMovedAndDeletedByItsGroup() = runTest {
+        val executor = executor()
+        val types = executor.context.blockTypes!!
+        types.putCustomEvent(CustomEventDefinition("Won", folder = "endings"))
+        types.createFolder(DefinitionKinds.CUSTOM_EVENTS, "story")
+        assertIs<CommandOutcome.Success>(executor.tool("rename", "folder", "endings", "newName" to "story/ends", "group" to "customEvents"))
+        assertEquals("story/ends", types.customEvent("Won")?.folder)
+        assertIs<CommandOutcome.Success>(executor.tool("delete", "folder", "story", "group" to "customEvents"))
+        assertEquals(listOf("Hit"), types.customEvents.value.map { it.name })
+    }
 }

@@ -1360,6 +1360,7 @@
     <string name="command_move_to_folder">Move to folder</string>
     <string name="command_move_sprite_to_folder">Move sprite to folder</string>
     <string name="command_move_font_to_folder">Move font to folder</string>
+    <string name="command_move_custom_event_to_folder">Move custom Event to folder</string>
     <string name="command_set_sprite_sheet">Cut sprite into frames</string>
     <string name="error_audio_folder_reserved">%1$s can't hold sounds or music: files/scenes holds the Scenes.</string>
     <string name="error_file_not_put_in_folder">Kubriko Creator couldn't move %1$s to that folder, so it stays where it was: %2$s</string>

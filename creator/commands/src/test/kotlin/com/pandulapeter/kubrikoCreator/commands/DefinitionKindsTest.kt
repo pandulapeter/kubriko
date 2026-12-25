@@ -42,7 +42,10 @@ class DefinitionKindsTest {
     @Test
     fun aFileOfEachKindIsNamedAsTheCommandsNameIt() = runTest {
         val context = commandContext()
-        DefinitionKinds.all.forEach { kind -> assertEquals(targetOf(kind, "A"), context.targetOfPath(kind.pathOf("A")), "$kind") }
+        DefinitionKinds.all.forEach { kind ->
+            assertEquals(targetOf(kind, "A"), context.targetOfPath(kind.pathOf("A")), "$kind")
+            if (kind.hasFolders) assertEquals(targetOf(kind, "A"), context.targetOfPath(kind.pathOf("A", "combat/melee")), "$kind")
+        }
     }
 
     @Test

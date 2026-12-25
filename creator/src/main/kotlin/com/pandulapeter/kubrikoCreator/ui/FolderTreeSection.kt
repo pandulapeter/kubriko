@@ -28,16 +28,20 @@ import kubriko.creator.generated.resources.action_add_music
 import kubriko.creator.generated.resources.action_add_sound
 import kubriko.creator.generated.resources.action_add_sprite
 import kubriko.creator.generated.resources.action_delete_actor_type
+import kubriko.creator.generated.resources.action_delete_custom_event
 import kubriko.creator.generated.resources.action_delete_manager_type
 import kubriko.creator.generated.resources.action_delete_page
 import kubriko.creator.generated.resources.action_delete_resource
 import kubriko.creator.generated.resources.action_delete_scene
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_new_actor_type
+import kubriko.creator.generated.resources.action_new_custom_event
 import kubriko.creator.generated.resources.action_new_manager_type
 import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
+import kubriko.creator.generated.resources.custom_event_name_placeholder
+import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.duplicate_has_kotlin_block
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_branch
@@ -48,6 +52,7 @@ import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_search
+import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
 import kubriko.creator.generated.resources.new_actor_type_hint
@@ -73,6 +78,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param root The folder holding everything shown, which isn't shown itself ([trimmedTo]): `sounds` while every sound
  *   is in it, so the Sounds group doesn't open on a folder of that name; empty for none.
  * @param kotlinBlocks A custom Block written in Kotlin of each type that has one ([SidebarType.kotlinBlock]).
+ * @param descriptions What each item is, said under its name, of those anybody described where they are listed with it.
  */
 internal data class FolderTreeGroupState(
     val items: List<Pair<String, String>>,
@@ -80,6 +86,7 @@ internal data class FolderTreeGroupState(
     val selectedName: String? = null,
     val root: String = "",
     val kotlinBlocks: Map<String, String> = emptyMap(),
+    val descriptions: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -178,6 +185,29 @@ internal fun SidebarListScope.folderTreeSection(
             row(key = item.rowKey(rowKey), parent = rowKey) { SidebarFoundRow(item, CustomBlockIcon.BLOCK.drawable, Accent.EVENT, depth = indent + 1) }
         }
     }
+    folderTreeItems(module, group, headerKey, actions, dragState, tree, naming, rows, flash)
+}
+
+/**
+ * The tree of [group]'s folders and items in [module] without its header, as [folderTreeSection] shows it.
+ *
+ * @param headerKey The key of the row the tree is under, or null when its header is no row of the list.
+ */
+internal fun SidebarListScope.folderTreeItems(
+    module: SidebarModule,
+    group: FolderGroup,
+    headerKey: String?,
+    actions: FolderTreeActions,
+    dragState: SidebarDragState,
+    tree: SidebarTree,
+    naming: SidebarNamingState,
+    rows: SidebarRows,
+    flash: () -> SidebarFlash,
+) {
+    val state = module.folderGroups[group] ?: return
+    val isCreating = group in module.creatingGroups
+    val indent = module.depth
+    val groupKey = SidebarKeys.folderGroup(module.path, group)
     if (isCreating && naming.current == SidebarNaming.NewItem(group)) {
         passedOver(key = newItemKey(groupKey)) {
             SidebarNameField(
@@ -193,7 +223,7 @@ internal fun SidebarListScope.folderTreeSection(
     }
     if (isCreating && group == FolderGroup.MANAGER_TYPES && naming.current == SidebarNaming.NewStoryline) newStorylineRow(groupKey, indent, naming)
     if (isCreating && naming.current == SidebarNaming.NewFolder(group, "")) {
-        passedOver(key = "$groupKey-new-folder") {
+        passedOver(key = newFolderKey(groupKey)) {
             SidebarNameField(
                 modifier = sidebarItemMotion(),
                 group = group,
@@ -244,6 +274,7 @@ internal fun SidebarListScope.folderTreeSection(
                 isRenaming = naming.current == SidebarNaming.RenamedItem(group, row.name),
                 isCreating = isCreating,
                 kotlinBlock = state.kotlinBlocks[row.name],
+                description = state.descriptions[row.name],
                 actions = actions,
                 dragState = dragState,
                 naming = naming,
@@ -255,7 +286,8 @@ internal fun SidebarListScope.folderTreeSection(
 
 /**
  * An item of [group]'s tree in [module], in [folder], [indent] levels further in, or the field renaming it while
- * [isRenaming]. What can be created in the group ([isCreating]) can be duplicated, unless it has a [kotlinBlock].
+ * [isRenaming]. What can be created in the group ([isCreating]) can be duplicated, unless it has a [kotlinBlock]. Its
+ * [description] is said under its name, if it has one.
  */
 @Composable
 private fun FolderTreeItem(
@@ -269,6 +301,7 @@ private fun FolderTreeItem(
     isRenaming: Boolean,
     isCreating: Boolean,
     kotlinBlock: String?,
+    description: String?,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
     naming: SidebarNamingState,
@@ -281,7 +314,7 @@ private fun FolderTreeItem(
         isFolder = false,
         depth = row.depth + indent,
         initialName = FolderPaths.nameOf(row.name),
-        rowKeyOf = { name -> SidebarKeys.itemRow(groupKey, if (group.kind != null) name else FolderPaths.child(FolderPaths.parentOf(row.name), name)) },
+        rowKeyOf = { name -> SidebarKeys.itemRow(groupKey, if (group.folderedKind != null) name else FolderPaths.child(FolderPaths.parentOf(row.name), name)) },
         onName = { name -> actions.onRenameItem(group, row.name, name) },
         naming = naming,
     )
@@ -295,6 +328,7 @@ private fun FolderTreeItem(
         icon = group.icon,
         accent = group.accent,
         text = FolderPaths.nameOf(row.name),
+        description = description,
         depth = row.depth + indent,
         isSelected = isSelected,
         onClick = {
@@ -336,6 +370,7 @@ internal val FolderGroup.icon
         FolderGroup.FONTS -> Res.drawable.ic_font
         FolderGroup.SOUNDS -> Res.drawable.ic_sound
         FolderGroup.MUSIC -> Res.drawable.ic_music
+        FolderGroup.CUSTOM_EVENTS -> Res.drawable.ic_send
     }
 
 internal val FolderGroup.accent
@@ -344,6 +379,7 @@ internal val FolderGroup.accent
         FolderGroup.SCENES -> Accent.SCENE
         FolderGroup.PAGES -> Accent.SCREENPLAY
         FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Accent.CODE
+        FolderGroup.CUSTOM_EVENTS -> Accent.EVENT
     }
 
 internal val FolderGroup.title
@@ -356,6 +392,7 @@ internal val FolderGroup.title
         FolderGroup.FONTS -> Res.string.resource_group_fonts
         FolderGroup.SOUNDS -> Res.string.resource_group_sounds
         FolderGroup.MUSIC -> Res.string.resource_group_music
+        FolderGroup.CUSTOM_EVENTS -> Res.string.custom_events
     }
 
 internal val FolderGroup.newItemLabel
@@ -368,6 +405,7 @@ internal val FolderGroup.newItemLabel
         FolderGroup.FONTS -> Res.string.action_add_font
         FolderGroup.SOUNDS -> Res.string.action_add_sound
         FolderGroup.MUSIC -> Res.string.action_add_music
+        FolderGroup.CUSTOM_EVENTS -> Res.string.action_new_custom_event
     }
 
 internal val FolderGroup.deleteItemLabel
@@ -377,6 +415,7 @@ internal val FolderGroup.deleteItemLabel
         FolderGroup.SCENES -> Res.string.action_delete_scene
         FolderGroup.PAGES -> Res.string.action_delete_page
         FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Res.string.action_delete_resource
+        FolderGroup.CUSTOM_EVENTS -> Res.string.action_delete_custom_event
     }
 
 internal val FolderGroup.newItemHint
@@ -386,6 +425,7 @@ internal val FolderGroup.newItemHint
         FolderGroup.SCENES -> Res.string.new_scene_hint
         FolderGroup.PAGES -> Res.string.new_page_hint
         FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Res.string.new_resource_hint
+        FolderGroup.CUSTOM_EVENTS -> Res.string.custom_event_name_placeholder
     }
 
 /**

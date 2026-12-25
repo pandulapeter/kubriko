@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 
 /**
  * A [ProjectDigest] as the text the AI reads, kept under a budget: a large project loses its types' Properties and
@@ -68,7 +69,7 @@ internal object DigestText {
             if (level == Level.FULL) {
                 digest.customEvents.forEach { append("- ").append(it.notation).append('\n') }
             } else {
-                append("- ").append(digest.customEvents.joinToString(", ") { it.name }).append('\n')
+                namesByFolder(digest.customEvents, folderOf = { it.folder }, nameOf = { it.name })
             }
         }
         if (digest.cast.isNotEmpty()) {
@@ -120,17 +121,11 @@ internal object DigestText {
         if (types.isEmpty()) return
         append('\n').append(title).append(":\n")
         if (level >= Level.NAMES) {
-            types.groupBy { it.folder }.forEach { (folder, inFolder) ->
-                append("- ")
-                if (folder.isNotEmpty()) append(folder).append("/: ")
-                append(inFolder.joinToString(", ") { it.name }).append('\n')
-            }
+            namesByFolder(types, folderOf = { it.folder }, nameOf = { it.name })
             return
         }
         types.forEach { type ->
-            append("- ")
-            if (type.folder.isNotEmpty()) append(type.folder).append('/')
-            append(type.name)
+            append("- ").append(FolderPaths.child(type.folder, type.name))
             type.description?.let { append(": ").append(it) }
             type.parent?.let { append(". Parent ").append(it) }
             if (type.isSolid) append(". Solid")
@@ -142,6 +137,15 @@ internal object DigestText {
             }
             append(".\n")
         }
+    }
+
+    /**
+     * A line of names for each folder [items] are in.
+     */
+    private fun <T> StringBuilder.namesByFolder(items: List<T>, folderOf: (T) -> String, nameOf: (T) -> String) = items.groupBy(folderOf).forEach { (folder, inFolder) ->
+        append("- ")
+        if (folder.isNotEmpty()) append(folder).append("/: ")
+        append(inFolder.joinToString(", ", transform = nameOf)).append('\n')
     }
 
     /**

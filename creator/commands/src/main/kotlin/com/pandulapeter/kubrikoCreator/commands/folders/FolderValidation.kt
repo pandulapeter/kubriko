@@ -31,19 +31,20 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 internal fun CommandContext.foldersOf(group: FolderGroup): Set<String> = when (group) {
     FolderGroup.SCENES -> (scenes.folders() + scenes.names().map(FolderPaths::parentOf).filter { it.isNotEmpty() }).withParents()
     FolderGroup.PAGES -> (screenplay.folders() + screenplay.names().map(PageNaming::folderOf).filter { it.isNotEmpty() }).withParents()
-    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> blockTypes?.folders?.value?.get(checkNotNull(group.kind)).orEmpty()
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS -> blockTypes?.folders?.value?.get(checkNotNull(group.folderedKind)).orEmpty()
     FolderGroup.SPRITES, FolderGroup.FONTS -> virtualFoldersOf(group).state.value.folders
     FolderGroup.SOUNDS, FolderGroup.MUSIC -> AudioFolders.ofKind(checkNotNull(group.resourceKind), audioFolders.folders(), knownAudioFiles())
 }
 
 /**
- * The names of the types, Scenes, or pages of [group] and the folders they are in; for sprites, fonts, sounds, and music, their
+ * The names of the types, custom Events, Scenes, or pages of [group] and the folders they are in; for sprites, fonts, sounds, and music, their
  * paths from `composeResources` and their folders (a sound's or music's from `composeResources/files`).
  */
 internal fun CommandContext.itemsOf(group: FolderGroup): List<Pair<String, String>> = when (group) {
     FolderGroup.SCENES -> scenes.names().map { it to FolderPaths.parentOf(it) }
     FolderGroup.PAGES -> screenplay.names().map { it to PageNaming.folderOf(it) }
     FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> model.types.filter { it.kind == group.kind }.map { it.name to it.folder }
+    FolderGroup.CUSTOM_EVENTS -> model.customEvents.map { it.name to it.folder }
     FolderGroup.SPRITES, FolderGroup.FONTS -> virtualFoldersOf(group).state.value.folderOf.let { folderOf ->
         knownResourcePaths().orEmpty().filter { ResourceKind.of(it) == group.resourceKind }.map { it to folderOf[ResourceKind.nameOf(it)].orEmpty() }
     }
@@ -59,7 +60,7 @@ private fun CommandContext.knownAudioFiles(): AudioFiles = AudioFiles.ofPaths(kn
  * Why there is no folder at [path] in [group] (the top of the group, an empty path, always exists), given its [folders].
  */
 internal fun CommandContext.validateFolder(group: FolderGroup, path: String, folders: Set<String>? = null): Rejection? {
-    if (group.kind != null && blockTypes == null) return Rejection(CommandProblem.NO_ACTOR_TYPES)
+    if (group.folderedKind != null && blockTypes == null) return Rejection(CommandProblem.NO_ACTOR_TYPES)
     if (path.isEmpty()) return null
     val existing = folders ?: foldersOf(group)
     return if (path in existing) null else SimilarNames.rejection(LookupProblem.FOLDER_MISSING, LookupProblem.FOLDER_MISSING_SIMILAR, path, existing, path)
@@ -69,7 +70,7 @@ internal fun CommandContext.validateFolder(group: FolderGroup, path: String, fol
  * Why there can't be a new folder at [path] in [group].
  */
 internal fun CommandContext.validateNewFolder(group: FolderGroup, path: String): Rejection? = when {
-    group.kind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
+    group.folderedKind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
     path.isEmpty() -> Rejection(NameProblem.NAME_EMPTY)
     else -> folderNameRejection(group, path) ?: validateFreeFolder(group, path)
 }
@@ -89,7 +90,7 @@ private fun CommandContext.validateFreeFolder(group: FolderGroup, path: String):
  * may have named the folder in a way Kubriko Creator wouldn't.
  */
 internal fun CommandContext.validateRestoredFolder(group: FolderGroup, path: String): Rejection? = when {
-    group.kind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
+    group.folderedKind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
     existingFoldersOf(group).any { it.equals(path, ignoreCase = true) } -> Rejection(CommandProblem.FOLDER_EXISTS, path)
     else -> validateFolder(group, FolderPaths.parentOf(path))
 }
@@ -107,6 +108,6 @@ internal fun CommandContext.existingFoldersOf(group: FolderGroup): Set<String> =
 private fun folderNameRejection(group: FolderGroup, path: String): Rejection? = when (group) {
     FolderGroup.SCENES -> (SceneNaming.validate(path) ?: FolderPaths.validatePath(path))?.let(::Rejection)
     FolderGroup.PAGES -> validatePageName(path)
-    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.SPRITES, FolderGroup.FONTS -> FolderPaths.validatePath(path)?.let(::Rejection)
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS, FolderGroup.SPRITES, FolderGroup.FONTS -> FolderPaths.validatePath(path)?.let(::Rejection)
     FolderGroup.SOUNDS, FolderGroup.MUSIC -> ResourceKind.validateAudioFolder(path)?.let(::Rejection)
 }

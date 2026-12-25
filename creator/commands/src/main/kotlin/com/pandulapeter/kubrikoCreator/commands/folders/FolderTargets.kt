@@ -28,7 +28,7 @@ import java.io.File
  */
 internal fun CommandContext.folderTarget(group: FolderGroup, path: String): CommandTarget.File = CommandTarget.File(
     when (group) {
-        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> DefinitionPaths.folderPath(checkNotNull(group.kind), path)
+        FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS -> DefinitionPaths.folderPath(checkNotNull(group.folderedKind), path)
         FolderGroup.SCENES -> projectPathOf(File(scenes.resourcesDirectory, "${FILES}scenes/$path"))
         FolderGroup.PAGES -> "${PageNaming.FOLDER}/$path"
         FolderGroup.SPRITES -> "${SpriteFolderStore.DIRECTORY}/$path"
@@ -53,6 +53,7 @@ internal fun CommandContext.folderTargets(group: FolderGroup, path: String, newP
                 is RelationSubject.Type -> targets += CommandTarget.BlockType(subject.name)
                 is RelationSubject.Scene -> targets += sceneTargets(*namesOf(subject.name).toTypedArray())
                 is RelationSubject.Page -> namesOf(subject.name).mapTo(targets, CommandTarget::Page)
+                is RelationSubject.CustomEvent -> targets += CommandTarget.CustomEvent(subject.name)
                 is RelationSubject.Resource -> Unit
                 else -> inNoFolder(subject)
             }

@@ -28,7 +28,8 @@ public object DefinitionPaths {
     public const val PROJECT_BLOCKS_DIRECTORY: String = "$CREATOR_DIRECTORY/${ProjectCustomBlocks.FOLDER}"
 
     /**
-     * Where the project's custom Events ([CustomEvents]) are kept, one file each, relative to the project's folder.
+     * Where the project's custom Events ([CustomEvents]) are kept, one file each in the folders the user files them
+     * in, relative to the project's folder.
      */
     public const val CUSTOM_EVENTS_DIRECTORY: String = "$CREATOR_DIRECTORY/${CustomEvents.FOLDER}"
 
@@ -43,9 +44,9 @@ public object DefinitionPaths {
     public const val CONVERSATIONS_DIRECTORY: String = "$CREATOR_DIRECTORY/${Conversations.FOLDER}"
 
     /**
-     * Where the custom Event [name] is saved, relative to the project's folder.
+     * Where the custom Event [name] in [folder] is saved, relative to the project's folder.
      */
-    public fun customEventPath(name: String): String = DefinitionKinds.CUSTOM_EVENTS.pathOf(name)
+    public fun customEventPath(name: String, folder: String = ""): String = DefinitionKinds.CUSTOM_EVENTS.pathOf(name, folder)
 
     /**
      * Where the member of the cast [name] is saved, relative to the project's folder.
@@ -71,8 +72,8 @@ public object DefinitionPaths {
     public fun definitionPath(kind: BlockTypeKind, folder: String, name: String): String = "${folderPath(kind, folder)}/$name.json"
 
     /**
-     * Where the folder [folder] of types of [kind] is, relative to the project's folder: the definitions folder itself for
-     * an empty path.
+     * Where the folder [folder] of definitions of [kind] is, relative to the project's folder: the [FolderedKind.directory]
+     * itself for an empty path.
      */
-    public fun folderPath(kind: BlockTypeKind, folder: String): String = "$CREATOR_DIRECTORY/${definitionsFolder(kind)}" + (if (folder.isEmpty()) "" else "/$folder")
+    public fun folderPath(kind: FolderedKind, folder: String): String = kind.directory + (if (folder.isEmpty()) "" else "/$folder")
 }

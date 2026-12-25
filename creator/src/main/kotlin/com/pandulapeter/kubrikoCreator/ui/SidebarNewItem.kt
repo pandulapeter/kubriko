@@ -81,6 +81,11 @@ private fun targetIn(modules: List<SidebarModule>, group: FolderGroup, naming: S
 internal fun newItemKey(groupKey: String) = "$groupKey-new"
 
 /**
+ * The key of the row naming a new folder of the group [groupKey], outside every other.
+ */
+internal fun newFolderKey(groupKey: String) = "$groupKey-new-folder"
+
+/**
  * The key of the row naming a new document at the top of the sidebar.
  */
 internal const val NEW_PROJECT_DOCUMENT_KEY = "sidebar-new-document"

@@ -57,9 +57,9 @@ internal object FileGuideTexts {
         # The files of a Kubriko Creator project
 
         - `.kubriko/actors/**/<Name>.json`: the Actor types, `.kubriko/managers/**/<Name>.json`: the Manager types (game-wide values,
-          Events, and texts on the screen), and `.kubriko/events/<Name>.json`: the custom Events, and `.kubriko/cast/<Name>.json`: the
-          cast, each one particular Actor of a type that Blocks name like a type. The file is named as its `name` says,
-          and folders only group them. types.md has their fields.
+          Events, and texts on the screen), and `.kubriko/events/**/<Name>.json`: the custom Events, each in the folders you choose,
+          which only group them, and `.kubriko/cast/<Name>.json`: the cast, each one particular Actor of a type that Blocks name like
+          a type. The file is named as its `name` says. types.md has their fields.
         - `.kubriko/blocks/<name>.json`: the custom Blocks every Actor type can call, each an EventDefinition (values.md) of the type
           `customBlock`.
         - `.kubriko/conversations/<Name>.json`: what characters say to each other and to the player, each an EventDefinition of the type

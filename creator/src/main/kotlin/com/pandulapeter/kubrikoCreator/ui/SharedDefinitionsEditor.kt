@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.ui.cast.CastEditor
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.customEvents.CustomEventsEditor
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
+import com.pandulapeter.kubrikoCreator.workspace.SidebarFolderExpansion
 
 /**
  * The editor of what every type's Blocks name besides the types: the cast ([isCast]), or the custom Events.
@@ -37,6 +38,8 @@ internal fun SharedDefinitionsEditor(
     panelLayout: PanelLayout,
     onTypeSelected: (String) -> Unit,
     revealed: Reveal?,
+    dragState: SidebarDragState,
+    customEventsExpansion: SidebarFolderExpansion?,
     modifier: Modifier = Modifier,
 ) = if (isCast) {
     CastEditor(
@@ -61,6 +64,8 @@ internal fun SharedDefinitionsEditor(
         onCommandIfValid = onCommandIfValid,
         panelLayout = panelLayout,
         onTypeSelected = onTypeSelected,
+        dragState = dragState,
         revealed = revealed,
+        folderExpansion = customEventsExpansion,
     )
 }

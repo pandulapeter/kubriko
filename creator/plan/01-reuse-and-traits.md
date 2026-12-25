@@ -39,10 +39,3 @@ never depends on anything outside its folder and builds in IntelliJ as before. O
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
 version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
 user's own (bundled with Creator, or from others) waits for demand (`13-later.md`).
-
-## Custom Events
-
-What custom Events are today is in `core/.../actors/CLAUDE.md`. What the plan still asks of them:
-
-- **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
-  type's, moved by the `rename` tool.

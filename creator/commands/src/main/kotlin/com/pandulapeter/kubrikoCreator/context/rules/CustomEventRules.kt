@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context.rules
 
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
 
 /**
@@ -18,6 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
  */
 internal object CustomEventRules : ProjectRule {
     override fun brokenIn(project: RuleProject): Sequence<Broken> = project.model.customEvents.asSequence().filter { it.parameters.isNotEmpty() }.mapNotNull { event ->
-        validateParameters(event.parameters, project.scopeOfCustomEvent(event.name))?.let { Broken(DefinitionPaths.customEventPath(event.name), " parameters", it) }
+        validateParameters(event.parameters, project.scopeOfCustomEvent(event.name))?.let { Broken(DefinitionKinds.CUSTOM_EVENTS.locationOf(event), " parameters", it) }
     }
 }

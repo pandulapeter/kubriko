@@ -56,6 +56,7 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.rememberIdentityOf
 import com.pandulapeter.kubrikoCreator.ui.story.StoryOverview
 import com.pandulapeter.kubrikoCreator.ui.story.StoryOverviewState
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
+import com.pandulapeter.kubrikoCreator.workspace.SidebarFolderExpansion
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.Flow
 import kubriko.creator.generated.resources.Res
@@ -94,6 +95,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param sprites What the sprite editor needs of the workspace.
  * @param vocabulary What every type's Blocks can use besides the types.
  * @param story Where the user is in the Story overview.
+ * @param customEventsExpansion Which folders of the custom Events were left open.
  * @param gameMap The Game map, composed, and so worked out, only while it is selected.
  */
 @Composable
@@ -133,6 +135,7 @@ internal fun WorkspaceCenter(
     revealed: Reveal? = null,
     onUserInput: () -> Unit = {},
     story: StoryOverviewState,
+    customEventsExpansion: SidebarFolderExpansion? = null,
     gameMap: @Composable (Modifier) -> Unit = {},
 ) {
     val spriteIdentity = (selection as? WorkspaceSelection.Sprite)?.let { sprites.state.rememberIdentityOf(it.path) }
@@ -167,7 +170,7 @@ internal fun WorkspaceCenter(
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
     if (sceneEditing == SceneEditingState.Closed && (selection == WorkspaceSelection.CustomEvents || selection == WorkspaceSelection.Cast)) {
         ProjectBoundFields {
-            SharedDefinitionsEditor(selection == WorkspaceSelection.Cast, vocabulary, blockTypes, spriteChoices, audioFiles, sceneNames, onCommand, onCommandIfValid, panelLayout, onTypeSelected, revealed, contentModifier)
+            SharedDefinitionsEditor(selection == WorkspaceSelection.Cast, vocabulary, blockTypes, spriteChoices, audioFiles, sceneNames, onCommand, onCommandIfValid, panelLayout, onTypeSelected, revealed, actorTypeDragState, customEventsExpansion, contentModifier)
         }
     } else if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.Story) {
         StoryOverview(state = story, modifier = contentModifier, types = blockTypes, onCommand = onCommand, onCommandIfValid = onCommandIfValid, panelLayout = panelLayout, revealed = revealed)
