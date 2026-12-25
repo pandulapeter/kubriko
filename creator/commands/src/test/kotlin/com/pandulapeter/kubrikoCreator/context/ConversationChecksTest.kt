@@ -33,7 +33,7 @@ class ConversationChecksTest {
 
     private fun findings(conversation: EventDefinition, vararg others: BlockTypeDefinition, placed: Map<String, Int> = emptyMap()): List<Pair<HealthFinding.Kind, RelationPlace?>> {
         val types = listOf(villager, starter("Greeting"), *others, Conversations.standIn(listOf(conversation)))
-        val kinds = setOf(HealthFinding.Kind.CONVERSATION_NEVER_STARTED, HealthFinding.Kind.SPEAKER_NEVER_THERE, HealthFinding.Kind.SINGLE_CHOICE, HealthFinding.Kind.UNREACHED_LINE)
+        val kinds = setOf(HealthFinding.Kind.CONVERSATION_NEVER_STARTED, HealthFinding.Kind.SPEAKER_NEVER_THERE, HealthFinding.Kind.SINGLE_CHOICE, HealthFinding.Kind.UNREACHED_LINE, HealthFinding.Kind.SECTION_MISSING)
         return HealthChecks.of(types, ProjectRelations(types, mapOf("main" to placed + ("Starter" to 1)), cast = listOf(smith)), listOf("main")).filter { it.kind in kinds }.map { it.kind to it.place }
     }
 
@@ -51,7 +51,7 @@ class ConversationChecksTest {
     @Test
     fun aSpeakerWhoIsNeverThereIsReported() {
         val greeting = conversation("Greeting", ConversationBlock.Say(Speaker.Member("Smith"), "Good day"))
-        assertEquals(listOf(HealthFinding.Kind.SPEAKER_NEVER_THERE), findings(greeting).map { it.first })
+        assertEquals(listOf<Pair<HealthFinding.Kind, RelationPlace?>>(HealthFinding.Kind.SPEAKER_NEVER_THERE to at(null)), findings(greeting))
         assertEquals(emptyList(), findings(greeting, placed = mapOf("Smith" to 1)))
     }
 
@@ -62,6 +62,14 @@ class ConversationChecksTest {
         assertEquals(listOf<Pair<HealthFinding.Kind, RelationPlace?>>(HealthFinding.Kind.SINGLE_CHOICE to at(0)), findings(conversation("Greeting", work, BlockDefinition.End, ConversationBlock.Say(text = "So."), BlockDefinition.Log("a"))))
         assertEquals(emptyList(), findings(conversation("Greeting", work, BlockDefinition.End, NoteBlock("or"), leave, BlockDefinition.End)))
         assertEquals(emptyList(), findings(conversation("Greeting", work, BlockDefinition.End, BlockDefinition.If(ConditionDefinition.Chance()), leave, BlockDefinition.End, BlockDefinition.End)))
+    }
+
+    @Test
+    fun goingToASectionThatIsGoneIsReported() {
+        val again = ConversationBlock.Section("Again")
+        assertEquals(listOf<Pair<HealthFinding.Kind, RelationPlace?>>(HealthFinding.Kind.SECTION_MISSING to at(1)), findings(conversation("Greeting", again, ConversationBlock.GoToSection("Agan"))))
+        assertEquals(emptyList(), findings(conversation("Greeting", again, ConversationBlock.GoToSection("Again"))))
+        assertEquals(emptyList(), findings(conversation("Greeting", again, ConversationBlock.GoToSection())), "Its section isn't chosen yet.")
     }
 
     @Test

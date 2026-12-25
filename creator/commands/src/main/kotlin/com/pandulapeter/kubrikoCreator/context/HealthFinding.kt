@@ -230,7 +230,13 @@ public data class HealthFinding(
         UNREACHED_LINE,
 
         /**
-         * A beat no other goes on with, so its storyline never gets there.
+         * A goToSection Block of a conversation, at the place in [detail], going to the section [usage], which the conversation doesn't
+         * have, so it goes on with the Blocks after it.
+         */
+        SECTION_MISSING,
+
+        /**
+         * A beat no way through its storyline leads to ([StorylineChecks]).
          */
         BEAT_NEVER_REACHED,
 
@@ -270,6 +276,7 @@ public data class HealthFinding(
         get() = when (kind) {
             Kind.FIRST_SCENE_MISSING,
             Kind.REFERENCE_MISSING,
+            Kind.SECTION_MISSING,
             Kind.MENTION_MISSING,
             Kind.PAGE_IMAGE_MISSING,
             Kind.STATES_SWITCH_ENDLESSLY,
@@ -333,7 +340,8 @@ public data class HealthFinding(
         Kind.SPEAKER_NEVER_THERE -> "$subject: $detail has lines in it, but no Scene places $detail and no Block adds it."
         Kind.SINGLE_CHOICE -> "$detail: the only choice there, so the player has nothing to choose; add another choice after its end, or make it a line."
         Kind.UNREACHED_LINE -> "$detail: never reached, since the Block before it always goes elsewhere; put a section Block before it that something goes to, or remove it."
-        Kind.BEAT_NEVER_REACHED -> "$subject: its storyline never gets there, since the beat before it always goes elsewhere and no goToBeat Block leads to it."
+        Kind.SECTION_MISSING -> "$detail: goes to the section $usage, which the conversation doesn't have, so it goes on with the Blocks after it; name a section Block so, or go to another."
+        Kind.BEAT_NEVER_REACHED -> "$subject: its storyline never gets there: the beats before it end it, go elsewhere, or are never reached themselves, and no goToBeat Block of a reached beat leads to it."
         Kind.SAVED_GAME_NEVER_LOADED -> "$subject: saves the game, but no loadGame Block ever loads it."
         Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
         Kind.CARRIED_BY_FIRST_STATE -> "$subject: its Actors start in $detail, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first."

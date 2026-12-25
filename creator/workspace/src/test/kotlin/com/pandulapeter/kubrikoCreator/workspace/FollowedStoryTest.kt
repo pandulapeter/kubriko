@@ -30,6 +30,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FollowedStoryTest {
@@ -98,7 +99,10 @@ class FollowedStoryTest {
         workspaceScope().launch { story.reading.collect {} }
         play()
         channel.answer = { null }
-        advanceTimeBy(1_000)
+        val asked = askedCount
+        // Past the time a request waits for its answer.
+        advanceTimeBy(2_500)
+        assertTrue(askedCount >= asked + 2, "The first one wasn't answered.")
         assertEquals(at("GetBread"), story.reading.value)
         channel.answer = { SessionMessage.CommandFailed(it.id, "No instances.") }
         advanceTimeBy(3_000)

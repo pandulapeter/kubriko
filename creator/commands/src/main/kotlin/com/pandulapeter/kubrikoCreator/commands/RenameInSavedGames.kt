@@ -106,10 +106,16 @@ internal suspend fun CommandContext.savesGames(): Boolean {
 /**
  * Notes [renamed], returning why it couldn't be, with nothing changed.
  */
+private suspend fun CommandContext.renameInSavedGames(renamed: RenameInSavedGames.Input): Rejection? =
+    changeSavedNames { it.renamed(renamed.kind, renamed.oldName, renamed.newName, renamed.owner) }
+
+/**
+ * Makes [change] to what saved games call the project's things, or returns why it can't be written.
+ */
 @OptIn(EditorMutation::class)
-private suspend fun CommandContext.renameInSavedGames(renamed: RenameInSavedGames.Input): Rejection? = withContext(ioDispatcher) {
+internal suspend fun CommandContext.changeSavedNames(change: (SavedNames) -> SavedNames): Rejection? = withContext(ioDispatcher) {
     try {
-        savedNames.change { it.renamed(renamed.kind, renamed.oldName, renamed.newName, renamed.owner) }
+        savedNames.change(change)
         null
     } catch (exception: IOException) {
         Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, SavedNamesFile.FILE, exception.message ?: exception.toString())

@@ -12,13 +12,10 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -141,6 +137,7 @@ internal fun BlockTypeEditor(
                         // The order of what a stand-in holds isn't saved: its files load sorted by name.
                         onMoved = if (standIn != null) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
+                        onRename = { eventSelection.rename(eventKeys[it]) },
                         onInserted = { copied, index -> actions.insertAndSelect(copied, index, eventSelection, eventKeys) },
                         notes = { RefusedEditNotes(actions.refusedIn(EditorArea.EVENTS), actions.name, actions.refusedEdits::dismiss) },
                         lists = lists,
@@ -154,7 +151,7 @@ internal fun BlockTypeEditor(
                         definition = definition,
                         shownIndex = eventIndex,
                         eventKeys = eventKeys,
-                        onEventSelected = eventSelection::select,
+                        eventSelection = eventSelection,
                         scope = scope,
                         ownCategories = ownCategories,
                         actions = actions,
@@ -258,7 +255,7 @@ private fun EditedBlocks(
     definition: BlockTypeDefinition,
     shownIndex: Int?,
     eventKeys: List<Long>,
-    onEventSelected: (key: Long) -> Unit,
+    eventSelection: EventSelectionState,
     scope: BlockScope,
     ownCategories: List<String>,
     actions: BlockTypeEditorActions,
@@ -274,20 +271,23 @@ private fun EditedBlocks(
         scope = scope,
         eventKeys = eventKeys,
         shownIndex = shownIndex,
-        onEventSelected = onEventSelected,
+        onEventSelected = eventSelection::select,
+        keyToName = eventSelection.keyToName,
         actions = actions,
         blockDrop = blockDrop,
         highlight = highlight,
         addedBlock = addedBlock,
         lists = lists,
         identity = identity,
-        section = { event, index -> EventSection(event, index, scope, ownCategories, actions) },
+        section = { event, index -> EventSection(event, index, scope, ownCategories, actions, eventSelection.rememberNameState(eventKeys[index], event.name.orEmpty())) },
     )
 } else {
     ShownEventBlocks(
         modifier = modifier,
         identity = identity,
+        definition = definition,
         shown = shownIndex?.let { ShownBlocks(definition.events[it], it, eventKeys[it]) },
+        eventSelection = eventSelection,
         scope = scope,
         ownCategories = ownCategories,
         actions = actions,
@@ -304,7 +304,9 @@ private fun EditedBlocks(
 @Composable
 private fun ShownEventBlocks(
     identity: Any,
+    definition: BlockTypeDefinition,
     shown: ShownBlocks?,
+    eventSelection: EventSelectionState,
     scope: BlockScope,
     ownCategories: List<String>,
     actions: BlockTypeEditorActions,
@@ -326,20 +328,14 @@ private fun ShownEventBlocks(
     addedBlock = addedBlock?.takeIf { it.eventKey == shown?.key },
     lists = lists,
     notes = { RefusedEditNotes(actions.refusedIn(EditorArea.BLOCKS), actions.name, actions.refusedEdits::dismiss) },
-    eventSection = { event -> shown?.index?.let { EventSection(event, it, scope, ownCategories, actions) } },
+    isToBeNamed = shown != null && shown.key == eventSelection.keyToName,
+    textPasting = { text, gap, onDismiss ->
+        val place = if (shown == null || gap == null) null else shown.index to gap
+        PastedPageDialog(PastedPage(text, place = null), definition, scope, place, onAdded = { actions.insertPage(place, it) }, onDismiss = onDismiss)
+    },
+    eventSection = { event -> shown?.let { EventSection(event, it.index, scope, ownCategories, actions, eventSelection.rememberNameState(it.key, event.name.orEmpty())) } },
+    noBlocks = { event -> EventWithoutBlocks(event.type) { block -> shown?.index?.let { actions.addBlock(it, block) } } },
 )
-
-/**
- * What [event], the one at [eventIndex], holds besides its Blocks.
- */
-@Composable
-private fun EventSection(event: EventDefinition, eventIndex: Int, scope: BlockScope, ownCategories: List<String>, actions: BlockTypeEditorActions) {
-    if (event.type.isCustomBlock) CustomBlockSection(event, scope, actions, ownCategories)
-    if (event.type == EventType.CONVERSATION) ConversationSection(event, scope, actions) { actions.setEventOtherActorType(eventIndex, it) }
-    if (event.type == EventType.BEAT) BeatSection(event, actions)
-    if (event.type == EventType.DECIDE_STATE) RuleGroupSection(event, onGroupChange = { group -> actions.setRuleGroup(eventIndex, group) })
-    LocalValuesSection(event, eventIndex, scope, actions)
-}
 
 /**
  * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into

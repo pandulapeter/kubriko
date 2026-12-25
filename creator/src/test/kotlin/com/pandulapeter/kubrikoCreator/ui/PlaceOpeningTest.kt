@@ -10,9 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKindSamples
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -55,7 +58,9 @@ class PlaceOpeningTest {
             parentScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ioDispatcher = dispatcher,
             scanResources = { _, _ -> mapOf(ResourceGroup.SCENES to listOf(ProjectResource(ResourceGroup.SCENES, File(rootDirectory, scenePath), scenePath))) },
-            blockTypeRepository = FakeBlockTypeRepository(listOf(ActorTypeDefinition(name = "Ball"), ManagerTypeDefinition(name = "Score"))),
+            blockTypeRepository = FakeBlockTypeRepository(listOf(ActorTypeDefinition(name = "Ball"), ManagerTypeDefinition(name = "Score"))).apply {
+                listOf("Farewell", "Greeting").forEach { storedDefinitions(DefinitionKinds.CONVERSATIONS)[it] = EventDefinition(EventType.CONVERSATION, name = it) }
+            },
             openGitRepository = { null },
         ).also { runCurrent() }.selection
     }
@@ -140,6 +145,26 @@ class PlaceOpeningTest {
         assertEquals(0, settingsOpened)
         assertOpens(HealthFindingPlace.GameSettings, WorkspaceSelection.Page("hero"))
         assertEquals(1, settingsOpened)
+    }
+
+    @Test
+    fun aConversationsFindingOpensThatConversation() = runTest {
+        val selection = createSelection()
+        val conversations = WorkspaceSelection.BlockType(Conversations.TYPE_NAME)
+        assertTrue(selection.opening().open(HealthFindingPlace.Conversation("Greeting")))
+        selection.assertShows(conversations, RevealedPlace.InType(Conversations.TYPE_NAME, eventIndex = 1))
+        assertTrue(selection.opening().open(HealthFindingPlace.Conversation("Gone")))
+        selection.assertShows(conversations, RevealedPlace.InType(Conversations.TYPE_NAME))
+    }
+
+    @Test
+    fun theCastIsOpenedAsAWhole() = runTest {
+        val selection = createSelection()
+        assertTrue(selection.opening().canOpenCast)
+        assertTrue(selection.opening().openCast())
+        selection.assertShows(WorkspaceSelection.Cast)
+        assertFalse(PlaceOpening().canOpenCast)
+        assertFalse(PlaceOpening().openCast())
     }
 
     @Test

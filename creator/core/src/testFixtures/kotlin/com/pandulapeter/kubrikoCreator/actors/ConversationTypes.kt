@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+
 /**
  * The types and the conversations the behavior tests of conversations play: who holds them ([talker]), who only starts and watches
  * them ([stenographer]), and what is said, with the farrier of [CastTypes] among those who say it.
@@ -31,6 +33,14 @@ object ConversationTypes {
             ),
             EventDefinition(EventType.ROUTINE, routine = "talk", blocks = listOf(ConversationBlock.StartConversation(GREETING, ConversationPartner.THIS), BlockDefinition.ChangeNumber("waited"))),
         ),
+    )
+
+    /**
+     * Starts [ARRIVAL] with itself as it is added, as it is with its Scene, [QUAY].
+     */
+    val harborMaster = ActorTypeDefinition(
+        name = "HarborMaster",
+        events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(ConversationBlock.StartConversation(ARRIVAL, ConversationPartner.THIS)))),
     )
 
     /**
@@ -73,6 +83,7 @@ object ConversationTypes {
                 ConversationBlock.Say(Speaker.Other, "You did {Stenographer.work}.", seconds = NumberValue.Fixed(1f)),
             ),
         ),
+        EventDefinition(EventType.CONVERSATION, name = ARRIVAL, otherActorType = harborMaster.name, blocks = listOf(ConversationBlock.Say(Speaker.Other, "Welcome!"))),
         // Goes round once, and on to another.
         EventDefinition(
             EventType.CONVERSATION,
@@ -118,7 +129,11 @@ object ConversationTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(talker, stenographer)
+    val all: List<BlockTypeDefinition> = listOf(talker, harborMaster, stenographer)
+
+    val scenes: Map<String, List<SceneActorEntry>> = mapOf(
+        QUAY to listOf(SceneActorEntry(harborMaster.name, """{"body":{"position":{"x":0.0,"y":0.0}}}""", id = "harborMaster")),
+    )
 
     /**
      * Blocks keeping the number [property] at 1 while [condition] holds, and at 0 otherwise.
@@ -136,4 +151,6 @@ object ConversationTypes {
     const val EPILOGUE = "Epilogue"
     const val PONDERING = "Pondering"
     const val QUIZ = "Quiz"
+    const val ARRIVAL = "Arrival"
+    const val QUAY = "Quay"
 }

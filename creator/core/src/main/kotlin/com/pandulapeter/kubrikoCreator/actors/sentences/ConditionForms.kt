@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.sentences
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CastCheck
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -134,8 +135,18 @@ internal class ConditionForms(
         )
     }
 
+    /**
+     * What is checked about a member of the cast. It is offered only where it can be asked, but a sentence that says it is read anywhere.
+     */
     private fun cast(): List<SentenceRule<ConditionDefinition>> = CastCheck.entries.flatMap { check ->
-        listOf(true, false).map { isSo -> form(check.wording(isSo), values.castNameOrNone or "") { ConditionDefinition.CastMember(it, check, isSo) } }
+        val canBeAsked = scope.cast.isNotEmpty() && when (check) {
+            CastCheck.HERE, CastCheck.GONE -> true
+            CastCheck.THIS_ACTOR -> scope.kind == BlockTypeKind.ACTOR
+            CastCheck.OTHER_ACTOR -> scope.otherActor != null
+        }
+        listOf(true, false).map { isSo ->
+            form(check.wording(isSo), values.castNameOrNone or "") { ConditionDefinition.CastMember(it, check, isSo) }.let { if (canBeAsked) it else it.onlyWhole() }
+        }
     }
 
     private fun sight(): SentenceRule<ConditionDefinition> {

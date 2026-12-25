@@ -55,6 +55,7 @@ import org.jetbrains.compose.resources.stringResource
  * card. The Event shown ([shownIndex]) is the one its last click was in, or the one selected in the list, which it scrolls to.
  *
  * @param eventKeys The Events' keys, index by index, which [onEventSelected] is told.
+ * @param keyToName The Event whose name is about to be typed, whose heading opens for it.
  * @param section The Event's own fields, under its heading while it is open.
  */
 @Composable
@@ -64,6 +65,7 @@ internal fun TypePage(
     eventKeys: List<Long>,
     shownIndex: Int?,
     onEventSelected: (key: Long) -> Unit,
+    keyToName: Long?,
     actions: BlockTypeEditorActions,
     blockDrop: BlockEventDrop,
     highlight: ActorTypeHighlight?,
@@ -91,7 +93,7 @@ internal fun TypePage(
                 definition = definition,
                 scope = scope,
                 place = place,
-                onAdded = { read -> actions.insertWritten(place?.first, place?.second ?: 0, if (place == null) emptyList() else read.blocks, read.events) },
+                onAdded = { read -> actions.insertPage(place, read) },
                 onDismiss = page::closePasted,
             )
         }
@@ -111,6 +113,7 @@ internal fun TypePage(
                 onDispose { blockDrop.placeOfGap = null }
             }
             page.ScrollingToWhatIsShown(listState, shownIndex?.let(eventKeys::getOrNull), highlight, addedBlock)
+            page.OpeningWhatIsToBeNamed(listState, keyToName)
             val shownPaged = shownIndex?.let(events::getOrNull)
             val selected = remember(list, shownPaged) { derivedStateOf { shownPaged?.let { list.selection.rangeIn(it.keys, it.nesting) } } }
             val placeOfKeys = remember(list, shownPaged) { derivedStateOf { if (list.focus.isHeld && shownPaged != null) list.selection.placeIn(shownPaged.keys) else null } }
@@ -151,7 +154,7 @@ internal fun TypePage(
                                 flashKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == null } ?: blockDrop.flashKeyOf(eventKey),
                                 section = { section(paged.event, row.eventIndex) },
                             )
-                            is TypePageLayout.Row.Empty -> Unit
+                            is TypePageLayout.Row.Empty -> if (paged.event.storySubject != null) EventWithoutBlocks(paged.event.type, Modifier.padding(start = 8.dp, bottom = 4.dp)) { actions.addBlock(row.eventIndex, it) }
                             is TypePageLayout.Row.Block -> PagedBlock(
                                 paged = paged,
                                 blockIndex = row.blockIndex,

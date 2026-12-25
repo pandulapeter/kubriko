@@ -39,6 +39,7 @@ import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
 import kubriko.creator.generated.resources.duplicate_has_kotlin_block
 import kubriko.creator.generated.resources.ic_add
+import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_duplicate
 import kubriko.creator.generated.resources.ic_font
@@ -199,13 +200,17 @@ internal fun SidebarListScope.folderTreeSection(
     val groupRows = rows.groupOf(module, group, tree) ?: return
     val folderOfItem = groupRows.folderOfItem
     treeRows(
-        items = groupRows.rows,
+        items = groupRows.rows.withFound(if (group.kind == null) emptyMap() else module.found.inTypes),
         parent = headerKey,
         key = { it.rowKey(groupKey) },
         depthOf = { it.depth },
-        treeKeyOf = { row -> (row as? FolderTreeRow.Folder)?.let { SidebarKeys.folder(groupKey, it.path) } },
-    ) { row ->
-        when (row) {
+        treeKeyOf = { (it.row as? FolderTreeRow.Folder)?.let { folder -> SidebarKeys.folder(groupKey, folder.path) } },
+    ) { rowOrFound ->
+        if (rowOrFound.found != null) {
+            SidebarFoundRow(rowOrFound.found, Res.drawable.ic_branch, group.accent, depth = rowOrFound.depth + indent)
+            return@treeRows
+        }
+        when (val row = rowOrFound.row) {
             is FolderTreeRow.Folder -> FolderTreeFolder(
                 modifier = sidebarItemMotion(),
                 module = module.path,

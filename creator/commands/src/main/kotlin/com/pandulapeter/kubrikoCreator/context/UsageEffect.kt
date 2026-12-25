@@ -57,6 +57,7 @@ public enum class UsageEffect(
     SPEAKER_UNCHOSEN("the line is said by nobody until someone is chosen"),
     PORTRAIT_CLEARED("the member of the cast has no portrait"),
     PAGE_CLEARED("the beat names no page"),
+    BEAT_SCENE_CLEARED("trying the beat out starts in the game's first Scene"),
 
     /**
      * A Scene's saved reference value naming a deleted Actor type, sound, or music, which then names none.

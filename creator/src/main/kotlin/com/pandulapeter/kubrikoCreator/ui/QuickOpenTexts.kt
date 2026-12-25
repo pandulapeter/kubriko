@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.screenplay.accentOf
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
+import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_conversation
@@ -27,6 +28,7 @@ import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
+import kubriko.creator.generated.resources.quick_open_beat
 import kubriko.creator.generated.resources.quick_open_cast_member
 import kubriko.creator.generated.resources.quick_open_conversation
 import kubriko.creator.generated.resources.quick_open_custom_block
@@ -42,6 +44,7 @@ internal val QuickOpenTarget.icon: DrawableResource
     get() = when (this) {
         is QuickOpenTarget.Property -> Res.drawable.ic_property
         is QuickOpenTarget.CustomBlock -> Res.drawable.ic_custom_block
+        is QuickOpenTarget.Beat -> Res.drawable.ic_branch
         is QuickOpenTarget.CustomEvent -> Res.drawable.ic_send
         is QuickOpenTarget.CastMember -> Res.drawable.ic_cast
         is QuickOpenTarget.Conversation -> Res.drawable.ic_conversation
@@ -64,6 +67,7 @@ internal val QuickOpenTarget.accent: Accent?
     get() = when (this) {
         is QuickOpenTarget.Property -> if (isOfManagerType) Accent.CREW else Accent.CAST
         is QuickOpenTarget.CustomBlock -> if (isOfManagerType) Accent.CREW else Accent.CAST
+        is QuickOpenTarget.Beat -> Accent.CREW
         is QuickOpenTarget.CustomEvent -> Accent.EVENT
         is QuickOpenTarget.CastMember -> Accent.CAST
         is QuickOpenTarget.Conversation -> Accent.EVENT
@@ -77,6 +81,7 @@ internal val QuickOpenTarget.accent: Accent?
 internal fun QuickOpenTarget.detailText(detail: String?): String? = when (this) {
     is QuickOpenTarget.Property -> stringResource(Res.string.quick_open_property, type)
     is QuickOpenTarget.CustomBlock -> stringResource(Res.string.quick_open_custom_block, type)
+    is QuickOpenTarget.Beat -> stringResource(Res.string.quick_open_beat, storyline)
     is QuickOpenTarget.CustomEvent -> stringResource(Res.string.quick_open_custom_event)
     is QuickOpenTarget.CastMember -> stringResource(Res.string.quick_open_cast_member)
     is QuickOpenTarget.Conversation -> stringResource(Res.string.quick_open_conversation)

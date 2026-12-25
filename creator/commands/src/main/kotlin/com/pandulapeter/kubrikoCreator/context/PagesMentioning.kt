@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
@@ -20,12 +21,17 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 
 /**
- * The paths from the project's root of the files of the types and Scenes among [targets] that exist now: what a change
- * to them may leave a page saying about them. Reads the disk.
+ * The paths from the project's root of the files of the types, conversations, members of the cast, and Scenes among
+ * [targets] that exist now: what a change to them may leave a page saying about them. Reads the disk.
  */
 internal fun CommandContext.mentionPathsOf(targets: Collection<CommandTarget>, model: ProjectModel = this.model): Set<String> = targets.mapNotNullTo(LinkedHashSet()) { target ->
     when (target) {
-        is CommandTarget.BlockType -> model[target.name]?.let(DefinitionPaths::definitionPath)
+        is CommandTarget.BlockType -> if (target.name == Conversations.TYPE_NAME) {
+            target.eventIndex?.let { model.conversations.getOrNull(it)?.name }?.let { DefinitionKinds.CONVERSATIONS.pathOf(it) }
+        } else {
+            model[target.name]?.let(DefinitionPaths::definitionPath)
+        }
+        is CommandTarget.CastMember -> model.castMember(target.name)?.let { DefinitionKinds.CAST.pathOf(it.name) }
         is CommandTarget.Scene -> scenePathOf(target.name)
         is CommandTarget.SceneDescription -> scenePathOf(target.name)
         else -> null

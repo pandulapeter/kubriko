@@ -29,7 +29,7 @@ public object SetConversationDescription : WriteCommand<SetConversationDescripti
     override val name: String = "set_conversation_description"
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(Conversations.TYPE_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = context.targetOfConversation(input.conversation)
 
     override fun mergeKey(input: Input): Any = input.conversation
 

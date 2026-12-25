@@ -27,6 +27,7 @@ internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: Fi
     when (target) {
         is QuickOpenTarget.Property -> selectType(target.type, RevealedPlace.InType(target.type, property = target.name))
         is QuickOpenTarget.CustomBlock -> selectType(target.type, RevealedPlace.InType(target.type, eventIndex = target.eventIndex))
+        is QuickOpenTarget.Beat -> selectType(target.storyline, RevealedPlace.InType(target.storyline, eventIndex = target.eventIndex))
         is QuickOpenTarget.CustomEvent -> openCustomEvents(target.name)
         is QuickOpenTarget.CastMember -> openCast(target.name)
         is QuickOpenTarget.Conversation -> selectType(Conversations.TYPE_NAME, RevealedPlace.InType(Conversations.TYPE_NAME, eventIndex = target.index))

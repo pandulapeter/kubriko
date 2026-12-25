@@ -84,6 +84,11 @@ public class SelectionController internal constructor(
     public fun hasType(name: String): Boolean = blockTypes?.get(name) != null
 
     /**
+     * Where the Event called [event] is among those of the type [type], or null if there is no such Event.
+     */
+    public fun eventIndexOf(type: String, event: String): Int? = blockTypes?.get(type)?.events?.indexOfFirst { it.name == event }?.takeIf { it >= 0 }
+
+    /**
      * Whether there is a Scene called [name] for [openScene] to show.
      */
     public fun hasScene(name: String): Boolean = sceneOf(name) != null

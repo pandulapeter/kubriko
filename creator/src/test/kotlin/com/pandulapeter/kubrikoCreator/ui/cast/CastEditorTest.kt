@@ -13,25 +13,33 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.text.TextRange
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
+import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -55,6 +63,7 @@ class CastEditorTest {
     private var cast by mutableStateOf(listOf(smith, CastMemberDefinition("Baker", "Villager")))
     private var types by mutableStateOf(listOf(villager, person))
     private val commands = mutableListOf<Invocation<*>>()
+    private val commandsWithoutReport = mutableListOf<Invocation<*>>()
     private val opened = mutableListOf<String>()
     private val usagesAskedFor = mutableListOf<RelationSubject>()
 
@@ -67,9 +76,13 @@ class CastEditorTest {
                     sprites = SpriteChoices(),
                     audioFiles = null,
                     sceneNames = emptyList(),
-                    onCommand = { invocation, _ -> commands += invocation },
-                    onCommandIfValid = { invocation ->
+                    onCommand = { invocation, onSuccess ->
                         commands += invocation
+                        (invocation.input as? CreateCastMember.Input)?.let { cast = cast + CastMemberDefinition(it.name, it.actorType) }
+                        onSuccess()
+                    },
+                    onCommandIfValid = { invocation ->
+                        commandsWithoutReport += invocation
                         null
                     },
                     panelLayout = PanelLayout(emptyMap(), onSizeChange = { _, _ -> }, onSizeReset = {}),
@@ -105,6 +118,7 @@ class CastEditorTest {
             listOf<Any?>(SetCastMemberValue.Input("Smith", "coins"), SetCastMemberValue.Input("Smith", "trade", PropertyDefinition.Text("trade", "iron"))),
             commands.map { (it.input as SetCastMemberValue.Input).copy(isTyped = true) },
         )
+        assertEquals(emptyList(), commandsWithoutReport, "a refused value is said")
     }
 
     @Test
@@ -117,6 +131,12 @@ class CastEditorTest {
         onAllNodesWithText("Villager").onLast().performClick()
         waitForIdle()
         assertEquals(listOf<Any?>(CreateCastMember.Input("NewMember", "Villager")), commands.map { it.input })
+        val name = onNode(hasSetTextAction() and isFocused()).assert(hasText("NewMember"))
+        assertEquals(TextRange(0, 9), name.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        saveSnapshot("cast-new-member-named")
+        name.performTextReplacement("Innkeeper")
+        onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<Any?>(RenameCastMember.Input("NewMember", "Innkeeper")), commandsWithoutReport.map { it.input })
     }
 
     @Test

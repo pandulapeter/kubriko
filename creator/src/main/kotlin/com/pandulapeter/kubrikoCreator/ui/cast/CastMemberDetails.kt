@@ -29,7 +29,6 @@ import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberDetails
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
@@ -85,7 +84,6 @@ internal fun CastMemberDetails(
     sprites: SpriteChoices,
     choices: ReferenceChoices,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
-    onCommandIfValid: (Invocation<*>) -> Rejection?,
     onRename: (String) -> FieldError?,
     onTypeSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -156,7 +154,7 @@ internal fun CastMemberDetails(
             MemberValue(
                 value = value,
                 choices = choices,
-                onChange = { onCommandIfValid(Invocation(SetCastMemberValue, SetCastMemberValue.Input(name, value.property.name, it, isTyped = TypedEdits.isTyping))) },
+                onChange = { onCommand(Invocation(SetCastMemberValue, SetCastMemberValue.Input(name, value.property.name, it, isTyped = TypedEdits.isTyping))) {} },
                 onReset = { onCommand(Invocation(SetCastMemberValue, SetCastMemberValue.Input(name, value.property.name))) {} },
             )
         }

@@ -9,14 +9,21 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
+import java.util.concurrent.ConcurrentHashMap
 import java.util.prefs.AbstractPreferences
 
 internal class InMemoryPreferences(parent: InMemoryPreferences?, name: String) : AbstractPreferences(parent, name) {
     private val values = HashMap<String, String>()
+
+    /**
+     * The keys written since this was last cleared. Kubriko's storage writes every value back once it was read.
+     */
+    val writtenKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val children = HashMap<String, InMemoryPreferences>()
 
     override fun putSpi(key: String, value: String) {
         values[key] = value
+        writtenKeys += key
     }
 
     override fun getSpi(key: String): String? = values[key]

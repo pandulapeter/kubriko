@@ -168,6 +168,17 @@ internal class TypePageState(val list: BlockListState) {
     }
 
     /**
+     * Opens the heading of the Event of [key], whose name is about to be typed under it, and scrolls there.
+     */
+    @Composable
+    fun OpeningWhatIsToBeNamed(listState: LazyListState, key: Long?) = LaunchedEffect(key) {
+        if (key != null) {
+            openHeading = key
+            listState.show { layout.headingOfOrNull(eventKeys.indexOf(key)) }
+        }
+    }
+
+    /**
      * Scrolls to [row] once there is one, waiting a moment for what a change just made adds.
      */
     private suspend fun LazyListState.show(row: () -> Int?) {

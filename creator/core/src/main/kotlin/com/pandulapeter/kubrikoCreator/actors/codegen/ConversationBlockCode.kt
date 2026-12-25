@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.ConversationCheck
@@ -104,7 +105,7 @@ internal object ConversationBlockCode {
         val speaker = when (val speaker = block.speaker) {
             Speaker.Narrator -> null
             Speaker.Player -> ConversationsCode.speakerCode(ConversationTexts.PLAYER)
-            Speaker.Other -> scope.otherActor?.actorType.orEmpty().let { type -> "_other(${listOfNotNull(type, ConversationTexts.keyOf(type)).joinToString(transform = ::stringLiteral)})" }
+            Speaker.Other -> BlockTypeNaming.wordsOf(scope.otherActor?.actorType.orEmpty()).let { name -> "_other(${listOfNotNull(name, ConversationTexts.keyOf(name)).joinToString(transform = ::stringLiteral)})" }
             is Speaker.Member -> if (speaker.name in scope.cast) "speakerOf(${stringLiteral(speaker.name)})" else null
         }
         val line = lineOf(block.text, speaker, scope)

@@ -83,6 +83,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
             "run from its repository needs ./gradlew :creator:run, which publishes the libraries to Maven Local first.",
     ),
     KUBRIKO_VERSION_NEWER("The project uses Kubriko %1\$s, which is newer than this Kubriko Creator, so its Scenes can't be edited until Kubriko Creator is updated."),
+    PLAY_FROM_BEAT_NOT_READ("%2\$s doesn't set KubrikoWiring.firstBeatOverride, so the story may start at its beginning instead of at %1\$s."),
     PLAY_FROM_BEAT_NEEDS_UPGRADE("This project's files are older than playing from a beat needs, so the story may start at its beginning instead of at %1\$s. Upgrading the project fixes that."),
     PLAY_FROM_SCENE_NEEDS_UPGRADE("This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1\$s. Upgrading the project fixes that."),
     SESSION_ENDED("Session ended."),

@@ -232,6 +232,20 @@ class ConversationTest {
     }
 
     @Test
+    fun anActorAddedWithTheNextSceneStartsAConversationInPlaceOfTheLastScenes() = playableGameTest {
+        goToScene(HAMLET)
+        order(1)
+        assertEquals("Farewell", dialogue.conversation)
+        goToScene(QUAY)
+        advanceFrames(2)
+        assertEquals("Arrival", dialogue.conversation)
+        assertSaid("Welcome!", by = "Harbor Master")
+        assertTrue(dialogue.wasInterrupted)
+        goOn()
+        assertEquals("" to false, dialogue.conversation to dialogue.wasInterrupted)
+    }
+
+    @Test
     fun aPausedGameHoldsItsConversation() = playableGameTest {
         order(1)
         sayAll()
@@ -281,5 +295,6 @@ class ConversationTest {
     private companion object {
         const val HAMLET = "Hamlet"
         const val PORT = "Port"
+        const val QUAY = "Quay"
     }
 }

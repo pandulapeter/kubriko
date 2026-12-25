@@ -112,7 +112,7 @@ internal fun WorkspaceToolbar(
     onOpenTargets: () -> Unit,
     onSetUpMoreDevices: (PlayTarget.Kind) -> Unit,
     statesSetting: StatesSetting,
-    beats: List<String> = emptyList(),
+    beats: Map<String, List<String>> = emptyMap(),
     onOpenSettings: () -> Unit,
 ) = Row(
     modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),

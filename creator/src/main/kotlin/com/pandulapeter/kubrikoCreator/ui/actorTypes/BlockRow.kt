@@ -182,6 +182,7 @@ internal fun BlockRow(
                 InlineParameters(block, scope, onBlockChange)
             }
         }
+        SavingNote(block, Modifier.padding(start = 46.dp, end = 8.dp, bottom = 4.dp))
         BlockProblems(block, nesting, scope, Modifier.padding(start = 46.dp, bottom = 4.dp))
         if (block is BlockDefinition.Kotlin) {
             BufferedTextField(

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +40,10 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -46,7 +51,9 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
+import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import java.io.File
 import kotlin.test.Test
@@ -553,6 +560,55 @@ class ProjectSidebarTest {
         filter.query = ""
         onNodeWithText("Game").assertExists()
         onNodeWithText("Custom Events").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFilterListsMembersOfTheCastConversationsAndBeatsUnderTheirRows() = uiTest(width = 300, height = 600) {
+        val village = ManagerTypeDefinition("Village", folder = "story", events = listOf(EventDefinition(EventType.EVERY_FRAME), EventDefinition(EventType.BEAT, name = "GetBread")))
+        val types = listOf(ActorTypeDefinition("Ball"), village)
+        val vocabulary = ProjectVocabulary(
+            cast = listOf(CastMemberDefinition("BreadBaker", "Ball"), CastMemberDefinition("Smith", "Ball")),
+            conversations = listOf(EventDefinition(EventType.CONVERSATION, name = "BuyingBread")),
+        )
+        val filter = SidebarFilterState()
+        withSelection(types) { selection ->
+            showing(ThemeChoice.LIGHT) {
+                CompositionLocalProvider(LocalPlaceOpening provides PlaceOpening(selection)) {
+                    ProjectSidebar(
+                        modifier = Modifier.fillMaxSize(),
+                        resources = resources,
+                        folderGroups = folderTreeGroups(
+                            types = types.map(SidebarType::of),
+                            typeFolders = emptyMap(),
+                            selectedTypeName = null,
+                            sceneNames = listOf("Village"),
+                            sceneFolders = emptySet(),
+                            openSceneName = null,
+                        ),
+                        folderActions = folderActions,
+                        documentActions = noDocumentActions,
+                        dragState = SidebarDragState(),
+                        filter = filter,
+                        findable = sidebarFindableOf(types, vocabulary),
+                    )
+                }
+            }
+            val found = listOf("BreadBaker", "BuyingBread", "GetBread")
+            found.forEach { onNodeWithText(it).assertDoesNotExist() }
+            filter.query = "bread"
+            waitForIdle()
+            saveSnapshot("sidebar-filter-inside-rows-light")
+            val tops = listOf("Cast", "BreadBaker", "Conversations", "BuyingBread", "Village", "GetBread").map { topOf(it) }
+            assertEquals(tops.sorted(), tops)
+            listOf("Ball", "Smith", "Custom Events", "Game map").forEach { onNodeWithText(it).assertDoesNotExist() }
+            onNodeWithText("GetBread").performClick()
+            assertEquals(RevealedPlace.InType("Village", eventIndex = 1), selection.revealed.value?.place)
+            onNodeWithText("BreadBaker").performClick()
+            assertEquals(RevealedPlace.CastMember("BreadBaker"), selection.revealed.value?.place)
+            filter.query = ""
+            waitForIdle()
+            found.forEach { onNodeWithText(it).assertDoesNotExist() }
+        }
     }
 
     private fun ComposeUiTest.topOf(text: String) = onNodeWithText(text).getBoundsInRoot().top

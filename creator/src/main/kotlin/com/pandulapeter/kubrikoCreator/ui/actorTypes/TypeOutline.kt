@@ -25,8 +25,9 @@ import com.pandulapeter.kubrikoCreator.actors.timerNames
  * What a type's scope and family depend on.
  *
  * @param definition The type without what neither reads: what it looks like, what it shows, and its Blocks. Of its Events it
- *   has its custom Blocks, with only what makes them take time, and the groups of rules it has, each without the rules. It
- *   leaves parts out rather than naming those it keeps, so that a new part of a type is followed from the start.
+ *   has its custom Blocks, with only what makes them take time, the groups of rules it has, each without the rules, and the
+ *   names of its beats, in their order. It leaves parts out rather than naming those it keeps, so that a new part of a type is
+ *   followed from the start.
  */
 internal data class TypeOutline(
     val definition: BlockTypeDefinition,
@@ -48,6 +49,7 @@ internal data class TypeOutline(
         private fun EventDefinition.outlineIn(kind: BlockTypeKind): EventDefinition? = when {
             type.isCustomBlock -> copy(locals = emptyList(), blocks = blocks.mapNotNull { it.timeOutlineIn(kind) }.distinct())
             type == EventType.DECIDE_STATE -> EventDefinition(type = type, group = group)
+            type == EventType.BEAT -> EventDefinition(type = type, name = name)
             else -> null
         }
 

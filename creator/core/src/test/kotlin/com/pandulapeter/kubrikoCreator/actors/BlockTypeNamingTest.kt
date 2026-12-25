@@ -90,6 +90,12 @@ class BlockTypeNamingTest {
     }
 
     @Test
+    fun aNameIsReadInWords() {
+        val names = listOf("TownCrier", "Baker", "NPCGuard", "Level2Boss", "Guard2", "R2D2", "Gate7B", "")
+        assertEquals(listOf("Town Crier", "Baker", "NPC Guard", "Level 2 Boss", "Guard 2", "R2D2", "Gate 7B", ""), names.map(BlockTypeNaming::wordsOf))
+    }
+
+    @Test
     fun namesMustBeUniqueIgnoringCase() {
         assertEquals(NameProblem.TYPE_TAKEN, BlockTypeNaming.validate("Ball", listOf("Ball")))
         assertEquals(NameProblem.TYPE_TAKEN, BlockTypeNaming.validate("BALL", listOf("Ball")))

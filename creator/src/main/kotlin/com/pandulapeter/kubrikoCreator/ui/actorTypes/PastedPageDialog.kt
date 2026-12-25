@@ -38,9 +38,14 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.Speaker
+import com.pandulapeter.kubrikoCreator.actors.sentences.SpeakerNames
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenPage
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenPageReader
+import com.pandulapeter.kubrikoCreator.ui.cast.typesOfCast
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
@@ -55,6 +60,7 @@ import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.paste_page_add
 import kubriko.creator.generated.resources.paste_page_ambiguous
 import kubriko.creator.generated.resources.paste_page_cut
+import kubriko.creator.generated.resources.paste_page_new_conversation
 import kubriko.creator.generated.resources.paste_page_no_event
 import kubriko.creator.generated.resources.paste_page_note
 import kubriko.creator.generated.resources.paste_page_notes
@@ -85,10 +91,12 @@ internal fun PastedPageDialog(
     val keyName = rememberKeyName()
     var choices by remember(pasted) { mutableStateOf(emptyMap<Int, Int>()) }
     var rejection by remember(pasted) { mutableStateOf<Rejection?>(null) }
-    val asked = AskedPage(pasted, definition, scope, place, choices)
+    var typesOfSpeakers by remember(pasted) { mutableStateOf(emptyMap<String, String>()) }
+    val actorTypes = remember(scope) { typesOfCast(scope.actorTypeNames.mapNotNull { scope.family?.definitionOf(it) }) }
+    val asked = AskedPage(pasted, definition, scope, place, choices, typesOfSpeakers)
     val read by produceState<Pair<AskedPage, WrittenPage>?>(null, asked) {
         value = asked to withContext(readingDispatcher) {
-            WrittenPageReader(definition, scope, keyName).read(pasted.text, place?.let { definition.events.getOrNull(it.first) }, place?.second ?: 0, choices)
+            WrittenPageReader(definition, scope, keyName, newCastOf(typesOfSpeakers, scope)).read(pasted.text, place?.let { definition.events.getOrNull(it.first) }, place?.second ?: 0, choices)
         }
     }
     val shown = read?.second
@@ -110,10 +118,21 @@ internal fun PastedPageDialog(
         ) {
             if (shown != null) {
                 Text(text = summaryOf(shown), style = MaterialTheme.typography.bodyMedium)
-                ReadLines(shown, hasPlace = place != null) { line, choice ->
-                    choices = choices + (line.number to choice)
-                    rejection = null
-                }
+                ReadLines(
+                    page = shown,
+                    hasPlace = place != null,
+                    scope = scope,
+                    speakerRow = { speaker ->
+                        PastedSpeakerRow(speaker, typesOfSpeakers[speaker], actorTypes) { actorType ->
+                            typesOfSpeakers = if (actorType == null) typesOfSpeakers - speaker else typesOfSpeakers + (speaker to actorType)
+                            rejection = null
+                        }
+                    },
+                    onChosen = { line, choice ->
+                        choices = choices + (line.number to choice)
+                        rejection = null
+                    },
+                )
             }
             rejection?.let { FieldErrorText(it.toFieldError()) }
         }
@@ -123,7 +142,23 @@ internal fun PastedPageDialog(
 /**
  * What a page is read from: one read from anything else is still shown until it is read again, but not added.
  */
-private data class AskedPage(val pasted: PastedPage, val definition: BlockTypeDefinition, val scope: BlockScope, val place: Pair<Int, Int>?, val choices: Map<Int, Int>)
+private data class AskedPage(
+    val pasted: PastedPage,
+    val definition: BlockTypeDefinition,
+    val scope: BlockScope,
+    val place: Pair<Int, Int>?,
+    val choices: Map<Int, Int>,
+    val typesOfSpeakers: Map<String, String>,
+)
+
+/**
+ * The members of the cast the speakers of [typesOfSpeakers] become, each of the Actor type chosen for them, called as nothing [scope]
+ * tells of is.
+ */
+internal fun newCastOf(typesOfSpeakers: Map<String, String>, scope: BlockScope): List<CastMemberDefinition> {
+    val takenNames = (scope.actorTypeNames + scope.managerTypes.map { it.name } + scope.cast.keys + scope.customEvents.keys).toMutableList()
+    return typesOfSpeakers.map { (speaker, actorType) -> SpeakerNames.memberCalled(speaker, actorType, takenNames).also { takenNames += it.name } }
+}
 
 @Composable
 private fun summaryOf(page: WrittenPage): String {
@@ -138,23 +173,31 @@ private fun summaryOf(page: WrittenPage): String {
 }
 
 /**
- * The lines of [page] as they will be on the type's own, each saying what isn't plain about it.
+ * The lines of [page] as they will be on the type's own, each saying what isn't plain about it, under those who speak in them without
+ * being in the cast.
  *
  * @param hasPlace Whether the lines before the first heading have an Event to go into.
  */
 @Composable
-private fun ReadLines(page: WrittenPage, hasPlace: Boolean, onChosen: (WrittenPage.Line, choice: Int) -> Unit) {
-    val rows = remember(page) { page.parts.flatMap { part -> listOfNotNull(if (part.heading == null) null else part to null) + part.lines.map { part to it } } }
+private fun ReadLines(
+    page: WrittenPage,
+    hasPlace: Boolean,
+    scope: BlockScope,
+    speakerRow: @Composable (speaker: String) -> Unit,
+    onChosen: (WrittenPage.Line, choice: Int) -> Unit,
+) {
+    val rows = remember(page) { page.parts.flatMap { part -> listOfNotNull(if (part.heading == null && part.event == null) null else part to null) + part.lines.map { part to it } } }
     LazyColumn(
         modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
     ) {
+        items(page.speakers) { speakerRow(it) }
         if (!hasPlace && page.blocks.isNotEmpty()) item { FieldErrorNote(stringResource(Res.string.paste_page_no_event)) }
         items(rows) { (part, line) ->
-            val isLeftOut = part.problem != null || (part.heading == null && !hasPlace)
+            val isLeftOut = part.problem != null || (part.event == null && !hasPlace)
             if (line == null) {
                 ReadHeading(part, isLeftOut)
             } else {
-                ReadLine(line, isLeftOut, onChosen = { onChosen(line, it) })
+                ReadLine(line, scope, isLeftOut, onChosen = { onChosen(line, it) })
             }
         }
     }
@@ -169,13 +212,13 @@ private fun ReadHeading(part: WrittenPage.Part, isLeftOut: Boolean) = Column(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         part.event?.let { Icon(modifier = Modifier.size(14.dp), painter = painterResource(it.type.icon), contentDescription = null, tint = Accent.EVENT.color) }
-        Text(text = part.heading.orEmpty(), style = MaterialTheme.typography.titleSmall, color = colorOf(isLeftOut))
+        Text(text = part.heading ?: stringResource(Res.string.paste_page_new_conversation, part.event?.name.orEmpty()), style = MaterialTheme.typography.titleSmall, color = colorOf(isLeftOut))
     }
     part.problem?.let { Box(Modifier.padding(start = 22.dp)) { FieldErrorText(it.toFieldError()) } }
 }
 
 @Composable
-private fun ReadLine(line: WrittenPage.Line, isLeftOut: Boolean, onChosen: (Int) -> Unit) = Row(
+private fun ReadLine(line: WrittenPage.Line, scope: BlockScope, isLeftOut: Boolean, onChosen: (Int) -> Unit) = Row(
     modifier = Modifier.fillMaxWidth().padding(start = 22.dp + pageIndent(line.depth)).heightIn(min = 26.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -192,7 +235,7 @@ private fun ReadLine(line: WrittenPage.Line, isLeftOut: Boolean, onChosen: (Int)
     if (line.isNote) Text(text = stringResource(Res.string.paste_page_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (line.choices.isNotEmpty()) {
         Text(text = stringResource(Res.string.paste_page_ambiguous), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val names = line.choices.map { choiceNameOf(it) }
+        val names = line.choices.map { choiceNameOf(it, scope) }
         SearchableChoiceButton(
             label = names[line.choices.indexOf(line.block).coerceAtLeast(0)],
             options = names.indices.toList(),
@@ -203,11 +246,18 @@ private fun ReadLine(line: WrittenPage.Line, isLeftOut: Boolean, onChosen: (Int)
 }
 
 /**
- * What tells [block] from the others reading as the same sentence: the custom Block it calls, or its title.
+ * What tells [block] from the others reading as the same sentence: the custom Block it calls, the member of the cast who speaks, who may be
+ * called as another one is, with the Actor type they are of, or its title.
  */
 @Composable
-private fun choiceNameOf(block: BlockDefinition): String =
-    (block as? BlockDefinition.CallBlock)?.let { listOfNotNull(it.manager, it.block).joinToString(".") } ?: stringResource(BlockKind.of(block).title)
+private fun choiceNameOf(block: BlockDefinition, scope: BlockScope): String {
+    val speaker = ((block as? ConversationBlock.Say)?.speaker as? Speaker.Member)?.name
+    return when {
+        block is BlockDefinition.CallBlock -> listOfNotNull(block.manager, block.block).joinToString(".")
+        speaker != null -> scope.cast[speaker]?.actorType?.ifEmpty { null }?.let { "$speaker ($it)" } ?: speaker
+        else -> stringResource(BlockKind.of(block).title)
+    }
+}
 
 @Composable
 private fun FieldErrorNote(text: String) = Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

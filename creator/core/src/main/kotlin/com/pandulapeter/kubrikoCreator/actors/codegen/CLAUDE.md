@@ -203,20 +203,27 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - Local values are declared in a `run { }` per Event, since several Events of one kind share one function.
 - **Who of the cast is here** is read only from `GeneratedCast`, which a project without a cast doesn't get, so its other code stays
   as it was. Only a Block's removal or `setGone` makes a member gone for good; leaving with its Scene doesn't. A new way to
-  add or remove Actors has to go through `bring` and `onRemovedByBlock`, or a member would be there twice or never gone.
+  add or remove Actors has to go through `bring` and `onRemovedByBlock`, or a member would be there twice or never gone. That one
+  isn't here is asked with `isAway`, never `!isHere`, which is true of one that is on its way in the middle of a Scene change.
 - **A conversation** is a routine of `GeneratedConversations`: its lines, choices, and sections are steps, and everything it doesn't
   name of the project lives in `GeneratedDialogue`, which scene-runtime's tests run. Actors are told of it only through
-  `GeneratedSpeaker`. What is asked of it from a UI or a Block waits for the next frame under its lock.
+  `GeneratedSpeaker`. What is asked of it from a UI or a Block waits for the next frame under its lock, with the Scene it was asked
+  in: a conversation belongs to that Scene, so one of the last Scene, begun or not, never keeps the next Scene's from starting.
 - **What the player reads in one** is a string resource whose key is made of the text with its values as `%1$s`
-  (`ConversationTexts`), so nothing but editing the text itself may change the key, or its translations are lost. The code keeps the
+  (`ConversationTexts`), so nothing but editing the text itself may change the key, or its translations are lost; the name of an Actor type or a member
+  without a title is such a text, shown in words (`BlockTypeNaming.wordsOf`), so renaming that edits it. The code keeps the
   text too, for a resource that is missing. A game shows it through `textOf` and `nameOf`, or by leaving `showsTextBox` on.
 - **A storyline**'s beats are routines sharing one step, as a type's states do, and `GeneratedStoryline`, which scene-runtime's tests
   run, keeps where the story is. Other classes read it only through its functions and the numbers in the type's `Beats`.
 - **Waiting for a custom Event** counts how often it came in the function that receives it (`WaitingForEventCode`), so what came before
   the Block began isn't waited for, and what comes while the game loads or a frame runs isn't missed.
-- **Saving** (`GeneratedProgress`, of `GeneratedSavedGame` and `GeneratedSavedValues`, which scene-runtime's tests run): the classes of
+- **Saving** (`GeneratedProgress`, of `GeneratedSavedGame`, `GeneratedSaveStorage`, and `GeneratedSavedValues`, which scene-runtime's tests run): the classes of
   the types know nothing of it, and it is there only in a game that saves. What is saved is read and written from one place, by
-  the names of `SavedNames`, so a rename has to go through it, and a missing value starts as the type says. It is kept as a text in
-  parts, as some platforms limit a value's length, and written only once the storage was read, or an earlier run's would be lost.
+  the names of `SavedNames`, so a rename and a delete have to go through it, and a missing value starts as the type says. It is kept as
+  a text in parts, as some platforms limit a value's length, in two sets written in turn, so that one is always whole.
+- **A game that saves goes through `GeneratedSavedGame.Phase`**: the storage only opens once a viewport shows the game, so the Manager
+  types (`GameStartCode`), the storylines, and the first Scene wait until it was read (or never will be, as in a test). What asks to
+  load, start over, or save is answered in one place, a frame later. No beat may save over a game the player didn't take up, and one
+  played from a beat or a Scene ignores what its start asks for and writes nothing.
   A loaded game's values are given as its Scene arrives, after the last one's Actors and before its own, and win over what the Scene
   gives the Manager types; until then no Block goes anywhere else.

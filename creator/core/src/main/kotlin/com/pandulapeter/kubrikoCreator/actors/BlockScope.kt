@@ -50,6 +50,7 @@ package com.pandulapeter.kubrikoCreator.actors
  *   Block that takes time ([takesTime]) works there.
  * @param timeWords The full names of the project's hand-written functions whose Blocks take time ([KotlinWord.takingTime]).
  * @param conversations The project's conversations ([Conversations.partnersOf]).
+ * @param sections The sections of the conversation whose Blocks these are ([forEvent]), in their order.
  */
 public data class BlockScope(
     val typeName: String,
@@ -85,6 +86,7 @@ public data class BlockScope(
     val isAmongActors: Boolean = false,
     val timeWords: Set<String> = emptySet(),
     val conversations: Map<String, String?> = emptyMap(),
+    val sections: List<String> = emptyList(),
 ) {
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.
@@ -114,7 +116,7 @@ public data class BlockScope(
     public fun forEvent(event: EventDefinition): BlockScope = withEventsValues(event).let { scope -> if (scope.eventType == event.type) scope else scope.copy(eventType = event.type) }
 
     private fun withEventsValues(event: EventDefinition): BlockScope = when {
-        event.type == EventType.CONVERSATION -> copy(properties = event.locals + properties, otherActor = event.otherActorType?.let(::OtherActor))
+        event.type == EventType.CONVERSATION -> copy(properties = event.locals + properties, otherActor = event.otherActorType?.let(::OtherActor), sections = Conversations.sectionsOf(event.blocks).filter { it.isNotEmpty() })
         event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor(event.otherActorType))
         event.type.isCustomEvent -> customEventOf(event).let { received ->
             copy(

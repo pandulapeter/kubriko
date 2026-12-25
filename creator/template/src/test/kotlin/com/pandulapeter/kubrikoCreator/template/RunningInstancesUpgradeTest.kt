@@ -44,5 +44,6 @@ class RunningInstancesUpgradeTest {
         assertEquals(game, RunningInstancesUpgrade.game(game))
         assertTrue(RunningInstancesUpgrade.isGameDone(game))
         assertTrue(RunningInstancesUpgrade.isEntryPointDone("class GameEntryPoint : CreatorEntryPoint"))
+        assertTrue(RunningInstancesUpgrade.isEntryPointDone("class GameEntryPoint : CreatorEntryPoint {\n    override fun createCustomManagers() = KubrikoWiring.createManagers(isInSceneEditor = true)\n        .plus(ScoreManager())\n}"))
     }
 }

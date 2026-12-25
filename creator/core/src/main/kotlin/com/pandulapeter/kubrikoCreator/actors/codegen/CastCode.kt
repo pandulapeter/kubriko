@@ -93,11 +93,20 @@ internal object CastCode {
 
     /**
      * [condition] as an expression: false about a member that doesn't exist, whatever is asked, and where there is no Actor to
-     * be one.
+     * be one. A Manager type, which outlives its Scenes, finds that a member isn't here only in a settled one, never while its Scene
+     * is being loaded.
      */
     fun condition(condition: ConditionDefinition.CastMember, scope: BlockScope): BlockCode {
         if (!isMember(condition.member, scope)) return BlockCode(listOf("false"))
         val member = stringLiteral(condition.member)
+        if (condition.check == CastCheck.HERE && !condition.isSo) {
+            val isAway = "$FIELD.isAway($member)"
+            return if (scope.kind == BlockTypeKind.MANAGER) {
+                BlockCode(listOf("${BlockCodeGenerator.SCENES_FIELD}.${SceneLoadingCode.SCENE_SETTLED_FIELD} && $isAway"), needs = setOf(BlockNeed.CAST, BlockNeed.SCENES))
+            } else {
+                BlockCode(listOf(isAway), needs = setOf(BlockNeed.CAST))
+            }
+        }
         val check = when (condition.check) {
             CastCheck.HERE -> "$FIELD.isHere($member)"
             CastCheck.GONE -> "$FIELD.isGone($member)"

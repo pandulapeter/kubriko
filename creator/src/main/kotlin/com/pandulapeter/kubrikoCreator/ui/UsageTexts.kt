@@ -34,6 +34,7 @@ import kubriko.creator.generated.resources.delete_confirmation_title_type
 import kubriko.creator.generated.resources.document_delete_title
 import kubriko.creator.generated.resources.page_delete_title
 import kubriko.creator.generated.resources.usage_effect_actors_removed
+import kubriko.creator.generated.resources.usage_effect_beat_scene_cleared
 import kubriko.creator.generated.resources.usage_effect_block_removed
 import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
 import kubriko.creator.generated.resources.usage_effect_cast_member_without_type
@@ -58,6 +59,7 @@ import kubriko.creator.generated.resources.usage_effect_routine_unchosen
 import kubriko.creator.generated.resources.usage_effect_saved_reference_cleared
 import kubriko.creator.generated.resources.usage_effect_scene_values_removed
 import kubriko.creator.generated.resources.usage_effect_section_removed
+import kubriko.creator.generated.resources.usage_effect_section_removed_with
 import kubriko.creator.generated.resources.usage_effect_sensed_type_unchosen
 import kubriko.creator.generated.resources.usage_effect_sight_blocker_dropped
 import kubriko.creator.generated.resources.usage_effect_speaker_unchosen
@@ -74,6 +76,7 @@ import kubriko.creator.generated.resources.usage_place_scene
 import kubriko.creator.generated.resources.usage_place_text
 import kubriko.creator.generated.resources.usage_place_text_condition
 import kubriko.creator.generated.resources.usage_row
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -156,8 +159,15 @@ internal fun TypePlaceParts.names(subject: RelationSubject): Boolean = block == 
     -> false
 }
 
+/**
+ * What a delete does to [this] usage, with how many Blocks go with one that opens a section, which may hold everything written there.
+ */
 @Composable
-internal fun UsageEffect.text() = stringResource(
+internal fun Usage.effectText(): String =
+    if (effect == UsageEffect.SECTION_REMOVED && blocksInside > 0) pluralStringResource(Res.plurals.usage_effect_section_removed_with, blocksInside, blocksInside) else effect.text()
+
+@Composable
+private fun UsageEffect.text() = stringResource(
     when (this) {
         UsageEffect.BLOCK_REMOVED -> Res.string.usage_effect_block_removed
         UsageEffect.SECTION_REMOVED -> Res.string.usage_effect_section_removed
@@ -168,6 +178,7 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.CONVERSATION_WITH_NOBODY -> Res.string.usage_effect_conversation_with_nobody
         UsageEffect.SPEAKER_UNCHOSEN -> Res.string.usage_effect_speaker_unchosen
         UsageEffect.PAGE_CLEARED -> Res.string.usage_effect_page_cleared
+        UsageEffect.BEAT_SCENE_CLEARED -> Res.string.usage_effect_beat_scene_cleared
         UsageEffect.PORTRAIT_CLEARED -> Res.string.usage_effect_portrait_cleared
         UsageEffect.TEXT_REMOVED -> Res.string.usage_effect_text_removed
         UsageEffect.SCENE_VALUES_REMOVED -> Res.string.usage_effect_scene_values_removed

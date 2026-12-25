@@ -92,6 +92,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param folderExpansion Where what is open is kept for the next session, if anywhere, and what it follows.
  * @param filter What the filter field holds and the request for it to take the focus (Cmd/Ctrl+F), which its caller
  *   keeps so that they outlive the composition.
+ * @param findable What the filter finds inside the rows, listed under them only then.
  * @param newItemRequest Asks for a new item to be named here, as the New menu does.
  */
 @Composable
@@ -112,6 +113,7 @@ internal fun ProjectSidebar(
     flashKey: Any? = null,
     filter: SidebarFilterState = remember { SidebarFilterState() },
     newItemRequest: NewItemRequest = remember { NewItemRequest() },
+    findable: SidebarFindable = SidebarFindable(),
 ) = Column(
     modifier = modifier,
 ) {
@@ -126,7 +128,7 @@ internal fun ProjectSidebar(
     val outline = remember(structure) { SidebarOutline(structure.flatMap { it.outlineNodes(isGrouped) }) }
     val expansion = rememberSidebarExpansion(folderExpansion, outline) { group -> modules.map { SidebarKeys.treeOf(it.path, group) } }
     val matchingFixedRows = rememberMatchingFixedRows(query)
-    val shownModules = remember(query, modules, matchingFixedRows) { if (isFiltering) filteredModules(modules, query, matchingFixedRows) else modules }
+    val shownModules = remember(query, modules, matchingFixedRows, findable) { if (isFiltering) filteredModules(modules, query, matchingFixedRows, findable) else modules }
     val tree = remember(outline, expansion, isFiltering) { SidebarTree(outline, expansion, isFiltering) }
     val listState = rememberLazyListState()
     val walk = rememberSidebarWalk(listState)

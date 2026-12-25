@@ -51,7 +51,8 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
         ?: Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, input.event.name.orEmpty()).takeIf { input.event.kotlinBody }
         ?: context.requireType(input.actorType).let { definition ->
             val event = context.copyIn(definition, input.event)
-            validateEvent(event, context.scopeOf(definition))
+            val scope = context.scopeOf(definition)
+            (if (event.type.isCustomBlock) validateEvent(event, scope) else validateEvent(event, scope, context.takenEventNames(definition.name, event.type)))
                 ?: context.validateLocalValuesIn(definition, event)
                 ?: validateOneRoutinePerState(event, definition.events, definition.name)
                 ?: (definition as? ActorTypeDefinition)?.let { context.validateFamilyWith(listOf(it.copy(events = it.events + event)), it.name) }

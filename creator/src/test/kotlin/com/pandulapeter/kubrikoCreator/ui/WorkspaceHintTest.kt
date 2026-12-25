@@ -44,10 +44,10 @@ class WorkspaceHintTest {
     @Test
     fun withRoomTheCardsStandSideBySideAndShrinkTogether() = uiTest(width = 760, height = 700) {
         showing { WorkspaceHint(Modifier.fillMaxSize()) }
-        val cast = bounds("The cast")
+        val actors = bounds("The actors")
         val scenes = bounds("The scenes")
-        assertEquals(cast.top, scenes.top)
-        assertTrue(scenes.left > cast.right)
+        assertEquals(actors.top, scenes.top)
+        assertTrue(scenes.left > actors.right)
         onNodeWithText("Open something below or on the left to work on it, or make something new.", substring = true).assertIsDisplayed()
         saveSnapshot("workspace-hint-side-by-side")
     }
@@ -55,10 +55,10 @@ class WorkspaceHintTest {
     @Test
     fun withoutRoomTheCardsAreStackedRatherThanOneBeingSqueezed() = uiTest(width = 520, height = 700) {
         showing { WorkspaceHint(Modifier.fillMaxSize()) }
-        val cast = bounds("The cast")
+        val actors = bounds("The actors")
         val scenes = bounds("The scenes")
-        assertEquals(cast.left, scenes.left)
-        assertTrue(scenes.top > cast.bottom)
+        assertEquals(actors.left, scenes.left)
+        assertTrue(scenes.top > actors.bottom)
         saveSnapshot("workspace-hint-stacked")
     }
 

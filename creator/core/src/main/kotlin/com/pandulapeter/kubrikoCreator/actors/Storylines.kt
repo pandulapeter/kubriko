@@ -27,6 +27,11 @@ public object Storylines {
     public fun beatNamesOf(types: List<BlockTypeDefinition>): List<String> = types.flatMap(::beatNamesOf)
 
     /**
+     * The names of the beats of each storyline among [types], by the storyline's.
+     */
+    public fun beatNamesByStoryline(types: List<BlockTypeDefinition>): Map<String, List<String>> = types.associate { it.name to beatNamesOf(it) }.filterValues { it.isNotEmpty() }
+
+    /**
      * The Manager type among [managerTypes] whose beat is called [beat], or null if there is none.
      */
     public fun storylineOf(beat: String, managerTypes: List<ManagerTypeDefinition>): String? = managerTypes.firstOrNull { beat in beatNamesOf(it) }?.name

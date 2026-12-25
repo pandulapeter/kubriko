@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.context.isMissingName
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -55,6 +56,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @OptIn(EditorMutation::class)
 class NameToolsTest {
@@ -213,6 +215,18 @@ class NameToolsTest {
         assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.NAMED_WITHOUT_GROUP, "caves")), executor.tool("delete", "folder", "caves"))
         assertEquals(CommandOutcome.Rejected(Rejection(LookupProblem.ROUTINE_UNKNOWN_SIMILAR, "Enemy", "patrool", "patrol")), executor.tool("delete", "routine", "patrool", "of" to "Enemy"))
         assertEquals(emptyList(), executor.history.value.undoable)
+    }
+
+    @Test
+    fun aNameThatIsGoneIsOneTheToolsFollowWhateverItsKind() = runTest {
+        val executor = executor()
+        // Nothing names a folder, so none is lost in the files.
+        cases.filter { it.kind != "folder" }.forEach { case ->
+            listOf("Nowhere", case.name.dropLast(1)).forEach { name ->
+                val reason = assertIs<CommandOutcome.Rejected>(executor.tool("delete", case.kind, name, *case.more), "${case.kind} $name").rejection.reason
+                assertTrue(reason.isMissingName, "${case.kind} $name: $reason")
+            }
+        }
     }
 
     @Test

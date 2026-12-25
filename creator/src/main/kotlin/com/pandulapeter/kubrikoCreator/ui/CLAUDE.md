@@ -41,8 +41,10 @@ their own.
   accelerator, which the field would lose.
 - The search shortcuts are read before the focused element sees the key (`onPreviewKeyEvent`), so a text field never
   swallows them.
-- Quick open offers what a page can mention, plus every type's Properties, and opens what Creator has no editor for in
-  the system's app, as a page's link does.
+- Where the story of the game played is (`StoryPanel`) is never dropped for want of room: it is beside the console's
+  lines, above them in a narrow one, and in the header of a collapsed one (`CollapsedStory`), in as few words as fit.
+- Quick open offers what a page can mention, plus every type's Properties, custom Blocks, and beats, the custom Events, the
+  cast, and the conversations, and opens what Creator has no editor for in the system's app, as a page's link does.
 
 ## The sidebar
 
@@ -62,6 +64,8 @@ their own.
 - What belongs to the whole game rather than to one kind of type is a `SidebarFixedRow` of the Game group (`gameSection`),
   first in the module holding the game. The shared custom Blocks stay under Actor types, the only ones that call them. The
   filter finds both by their titles, and keeps their group for them.
+- What a row opens in one editor (the members of the cast, the conversations, a storyline's beats) is no row of its own but
+  while the filter finds it (`SidebarFindable`), under the row it is in.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
   (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes
   in and scrolls its name field into view (`revealItem`, since a lazy list knows only what it laid out).

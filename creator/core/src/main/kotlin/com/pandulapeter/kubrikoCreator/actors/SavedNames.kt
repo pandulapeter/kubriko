@@ -14,8 +14,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * What saved games call the project's things, so that one saved before a rename is still read after it: everything is saved as it
- * was called first, and only what was renamed since is here, each kind by the name it has now. What is new under a name something
- * else is saved as is saved under another.
+ * was called first, and only what was renamed or deleted since is here, each kind by the name it has now. What is new under a name
+ * something else is or was saved as is saved under another.
  *
  * @param types The types and the cast.
  * @param properties The Properties, by the type declaring them and their name, `Story.ore`, each saved as a name alone.
@@ -39,7 +39,7 @@ public data class SavedNames(
 
     /**
      * What each type or member of the cast that isn't saved under its own name is saved as, by its name, those of names something
-     * else is saved as too.
+     * else is saved as too, and what was deleted, by a name nothing has.
      */
     internal val savedTypes: Map<String, String> get() = types.withAllSaved()
 
@@ -53,7 +53,11 @@ public data class SavedNames(
      */
     internal val savedFiles: Map<String, String> get() = files.withAllSaved()
 
-    private fun Map<String, String>.withAllSaved() = (keys + values).filter { MARK !in it }.associateWith { savedAs(it) }.filter { (name, saved) -> name != saved }
+    /**
+     * What was deleted is among them, or a saved game naming it would be taken to mean what is called that now.
+     */
+    private fun Map<String, String>.withAllSaved() =
+        (keys + values).filter { MARK !in it }.associateWith { savedAs(it) }.filter { (name, saved) -> name != saved } + filterKeys { it.startsWith(MARK) }
 
     private fun withTypeRenamed(from: String, to: String): SavedNames {
         // Those of a type that is gone, and was called what this one is now, are put aside as the type is.
@@ -69,9 +73,9 @@ public data class SavedNames(
 
     private fun withSceneRenamed(from: String, to: String): SavedNames = copy(scenes = scenes.renamed(from, to))
 
-    private fun withPropertyRenamed(type: String, from: String, to: String): SavedNames {
+    private fun withPropertiesOf(type: String, change: (Map<String, String>) -> Map<String, String>): SavedNames {
         val own = properties.filterKeys { it.startsWith("$type.") }
-        return copy(properties = properties - own.keys + own.mapKeys { it.key.substringAfter('.') }.renamed(from, to).mapKeys { "$type.${it.key}" })
+        return copy(properties = properties - own.keys + change(own.mapKeys { it.key.substringAfter('.') }).mapKeys { "$type.${it.key}" })
     }
 
     private fun Map<String, String>.savedAs(name: String): String = this[name] ?: generateSequence(name) { "$it$MARK" }.first { it !in values }
@@ -82,7 +86,27 @@ public data class SavedNames(
      */
     private fun Map<String, String>.renamed(from: String, to: String): Map<String, String> {
         val saved = savedAs(from)
-        return moved(from, to).let { others -> if (saved == to) others else others + (to to saved) }
+        return moved(from, to).withSaved(to, saved)
+    }
+
+    /**
+     * These with [name], which nothing in them is called, saved as [saved], noted only where it wouldn't be anyway.
+     */
+    private fun Map<String, String>.withSaved(name: String, saved: String): Map<String, String> = if (savedAs(name) == saved) this else this + (name to saved)
+
+    /**
+     * These once what is called [name] is deleted: what it was saved as stays taken, under a name nothing can have, so that whatever is
+     * called that next doesn't start with what a saved game kept for it.
+     */
+    private fun Map<String, String>.deleted(name: String): Map<String, String> =
+        this - name + (generateSequence("$MARK$name") { "$MARK$it" }.first { it !in this } to savedAs(name))
+
+    /**
+     * These once what was deleted last of those called [name] is back.
+     */
+    private fun Map<String, String>.restored(name: String): Map<String, String> {
+        val key = generateSequence("$MARK$name") { "$MARK$it" }.takeWhile { it in this }.lastOrNull() ?: return this
+        return (this - key).withSaved(name, getValue(key))
     }
 
     /**
@@ -100,10 +124,28 @@ public data class SavedNames(
      */
     public fun renamed(kind: Kind, from: String, to: String, owner: String?): SavedNames = when (kind) {
         Kind.TYPE -> withTypeRenamed(from, to)
-        Kind.PROPERTY -> withPropertyRenamed(checkNotNull(owner), from, to)
+        Kind.PROPERTY -> withPropertiesOf(checkNotNull(owner)) { it.renamed(from, to) }
         Kind.BEAT -> withBeatRenamed(from, to)
         Kind.SCENE -> withSceneRenamed(from, to)
         Kind.FILE -> copy(files = files.renamed(from, to))
+    }
+
+    /**
+     * These once what is of [kind] and called [name] is deleted, a Property being one of the type [owner].
+     */
+    public fun deleted(kind: Kind, name: String, owner: String?): SavedNames = changed(kind, owner) { it.deleted(name) }
+
+    /**
+     * These once what [deleted] noted last of [kind] and [name] is undone.
+     */
+    public fun restored(kind: Kind, name: String, owner: String?): SavedNames = changed(kind, owner) { it.restored(name) }
+
+    private fun changed(kind: Kind, owner: String?, change: (Map<String, String>) -> Map<String, String>): SavedNames = when (kind) {
+        Kind.TYPE -> copy(types = change(types))
+        Kind.PROPERTY -> withPropertiesOf(checkNotNull(owner), change)
+        Kind.BEAT -> copy(beats = change(beats))
+        Kind.SCENE -> copy(scenes = change(scenes))
+        Kind.FILE -> copy(files = change(files))
     }
 
     public enum class Kind { TYPE, PROPERTY, BEAT, SCENE, FILE }

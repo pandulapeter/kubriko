@@ -13,9 +13,13 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.sentences.ScriptSpeakers
 
 /**
- * A screenplay's dialogue pasted into a conversation: who speaks on a line alone, and what they say under it, up to an empty line.
+ * A screenplay's dialogue pasted into a conversation: who speaks on a line alone, and what they say under it, up to an empty line, or
+ * to a line that is something else, since a text copied from a page may have no empty ones.
+ *
+ * @param scope What tells who can speak.
+ * @param isBlock Whether a line is the sentence of a Block rather than something said.
  */
-internal object WrittenScript {
+internal class WrittenScript(private val scope: BlockScope, private val isBlock: (text: String) -> Boolean) {
 
     /**
      * A line of a pasted text that isn't empty, [indent] in, without what a list starts it with.
@@ -23,19 +27,51 @@ internal object WrittenScript {
     data class Line(val number: Int, val indent: Int, val text: String)
 
     /**
-     * [lines] with what is said under each cue on the cue's own, "Smith: What do you want?", where [scope] tells who can speak. How it
-     * is said, in parentheses, stays a line before it, which is read as a note.
+     * [lines] with what is said under each cue on the cue's own, "Smith: What do you want?". How it is said, in parentheses, becomes
+     * a line before it, which is read as a note. The words of someone who isn't in the cast are joined to their cue too, so that they
+     * are nobody else's and are read as theirs once the cast has them.
      */
-    fun withCuesJoined(lines: List<Line>, scope: BlockScope): List<Line> = buildList {
+    fun withCuesJoined(lines: List<Line>): List<Line> = buildList {
+        val hasEmptyLines = lines.zipWithNext().any { (line, next) -> next.number != line.number + 1 }
         var index = 0
         while (index < lines.size) {
             val line = lines[index++]
-            val cue = ScriptSpeakers.cueIn(line.text, scope)
-            val said = if (cue == null) emptyList() else lines.drop(index).withIndex().takeWhile { (offset, next) -> next.number == line.number + offset + 1 }.map { it.value }
-            index += said.size
-            val (remarks, speech) = said.partition { it.text.startsWith('(') && it.text.endsWith(')') }
-            remarks.forEach { add(it.copy(indent = line.indent)) }
-            add(if (speech.isEmpty()) line else line.copy(text = "$cue: ${speech.joinToString(" ") { it.text }}"))
+            val known = ScriptSpeakers.cueIn(line.text, scope)
+            val cue = known ?: ScriptSpeakers.unknownCueIn(line.text, scope)?.takeIf { it.said.isEmpty() && !isBlock(line.text) }
+            if (cue == null) {
+                add(line)
+            } else if (cue.said.isNotEmpty()) {
+                cue.directions.forEach { add(line.copy(text = it)) }
+                add(if ('(' in line.text.substringBefore(':')) line.copy(text = "${cue.speaker}: ${cue.said}") else line)
+            } else {
+                val under = lines.subList(index, lines.size).withIndex()
+                    .takeWhile { (offset, next) -> next.number == line.number + offset + 1 && !endsSpeechOf(cue, next, lines.getOrNull(index + offset + 1), hasEmptyLines) }
+                    .map { it.value }
+                val (directions, speech) = under.partition { it.text.startsWith('(') && it.text.endsWith(')') }
+                if (speech.isEmpty()) {
+                    add(line)
+                } else {
+                    index += under.size
+                    cue.directions.forEach { add(line.copy(text = it)) }
+                    directions.forEach { add(it.copy(indent = line.indent)) }
+                    add(line.copy(text = "${cue.speaker}: ${speech.joinToString(" ") { it.text }}"))
+                }
+            }
         }
+    }
+
+    /**
+     * Whether [line], under the words of [speaking], is none of them: a Block, or someone else speaking. Someone who isn't in the cast
+     * looks like a word that is shouted, so where empty lines tell who speaks they alone do.
+     *
+     * @param next The line after it.
+     */
+    private fun endsSpeechOf(speaking: ScriptSpeakers.Cue, line: Line, next: Line?, hasEmptyLines: Boolean): Boolean {
+        if (isBlock(line.text)) return true
+        ScriptSpeakers.cueIn(line.text, scope)?.let { cue ->
+            return cue.said.isNotEmpty() || cue.isInCapitals || line.text.endsWith(':') || (!speaking.isInCapitals && cue.speaker.first().isUpperCase())
+        }
+        val cue = ScriptSpeakers.unknownCueIn(line.text, scope) ?: return false
+        return if (cue.said.isNotEmpty()) cue.isInCapitals || !speaking.isInCapitals else !hasEmptyLines && next?.number == line.number + 1
     }
 }

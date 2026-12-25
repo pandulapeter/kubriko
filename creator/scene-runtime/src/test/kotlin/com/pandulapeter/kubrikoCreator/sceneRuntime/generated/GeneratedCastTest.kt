@@ -133,7 +133,7 @@ class GeneratedCastTest {
         game.actorManager.add(smith, baker)
         game.actorManager.awaitProcessed()
         cast.onRemovedByBlock(baker)
-        cast.onSceneChange(isRestarted = false)
+        cast.onSceneChange(scene = 1, isRestarted = false)
         assertFalse(cast.isHere("Smith"))
         cast.onRemovedByBlock(smith)
         assertFalse(cast.isGone("Smith"), "What a Block of the last Scene still does to its Actors says nothing.")
@@ -143,9 +143,9 @@ class GeneratedCastTest {
         game.actorManager.add(next[0])
         game.actorManager.awaitProcessed()
         assertEquals(listOf<Actor>(next[0]), cast.of<Person>("Smith"))
-        cast.onSceneSettled()
+        cast.onSceneSettled(scene = 1)
         cast.onRemovedByBlock(next[0])
-        cast.onSceneChange(isRestarted = true)
+        cast.onSceneChange(scene = 2, isRestarted = true)
         assertTrue(!cast.isGone("Smith") && cast.isGone("Baker"), "As they were when the Scene started.")
     }
 
@@ -159,12 +159,57 @@ class GeneratedCastTest {
         game.actorManager.add(smith)
         game.actorManager.awaitProcessed()
         assertTrue(cast.isHere("Smith"))
-        cast.onSceneChange(isRestarted = false)
+        cast.onSceneChange(scene = 1, isRestarted = false)
         game.actorManager.add(Wall())
         game.actorManager.awaitProcessed()
         assertFalse(cast.isHere("Smith"))
-        cast.onSceneSettled()
+        cast.onSceneSettled(scene = 1)
         assertTrue(cast.isHere("Smith"))
+    }
+
+    @Test
+    fun aMemberTheNextSceneHasIsNeitherAwayNorAddedByABlockWhileItIsOnItsWay() = newManualKubriko(GeneratedCast()).use { game ->
+        val cast = game.kubriko.get<GeneratedCast>()
+        val smith = Person("Smith")
+        assertTrue(cast.isAway("Smith"))
+        game.actorManager.add(smith)
+        game.actorManager.awaitProcessed()
+        assertFalse(cast.isAway("Smith"))
+        cast.onSceneChange(scene = 1, isRestarted = false)
+        assertFalse(cast.isAway("Smith") || cast.isAway("Baker"), "Nobody knows yet whom the next Scene has.")
+        assertNull(cast.bring(Person("Baker")), "It would be removed with the last Scene.")
+        val next = Person("Smith")
+        assertEquals(listOf<Actor>(next), cast.arrivingWithScene(listOf(next)))
+        assertTrue(!cast.isAway("Smith") && !cast.isHere("Smith") && cast.isAway("Baker"))
+        assertNull(cast.bring(Person("Smith")))
+        cast.onSceneSettled(scene = 0)
+        assertFalse(cast.isAway("Smith"), "It was the Scene before that settled.")
+        game.actorManager.removeAll()
+        game.actorManager.add(next)
+        game.actorManager.awaitProcessed()
+        cast.onSceneSettled(scene = 1)
+        assertEquals(listOf<Actor>(next), cast.of<Person>("Smith"))
+        game.actorManager.remove(next)
+        game.actorManager.awaitProcessed()
+        assertTrue(cast.isAway("Smith"))
+        val brought = Person("Smith")
+        assertSame(brought, cast.bring(brought))
+        assertFalse(cast.isAway("Smith"), "A Block is adding it.")
+    }
+
+    @Test
+    fun theFirstSceneLeavesOutAMemberAddedBeforeIt() = newManualKubriko(GeneratedCast()).use { game ->
+        val cast = game.kubriko.get<GeneratedCast>()
+        val smith = Person("Smith")
+        assertSame(smith, cast.bring(smith))
+        val scene = listOf(Person("Smith"), Person("Baker"))
+        assertEquals(scene.drop(1), cast.arrivingWithScene(scene))
+        game.actorManager.add(smith)
+        game.actorManager.awaitProcessed()
+        assertEquals(scene.drop(1), cast.arrivingWithScene(scene))
+        cast.onSceneSettled(scene = 0)
+        assertTrue(cast.isHere("Smith"))
+        assertTrue(cast.isAway("Baker"), "Its Actor never came, so it isn't waited for any longer.")
     }
 
     @Test

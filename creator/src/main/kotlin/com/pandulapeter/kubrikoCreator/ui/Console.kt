@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -68,6 +70,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_ask_assistant
@@ -86,7 +89,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param onRunChangedCode Updates the game playing with the changed code it waits for the user to allow, or null while it
  *   waits for none.
  * @param onCopy Puts a text on the clipboard.
- * @param besideLines What is shown beside the lines of a console with room for it.
+ * @param story Where the story of the game that plays is, shown beside the lines, above them in a narrow console, and in the header
+ *   of a collapsed one, or null where nothing tells.
  */
 @Composable
 internal fun Console(
@@ -99,7 +103,7 @@ internal fun Console(
     problemActions: ConsoleProblemActions? = null,
     onRunChangedCode: (() -> Unit)? = null,
     onCopy: (String) -> Unit = ::copyToClipboard,
-    besideLines: @Composable () -> Unit = {},
+    story: StateFlow<StoryReading?>? = null,
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
 ) {
@@ -124,6 +128,7 @@ internal fun Console(
         onCopy = { copy(lines.entries) },
         onClear = onClear,
         onRunChangedCode = onRunChangedCode,
+        story = story,
     )
     AnimatedVisibility(
         visible = isExpanded,
@@ -139,16 +144,19 @@ internal fun Console(
                         onShowFirst = showFirstProblem,
                         onAskToFix = askingToFixAll(lines, problemActions?.takeIf { LocalIsAiEnabled.current }),
                     )
-                    ConsoleList(
-                        lines = lines,
-                        shownProblem = shownProblem,
-                        height = listHeight,
-                        actionOf = actionOf,
-                        problemActions = problemActions,
-                        onCopy = copy,
-                    )
+                    Column(Modifier.height(listHeight)) {
+                        if (story != null && !hasRoomBeside) StoryPanel(story, height = listHeight / 2, isAboveLines = true)
+                        ConsoleList(
+                            modifier = Modifier.weight(1f),
+                            lines = lines,
+                            shownProblem = shownProblem,
+                            actionOf = actionOf,
+                            problemActions = problemActions,
+                            onCopy = copy,
+                        )
+                    }
                 }
-                if (hasRoomBeside) besideLines()
+                if (story != null && hasRoomBeside) StoryPanel(story, height = listHeight)
             }
         }
     }
@@ -183,11 +191,11 @@ private fun askingToFixAll(lines: ConsoleLines, problemActions: ConsoleProblemAc
 private fun ConsoleList(
     lines: ConsoleLines,
     shownProblem: ShownProblem?,
-    height: Dp,
     actionOf: (ConsoleEntry) -> ConsoleLineAction?,
     problemActions: ConsoleProblemActions?,
     onCopy: (List<ConsoleEntry>) -> Unit,
-) = Column {
+    modifier: Modifier = Modifier,
+) = Column(modifier) {
     val listState = rememberLazyListState()
     val currentLines by rememberUpdatedState(lines)
     val currentShownProblem by rememberUpdatedState(shownProblem)
@@ -223,8 +231,7 @@ private fun ConsoleList(
             // The menu belongs to the list rather than to each line, so it stays open while new lines scroll the clicked
             // one away. It takes the right-click inside the SelectionContainer, whose own menu would open beside it.
             modifier = Modifier
-                .fillMaxWidth()
-                .height(height)
+                .fillMaxSize()
                 .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { if (it.buttons.isSecondaryPressed) clickedEntry = null }
                 .rightClickMenu(menu),
             state = listState,

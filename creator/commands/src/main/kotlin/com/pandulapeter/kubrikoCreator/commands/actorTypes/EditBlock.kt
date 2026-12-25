@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.blockKey
 import com.pandulapeter.kubrikoCreator.actors.withBlockReplaced
@@ -21,6 +23,9 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
+import com.pandulapeter.kubrikoCreator.commands.conversations.isSectionRenamed
+import com.pandulapeter.kubrikoCreator.commands.conversations.withSectionFollowed
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -28,6 +33,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+/**
+ * Changes a Block. A section of a conversation given another name takes the Blocks going to it along.
+ */
 @OptIn(EditorMutation::class)
 public object EditBlock : WriteCommand<EditBlock.Input> {
     override val name: String = "edit_block"
@@ -58,8 +66,19 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val previous = definition.events[input.eventIndex].blocks[input.blockIndex]
-        context.requireBlockTypes.put(definition.withBlockReplaced(input.eventIndex, input.blockIndex, input.block))
-        return Applied(inverse = Invocation(EditBlock, input.copy(block = previous)), mergePart = changedFieldsOf(BlockDefinition.serializer(), previous, input.block))
+        val changed = definition.withBlockReplaced(input.eventIndex, input.blockIndex, input.block)
+        val mergePart = changedFieldsOf(BlockDefinition.serializer(), previous, input.block)
+        if (isSectionRenamed(previous, input.block)) return context.renameSection(changed, input, previous).copy(mergePart = mergePart)
+        context.requireBlockTypes.put(changed)
+        return Applied(inverse = Invocation(EditBlock, input.copy(block = previous)), mergePart = mergePart)
+    }
+
+    /**
+     * Undone by putting everything back rather than by renaming the section again, which would take along a Block that went to the
+     * new name before.
+     */
+    private suspend fun CommandContext.renameSection(changed: BlockTypeDefinition, input: Input, previous: BlockDefinition): Applied = keepingTypes {
+        requireBlockTypes.put(changed.withSectionFollowed(input.eventIndex, oldName = (previous as ConversationBlock.Section).name, newName = (input.block as ConversationBlock.Section).name))
     }
 
     override fun mergeKey(input: Input): Any? = if (input.isTyped) Triple(input.actorType, input.eventIndex, input.blockIndex) else null

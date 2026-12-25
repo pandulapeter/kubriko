@@ -104,13 +104,16 @@ internal fun CustomEventsEditor(
             onSelected = { selected = it },
             onRename = onRename,
             onDelete = { onCommand(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(it))) {} },
-        ) {
+        ) { onMade ->
             IconActionButton(
                 icon = Res.drawable.ic_add,
                 label = Res.string.action_new_custom_event,
                 onClick = {
                     val name = freeNameAmong(types.map { it.name } + customEvents.map { it.name } + vocabulary.cast.map { it.name }, base = "NewEvent")
-                    onCommand(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name))) { selected = name }
+                    onCommand(Invocation(CreateCustomEvent, CreateCustomEvent.Input(name))) {
+                        selected = name
+                        onMade(name)
+                    }
                 },
             )
         }

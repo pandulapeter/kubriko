@@ -14,6 +14,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.error_beat_name_taken
 import kubriko.creator.generated.resources.error_carried_actor_name_characters
 import kubriko.creator.generated.resources.error_carried_actor_name_first_character
+import kubriko.creator.generated.resources.error_cast_member_name_reads_as_note
 import kubriko.creator.generated.resources.error_cast_member_name_taken
 import kubriko.creator.generated.resources.error_conversation_name_taken
 import kubriko.creator.generated.resources.error_custom_block_name_characters
@@ -114,5 +115,6 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.CUSTOM_EVENT_TAKEN -> Res.string.error_custom_event_name_taken
     NameProblem.BEAT_TAKEN -> Res.string.error_beat_name_taken
     NameProblem.CONVERSATION_TAKEN -> Res.string.error_conversation_name_taken
+    NameProblem.CAST_MEMBER_READS_AS_NOTE -> Res.string.error_cast_member_name_reads_as_note
     NameProblem.CAST_MEMBER_TAKEN -> Res.string.error_cast_member_name_taken
 }

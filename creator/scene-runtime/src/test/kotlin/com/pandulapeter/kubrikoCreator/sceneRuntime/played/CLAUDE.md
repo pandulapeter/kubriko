@@ -20,7 +20,9 @@ the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or E
   no subject's tests change with it, and no type may add Actors without end.
 - **`playableGameTest { }`** (`PlayableGame.kt`) is the only way a game of `PlayableTypes` starts: the Managers `Game.kt` makes, a seeded
   random, and no Scene, so a test places its Actors (`place`). Time is the kit's (`advanceFrames`, `advanceBy`,
-  `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`). The Village's tests
+  `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`). It never opens the
+  storage saved games are in, and starts at once as if there were none, unless `isStorageAwaited`; `show` of `GameStorage`
+  opens it, which a test keeps in memory from run to run. The Village's tests
   play `:creator:fixture-village` through `villageGameTest { }` (`VillageGame.kt`), once its Scene is there.
 - **A Scene** is one of the fixture's (`ScenesTypes.scenes`, written where a game reads them). `goToScene` plays frames
   until `GeneratedScenes.shownScene` names it: its file is read on another thread in real time, so the number of frames

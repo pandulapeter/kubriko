@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -22,9 +23,14 @@ class HealthFindingTest {
     fun onlyWhatBreaksTheGameOrIsGoneIsAProblem() {
         val problems = HealthFinding.Kind.entries.filter { finding(it, usage = KotlinBlockScopeChecks.RETURN).isProblem }
         assertEquals(
-            setOf("FIRST_SCENE_MISSING", "REFERENCE_MISSING", "MENTION_MISSING", "PAGE_IMAGE_MISSING", "STATES_SWITCH_ENDLESSLY", "CUSTOM_EVENT_LOOP", "KOTLIN_SENTENCE_TAKEN"),
+            setOf("FIRST_SCENE_MISSING", "REFERENCE_MISSING", "MENTION_MISSING", "PAGE_IMAGE_MISSING", "STATES_SWITCH_ENDLESSLY", "CUSTOM_EVENT_LOOP", "KOTLIN_SENTENCE_TAKEN", "SECTION_MISSING"),
             problems.mapTo(HashSet()) { it.name },
         )
+    }
+
+    @Test
+    fun aBeatNothingReachesIsNotSaidToFollowOneGoingElsewhereForSure() {
+        assertContains(finding(HealthFinding.Kind.BEAT_NEVER_REACHED).toString(), "end it, go elsewhere, or are never reached themselves")
     }
 
     @Test

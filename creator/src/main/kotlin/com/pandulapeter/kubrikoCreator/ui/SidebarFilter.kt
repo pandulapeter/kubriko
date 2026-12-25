@@ -34,9 +34,11 @@ internal val LocalSidebarFilter = compositionLocalOf { "" }
 /**
  * This state narrowed to the items matching [query] by what [shownNameOf] makes of their names, with only the folders
  * that hold one (and their parents).
+ *
+ * @param isKept Whether the item of a name stays although it doesn't match, for what it holds.
  */
-internal fun FolderTreeGroupState.filtered(query: String, shownNameOf: (String) -> String = { it }): FolderTreeGroupState {
-    val matchingItems = items.filter { (name, _) -> matchesSidebarFilter(shownNameOf(name), query) }
+internal fun FolderTreeGroupState.filtered(query: String, shownNameOf: (String) -> String = { it }, isKept: (String) -> Boolean = { false }): FolderTreeGroupState {
+    val matchingItems = items.filter { (name, _) -> matchesSidebarFilter(shownNameOf(name), query) || isKept(name) }
     return copy(
         items = matchingItems,
         folders = matchingItems.map { it.second }.filter(String::isNotEmpty).toSet().withParents(),

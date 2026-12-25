@@ -38,11 +38,14 @@ import kotlin.test.assertTrue
 class GeneratedDialogueTest {
 
     /**
-     * Says one line in "Short", and in "Chained" goes on with "Short", and "Endless" goes on until it is cut short.
+     * Says one line in "Short", and in "Chained" goes on with "Short", and "Endless" goes on until it is cut short. "Question" is one
+     * asked after a line, whose [answer] it keeps.
      */
     private class Conversations(isInSceneEditor: Boolean = false) : GeneratedDialogue(isInSceneEditor) {
         public override var sceneNumber = 0
         val log = mutableListOf<String>()
+        var answer = 0
+            private set
 
         override fun _log(message: String) {
             log += message
@@ -61,8 +64,29 @@ class GeneratedDialogueTest {
                     _routineStep = -1
                 }
                 "Endless" -> Unit
+                "Question" -> when (_routineStep) {
+                    0 -> {
+                        _say(GeneratedLine("Well?"), isBeforeChoices = true)
+                        _routineStep = 1
+                    }
+                    1 -> if (_isSaid()) {
+                        _addChoice(1, GeneratedLine("Yes"))
+                        _addChoice(2, GeneratedLine("No"))
+                        _offer()
+                        _routineStep = 2
+                        awaitAnswer()
+                    }
+                    else -> awaitAnswer()
+                }
                 else -> _routineStep = -1
             }
+        }
+
+        private fun awaitAnswer() {
+            val chosen = _chosen()
+            if (chosen == -1) return
+            answer = chosen
+            _routineStep = -1
         }
 
         override fun castOf(conversation: String): List<String> = if (conversation == "Short") listOf("Smith") else emptyList()
@@ -169,6 +193,83 @@ class GeneratedDialogueTest {
         assertEquals("Short", conversations.conversation)
         tick(count = 200)
         assertFalse(conversations.wasInterrupted)
+    }
+
+    @Test
+    fun oneStartedInTheNextSceneFollowsTheLastScenesWhichIsCutShort() = playing { conversations ->
+        val old = conversations.start("Endless")
+        tick()
+        conversations.end()
+        conversations.sceneNumber++
+        val new = conversations.start("Short")
+        assertTrue(new > old)
+        assertTrue(conversations.isHeld("Short"))
+        assertEquals(-1, conversations.start("Endless"), "One of this Scene waits already.")
+        tick(count = 2)
+        assertTrue(conversations.isOver(old) && !conversations.isOver(new))
+        assertEquals("Short" to true, conversations.conversation to conversations.wasInterrupted)
+        tick(count = 200)
+        assertTrue(conversations.isOver(new) && !conversations.wasInterrupted)
+        assertEquals(
+            listOf("The conversation Endless started.", "The conversation Endless was cut short.", "The conversation Short started.", "The conversation Short ended."),
+            conversations.log,
+        )
+    }
+
+    @Test
+    fun oneStartedRightBeforeASceneChangeNeverBegins() = playing { conversations ->
+        val talker = Talker()
+        adding(talker)
+        val dropped = conversations.start("Short", talker)
+        conversations.sceneNumber++
+        tick()
+        assertEquals("" to null, conversations.conversation to conversations.line)
+        assertTrue(conversations.isOver(dropped) && conversations.wasInterrupted && !conversations.isPlaying)
+        assertEquals(0 to 0, talker.started to talker.ended)
+        assertEquals(listOf("The conversation Short was cut short."), conversations.log)
+        val replaced = conversations.start("Endless")
+        conversations.sceneNumber++
+        val next = conversations.start("Short")
+        tick()
+        assertTrue(conversations.isOver(replaced) && !conversations.isOver(next))
+        assertEquals("Short", conversations.conversation)
+    }
+
+    @Test
+    fun oneWhoseActorIsRemovedBeforeItBeginsNeverDoes() = playing { conversations ->
+        val talker = Talker()
+        adding(talker)
+        val number = conversations.start("Short", talker)
+        actorManager.remove(talker)
+        actorManager.awaitProcessed()
+        tick()
+        assertEquals("" to true, conversations.conversation to conversations.isOver(number))
+        assertEquals(0, talker.started)
+    }
+
+    @Test
+    fun oneStartedBeforeTheGameIsReadyIsHeldOnceItIs() {
+        val conversations = Conversations()
+        assertTrue(conversations.start("Short") >= 0)
+        newManualKubriko(GeneratedCast(), conversations).use { game ->
+            game.tick()
+            assertEquals("Short", conversations.conversation)
+        }
+    }
+
+    @Test
+    fun aChoiceMadeBeforeTheChoicesAreShownAnswersNothing() = playing { conversations ->
+        conversations.lettersPerSecond = 0f
+        conversations.start("Question")
+        tick()
+        assertTrue(conversations.choices.isEmpty())
+        conversations.choose(0)
+        tick()
+        assertEquals(listOf("Yes", "No"), conversations.choices.map { it.text })
+        assertEquals(0, conversations.answer)
+        conversations.choose(1)
+        tick()
+        assertEquals(2, conversations.answer)
     }
 
     @Test

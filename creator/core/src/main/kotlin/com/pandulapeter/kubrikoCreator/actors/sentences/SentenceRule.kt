@@ -254,6 +254,11 @@ internal fun <T> SentenceRule<T>.costing(cost: Int): SentenceRule<T> = SentenceR
  */
 internal fun <T> SentenceRule<T>.whileTyping(cost: Int): SentenceRule<T> = costing(cost).let { rule -> SentenceRule { line, at -> if (line.isTyped) line.read(rule, at) else emptyList() } }
 
+/**
+ * What [this] reads of a whole line, and nothing of one being typed, for what shouldn't be offered.
+ */
+internal fun <T> SentenceRule<T>.onlyWhole(): SentenceRule<T> = SentenceRule { line, at -> if (line.isTyped) emptyList() else line.read(this, at) }
+
 internal fun <T> anyOf(rules: List<SentenceRule<T>>) = SentenceRule { line, at -> rules.flatMap { line.read(it, at) } }
 
 internal fun <T> anyOf(vararg rules: SentenceRule<T>): SentenceRule<T> = anyOf(rules.asList())

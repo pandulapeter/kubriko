@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -71,7 +72,7 @@ internal object ConversationTexts {
                     else -> return@forEachIndexed
                 }
                 if (block is ConversationBlock.Say && block.speaker == Speaker.Player) add(PLAYER)
-                if (block is ConversationBlock.Say && block.speaker == Speaker.Other) add(eventScope.otherActor?.actorType.orEmpty())
+                if (block is ConversationBlock.Say && block.speaker == Speaker.Other) add(BlockTypeNaming.wordsOf(eventScope.otherActor?.actorType.orEmpty()))
                 val template = templateLiteral(text, scopes[index])
                 keyOf(text, template)?.let { texts[it] = template.resourceText }
             }

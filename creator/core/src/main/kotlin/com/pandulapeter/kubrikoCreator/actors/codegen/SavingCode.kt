@@ -71,6 +71,16 @@ internal object SavingCode {
     fun condition(condition: ConditionDefinition.SavedGame): BlockCode = BlockCode(listOf("${if (condition.isThere) "" else "!"}$FIELD.isThere"), needs = setOf(BlockNeed.PROGRESS))
 
     /**
+     * Whether the game has started, which one that saves only does once it knows whether there is a saved game.
+     */
+    const val IS_OPEN = "$FIELD.isOpen"
+
+    /**
+     * What the loading of the first Scene begins with.
+     */
+    const val AWAIT_FIRST_SCENE = "$FIELD.awaitFirstScene()"
+
+    /**
      * Whether the game saves by itself as a beat is over, which only one that loads has any use for.
      */
     fun savesBeats(blocks: Sequence<BlockDefinition>): Boolean = blocks.any { it == SavingBlock.LoadGame }
@@ -112,6 +122,8 @@ internal object SavingCode {
                 appendLine("    private val ${beatsOf(type)} = kotlin.collections.listOf(${Storylines.beatNamesOf(type).joinToString { stringLiteral(names.ofBeat(it)) }})")
             }
             appendLine("    override val members: Map<String, String> = " + if (members.isEmpty()) "kotlin.collections.emptyMap()" else "kotlin.collections.mapOf(${members.joinToString { "${stringLiteral(it.name)} to ${stringLiteral(names.ofType(it.name))}" }})")
+            val overrides = listOfNotNull(ManagerTypeCodeGenerator.FIRST_SCENE_FLAG, ManagerTypeCodeGenerator.FIRST_BEAT_FLAG.takeIf { storylines.isNotEmpty() })
+            appendLine("    override val isTrial: Boolean get() = ${overrides.joinToString(" || ") { "${ManagerTypeCodeGenerator.WIRING_NAME}.$it != null" }}")
             appendLine("    override val isSceneThere: Boolean get() = !_scenes.isLoading && _scenes.isSceneSettled")
             appendLine("    override val firstScene: String? get() = _scenes.firstScene")
             appendLine("    override val shownScene: String? get() = _scenes.currentScene${renamed(names.savedScenes, isSaving = true)}")
@@ -122,6 +134,8 @@ internal object SavingCode {
             appendLine("        _scenes = kubriko.get()")
             kept.forEach { appendLine("        ${fieldOf(it)} = kubriko.get(${it.name}::class)") }
             if (savesBeats) storylines.forEach { appendLine("        ${storylineOf(it)}._onBeatOver = ::saveBeat") }
+            // No beat's Blocks run before it is known whether there is a saved game.
+            if (storylines.isNotEmpty()) appendLine("        if (!isOpen) holdStorylines(true)")
             appendLine("    }")
             appendLine()
             appendLine("    override fun sceneNamed(saved: String): String = saved${renamed(names.savedScenes, isSaving = false)}")

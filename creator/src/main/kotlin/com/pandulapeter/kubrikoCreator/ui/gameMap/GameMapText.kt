@@ -45,6 +45,7 @@ import kubriko.creator.generated.resources.game_map_mentions
 import kubriko.creator.generated.resources.game_map_moves_towards
 import kubriko.creator.generated.resources.game_map_names_in_kotlin
 import kubriko.creator.generated.resources.game_map_places
+import kubriko.creator.generated.resources.game_map_played_in
 import kubriko.creator.generated.resources.game_map_plays
 import kubriko.creator.generated.resources.game_map_reacts_to
 import kubriko.creator.generated.resources.game_map_reads
@@ -99,6 +100,7 @@ internal val RelationKind.label
         RelationKind.CHECKS_CONVERSATION -> Res.string.game_map_checks_conversation
         RelationKind.HAS_VALUE_FOR -> Res.string.game_map_has_value_for
         RelationKind.DESCRIBED_ON -> Res.string.game_map_described_on
+        RelationKind.PLAYED_IN -> Res.string.game_map_played_in
         RelationKind.SHOWN_AS -> Res.string.game_map_shown_as
         RelationKind.READS_TIME_IN_STATE_OF -> Res.string.game_map_reads_time_in_state_of
         RelationKind.SENSES -> Res.string.game_map_senses

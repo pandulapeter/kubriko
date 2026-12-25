@@ -25,6 +25,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +103,26 @@ class WorkspacePlayingTest {
     fun aFirstSceneIsPlayedWithoutAWordOnceTheTemplateFilesAreUpToDate() = runTest {
         playing().play(start = GameStart(scene = "levels/1-1"))
         assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.BUILDING)), statuses)
+    }
+
+    @Test
+    fun aBeatTheFileTheGameStartsFromDoesNotReadIsSaid() = runTest {
+        File(root, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+        val main = "src/desktopMain/kotlin/com/example/game/Main.kt"
+        val mainFile = File(root, main).apply { parentFile.mkdirs() }
+        val unread = ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_BEAT_NOT_READ, arguments = listOf("FeedTheDucks", main))
+        val playing = playing()
+        mainFile.writeText("fun main() {\n    KubrikoWiring.firstBeatOverride = startingBeat\n}\n")
+        playing.play(start = GameStart(beat = "FeedTheDucks"))
+        assertEquals(0, statuses.count { it == unread })
+        playing.stop()
+        mainFile.writeText("fun main() {\n    KubrikoWiring.firstSceneOverride = startingScene\n}\n")
+        playing.play()
+        assertEquals(0, statuses.count { it == unread })
+        playing.stop()
+        playing.play(start = GameStart(beat = "FeedTheDucks"))
+        assertEquals(1, statuses.count { it == unread })
+        assertEquals(3, channel.expectedSessions, "It is played all the same.")
     }
 
     @Test

@@ -154,7 +154,7 @@ class GeneratedStoryline(private val count: Int, private val journalOf: (Int) ->
 
     /**
      * Puts the story where [saved] says it was, or before its first beat if that is empty. A beat [names] no longer has is left
-     * out; the story that was at one goes on with the one after the last it finished.
+     * out; the story that was at one goes on with the one after the last it finished, and is over only once it finished them all.
      */
     fun _restore(saved: String, names: List<String>) {
         val parts = saved.split("|")
@@ -173,8 +173,15 @@ class GeneratedStoryline(private val count: Int, private val journalOf: (Int) ->
             name in names -> names.indexOf(name)
             else -> BEFORE
         }
-        if (name.isNotEmpty() && beat == BEFORE) following = finished.lastIndexOf(true) + 1
+        if (name.isNotEmpty() && beat == BEFORE) following = afterLastFinished()
         changes++
+    }
+
+    private fun afterLastFinished(): Int {
+        val next = (reachedInOrder.lastOrNull { finished[it] } ?: BEFORE) + 1
+        if (next < count) return next
+        val unfinished = finished.indexOf(false)
+        return if (unfinished >= 0) unfinished else OVER
     }
 
     companion object {

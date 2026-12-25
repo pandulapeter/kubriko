@@ -134,7 +134,7 @@ internal fun BlockPalette(
     val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
     PaletteSearchField(state.query, onQueryChange = { state.query = it })
     if (state.query.isBlank()) {
-        val tab = tabs.firstOrNull { it.key == state.requested } ?: tabs.first()
+        val tab = state.shownOf(tabs, eventType)
         CategoryTabs(
             tabs = tabs,
             selected = tab,

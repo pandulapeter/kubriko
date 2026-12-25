@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTime
 import kotlin.test.Test
@@ -52,6 +53,22 @@ class TypeEditorContextCacheTest {
         val after = cache.contextOf(typed, listOf(enemy, typed, game), sceneNames, audioFiles)
         assertSame(before.scope, after.scope)
         assertSame(before.inheritance, after.inheritance)
+    }
+
+    @Test
+    fun theBeatsOfEveryManagerTypeAreInTheScopeWithoutWhatIsTypedIntoThem() {
+        fun beat(name: String, text: String = "a") = EventDefinition(EventType.BEAT, name = name, description = text, blocks = listOf(BlockDefinition.Log(text)))
+        val village = ManagerTypeDefinition(name = "Village", events = listOf(beat("Arrival"), beat("Departure")))
+        fun scopeWith(village: ManagerTypeDefinition) = cache.contextOf(bat, listOf(enemy, bat, game, village), sceneNames, audioFiles).scope
+        fun beatsWith(vararg beats: EventDefinition) = Storylines.beatNamesOf(scopeWith(village.copy(events = beats.toList())).managerTypes)
+        val before = scopeWith(village)
+        assertEquals(listOf("Arrival", "Departure"), Storylines.beatNamesOf(before.managerTypes))
+        assertSame(before, scopeWith(village.copy(events = listOf(beat("Arrival", "ab"), beat("Departure")))), "typing into a beat keeps the scope")
+        assertEquals(listOf("Arrival", "Departure", "Return"), beatsWith(beat("Arrival"), beat("Departure"), beat("Return")))
+        assertEquals(listOf("Welcome", "Departure"), beatsWith(beat("Welcome"), beat("Departure")))
+        assertEquals(listOf("Departure", "Arrival"), beatsWith(beat("Departure"), beat("Arrival")))
+        val own = cache.contextOf(village, listOf(enemy, bat, game, village), sceneNames, audioFiles).scope
+        assertEquals(listOf("Arrival", "Departure"), Storylines.beatNamesOf(own.managerTypes.single { it.name == "Village" }), "a storyline knows its own beats")
     }
 
     @Test

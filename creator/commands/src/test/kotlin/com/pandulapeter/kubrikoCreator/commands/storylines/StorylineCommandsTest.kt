@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -40,9 +41,12 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
+import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.english
 import kotlinx.coroutines.test.TestScope
@@ -105,6 +109,36 @@ class StorylineCommandsTest {
     }
 
     @Test
+    fun eachTextOfABeatIsAStepOfItsOwnThatLeavesTheOther() = runTest {
+        val context = context()
+        val executor = CommandExecutor(context, testScope())
+        fun texts() = context.beats()[0].let { it.description to it.journal }
+        listOf("It", "It begins").forEach { executor.execute(Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", description = it))) }
+        listOf("Get", "Get ready.").forEach { executor.execute(Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", journal = it))) }
+        assertEquals<Pair<String?, String?>>("It begins" to "Get ready.", texts())
+        assertEquals(2, executor.history.value.undoable.size)
+        executor.step(isUndo = true)
+        assertEquals<Pair<String?, String?>>("It begins" to null, texts())
+    }
+
+    @Test
+    fun theFactsOfABeatChosenTwiceAreTwoSteps() = runTest {
+        val context = commandContext(story.copy(properties = listOf(PropertyDefinition.Number("ore"))))
+        val executor = CommandExecutor(context, testScope())
+        listOf(1f, 2f).forEach { executor.execute(Invocation(SetBeatFacts, SetBeatFacts.Input("Closing", listOf(PropertyDefinition.Number("ore", it))))) }
+        assertEquals(2, executor.history.value.undoable.size)
+        executor.step(isUndo = true)
+        assertEquals<List<PropertyDefinition>?>(listOf(PropertyDefinition.Number("ore", 1f)), context.beats()[1].startingFacts)
+    }
+
+    @Test
+    fun aCopiedBeatMayShareItsNameWithACustomBlockOfItsStoryline() = runTest {
+        val context = commandContext(story.copy(events = story.events + EventDefinition(EventType.CUSTOM_BLOCK, name = "middle")))
+        val copied = Invocation(InsertEvent, InsertEvent.Input("Story", 1, EventDefinition(EventType.BEAT, name = "Middle")))
+        assertEquals(listOf<String?>("Opening", "Middle", "Closing", "middle"), context.assertRoundTrip(copied) { context.beats().map { it.name } })
+    }
+
+    @Test
     fun aBeatNamesThePageThatDescribesItWhichItFollows() = runTest {
         val context = context()
         fun page() = context.beats()[0].page
@@ -136,6 +170,18 @@ class StorylineCommandsTest {
         assertEquals<List<PropertyDefinition>?>(emptyList(), context.assertRoundTrip(Invocation(InsertEvent, InsertEvent.Input("SideStory", 0, context.beats()[1]))) { context.beats("SideStory")[0].startingFacts })
         assertEquals<List<PropertyDefinition>?>(emptyList(), context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Story", "knowsHim"))) { facts() })
         assertNull(context.assertRoundTrip(Invocation(SetBeatFacts, SetBeatFacts.Input("Closing"))) { facts() })
+    }
+
+    @Test
+    fun theSceneABeatIsPlayedInFollowsTheScene() = runTest {
+        val context = context()
+        context.scenes.write("forge", emptyList())
+        fun scene() = context.beats()[1].startingScene
+        assertEquals(LookupProblem.SCENE_MISSING, SetBeatFacts.validate(context, SetBeatFacts.Input("Closing", scene = "mill"))?.reason)
+        assertEquals<String?>("forge", context.assertRoundTrip(Invocation(SetBeatFacts, SetBeatFacts.Input("Closing", scene = "forge"))) { scene() })
+        assertEquals<String?>("smithy", context.assertRoundTrip(Invocation(RenameScene, RenameScene.Input("forge", "smithy"))) { scene() })
+        assertNull(context.assertRoundTrip(Invocation(DeleteScene, DeleteScene.Input("smithy"))) { scene() }, "Its Scene is gone.")
+        assertEquals(Rejection(PlacementProblem.STARTING_FACTS_NOT_ALLOWED), InsertEvent.validate(context, InsertEvent.Input("Story", 0, EventDefinition(EventType.EVERY_FRAME, startingScene = "forge"))))
     }
 
     @Test

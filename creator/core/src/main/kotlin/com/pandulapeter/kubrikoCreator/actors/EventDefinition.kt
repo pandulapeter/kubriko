@@ -31,6 +31,8 @@ import kotlinx.serialization.Transient
  * @param page The page of the screenplay that describes a [EventType.BEAT], by its name; null for none, and for every other type.
  * @param startingFacts The Properties of its Manager type a [EventType.BEAT] starts with other values of when the game is played
  *   from it, or null for what follows from the beats before it ([StoryFacts]).
+ * @param startingScene The Scene the game starts in when it is played from a [EventType.BEAT], or null for its first one, and for
+ *   every other type.
  * @param parameters The values a [EventType.CUSTOM_BLOCK] takes, each with the value it has when a call leaves it out;
  *   its Blocks read them as they read the type's Properties. Empty for every other type, and left out of the file while
  *   empty, so the files of Events written before custom Blocks don't change.
@@ -75,15 +77,18 @@ public data class EventDefinition(
     @SerialName("name") val name: String? = null,
     @Description("What a customBlock does, or a conversation or a beat is about, in one short line.")
     @SerialName("description") val description: String? = null,
-    @Description("What the player's journal says once a beat starts, showing Properties as {name} or {Type.name}. Only beats have one.")
+    @Description("What the player's journal says once a beat starts, showing Properties as {name} or {Type.name}.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("journal") val journal: String? = null,
-    @Description("The screenplay page that describes a beat, by its path in screenplay/ without .md, like story/the-smith. Only beats have one.")
+    @Description("The screenplay page describing a beat: its path in screenplay/ without .md, like story/the-smith.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("page") val page: String? = null,
-    @Description("Only for trying the story out from this beat: its Manager type's Properties that have other values than their initialValue by then, each with its kind, its name, and that value as its initialValue. Left out, they follow from what the beats before it wait for. Only beats have any.")
+    @Description("Only for trying the story out from this beat: its Manager type's Properties with other values by then, each as its kind, name, and that value as initialValue. Left out, they follow from the beats before it.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("startingFacts") val startingFacts: List<PropertyDefinition>? = null,
+    @Description("The Scene that starts in, if not the first.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("startingScene") val startingScene: String? = null,
     @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, music, scene, or key, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),

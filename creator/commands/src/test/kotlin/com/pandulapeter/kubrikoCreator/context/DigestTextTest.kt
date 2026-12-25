@@ -150,6 +150,12 @@ class DigestTextTest {
     }
 
     @Test
+    fun aMemberOfTheCastWithoutATypeSaysSo() {
+        val text = DigestText.of(ProjectDigest.of("game", projectWith().with(DefinitionKinds.CAST, CastMemberDefinition("Smith", "")), sceneCounts = emptyMap(), sceneDescriptions = emptyMap()))
+        assertContains(text, "\n- Smith, of no Actor type yet")
+    }
+
+    @Test
     fun theConversationsAreListedWithWhoIsInThem() {
         val smith = CastMemberDefinition("Smith", "Villager")
         val greeting = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Villager", description = "Asks for work", blocks = listOf(ConversationBlock.Say(Speaker.Member("Smith"), "What do you want?")))

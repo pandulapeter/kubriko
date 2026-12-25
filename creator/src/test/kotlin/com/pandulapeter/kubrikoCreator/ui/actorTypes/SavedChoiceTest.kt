@@ -14,7 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -31,7 +32,7 @@ import kotlin.test.Test
 class SavedChoiceTest {
 
     @Test
-    fun aManagerTypeIsSavedWhenTheUserSaysSoAndAStorylineAlways() = uiTest(width = 360, height = 120) {
+    fun aManagerTypeIsSavedWhenTheUserSaysSoAndAStorylineAlways() = uiTest(width = 360, height = 240) {
         var definition by mutableStateOf(ManagerTypeDefinition("Shop"))
         showing {
             Column {
@@ -42,7 +43,16 @@ class SavedChoiceTest {
         onNodeWithText("Saved games keep its Properties").assertIsOff().performClick()
         waitForIdle()
         onNodeWithText("Saved games keep its Properties").assertIsOn()
-        onNodeWithText("Saved games keep a storyline and its Properties").assertIsOn().assertIsNotEnabled()
+        onNodeWithText("Saved games keep where this story is, and its Properties.").assertHasNoClickAction()
         saveSnapshot("saved-choice")
+    }
+
+    @Test
+    fun theBlocksThatSaveAndLoadSayWhatIsKeptAndWhen() = uiTest(width = 1200, height = 700) {
+        val edited = EditedType(ManagerTypeDefinition("Menu", events = listOf(EventDefinition(EventType.GAME_STARTED, blocks = listOf(SavingBlock.SaveGame, SavingBlock.LoadGame)))))
+        showing { edited.Editor() }
+        onNodeWithText("Other Actors, Timers, and routines aren't kept.", substring = true).assertExists()
+        onNodeWithText("A game with this Block also saves by itself whenever a beat is over.", substring = true).assertExists()
+        saveSnapshot("saving-notes")
     }
 }

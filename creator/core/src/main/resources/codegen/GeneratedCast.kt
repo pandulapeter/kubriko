@@ -57,6 +57,12 @@ class GeneratedCast : Manager() {
     private var leaving: List<GeneratedCastMember> = emptyList()
 
     /**
+     * How many Scene changes there were, and whether one started whose Scene's Actors aren't known yet.
+     */
+    private var scene = 0
+    private var isSceneComing = false
+
+    /**
      * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another. Held only for as long as
      * looking through the cast in the game takes, which is as few Actors as there are members.
      */
@@ -84,6 +90,12 @@ class GeneratedCast : Manager() {
     fun isHere(member: String): Boolean = withRoles { roleOf(member).actor != null }
 
     /**
+     * Whether [member] is neither in the game nor on its way there, as one a Block just added is, or one the Scene being started
+     * has. In the middle of a Scene change it is false until it is known whom the next Scene has.
+     */
+    fun isAway(member: String): Boolean = withRoles { !isSceneComing && roleOf(member).let { it.actor == null && !it.isExpected } }
+
+    /**
      * Whether [member] is gone for good.
      */
     fun isGone(member: String): Boolean = withRoles { roleOf(member).isGone }
@@ -107,14 +119,15 @@ class GeneratedCast : Manager() {
     }
 
     /**
-     * [actor] to add to the game, back if it is a member that was gone, or null for a member that is here already.
+     * [actor] to add to the game, back if it is a member that was gone, or null for a member that is here already or on its way,
+     * and while the last Scene's Actors are being removed, which [actor] would be too.
      */
     fun <T : Actor> bring(actor: T): T? {
         val member = (actor as? GeneratedCastMember)?.castMember.orEmpty()
         if (member.isEmpty()) return actor
         return withRoles {
             val role = roleOf(member)
-            if (role.actor != null || role.isComing) {
+            if (isSceneComing || role.actor != null || role.isExpected) {
                 null
             } else {
                 role.isComing = true
@@ -137,34 +150,53 @@ class GeneratedCast : Manager() {
     }
 
     /**
-     * Called right before a Scene change removes every Actor: a Scene that [isRestarted] has those it had when it started.
+     * Called right before the Scene change numbered [scene] removes every Actor: a Scene that [isRestarted] has those it had when
+     * it started.
      */
-    fun onSceneChange(isRestarted: Boolean) = withRoles {
+    fun onSceneChange(scene: Int, isRestarted: Boolean) = withRoles {
+        this.scene = scene
+        isSceneComing = true
         leaving = source
         for (index in roles.indices) {
             val role = roles[index]
             role.leave()
             if (isRestarted) role.isGone = role.wasGone else role.wasGone = role.isGone
             role.isComing = false
+            role.isArriving = false
         }
     }
 
     /**
-     * Called once the Actors in the game are the new Scene's, one that Kotlin kept from the last Scene included.
+     * Called once the Actors in the game are those of the Scene the change numbered [scene] started (0 for the first one), one that
+     * Kotlin kept from the last Scene included.
      */
-    fun onSceneSettled() = withRoles {
-        if (leaving.isNotEmpty()) {
-            leaving = emptyList()
-            source = emptyList()
+    fun onSceneSettled(scene: Int) = withRoles {
+        if (this.scene == scene) {
+            isSceneComing = false
+            for (index in roles.indices) roles[index].isArriving = false
+            if (leaving.isNotEmpty()) {
+                leaving = emptyList()
+                source = emptyList()
+            }
         }
     }
 
     /**
      * Those of [actors], just read from a Scene, that aren't members gone for good, each member with the values it has of its own.
+     * The first Scene, which removes no one, leaves out the members that were added before it.
      */
     fun arrivingWithScene(actors: List<Actor>): List<Actor> = withRoles {
+        val isFirstScene = !isSceneComing
+        isSceneComing = false
         for (index in actors.indices) (actors[index] as? GeneratedCastMember)?.startAsCastMember()
-        if (roles.none { it.isGone }) actors else actors.filterNot { actor -> actor is GeneratedCastMember && actor.castMember.isNotEmpty() && roleOf(actor.castMember).isGone }
+        actors.filter { actor ->
+            val member = (actor as? GeneratedCastMember)?.castMember.orEmpty()
+            if (member.isEmpty()) return@filter true
+            val role = roleOf(member)
+            val isArriving = !role.isGone && !(isFirstScene && (role.actor != null || role.isComing))
+            if (isArriving) role.isArriving = true
+            isArriving
+        }
     }
 
     /**
@@ -263,6 +295,12 @@ class GeneratedCast : Manager() {
          * Whether a Block's Actor of it is about to be added.
          */
         var isComing = false
+
+        /**
+         * Whether the Scene being started has an Actor of it, until all of its Actors are in the game.
+         */
+        var isArriving = false
+        val isExpected get() = isComing || isArriving
         var isDoubled = false
 
         fun enter(actor: Actor) {
@@ -282,6 +320,7 @@ class GeneratedCast : Manager() {
             leave()
             isGone = true
             isComing = false
+            isArriving = false
         }
     }
 

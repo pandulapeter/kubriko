@@ -124,11 +124,17 @@ internal val ProjectLayout.newItemGroups: Set<FolderGroup>
     )
 
 /**
- * [modules] narrowed to what matches [query], and to the [matchingFixedRows] ([SidebarModule.filtered]), with the modules holding one that does kept
- * too, empty, so it is shown where it is.
+ * [modules] narrowed to what matches [query], what does of the [findable], and the [matchingFixedRows] ([SidebarModule.filtered]), with the modules
+ * holding one that does kept too, empty, so it is shown where it is.
  */
-internal fun filteredModules(modules: List<SidebarModule>, query: String, matchingFixedRows: Set<SidebarFixedRow> = emptySet()): List<SidebarModule> {
-    val filtered = modules.associate { it.path to it.filtered(query, matchingFixedRows) }
+internal fun filteredModules(
+    modules: List<SidebarModule>,
+    query: String,
+    matchingFixedRows: Set<SidebarFixedRow> = emptySet(),
+    findable: SidebarFindable = SidebarFindable(),
+): List<SidebarModule> {
+    val found = findable.matching(query)
+    val filtered = modules.associate { it.path to it.filtered(query, matchingFixedRows, found) }
     val parents = modules.associate { it.path to it.parent }
     val kept = filtered.filterValues { it != null }.keys.flatMapTo(HashSet()) { path -> generateSequence(path) { parents[it] } }
     return modules.filter { it.path in kept }.map { module ->

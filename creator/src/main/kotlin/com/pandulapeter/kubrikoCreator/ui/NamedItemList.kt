@@ -83,7 +83,7 @@ internal data class NamedItemTexts(
  *
  * @param subjectOf What an item's usages are of, by its name.
  * @param onRename Renames one to a name other than its own, or returns why the name can't be used.
- * @param newItem The button making a new one.
+ * @param newItem The button making a new one, telling its name once it is made, which is then typed over in its row.
  */
 @Composable
 internal fun NamedItemList(
@@ -96,9 +96,10 @@ internal fun NamedItemList(
     onRename: (name: String, newName: String) -> FieldError?,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
-    newItem: @Composable () -> Unit,
+    newItem: @Composable (onMade: (String) -> Unit) -> Unit,
 ) = Column(modifier = modifier) {
     var renamed by remember { mutableStateOf<String?>(null) }
+    var made by remember { mutableStateOf<String?>(null) }
     var focusReturningTo by remember { mutableStateOf<String?>(null) }
     val rowFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
@@ -110,7 +111,7 @@ internal fun NamedItemList(
         icon = icon,
         title = stringResource(texts.title),
     ) {
-        newItem()
+        newItem { made = it }
     }
     if (items.isEmpty()) {
         Text(
@@ -121,6 +122,15 @@ internal fun NamedItemList(
         )
     }
     LaunchedEffect(items) { if (items.none { it.name == renamed }) renamed = null }
+    LaunchedEffect(items, made) {
+        val index = items.indexOfFirst { it.name == made }
+        if (index >= 0) {
+            renamed = made
+            withFrameNanos { }
+            listState.keepInView(index)
+            made = null
+        }
+    }
     LaunchedEffect(items, focusReturningTo) {
         val index = items.indexOfFirst { it.name == focusReturningTo }
         if (index >= 0) {

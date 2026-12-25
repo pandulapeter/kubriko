@@ -52,6 +52,15 @@ class CastCodeTest {
     }
 
     @Test
+    fun aMemberIsMissedOnlyWhenItIsAwayAndByAManagerTypeOnlyInASettledScene() {
+        val isNotHere = ConditionDefinition.CastMember("Smith", isSo = false)
+        assertEquals("_cast.isAway(\"Smith\")", code(isNotHere))
+        val inManager = ConditionCode.of(isNotHere, scope.copy(kind = BlockTypeKind.MANAGER))
+        assertEquals(listOf("generatedScenes.isSceneSettled && _cast.isAway(\"Smith\")"), inManager.lines)
+        assertEquals(setOf(BlockNeed.CAST, BlockNeed.SCENES), inManager.needs)
+    }
+
+    @Test
     fun whatCantBeAskedIsFalseWhicheverWayItIsAsked() = listOf(true, false).forEach { isSo ->
         assertEquals("false", code(ConditionDefinition.CastMember("Nobody", isSo = isSo)))
         assertEquals("false", code(ConditionDefinition.CastMember("Villager", isSo = isSo)))

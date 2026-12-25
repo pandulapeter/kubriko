@@ -85,7 +85,7 @@ internal object SceneLoadingCode {
      */
     fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean) = lockMembers(countedTypes, hasCast) + """
             |
-            |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${delivery.lookups}
+            |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${if (isSaving) "\n        ${SavingCode.FIELD} = ${SavingCode.lookup("kubriko")}" else ""}${delivery.lookups}
             |        if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }
             |    }
             |
@@ -121,7 +121,7 @@ internal object SceneLoadingCode {
             |        currentScene = scene
             |        val load = ++_loads
             |        loading?.cancel()
-            |        loading = scope.launch {
+            |        loading = scope.launch {${if (isSaving) "\n            // A saved game may start in another Scene.\n            if (isFirst) ${SavingCode.AWAIT_FIRST_SCENE}" else ""}
             |            val actors = try {
             |                // The settings fit the view, so they come first, before an Actor's added Event can zoom the camera.
             |                serializationManager.deserializeActors(Res.readBytes("$SCENE_DIRECTORY/${'$'}scene.json").decodeToString())
@@ -149,7 +149,7 @@ internal object SceneLoadingCode {
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
             |                if (!isFirst) {
-            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange(isRestart)" else ""}${if (isSaving) "\n                    onLeaving?.invoke()" else ""}
+            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart)" else ""}${if (isSaving) "\n                    onLeaving?.invoke()" else ""}
             |                    actorManager.removeAll()
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
             |                    actorManager.add(managerActors)
@@ -169,6 +169,7 @@ internal object SceneLoadingCode {
 
     private fun savingMembers() = """
             |
+            |    private lateinit var ${SavingCode.FIELD}: ${SavingCode.NAME}
             |
             |    /**
             |     * Whether a Scene is being loaded.
@@ -255,7 +256,7 @@ internal object SceneLoadingCode {
             |                    }
             |                }
             |            } finally {
-            |                $SETTLED_SCENE_FIELD = number${if (hasCast) "\n                if ($SCENE_SETTLED_FIELD) ${CastCode.FIELD}.onSceneSettled()" else ""}
+            |                ${if (hasCast) "${CastCode.FIELD}.onSceneSettled(number)\n                " else ""}$SETTLED_SCENE_FIELD = number
             |            }
             |        }
             |    }

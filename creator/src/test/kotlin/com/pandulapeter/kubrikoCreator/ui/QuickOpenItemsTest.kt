@@ -65,6 +65,15 @@ class QuickOpenItemsTest {
     )
 
     @Test
+    fun beatsAreFoundInTheirStorylines() {
+        val story = ManagerTypeDefinition("Village", events = listOf(EventDefinition(EventType.EVERY_FRAME), EventDefinition(EventType.BEAT, name = "GetBread"), EventDefinition(EventType.BEAT)))
+        assertEquals(
+            listOf(QuickOpenItem("GetBread", "Village", QuickOpenTarget.Beat("Village", eventIndex = 1))),
+            quickOpenItemsOf(listOf(story), emptyMap(), emptyList()).filter { it.target is QuickOpenTarget.Beat },
+        )
+    }
+
+    @Test
     fun aPropertyNamesItsTypeAndWhetherThatIsAManagerType() = assertEquals(
         listOf(QuickOpenTarget.Property("Brick", isOfManagerType = false, name = "hits"), QuickOpenTarget.Property("Game", isOfManagerType = true, name = "score")),
         items.map { it.target }.filterIsInstance<QuickOpenTarget.Property>(),

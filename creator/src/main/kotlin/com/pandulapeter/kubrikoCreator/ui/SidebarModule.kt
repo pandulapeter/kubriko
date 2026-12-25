@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
  * @param kotlinRootPackage The package every one of its Kotlin files is in ([rootPackageOf]).
  * @param documents The paths of the project's documents in its folder and not in a band of their own, listed after its
  *   groups, each plain folder of them a folder row.
+ * @param found What the filter found inside its rows, listed under them.
  */
 internal data class SidebarModule(
     val path: String,
@@ -47,6 +48,7 @@ internal data class SidebarModule(
     val kotlinRootPackage: String = rootPackageOf(resources[ResourceGroup.KOTLIN].orEmpty()),
     val documents: List<String> = emptyList(),
     val fixedRows: Set<SidebarFixedRow> = emptySet(),
+    val found: SidebarFindable = SidebarFindable(),
 ) {
     /**
      * The rows of its Game group, which it shows only with some.
@@ -55,11 +57,11 @@ internal data class SidebarModule(
 
     /**
      * This module narrowed to what matches [query] ([matchesSidebarFilter]), and of its [fixedRows] to the
-     * [matchingFixedRows], or null when nothing in it does.
+     * [matchingFixedRows], with what was [found] inside its rows and those rows, or null when nothing in it does.
      */
-    fun filtered(query: String, matchingFixedRows: Set<SidebarFixedRow> = emptySet()): SidebarModule? {
-        val shownFixedRows = fixedRows intersect matchingFixedRows
-        val shownGroups = folderGroups.mapValues { (_, state) -> state.filtered(query) }
+    fun filtered(query: String, matchingFixedRows: Set<SidebarFixedRow> = emptySet(), found: SidebarFindable = SidebarFindable()): SidebarModule? {
+        val shownFixedRows = fixedRows intersect (matchingFixedRows + found.inRows.keys)
+        val shownGroups = folderGroups.mapValues { (group, state) -> state.filtered(query, isKept = { group.kind != null && it in found.inTypes }) }
             .filter { (group, state) -> state.items.isNotEmpty() || (group == FolderGroup.ACTOR_TYPES && SidebarFixedRow.SHARED_CUSTOM_BLOCKS in shownFixedRows) }
         val shownResources = resources.mapValues { (_, groupResources) -> groupResources.filter { matchesSidebarFilter(it.name, query) } }.filterValues { it.isNotEmpty() }
         val shownResourceGroups = resourceGroups.filter { it in shownResources }
@@ -74,6 +76,7 @@ internal data class SidebarModule(
                 resourceGroups = shownResourceGroups,
                 documents = shownDocuments,
                 fixedRows = shownFixedRows,
+                found = found,
             )
         }
     }

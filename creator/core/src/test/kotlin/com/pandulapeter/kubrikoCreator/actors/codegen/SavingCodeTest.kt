@@ -67,6 +67,26 @@ class SavingCodeTest {
     }
 
     @Test
+    fun whatNamesSomethingDeletedIsNotReadAsWhatIsCalledThatNow() {
+        val spawner = ManagerTypeDefinition("Spawner", isSaved = true, properties = listOf(PropertyDefinition.ActorType("enemy", "Orc")))
+        val code = generate(names = SavedNames().deleted(SavedNames.Kind.TYPE, "Orc", owner = null).deleted(SavedNames.Kind.SCENE, "cave", owner = null), managerTypes = listOf(spawner))
+        assertContains(code, "override fun sceneNamed(saved: String): String = saved.let { _name -> when (_name) { \"cave\" -> \"\\tcave\"; \"cave\\t\" -> \"cave\"; else -> _name } }")
+        assertContains(code, "saved.let { _name -> when (_name) { \"Orc\" -> \"\\tOrc\"; \"Orc\\t\" -> \"Orc\"; else -> _name } }.let { _type ->")
+    }
+
+    @Test
+    fun noBeatRunsBeforeTheGameMayStartAndPlayingFromABeatOrASceneIsATrial() {
+        val code = generate()
+        assertContains(code, "        if (!isOpen) holdStorylines(true)\n")
+        assertContains(code, "KubrikoWiring.firstBeatOverride != null")
+        assertContains(code, "KubrikoWiring.firstSceneOverride != null")
+        val withoutStory = generate(managerTypes = listOf(shop))
+        assertFalse("isOpen" in withoutStory)
+        assertFalse("firstBeatOverride" in withoutStory)
+        assertContains(withoutStory, "KubrikoWiring.firstSceneOverride != null")
+    }
+
+    @Test
     fun whatAPropertyNamesFollowsItsRename() {
         val spawner = ManagerTypeDefinition("Spawner", isSaved = true, properties = listOf(PropertyDefinition.ActorType("enemy", "Orc"), PropertyDefinition.Sound("cry", "files/sounds/b.wav")))
         val names = SavedNames(types = mapOf("Orc" to "Goblin"), files = mapOf("files/sounds/b.wav" to "files/sounds/a.wav"))

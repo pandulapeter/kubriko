@@ -84,6 +84,21 @@ class ManagerTypeCodeGeneratorTest {
     }
 
     @Test
+    fun aGameThatSavesStartsOnceItIsKnownWhetherThereIsASavedGame() {
+        val started = EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.SetNumber("lives", NumberValue.Fixed(3f))))
+        val everyFrame = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("score")))
+        fun saving(vararg events: EventDefinition) = ManagerTypeCodeGenerator.generateManagerType(game.copy(events = events.toList()), "com.example.game", usesSaving = true)
+        val both = saving(started, everyFrame)
+        assertContains(both, "        if (_progress.isOpen) _start(kubriko) else _waitingToStart = kubriko\n    }\n\n    private fun _start(kubriko: Kubriko) {\n        _waitingToStart = null\n        onGameStarted(kubriko)\n")
+        assertContains(both, "        if (isInSceneEditor || !_progress.isOpen) return\n        _waitingToStart?.let(::_start)\n        if (!stateManager.isRunning.value) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
+        assertContains(saving(started), "        if (isInSceneEditor || !_progress.isOpen) return\n        _waitingToStart?.let(::_start)\n    }\n")
+        val withoutStart = saving(everyFrame)
+        assertContains(withoutStart, "        if (isInSceneEditor || !_progress.isOpen || !stateManager.isRunning.value) return\n")
+        assertFalse("_waitingToStart" in withoutStart)
+        assertFalse("_progress" in saving())
+    }
+
+    @Test
     fun onUpdateStaysTheSameSizeHoweverManyBlocksTheEventsHave() {
         fun onUpdate(blockCount: Int) = generate(game.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = List(blockCount) { BlockDefinition.ChangeNumber("score", NumberValue.Fixed(1f)) }))))
             .substringAfter("override fun onUpdate(deltaTimeInMilliseconds: Int) {\n")

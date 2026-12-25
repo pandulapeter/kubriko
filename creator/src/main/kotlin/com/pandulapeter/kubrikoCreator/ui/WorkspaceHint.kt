@@ -62,9 +62,9 @@ import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_search
+import kubriko.creator.generated.resources.workspace_hint_actors
+import kubriko.creator.generated.resources.workspace_hint_actors_title
 import kubriko.creator.generated.resources.workspace_hint_assistant
-import kubriko.creator.generated.resources.workspace_hint_cast
-import kubriko.creator.generated.resources.workspace_hint_cast_title
 import kubriko.creator.generated.resources.workspace_hint_crew
 import kubriko.creator.generated.resources.workspace_hint_crew_title
 import kubriko.creator.generated.resources.workspace_hint_open
@@ -80,7 +80,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What the center shows while nothing is open: the film the project is, told as its cast, its crew, and its scenes, each
+ * What the center shows while nothing is open: the film the project is, told as its actors, its crew, and its scenes, each
  * in the color it has in the sidebar and leading to the first of its kind or a new one ([LocalWorkspaceStart]), then Play,
  * what opens anything by its name, and, while AI features are on, the assistant.
  */
@@ -131,7 +131,7 @@ internal fun WorkspaceHint(
 }
 
 /**
- * The cast, the crew, and the Scenes, side by side and sharing the width equally while each keeps room for its text,
+ * The actors, the crew, and the Scenes, side by side and sharing the width equally while each keeps room for its text,
  * and otherwise stacked as rows with the icon beside the text, so no card is ever squeezed narrower than the others.
  */
 @Composable
@@ -302,8 +302,8 @@ private val HINTS = listOf(
     Hint(
         icon = Res.drawable.ic_actor_type,
         accent = Accent.CAST,
-        title = Res.string.workspace_hint_cast_title,
-        text = Res.string.workspace_hint_cast,
+        title = Res.string.workspace_hint_actors_title,
+        text = Res.string.workspace_hint_actors,
         group = FolderGroup.ACTOR_TYPES,
         newLabel = Res.string.action_new_actor_type,
         firstOf = { it.firstActorType },

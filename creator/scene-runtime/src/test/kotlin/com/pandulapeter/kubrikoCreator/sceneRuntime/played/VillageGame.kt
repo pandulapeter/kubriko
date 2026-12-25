@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.village.generated.GeneratedActorTypes
+import com.example.village.generated.GeneratedProgress
 import com.example.village.generated.GeneratedScenes
 import com.example.village.generated.KubrikoWiring
 import com.pandulapeter.kubriko.gameTesting.GameTest
@@ -23,9 +24,11 @@ import kotlin.random.Random
  */
 internal fun villageGameTest(timeoutInMilliseconds: Long = 10_000, block: GameTest.() -> Unit) {
     KubrikoWiring.random = Random(1)
+    val managers = KubrikoWiring.createManagers(firstScene = SCENE)
+    managers.filterIsInstance<GeneratedProgress>().single().startWithoutStorage()
     gameTest(
         EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
-        *KubrikoWiring.createManagers(firstScene = SCENE).toTypedArray(),
+        *managers.toTypedArray(),
         timeoutInMilliseconds = timeoutInMilliseconds,
     ) {
         advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().shownScene == SCENE }

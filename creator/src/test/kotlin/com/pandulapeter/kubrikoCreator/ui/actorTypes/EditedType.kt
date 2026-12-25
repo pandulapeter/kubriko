@@ -62,14 +62,17 @@ internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockT
         testScope.testScope().launch { commands.call(invocation.command.name, arguments) }
     }
 
+    /**
+     * The editor of the type, in the scope [scopeOf] gives it among every type.
+     */
     @Composable
-    fun Editor(highlight: ActorTypeHighlight? = null) {
+    fun Editor(highlight: ActorTypeHighlight? = null, scopeOf: (BlockTypeDefinition, List<BlockTypeDefinition>) -> BlockScope = { shown, all -> BlockScope.of(shown, all) }) {
         val all by blockTypes.types.collectAsState()
         val shown = all.first { it.name == name }
         CompositionLocalProvider(LocalTextClipboard provides clipboard) {
             BlockTypeEditor(
                 definition = shown,
-                scope = BlockScope.of(shown, all),
+                scope = scopeOf(shown, all),
                 sprites = SpriteChoices(),
                 inheritance = if ((shown as? ActorTypeDefinition)?.parent == null) Inheritance() else Inheritance.of(shown, all),
                 isChangedByHand = false,

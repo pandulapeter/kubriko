@@ -117,10 +117,13 @@ internal fun CastEditor(
             onSelected = { selected = it },
             onRename = onRename,
             onDelete = { onCommand(Invocation(DeleteCastMember, DeleteCastMember.Input(it))) {} },
-        ) {
+        ) { onMade ->
             NewCastMemberButton(typeChoices) { actorType ->
                 val name = freeNameAmong(types.map { it.name } + vocabulary.customEvents.map { it.name } + cast.map { it.name }, base = "NewMember")
-                onCommand(Invocation(CreateCastMember, CreateCastMember.Input(name, actorType))) { selected = name }
+                onCommand(Invocation(CreateCastMember, CreateCastMember.Input(name, actorType))) {
+                    selected = name
+                    onMade(name)
+                }
             }
         }
         PanelSplitter(listWidth, row)
@@ -133,7 +136,6 @@ internal fun CastEditor(
                 sprites = sprites,
                 choices = remember(family, audioFiles, sceneNames) { ReferenceChoices(actorTypes.map { it.name } + cast.map { it.name }, audioFiles, sceneNames) },
                 onCommand = onCommand,
-                onCommandIfValid = onCommandIfValid,
                 onRename = { onRename(shown.name, it) },
                 onTypeSelected = onTypeSelected,
             )

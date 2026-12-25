@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberNaming
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
@@ -94,9 +95,9 @@ internal object ConversationsCode {
     fun functionOf(name: String) = "_play$name"
 
     /**
-     * What the player reads [member] is called.
+     * What the player reads [member] is called: its title, or its name in words.
      */
-    fun shownNameOf(member: CastMemberDefinition): String = member.title?.ifBlank { null } ?: member.name
+    fun shownNameOf(member: CastMemberDefinition): String = member.title?.ifBlank { null } ?: BlockTypeNaming.wordsOf(member.name)
 
     /**
      * The speaker called [name] as an expression.

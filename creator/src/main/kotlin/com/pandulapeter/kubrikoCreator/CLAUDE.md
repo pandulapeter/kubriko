@@ -30,8 +30,8 @@ Use these rather than your own:
 - Desktop-sized from the start, at Campfire's 0.85 interface scale, with the JetBrains Runtime title bar the content
   extends under; icons are vector drawables, and every string is in `strings.xml` with plain apostrophes. Only the UI
   reads `Res`: the model, commands, and workspace hand it `DomainText`s, worded by `DomainText.text`.
-- **Friendly, and told as a film:** Actor types are the cast, Manager types the crew, and Scenes the scenes being shot,
-  never scenery. Each kind of thing keeps one `Accent` everywhere it shows (the cast, the crew, the Scenes, Events, and
+- **Friendly, and told as a film:** Actor types are the actors, the members of the Cast the characters with a name,
+  Manager types the crew, and Scenes the scenes being shot, never scenery. Each kind of thing keeps one `Accent` everywhere it shows (the cast, the crew, the Scenes, Events, and
   every Block category), and Play is green.
 - What a game is built for (the desktop, the web, Android, iOS) is a **platform** in every text the user reads; "target"
   is the code's and the commands' word for it.

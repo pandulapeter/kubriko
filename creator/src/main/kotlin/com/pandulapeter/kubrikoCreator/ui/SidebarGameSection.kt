@@ -26,7 +26,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Game group of [module], first in the module holding the game: the rows of what belongs to the whole game rather than
  * to one kind of type ([SidebarModule.gameRows]), under a header that opens and closes them but offers no folders, since
- * the rows are always the same. Left out when the module has none of them, or the filter finds none.
+ * the rows are always the same but for what the filter finds in them ([SidebarModule.found]). Left out when the module has none of them, or the filter finds none.
  *
  * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
  * @param selection What the center shows, which lights up its row.
@@ -54,7 +54,8 @@ internal fun SidebarListScope.gameSection(
     }
     if (isExpanded) {
         module.gameRows.forEach { fixedRow ->
-            row(key = SidebarKeys.itemRow(groupKey, fixedRow.name), parent = groupKey) {
+            val rowKey = SidebarKeys.itemRow(groupKey, fixedRow.name)
+            row(key = rowKey, parent = groupKey) {
                 SidebarItem(
                     modifier = sidebarItemMotion(),
                     icon = fixedRow.icon,
@@ -64,6 +65,9 @@ internal fun SidebarListScope.gameSection(
                     depth = module.depth,
                     accent = Accent.EVENT,
                 )
+            }
+            module.found.inRows[fixedRow].orEmpty().forEach { item ->
+                row(key = item.rowKey(rowKey), parent = rowKey) { SidebarFoundRow(item, fixedRow.icon, Accent.EVENT, depth = module.depth + 1) }
             }
         }
     }

@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * it opens ([onOpened]), with the way to choose the platforms the game is built for ([onConfigurePlatforms]). Android's and iOS's devices are in menus
  * of their own, ending in the way to set up more emulators or simulators ([onSetUpMore]); only the top level has icons.
  * What the game shows of itself as it plays is chosen there too ([statesSetting]), and the game is played from one of its story's
- * [beats] ([onPlayFromBeat]).
+ * [beats] ([onPlayFromBeat]), listed under their storylines where there are several.
  */
 @Composable
 internal fun PlayTargetMenu(
@@ -64,7 +64,7 @@ internal fun PlayTargetMenu(
     onConfigurePlatforms: () -> Unit,
     onSetUpMore: (PlayTarget.Kind) -> Unit,
     statesSetting: StatesSetting,
-    beats: List<String> = emptyList(),
+    beats: Map<String, List<String>> = emptyMap(),
     onPlayFromBeat: (String) -> Unit = {},
 ) = Box {
     val menu = rememberRightClickMenuState()
@@ -113,10 +113,15 @@ internal fun PlayTargetMenu(
                 ContextAction(
                     label = stringResource(Res.string.action_play_from_beat),
                     icon = Res.drawable.ic_play,
-                    children = beats.map { beat -> ContextAction(label = beat, identity = beat) { onPlayFromBeat(beat) } },
+                    children = beatActions(beats, onPlayFromBeat),
                 ).takeIf { beats.isNotEmpty() },
             ),
     )
+}
+
+private fun beatActions(beats: Map<String, List<String>>, onPlayFromBeat: (String) -> Unit): List<ContextAction> {
+    fun actionsOf(names: List<String>) = names.map { beat -> ContextAction(label = beat) { onPlayFromBeat(beat) } }
+    return beats.values.singleOrNull()?.let(::actionsOf) ?: beats.map { (storyline, names) -> ContextAction(label = storyline, children = actionsOf(names)) }
 }
 
 /**

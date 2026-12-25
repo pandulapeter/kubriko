@@ -13,8 +13,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
+import com.pandulapeter.kubrikoCreator.actors.CastMemberNaming
 import com.pandulapeter.kubrikoCreator.actors.ConversationNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
@@ -32,8 +36,12 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceDefinitions
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.cast.validateTypeOfCastMember
 import com.pandulapeter.kubrikoCreator.commands.conversations.takenEventNames
 import com.pandulapeter.kubrikoCreator.commands.conversations.validateFitting
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
@@ -44,9 +52,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * What was written on a type's page, added in one undo step: Blocks at a place of an Event, and whole Events after the others,
- * such as the custom Block those Blocks call. A custom Block, a routine, a beat, or a conversation whose name is taken gets a free one, which what is
- * added with it names it by. It has no description, since an agent writes in the type's file.
+ * What was written on a type's page, added in one undo step: Blocks at a place of an Event, whole Events after the others, such as
+ * the custom Block those Blocks call, and who joins the cast to speak in them. A custom Block, a routine, a beat, a conversation, or
+ * a member of the cast whose name is taken gets a free one, which what is added with it names it by. It has no description, since an
+ * agent writes in the type's file.
  */
 @OptIn(EditorMutation::class)
 public object InsertWritten : WriteCommand<InsertWritten.Input> {
@@ -56,10 +65,12 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? =
         CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex ?: context.blockTypes?.get(input.actorType)?.events?.size, blockIndex = input.index.takeIf { input.eventIndex != null })
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOfNotNull(target(context, input)) + input.cast.map { CommandTarget.CastMember(it.name) }
+
     override fun validate(context: CommandContext, input: Input): Rejection? = validatePlace(context, input)
         ?: validateFitting(input.actorType, input.events.map { it.type })
         ?: input.events.firstOrNull { it.kotlinBody }?.let { Rejection(CommandProblem.KOTLIN_BODY_NOT_COPIED, it.name.orEmpty()) }
-        ?: validateWritten(context, input)
+        ?: context.withFreeCastNames(input).let { named -> context.validateCast(named.cast) ?: validateWritten(context, named) }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validatePlace(context, input)
 
@@ -73,7 +84,8 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         val type = context.requireType(input.actorType)
         val written = context.withFreeNames(input)
         val changed = type.withWritten(written)
-        val scope = context.scopeOf(changed, context.model.withType(changed))
+        val model = context.model.withType(changed)
+        val scope = context.scopeOf(changed, if (written.cast.isEmpty()) model else model.copy(definitions = model.definitions.with(DefinitionKinds.CAST, model.cast + written.cast)))
         return written.events.withIndex().firstNotNullOfOrNull { (index, event) ->
             val before = written.events.take(index)
             validateEvent(event, scope, context.takenEventNames(type.name, event.type) + before.filter { it.type == event.type }.mapNotNull { it.name })
@@ -94,8 +106,31 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
-        context.requireBlockTypes.put(context.requireType(input.actorType).withWritten(context.withFreeNames(input)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied {
+        if (input.cast.isNotEmpty()) {
+            val named = context.withFreeCastNames(input)
+            val adding = Invocation(ReplaceDefinitions, ReplaceDefinitions.Input(put = DefinitionSets.EMPTY.with(DefinitionKinds.CAST, named.cast)))
+            return CompositeCommand.apply(context, CompositeCommand.Input(listOf(adding, Invocation(InsertWritten, named.copy(cast = emptyList()))), mainIndex = 1))
+        }
+        return context.keepingTypes { context.requireBlockTypes.put(context.requireType(input.actorType).withWritten(context.withFreeNames(input))) }
+    }
+
+    /**
+     * Why [cast] can't be added to the project's, one after another.
+     */
+    private fun CommandContext.validateCast(cast: List<CastMemberDefinition>): Rejection? = cast.withIndex().firstNotNullOfOrNull { (index, member) ->
+        CastMemberNaming.validate(member.name, takenTypeNames() + cast.take(index).map { it.name })?.let(::Rejection) ?: validateTypeOfCastMember(member.actorType)
+    }
+
+    /**
+     * [input] with each new member of the cast called as nothing it would clash with is, also where it speaks.
+     */
+    private fun CommandContext.withFreeCastNames(input: Input): Input {
+        if (input.cast.isEmpty()) return input
+        val names = FreeNames(takenTypeNames().toList(), { CastMemberNaming.validate(it, emptyList()) }, CastMemberNaming::freeName)
+        val cast = input.cast.map { it.copy(name = names.of(it.name)) }
+        val renaming = renaming(NamedKind.TYPE, names.given)
+        return input.copy(cast = cast).withEveryBlock { it.withNames(renaming) }
     }
 
     private fun BlockTypeDefinition.withWritten(input: Input): BlockTypeDefinition {
@@ -125,8 +160,11 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         }
         fun BlockDefinition.renamed() = withNames(renaming(NamedKind.ROUTINE, routines.given)).withNames(renaming(NamedKind.BEAT, beats.given)).withNames(renaming(NamedKind.CONVERSATION, conversations.given))
             .withCustomBlockCalls { call, _ -> if (call.manager == null) call.copy(block = customBlocks.given[call.block] ?: call.block) else call }
-        return Input(input.actorType, input.eventIndex, input.index, input.blocks.map { it.renamed() }, events.map { event -> event.asNewWith(event.blocks.map { it.renamed() }) })
+        return input.copy(events = events).withEveryBlock { it.renamed() }
     }
+
+    private fun Input.withEveryBlock(change: (BlockDefinition) -> BlockDefinition): Input =
+        copy(blocks = blocks.map(change), events = events.map { event -> event.asNewWith(event.blocks.map(change)) })
 
     /**
      * Names what is written, none after another of its kind.
@@ -155,6 +193,7 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
 
     /**
      * @param eventIndex The Event [blocks] go into, at [index], or null while there are only [events].
+     * @param cast The members the cast gets for what is written, which names them.
      */
     @Serializable
     public data class Input(
@@ -163,5 +202,6 @@ public object InsertWritten : WriteCommand<InsertWritten.Input> {
         @SerialName("index") val index: Int = 0,
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
         @SerialName("events") val events: List<EventDefinition> = emptyList(),
+        @SerialName("cast") val cast: List<CastMemberDefinition> = emptyList(),
     )
 }

@@ -84,7 +84,8 @@ internal fun ownTabFaces(tabs: List<PaletteTab.Own>): Map<PaletteTab.Own, String
  * Block only for a custom Block with its [result], those about the other Actor only if a place in the Event [hasOther], and
  * those that take time only where something [canWait] for them),
  * then a call of each of [customBlocks] in it; the Custom Blocks tab
- * lists a call of every custom Block, wherever it is, since a call is only ever made of one.
+ * lists a call of every custom Block, wherever it is, since a call is only ever made of one. What a beat waits with is offered in
+ * its Story tab too, since a beat is over once its Blocks have run.
  */
 internal fun paletteEntriesOf(
     tab: PaletteTab,
@@ -96,7 +97,8 @@ internal fun paletteEntriesOf(
     canWait: Boolean = true,
 ): List<BlockDefinition> = when (tab) {
     is PaletteTab.BuiltIn -> {
-        val kinds = tab.category.kinds.filter { it != BlockKind.CALL_BLOCK && it.isOfferedIn(eventType, typeKind, result, hasOther, canWait) }
+        val isStoryOfBeat = eventType == EventType.BEAT && tab.category == BlockCategory.STORY
+        val kinds = (if (isStoryOfBeat) KINDS_A_BEAT_LASTS_BY else emptyList()).plus(tab.category.kinds).filter { it != BlockKind.CALL_BLOCK && it.isOfferedIn(eventType, typeKind, result, hasOther, canWait) }
         val calls = if (tab.category == BlockCategory.CUSTOM) customBlocks else customBlocks.filter { it.signature.paletteCategory == tab.category.id }
         kinds.map { it.createDefaultIn(typeKind) } + calls.map(CallableCustomBlock::toCall)
     }
@@ -120,6 +122,11 @@ internal val BlockKind.givenResult
         BlockKind.RESULT_TOGGLE -> CustomBlockResult.TOGGLE
         else -> null
     }
+
+/**
+ * The Blocks a beat most likely waits with for what it is about.
+ */
+private val KINDS_A_BEAT_LASTS_BY = listOf(BlockKind.WAIT_UNTIL, BlockKind.WAIT_FOR_EVENT)
 
 /**
  * The Blocks about what a type has of its own (Timers, routines, and states), which a conversation, being of none, isn't offered.

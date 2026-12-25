@@ -33,8 +33,8 @@ internal object GameDescriptionUpgrade : TemplateStep {
 
     override fun change(text: String, context: TemplateContext): String? {
         val lines = text.lines()
-        val line = lines.indices.singleOrNull { lines[it].trim().startsWith("override fun ${ActorDescriptionCode.ENTRY_POINT_FUNCTION}(") && lines[it].endsWith(")") }
-            ?: lines.indices.singleOrNull { RunningInstancesUpgrade.isEntryPointFunction(lines[it]) }
+        val line = lines.indices.singleOrNull { lines[it].trim().startsWith("override fun ${ActorDescriptionCode.ENTRY_POINT_FUNCTION}(") && lines[it].endsWith(")") && !lines.isContinuedAfter(it) }
+            ?: lines.indices.singleOrNull { RunningInstancesUpgrade.isEntryPointFunction(lines, it) }
             ?: return null
         val indent = lines[line].takeWhile { it == ' ' }
         val override = "${indent}override fun ${GameDescriptionCode.FUNCTION}(instance: Kubriko) = ${ManagerTypeCodeGenerator.WIRING_NAME}.${GameDescriptionCode.FUNCTION}(instance)"

@@ -76,6 +76,11 @@ public enum class RelationKind(
     DESCRIBED_ON("is described on"),
 
     /**
+     * A beat being tried out in a Scene, where the game starts then; the story itself never goes there for it.
+     */
+    PLAYED_IN("is tried out in"),
+
+    /**
      * A Block waiting for a custom Event.
      */
     WAITS_FOR("waits for"),

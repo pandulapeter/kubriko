@@ -43,6 +43,7 @@ internal data class ProjectShape(
     val actedOn: Map<String, Set<ActedOnTypes.Act>>,
     val navigatingActorTypeNames: Set<String>,
     val conversations: Map<String, String?>,
+    val usesSaving: Boolean,
 ) {
     companion object {
 
@@ -58,6 +59,7 @@ internal data class ProjectShape(
             kubrikoVersion: String?,
             definitions: DefinitionSets,
             families: GeneratedFamilies,
+            usesSaving: Boolean,
         ) = ProjectShape(
             packageName = packageName,
             types = receivable.map(::withoutBlocks),
@@ -74,6 +76,7 @@ internal data class ProjectShape(
             actedOn = receivable.filterIsInstance<ActorTypeDefinition>().associate { it.name to families.actedOn.actsOn(it.name) },
             navigatingActorTypeNames = families.navigatingActorTypeNames,
             conversations = families.conversations,
+            usesSaving = usesSaving,
         )
 
         private fun withoutBlocks(definition: BlockTypeDefinition) = definition.withEvents(

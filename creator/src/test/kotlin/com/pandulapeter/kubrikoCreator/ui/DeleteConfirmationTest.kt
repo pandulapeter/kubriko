@@ -69,6 +69,13 @@ class DeleteConfirmationTest {
     }
 
     @Test
+    fun aRemovedSectionSaysHowManyBlocksGoWithIt() = uiTest(width = 720, height = 360) {
+        val checks = Usage(UsagePlace.InModel(RelationPlace.Type("Ball", 0, 2)), RelationKind.MEASURES, brick, UsageEffect.SECTION_REMOVED, blocksInside = 4)
+        showing { DeleteConfirmation(subject = brick, usages = listOf(checks), onConfirm = {}, onUsageSelected = {}, onDismiss = {}) }
+        onNodeWithText("The Block is removed with the 4 Blocks after it that belong to it").assertExists()
+    }
+
+    @Test
     fun aUsageIsNamedByItsEventWhichSaysWhatItReactsTo() = uiTest(width = 720, height = 360) {
         val collides = Usage(UsagePlace.InModel(RelationPlace.Type("Ball", 0)), RelationKind.COLLIDES_WITH, brick, UsageEffect.EVENT_REMOVED)
         val ball = ActorTypeDefinition(

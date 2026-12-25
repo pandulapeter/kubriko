@@ -94,7 +94,7 @@ internal fun NamedValueRow(
         }
         renameRejection?.let { FieldErrorText(it.toFieldError(), Modifier.padding(start = 22.dp)) }
         Box(modifier = Modifier.padding(start = 22.dp)) {
-            InitialValueField(parameter, choices, onChange, isParameter)
+            InitialValueField(parameter, choices, onChange, if (isParameter) InitialValueWording.PARAMETER else InitialValueWording.PROPERTY)
         }
     }
 }

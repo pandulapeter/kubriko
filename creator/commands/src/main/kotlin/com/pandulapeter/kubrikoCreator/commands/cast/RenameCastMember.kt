@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.renaming
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -43,7 +44,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Renames a member of the cast with everything that names it, as an Actor type's rename does.
+ * Renames a member of the cast with everything that names it, as an Actor type's rename does. Its title follows where it is just
+ * the old name.
  */
 @OptIn(EditorMutation::class)
 public object RenameCastMember : WriteCommand<RenameCastMember.Input> {
@@ -66,9 +68,11 @@ public object RenameCastMember : WriteCommand<RenameCastMember.Input> {
             val places = context.placesNamingMember(input.oldName, input.newName).withOnDisk(context.ioDispatcher)
                 // The pages follow last, as they do any rename, and one that can't be written doesn't undo it.
                 .copy(markdown = emptyMap())
-            // The member itself names no other, so it is never among the definitions that follow it.
+            // Its own values may name it, and it isn't among the definitions that follow it.
+            val renamedMember = member.withNames(renaming(NamedKind.TYPE, input.oldName, input.newName))
+                .copy(name = input.newName, title = if (member.title == input.oldName) input.newName else member.title)
             val renamed = context.followedBySavedGames(RenameInSavedGames.Input(SavedNames.Kind.TYPE, input.oldName, input.newName)) {
-                CompositeCommand.apply(context, CompositeCommand.Input(listOf(replacingCastMember(member.copy(name = input.newName), replacedName = input.oldName)) + places.asParts()))
+                CompositeCommand.apply(context, CompositeCommand.Input(listOf(replacingCastMember(renamedMember, replacedName = input.oldName)) + places.asParts()))
             }
             context.withMentionsFollowed(movesOf(input.oldName, input.newName), renamed)
         }

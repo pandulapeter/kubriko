@@ -72,13 +72,26 @@ internal class PlaceOpening(
 
     fun open(place: RelationPlace): Boolean = selection?.open(place) == true
 
+    /**
+     * Whether [openCast] has somewhere to go.
+     */
+    val canOpenCast: Boolean get() = selection != null
+
+    /**
+     * Goes to the cast as a whole, rather than to one of its members.
+     */
+    fun openCast(): Boolean {
+        selection?.openCast()
+        return selection != null
+    }
+
     fun open(place: HealthFindingPlace): Boolean = when (place) {
         is HealthFindingPlace.Type -> open(CommandTarget.BlockType(place.name))
         is HealthFindingPlace.Scene -> open(CommandTarget.Scene(place.name))
         is HealthFindingPlace.Page -> open(CommandTarget.Page(place.name))
         is HealthFindingPlace.CustomEvent -> open(CommandTarget.CustomEvent(place.name))
         is HealthFindingPlace.CastMember -> open(CommandTarget.CastMember(place.name))
-        is HealthFindingPlace.Conversation -> open(CommandTarget.BlockType(Conversations.TYPE_NAME))
+        is HealthFindingPlace.Conversation -> open(CommandTarget.BlockType(Conversations.TYPE_NAME, eventIndex = selection?.eventIndexOf(Conversations.TYPE_NAME, place.name)))
         HealthFindingPlace.GameSettings -> (selection != null).also { if (it) onOpenGameSettings() }
     }
 

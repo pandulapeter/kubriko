@@ -227,7 +227,7 @@ internal fun validateEvent(
         state == null && event.type.isAboutState -> Rejection(PlacementProblem.STATE_MISSING)
         state != null && state !in scope.stateNames -> unknownState(state, scope)
         event.group != null && event.type != EventType.DECIDE_STATE -> Rejection(PlacementProblem.RULE_GROUP_NOT_ALLOWED)
-        event.type != EventType.BEAT && event.startingFacts != null -> Rejection(PlacementProblem.STARTING_FACTS_NOT_ALLOWED)
+        event.type != EventType.BEAT && (event.startingFacts != null || event.startingScene != null) -> Rejection(PlacementProblem.STARTING_FACTS_NOT_ALLOWED)
         event.type != EventType.BEAT && event.journal != null -> Rejection(PlacementProblem.JOURNAL_NOT_ALLOWED)
         event.type != EventType.BEAT && event.page != null -> Rejection(PlacementProblem.PAGE_NOT_ALLOWED)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)

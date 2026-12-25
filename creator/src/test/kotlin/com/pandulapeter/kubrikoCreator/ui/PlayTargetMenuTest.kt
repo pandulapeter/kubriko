@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -157,7 +158,7 @@ class PlayTargetMenuTest {
                 onConfigurePlatforms = {},
                 onSetUpMore = {},
                 statesSetting = StatesSetting(),
-                beats = listOf("GetBread", "FeedTheDucks"),
+                beats = mapOf("Village" to listOf("GetBread", "FeedTheDucks")),
                 onPlayFromBeat = { events += it },
             )
         }
@@ -169,5 +170,34 @@ class PlayTargetMenuTest {
         onNodeWithText("FeedTheDucks").performClick()
         waitForIdle()
         assertEquals(listOf("FeedTheDucks"), events)
+    }
+
+    @Test
+    fun theBeatsOfSeveralStorylinesAreListedUnderThem() = uiTest(width = 800, height = 480) {
+        val events = mutableListOf<String>()
+        showing(ThemeChoice.LIGHT) {
+            PlayTargetMenu(
+                targets = PlayTargets(listOf(PlayTarget.DESKTOP), chosen = PlayTarget.DESKTOP),
+                onOpened = {},
+                onChosen = {},
+                onConfigurePlatforms = {},
+                onSetUpMore = {},
+                statesSetting = StatesSetting(),
+                beats = mapOf("Village" to listOf("GetBread"), "SideStory" to listOf("FindTheCat")),
+                onPlayFromBeat = { events += it },
+            )
+        }
+        onNodeWithText("Desktop").performClick()
+        waitForIdle()
+        onNodeWithText("Play from a beat").performClick()
+        waitForIdle()
+        onNodeWithText("FindTheCat").assertDoesNotExist()
+        onNodeWithText("SideStory").performClick()
+        waitForIdle()
+        saveSnapshot("play-target-menu-storylines-light")
+        onNodeWithText("GetBread").assertDoesNotExist()
+        onNodeWithText("FindTheCat").performClick()
+        waitForIdle()
+        assertEquals(listOf("FindTheCat"), events)
     }
 }

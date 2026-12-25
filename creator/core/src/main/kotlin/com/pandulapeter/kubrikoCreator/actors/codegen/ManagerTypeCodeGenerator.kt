@@ -78,6 +78,12 @@ public object ManagerTypeCodeGenerator {
     public const val RUNNING_INSTANCES: String = "runningInstances"
     public const val FIRST_SCENE_PROPERTY: String = GameStart.FIRST_SCENE_PROPERTY
     public const val FIRST_BEAT_PROPERTY: String = GameStart.FIRST_BEAT_PROPERTY
+
+    /**
+     * Whether [wiring], the text of [WIRING_NAME], has [FIRST_BEAT_FLAG], or gets it the next time it is generated, which it isn't
+     * once it was changed by hand.
+     */
+    public fun overridesFirstBeat(wiring: String): Boolean = "var $FIRST_BEAT_FLAG:" in wiring || GeneratedFile.isUnchanged(wiring)
     internal const val SCENE_EDITOR_GUARD = "if (isInSceneEditor) return"
     internal const val ACTOR_MANAGER_FIELD = "actorManager"
     internal const val VIEWPORT_MANAGER_FIELD = "viewportManager"
@@ -90,6 +96,7 @@ public object ManagerTypeCodeGenerator {
      * @param words The project's hand-written functions its Blocks may call.
      * @param kotlinParents The project's hand-written classes it may extend.
      * @param conversations The project's conversations, which the Blocks may start ([BlockScope.conversations]).
+     * @param usesSaving Whether the game saves its progress, so that it only starts once it knows of its saved game ([GameStartCode]).
      */
     internal fun generateManagerType(
         definition: ManagerTypeDefinition,
@@ -101,6 +108,7 @@ public object ManagerTypeCodeGenerator {
         words: List<KotlinWord> = emptyList(),
         kotlinParents: List<KotlinParent> = emptyList(),
         conversations: Map<String, String?> = emptyMap(),
+        usesSaving: Boolean = false,
     ): String {
         val name = definition.name
         val parent = KotlinParent.of(definition, family, kotlinParents)
@@ -130,14 +138,17 @@ public object ManagerTypeCodeGenerator {
         val usedManagers = (blockCode.managers + ui?.managers.orEmpty()).distinct().sorted()
         val gameOnlyManagers = KotlinManagerCode.among(usedManagers, scope)
         val runsEveryFrame = timers.isNotEmpty() || routineEvents.any { it.blocks.isNotEmpty() } || beatEvents.isNotEmpty() || frameEvents.any { it.blocks.isNotEmpty() } || watches.isNotEmpty() || keys.holdsKeys
+        val hasStart = beatEvents.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
+        val startsLater = usesSaving && hasStart
         // Key Events add the Manager to the Scene as an Actor, and onUpdate returns early while the game is paused.
         val needs = blockCode.needs + ui?.needs.orEmpty() + buildSet {
             if (keys.isKeyboardInputAware) add(BlockNeed.ACTOR_MANAGER)
             if (runsEveryFrame) add(BlockNeed.STATE_MANAGER)
             if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
+            if (startsLater || (usesSaving && runsEveryFrame)) add(BlockNeed.PROGRESS)
         }
         val ownLookups = ownLookupsOf(needs)
-        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || ownLookups.isNotEmpty() || beatEvents.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
+        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || ownLookups.isNotEmpty() || hasStart
         val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
         fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
         val functionsCode = StringBuilder()
@@ -179,13 +190,13 @@ public object ManagerTypeCodeGenerator {
             with(CustomBlockRoutineCode) { appendMembers(customBlocksTakingTime, "private") }
             if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
-            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, ownLookups, scope, keys.isKeyboardInputAware, listOfNotNull(callOf(startEvents), StorylineCode.START_LINE.takeIf { beatEvents.isNotEmpty() }))
+            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, ownLookups, scope, keys.isKeyboardInputAware, listOfNotNull(callOf(startEvents), StorylineCode.START_LINE.takeIf { beatEvents.isNotEmpty() }), startsLater)
             with(StorylineCode) { appendStart(definition) }
-            if (runsEveryFrame) {
+            if (runsEveryFrame || startsLater) {
                 appendLine()
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
                 appendCall(parent, "onUpdate", "deltaTimeInMilliseconds")
-                appendLine("        if (isInSceneEditor || !$STATE_MANAGER_FIELD.isRunning.value) return")
+                GameStartCode.guardsOf(usesSaving, startsLater, runsEveryFrame).forEach { appendLine("        $it") }
                 if (BlockNeed.CHECK_CLOCK in needs) appendClockUpdate(scope.kind)
                 appendTimerCounts(timers)
                 appendEventCalls(watches)
@@ -354,9 +365,11 @@ public object ManagerTypeCodeGenerator {
     /**
      * The Manager's `onInitialize`, which looks up [gameOnlyManagers] (and [ownLookups], the fields of the
      * generated Managers every game has, with their classes),
-     * adds the Manager to the Scene where it [isKeyboardInputAware], and runs [startLines]: the game started Events, then what plays the game from a beat.
+     * adds the Manager to the Scene where it [isKeyboardInputAware], and runs [startLines]: the game started Events, then what plays the game from a beat;
+     * in a function of its own if it [startsLater] ([GameStartCode]).
      */
-    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, ownLookups: List<Pair<String, String>>, scope: BlockScope, isKeyboardInputAware: Boolean, startLines: List<String>) {
+    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, ownLookups: List<Pair<String, String>>, scope: BlockScope, isKeyboardInputAware: Boolean, startLines: List<String>, startsLater: Boolean) {
+        if (startsLater) appendLine("    ${GameStartCode.FIELD}")
         appendLine()
         appendLine("    override fun onInitialize(kubriko: Kubriko) {")
         // Before the guard, since what the Scene editor draws or Actors call there may look through them too.
@@ -366,8 +379,9 @@ public object ManagerTypeCodeGenerator {
         appendCall(parent, "onInitialize", "kubriko")
         // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
         if (isKeyboardInputAware) appendLine("        actorManager.add(this)")
-        startLines.forEach { appendLine("        $it") }
+        (if (startsLater) listOf(GameStartCode.START_OR_WAIT) else startLines).forEach { appendLine("        $it") }
         appendLine("    }")
+        if (startsLater) with(GameStartCode) { appendStart(startLines) }
     }
 
     /**

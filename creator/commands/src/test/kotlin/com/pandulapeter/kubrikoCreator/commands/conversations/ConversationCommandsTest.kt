@@ -27,6 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -34,16 +36,27 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
@@ -113,6 +126,73 @@ class ConversationCommandsTest {
         assertEquals(ConditionDefinition.Conversation(conversation = "Welcome"), (blocks[1].first() as BlockDefinition.If).condition)
         assertEquals(Rejection(NameProblem.CONVERSATION_TAKEN), RenameConversation.validate(context, RenameConversation.Input("Welcome", "FAREWELL")))
         assertEquals(LookupProblem.CONVERSATION_UNKNOWN, RenameConversation.validate(context, RenameConversation.Input("Haggling", "Trade"))?.reason)
+    }
+
+    private fun CommandContext.namingSection(name: String) =
+        Invocation(EditBlock, EditBlock.Input(Conversations.TYPE_NAME, conversations().indexOfFirst { it.name == "Greeting" }, blockIndex = 0, ConversationBlock.Section(name)))
+
+    private fun CommandContext.sectionsNamed() = greeting().blocks.mapNotNull { block ->
+        when (block) {
+            is ConversationBlock.Section -> block.name
+            is ConversationBlock.GoToSection -> block.name
+            else -> null
+        }
+    }
+
+    @Test
+    fun whatGoesToASectionFollowsItsNameAndAnUndoBringsBackOnlyWhatFollowed() = runTest {
+        val context = context()
+        assertEquals(listOf("Once", "Once"), context.assertRoundTrip(context.namingSection("Once")) { context.sectionsNamed() })
+        context.blockTypes!!.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(greeting.copy(blocks = greeting.blocks + ConversationBlock.GoToSection("Later"))))
+        assertEquals(listOf("Later", "Later", "Later"), context.assertRoundTrip(context.namingSection("Later")) { context.sectionsNamed() })
+    }
+
+    @Test
+    fun aSectionsNameTypedLetterByLetterIsFollowedAsOneStep() = runTest {
+        val context = context()
+        val executor = CommandExecutor(context, testScope())
+        listOf("Agai", "Aga", "Agate").forEach { assertIs<CommandOutcome.Success>(executor.execute(context.namingSection(it))) }
+        assertEquals(listOf("Agate", "Agate"), context.sectionsNamed())
+        assertEquals(1, executor.history.value.undoable.size)
+        executor.step(isUndo = true)
+        assertEquals(listOf("Again", "Again"), context.sectionsNamed())
+        executor.step(isUndo = false)
+        assertEquals(listOf("Agate", "Agate"), context.sectionsNamed())
+    }
+
+    @Test
+    fun aSectionLeftWithoutANameTakesNothingAlong() = runTest {
+        val context = context()
+        assertEquals(listOf("", "Again"), context.assertRoundTrip(context.namingSection("")) { context.sectionsNamed() })
+    }
+
+    @Test
+    fun thePagesMentioningAConversationFollowItsNameAndAnAgentHearsOfThem() = runTest {
+        val context = context()
+        fun page() = File(context.project.rootDirectory, "screenplay/README.md").readText()
+        CreatePage.apply(context, CreatePage.Input("README", "# Game\n\nThe [greeting](../.kubriko/conversations/Greeting.json) of the [smith](../.kubriko/cast/Smith.json).\n"))
+        assertEquals(
+            "# Game\n\nThe [greeting](../.kubriko/conversations/Welcome.json) of the [smith](../.kubriko/cast/Smith.json).\n",
+            context.assertRoundTrip(Invocation(RenameConversation, RenameConversation.Input("Greeting", "Welcome"))) { page() },
+        )
+        val executor = CommandExecutor(context, testScope())
+        listOf(Triple("conversation", "Welcome", "Haggling"), Triple("castMember", "Smith", "Ironsmith")).forEach { (kind, name, newName) ->
+            val arguments = buildJsonObject {
+                put("kind", kind)
+                put("name", name)
+                put("newName", newName)
+            }
+            val result = assertIs<CommandOutcome.Success>(executor.call("rename", arguments), kind).result.jsonObject
+            assertEquals(listOf("screenplay/README.md"), result.getValue("mentionedIn").jsonArray.map { it.jsonPrimitive.content }, kind)
+        }
+    }
+
+    @Test
+    fun aCopiedConversationMayShareItsNameWithACustomBlock() = runTest {
+        val context = context()
+        context.blockTypes!!.replaceDefinitions(DefinitionKinds.PROJECT_BLOCKS, put = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "haggling")))
+        val copied = Invocation(InsertEvent, InsertEvent.Input(Conversations.TYPE_NAME, 0, farewell.copy(name = "Haggling")))
+        assertEquals(setOf<String?>("Farewell", "Greeting", "Haggling"), context.assertRoundTrip(copied) { context.conversations().map { it.name }.toSet() })
     }
 
     @Test

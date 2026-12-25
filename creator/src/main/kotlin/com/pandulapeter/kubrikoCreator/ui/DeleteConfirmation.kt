@@ -124,7 +124,7 @@ private fun UsageRow(
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(
-        text = usage.effect.text(),
+        text = usage.effectText(),
         style = MaterialTheme.typography.bodySmall,
         color = if (usage.needsAttention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
     )

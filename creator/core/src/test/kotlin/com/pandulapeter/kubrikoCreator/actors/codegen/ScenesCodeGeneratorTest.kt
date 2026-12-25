@@ -24,6 +24,7 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "            if (_isGoingAnew || scene == currentScene) return\n")
         assertContains(code, "    internal val firstScene: String? = null,\n")
         assertEquals(3, code.split("_isGoingAnew = false").size - 1, "It starts so, and ends once the Scene arrives or can't.")
+        assertContains(code, "        loading = scope.launch {\n            // A saved game may start in another Scene.\n            if (isFirst) _progress.awaitFirstScene()\n")
     }
 
     @Test

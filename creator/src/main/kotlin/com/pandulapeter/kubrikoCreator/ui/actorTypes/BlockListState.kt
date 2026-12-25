@@ -105,7 +105,7 @@ internal class BlockListState(
      */
     val emptyMenu = RightClickMenuState()
     private val rows = HashMap<Long, Row>()
-    private var keys: List<Long> = emptyList()
+    private var keys by mutableStateOf(emptyList<Long>())
     private var actions: BlockRangeActions? = null
     private var isDragging = false
 
@@ -119,6 +119,11 @@ internal class BlockListState(
         this.isDragging = isDragging
         if (selection.follow(blocks, keys, nesting)) selection.placeIn(keys)?.let(::show)
     }
+
+    /**
+     * The gap after the Block of [key], or the last one without one, or once it is gone.
+     */
+    fun gapAfter(key: Long?): Int = keys.indexOfFirst { it == key }.takeIf { it >= 0 }?.plus(1) ?: keys.size
 
     fun register(key: Long, row: Row) {
         rows[key] = row

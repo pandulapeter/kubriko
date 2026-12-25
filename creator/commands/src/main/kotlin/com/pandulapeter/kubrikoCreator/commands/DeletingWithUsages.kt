@@ -51,7 +51,8 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
  * that only mean something with them are removed, placeholders of their Properties become text, and so do the pages'
  * mentions of them; a sprite's Actor types are drawn as their shapes, a music's Scenes play none, the pages showing a
  * sprite show a copy of it kept next to them, and what inherits from a deleted Actor type is given what it inherited. Each
- * type, Scene, and page is changed once, however many of [subjects] it refers to. All of it is one step, undone together,
+ * type, Scene, and page is changed once, however many of [subjects] it refers to, and saved games never take what they have
+ * of [subjects] for something new of the same name ([DeleteInSavedGames]). All of it is one step, undone together,
  * and the AI hears every usage and what happened to it, Kotlin left to change included.
  */
 internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubject>, deletes: List<Invocation<*>>): Applied {
@@ -61,6 +62,7 @@ internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubj
     val mentionedPaths = subjects.indices.associate { subjects[it] to references[it].mentionedPath }
     fun pagesWith(effect: UsageEffect) = usages.filter { it.effect == effect }
         .groupBy({ (it.place as UsagePlace.Markdown).path }, { checkNotNull(mentionedPaths[it.subject]) })
+    val savesGames = savesGames()
     val parts = buildList {
         scenesWithout(subjects, usages, inheritance.projectAfter.types).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceScenes, ReplaceScenes.Input(it))) }
         val cleanedUp = references.firstOrNull()?.typesAfterDeleting(usages).orEmpty().associateBy { it.name }
@@ -73,6 +75,7 @@ internal suspend fun CommandContext.deleteWithUsages(subjects: List<RelationSubj
             val images = withContext(ioDispatcher) { showing.values.flatten().distinct().associateWith { File(project.rootDirectory, it).readBytes() } }
             add(Invocation(KeepPageImages, KeepPageImages.Input(images, showing)))
         }
+        subjects.filterNot { isStillInherited(it) }.mapNotNull(DeleteInSavedGames.Thing::of).takeIf { it.isNotEmpty() && savesGames }?.let { add(Invocation(DeleteInSavedGames, DeleteInSavedGames.Input(it))) }
     }
     val applied = parts.singleOrNull()?.apply(this) ?: CompositeCommand.apply(this, CompositeCommand.Input(parts))
     if (applied.failure != null) return applied

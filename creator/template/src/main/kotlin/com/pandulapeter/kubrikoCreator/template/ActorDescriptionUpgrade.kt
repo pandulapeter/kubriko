@@ -40,5 +40,5 @@ internal object ActorDescriptionUpgrade : TemplateStep {
         return if (ACTOR_IMPORT in changed) changed.joinToString("\n") else ProjectUpgrader.withImport(changed, ACTOR_IMPORT)
     }
 
-    private fun instancesLineOf(lines: List<String>) = lines.indices.singleOrNull { RunningInstancesUpgrade.isEntryPointFunction(lines[it]) }
+    private fun instancesLineOf(lines: List<String>) = lines.indices.singleOrNull { RunningInstancesUpgrade.isEntryPointFunction(lines, it) }
 }

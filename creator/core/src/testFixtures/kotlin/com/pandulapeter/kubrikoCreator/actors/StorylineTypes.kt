@@ -49,6 +49,18 @@ object StorylineTypes {
     )
 
     /**
+     * A second story, whose first beat is over once `told` is anything, at once if it is so from the start.
+     */
+    val fable = ManagerTypeDefinition(
+        name = "Fable",
+        properties = numbers("told"),
+        events = listOf(
+            EventDefinition(EventType.BEAT, name = "Murmur", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Number("told", Comparison.GREATER)))),
+            EventDefinition(EventType.BEAT, name = "Tale", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Number("told", Comparison.EQUAL, NumberValue.Fixed(9f))))),
+        ),
+    )
+
+    /**
      * Notes on every frame what it can tell of the story's second beat, and sends [NEWS] on its order.
      */
     val bard = ActorTypeDefinition(
@@ -73,14 +85,19 @@ object StorylineTypes {
         events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = NEWS, blocks = listOf(BlockDefinition.ChangeNumber("heard")))),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(chronicle, bard, skald)
+    val all: List<BlockTypeDefinition> = listOf(chronicle, fable, bard, skald)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(NEWS))
 
     /**
-     * [TAVERN] gives the [chronicle] what it has heard.
+     * [TAVERN] gives the [chronicle] what it has heard, and the [fable] what it has told.
      */
-    val scenes: Map<String, List<SceneActorEntry>> = mapOf(TAVERN to listOf(SceneActorEntry(typeId = chronicle.name, state = """{"heard":7.0}""", id = "chronicle")))
+    val scenes: Map<String, List<SceneActorEntry>> = mapOf(
+        TAVERN to listOf(
+            SceneActorEntry(typeId = chronicle.name, state = """{"heard":7.0}""", id = "chronicle"),
+            SceneActorEntry(typeId = fable.name, state = """{"told":4.0}""", id = "fable"),
+        ),
+    )
     const val TAVERN = "Tavern"
 
     private fun noted(property: String, check: BeatCheck) = listOf(

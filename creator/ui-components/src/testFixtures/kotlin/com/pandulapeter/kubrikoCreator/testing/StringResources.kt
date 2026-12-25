@@ -14,8 +14,8 @@ import kotlin.test.assertTrue
 
 /**
  * Checks the resources of the Kubriko Creator [module] (its folder): every string of its `strings.xml` and every icon of its
- * `drawable` folder is used by its own sources, and no string escapes an apostrophe or a quote, since Compose resources show
- * escapes literally.
+ * `drawable` folder is used by its own sources, every apostrophe is a plain one, and no string escapes one or a quote, since
+ * Compose resources show escapes literally.
  */
 public fun assertEveryStringAndIconIsUsed(module: File) {
     val resources = File(module, "src/main/composeResources")
@@ -24,6 +24,8 @@ public fun assertEveryStringAndIconIsUsed(module: File) {
     val stringsText = strings.readText()
     val escaped = stringsText.lines().filter { "\\'" in it || "\\\"" in it }
     assertTrue(escaped.isEmpty(), escaped.joinToString("\n"))
+    val curled = stringsText.lines().filter { line -> line.any { it in CURLED_APOSTROPHES } }
+    assertTrue(curled.isEmpty(), "Apostrophes that aren't plain: ${curled.joinToString("\n")}")
     val sources = File(module, "src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
     val unusedStrings = Regex("<string name=\"([a-z0-9_]+)\"").findAll(stringsText).map { it.groupValues[1] }.filter { "Res.string.$it" !in sources }.toList()
     val icons = File(resources, "drawable")
@@ -32,3 +34,5 @@ public fun assertEveryStringAndIconIsUsed(module: File) {
     assertTrue(unusedStrings.isEmpty(), "Unused strings: $unusedStrings")
     assertTrue(unusedIcons.isEmpty(), "Unused icons: $unusedIcons")
 }
+
+private const val CURLED_APOSTROPHES = "\u2018\u2019"

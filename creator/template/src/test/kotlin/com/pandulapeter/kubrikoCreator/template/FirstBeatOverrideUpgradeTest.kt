@@ -31,9 +31,28 @@ class FirstBeatOverrideUpgradeTest {
 
     @Test
     fun aFileThatReadsNoSceneOrReadsItItsOwnWayIsLeft() {
-        listOf("fun main() = run()\n", "fun main() {\n    KubrikoWiring.firstSceneOverride = scene\n}\n", "KubrikoWiring.firstSceneOverride = read(\"kubriko.creator.scene\")\n".repeat(2)).forEach { text ->
+        listOf(
+            "fun main() = run()\n",
+            "fun main() {\n    KubrikoWiring.firstSceneOverride = scene\n}\n",
+            "KubrikoWiring.firstSceneOverride = read(\"kubriko.creator.scene\")\n".repeat(2),
+            "fun main() {\n    KubrikoWiring.firstSceneOverride = System.getProperty(\"kubriko.creator.scene\") ?: \"arena\"\n}\n",
+            "fun main() {\n    KubrikoWiring.firstSceneOverride = System.getProperty(\"kubriko.creator.scene\")\n        ?: \"arena\"\n}\n",
+        ).forEach { text ->
             assertTrue(FirstBeatOverrideUpgrade.isDone(text), text)
             assertEquals(text, FirstBeatOverrideUpgrade.change(text))
         }
+    }
+
+    @Test
+    fun aWiringChangedByHandHasToHaveTheBeat() {
+        fun contextWith(wiring: String?) = TemplateContext(
+            packageName = "com.example.mygame",
+            sourceDirectory = "src/commonMain/kotlin",
+            reader = { path -> wiring.takeIf { path == "src/commonMain/kotlin/com/example/mygame/generated/KubrikoWiring.kt" } },
+            projectName = { "my-game" },
+        )
+        assertFalse(FirstBeatOverrideUpgrade.isPossible(contextWith("object KubrikoWiring {\n    var firstSceneOverride: String? = null\n}\n")))
+        assertTrue(FirstBeatOverrideUpgrade.isPossible(contextWith("object KubrikoWiring {\n    var firstBeatOverride: String? = null\n}\n")))
+        assertTrue(FirstBeatOverrideUpgrade.isPossible(contextWith(null)), "It is about to be generated.")
     }
 }

@@ -17,7 +17,8 @@ The editor of Actor types and Manager types.
   since the selection follows a rename a dispatch later.
 - The type editor's selected Event is its `ListItemKeys` key, not its index (`EventSelectionState`), so it stays on the
   same Event through undo, redo, and the AI's Event changes; an added Event is selected only once its add succeeded,
-  found by its key in the type as it is at that moment (an add may wait behind an AI tool call that changes the Events).
+  found by its key in the type as it is at that moment (an add may wait behind an AI tool call that changes the Events). One
+  the project knows by its name (`storySubject`, a conversation or a beat) opens it for typing then (`keyToName`).
 - A dragged Event or rule carries its `ListItemKeys` key, found again when let go, since the AI may change the list
   meanwhile.
 - A Block dropped on another Event's row goes to that Event's end (`move_block`'s `targetEventIndex`, `BlockEventDrop`,
@@ -56,13 +57,17 @@ The editor of Actor types and Manager types.
   list's items stay the rows drops and scrolling count. What it can become is read in the scope of its own place
   (`writtenLineOffers`), where, unlike in the palette, nothing goes elsewhere. A line that is no sentence is never lost: it
   becomes a note, a custom Block, or a note the assistant is asked about, each one undo step (`InsertWritten`).
-- **A text pasted on a page is read before it changes anything** (`PastedPageDialog`, commands' `WrittenPageReader`): line by
-  line and exactly, each line checked by the commands' own validation, so what the dialog shows is what is added, as one
-  undo step. Nothing it can't read makes what is under it run elsewhere: an unknown heading is left out with its lines,
+- **A pasted text is read before it changes anything**, on a page and among cards (`PastedPageDialog`, commands' `WrittenPageReader`):
+  line by line and exactly, each line checked by the commands' own validation, so what the dialog shows is what is added, as one
+  undo step. Who speaks in a script without being in the cast is only guessed, so nobody joins it unless an Actor type is chosen
+  for them there (`PastedSpeakerRow`). Nothing it can't read makes what is under it run elsewhere: an unknown heading is left out with its lines,
   and what is in a section it can't read becomes notes. Blocks copied here are pasted as Blocks, never read.
 - The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
   (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
   stay icons, the project's own categories two letters (`ownTabFaces`), since the palette is never wide enough for names.
+  Until a tab is chosen it shows the one the Event's Blocks are most likely in, the Story one for conversations and beats.
+- What the scope knows of the other types comes from their outlines (`TypeOutline`), without Blocks: whatever a choice names
+  of a type (its beats) has to be kept in its outline, or it can't be chosen in the real editor.
 - What is typed in the search and matches no title, here or elsewhere, is read as a sentence (`TypedSentences`): its Blocks
   are offered with the values typed in place, each reading as its whole sentence. A word many titles have would otherwise
   drown them in variants.

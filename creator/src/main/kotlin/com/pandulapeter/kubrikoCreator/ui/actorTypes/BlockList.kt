@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,7 +61,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.blocks_empty_description
-import kubriko.creator.generated.resources.event_blocks_empty
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -71,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
  * added or lit up by [highlight] is scrolled into view.
  *
  * @param list The selection of its Blocks, and what the keys do to them while the list holds the focus.
+ * @param noBlocks What an Event without Blocks says.
  */
 @Composable
 internal fun BlockList(
@@ -84,6 +83,7 @@ internal fun BlockList(
     highlight: ActorTypeHighlight?,
     addedBlock: AddedBlock?,
     section: @Composable () -> Unit,
+    noBlocks: @Composable () -> Unit,
 ) {
     val blockCount by rememberUpdatedState(blocks.size)
     LaunchedEffect(addedBlock) {
@@ -124,7 +124,7 @@ internal fun BlockList(
             }
         }
         if (blocks.isEmpty()) {
-            item(key = EMPTY_KEY) { NoBlocks(list) }
+            item(key = EMPTY_KEY) { NoBlocks(list, noBlocks) }
         }
         items(count = blocks.size, key = { keys[it] }, contentType = { BLOCK_CONTENT_TYPE }) { index ->
             val key = keys[index]
@@ -201,10 +201,10 @@ internal fun rememberSelection(list: BlockListState, index: Int, selected: State
 }
 
 /**
- * What the [list] shows in an Event without Blocks, outlined while it holds the focus, with a menu to paste some.
+ * What the [list] shows in an Event without Blocks ([content]), outlined while it holds the focus, with a menu to paste some.
  */
 @Composable
-private fun NoBlocks(list: BlockListState) {
+private fun NoBlocks(list: BlockListState, content: @Composable () -> Unit) {
     val hover = rememberHoverRevealState()
     LaunchedEffect(list.emptyMenu.isOpen) { if (list.emptyMenu.isOpen) list.whileMenuIsOpen() }
     Row(
@@ -217,12 +217,7 @@ private fun NoBlocks(list: BlockListState) {
             .padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(Res.string.event_blocks_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(modifier = Modifier.weight(1f)) { content() }
         RowActionsButton(
             modifier = Modifier.revealedWhen(hover.isActive || list.emptyMenu.isOpen),
             menu = list.emptyMenu,

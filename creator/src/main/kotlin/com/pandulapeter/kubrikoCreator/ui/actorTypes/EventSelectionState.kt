@@ -34,6 +34,13 @@ internal class EventSelectionState {
     private var lastShownIndex: Int? = null
 
     /**
+     * The key of the Event whose name is to be opened for typing once it is shown ([rememberNameState]): one just added that is
+     * known by its name, or one whose row was asked to rename it.
+     */
+    var keyToName by mutableStateOf<Long?>(null)
+        private set
+
+    /**
      * The keys of [events], index by index, following them from the previous version.
      */
     fun keysOf(events: List<EventDefinition>) = itemKeys.update(events)
@@ -49,14 +56,42 @@ internal class EventSelectionState {
     fun select(key: Long) {
         selectedKey = key
         awaitedCopy = null
+        keyToName = null
+    }
+
+    /**
+     * Shows the Event of [key] with its name opened for typing.
+     */
+    fun rename(key: Long) {
+        select(key)
+        keyToName = key
+    }
+
+    /**
+     * The state of the [name] of the Event of [key] while it is shown, opened once if it is the one to be named.
+     */
+    @Composable
+    fun rememberNameState(key: Long, name: String): RenamableNameState {
+        val state = rememberRenamableNameState(name)
+        val isToBeNamed = key == keyToName
+        LaunchedEffect(state, isToBeNamed) {
+            if (isToBeNamed) {
+                state.isRenaming = true
+                keyToName = null
+            }
+        }
+        return state
     }
 
     /**
      * Shows the last of [events], the type's Events right after an add that appended one succeeded, once the Events shown
-     * hold it: they may show it before the add's success arrives, or only after it, with other changes made since. Returns
-     * its key.
+     * hold it: they may show it before the add's success arrives, or only after it, with other changes made since. One the
+     * rest of the project knows by its name is to be named then ([keyToName]). Returns its key.
      */
-    fun selectAdded(events: List<EventDefinition>): Long? = itemKeys.update(events).lastOrNull().also { pendingKey = it }
+    fun selectAdded(events: List<EventDefinition>): Long? = itemKeys.update(events).lastOrNull().also {
+        pendingKey = it
+        keyToName = it.takeIf { events.lastOrNull()?.storySubject != null }
+    }
 
     /**
      * Shows the copy of [event] being added to the Events shown now, which have [keys], once they hold it. Another Event

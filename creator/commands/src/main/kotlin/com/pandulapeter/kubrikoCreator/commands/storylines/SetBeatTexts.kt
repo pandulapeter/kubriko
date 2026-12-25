@@ -25,7 +25,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Says what a beat is about, and what the player's journal says once it starts.
+ * Says what a beat is about, or what the player's journal says once it starts, leaving what isn't given as it is.
  */
 @OptIn(EditorMutation::class)
 public object SetBeatTexts : WriteCommand<SetBeatTexts.Input> {
@@ -34,7 +34,7 @@ public object SetBeatTexts : WriteCommand<SetBeatTexts.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = context.targetOfBeat(input.beat)
 
-    override fun mergeKey(input: Input): Any = input.beat
+    override fun mergeKey(input: Input): Any = Triple(input.beat, input.description != null, input.journal != null)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateBeat(input.beat)
 
@@ -42,14 +42,20 @@ public object SetBeatTexts : WriteCommand<SetBeatTexts.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val storyline = context.requireType(checkNotNull(Storylines.storylineOf(input.beat, context.model.managerTypes)))
-        val changed = storyline.events.map { if (it.trigger.beat == input.beat) it.copy(description = input.description.ifBlank { null }, journal = input.journal.ifBlank { null }) else it }
+        val changed = storyline.events.map { event ->
+            if (event.trigger.beat != input.beat) return@map event
+            event.copy(
+                description = if (input.description == null) event.description else input.description.ifBlank { null },
+                journal = if (input.journal == null) event.journal else input.journal.ifBlank { null },
+            )
+        }
         context.requireBlockTypes.put(storyline.withEvents(changed))
     }
 
     @Serializable
     public data class Input(
         @SerialName("beat") val beat: String,
-        @SerialName("description") val description: String,
-        @SerialName("journal") val journal: String,
+        @SerialName("description") val description: String? = null,
+        @SerialName("journal") val journal: String? = null,
     )
 }

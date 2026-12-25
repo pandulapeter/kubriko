@@ -164,6 +164,11 @@ public enum class NameRole {
     DESCRIBED_ON,
 
     /**
+     * The game starting in a Scene when it is played from a beat.
+     */
+    PLAYED_IN,
+
+    /**
      * A Block waiting for a custom Event.
      */
     WAITS_FOR,

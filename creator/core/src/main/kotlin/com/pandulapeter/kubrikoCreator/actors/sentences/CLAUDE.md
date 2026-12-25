@@ -29,3 +29,4 @@ What Events, Blocks, conditions, and values read as. The model knows nothing of 
   never while a line is read.
 - A conversation also reads what scripts written elsewhere have, without quotes and with speakers by their titles
   (`ScriptSpeakers`), always further from the line than the sentence itself, so that a copied page is read back as it was.
+  Whether a name that isn't in the cast is a speaker's is only ever a guess (`SpeakerNames`), to be offered, never acted on.

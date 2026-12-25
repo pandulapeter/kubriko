@@ -171,6 +171,20 @@ class CastCommandsTest {
     }
 
     @Test
+    fun aRenamedMembersTitleFollowsWhereItIsJustItsName() = runTest {
+        val context = context(smith.copy(title = "Smith"))
+        assertEquals("Ironsmith", context.assertRoundTrip(Invocation(RenameCastMember, RenameCastMember.Input("Smith", "Ironsmith"))) { context.cast().single().title })
+    }
+
+    @Test
+    fun aRenamedMembersOwnValuesNamingItFollow() = runTest {
+        val context = context(smith.copy(values = listOf(PropertyDefinition.ActorType("idol", "Smith"))))
+        context.blockTypes!!.put(villager.copy(properties = villager.properties + PropertyDefinition.ActorType("idol")))
+        val values = context.assertRoundTrip(Invocation(RenameCastMember, RenameCastMember.Input("Smith", "Ironsmith"))) { context.cast().single().values }
+        assertEquals(listOf<PropertyDefinition>(PropertyDefinition.ActorType("idol", "Ironsmith")), values)
+    }
+
+    @Test
     fun deletingAMemberTakesItsActorsOutOfTheScenes() = runTest {
         val context = context()
         val (cast, blocks, actors) = context.assertRoundTrip(Invocation(DeleteCastMember, DeleteCastMember.Input("Smith"))) { Triple(context.cast(), context.playerBlocks(), context.main()) }

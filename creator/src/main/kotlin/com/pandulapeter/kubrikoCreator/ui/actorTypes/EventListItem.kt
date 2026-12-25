@@ -48,7 +48,6 @@ import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
-import kubriko.creator.generated.resources.action_remove_event
 import kubriko.creator.generated.resources.event_instead_of_parents
 import kubriko.creator.generated.resources.ic_close
 import org.jetbrains.compose.resources.painterResource
@@ -147,7 +146,7 @@ internal fun EventListItem(
         IconActionButton(
             modifier = Modifier.revealedWhen(isPointedAt).focusProperties { canFocus = isSelected },
             icon = Res.drawable.ic_close,
-            label = Res.string.action_remove_event,
+            label = event.type.removeLabel,
             onClick = onRemove,
         )
     }

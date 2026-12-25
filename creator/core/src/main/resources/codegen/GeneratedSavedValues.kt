@@ -35,6 +35,11 @@ class GeneratedSavedValues {
     fun putTexts(name: String, values: List<String>) = put(name, TEXTS, lines(values))
 
     /**
+     * Puts everything [values] has under a name beginning with [prefix].
+     */
+    fun putAll(values: GeneratedSavedValues, prefix: String) = values.texts.forEach { (name, text) -> if (name.startsWith(prefix)) texts[name] = text }
+
+    /**
      * The number saved as [name], or [startingValue] if there is none, as in a game saved before the project had it, or something of
      * another kind was saved as that.
      */

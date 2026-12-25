@@ -205,6 +205,7 @@ private fun WorkspaceContent(
                         flashKey = shownAiStep?.flashKey,
                         filter = uiState.sidebarFilter,
                         newItemRequest = uiState.newItemRequest,
+                        findable = rememberSidebarFindable(blockTypes, vocabularyOf(controller.blockTypes)),
                     )
                     PanelSplitter(sidebarWidth, row)
                     WorkspaceCenterOf(
@@ -262,7 +263,7 @@ private fun WorkspaceConsoleOf(
     isGameWaiting = controller.playing.isGameWaitingForApproval.collectAsState().value or (controller.playing.gameStartWait.collectAsState().value != null),
     onRunWaitingGame = controller.playing::runWaitingCode,
     problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
-    besideLines = { height -> StoryPanel(controller.playing.story, typeNamed = { controller.blockTypes?.get(it) }, height = height) },
+    story = controller.playing.story,
 )
 
 @Composable
@@ -302,7 +303,7 @@ private fun WorkspaceToolbarOf(
         onOpenProjectSettings = { uiState.showProjectSettings() },
         onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
         statesSetting = statesSetting,
-        beats = Storylines.beatNamesOf(controller.blockTypes?.types?.collectAsState()?.value.orEmpty()),
+        beats = Storylines.beatNamesByStoryline(controller.blockTypes?.types?.collectAsState()?.value.orEmpty()),
         onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller.playing::openAndroidEmulatorGuide) },
         onOpenSettings = onOpenSettings,
     )
@@ -367,7 +368,7 @@ private fun WorkspaceDialogsOf(
     iosSimulatorOptions = controller.playing.iosSimulatorSetup::options,
     createIosSimulator = controller.playing.iosSimulatorSetup::create,
     selection = controller.selection,
-    onPlayFromBeat = { controller.playing.play(GameStart(beat = it)) },
+    onPlayFrom = controller.playing::play,
 )
 
 /**

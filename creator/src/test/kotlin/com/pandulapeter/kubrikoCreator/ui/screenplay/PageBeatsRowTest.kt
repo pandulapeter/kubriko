@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -23,8 +24,12 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.LocalPlaceOpening
+import com.pandulapeter.kubrikoCreator.ui.PlaceOpening
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.withSelection
+import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,19 +56,26 @@ class PageBeatsRowTest {
     @Test
     fun aPageShowsItsBeatsAndIsTurnedIntoAStoryOnceItIsSaved() = uiTest(width = 900, height = 320) {
         val prompts = mutableListOf<String>()
-        showing {
-            CompositionLocalProvider(LocalBeatsOfPages provides beatsOfPages(listOf(story)), LocalWritersRoom provides { prompts += it }) {
-                PageEditor(name = "hero", text = "# The hero\n\nA knight finds a sword.\n", onSave = { _, onResult -> onResult(true) })
+        withSelection(listOf(story)) { selection ->
+            showing {
+                CompositionLocalProvider(
+                    LocalBeatsOfPages provides beatsOfPages(listOf(story)),
+                    LocalWritersRoom provides { prompts += it },
+                    LocalPlaceOpening provides PlaceOpening(selection),
+                ) {
+                    PageEditor(name = "hero", text = "# The hero\n\nA knight finds a sword.\n", onSave = { _, onResult -> onResult(true) })
+                }
             }
+            onNodeWithText("Beats of this page").assertExists()
+            onNodeWithText("Opening").assertIsEnabled()
+            onNodeWithText("Middle").assertDoesNotExist()
+            saveSnapshot("page-editor-beats")
+            onNodeWithText("Turn into a story with the assistant").performClick()
+            assertEquals(1, prompts.size)
+            assertEquals(true, "on the page hero " in prompts.single())
+            onNodeWithText("Closing").assertIsEnabled().performClick()
+            assertEquals(RevealedPlace.InType("Story", eventIndex = 3), selection.revealed.value?.place)
         }
-        onNodeWithText("Beats of this page").assertExists()
-        onNodeWithText("Opening").assertExists()
-        onNodeWithText("Middle").assertDoesNotExist()
-        onNodeWithText("Closing").assertExists()
-        saveSnapshot("page-editor-beats")
-        onNodeWithText("Turn into a story with the assistant").performClick()
-        assertEquals(1, prompts.size)
-        assertEquals(true, "on the page hero " in prompts.single())
     }
 
     @Test

@@ -58,6 +58,7 @@ internal class EventListState(
         val onMoved: ((index: Int, targetIndex: Int) -> Unit)?,
         val onRemoved: (Int) -> Unit,
         val onInserted: (EventDefinition, index: Int) -> Rejection?,
+        val onRename: (Int) -> Unit,
     ) {
         val selectedKey get() = selectedIndex?.let(keys::getOrNull)
     }
@@ -216,6 +217,7 @@ internal class EventListState(
             Key.MoveEnd -> shown.events.lastIndex
             Key.DirectionRight, Key.Enter, Key.NumPadEnter -> return lists.enterBlocks()
             Key.Escape -> return (note != null).also { note = null }
+            Key.F2 -> return (shown.events.getOrNull(selectedIndex)?.storySubject != null).also { if (it) shown.onRename(selectedIndex) }
             else -> return false
         }
         note = null

@@ -44,10 +44,11 @@ internal object RunningInstancesUpgrade {
     fun reportsInstances(text: String) = ENTRY_POINT_FUNCTION in text
 
     /**
-     * Whether [line] of a `GameEntryPoint.kt` is all of the function reporting them, as the template has it, with or without
-     * its type.
+     * Whether [line] of [lines] (a `GameEntryPoint.kt`) is all of the function reporting them, as the template has it, with or
+     * without its type.
      */
-    fun isEntryPointFunction(line: String) = line.trim().let { it.startsWith("override fun $ENTRY_POINT_FUNCTION()") && it.endsWith(" = $FIELD") }
+    fun isEntryPointFunction(lines: List<String>, line: Int) =
+        lines[line].trim().let { it.startsWith("override fun $ENTRY_POINT_FUNCTION()") && it.endsWith(" = $FIELD") } && !lines.isContinuedAfter(line)
 
     fun isEntryPointDone(text: String) = reportsInstances(text) || managersLineOf(text.lines()) == null
 
@@ -88,5 +89,5 @@ internal object RunningInstancesUpgrade {
     private fun disposalOf(lines: List<String>) = lines.indices.filter { lines[it].trim() == DISPOSAL }.singleOrNull()
 
     private fun managersLineOf(lines: List<String>) =
-        lines.indices.filter { lines[it].trimStart().startsWith("override fun createCustomManagers()") && lines[it].trimEnd().endsWith(")") }.singleOrNull()
+        lines.indices.filter { lines[it].trimStart().startsWith("override fun createCustomManagers()") && lines[it].trimEnd().endsWith(")") }.singleOrNull()?.takeUnless(lines::isContinuedAfter)
 }

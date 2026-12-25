@@ -78,6 +78,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenPage
 import com.pandulapeter.kubrikoCreator.commands.asOneStep
 import com.pandulapeter.kubrikoCreator.commands.conversations.DeleteConversation
 import com.pandulapeter.kubrikoCreator.commands.conversations.RenameConversation
@@ -294,8 +295,8 @@ internal class BlockTypeEditorActions(
     fun renameBeat(oldName: String, newName: String): Rejection? =
         onCommandIfValid(Invocation(RenameBeat, RenameBeat.Input(oldName, newName)).askedIn(EditorArea.BLOCKS, EditedThing.Named(oldName), typed = newName))
 
-    fun setBeatTexts(beat: String, description: String, journal: String) =
-        dispatch(Invocation(SetBeatTexts, SetBeatTexts.Input(beat, description, journal)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat), typed = "$description\n$journal".trim()))
+    fun setBeatTexts(beat: String, description: String? = null, journal: String? = null) =
+        dispatch(Invocation(SetBeatTexts, SetBeatTexts.Input(beat, description, journal)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat), typed = description ?: journal))
 
     fun setBeatPage(beat: String, page: String?) =
         dispatch(Invocation(SetBeatPage, SetBeatPage.Input(beat, page)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat)))
@@ -418,6 +419,17 @@ internal class BlockTypeEditorActions(
      */
     fun insertWritten(eventIndex: Int?, gap: Int, blocks: List<BlockDefinition>, events: List<EventDefinition> = emptyList()): Rejection? =
         onCommandIfValid(Invocation(InsertWritten, InsertWritten.Input(name, eventIndex, gap, blocks, events)).askedIn(EditorArea.BLOCKS))
+
+    /**
+     * Adds what [page] was read as, with who joins the cast for it, its lines before the first heading at [place]: an Event's index,
+     * and the gap among its Blocks.
+     */
+    fun insertPage(place: Pair<Int, Int>?, page: WrittenPage): Rejection? = onCommandIfValid(
+        Invocation(
+            InsertWritten,
+            InsertWritten.Input(name, place?.first, place?.second ?: 0, if (place == null) emptyList() else page.blocks, page.events, page.newCast),
+        ).askedIn(EditorArea.BLOCKS),
+    )
 
     fun moveBlock(eventIndex: Int, index: Int, gap: Int) {
         moveTarget(index, gap)?.let { dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, it)).askedIn(EditorArea.BLOCKS, blockAt(eventIndex, index))) }

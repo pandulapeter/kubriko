@@ -20,8 +20,10 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenSourceLine.Com
  * whatever that line said.
  *
  * @param isIndented Whether how far in the lines are tells which hold others.
+ * @param isScript Whether they are a conversation's, where a remark or a stage direction holds nothing, however far in what is said
+ *   after it is.
  */
-internal class WrittenSections(private val hasEnds: Boolean, private val isIndented: Boolean) {
+internal class WrittenSections(private val hasEnds: Boolean, private val isIndented: Boolean, private val isScript: Boolean) {
 
     /**
      * What ends a section: an end of its own, a line no longer further in, or the end of the section it is in.
@@ -83,6 +85,7 @@ internal class WrittenSections(private val hasEnds: Boolean, private val isInden
      * nothing tells what is under it: up to an end for nothing else, or the last line.
      */
     fun openUnread(line: WrittenSourceLine, hasEnd: Boolean) {
+        if (isScript && !hasEnd && !line.startsAsSection) return
         val isElse = line.firstWord in ELSES
         val isInSection = open.any { it.endedBy != EndedBy.OUTER_END }
         val endedBy = when {

@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
@@ -61,6 +62,14 @@ internal fun CommandContext.takenEventNames(typeName: String, type: EventType): 
  */
 internal fun CommandContext.takenConversationNames(): List<String> =
     model.conversations.mapNotNull { it.name } + requireBlockTypes.unreadableFiles.value.filter { DefinitionKinds.CONVERSATIONS.holds(it.path) }.map { it.name }
+
+/**
+ * The conversations, at the one called the first of [names] that one is, if any is.
+ */
+internal fun CommandContext.targetOfConversation(vararg names: String): CommandTarget = CommandTarget.BlockType(
+    name = Conversations.TYPE_NAME,
+    eventIndex = names.firstNotNullOfOrNull { name -> model.conversations.indexOfFirst { it.name == name }.takeIf { it >= 0 } },
+)
 
 /**
  * Why there is no conversation called [name] to change.

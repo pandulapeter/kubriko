@@ -106,8 +106,15 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     private lateinit var cast: GeneratedCast
     private var startedRuns = 0
     private var endedRuns = 0
+
+    /**
+     * The conversation started last, until it begins at the next frame, with the Scene it was started in, whose end is its own too,
+     * and whether its partner was in the game by then.
+     */
     private var nextConversation: String? = null
     private var nextPartner: Actor? = null
+    private var nextScene = 0
+    private var wasNextPartnerHere = false
     private var following: String? = null
     private var followingPartner: Actor? = null
     private var isEndAsked = false
@@ -119,6 +126,7 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     private var wereHere = false
     private var awaitedFor = 0f
     private var sceneAtStart = 0
+    private var wasPartnerHere = false
     private var letters = 0
     private var saidFor = 0f
     private var secondsToSay = 0f
@@ -157,17 +165,29 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     protected abstract val sceneNumber: Int
 
     /**
-     * Starts [conversation] with [partner], unless another one is being held.
+     * Starts [conversation] with [partner], unless another one of this Scene is being held: one of the last Scene is over, even if
+     * it is only cut short at the next frame.
      *
      * @return The number of the conversation, for [isOver], or -1 if it wasn't started.
      */
-    fun start(conversation: String, partner: Actor? = null): Int = withLock {
-        if (isInSceneEditor || startedRuns > endedRuns) {
-            NONE
-        } else {
-            nextConversation = conversation
-            nextPartner = partner
-            ++startedRuns
+    fun start(conversation: String, partner: Actor? = null): Int {
+        if (isInSceneEditor) return NONE
+        // The game's own code may start one before this Manager is initialized, when there is no Scene yet.
+        val isInitialized = ::cast.isInitialized
+        val isPartnerHere = isInitialized && partner != null && _actorManager.allActors.value.contains(partner)
+        return withLock {
+            val scene = if (isInitialized) sceneNumber else 0
+            if (startedRuns > endedRuns && nextScene == scene) {
+                NONE
+            } else {
+                nextConversation = conversation
+                nextPartner = partner
+                nextScene = scene
+                wasNextPartnerHere = isPartnerHere
+                // Asked of the one this takes the place of.
+                isEndAsked = false
+                ++startedRuns
+            }
         }
     }
 
@@ -199,7 +219,7 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         super.onUpdate(deltaTimeInMilliseconds)
         if (isInSceneEditor || !_stateManager.isRunning.value) return
-        begin()
+        if (conversation.isEmpty()) begin()
         if (conversation.isEmpty()) return
         val isCutShort = withLock { isEndAsked } || sceneAtStart != sceneNumber || isSomeoneGone(deltaTimeInMilliseconds / 1_000f)
         if (!isCutShort) {
@@ -222,10 +242,15 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
 
     private fun begin() {
         var started: String? = null
+        var isOneReplaced = false
         withLock {
             started = nextConversation
             if (started != null) {
+                isOneReplaced = endedRuns < startedRuns - 1
+                endRun()
                 _partner = nextPartner
+                sceneAtStart = nextScene
+                wasPartnerHere = wasNextPartnerHere
                 nextConversation = null
                 nextPartner = null
                 isAdvanceAsked = false
@@ -234,8 +259,15 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
             }
         }
         val name = started ?: return
+        if (isOneReplaced) wasInterrupted = true
+        if (sceneAtStart != sceneNumber || isPartnerGone(_actorManager.allActors.value)) {
+            _log("The conversation $name was cut short.")
+            clear()
+            wasInterrupted = true
+            withLock { endRun() }
+            return
+        }
         conversation = name
-        sceneAtStart = sceneNumber
         participants = (listOfNotNull(_partner) + castOf(name).flatMap(cast::actorsOf)).distinct()
         wereHere = false
         awaitedFor = 0f
@@ -247,6 +279,21 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     }
 
     /**
+     * Whether the Actor the conversation was started with, in the game by then, was removed since.
+     */
+    private fun isPartnerGone(actors: List<Actor>): Boolean {
+        val partner = _partner
+        return wasPartnerHere && partner != null && !actors.contains(partner)
+    }
+
+    /**
+     * Counts every conversation as over but one that was started meanwhile. Called only under the lock.
+     */
+    private fun endRun() {
+        endedRuns = if (nextConversation == null) startedRuns else startedRuns - 1
+    }
+
+    /**
      * Whether one of the [participants] was removed. One whose added Event started the conversation is in the game's list only a
      * moment later, unless it is removed before that.
      */
@@ -255,6 +302,7 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
         val actors = _actorManager.allActors.value
         if (actors === actorsLookedThrough) return !wereHere && awaitedFor >= LONGEST_ADDING
         actorsLookedThrough = actors
+        if (isPartnerGone(actors)) return true
         var areHere = true
         for (index in participants.indices) if (!actors.contains(participants[index])) areHere = false
         if (areHere) wereHere = true
@@ -269,12 +317,15 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
         clear()
         _routineRun++
         wasInterrupted = isCutShort
+        val isPartnerHere = partner != null && _actorManager.allActors.value.contains(partner)
         withLock {
-            endedRuns = startedRuns
-            if (next != null) {
+            endRun()
+            if (next != null && nextConversation == null) {
                 startedRuns++
                 nextConversation = next
                 nextPartner = partner
+                nextScene = sceneAtStart
+                wasNextPartnerHere = isPartnerHere
             }
         }
         val actors = _actorManager.allActors.value
@@ -295,7 +346,8 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
         followingPartner = null
         _routineStep = -1
         withLock {
-            isEndAsked = false
+            // Otherwise asked of the one started meanwhile.
+            if (nextConversation == null) isEndAsked = false
             isAdvanceAsked = false
             chosen = NONE
         }
@@ -350,9 +402,10 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     }
 
     /**
-     * Offers the player the choices [_addChoice] added.
+     * Offers the player the choices [_addChoice] added. What was chosen before they are shown answers none of them.
      */
     protected fun _offer() {
+        withLock { chosen = NONE }
         highlightedChoice = 0
         choices = offeredLines.toList()
         offeredLines.clear()

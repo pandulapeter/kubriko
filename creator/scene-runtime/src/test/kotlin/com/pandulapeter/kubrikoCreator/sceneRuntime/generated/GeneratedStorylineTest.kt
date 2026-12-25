@@ -100,6 +100,30 @@ class GeneratedStorylineTest {
     }
 
     @Test
+    fun aStoryThatWentBackGoesOnAfterTheBeatItFinishedLast() {
+        repeat(3) { storyline.next() }
+        storyline._follow(0)
+        storyline.next()
+        storyline._follow(2)
+        storyline.next()
+        val restored = GeneratedStoryline(3) { null }
+        restored._restore(storyline._saved(names), listOf("First", "Second", "New"))
+        restored.next()
+        assertTrue(restored.isAt(1), "First was finished after Second.")
+    }
+
+    @Test
+    fun aStoryWhoseLastBeatIsGoneIsOnlyOverOnceItFinishedAll() {
+        val restored = GeneratedStoryline(3) { null }
+        restored._restore("Gone|Third,Gone|Third", names)
+        restored.next()
+        assertTrue(restored.isAt(0) && !restored.isOver)
+        restored._restore("Gone|First,Second,Third,Gone|First,Second,Third", names)
+        restored.next()
+        assertTrue(restored.isOver)
+    }
+
+    @Test
     fun aSavedStoryThatIsOverStaysSoAndAnEmptyOneStartsOver() {
         repeat(4) { storyline.next() }
         val saved = storyline._saved(names)

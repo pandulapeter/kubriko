@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
+import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
@@ -37,7 +38,7 @@ import kubriko.creator.generated.resources.action_run_waiting_game
  * @param isGameWaiting Whether the game waits for the user to allow its changed code to run, to start or to be updated, which
  *   the console's header offers for as long as it does, as do the lines saying so ([onRunWaitingGame]).
  * @param problemActions What the lines naming a build problem offer, if anything.
- * @param besideLines What is shown beside the lines, as tall as they are, where there is room for it.
+ * @param story Where the story of the game that plays is, or null where nothing tells.
  */
 @Composable
 internal fun WorkspaceConsole(
@@ -49,7 +50,7 @@ internal fun WorkspaceConsole(
     isGameWaiting: Boolean = false,
     onRunWaitingGame: () -> Unit = {},
     problemActions: ConsoleProblemActions? = null,
-    besideLines: @Composable (height: Dp) -> Unit = {},
+    story: StateFlow<StoryReading?>? = null,
 ) {
     val console by lines.collectAsState()
     var isExpanded by expansion
@@ -72,7 +73,7 @@ internal fun WorkspaceConsole(
         actionOf = remember(isGameWaiting, onRunWaitingGame) { waitingGameActionOf(isGameWaiting, onRunWaitingGame) },
         problemActions = problemActions,
         onRunChangedCode = onRunWaitingGame.takeIf { isGameWaiting },
-        besideLines = { besideLines(height.heightIn(availableHeight)) },
+        story = story,
     )
 }
 

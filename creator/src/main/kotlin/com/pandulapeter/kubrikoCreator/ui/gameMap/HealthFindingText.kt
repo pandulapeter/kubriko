@@ -50,6 +50,7 @@ import kubriko.creator.generated.resources.health_reaction_to_absent_type
 import kubriko.creator.generated.resources.health_reference_missing
 import kubriko.creator.generated.resources.health_routine_never_started
 import kubriko.creator.generated.resources.health_saved_game_never_loaded
+import kubriko.creator.generated.resources.health_section_missing
 import kubriko.creator.generated.resources.health_sensing_of_absent_type
 import kubriko.creator.generated.resources.health_sight_of_absent_type
 import kubriko.creator.generated.resources.health_single_choice
@@ -87,6 +88,7 @@ internal fun HealthFinding.text(): String = when (kind) {
     HealthFinding.Kind.SPEAKER_NEVER_THERE -> stringResource(Res.string.health_speaker_never_there, detail.orEmpty())
     HealthFinding.Kind.SINGLE_CHOICE -> stringResource(Res.string.health_single_choice)
     HealthFinding.Kind.UNREACHED_LINE -> stringResource(Res.string.health_unreached_line)
+    HealthFinding.Kind.SECTION_MISSING -> stringResource(Res.string.health_section_missing, usage.orEmpty())
     HealthFinding.Kind.BEAT_NEVER_REACHED -> stringResource(Res.string.health_beat_never_reached, subject.shownName)
     HealthFinding.Kind.SAVED_GAME_NEVER_LOADED -> stringResource(Res.string.health_saved_game_never_loaded)
     HealthFinding.Kind.CUSTOM_EVENT_LOOP -> stringResource(Res.string.health_custom_event_loop)

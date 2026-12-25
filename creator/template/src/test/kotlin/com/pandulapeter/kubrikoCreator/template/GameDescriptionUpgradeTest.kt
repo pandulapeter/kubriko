@@ -60,6 +60,16 @@ class GameDescriptionUpgradeTest {
     }
 
     @Test
+    fun aFunctionGoingOnOnTheNextLineIsNotSplit() {
+        val instances = "    override fun getRunningInstances() = KubrikoWiring.runningInstances\n"
+        val actors = "    override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor)\n        ?: describeOwn(actor)\n"
+        val changed = GameDescriptionUpgrade.change("class GameEntryPoint : CreatorEntryPoint {\n$instances\n$actors}\n", context)!!
+        assertContains(changed, "$instances\n    override fun describeGame(instance: Kubriko) = KubrikoWiring.describeGame(instance)\n\n$actors")
+        val both = "class GameEntryPoint : CreatorEntryPoint {\n    override fun getRunningInstances() = KubrikoWiring.runningInstances\n        .filter { it.isShown }\n\n$actors}\n"
+        assertNull(GameDescriptionUpgrade.change(both, context))
+    }
+
+    @Test
     fun whatItOverridesAndWhatItCallsHaveToBeThere() {
         assertFalse(GameDescriptionUpgrade.isPossible(contextWith("0.10.0")))
         assertFalse(GameDescriptionUpgrade.isPossible(contextWith(null)))

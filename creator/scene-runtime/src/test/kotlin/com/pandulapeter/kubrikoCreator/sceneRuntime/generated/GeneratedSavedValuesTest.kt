@@ -48,6 +48,16 @@ class GeneratedSavedValuesTest {
     }
 
     @Test
+    fun whatAnotherGameHoldsOfOneThingIsTakenOver() {
+        val from = GeneratedSavedValues().apply {
+            putNumber("Ann.miles", 2f)
+            putNumber("Anna.miles", 3f)
+        }
+        val values = GeneratedSavedValues().apply { putAll(from, prefix = "Ann.") }
+        assertEquals(listOf(2f, 0f), listOf(values.number("Ann.miles", 0f), values.number("Anna.miles", 0f)))
+    }
+
+    @Test
     fun whatIsMissingOrOfAnotherKindIsWhatItStartsWith() {
         val values = GeneratedSavedValues.of(GeneratedSavedValues().apply { putText("name", "Ann") }.toText())
         assertEquals(4f, values.number("name", 4f))

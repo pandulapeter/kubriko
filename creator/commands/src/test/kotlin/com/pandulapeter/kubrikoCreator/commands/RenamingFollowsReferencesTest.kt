@@ -131,7 +131,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.CHECKS_RESULT,
         RelationKind.MENTIONS,
     )
-    private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_AS, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
+    private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_AS, RelationKind.STARTS_WITH, RelationKind.PLAYED_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES, RelationKind.GIVES_NEW_ACTOR, RelationKind.HAS_VALUE_FOR)
     private val pageKinds = setOf(RelationKind.MENTIONS, RelationKind.DESCRIBED_ON)
     private val spriteKinds = setOf(RelationKind.DRAWN_AS, RelationKind.SHOWS, RelationKind.SHOWN_AS, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
@@ -148,7 +148,7 @@ class RenamingFollowsReferencesTest {
      */
     private val folderKinds = setOf(RelationKind.IS_IN)
     private val beatKinds = setOf(RelationKind.DECLARES, RelationKind.GOES_ON_WITH, RelationKind.CHECKS_BEAT, RelationKind.NAMES_IN_KOTLIN)
-    private val conversationKinds = setOf(RelationKind.DECLARES, RelationKind.STARTS_CONVERSATION, RelationKind.CHECKS_CONVERSATION, RelationKind.NAMES_IN_KOTLIN)
+    private val conversationKinds = setOf(RelationKind.DECLARES, RelationKind.STARTS_CONVERSATION, RelationKind.CHECKS_CONVERSATION, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val customEventKinds = setOf(RelationKind.SENDS, RelationKind.RECEIVES, RelationKind.WAITS_FOR, RelationKind.NAMES_IN_KOTLIN)
 
     @Test
@@ -264,7 +264,8 @@ class RenamingFollowsReferencesTest {
     @Test
     fun renamingASceneFollowsEveryReferenceToIt() = runTest {
         val door = ActorTypeDefinition(name = "Door", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.GoToScene("cave")))))
-        val context = commandContext(door)
+        val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Underground", startingScene = "cave")))
+        val context = commandContext(door, story)
         context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Travel", parameters = listOf(PropertyDefinition.Scene("to", "cave"))))
         context.writeFile("src/commonMain/composeResources/files/scenes/cave.json", "[]")
         context.scenes.refresh()
@@ -545,6 +546,7 @@ class RenamingFollowsReferencesTest {
         val context = commandContext(greeter)
         context.requireBlockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting", blocks = listOf(ConversationBlock.StartConversation("Greeting")))))
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = \"Greeting\"")
+        CreatePage.apply(context, CreatePage.Input("README", "# Game\n\nThe [greeting](../.kubriko/conversations/Greeting.json).\n"))
         context.assertFollowed(RelationSubject.Conversation("Greeting"), RelationSubject.Conversation("Welcome"), conversationKinds) {
             RenameConversation.apply(context, RenameConversation.Input("Greeting", "Welcome"))
         }

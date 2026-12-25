@@ -51,6 +51,7 @@ public enum class NameProblem(override val english: String) : DomainText {
     CUSTOM_EVENT_RESERVED("Names starting with CollisionWith are kept for the code Kubriko Creator generates for collisions. Pick another one."),
     CUSTOM_EVENT_TAKEN("There's already a custom Event, an Actor type, a Manager type, or a member of the cast with that name, or one differing only in capital letters."),
     CAST_MEMBER_TAKEN("There's already a member of the cast, an Actor type, a Manager type, or a custom Event with that name, or one differing only in capital letters."),
+    CAST_MEMBER_READS_AS_NOTE("What someone called Note says would read as a note. Pick another name."),
     BEAT_TAKEN("There's already a beat with that name in one of the project's storylines, or one differing from it only in capital letters."),
     CONVERSATION_TAKEN("There's already a conversation with that name, or one differing from it only in capital letters."),
     SCENE_FIRST_CHARACTER("Start the Scene's name, and every folder in it, with a letter or a number."),

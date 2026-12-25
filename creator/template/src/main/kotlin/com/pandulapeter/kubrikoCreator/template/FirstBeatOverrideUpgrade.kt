@@ -22,11 +22,21 @@ internal object FirstBeatOverrideUpgrade : TemplateStep {
     private const val FIRST_SCENE_SWITCH = "${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.FIRST_SCENE_FLAG}"
     override val version = 17
 
+    /**
+     * What it sets has to be there, or the game would no longer compile.
+     */
+    override fun isPossible(context: TemplateContext) = context.read(context.wiringPath)?.let(ManagerTypeCodeGenerator::overridesFirstBeat) != false
+
     override fun isDone(text: String, context: TemplateContext) = isDone(text)
 
     override fun change(text: String, context: TemplateContext) = change(text)
 
-    fun isDone(text: String) = FIRST_BEAT_SWITCH in text || sceneLineOf(text.lines()) == null
+    /**
+     * Whether [text] (an entry point) sets the beat the story starts at, however it does.
+     */
+    fun setsBeat(text: String) = FIRST_BEAT_SWITCH in text
+
+    fun isDone(text: String) = setsBeat(text) || sceneLineOf(text.lines()) == null
 
     /**
      * [text] (an entry point) setting the beat the story starts at after the Scene the game starts with, or [text] itself if there
@@ -44,5 +54,6 @@ internal object FirstBeatOverrideUpgrade : TemplateStep {
     }
 
     private fun sceneLineOf(lines: List<String>) =
-        lines.indices.filter { FIRST_SCENE_SWITCH in lines[it] }.singleOrNull()?.takeIf { "\"${ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY}\")" in lines[it] }
+        lines.indices.filter { FIRST_SCENE_SWITCH in lines[it] }.singleOrNull()
+            ?.takeIf { lines[it].trimEnd().endsWith("\"${ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY}\")") && !lines.isContinuedAfter(it) }
 }

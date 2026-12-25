@@ -110,6 +110,7 @@ class GeneratedTypeCodeTest {
         spriteSheets = emptyMap(),
         definitions = DefinitionSets.EMPTY,
         words = emptyList(),
+        usesSaving = false,
         kotlinParents = emptyList(),
         kotlinManagers = emptyList(),
         countedTypes = emptyList(),

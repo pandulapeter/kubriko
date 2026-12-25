@@ -18,13 +18,20 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
+import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
+import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
+import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
+import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
 import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
@@ -39,7 +46,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Each rename of something a saved game holds, noted in `.kubriko/saves.json` for the games saved before it.
+ * Each rename and delete of something a saved game holds, noted in `.kubriko/saves.json` for the games saved before it.
  */
 @OptIn(EditorMutation::class)
 class RenameInSavedGamesTest {
@@ -80,6 +87,41 @@ class RenameInSavedGamesTest {
         assertTrue(context.blockTypes!!["Villager"] != null)
         assertEquals("<<<<<<<", context.saves())
         assertFalse(File(context.project.rootDirectory, ".kubriko/actors/Peasant.json").exists())
+    }
+
+    @Test
+    fun everyDeleteIsNotedAndUndoingItForgetsIt() = runTest {
+        listOf<Pair<Invocation<*>, String>>(
+            Invocation(DeleteActorType, DeleteActorType.Input("Villager")) to """{ "types": { "\tVillager": "Villager" } }""",
+            Invocation(DeleteCastMember, DeleteCastMember.Input("Baker")) to """{ "types": { "\tBaker": "Baker" } }""",
+            Invocation(RemoveProperty, RemoveProperty.Input("Story", "ore")) to """{ "properties": { "Story.\tore": "ore" } }""",
+            Invocation(DeleteBeat, DeleteBeat.Input("Opening")) to """{ "beats": { "\tOpening": "Opening" } }""",
+            Invocation(RemoveEvent, RemoveEvent.Input("Story", 0)) to """{ "beats": { "\tOpening": "Opening" } }""",
+            Invocation(DeleteScene, DeleteScene.Input("levels/cave")) to """{ "scenes": { "\tlevels/cave": "levels/cave" } }""",
+            Invocation(DeleteResource, DeleteResource.Input("files/sounds/hit.wav")) to """{ "files": { "\tfiles/sounds/hit.wav": "files/sounds/hit.wav" } }""",
+        ).forEach { (delete, expected) ->
+            val context = context(isSaving = true)
+            context.assertRoundTrip(delete) { context.saves() }
+            assertEquals(Json.parseToJsonElement(expected), Json.parseToJsonElement(checkNotNull(context.saves())), delete.command.name)
+        }
+    }
+
+    @Test
+    fun aDeleteInAGameThatSavesNothingNotesNothing() = runTest {
+        val context = context(isSaving = false)
+        listOf(Invocation(DeleteBeat, DeleteBeat.Input("Opening")), Invocation(DeleteScene, DeleteScene.Input("levels/cave"))).forEach { assertEquals(null, it.apply(context).failure) }
+        assertEquals(null, context.saves())
+    }
+
+    @Test
+    fun aDeleteThatCantBeNotedChangesNothing() = runTest {
+        val context = context(isSaving = true)
+        File(context.project.rootDirectory, SAVES).writeText("<<<<<<<")
+        listOf(Invocation(DeleteBeat, DeleteBeat.Input("Opening")), Invocation(RemoveEvent, RemoveEvent.Input("Story", 0)), Invocation(DeleteScene, DeleteScene.Input("levels/cave"))).forEach { delete ->
+            assertEquals<Any?>(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, delete.apply(context).failure?.reason, delete.command.name)
+        }
+        assertEquals("Opening", context.requireType("Story").events.first().name)
+        assertEquals(listOf("levels/cave"), context.scenes.names())
     }
 
     private fun CommandContext.saves(): String? = File(project.rootDirectory, SAVES).takeIf { it.exists() }?.readText()

@@ -65,5 +65,31 @@ class SavedNamesTest {
         assertEquals(mapOf("files/sounds/b.wav" to "files/sounds/a.wav", "files/sounds/a.wav" to "files/sounds/a.wav\t"), names.savedFiles)
     }
 
+    @Test
+    fun whatIsNewUnderADeletedThingsNameIsSavedAsAnother() {
+        listOf(Kind.TYPE, Kind.BEAT, Kind.SCENE, Kind.FILE).forEach { kind ->
+            val deleted = SavedNames().deleted(kind, "Cave", owner = null)
+            val savedAs = listOf(deleted, deleted.deleted(kind, "Cave", owner = null)).map { names -> listOf(names.types, names.beats, names.scenes, names.files).single { it.isNotEmpty() } }
+            assertEquals(listOf(mapOf("\tCave" to "Cave"), mapOf("\tCave" to "Cave", "\t\tCave" to "Cave\t")), savedAs, "$kind")
+            assertEquals(SavedNames(), deleted.restored(kind, "Cave", owner = null), "$kind")
+        }
+        assertEquals("Cave\t", SavedNames().deleted(Kind.BEAT, "Cave", owner = null).ofBeat("Cave"))
+        val property = SavedNames().deleted(Kind.PROPERTY, "ore", owner = "Story")
+        assertEquals("Story.ore\t" to "Shop.ore", property.ofProperty("Story", "ore") to property.ofProperty("Shop", "ore"))
+        assertEquals(SavedNames(), property.restored(Kind.PROPERTY, "ore", owner = "Story"))
+    }
+
+    @Test
+    fun aSavedGameNamingADeletedThingNamesNothingOfTheProject() =
+        assertEquals(mapOf("cave" to "cave\t", "\tcave" to "cave"), SavedNames().deleted(Kind.SCENE, "cave", owner = null).savedScenes)
+
+    @Test
+    fun aRenamedThingThatIsDeletedAndBackIsSavedAsBefore() {
+        val names = SavedNames().renamed(Kind.BEAT, "Start", "Opening")
+        val deleted = names.deleted(Kind.BEAT, "Opening", owner = null)
+        assertEquals(listOf("Start\t", "Opening"), listOf("Start", "Opening").map(deleted::ofBeat))
+        assertEquals(names, deleted.restored(Kind.BEAT, "Opening", owner = null))
+    }
+
     private fun SavedNames.renamed(kind: Kind, from: String, to: String) = renamed(kind, from, to, owner = null)
 }

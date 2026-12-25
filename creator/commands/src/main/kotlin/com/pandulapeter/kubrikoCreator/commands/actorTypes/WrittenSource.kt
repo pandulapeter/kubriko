@@ -32,6 +32,12 @@ internal class WrittenSourceLine(val number: Int, val indent: Int, val text: Str
     val isChoice = firstWord == CHOICE || text.startsWith('>')
 
     /**
+     * Whether it starts as what holds the lines further in does, rather than as a remark or a stage direction such as "When the
+     * door opens, they look up.", for a script, whose layout moves what is said in without anything holding it.
+     */
+    val startsAsSection = isChoice || isElse || firstWord in ELSES || firstWord == IF || (firstWord in SECTION_STARTS && text.last() !in ".!?")
+
+    /**
      * What it can be, with or without the colon it ends in.
      */
     fun readBy(reader: SentenceReader): List<BlockDefinition> = reader.read(text).ifEmpty { if (text.endsWith(':')) reader.read(text.trimEnd(':')) else emptyList() }

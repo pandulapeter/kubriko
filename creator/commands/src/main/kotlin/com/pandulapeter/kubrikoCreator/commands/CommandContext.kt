@@ -213,7 +213,7 @@ public class CommandContext(
     internal fun onSpriteImagesChanged() = _spriteImagesRevision.update { it + 1 }
 
     /**
-     * What saved games call what was renamed, whose writes are recorded as Kubriko Creator's own with the Scenes'.
+     * What saved games call what was renamed or deleted, whose writes are recorded as Kubriko Creator's own with the Scenes'.
      */
     internal val savedNames = SavedNamesFile(project.rootDirectory, scenes.ownWrites)
 

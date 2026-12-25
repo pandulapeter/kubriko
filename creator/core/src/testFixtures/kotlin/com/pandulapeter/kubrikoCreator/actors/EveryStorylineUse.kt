@@ -34,7 +34,7 @@ object EveryStorylineUse {
         name = "EveryStory",
         properties = listOf(PropertyDefinition.Number("ore"), PropertyDefinition.Toggle("isForged")),
         events = listOf(
-            EventDefinition(EventType.BEAT, name = FIRST, description = "It begins", page = "story", journal = "Bring {ore} \"ore\" to {EveryManager.title}, 100%", locals = listOf(PropertyDefinition.Number("rounds")), blocks = waiting + checks + going),
+            EventDefinition(EventType.BEAT, name = FIRST, description = "It begins", page = "story", startingScene = "main", journal = "Bring {ore} \"ore\" to {EveryManager.title}, 100%", locals = listOf(PropertyDefinition.Number("rounds")), blocks = waiting + checks + going),
             EventDefinition(EventType.BEAT, name = "Empty"),
             EventDefinition(EventType.BEAT, name = "Endless", journal = "Wait", blocks = listOf(TimeBlock.RepeatForever, TimeBlock.Wait(), BlockDefinition.End)),
             EventDefinition(EventType.BEAT, name = LAST, journal = " ", blocks = listOf(BlockDefinition.SetToggle("isForged"), StoryBlock.EndStory)),

@@ -74,7 +74,7 @@ internal object DigestText {
         if (digest.cast.isNotEmpty()) {
             append("\nThe cast, one particular Actor each, named like an Actor type (${DefinitionPaths.CAST_DIRECTORY}):\n")
             digest.cast.forEach { member ->
-                append("- ").append(member.name).append(", a ").append(member.actorType)
+                append("- ").append(member.name).append(if (member.actorType.isEmpty()) ", of no Actor type yet" else ", a ${member.actorType}")
                 if (level < Level.NAMES) member.description?.let { append(": ").append(it) }
                 if (level == Level.FULL && member.values.isNotEmpty()) append(". Its own ").append(member.values.joinToString(", "))
                 append('\n')

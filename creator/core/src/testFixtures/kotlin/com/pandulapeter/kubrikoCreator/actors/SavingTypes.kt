@@ -13,8 +13,8 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 
 /**
  * The types the behavior tests of saving play, beside the storyline of [StorylineTypes], which every saved game keeps: a Manager type
- * saved games keep ([ledger]) and one they don't ([weather]), a member of the cast in a Scene of their own ([wanderer]), and who saves,
- * loads, and starts over on the test's order ([scribe]).
+ * saved games keep ([ledger]) and one they don't ([weather]), a member of the cast in a Scene of their own ([wanderer]), who saves,
+ * loads, and starts over on the test's order ([scribe]), and what a game does as it starts ([prompter]).
  */
 object SavingTypes {
 
@@ -57,7 +57,30 @@ object SavingTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(ledger, weather, wanderer, scribe)
+    /**
+     * Does what its `plan` is as the game starts: goes on with the saved game or starts a new one in [SHRINE] if there is none (1), always
+     * starts a new one (2), or asks for the saved game on every frame (3).
+     */
+    val usher = ManagerTypeDefinition(
+        name = "Prompter",
+        properties = numbers("plan"),
+        events = listOf(
+            EventDefinition(
+                EventType.GAME_STARTED,
+                blocks = plan(
+                    1,
+                    BlockDefinition.If(ConditionDefinition.SavedGame()),
+                    SavingBlock.LoadGame,
+                    BlockDefinition.Else,
+                    SavingBlock.StartNewGame(SceneValue.Fixed(SHRINE)),
+                    BlockDefinition.End,
+                ) + plan(2, SavingBlock.StartNewGame(SceneValue.Fixed(SHRINE))),
+            ),
+            EventDefinition(EventType.EVERY_FRAME, blocks = plan(3, SavingBlock.LoadGame)),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(ledger, weather, wanderer, scribe, usher)
 
     val cast: List<CastMemberDefinition> = listOf(CastMemberDefinition(PALMER, wanderer.name, values = listOf(PropertyDefinition.Number("miles", 5f))))
 
@@ -74,6 +97,12 @@ object SavingTypes {
     )
 
     private fun scribe(id: String) = SceneActorEntry(scribe.name, """{"body":{"position":{"x":0.0,"y":0.0}}}""", id = id)
+
+    private fun plan(number: Int, vararg blocks: BlockDefinition): List<BlockDefinition> = listOf(
+        BlockDefinition.If(ConditionDefinition.Number("plan", Comparison.EQUAL, NumberValue.Fixed(number.toFloat()))),
+        *blocks,
+        BlockDefinition.End,
+    )
 
     private const val PALMER = "Palmer"
     private const val SHRINE = "Shrine"

@@ -58,7 +58,6 @@ import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.actor_type_inherited_events
 import kubriko.creator.generated.resources.events_empty_description
 import kubriko.creator.generated.resources.ic_add
-import kubriko.creator.generated.resources.ic_event
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -70,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onInserted Adds a copy of an Event at an index, returning why it can't be there.
  * @param lists The editor's lists, which Right and Left lead between.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
+ * @param onRename Opens the name of a conversation or a beat for typing.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
  * @param replacedTriggers What makes the parent's Events happen that the type's own take the place of, which those that don't
@@ -89,6 +89,7 @@ internal fun EventList(
     onAdded: (AddableEvent) -> Unit,
     onMoved: ((index: Int, targetIndex: Int) -> Unit)?,
     onRemoved: (Int) -> Unit,
+    onRename: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
@@ -104,9 +105,9 @@ internal fun EventList(
     modifier = modifier,
 ) {
     val state = key(listIdentity) { rememberEventListState(lists) }
-    SideEffect { state.follow(EventListState.Shown(events, keys, selectedIndex, onSelected, onMoved, onRemoved, onInserted)) }
+    SideEffect { state.follow(EventListState.Shown(events, keys, selectedIndex, onSelected, onMoved, onRemoved, onInserted, onRename)) }
     PanelHeader(
-        icon = Res.drawable.ic_event,
+        icon = labels.icon,
         title = stringResource(labels.title),
         accent = Accent.EVENT,
     ) {
@@ -166,7 +167,7 @@ internal fun EventList(
                                 ?: eventKey.takeIf(isRecentlyAdded),
                             blockDropLook = blockDrop?.lookOf(eventKey, index) ?: BlockDropLook.NONE,
                             isInsteadOfParents = events.isInsteadOfParents(events[index].trigger, replacedTriggers),
-                            actions = eventRowActions(index, events.size, isOrdered = onMoved != null, pasteProblem = state.pasteProblem) { state.act(it, eventKey) },
+                            actions = eventRowActions(events[index], index, events.size, isOrdered = onMoved != null, pasteProblem = state.pasteProblem, onRename = { onRename(index) }) { state.act(it, eventKey) },
                             menu = menu,
                             isAtKeys = state.focus.isHeld && index == selectedIndex,
                         )

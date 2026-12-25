@@ -23,9 +23,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,7 +53,11 @@ import org.jetbrains.compose.resources.stringResource
  *   animating from the Blocks shown before, and leaves behind a name being typed in the header or the section above.
  * @param addedBlock The last Block added from the palette, which the list scrolls to so that it is seen.
  * @param notes What came of what was asked for here before, above the Blocks, or above what stands in for them.
+ * @param textPasting Shows what a pasted text is read as before it is added at a gap of the Event, or beside the others without one.
+ *   Without it only copied Blocks can be pasted.
+ * @param isToBeNamed Whether the name among the Event's own fields is about to be typed, so they have to be in view.
  * @param eventSection The Event's own fields, which scroll away with the Blocks, however many there are.
+ * @param noBlocks What stands in for the Blocks while there are none.
  */
 @Composable
 internal fun EventBlocks(
@@ -65,7 +73,10 @@ internal fun EventBlocks(
     addedBlock: AddedBlock? = null,
     lists: EditorLists = rememberEditorLists(),
     notes: @Composable () -> Unit = {},
+    textPasting: (@Composable (text: String, gap: Int?, onDismiss: () -> Unit) -> Unit)? = null,
+    isToBeNamed: Boolean = false,
     eventSection: @Composable (EventDefinition) -> Unit = {},
+    noBlocks: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
@@ -77,12 +88,19 @@ internal fun EventBlocks(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (textPasting != null) {
+            var pastedText by remember { mutableStateOf<String?>(null) }
+            PasteTextButton { pastedText = it }
+            pastedText?.let { text -> textPasting(text, null) { pastedText = null } }
+        }
         return@Column
     }
     key(listIdentity) {
         val listState = rememberLazyListState()
         val list = rememberBlockListState(listState, lists)
+        if (textPasting != null) PastingText(list, canPaste = !event.kotlinBody, textPasting)
         lists.Blocks(list.focus)
+        LaunchedEffect(isToBeNamed) { if (isToBeNamed) listState.scrollToItem(0) }
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 12.dp, end = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,7 +138,25 @@ internal fun EventBlocks(
             highlight = highlight,
             addedBlock = addedBlock,
             section = { eventSection(event) },
+            noBlocks = { noBlocks(event) },
         )
+    }
+}
+
+/**
+ * Shows [textPasting] for a text pasted into [list] that is no copied Blocks, while it [canPaste], at the gap after the Block it was
+ * pasted at, wherever that is by then.
+ */
+@Composable
+private fun PastingText(list: BlockListState, canPaste: Boolean, textPasting: @Composable (text: String, gap: Int?, onDismiss: () -> Unit) -> Unit) {
+    var pasted by remember { mutableStateOf<Pair<String, Long?>?>(null) }
+    val onPasted = { text: String, after: Long? -> pasted = text to after }
+    SideEffect { list.pasteText = onPasted.takeIf { canPaste } }
+    pasted?.let { (text, after) ->
+        textPasting(text, list.gapAfter(after)) {
+            pasted = null
+            list.focus.take()
+        }
     }
 }
 

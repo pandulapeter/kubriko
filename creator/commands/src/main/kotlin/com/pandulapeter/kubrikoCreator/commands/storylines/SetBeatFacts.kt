@@ -24,13 +24,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
+import com.pandulapeter.kubrikoCreator.commands.scenes.validateScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Says what the facts of a storyline are when the game is played from one of its beats.
+ * Says what the facts of a storyline are when the game is played from one of its beats, and in which Scene it starts then.
  */
 @OptIn(EditorMutation::class)
 public object SetBeatFacts : WriteCommand<SetBeatFacts.Input> {
@@ -39,9 +40,7 @@ public object SetBeatFacts : WriteCommand<SetBeatFacts.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = context.targetOfBeat(input.beat)
 
-    override fun mergeKey(input: Input): Any? = if (input.facts == null) null else input.beat
-
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateBeat(input.beat) ?: run {
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateBeat(input.beat) ?: input.scene?.let(context::validateScene) ?: run {
         val storyline = context.storylineOf(input.beat)
         validateStartingFacts(storyline.events.first { it.trigger.beat == input.beat }.copy(startingFacts = input.facts), storyline) { fact ->
             context.validateProperty(fact, emptyList(), BlockTypeKind.MANAGER)
@@ -53,7 +52,7 @@ public object SetBeatFacts : WriteCommand<SetBeatFacts.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingTypes {
         val storyline = context.storylineOf(input.beat)
         val facts = input.facts?.filter { it !in storyline.properties }
-        context.requireBlockTypes.put(storyline.withEvents(storyline.events.map { if (it.trigger.beat == input.beat) it.copy(startingFacts = facts) else it }))
+        context.requireBlockTypes.put(storyline.withEvents(storyline.events.map { if (it.trigger.beat == input.beat) it.copy(startingFacts = facts, startingScene = input.scene) else it }))
     }
 
     private fun CommandContext.storylineOf(beat: String) = requireType(checkNotNull(Storylines.storylineOf(beat, model.managerTypes))) as ManagerTypeDefinition
@@ -61,10 +60,12 @@ public object SetBeatFacts : WriteCommand<SetBeatFacts.Input> {
     /**
      * @param facts The Properties of the storyline, each starting as its value then, those as they start left out or not, or null for
      *   what follows from the beats before it ([StoryFacts]).
+     * @param scene The Scene the game starts in, or null for its first one.
      */
     @Serializable
     public data class Input(
         @SerialName("beat") val beat: String,
         @SerialName("facts") val facts: List<PropertyDefinition>? = null,
+        @SerialName("scene") val scene: String? = null,
     )
 }

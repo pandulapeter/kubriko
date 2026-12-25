@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.Bard
 import com.example.playable.generated.Chronicle
+import com.example.playable.generated.Fable
 import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Skald
 import com.pandulapeter.kubriko.gameTesting.GameTest
@@ -165,12 +166,29 @@ class StorylineTest {
                 awaitScene("Tavern")
                 advanceFrames(2)
                 assertEquals(0f, chronicle.heard)
+                assertEquals(4f, manager<Fable>().told, "It is played from no beat of this one.")
                 goToScene("Arena")
                 goToScene("Tavern")
                 advanceFrames(2)
                 assertEquals(7f, chronicle.heard, "A Scene gone to later gives its values.")
             }
         } finally {
+            KubrikoWiring.firstBeatOverride = null
+        }
+    }
+
+    @Test
+    fun aBeatIsPlayedFromInTheSceneItIsTriedOutIn() {
+        KubrikoWiring.firstSceneOverride = "Tavern"
+        KubrikoWiring.firstBeatOverride = "Crossroads"
+        try {
+            playableGameTest(firstScene = "Arena") {
+                awaitScene("Tavern")
+                advanceFrames(2)
+                assertTrue(chronicle.storyline.isAt(Chronicle.Beats.Crossroads))
+            }
+        } finally {
+            KubrikoWiring.firstSceneOverride = null
             KubrikoWiring.firstBeatOverride = null
         }
     }

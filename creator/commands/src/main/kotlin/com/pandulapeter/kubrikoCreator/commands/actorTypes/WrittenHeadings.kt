@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.Conversations
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.sentences.EventPhrase
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceReader
@@ -29,11 +31,17 @@ internal class WrittenHeadings(
     private val firstScope: BlockScope,
     private val keyName: (KeyChoice) -> String,
 ) {
+    /**
+     * Whether what is read is a conversation's, which has no other Events than conversations: what would be the heading of another,
+     * such as "While they talk the fire dies", is a line like the others.
+     */
+    private val isScript = scope.typeName == Conversations.TYPE_NAME
+
     fun partsOf(lines: List<WrittenSourceLine>): List<WrittenSourcePart> {
         val reader = SentenceReader(scope, keyName)
         val leastIndent = lines.minOfOrNull { it.indent } ?: 0
         // Only what isn't indented can be a heading, as nothing on a page holds an Event.
-        val headings = lines.map { line -> if (line.indent == leastIndent) reader.readHeading(line.text.trimEnd(':')) else null }
+        val headings = lines.map { line -> if (line.indent == leastIndent) reader.readHeading(line.text.trimEnd(':'))?.takeIf { !isScript || it.type == EventType.CONVERSATION } else null }
         val areHeadingsIndented = lines.indices.any { headings[it] != null && lines[it].holdsLines }
         fun mayBeHeading(line: WrittenSourceLine) = line.indent == leastIndent && line.looksLikeHeading(areHeadingsIndented)
         val parts = mutableListOf<WrittenSourcePart>()
@@ -59,14 +67,15 @@ internal class WrittenHeadings(
      * ([areHeadingsIndented]) or starting as one.
      */
     private fun WrittenSourceLine.looksLikeHeading(areHeadingsIndented: Boolean): Boolean = when {
+        isScript -> CONVERSATION_WITH.matches(text.trimEnd(':', '.')) || (text.startsWith(CONVERSATION, ignoreCase = true) && namesSomething && text[CONVERSATION.length].isUpperCase())
         HEADINGS.any { it.matches(text.trimEnd(':', '.')) } || namesSomething -> true
         firstWord in HAPPENING_STARTS && ',' !in text.replace(LIMITED, "") -> true
         else -> holdsLines && (firstWord in HEADING_STARTS || (areHeadingsIndented && firstWord !in SECTION_STARTS))
     }
 
     /**
-     * Whether it is the heading of a routine or a custom Block, whose name is the user's, rather than a remark about them: the name
-     * is one word, a few starting with a capital, or ends in a heading's colon.
+     * Whether it is the heading of a routine, a custom Block, or a conversation, whose name is the user's, rather than a remark about
+     * them: the name is one word, a few starting with a capital, or ends in a heading's colon.
      */
     private val WrittenSourceLine.namesSomething: Boolean
         get() {
@@ -81,7 +90,8 @@ internal class WrittenHeadings(
         val HAPPENING_STARTS = listOf(EventPhrase.GAME_STARTED, EventPhrase.KEY_HELD).mapTo(HashSet()) { wordStarting(it.english) }
 
         const val MOST_WORDS_IN_NAME = 3
-        val NAMED = listOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK).map { it.english.substringBefore('%') }
+        val CONVERSATION = EventPhrase.CONVERSATION.english.substringBefore('%')
+        val NAMED = listOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK).map { it.english.substringBefore('%') } + CONVERSATION
 
         /**
          * What a heading limited to a state ends in.
@@ -91,8 +101,9 @@ internal class WrittenHeadings(
         /**
          * The headings with anything where they name something, and limited to any state.
          */
-        val HEADINGS = (WORDED - setOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK)).map { phrase ->
-            Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(".+") { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
-        }
+        val HEADINGS = (WORDED - setOf(EventPhrase.ROUTINE, EventPhrase.CUSTOM_BLOCK, EventPhrase.CONVERSATION)).map(::anyLike)
+        val CONVERSATION_WITH = anyLike(EventPhrase.CONVERSATION_WITH)
+
+        fun anyLike(phrase: EventPhrase) = Regex(phrase.english.split(Regex("%[0-9]\\\$s")).joinToString(".+") { Regex.escape(it) } + "(, while .+)?", RegexOption.IGNORE_CASE)
     }
 }

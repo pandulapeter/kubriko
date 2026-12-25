@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.testing.withoutOpening
 import org.junit.Assume.assumeTrue
@@ -90,6 +92,18 @@ class ConvertedTypesTest {
         }
         store.convertToCode(spark)
         assertContains(File(source, "Spark.kt").readText(), "import com.example.game.generated.WallBase\n")
+    }
+
+    @Test
+    fun aConvertedClassImportsWhateverOfTheGeneratedCodeItNames() {
+        val store = store()
+        EveryBlockTypes.all.forEach(store::save)
+        store.regenerateAll()
+        EveryBlockTypes.all.filterIsInstance<ActorTypeDefinition>().forEach { type ->
+            val (imports, code) = store.convertedClass(type.name).lines().partition { it.startsWith("import ") }
+            val named = KotlinIdentifiers.find(code.joinToString("\n")).map { it.name }.filterTo(HashSet()) { it.startsWith("Generated") }
+            assertEquals(emptySet(), named - imports.mapTo(HashSet()) { it.substringAfterLast('.') }, type.name)
+        }
     }
 
     @Test

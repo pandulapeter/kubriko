@@ -35,8 +35,8 @@ class ConversationTextsTest {
     /**
      * What a project whose one conversation is made of [blocks] has its texts as, by their keys.
      */
-    private fun textsOf(vararg blocks: BlockDefinition, shop: ManagerTypeDefinition = this.shop): Map<String, String> {
-        val conversation = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = "Villager", blocks = blocks.asList())
+    private fun textsOf(vararg blocks: BlockDefinition, shop: ManagerTypeDefinition = this.shop, otherActorType: String = "Villager"): Map<String, String> {
+        val conversation = EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = otherActorType, blocks = blocks.asList())
         val file = ConversationsCode.generateTexts(listOf(conversation), listOf("Villager"), listOf(shop), family, emptyList(), emptyList())
         assertTrue(GeneratedFile.isUnchanged(file))
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.byteInputStream()).getElementsByTagName("string")
@@ -55,6 +55,11 @@ class ConversationTextsTest {
             ConversationBlock.Say(text = ""),
         ).values.toSet(),
     )
+
+    @Test
+    fun aTypeWhoSpeaksIsCalledInWordsUnderTheKeyTheCodeAsksFor() {
+        assertEquals("Town Crier", textsOf(ConversationBlock.Say(Speaker.Other, "What?"), otherActorType = "TownCrier")[ConversationTexts.keyOf("Town Crier")])
+    }
 
     @Test
     fun aValueIsAPlaceholderSoThatRenamingItsPropertyKeepsTheKey() {

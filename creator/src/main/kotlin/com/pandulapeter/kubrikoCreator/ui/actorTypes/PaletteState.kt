@@ -12,13 +12,23 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pandulapeter.kubrikoCreator.actors.EventType
 
 /**
  * What the Block palette shows, held above it so that a palette that leaves the composition for a while (a folded tab
- * beside the Events) still shows it when it comes back: the [PaletteTab] last chosen, by its key, and, while [query] holds
- * text, the Blocks of every tab matching that instead.
+ * beside the Events) still shows it when it comes back: the [PaletteTab] last chosen, by its key, or null until one is, and,
+ * while [query] holds text, the Blocks of every tab matching that instead.
  */
 internal class PaletteState {
     var query by mutableStateOf("")
-    var requested by mutableStateOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT).key)
+    var requested by mutableStateOf<String?>(null)
+
+    /**
+     * Which of [tabs] is shown in an Event of [eventType]: the one last chosen, or, until one is and where that one isn't there,
+     * the one its Blocks are most likely in.
+     */
+    fun shownOf(tabs: List<PaletteTab>, eventType: EventType): PaletteTab {
+        val home = if (eventType == EventType.CONVERSATION || eventType == EventType.BEAT) BlockCategory.STORY else BlockCategory.MOVEMENT
+        return tabs.firstOrNull { it.key == requested } ?: tabs.firstOrNull { it == PaletteTab.BuiltIn(home) } ?: tabs.first()
+    }
 }

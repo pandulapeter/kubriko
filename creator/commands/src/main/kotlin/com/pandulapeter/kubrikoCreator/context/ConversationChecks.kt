@@ -19,7 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.NoteBlock
 
 /**
  * Finds what is likely wrong with the conversations: one nothing starts, a speaker who is never there, a question with one choice,
- * and lines nothing reaches.
+ * lines nothing reaches, and a Block going to a section that isn't there.
  */
 internal object ConversationChecks {
 
@@ -34,17 +34,27 @@ internal object ConversationChecks {
         return conversations.flatMapIndexed { index, conversation ->
             val name = conversation.name.orEmpty()
             val subject = RelationSubject.Conversation(name)
+            val place = RelationPlace.Type(Conversations.TYPE_NAME, index)
             buildList {
-                if (name !in started && kotlin.none { "\"$name\"" in it }) add(HealthFinding(HealthFinding.Kind.CONVERSATION_NEVER_STARTED, subject, place = RelationPlace.Type(Conversations.TYPE_NAME, index)))
-                Conversations.speakersOf(conversation.blocks).filter { it in relations.family.cast && !isPresent(it) }.forEach { add(HealthFinding(HealthFinding.Kind.SPEAKER_NEVER_THERE, subject, it)) }
+                if (name !in started && kotlin.none { "\"$name\"" in it }) add(HealthFinding(HealthFinding.Kind.CONVERSATION_NEVER_STARTED, subject, place = place))
+                Conversations.speakersOf(conversation.blocks).filter { it in relations.family.cast && !isPresent(it) }.forEach { add(HealthFinding(HealthFinding.Kind.SPEAKER_NEVER_THERE, subject, it, place = place)) }
                 singleChoicesOf(conversation).forEach { add(findingAt(HealthFinding.Kind.SINGLE_CHOICE, subject, index, it)) }
                 unreachedOf(conversation).forEach { add(findingAt(HealthFinding.Kind.UNREACHED_LINE, subject, index, it)) }
+                missingSectionsOf(conversation).forEach { (block, section) -> add(findingAt(HealthFinding.Kind.SECTION_MISSING, subject, index, block).copy(usage = section)) }
             }
         }
     }
 
     private fun findingAt(kind: HealthFinding.Kind, subject: RelationSubject, eventIndex: Int, blockIndex: Int) =
         RelationPlace.Type(Conversations.TYPE_NAME, eventIndex, blockIndex).let { HealthFinding(kind, subject, detail = it.toString(), place = it) }
+
+    /**
+     * The indexes of the Blocks of [conversation] going to a section it doesn't have, with what they call it.
+     */
+    private fun missingSectionsOf(conversation: EventDefinition): List<Pair<Int, String>> {
+        val sections = Conversations.sectionsOf(conversation.blocks)
+        return conversation.blocks.mapIndexedNotNull { index, block -> (block as? ConversationBlock.GoToSection)?.name?.takeIf { it.isNotEmpty() && it !in sections }?.let { index to it } }
+    }
 
     /**
      * The choices of [conversation] with no other beside them, notes aside. One only offered under a condition is a question

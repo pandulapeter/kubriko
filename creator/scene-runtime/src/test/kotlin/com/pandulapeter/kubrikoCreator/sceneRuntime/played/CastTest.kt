@@ -156,6 +156,37 @@ class CastTest {
     }
 
     @Test
+    fun aManagerTypeNeverMissesAMemberThatIsInEverySceneWhileTheyChange() = playableGameTest(firstScene = HAMLET) {
+        val gossip = manager<Gossip>()
+        gossip.watches = 1f
+        awaitScene(HAMLET)
+        advanceFrames(2)
+        goToScene(PORT)
+        advanceFrames(2)
+        restartScene()
+        assertEquals(0f, gossip.missed)
+        goToScene(ARENA)
+        advanceFrames(3)
+        assertTrue(gossip.missed > 0f, "Nobody is there.")
+    }
+
+    @Test
+    fun aMemberAManagerTypeAddsOnEveryFrameIsThereOnceInEveryScene() = playableGameTest(firstScene = HAMLET) {
+        manager<Gossip>().keeps = 1f
+        awaitScene(HAMLET)
+        advanceFrames(2)
+        assertEquals("Farrier", villager("Farrier").castMember)
+        goToScene(PORT)
+        advanceFrames(2)
+        assertEquals(200f, villager("Farrier").body.position.x.raw, "The Scene's own.")
+        restartScene()
+        assertEquals(200f, villager("Farrier").body.position.x.raw)
+        goToScene(ARENA)
+        advanceFrames(3)
+        assertEquals(50f, villager("Farrier").body.position.x.raw, "The one Gossip added.")
+    }
+
+    @Test
     fun aSecondActorForAMemberIsNotTheMemberAndIsReportedOnce() = playableGameTest {
         val gossip = manager<Gossip>()
         goToScene(HAMLET)
@@ -216,5 +247,10 @@ class CastTest {
     private companion object {
         const val HAMLET = "Hamlet"
         const val PORT = "Port"
+
+        /**
+         * Has nobody of the cast.
+         */
+        const val ARENA = "Arena"
     }
 }

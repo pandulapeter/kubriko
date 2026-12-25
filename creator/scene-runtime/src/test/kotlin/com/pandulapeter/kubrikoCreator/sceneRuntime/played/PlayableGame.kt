@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.GeneratedActorTypes
+import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.KubrikoWiring
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.gameTesting.gameTest
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -26,13 +28,24 @@ import kotlin.test.assertTrue
  * Plays the playable fixture's game (`:creator:fixture-playable`) without a window, with the Managers its `Game.kt`
  * would make and no Scene, so [block] places the Actors it is about; every random number of the Blocks comes from the
  * same seed each time. Its frames are [frameDurationInMilliseconds] long, and it starts loading [firstScene] as a game
- * does, if given one.
+ * does, if given one. It starts at once, unless its [isStorageAwaited], as a game that a viewport shows awaits it.
+ *
+ * @param prepare What is done to the Managers before the game starts.
  */
-internal fun playableGameTest(frameDurationInMilliseconds: Int = 16, firstScene: String? = null, block: GameTest.() -> Unit) {
+internal fun playableGameTest(
+    frameDurationInMilliseconds: Int = 16,
+    firstScene: String? = null,
+    isStorageAwaited: Boolean = false,
+    prepare: (List<Manager>) -> Unit = {},
+    block: GameTest.() -> Unit,
+) {
     KubrikoWiring.random = Random(RANDOM_SEED)
+    val managers = KubrikoWiring.createManagers(firstScene = firstScene)
+    if (!isStorageAwaited) managers.filterIsInstance<GeneratedProgress>().single().startWithoutStorage()
+    prepare(managers)
     gameTest(
         EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
-        *KubrikoWiring.createManagers(firstScene = firstScene).toTypedArray(),
+        *managers.toTypedArray(),
         frameDurationInMilliseconds = frameDurationInMilliseconds,
         block = block,
     )

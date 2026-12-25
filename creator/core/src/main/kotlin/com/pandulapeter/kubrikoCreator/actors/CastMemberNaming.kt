@@ -27,10 +27,16 @@ public object CastMemberNaming {
         .first { validate(it, takenNames) == null }
 
     /**
+     * What a note reads as before its text, which what a member of that name says would read as too.
+     */
+    private const val NOTE = "Note"
+
+    /**
      * Why [name] can't be a member's name in a project whose types, custom Events, and other members have [takenNames]. Names
      * differing only in case are taken too, as types' are.
      */
     public fun validate(name: String, takenNames: Collection<String>): NameProblem? = BlockTypeNaming.validate(name, emptyList())
+        ?: NameProblem.CAST_MEMBER_READS_AS_NOTE.takeIf { name.equals(NOTE, ignoreCase = true) }
         ?: NameProblem.CAST_MEMBER_TAKEN.takeIf { takenNames.any { it.equals(name, ignoreCase = true) } }
 
     public fun isValid(name: String): Boolean = validate(name, emptyList()) == null

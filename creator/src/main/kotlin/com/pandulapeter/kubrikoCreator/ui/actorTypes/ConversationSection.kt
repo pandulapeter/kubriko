@@ -22,18 +22,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
+import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.command_rename_conversation
 import kubriko.creator.generated.resources.conversation_description
 import kubriko.creator.generated.resources.conversation_held_with
+import kubriko.creator.generated.resources.conversation_held_with_note
 import kubriko.creator.generated.resources.conversation_name_placeholder
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a conversation is, above its lines: its name (renamed in place, with every Block starting it), the Actor type of whom it is
- * held with, if of anyone in particular, and what it is about.
+ * What a conversation is, above its lines: its name (renamed in place, with every Block starting it), what the health checks say of
+ * it, what it is about, and the Actor type of whom it is held with, if of anyone in particular.
  */
 @Composable
 internal fun ConversationSection(
@@ -41,6 +44,7 @@ internal fun ConversationSection(
     scope: BlockScope,
     actions: BlockTypeEditorActions,
     modifier: Modifier = Modifier,
+    nameState: RenamableNameState = rememberRenamableNameState(event.name.orEmpty()),
     onPartnerSelected: (String?) -> Unit,
 ) = Column(
     modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -48,12 +52,14 @@ internal fun ConversationSection(
 ) {
     val name = event.name ?: return@Column
     RenamableName(
+        state = nameState,
         name = name,
         placeholder = Res.string.conversation_name_placeholder,
         renameLabel = Res.string.command_rename_conversation,
         onRename = { actions.renameConversation(name, it)?.toFieldError() },
         style = MaterialTheme.typography.titleMedium,
     )
+    HealthHintsList(HealthFindingPlace.Conversation(name))
     BufferedTextField(
         modifier = Modifier.fillMaxWidth(),
         value = event.description.orEmpty(),
@@ -70,4 +76,5 @@ internal fun ConversationSection(
         )
         ActorTypeChoice(event.otherActorType.orEmpty(), scope.actorTypeNames, isNoneOffered = true) { onPartnerSelected(it.ifEmpty { null }) }
     }
+    QuietNote(Res.string.conversation_held_with_note)
 }

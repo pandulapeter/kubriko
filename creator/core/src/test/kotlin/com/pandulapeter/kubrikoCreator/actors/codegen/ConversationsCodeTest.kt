@@ -40,9 +40,9 @@ class ConversationsCodeTest {
     private fun generate(vararg blocks: BlockDefinition, cast: List<CastMemberDefinition> = listOf(smith), otherActorType: String? = null) = ConversationsCode.generate(
         conversations = listOf(EventDefinition(EventType.CONVERSATION, name = "Greeting", otherActorType = otherActorType, blocks = blocks.asList())),
         packageName = "com.example.game",
-        actorTypeNames = listOf("Villager"),
+        actorTypeNames = listOf("Villager", "TownCrier"),
         managerTypes = listOf(shop),
-        family = ActorTypeFamily(listOf(villager), cast = cast),
+        family = ActorTypeFamily(listOf(villager, ActorTypeDefinition("TownCrier")), cast = cast),
         customEvents = emptyList(),
         words = emptyList(),
     )
@@ -62,6 +62,8 @@ class ConversationsCodeTest {
         assertContains(generate(ConversationBlock.Say(Speaker.Member("Smith"), "What?")), "GeneratedLineSpeaker(\"The old smith\", portrait = \"smith_face\", key = \"${ConversationTexts.keyOf("The old smith")}\")")
         assertContains(generate(ConversationBlock.Say(Speaker.Player, "Me?")), "GeneratedLineSpeaker(\"You\", key = \"${ConversationTexts.keyOf("You")}\")")
         assertContains(generate(ConversationBlock.Say(Speaker.Other, "Me?"), otherActorType = "Villager"), "_other(\"Villager\", \"${ConversationTexts.keyOf("Villager")}\")")
+        assertContains(generate(ConversationBlock.Say(Speaker.Other, "Me?"), otherActorType = "TownCrier"), "_other(\"Town Crier\", \"${ConversationTexts.keyOf("Town Crier")}\")")
+        assertContains(generate(cast = listOf(CastMemberDefinition("OldSmith", "Villager"))), "\"OldSmith\" -> GeneratedLineSpeaker(\"Old Smith\", key = \"${ConversationTexts.keyOf("Old Smith")}\")")
         assertContains(generate(ConversationBlock.Say(Speaker.Member("Nobody"), "Me?")), "_say(GeneratedLine(\"Me?\", key = \"${ConversationTexts.keyOf("Me?")}\"))")
     }
 

@@ -40,12 +40,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
+import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_clear_console
 import kubriko.creator.generated.resources.action_collapse_console
@@ -64,7 +66,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The console's title row, which stays when the console is collapsed, then saying the first problem of the last build and
  * how many there are, or else the newest of the [lines], and what can be done about it as a whole. Offering the changed code
- * to run ([onRunChangedCode]) is here rather than only on the line saying so, since that line scrolls away.
+ * to run ([onRunChangedCode]) is here rather than only on the line saying so, since that line scrolls away. A collapsed one also says
+ * where the [story] of the game that plays is, if anything tells.
  *
  * @param onShowProblem Opens the console at the problem the header says.
  */
@@ -77,10 +80,12 @@ internal fun ConsoleHeader(
     onCopy: () -> Unit,
     onClear: () -> Unit,
     onRunChangedCode: (() -> Unit)?,
+    story: StateFlow<StoryReading?>? = null,
 ) = BoxWithConstraints(
     modifier = Modifier.fillMaxWidth(),
 ) {
     val isCompact = maxWidth < COMPACT_HEADER_WIDTH
+    val storyWidth = maxWidth * STORY_SHARE
     val hasLines = lines.entries.isNotEmpty()
     PanelHeader(
         icon = Res.drawable.ic_console,
@@ -97,6 +102,15 @@ internal fun ConsoleHeader(
                 CollapsedProblem(problem, problemsText(lines), lines.problemCount, onShowProblem)
             } else {
                 lines.entries.lastOrNull()?.let { CollapsedLine(it, Modifier.padding(horizontal = 8.dp)) }
+            }
+        }
+        if (story != null) {
+            AnimatedVisibility(
+                visible = !isExpanded,
+                enter = fadeIn(CreatorMotion.medium()),
+                exit = fadeOut(CreatorMotion.short()),
+            ) {
+                CollapsedStory(story, onClick = { onExpandedChange(true) }, modifier = Modifier.widthIn(max = storyWidth))
             }
         }
         AnimatedVisibility(
@@ -189,3 +203,8 @@ private fun CollapsedLine(
  * Under how wide a console its header names what it offers with icons only.
  */
 private val COMPACT_HEADER_WIDTH = 560.dp
+
+/**
+ * How much of the header's width where the story is may take.
+ */
+private const val STORY_SHARE = 0.35f

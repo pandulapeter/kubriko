@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.foundation.NameMatch
 import com.pandulapeter.kubrikoCreator.foundation.NameMatching
@@ -73,6 +74,14 @@ internal sealed interface QuickOpenTarget {
     ) : QuickOpenTarget
 
     /**
+     * A beat of the story, by its storyline and its Event's index there.
+     */
+    data class Beat(
+        val storyline: String,
+        val eventIndex: Int,
+    ) : QuickOpenTarget
+
+    /**
      * A custom Block, by the type declaring it and its Event's index there.
      */
     data class CustomBlock(
@@ -92,7 +101,7 @@ internal data class QuickOpenMatch(
 
 /**
  * Everything quick open offers, in the order the sidebar shows it: the types, the Scenes, the pages, the documents, the
- * files, and then every type's own Properties, then its own custom Blocks, and last the project's custom Events, the
+ * files, and then every type's own Properties, then its own custom Blocks or beats, and last the project's custom Events, the
  * members of its cast, and its conversations.
  */
 internal fun quickOpenItemsOf(
@@ -108,7 +117,12 @@ internal fun quickOpenItemsOf(
     type.properties.map { property ->
         QuickOpenItem(property.name, type.name, QuickOpenTarget.Property(type.name, type is ManagerTypeDefinition, property.name))
     } + type.events.mapIndexedNotNull { index, event ->
-        event.name?.takeIf { event.type.isCustomBlock }?.let { name -> QuickOpenItem(name, type.name, QuickOpenTarget.CustomBlock(type.name, type is ManagerTypeDefinition, index)) }
+        val target = when {
+            event.type.isCustomBlock -> QuickOpenTarget.CustomBlock(type.name, type is ManagerTypeDefinition, index)
+            event.type == EventType.BEAT -> QuickOpenTarget.Beat(type.name, index)
+            else -> null
+        }
+        event.name?.let { name -> target?.let { QuickOpenItem(name, type.name, it) } }
     }
 } + customEvents.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CustomEvent(it.name)) } +
     cast.sortedBy { it.name.lowercase() }.map { QuickOpenItem(it.name, null, QuickOpenTarget.CastMember(it.name)) } +

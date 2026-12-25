@@ -83,17 +83,20 @@ object CastTypes {
         )
 
     /**
-     * Notes on every frame who of the cast is here and gone, and visits the sage, from a Manager type.
+     * Notes on every frame who of the cast is here and gone, and visits the sage, from a Manager type. While `watches` is 1 it counts
+     * the frames that find the farrier isn't here (`missed`), and while `keeps` is, it adds him on every frame.
      */
     val gossip = ManagerTypeDefinition(
         name = "Gossip",
-        properties = numbers("farrierIsHere", "farrierIsGone", "bakerIsHere", "sageAge"),
+        properties = numbers("farrierIsHere", "farrierIsGone", "bakerIsHere", "sageAge", "watches", "missed", "keeps"),
         events = listOf(
             EventDefinition(
                 EventType.EVERY_FRAME,
                 blocks = noted("farrierIsHere", ConditionDefinition.CastMember("Farrier")) + noted("farrierIsGone", ConditionDefinition.CastMember("Farrier", CastCheck.GONE)) +
                     noted("bakerIsHere", ConditionDefinition.CastMember("Baker")) +
-                    listOf(BlockDefinition.WithActors("Merlin"), BlockDefinition.SetNumber("sageAge", NumberValue.Property("age", "Sage")), BlockDefinition.End),
+                    listOf(BlockDefinition.WithActors("Merlin"), BlockDefinition.SetNumber("sageAge", NumberValue.Property("age", "Sage")), BlockDefinition.End) +
+                    whileOn("watches", BlockDefinition.If(ConditionDefinition.CastMember("Farrier", isSo = false)), BlockDefinition.ChangeNumber("missed"), BlockDefinition.End) +
+                    whileOn("keeps", BlockDefinition.AddActor(ActorTypeValue.Fixed("Farrier"), NumberValue.Fixed(ADDED_X), isRelative = false)),
             ),
         ),
     )
@@ -129,6 +132,12 @@ object CastTypes {
         BlockDefinition.SetNumber(property),
         BlockDefinition.End,
     )
+
+    /**
+     * [blocks] on every frame the number [property] is 1.
+     */
+    private fun whileOn(property: String, vararg blocks: BlockDefinition) =
+        listOf(BlockDefinition.If(ConditionDefinition.Number(property, Comparison.EQUAL, NumberValue.Fixed(1f))), *blocks, BlockDefinition.End)
 
     const val CHEER = "Cheered"
     const val HAMLET = "Hamlet"

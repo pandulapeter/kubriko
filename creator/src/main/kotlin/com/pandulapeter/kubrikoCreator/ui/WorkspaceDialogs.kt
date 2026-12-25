@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.Storylines
@@ -87,7 +88,7 @@ import java.io.File
  * @param selection What the center shows, which goes to the place of a usage the delete's confirmation lists.
  * @param iosSimulatorOptions Lists what a new iOS simulator can be made of.
  * @param createIosSimulator Makes a new iOS simulator, which Play then uses.
- * @param onPlayFromBeat Plays the game from the beat of its name.
+ * @param onPlayFrom Plays the game from where it says.
  */
 @Composable
 internal fun WorkspaceDialogs(
@@ -114,7 +115,7 @@ internal fun WorkspaceDialogs(
     selection: SelectionController,
     iosSimulatorOptions: suspend () -> IosSimulatorOptions,
     createIosSimulator: suspend (name: String, deviceType: IosDeviceType, runtime: IosRuntime) -> IosSimulatorCreation,
-    onPlayFromBeat: (String) -> Unit = {},
+    onPlayFrom: (GameStart) -> Unit = {},
 ) {
     uiState.pendingDocumentChange?.let { pending ->
         DocumentChangeConfirmation(
@@ -174,7 +175,7 @@ internal fun WorkspaceDialogs(
             cast = cast?.collectAsState()?.value.orEmpty(),
             resources = resources.collectAsState().value,
             onConfirmed = onConfirmed,
-            onPlay = { onPlayFromBeat(beat) },
+            onPlay = onPlayFrom,
             onDone = uiState::finishStartingFromBeat,
         )
     }
@@ -230,7 +231,7 @@ private fun ReviewingUpgrade(
 }
 
 /**
- * Asks about the facts of [beat] before [onPlay], or plays right away where its storyline has none, and gives up where the beat is gone.
+ * Asks how the game starts at [beat] before [onPlay], and gives up where the beat is gone.
  */
 @Composable
 private fun PlayingFromBeat(
@@ -239,26 +240,23 @@ private fun PlayingFromBeat(
     cast: List<CastMemberDefinition>,
     resources: Map<ResourceGroup, List<ProjectResource>>,
     onConfirmed: (Invocation<*>, () -> Unit) -> Unit,
-    onPlay: () -> Unit,
+    onPlay: (GameStart) -> Unit,
     onDone: () -> Unit,
 ) {
     val storyline = remember(beat, types) { types.filterIsInstance<ManagerTypeDefinition>().firstOrNull { beat in Storylines.beatNamesOf(it) } }
-    if (storyline == null || storyline.properties.isEmpty()) {
-        LaunchedEffect(beat) {
-            onDone()
-            if (storyline != null) onPlay()
-        }
+    if (storyline == null) {
+        LaunchedEffect(beat) { onDone() }
         return
     }
     BeatStartDialog(
         beat = beat,
         storyline = storyline,
-        choices = remember(types, cast, resources) { ReferenceChoices(types.filterIsInstance<ActorTypeDefinition>().map { it.name } + cast.map { it.name }, AudioFiles.ofScanned(resources)) },
-        onPlay = { facts ->
+        choices = remember(types, cast, resources) { ReferenceChoices(types.filterIsInstance<ActorTypeDefinition>().map { it.name } + cast.map { it.name }, AudioFiles.ofScanned(resources), sceneNamesOf(resources)) },
+        firstScene = LocalGameSettings.current?.firstScene,
+        onPlay = { start ->
             onDone()
-            val kept = storyline.events.first { it.trigger.beat == beat }.startingFacts
-            val changed = facts?.filter { it !in storyline.properties }
-            if (changed == kept) onPlay() else onConfirmed(Invocation(SetBeatFacts, SetBeatFacts.Input(beat, changed)), onPlay)
+            val play = { onPlay(GameStart(scene = start.scene, beat = beat)) }
+            if (start == storyline.beat(beat)?.let { BeatStart(it) }) play() else onConfirmed(Invocation(SetBeatFacts, SetBeatFacts.Input(beat, start.facts, start.scene)), play)
         },
         onDismiss = onDone,
     )

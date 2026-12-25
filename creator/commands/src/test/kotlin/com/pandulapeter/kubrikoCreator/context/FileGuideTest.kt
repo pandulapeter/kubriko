@@ -55,6 +55,12 @@ class FileGuideTest {
     }
 
     @Test
+    fun theBlocksTakingTimeNameEveryRoutineTheyWorkIn() {
+        val sections = FileGuide.pages.getValue("blocks.md").split("\n## ").associateBy { it.lineSequence().first().substringBefore(' ') }
+        listOf("wait", "waitUntil", "repeatForever").forEach { assertContains(sections.getValue(it), "stateRoutine, routine, beat, or conversation", message = it) }
+    }
+
+    @Test
     fun noPageSendsItsReaderToATool() {
         val tools = CommandRegistry.editor.commands.map { it.name }.filter { '_' in it }
         FileGuide.pages.forEach { (page, text) -> assertEquals(emptyList(), tools.filter { it in text }, page) }

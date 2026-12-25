@@ -209,7 +209,7 @@ public class BlockTypeStore private constructor(
         if (!generated.isFile) throw IOException("$name has no generated class to convert.")
         // The file of a type with children also holds the base class others reach its Actors through.
         val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }
-            .flatMapTo(HashSet()) { listOf(it.nameWithoutExtension, it.nameWithoutExtension + BlockTypeNaming.BASE_SUFFIX) }
+            .flatMapTo(HashSet()) { listOf(it.nameWithoutExtension, it.nameWithoutExtension + BlockTypeNaming.BASE_SUFFIX) + GeneratedNames.ALSO_DECLARED[it.nameWithoutExtension].orEmpty() }
         return ConvertedCode.of(generated.readText(), name, settings.packageName, generatedNames)
     }
 
@@ -318,7 +318,7 @@ public class BlockTypeStore private constructor(
             rootsNotingNoRule = family.namesWithChildren.filterTo(HashSet()) { it !in overwriting && generatedCode.isKeptWithout(it, RuleCode.DECIDED_BY_FIELD) },
         )
         generatedDirectory.mkdirs()
-        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, project.definitions, families))
+        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, project.definitions, families, pluginManagers.usesSaving))
         receivable.forEach { definition ->
             val isInFamily = family.parentOf(definition.name) != null || family.hasChildren(definition.name)
             generatedCode.writeUnlessChangedByHand(
@@ -336,7 +336,7 @@ public class BlockTypeStore private constructor(
                             spriteSheets = generation.spriteSheets,
                             families = families,
                         )
-                        is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents, families.conversations)
+                        is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents, families.conversations, pluginManagers.usesSaving)
                     }
                 },
             )

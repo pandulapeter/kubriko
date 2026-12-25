@@ -66,6 +66,11 @@ public object GeneratedNames {
      * What a saved game holds.
      */
     public const val SAVED_VALUES: String = "GeneratedSavedValues"
+
+    /**
+     * Where the saved game is kept.
+     */
+    public const val SAVE_STORAGE: String = "GeneratedSaveStorage"
     public const val CONVERSATION_BOX: String = "GeneratedConversationBox"
 
     /**
@@ -104,5 +109,17 @@ public object GeneratedNames {
      */
     internal const val SOLID_GRID: String = "GeneratedSolidGrid"
 
-    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, STORY_LOG, PROGRESS, SAVED_GAME, SAVED_VALUES, TEXTS)
+    /**
+     * What the files of [ALL] declare besides what they are called after, by the file.
+     */
+    internal val ALSO_DECLARED: Map<String, List<String>> = mapOf(
+        DIALOGUE to listOf(SPEAKER),
+        SPEECH to listOf(REMARK),
+        LINE to listOf(LINE_SPEAKER),
+        CONVERSATION_BOX to listOf(REMARKS),
+        CAST to listOf(CAST_MEMBER),
+        SOLIDS to listOf(SOLID_GRID),
+    )
+
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, STORY_LOG, PROGRESS, SAVED_GAME, SAVED_VALUES, SAVE_STORAGE, TEXTS)
 }

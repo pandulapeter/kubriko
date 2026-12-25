@@ -119,6 +119,22 @@ public class ProjectUpgrader(
     }
 
     /**
+     * The path of the file the game starts from on [target] if that is there and doesn't set the beat the story starts at, or null.
+     *
+     * @throws IOException If a file can't be read.
+     */
+    public fun entryPointWithoutBeat(target: GameTarget): String? {
+        val context = readSettings()?.let(::contextOf) ?: return null
+        val path = when (target) {
+            GameTarget.DESKTOP -> context.mainPath
+            GameTarget.WEB -> context.webMainPath
+            GameTarget.ANDROID -> context.androidActivityPath
+            GameTarget.IOS -> context.iosViewControllerPath
+        }
+        return path.takeIf { context.read(it)?.let(FirstBeatOverrideUpgrade::setsBeat) == false }
+    }
+
+    /**
      * The package the project's template files are in, or null if it isn't opted in.
      */
     internal val packageName: String? get() = readSettings()?.get("packageName")?.jsonPrimitive?.content

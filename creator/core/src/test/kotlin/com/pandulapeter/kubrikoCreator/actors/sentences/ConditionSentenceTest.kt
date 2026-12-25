@@ -51,7 +51,7 @@ class ConditionSentenceTest {
         ConditionKind.RESULT to (ConditionDefinition.Result("com.game.isNear") to "the result of isNear is on"),
         ConditionKind.IN_STATE to (ConditionDefinition.InState("angry", actorType = "Goblin") to "the other Actor is of Goblin, in the state angry"),
         ConditionKind.CAST_MEMBER to (ConditionDefinition.CastMember("Smith") to "Smith is here"),
-        ConditionKind.CONVERSATION to (ConditionDefinition.Conversation(conversation = "Greeting") to "the conversation Greeting is being held"),
+        ConditionKind.CONVERSATION to (ConditionDefinition.Conversation(conversation = "Greeting") to "the conversation Greeting is going on"),
         ConditionKind.BEAT to (ConditionDefinition.Beat("Opening") to "the story is at Opening"),
         ConditionKind.COMBINED to (
             ConditionDefinition.Combined(

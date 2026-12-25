@@ -56,6 +56,8 @@ class ActorDescriptionUpgradeTest {
         val own = "class GameEntryPoint : CreatorEntryPoint {\n    override fun getRunningInstances() = instances\n}"
         assertFalse(ActorDescriptionUpgrade.isDone(own, context))
         assertNull(ActorDescriptionUpgrade.change(own, context))
+        val goingOn = "class GameEntryPoint : CreatorEntryPoint {\n    override fun getRunningInstances() = KubrikoWiring.runningInstances\n        .filter { it.isShown }\n}"
+        assertNull(ActorDescriptionUpgrade.change(goingOn, context))
     }
 
     @Test

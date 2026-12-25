@@ -66,7 +66,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     EVENT_BEAT_IN_ACTOR_TYPE("Beats (beat) are a Manager type's, since a story goes on whatever Actors there are. An Actor type can check where the story is (a beat condition), or receive a custom Event a beat sends."),
     BLOCK_OUTSIDE_BEAT("Go on with a beat (goToBeat) and End the story (endStory) say what follows the beat they are in, so they work only in one, outside With Actors (withActors) sections. Elsewhere, send a custom Event the beat waits for."),
     BEAT_OF_ANOTHER_STORYLINE("%1\$s is a beat of another storyline, %2\$s. A storyline goes on only with its own beats."),
-    STARTING_FACTS_NOT_ALLOWED("Only beats (beat) have facts the game starts with when it is played from them (startingFacts)."),
+    STARTING_FACTS_NOT_ALLOWED("Only beats (beat) have facts and a Scene the game starts with when it is played from them (startingFacts, startingScene)."),
     JOURNAL_NOT_ALLOWED("Only beats (beat) have a text for the player's journal (journal)."),
     PAGE_NOT_ALLOWED("Only beats (beat) name the page that describes them (page)."),
     SECTION_INSIDE_BLOCK("A Section (section) Block names a place of the whole conversation, so it can't be inside an if, a repeat, or a choice. Put it after the End (end) of the Blocks around it."),
