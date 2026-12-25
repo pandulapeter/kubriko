@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.testFixtures.InterpretedAllocation
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.measureInterpretedAllocatedBytes
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NavigationAllocationTest {
@@ -32,6 +33,15 @@ class NavigationAllocationTest {
 
         // An instance with actors allocates a little for them itself, whether or not they navigate.
         assertTrue(allocated < 200, "Measured $allocated B per tick")
+    }
+
+    @Test
+    fun aLongWaitAllocatesNothingWithoutLogging() = scene {
+        val manager = manager as NavigationManagerImpl
+        val navigator = manager.newNavigator(20f.sceneUnit)
+        navigator.update(at(150f, 10f), at(300f, 0f), 5f.sceneUnit, 16)
+
+        assertEquals(0.0, measureAllocatedBytesPerRun { manager.onLongWait(navigator) })
     }
 
     /**

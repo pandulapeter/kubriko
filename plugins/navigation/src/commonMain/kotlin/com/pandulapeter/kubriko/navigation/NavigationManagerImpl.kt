@@ -194,15 +194,19 @@ internal class NavigationManagerImpl(
      */
     fun hasLeft(navigator: Navigator) = tick - navigator.lastTick > 1 && time - navigator.lastTime > LEFT_AFTER_IN_MILLISECONDS
 
-    fun onLongWait(navigator: Navigator) = log(
-        message = "An actor has been waiting for its way for a second.",
-        details = "It is at ${navigator.x}, ${navigator.y}, " +
-            if (pathFinder.isWithinReach(navigator.x, navigator.y, navigator.radius.raw)) {
-                "and ${waiting.size} others wait. Raise maximumCellsPerTick if that is too long."
-            } else {
-                "which is too many times its radius from the scene's origin for a way to be found."
-            },
-    )
+    fun onLongWait(navigator: Navigator) {
+        // A crowd waits long again and again, and putting the text together allocates.
+        if (!isLoggingEnabled) return
+        log(
+            message = "An actor has been waiting for its way for a second.",
+            details = "It is at ${navigator.x}, ${navigator.y}, " +
+                if (pathFinder.isWithinReach(navigator.x, navigator.y, navigator.radius.raw)) {
+                    "and ${waiting.size} others wait. Raise maximumCellsPerTick if that is too long."
+                } else {
+                    "which is too many times its radius from the scene's origin for a way to be found."
+                },
+        )
+    }
 
     override fun onDispose() {
         waiting.clear()

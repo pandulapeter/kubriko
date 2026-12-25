@@ -27,10 +27,12 @@ import kotlin.test.assertTrue
 class VillageBenchmarkTest {
 
     @Test
-    fun noFrameOfACrowdAllocates() = villageGameTest {
+    fun noFrameOfACrowdAllocates() = villageGameTest(timeoutInMilliseconds = TIMEOUT_IN_MILLISECONDS) {
         placeCrowd()
         // Guards make way for each other past the Scene's edges, and an Actor coming into view or leaving it allocates.
         manager<ViewportManager>().setScaleFactor(0.5f)
+        // Each of the 500 keeps its way in a list of its own, which grows with the longest way it ever had.
+        advanceFrames(FRAMES_UNTIL_WAYS_GREW)
         assertNoFrameAllocates()
     }
 
@@ -97,11 +99,13 @@ class VillageBenchmarkTest {
     private companion object {
         const val COLUMNS = 25
         const val WARM_UP_FRAMES = 3_000
+        const val FRAMES_UNTIL_WAYS_GREW = 6_000
         const val FRAMES = 1_000
         const val ROUNDS = 5
 
         /**
-         * Long enough for frames many times over their budget to be timed, which is when their time matters.
+         * Long enough for thousands of frames on a slow computer, and for ones many times over their budget to be timed, which is when
+         * their time matters.
          */
         const val TIMEOUT_IN_MILLISECONDS = 120_000L
 
